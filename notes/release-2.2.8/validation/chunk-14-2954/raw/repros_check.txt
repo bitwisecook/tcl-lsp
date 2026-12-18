@@ -1,0 +1,50 @@
+== R10_lrange_ctrl.tcl
+tclsh8.6: RESULT rc=0 EV= MSG=0 {a b c}
+tclsh9.1: RESULT rc=0 EV= MSG=0 {a b c}
+rc: none
+rc5: none
+== R1_foreach_var_earlier_word.tcl
+tclsh8.6: RESULT rc=0 EV= MSG={} a
+tclsh9.1: RESULT rc=0 EV= MSG={} a
+rc: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R1_foreach_var_earlier_word.tcl:3:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+rc5: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R1_foreach_var_earlier_word.tcl:3:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+== R2_if_write_earlier_word.tcl
+tclsh8.6: RESULT rc=0 EV= MSG=0 a
+tclsh9.1: RESULT rc=0 EV= MSG=0 a
+rc: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R2_if_write_earlier_word.tcl:3:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+rc5: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R2_if_write_earlier_word.tcl:3:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+== R3_eval_write_earlier_word.tcl
+tclsh8.6: RESULT rc=0 EV= MSG=0 a
+tclsh9.1: RESULT rc=0 EV= MSG=0 a
+rc: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R3_eval_write_earlier_word.tcl:3:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+rc5: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R3_eval_write_earlier_word.tcl:3:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+== R4_uplevel_write_earlier_word.tcl
+tclsh8.6: RESULT rc=0 EV= MSG=0 a
+tclsh9.1: RESULT rc=0 EV= MSG=0 a
+rc: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R4_uplevel_write_earlier_word.tcl:3:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+rc5: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R4_uplevel_write_earlier_word.tcl:3:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+== R5_subst_write_earlier_word.tcl
+tclsh8.6: RESULT rc=0 EV= MSG=0 a
+tclsh9.1: RESULT rc=0 EV= MSG=0 a
+rc: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R5_subst_write_earlier_word.tcl:3:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+rc5: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R5_subst_write_earlier_word.tcl:3:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+== R6_upvar_alias_write.tcl
+tclsh8.6: RESULT rc=0 EV= MSG=0 a
+tclsh9.1: RESULT rc=0 EV= MSG=0 a
+rc: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R6_upvar_alias_write.tcl:4:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+rc5: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R6_upvar_alias_write.tcl:4:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+== R7_known_limit_write_to_oob.tcl
+tclsh8.6: RESULT rc=0 EV=W230:5>=3 MSG=5 {}
+tclsh9.1: RESULT rc=0 EV=W230:5>=3 MSG=5 {}
+rc: none
+rc5: none
+== R8_lost_tp_same_value.tcl
+tclsh8.6: RESULT rc=0 EV=W230:5>=3 MSG=5 {}
+tclsh9.1: RESULT rc=0 EV=W230:5>=3 MSG=5 {}
+rc: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R8_lost_tp_same_value.tcl:3:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+rc5: none
+== R9_lost_tp_unrelated_list_write.tcl
+tclsh8.6: RESULT rc=0 EV=W230:5>=5 MSG={a b c d e} {}
+tclsh9.1: RESULT rc=0 EV=W230:5>=5 MSG={a b c d e} {}
+rc: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/repros/R9_lost_tp_unrelated_list_write.tcl:3:1: warning W230     lindex: index $i is 5, past the end (3) — silently returns the empty string.
+rc5: none

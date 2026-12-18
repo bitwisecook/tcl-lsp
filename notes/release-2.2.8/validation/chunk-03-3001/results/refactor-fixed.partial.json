@@ -1,0 +1,1322 @@
+{
+ "fixed": {
+  "extract_apply_lvl": {
+   "after": "proc extracted_proc {} {\n    puts [apply {{} {info level}}]\n}\n\nproc g {} {\n    set x 1\n    extracted_proc\n    puts $x\n}\ng\n",
+   "behaviour_differs": [
+    {
+     "after": [
+      0,
+      "3\n1\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "2\n1\n",
+      ""
+     ],
+     "v": "8.5"
+    },
+    {
+     "after": [
+      0,
+      "3\n1\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "2\n1\n",
+      ""
+     ],
+     "v": "8.6"
+    },
+    {
+     "after": [
+      0,
+      "3\n1\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "2\n1\n",
+      ""
+     ],
+     "v": "9.0"
+    },
+    {
+     "after": [
+      0,
+      "3\n1\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "2\n1\n",
+      ""
+     ],
+     "v": "9.1"
+    }
+   ],
+   "body": "puts [apply {{} {info level}}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "ALLOWED"
+  },
+  "extract_catch_lvl": {
+   "body": "catch {puts [info level]}",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_eval_lvl": {
+   "body": "puts [eval {info level}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_eval_lvl2": {
+   "body": "eval puts \\[info level\\]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'eval', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_expr_eq": {
+   "body": "puts [expr {[info level] == 2}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_foreach_lvl": {
+   "body": "foreach i 1 {puts [info level]}",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_frame": {
+   "body": "puts [info frame]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_global_decl": {
+   "body": "global gg; puts [info exists gg]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'global', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_if_lvl": {
+   "body": "puts [if 1 {info level}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_info_args": {
+   "after": "proc extracted_proc {} {\n    puts [info args f]\n}\n\nproc g {} {\n    set x 1\n    extracted_proc\n    puts $x\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [info args f]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "ALLOWED"
+  },
+  "extract_info_exists": {
+   "after": "proc extracted_proc {x} {\n    puts [info exists x]\n}\n\nproc g {} {\n    set x 1\n    extracted_proc $x\n    puts $x\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [info exists x]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "ALLOWED"
+  },
+  "extract_info_frame_expr": {
+   "body": "puts [expr {[info frame] > 0}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_info_level_catch2": {
+   "body": "puts [catch {info level 5} r]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_info_script": {
+   "after": "proc extracted_proc {} {\n    puts [file tail [info script]]\n}\n\nproc g {} {\n    set x 1\n    extracted_proc\n    puts $x\n}\ng\n",
+   "behaviour_differs": [
+    {
+     "after": [
+      0,
+      "extract_info_script.after.tcl\n1\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "extract_info_script.tcl\n1\n",
+      ""
+     ],
+     "v": "8.4"
+    },
+    {
+     "after": [
+      0,
+      "extract_info_script.after.tcl\n1\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "extract_info_script.tcl\n1\n",
+      ""
+     ],
+     "v": "8.5"
+    },
+    {
+     "after": [
+      0,
+      "extract_info_script.after.tcl\n1\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "extract_info_script.tcl\n1\n",
+      ""
+     ],
+     "v": "8.6"
+    },
+    {
+     "after": [
+      0,
+      "extract_info_script.after.tcl\n1\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "extract_info_script.tcl\n1\n",
+      ""
+     ],
+     "v": "9.0"
+    },
+    {
+     "after": [
+      0,
+      "extract_info_script.after.tcl\n1\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "extract_info_script.tcl\n1\n",
+      ""
+     ],
+     "v": "9.1"
+    }
+   ],
+   "body": "puts [file tail [info script]]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "ALLOWED"
+  },
+  "extract_info_vars_ns": {
+   "body": "puts [info vars ::ns::*]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level": {
+   "body": "puts [info level]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level0": {
+   "body": "puts [info level 0]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_cat": {
+   "body": "puts [string cat [info level]]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_dict": {
+   "body": "puts [dict create a [info level]]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_expr": {
+   "body": "puts [expr {[info level]}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_expr_in_if": {
+   "body": "if {[expr {[info level]}] > 0} {puts yes}",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_expr_multi": {
+   "body": "puts [expr {1 + [info level]}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_expr_multi2": {
+   "body": "puts [expr 1 + {[info level]} + 2]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection's 'expr' joins several words into one expression with a command substitution, which cannot be checked for what it does to the call frame"
+  },
+  "extract_level_expr_vars": {
+   "body": "set a [expr {[info level] * 2}]; puts $a",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_exprq": {
+   "body": "puts [expr \"[info level]\"]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_fmt": {
+   "body": "puts [format %d [info level]]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_for": {
+   "body": "for {set i [info level]} {$i < 3} {incr i} {puts $i}",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_idx": {
+   "body": "puts [lindex {a b c} [info level]]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_if": {
+   "body": "if {[info level] > 1} {puts deep}",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_in_proc_arg": {
+   "body": "puts [list [info level] [info level 0]]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_join": {
+   "body": "puts [expr {[info} {level]}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection's 'expr' joins several words into one expression with a command substitution, which cannot be checked for what it does to the call frame"
+  },
+  "extract_level_join2": {
+   "body": "puts [expr 0 + {[info level]}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection's 'expr' joins several words into one expression with a command substitution, which cannot be checked for what it does to the call frame"
+  },
+  "extract_level_join3": {
+   "body": "puts [join [list [info level] 3]]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_list": {
+   "body": "puts [lindex [list [info level]] 0]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_list2": {
+   "body": "set l [list [info level]]; puts $l",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_map": {
+   "body": "puts [string map [list x [info level]] x]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_nested_br": {
+   "body": "puts [string length [string cat [info level] x]]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_q": {
+   "body": "puts \"[info level]\"",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_set": {
+   "body": "set x [info level]; puts $x",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_str": {
+   "body": "puts \"L=[info level]\"",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_strlen": {
+   "body": "puts [expr {[string length [info level]]}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_switch": {
+   "body": "switch [info level] {2 {puts two} default {puts other}}",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_level_while": {
+   "body": "while {[info level] > 5} {}; puts done",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_levelm1": {
+   "body": "puts [info level -1]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_locals": {
+   "body": "puts [lsort [info locals]]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_namespace_which": {
+   "after": "proc extracted_proc {} {\n    puts [namespace which -command f]\n}\n\nproc g {} {\n    set x 1\n    extracted_proc\n    puts $x\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [namespace which -command f]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "ALLOWED"
+  },
+  "extract_nscur": {
+   "after": "proc extracted_proc {} {\n    puts [namespace current]\n}\n\nproc g {} {\n    set x 1\n    extracted_proc\n    puts $x\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [namespace current]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "ALLOWED"
+  },
+  "extract_nseval_lvl": {
+   "body": "puts [namespace eval ::ns {info level}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection uses 'eval', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it returns from, breaks out of, or binds against"
+  },
+  "extract_nsupvar": {
+   "body": "namespace upvar ns n y; puts [info exists y]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection uses 'upvar', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it returns from, breaks out of, or binds against"
+  },
+  "extract_puts_const": {
+   "after": "proc extracted_proc {} {\n    puts hello\n}\n\nproc g {} {\n    set x 1\n    extracted_proc\n    puts $x\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts hello",
+   "expect": "allow",
+   "kind": "extract",
+   "outcome": "ALLOWED"
+  },
+  "extract_puts_expr": {
+   "after": "proc extracted_proc {} {\n    puts [expr {2 * 3}]\n}\n\nproc g {} {\n    set x 1\n    extracted_proc\n    puts $x\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [expr {2 * 3}]",
+   "expect": "allow",
+   "kind": "extract",
+   "outcome": "ALLOWED"
+  },
+  "extract_return_level": {
+   "body": "return -level 0 [info level]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'return', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_subst_lvl": {
+   "body": "puts [subst {[info level]}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_trace_info": {
+   "body": "puts [trace info variable x]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'trace', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_uplevel": {
+   "body": "uplevel 1 {puts hi}",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'uplevel', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_uplevel_expr": {
+   "body": "puts [expr {[uplevel 1 {info level}]}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'uplevel', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_uplevel_lvl": {
+   "body": "puts [uplevel 1 {info level}]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'uplevel', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_upvar": {
+   "body": "upvar 1 zz y; puts [info exists y]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'upvar', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_upvar_name": {
+   "body": "set nm x; upvar 1 $nm y; puts [info exists y]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'upvar', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_variable_decl": {
+   "body": "variable vv; puts [info exists vv]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'variable', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "extract_vars": {
+   "body": "puts [lsort [info vars]]",
+   "expect": "refuse",
+   "kind": "extract",
+   "outcome": "REFUSED",
+   "reason": "the selection calls 'info', which acts on the call frame \u2014 putting a `proc` boundary between it and that frame would change what it observes or binds against"
+  },
+  "inline_apply_lvl": {
+   "after": "proc f {a} {\n    puts [apply {{} {info level}}]\n}\nproc g {} {\n    puts [apply {{} {info level}}]\n}\ng\n",
+   "behaviour_differs": [
+    {
+     "after": [
+      0,
+      "2\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "3\n",
+      ""
+     ],
+     "v": "8.5"
+    },
+    {
+     "after": [
+      0,
+      "2\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "3\n",
+      ""
+     ],
+     "v": "8.6"
+    },
+    {
+     "after": [
+      0,
+      "2\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "3\n",
+      ""
+     ],
+     "v": "9.0"
+    },
+    {
+     "after": [
+      0,
+      "2\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "3\n",
+      ""
+     ],
+     "v": "9.1"
+    }
+   ],
+   "body": "puts [apply {{} {info level}}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_catch_lvl": {
+   "body": "catch {puts [info level]}",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_eval_lvl": {
+   "body": "puts [eval {info level}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body evaluates 'eval', which acts on the call frame \u2014 running it in the caller's frame would change what it binds against"
+  },
+  "inline_eval_lvl2": {
+   "body": "eval puts \\[info level\\]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'eval', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_expr_eq": {
+   "body": "puts [expr {[info level] == 2}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_foreach_lvl": {
+   "body": "foreach i 1 {puts [info level]}",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_frame": {
+   "body": "puts [info frame]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_global_decl": {
+   "body": "global gg; puts [info exists gg]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the proc body is 2 commands; inlining several commands into a single caller word would change how the caller parses"
+  },
+  "inline_if_a": {
+   "after": "proc f {a} {\n    if {$a > 0} {puts pos} else {puts neg}\n}\nproc g {} {\n    if {1 > 0} {puts pos} else {puts neg}\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "if {$a > 0} {puts pos} else {puts neg}",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_if_const": {
+   "after": "proc f {a} {\n    if {1 > 0} {puts pos} else {puts neg}\n}\nproc g {} {\n    if {1 > 0} {puts pos} else {puts neg}\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "if {1 > 0} {puts pos} else {puts neg}",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_if_lvl": {
+   "body": "puts [if 1 {info level}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_info_args": {
+   "after": "proc f {a} {\n    puts [info args f]\n}\nproc g {} {\n    puts [info args f]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [info args f]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_info_exists": {
+   "after": "proc f {a} {\n    puts [info exists x]\n}\nproc g {} {\n    puts [info exists x]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [info exists x]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_info_frame_expr": {
+   "body": "puts [expr {[info frame] > 0}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_info_level_catch2": {
+   "body": "puts [catch {info level 5} r]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_info_script": {
+   "after": "proc f {a} {\n    puts [file tail [info script]]\n}\nproc g {} {\n    puts [file tail [info script]]\n}\ng\n",
+   "behaviour_differs": [
+    {
+     "after": [
+      0,
+      "inline_info_script.after.tcl\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "inline_info_script.tcl\n",
+      ""
+     ],
+     "v": "8.4"
+    },
+    {
+     "after": [
+      0,
+      "inline_info_script.after.tcl\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "inline_info_script.tcl\n",
+      ""
+     ],
+     "v": "8.5"
+    },
+    {
+     "after": [
+      0,
+      "inline_info_script.after.tcl\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "inline_info_script.tcl\n",
+      ""
+     ],
+     "v": "8.6"
+    },
+    {
+     "after": [
+      0,
+      "inline_info_script.after.tcl\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "inline_info_script.tcl\n",
+      ""
+     ],
+     "v": "9.0"
+    },
+    {
+     "after": [
+      0,
+      "inline_info_script.after.tcl\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "inline_info_script.tcl\n",
+      ""
+     ],
+     "v": "9.1"
+    }
+   ],
+   "body": "puts [file tail [info script]]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_info_vars_ns": {
+   "body": "puts [info vars ::ns::*]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level": {
+   "body": "puts [info level]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level0": {
+   "body": "puts [info level 0]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_cat": {
+   "body": "puts [string cat [info level]]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_dict": {
+   "body": "puts [dict create a [info level]]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_expr": {
+   "body": "puts [expr {[info level]}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_expr_in_if": {
+   "body": "if {[expr {[info level]}] > 0} {puts yes}",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_expr_multi": {
+   "body": "puts [expr {1 + [info level]}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_expr_multi2": {
+   "body": "puts [expr 1 + {[info level]} + 2]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body's 'expr' joins several words into one expression with a command substitution, which cannot be checked for what it does to the call frame"
+  },
+  "inline_level_expr_vars": {
+   "body": "set a [expr {[info level] * 2}]; puts $a",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the proc body is 2 commands; inlining several commands into a single caller word would change how the caller parses"
+  },
+  "inline_level_exprq": {
+   "body": "puts [expr \"[info level]\"]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_fmt": {
+   "body": "puts [format %d [info level]]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_for": {
+   "body": "for {set i [info level]} {$i < 3} {incr i} {puts $i}",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_idx": {
+   "body": "puts [lindex {a b c} [info level]]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_if": {
+   "body": "if {[info level] > 1} {puts deep}",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_in_proc_arg": {
+   "body": "puts [list [info level] [info level 0]]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_join": {
+   "body": "puts [expr {[info} {level]}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body's 'expr' joins several words into one expression with a command substitution, which cannot be checked for what it does to the call frame"
+  },
+  "inline_level_join2": {
+   "body": "puts [expr 0 + {[info level]}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body's 'expr' joins several words into one expression with a command substitution, which cannot be checked for what it does to the call frame"
+  },
+  "inline_level_join3": {
+   "body": "puts [join [list [info level] 3]]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_list": {
+   "body": "puts [lindex [list [info level]] 0]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_list2": {
+   "body": "set l [list [info level]]; puts $l",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the proc body is 2 commands; inlining several commands into a single caller word would change how the caller parses"
+  },
+  "inline_level_map": {
+   "body": "puts [string map [list x [info level]] x]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_nested_br": {
+   "body": "puts [string length [string cat [info level] x]]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_q": {
+   "body": "puts \"[info level]\"",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_set": {
+   "body": "set x [info level]; puts $x",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the proc body is 2 commands; inlining several commands into a single caller word would change how the caller parses"
+  },
+  "inline_level_str": {
+   "body": "puts \"L=[info level]\"",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_strlen": {
+   "body": "puts [expr {[string length [info level]]}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_switch": {
+   "body": "switch [info level] {2 {puts two} default {puts other}}",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_level_while": {
+   "body": "while {[info level] > 5} {}; puts done",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the proc body is 2 commands; inlining several commands into a single caller word would change how the caller parses"
+  },
+  "inline_levelm1": {
+   "body": "puts [info level -1]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_locals": {
+   "body": "puts [lsort [info locals]]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_namespace_which": {
+   "after": "proc f {a} {\n    puts [namespace which -command f]\n}\nproc g {} {\n    puts [namespace which -command f]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [namespace which -command f]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_nscur": {
+   "after": "proc f {a} {\n    puts [namespace current]\n}\nproc g {} {\n    puts [namespace current]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [namespace current]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_nseval_lvl": {
+   "after": "proc f {a} {\n    puts [namespace eval ::ns {info level}]\n}\nproc g {} {\n    puts [namespace eval ::ns {info level}]\n}\ng\n",
+   "behaviour_differs": [
+    {
+     "after": [
+      0,
+      "2\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "3\n",
+      ""
+     ],
+     "v": "8.4"
+    },
+    {
+     "after": [
+      0,
+      "2\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "3\n",
+      ""
+     ],
+     "v": "8.5"
+    },
+    {
+     "after": [
+      0,
+      "2\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "3\n",
+      ""
+     ],
+     "v": "8.6"
+    },
+    {
+     "after": [
+      0,
+      "2\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "3\n",
+      ""
+     ],
+     "v": "9.0"
+    },
+    {
+     "after": [
+      0,
+      "2\n",
+      ""
+     ],
+     "orig": [
+      0,
+      "3\n",
+      ""
+     ],
+     "v": "9.1"
+    }
+   ],
+   "body": "puts [namespace eval ::ns {info level}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_nsupvar": {
+   "body": "namespace upvar ns n y; puts [info exists y]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the proc body is 2 commands; inlining several commands into a single caller word would change how the caller parses"
+  },
+  "inline_puts_a": {
+   "after": "proc f {a} {\n    puts $a\n}\nproc g {} {\n    puts 1\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts $a",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_const": {
+   "after": "proc f {a} {\n    puts hello\n}\nproc g {} {\n    puts hello\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts hello",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_dict": {
+   "after": "proc f {a} {\n    puts [dict create a 1]\n}\nproc g {} {\n    puts [dict create a 1]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [dict create a 1]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_expr": {
+   "after": "proc f {a} {\n    puts [expr {2 * 3}]\n}\nproc g {} {\n    puts [expr {2 * 3}]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [expr {2 * 3}]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_expr_a": {
+   "after": "proc f {a} {\n    puts [expr {$a + 1}]\n}\nproc g {} {\n    puts [expr {1 + 1}]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [expr {$a + 1}]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_fmt": {
+   "after": "proc f {a} {\n    puts [format %d 7]\n}\nproc g {} {\n    puts [format %d 7]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [format %d 7]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_fmt_a": {
+   "after": "proc f {a} {\n    puts [format %d $a]\n}\nproc g {} {\n    puts [format %d 1]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [format %d $a]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_idx": {
+   "after": "proc f {a} {\n    puts [lindex {a b c} 1]\n}\nproc g {} {\n    puts [lindex {a b c} 1]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [lindex {a b c} 1]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_idx_a": {
+   "after": "proc f {a} {\n    puts [lindex [list $a b] 0]\n}\nproc g {} {\n    puts [lindex [list 1 b] 0]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [lindex [list $a b] 0]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_join": {
+   "after": "proc f {a} {\n    puts [join {a b} ,]\n}\nproc g {} {\n    puts [join {a b} ,]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [join {a b} ,]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_len": {
+   "after": "proc f {a} {\n    puts [string length abc]\n}\nproc g {} {\n    puts [string length abc]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [string length abc]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_len_a": {
+   "after": "proc f {a} {\n    puts [string length $a]\n}\nproc g {} {\n    puts [string length 1]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [string length $a]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_list": {
+   "after": "proc f {a} {\n    puts [list a b c]\n}\nproc g {} {\n    puts [list a b c]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [list a b c]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_list_a": {
+   "after": "proc f {a} {\n    puts [list $a $a]\n}\nproc g {} {\n    puts [list 1 1]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [list $a $a]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_lsort": {
+   "after": "proc f {a} {\n    puts [lsort {c b a}]\n}\nproc g {} {\n    puts [lsort {c b a}]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [lsort {c b a}]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_q_a": {
+   "after": "proc f {a} {\n    puts \"x=$a\"\n}\nproc g {} {\n    puts \"x=1\"\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts \"x=$a\"",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_str": {
+   "after": "proc f {a} {\n    puts [string toupper abc]\n}\nproc g {} {\n    puts [string toupper abc]\n}\ng\n",
+   "behaviour_differs": [],
+   "body": "puts [string toupper abc]",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "ALLOWED"
+  },
+  "inline_puts_x2": {
+   "body": "puts one; puts two",
+   "expect": "allow",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the proc body is 2 commands; inlining several commands into a single caller word would change how the caller parses"
+  },
+  "inline_return_level": {
+   "body": "return -level 0 [info level]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'return', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_subst_lvl": {
+   "body": "puts [subst {[info level]}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_trace_info": {
+   "body": "puts [trace info variable x]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body evaluates 'trace', which acts on the call frame \u2014 running it in the caller's frame would change what it binds against"
+  },
+  "inline_uplevel": {
+   "body": "uplevel 1 {puts hi}",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'uplevel', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_uplevel_expr": {
+   "body": "puts [expr {[uplevel 1 {info level}]}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'uplevel', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  },
+  "inline_uplevel_lvl": {
+   "body": "puts [uplevel 1 {info level}]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body evaluates 'uplevel', which acts on the call frame \u2014 running it in the caller's frame would change what it binds against"
+  },
+  "inline_upvar": {
+   "body": "upvar 1 zz y; puts [info exists y]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the proc body is 2 commands; inlining several commands into a single caller word would change how the caller parses"
+  },
+  "inline_upvar_name": {
+   "body": "set nm x; upvar 1 $nm y; puts [info exists y]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the proc body is 3 commands; inlining several commands into a single caller word would change how the caller parses"
+  },
+  "inline_variable_decl": {
+   "body": "variable vv; puts [info exists vv]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the proc body is 2 commands; inlining several commands into a single caller word would change how the caller parses"
+  },
+  "inline_vars": {
+   "body": "puts [lsort [info vars]]",
+   "expect": "refuse",
+   "kind": "inline",
+   "outcome": "REFUSED",
+   "reason": "the body calls 'info', which acts on the call frame \u2014 running it in the caller's frame would change what it returns from, breaks out of, or binds against"
+  }
+ }
+}

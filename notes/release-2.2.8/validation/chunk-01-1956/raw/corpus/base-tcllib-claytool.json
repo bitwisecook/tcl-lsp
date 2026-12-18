@@ -1,0 +1,6204 @@
+[
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__build.tcl",
+    "diagnostics": [
+      {
+        "line": 8,
+        "column": 10,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 10,
+        "column": 10,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 16,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 81,
+        "column": 39,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 102,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 125,
+        "column": 8,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 126,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 131,
+        "column": 20,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 139,
+        "column": 20,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 141,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__class.tcl",
+    "diagnostics": [
+      {
+        "line": 22,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (128 characters)"
+      },
+      {
+        "line": 53,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (121 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__core.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 8,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__dialect.tcl",
+    "diagnostics": [
+      {
+        "line": 32,
+        "column": 44,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 144,
+        "column": 7,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to '::oo::objdefine' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 150,
+        "column": 14,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__dict.tcl",
+    "diagnostics": [
+      {
+        "line": 16,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'dictionary' is read before it is set"
+      },
+      {
+        "line": 204,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'isleafvar' is set but never used"
+      },
+      {
+        "line": 206,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'tail' is set but never used"
+      },
+      {
+        "line": 259,
+        "column": 29,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'is_dict' for 'dict'"
+      },
+      {
+        "line": 342,
+        "column": 16,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'is_dict' for 'dict'"
+      },
+      {
+        "line": 350,
+        "column": 20,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'is_branch'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub is_branch {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__ensemble.tcl",
+    "diagnostics": [
+      {
+        "line": 18,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'preamble' is set but never used"
+      },
+      {
+        "line": 31,
+        "column": 7,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'eswitch' oscillates between string and dict across loop iterations (thunking)"
+      },
+      {
+        "line": 43,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "'eswitch' merges string and dict at control-flow join"
+      },
+      {
+        "line": 64,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__event.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 15,
+        "column": 14,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 76,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'strict' is set but never used"
+      },
+      {
+        "line": 77,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'debug' is set but never used"
+      },
+      {
+        "line": 85,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 101,
+        "column": 52,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'stackvar' of proc '::clay::event::Notification_list' is unused"
+      },
+      {
+        "line": 147,
+        "column": 6,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$err}"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__list.tcl",
+    "diagnostics": [
+      {
+        "line": 16,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 16,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'var' is read before it is set"
+      },
+      {
+        "line": 16,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'varname' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__metaclass.tcl",
+    "diagnostics": [
+      {
+        "line": 17,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 29,
+        "column": 23,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 30,
+        "column": 23,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 39,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 53,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 55,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 72,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 80,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 81,
+        "column": 3,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 88,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 89,
+        "column": 3,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 93,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 114,
+        "column": 17,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 118,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 130,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 140,
+        "column": 22,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 148,
+        "column": 16,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($name). Did you mean 'name'?"
+      },
+      {
+        "line": 148,
+        "column": 28,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 157,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 174,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 178,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 193,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 195,
+        "column": 3,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__object.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (148 characters)"
+      },
+      {
+        "line": 19,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (126 characters)"
+      },
+      {
+        "line": 42,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (160 characters)"
+      },
+      {
+        "line": 43,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (127 characters)"
+      },
+      {
+        "line": 46,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (297 characters)"
+      },
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (129 characters)"
+      },
+      {
+        "line": 53,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (129 characters)"
+      },
+      {
+        "line": 55,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (126 characters)"
+      },
+      {
+        "line": 60,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (138 characters)"
+      },
+      {
+        "line": 61,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (158 characters)"
+      },
+      {
+        "line": 64,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (155 characters)"
+      },
+      {
+        "line": 65,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (172 characters)"
+      },
+      {
+        "line": 66,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (124 characters)"
+      },
+      {
+        "line": 70,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (129 characters)"
+      },
+      {
+        "line": 71,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (136 characters)"
+      },
+      {
+        "line": 75,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (245 characters)"
+      },
+      {
+        "line": 76,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (152 characters)"
+      },
+      {
+        "line": 79,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (125 characters)"
+      },
+      {
+        "line": 81,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (128 characters)"
+      },
+      {
+        "line": 82,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (192 characters)"
+      },
+      {
+        "line": 257,
+        "column": 20,
+        "severity": "error",
+        "code": "E004",
+        "message": "No script following \"\n            append buffer \"my $thisline\" \\n\n          \" argument"
+      },
+      {
+        "line": 262,
+        "column": 14,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 331,
+        "column": 26,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 381,
+        "column": 26,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 482,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 539,
+        "column": 16,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 572,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'my variable' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 573,
+        "column": 25,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 575,
+        "column": 13,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 581,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'my variable' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 582,
+        "column": 25,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 583,
+        "column": 13,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 589,
+        "column": 20,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'dict set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 597,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'my variable' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 598,
+        "column": 25,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 598,
+        "column": 44,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'array set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 610,
+        "column": 27,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 614,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 616,
+        "column": 23,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 618,
+        "column": 25,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 621,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 623,
+        "column": 12,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__procs.tcl",
+    "diagnostics": [
+      {
+        "line": 21,
+        "column": 8,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 75,
+        "column": 17,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 161,
+        "column": 21,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 163,
+        "column": 21,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 167,
+        "column": 19,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 194,
+        "column": 19,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'b' of proc '::clay::K' is unused"
+      },
+      {
+        "line": 206,
+        "column": 20,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::noop\" requires `package require Tcltest`"
+      },
+      {
+        "line": 221,
+        "column": 11,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 221,
+        "column": 18,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__singleton.tcl",
+    "diagnostics": [
+      {
+        "line": 20,
+        "column": 13,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'uplevel' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 20,
+        "column": 13,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}"
+      },
+      {
+        "line": 21,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'my'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub my {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 24,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'my'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub my {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 75,
+        "column": 13,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'uplevel' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 75,
+        "column": 13,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}"
+      },
+      {
+        "line": 81,
+        "column": 8,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__build__uuid.tcl",
+    "diagnostics": [
+      {
+        "line": 43,
+        "column": 14,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 59,
+        "column": 30,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/clay__pkgIndex.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 52,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'package vsatisfies': expected at most 2, got 3 \u2014 usage: package vsatisfies version requirement ?requirement ...?"
+      },
+      {
+        "line": 2,
+        "column": 42,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 2,
+        "column": 53,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'dir' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/dtplite__dtplite.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W115",
+        "message": "Backslash-newline in comment silently swallows the next line"
+      },
+      {
+        "line": 208,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 410,
+        "column": 1,
+        "severity": "warning",
+        "code": "W115",
+        "message": "Backslash-newline in comment silently swallows the next line"
+      },
+      {
+        "line": 473,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 488,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 554,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 705,
+        "column": 16,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with normalised path ($of) \u2014 verify it stays within the intended directory (e.g. [string match \"$base/*\" ${of}])."
+      },
+      {
+        "line": 759,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($option). Did you mean 'option'?"
+      },
+      {
+        "line": 772,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'label' of proc '::dtplite::CheckPresence' is unused"
+      },
+      {
+        "line": 774,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($option). Did you mean 'option'?"
+      },
+      {
+        "line": 1095,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 1524,
+        "column": 22,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 1566,
+        "column": 6,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'ts' is never read"
+      },
+      {
+        "line": 1566,
+        "column": 9,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${t}($md(section))` is parsed as scalar `${t}` followed by literal text `($md(section))`; did you mean `$t($md(section))` for array element access?"
+      },
+      {
+        "line": 1567,
+        "column": 6,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'td' is never read"
+      },
+      {
+        "line": 1577,
+        "column": 6,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'keys' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 1650,
+        "column": 43,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'ref' of proc '::dtplite::NavbuttonPush' is unused"
+      },
+      {
+        "line": 1681,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1727,
+        "column": 27,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 1727,
+        "column": 55,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 1765,
+        "column": 10,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/httpd__build__cgi.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'EXE' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'arglist' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'f' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fname' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fout' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'item' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'local_file' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'path' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'pipe' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'prefix' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'pwd' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'script_file' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'uri' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'v' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'verbatim' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/httpd__build__core.tcl",
+    "diagnostics": [
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'bytes' is read before it is set"
+      },
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'chunk' is read before it is set"
+      },
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'command' is read before it is set"
+      },
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'f' is read before it is set"
+      },
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'in' is read before it is set"
+      },
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'method' is read before it is set"
+      },
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'out' is read before it is set"
+      },
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'remaining' is read before it is set"
+      },
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'size' is read before it is set"
+      },
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'v' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/httpd__build__dispatch.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'code' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'msg' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/httpd__build__file.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fname' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'prefix' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'uri' is read before it is set"
+      },
+      {
+        "line": 57,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (132 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/httpd__build__plugin.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/httpd__build__proxy.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/httpd__build__reply.tcl",
+    "diagnostics": [
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'ChannelRegister' is read before it is set"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'ServerObj' is read before it is set"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'c' is read before it is set"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'chan' is read before it is set"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'datastate' is read before it is set"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'f' is read before it is set"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'field' is read before it is set"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'item' is read before it is set"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mixinmap' is read before it is set"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'newsock' is read before it is set"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'slot' is read before it is set"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'value' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/httpd__build__scgi.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'status' is read before it is set"
+      },
+      {
+        "line": 148,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (126 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/httpd__build__server.tcl",
+    "diagnostics": [
+      {
+        "line": 135,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (121 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/httpd__build__websocket.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/httpd__demos__docserver.tcl",
+    "diagnostics": [
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'SCRIPT_NAME' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'cmd' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'dbfile' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'handle' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'info' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'line' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'module' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'port' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'prefix' is read before it is set"
+      },
+      {
+        "line": 28,
+        "column": 6,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 47,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (168 characters)"
+      },
+      {
+        "line": 81,
+        "column": 6,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (161 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/httpd__httpd.tcl",
+    "diagnostics": [
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'bytes' is read before it is set"
+      },
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'chunk' is read before it is set"
+      },
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'command' is read before it is set"
+      },
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'f' is read before it is set"
+      },
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'in' is read before it is set"
+      },
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'method' is read before it is set"
+      },
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'out' is read before it is set"
+      },
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'remaining' is read before it is set"
+      },
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'size' is read before it is set"
+      },
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'v' is read before it is set"
+      },
+      {
+        "line": 838,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (121 characters)"
+      },
+      {
+        "line": 1199,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (132 characters)"
+      },
+      {
+        "line": 1805,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (126 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/mkdoc__mkdoc.tcl",
+    "diagnostics": [
+      {
+        "line": 7,
+        "column": 85,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 8,
+        "column": 82,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 19,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 23,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 27,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 37,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 42,
+        "column": 86,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 47,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 63,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 84,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 88,
+        "column": 71,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 91,
+        "column": 101,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 94,
+        "column": 79,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 101,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 102,
+        "column": 94,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 103,
+        "column": 65,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 104,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 108,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 109,
+        "column": 117,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 110,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (490 characters)"
+      },
+      {
+        "line": 111,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (132 characters)"
+      },
+      {
+        "line": 112,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (177 characters)"
+      },
+      {
+        "line": 113,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 119,
+        "column": 35,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 132,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 137,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (193 characters)"
+      },
+      {
+        "line": 224,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 246,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 248,
+        "column": 8,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {\n\topen $filename r\n    } infh}"
+      },
+      {
+        "line": 249,
+        "column": 7,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 256,
+        "column": 20,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {\n\t\t    open $include r\n\t\t} iinfh}"
+      },
+      {
+        "line": 257,
+        "column": 12,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 292,
+        "column": 21,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 297,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 322,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 331,
+        "column": 27,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 338,
+        "column": 58,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any $var in the string will be evaluated. Add -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 341,
+        "column": 61,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any $var in the string will be evaluated. Add -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 341,
+        "column": 72,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 348,
+        "column": 27,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 358,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 360,
+        "column": 27,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 361,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 365,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 367,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 372,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 380,
+        "column": 12,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $filename flows into source; possible code injection"
+      },
+      {
+        "line": 380,
+        "column": 12,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 384,
+        "column": 8,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {\n\topen $filename r\n    } infh}"
+      },
+      {
+        "line": 385,
+        "column": 7,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 395,
+        "column": 22,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regexp pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 409,
+        "column": 12,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $t flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 410,
+        "column": 13,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 413,
+        "column": 17,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"destroy\" requires `package require Tk`"
+      },
+      {
+        "line": 421,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 422,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (175 characters)"
+      },
+      {
+        "line": 422,
+        "column": 175,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 424,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (180 characters)"
+      },
+      {
+        "line": 424,
+        "column": 180,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 427,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 428,
+        "column": 97,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 429,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (205 characters)"
+      },
+      {
+        "line": 432,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 439,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 440,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (209 characters)"
+      },
+      {
+        "line": 441,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 452,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 457,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (125 characters)"
+      },
+      {
+        "line": 460,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 463,
+        "column": 8,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 464,
+        "column": 62,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 468,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (281 characters)"
+      },
+      {
+        "line": 469,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 479,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 485,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 502,
+        "column": 38,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 504,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 512,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 514,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 518,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 524,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 532,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 536,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 538,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 542,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 556,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 557,
+        "column": 90,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 561,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 567,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 570,
+        "column": 86,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 572,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 589,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 593,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 594,
+        "column": 80,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 595,
+        "column": 89,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 597,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 599,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 600,
+        "column": 113,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 601,
+        "column": 105,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 605,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 606,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (191 characters)"
+      },
+      {
+        "line": 607,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 608,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (178 characters)"
+      },
+      {
+        "line": 609,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (185 characters)"
+      },
+      {
+        "line": 610,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 611,
+        "column": 94,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 612,
+        "column": 112,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 613,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 614,
+        "column": 71,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 615,
+        "column": 101,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 616,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (126 characters)"
+      },
+      {
+        "line": 619,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 624,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 635,
+        "column": 47,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 639,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (127 characters)"
+      },
+      {
+        "line": 645,
+        "column": 30,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 648,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (126 characters)"
+      },
+      {
+        "line": 653,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (142 characters)"
+      },
+      {
+        "line": 669,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 673,
+        "column": 71,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 682,
+        "column": 62,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 687,
+        "column": 76,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 694,
+        "column": 18,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 699,
+        "column": 35,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__build.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 8,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 12,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 105,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 113,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__buildutil.tcl",
+    "diagnostics": [
+      {
+        "line": 33,
+        "column": 11,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 40,
+        "column": 11,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 46,
+        "column": 8,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 63,
+        "column": 8,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 92,
+        "column": 7,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'result' oscillates between string and dict across loop iterations (thunking)"
+      },
+      {
+        "line": 94,
+        "column": 28,
+        "severity": "warning",
+        "code": "T102",
+        "message": "Tainted variable $maxdate in option position of 'regsub' without '--' terminator; risk of option injection"
+      },
+      {
+        "line": 99,
+        "column": 7,
+        "severity": "info",
+        "code": "S100",
+        "message": "'result' merges string and dict at control-flow join"
+      },
+      {
+        "line": 108,
+        "column": 11,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 131,
+        "column": 22,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 136,
+        "column": 20,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 137,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 165,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (122 characters)"
+      },
+      {
+        "line": 166,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (170 characters)"
+      },
+      {
+        "line": 245,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 264,
+        "column": 44,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 274,
+        "column": 16,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 487,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 490,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'linecount' is set but never used"
+      },
+      {
+        "line": 518,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 518,
+        "column": 16,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($field). Did you mean 'field'?"
+      },
+      {
+        "line": 520,
+        "column": 6,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {subst $line} result}"
+      },
+      {
+        "line": 520,
+        "column": 20,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 531,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 534,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'top' is set but never used"
+      },
+      {
+        "line": 538,
+        "column": 9,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'top' is never read"
+      },
+      {
+        "line": 582,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 589,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'local' is read before it is set"
+      },
+      {
+        "line": 596,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'incr' expects a variable name, got substitution ($linecount). Did you mean 'linecount'?"
+      },
+      {
+        "line": 613,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 656,
+        "column": 8,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'field' is read before it is set"
+      },
+      {
+        "line": 725,
+        "column": 3,
+        "severity": "info",
+        "code": "S100",
+        "message": "'values' merges string and dict at control-flow join"
+      },
+      {
+        "line": 732,
+        "column": 7,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'values' oscillates between string and dict across loop iterations (thunking)"
+      },
+      {
+        "line": 754,
+        "column": 5,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'map' oscillates between list and dict across loop iterations (thunking)"
+      },
+      {
+        "line": 758,
+        "column": 5,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'values' oscillates between string and dict across loop iterations (thunking)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__distro__baseclass.tcl",
+    "diagnostics": [
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'download' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'pkg' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'sandbox' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'srcdir' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__distro__fossil.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'cloned' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'download' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'field' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fosdb' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'info' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'line' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'localmirror' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'pkg' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'srcdir' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'tag' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'value' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__distro__git.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'CWD' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'pkg' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'srcdir' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'tag' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__distro__snapshot.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'archive' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'dpath' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fh' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fname' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fosdb' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'srcdir' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'tag' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'url' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__dynamic.tcl",
+    "diagnostics": [
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'argdat' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'arglist' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'body' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'cstruct' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'dat' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'definition' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'f' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'funcname' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'header' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'headers' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'info' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'keywords' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'name' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'regexp' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'v' is read before it is set"
+      },
+      {
+        "line": 99,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (132 characters)"
+      },
+      {
+        "line": 109,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (132 characters)"
+      },
+      {
+        "line": 188,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (137 characters)"
+      },
+      {
+        "line": 199,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (139 characters)"
+      },
+      {
+        "line": 288,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (240 characters)"
+      },
+      {
+        "line": 303,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (127 characters)"
+      },
+      {
+        "line": 509,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (131 characters)"
+      },
+      {
+        "line": 513,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (135 characters)"
+      },
+      {
+        "line": 556,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (172 characters)"
+      },
+      {
+        "line": 579,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (143 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__metaclass.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'arg' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'arglist' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'command' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'define' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'field' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'linktype' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'nlist' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'obj' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'object' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'olist' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'rlist' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'submethod' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__module.tcl",
+    "diagnostics": [
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'DESTDIR' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'PKG_DIR' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'dat' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'field' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'linktype' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'make_object' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'object' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'result' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'value' is read before it is set"
+      },
+      {
+        "line": 304,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (122 characters)"
+      },
+      {
+        "line": 310,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (121 characters)"
+      },
+      {
+        "line": 313,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (190 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__object.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'data' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'links' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'obj' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'objs' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'organs' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'parent' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__product.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'body' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'filename' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'item' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'ofile' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'result' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'section' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'spaces' is read before it is set"
+      },
+      {
+        "line": 25,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (184 characters)"
+      },
+      {
+        "line": 36,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (145 characters)"
+      },
+      {
+        "line": 626,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (151 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__project__baseclass.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'contents' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'rawcontents' is read before it is set"
+      },
+      {
+        "line": 66,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (151 characters)"
+      },
+      {
+        "line": 90,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (127 characters)"
+      },
+      {
+        "line": 122,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (126 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__project__library.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'PATH' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'cout' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'err' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'filename' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fout' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'header' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'hout' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'initfunc' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'item' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'libfile' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'links' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'macro' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'name' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'obj' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'objext' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'objs' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'ofile' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'outfile' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'output_c' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'output_decls' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'output_h' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'output_mk' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'output_tcl' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'path' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'pkgname' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'result' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'stubfuncts' is read before it is set"
+      },
+      {
+        "line": 37,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (137 characters)"
+      },
+      {
+        "line": 121,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (129 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__project__tclkit.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'PKG_OBJS' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'PROJECT' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'appinit' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'cobj' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'header' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'info' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'main_init_script' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mainscript' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'map' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'pkg' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'preinitscript' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'statpkglist' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'thisDir' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'thread_init_script' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'vfsroot' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'zvfsboot' is read before it is set"
+      },
+      {
+        "line": 268,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (143 characters)"
+      },
+      {
+        "line": 269,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (133 characters)"
+      },
+      {
+        "line": 271,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (268 characters)"
+      },
+      {
+        "line": 274,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (269 characters)"
+      },
+      {
+        "line": 339,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (136 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__subproject__baseclass.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'configdict' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'loaded' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'pkg' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'which' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__subproject__binary.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'builddir' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'configdict' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'options' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'os' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'prefix' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'srcdir' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__subproject__core.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'PREFIX' is read before it is set"
+      },
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fname' is read before it is set"
+      },
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'name' is read before it is set"
+      },
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'options' is read before it is set"
+      },
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'os' is read before it is set"
+      },
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'prefix' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__target.tcl",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'action_body' is read before it is set"
+      },
+      {
+        "line": 5,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'depobj' is read before it is set"
+      },
+      {
+        "line": 5,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'domake' is read before it is set"
+      },
+      {
+        "line": 5,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'info' is read before it is set"
+      },
+      {
+        "line": 5,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'item' is read before it is set"
+      },
+      {
+        "line": 5,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'make_objects' is read before it is set"
+      },
+      {
+        "line": 5,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'module_object' is read before it is set"
+      },
+      {
+        "line": 5,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'name' is read before it is set"
+      },
+      {
+        "line": 5,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'needs_make' is read before it is set"
+      },
+      {
+        "line": 5,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'obj' is read before it is set"
+      },
+      {
+        "line": 5,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'stub' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__toolset__baseclass.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'PWD' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'builddir' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'conf_result' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'dat' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'debug' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'field' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'filename' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'item' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'l' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'name' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'result' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'srcdir' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'value' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__toolset__gcc.tcl",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'input' is read before it is set"
+      },
+      {
+        "line": 2,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'localsrcdir' is read before it is set"
+      },
+      {
+        "line": 2,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'pwd' is read before it is set"
+      },
+      {
+        "line": 2,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'srcdir' is read before it is set"
+      },
+      {
+        "line": 2,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'template' is read before it is set"
+      },
+      {
+        "line": 339,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (122 characters)"
+      },
+      {
+        "line": 390,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (172 characters)"
+      },
+      {
+        "line": 391,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (176 characters)"
+      },
+      {
+        "line": 662,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (123 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__class__toolset__msvc.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'PWD' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'name' is read before it is set"
+      },
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'srcdir' is read before it is set"
+      },
+      {
+        "line": 39,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (121 characters)"
+      },
+      {
+        "line": 42,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (121 characters)"
+      },
+      {
+        "line": 102,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (149 characters)"
+      },
+      {
+        "line": 103,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (157 characters)"
+      },
+      {
+        "line": 108,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (147 characters)"
+      },
+      {
+        "line": 109,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (155 characters)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__doctool.tcl",
+    "diagnostics": [
+      {
+        "line": 10,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 34,
+        "column": 57,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 38,
+        "column": 57,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 42,
+        "column": 57,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 261,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (128 characters)"
+      },
+      {
+        "line": 456,
+        "column": 11,
+        "severity": "warning",
+        "code": "W241",
+        "message": "while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+      },
+      {
+        "line": 469,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (124 characters)"
+      },
+      {
+        "line": 541,
+        "column": 23,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 543,
+        "column": 23,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 550,
+        "column": 25,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 552,
+        "column": 25,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 559,
+        "column": 25,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 564,
+        "column": 23,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 602,
+        "column": 21,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 735,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/practcl__build__installutil.tcl",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'use_pkgindex' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'tclfiles' is set but never used"
+      },
+      {
+        "line": 7,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'found' is set but never used"
+      },
+      {
+        "line": 9,
+        "column": 34,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 15,
+        "column": 34,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 16,
+        "column": 28,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 17,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 21,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'fname' is set but never used"
+      },
+      {
+        "line": 25,
+        "column": 38,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 53,
+        "column": 36,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 61,
+        "column": 36,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 79,
+        "column": 39,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 87,
+        "column": 40,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 96,
+        "column": 36,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 97,
+        "column": 30,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 98,
+        "column": 21,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 106,
+        "column": 40,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 117,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 136,
+        "column": 10,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$trace' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 140,
+        "column": 10,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$trace' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 147,
+        "column": 10,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$trace' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 153,
+        "column": 6,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$trace' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 166,
+        "column": 37,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 188,
+        "column": 35,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 192,
+        "column": 42,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 198,
+        "column": 29,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 225,
+        "column": 20,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'file_relative'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub file_relative {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 237,
+        "column": 20,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'file_relative'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub file_relative {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 257,
+        "column": 25,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($d2) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 258,
+        "column": 14,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($d2) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 265,
+        "column": 23,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 282,
+        "column": 33,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'toplevel' of proc '::practcl::copyDir' is unused"
+      },
+      {
+        "line": 287,
+        "column": 14,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($d2) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 289,
+        "column": 22,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 302,
+        "column": 26,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 360,
+        "column": 31,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 367,
+        "column": 24,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 367,
+        "column": 24,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($dpath) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 368,
+        "column": 16,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($dpath) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 370,
+        "column": 17,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__build__build.tcl",
+    "diagnostics": [
+      {
+        "line": 7,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 38,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 46,
+        "column": 39,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 49,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 67,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__build__core.tcl",
+    "diagnostics": [
+      {
+        "line": 60,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "'loaded' merges string and list at control-flow join"
+      },
+      {
+        "line": 61,
+        "column": 29,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 64,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "'loaded' merges string and list at control-flow join"
+      },
+      {
+        "line": 65,
+        "column": 29,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 73,
+        "column": 31,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 75,
+        "column": 5,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'loaded' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 77,
+        "column": 53,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 79,
+        "column": 29,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 80,
+        "column": 5,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'loaded' oscillates between string and list across loop iterations (thunking)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__build__coroutine.tcl",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 8,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'coroutine' is read before it is set"
+      },
+      {
+        "line": 11,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'coro' is read before it is set"
+      },
+      {
+        "line": 11,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'coroname' is read before it is set"
+      },
+      {
+        "line": 34,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 34,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'coro_queue' is read before it is set"
+      },
+      {
+        "line": 46,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 59,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'info' is read before it is set"
+      },
+      {
+        "line": 71,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 87,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'method' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__build__ensemble.tcl",
+    "diagnostics": [
+      {
+        "line": 49,
+        "column": 19,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 70,
+        "column": 21,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 77,
+        "column": 17,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 81,
+        "column": 17,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 88,
+        "column": 76,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 96,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'thisobject' of proc '::tool::dynamic_object_ensembles' is unused"
+      },
+      {
+        "line": 129,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 135,
+        "column": 9,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'method' is never read"
+      },
+      {
+        "line": 162,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 164,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 166,
+        "column": 21,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 167,
+        "column": 12,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($varname). Did you mean 'varname'?"
+      },
+      {
+        "line": 230,
+        "column": 24,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 259,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 261,
+        "column": 21,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 281,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 285,
+        "column": 4,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 344,
+        "column": 40,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 352,
+        "column": 54,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__build__event.tcl",
+    "diagnostics": [
+      {
+        "line": 37,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'strict' is set but never used"
+      },
+      {
+        "line": 38,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'debug' is set but never used"
+      },
+      {
+        "line": 46,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 64,
+        "column": 52,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'stackvar' of proc '::tool::event::Notification_list' is unused"
+      },
+      {
+        "line": 92,
+        "column": 42,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 110,
+        "column": 6,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$err}"
+      },
+      {
+        "line": 139,
+        "column": 3,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::cron::sleep\" requires `package require cron`"
+      },
+      {
+        "line": 152,
+        "column": 47,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 170,
+        "column": 4,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 175,
+        "column": 27,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 209,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 209,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'submethod' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__build__metaclass.tcl",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 49,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 161,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 220,
+        "column": 31,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 239,
+        "column": 21,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 241,
+        "column": 21,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 245,
+        "column": 19,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 256,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($varname). Did you mean 'varname'?"
+      },
+      {
+        "line": 266,
+        "column": 7,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 278,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($varname). Did you mean 'varname'?"
+      },
+      {
+        "line": 281,
+        "column": 13,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 304,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($varname). Did you mean 'varname'?"
+      },
+      {
+        "line": 305,
+        "column": 23,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 317,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 317,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'method' is read before it is set"
+      },
+      {
+        "line": 317,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'object' is read before it is set"
+      },
+      {
+        "line": 317,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'result' is read before it is set"
+      },
+      {
+        "line": 317,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'reverse' is read before it is set"
+      },
+      {
+        "line": 328,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 330,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 338,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 343,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 350,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 371,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 374,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 405,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 435,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 443,
+        "column": 43,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 497,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 531,
+        "column": 32,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 537,
+        "column": 25,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 542,
+        "column": 56,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 589,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 617,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__build__option.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 16,
+        "column": 22,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 24,
+        "column": 16,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($name). Did you mean 'name'?"
+      },
+      {
+        "line": 24,
+        "column": 28,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 38,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 47,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 47,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'dat' is read before it is set"
+      },
+      {
+        "line": 47,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'dictargs' is read before it is set"
+      },
+      {
+        "line": 62,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 110,
+        "column": 33,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 112,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 135,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (137 characters)"
+      },
+      {
+        "line": 150,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 156,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__build__organ.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'final_class' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'master' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'methodname' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'organ' is read before it is set"
+      },
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'stub' is read before it is set"
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 28,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__build__pipeline.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__build__script.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__build__uuid.tcl",
+    "diagnostics": [
+      {
+        "line": 11,
+        "column": 11,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'user' is set but never used"
+      },
+      {
+        "line": 13,
+        "column": 11,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'user' is never read"
+      },
+      {
+        "line": 15,
+        "column": 11,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'user' is never read"
+      },
+      {
+        "line": 39,
+        "column": 11,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::sha1::sha1\" requires `package require sha1`"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__pkgIndex.tcl",
+    "diagnostics": [
+      {
+        "line": 11,
+        "column": 52,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'package vsatisfies': expected at most 2, got 3 \u2014 usage: package vsatisfies version requirement ?requirement ...?"
+      },
+      {
+        "line": 12,
+        "column": 40,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 12,
+        "column": 51,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'dir' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/fixtures/corpus/tcllib-claytool/tool__tool.tcl",
+    "diagnostics": [
+      {
+        "line": 72,
+        "column": 29,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 76,
+        "column": 29,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 84,
+        "column": 31,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 88,
+        "column": 53,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 90,
+        "column": 29,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 111,
+        "column": 11,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'user' is set but never used"
+      },
+      {
+        "line": 113,
+        "column": 11,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'user' is never read"
+      },
+      {
+        "line": 115,
+        "column": 11,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'user' is never read"
+      },
+      {
+        "line": 226,
+        "column": 19,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 247,
+        "column": 21,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 254,
+        "column": 17,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 258,
+        "column": 17,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 265,
+        "column": 76,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 273,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'thisobject' of proc '::tool::dynamic_object_ensembles' is unused"
+      },
+      {
+        "line": 341,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 343,
+        "column": 21,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 344,
+        "column": 12,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($varname). Did you mean 'varname'?"
+      },
+      {
+        "line": 407,
+        "column": 24,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 438,
+        "column": 21,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 458,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 462,
+        "column": 4,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 521,
+        "column": 40,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 529,
+        "column": 54,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 581,
+        "column": 9,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 628,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 740,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 799,
+        "column": 31,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 818,
+        "column": 21,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 820,
+        "column": 21,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 824,
+        "column": 19,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 835,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($varname). Did you mean 'varname'?"
+      },
+      {
+        "line": 845,
+        "column": 7,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 857,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($varname). Did you mean 'varname'?"
+      },
+      {
+        "line": 860,
+        "column": 13,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 883,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($varname). Did you mean 'varname'?"
+      },
+      {
+        "line": 884,
+        "column": 23,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 907,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 909,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 917,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 922,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 929,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 950,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 953,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 984,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1014,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1022,
+        "column": 43,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1076,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1110,
+        "column": 32,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1116,
+        "column": 25,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1121,
+        "column": 56,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1168,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1196,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1235,
+        "column": 22,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 1243,
+        "column": 16,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($name). Did you mean 'name'?"
+      },
+      {
+        "line": 1243,
+        "column": 28,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 1281,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1329,
+        "column": 33,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1331,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1354,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (137 characters)"
+      },
+      {
+        "line": 1369,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1375,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1453,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 1471,
+        "column": 52,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'stackvar' of proc '::tool::event::Notification_list' is unused"
+      },
+      {
+        "line": 1499,
+        "column": 42,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1517,
+        "column": 6,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$err}"
+      },
+      {
+        "line": 1559,
+        "column": 47,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1577,
+        "column": 4,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1582,
+        "column": 27,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1678,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'coroutine' is read before it is set"
+      },
+      {
+        "line": 1681,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'coro' is read before it is set"
+      },
+      {
+        "line": 1681,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'coroname' is read before it is set"
+      },
+      {
+        "line": 1704,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 1704,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'coro_queue' is read before it is set"
+      },
+      {
+        "line": 1716,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1729,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'info' is read before it is set"
+      },
+      {
+        "line": 1741,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1757,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'method' is read before it is set"
+      },
+      {
+        "line": 1773,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1794,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

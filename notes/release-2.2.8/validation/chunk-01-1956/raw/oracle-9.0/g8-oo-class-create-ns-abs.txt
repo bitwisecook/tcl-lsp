@@ -1,0 +1,5 @@
+CLASS ::other::Foo
+SUP ::other::Foo ::oo::object
+LM ::other::Foo m
+AM ::other::Foo <cloned> destroy eval m unknown variable varname
+CM ::other::Foo create destroy new

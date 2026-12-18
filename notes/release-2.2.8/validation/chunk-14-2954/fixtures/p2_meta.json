@@ -1,0 +1,7597 @@
+{
+"f0000": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "puts",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0001": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "puts",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0002": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "list",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0003": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest2",
+"host": "list",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0004": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0005": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0006": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expand",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0007": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "puts",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0008": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "puts",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0009": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "puts",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0010": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "puts",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0011": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "puts",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0012": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0013": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "list",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0014": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "list",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0015": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "puts",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0016": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0017": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "puts",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0018": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "set",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0019": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0020": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "list",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0021": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "list",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0022": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "puts",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0023": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "list",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0024": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "list",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0025": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0026": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0027": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expand",
+"host": "list",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0028": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0029": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "set",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0030": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "set",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0031": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "list",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0032": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0033": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0034": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0035": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "puts",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0036": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "puts",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0037": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "set",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0038": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "set",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0039": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "puts",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0040": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0041": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0042": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expand",
+"host": "puts",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0043": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0044": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "list",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0045": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "puts",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0046": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0047": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest2",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0048": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "set",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0049": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0050": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "list",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0051": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "puts",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0052": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0053": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0054": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "puts",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0055": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "set",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0056": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest2",
+"host": "list",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0057": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0058": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "puts",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0059": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0060": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0061": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "set",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0062": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "set",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0063": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "list",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0064": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0065": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expand",
+"host": "puts",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0066": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0067": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "set",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0068": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest2",
+"host": "puts",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0069": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "puts",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0070": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest2",
+"host": "set",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0071": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "puts",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0072": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "list",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0073": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "set",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0074": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0075": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "list",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0076": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "list",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0077": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "set",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0078": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0079": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "set",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0080": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "set",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0081": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0082": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "puts",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0083": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expand",
+"host": "set",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0084": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "puts",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0085": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0086": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0087": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "puts",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0088": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "list",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0089": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "set",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0090": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "puts",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0091": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "puts",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0092": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "puts",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0093": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "set",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0094": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "puts",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0095": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0096": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "puts",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0097": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0098": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "set",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0099": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0100": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "set",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0101": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest2",
+"host": "puts",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0102": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0103": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "set",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0104": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "list",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0105": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0106": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0107": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0108": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "list",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0109": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "expand",
+"host": "puts",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0110": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0111": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "list",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0112": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "puts",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0113": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "puts",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0114": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "puts",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0115": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "list",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0116": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "puts",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0117": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "set",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0118": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "set",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0119": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest2",
+"host": "puts",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0120": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "list",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0121": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "puts",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0122": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "set",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0123": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "set",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0124": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "set",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0125": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "set",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0126": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "set",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0127": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0128": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "set",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0129": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0130": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "list",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0131": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "list",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0132": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "set",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0133": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "puts",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0134": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "puts",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0135": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest2",
+"host": "puts",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0136": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0137": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0138": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0139": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "list",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0140": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest2",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0141": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "list",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0142": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "set",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0143": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0144": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "set",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0145": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "puts",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0146": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest2",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0147": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0148": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0149": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0150": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0151": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "puts",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0152": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0153": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "list",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0154": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expand",
+"host": "list",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0155": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "puts",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0156": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "set",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0157": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expand",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0158": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "puts",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0159": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "puts",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0160": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0161": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "set",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0162": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0163": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "expand",
+"host": "list",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0164": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "set",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0165": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0166": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "puts",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0167": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "set",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0168": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0169": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "expand",
+"host": "set",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0170": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0171": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "puts",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0172": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "puts",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0173": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "puts",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0174": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "set",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0175": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "puts",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0176": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "puts",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0177": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest2",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0178": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "list",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0179": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "puts",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0180": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "puts",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0181": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "set",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0182": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "set",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0183": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0184": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "list",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0185": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0186": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "puts",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0187": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0188": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0189": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "puts",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0190": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "set",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0191": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0192": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "puts",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0193": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "puts",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0194": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "list",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0195": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "list",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0196": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0197": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "set",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0198": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "puts",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0199": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "puts",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0200": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escquote",
+"host": "list",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0201": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0202": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "exprw",
+"host": "puts",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0203": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0204": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "set",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0205": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "list",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0206": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "puts",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0207": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "prefix",
+"host": "puts",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0208": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "set",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0209": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0210": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "list",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0211": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "set",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0212": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "puts",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": null
+},
+"f0213": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "puts",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0214": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest2",
+"host": "puts",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0215": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bracequote",
+"host": "list",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0216": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "escaped",
+"host": "puts",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0217": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "expandb",
+"host": "puts",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0218": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "set",
+"write": "set0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0219": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0220": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "lbrace",
+"host": "puts",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0221": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0222": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setj",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0223": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setlbig",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0224": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "foreachi",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0225": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0226": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "scan0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0227": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lappendl",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0228": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lassign5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0229": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lassign5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0230": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set1",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0231": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lappendl",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0232": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "foreachi",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0233": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set1",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0234": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setlnil",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0235": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incr4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0236": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lassign5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0237": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0238": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lassign0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0239": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lassign5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0240": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setlbig",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0241": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set1",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0242": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "scan5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0243": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setlbig",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0244": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lappendl",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0245": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incr1",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0246": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "readi",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0247": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setlnil",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0248": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "foreachi",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0249": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lassign0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0250": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "scan5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0251": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lassign0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0252": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setlbig",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0253": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setj",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0254": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "append0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0255": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0256": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0257": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lassign5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0258": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "scan0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0259": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0260": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setj",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0261": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr1",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0262": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incr1",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0263": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lassign0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0264": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incr4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0265": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "append0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0266": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "scan5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0267": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lappendl",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0268": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "scan0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0269": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "readi",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0270": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "scan0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0271": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "readi",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0272": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0273": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "scan5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0274": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setlbig",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0275": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "scan5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0276": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "foreachi",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0277": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "scan0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0278": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "append0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0279": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lassign0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0280": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "readi",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0281": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0282": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lassign0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0283": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setlnil",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0284": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "scan0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0285": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "foreachi",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0286": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setj",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0287": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incrm4",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0288": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "readi",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0289": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set1",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0290": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incr1",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0291": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setj",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0292": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lassign0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0293": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incrm4",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0294": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setlnil",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0295": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lassign5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0296": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "readi",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0297": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set1",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0298": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incr1",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0299": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lassign0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0300": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0301": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setlbig",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0302": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "scan5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0303": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incrm4",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0304": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lappendl",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0305": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set1",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0306": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0307": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incr1",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0308": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incrm4",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0309": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lassign0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0310": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setlnil",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0311": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setlbig",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0312": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setlbig",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0313": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0314": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "scan5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0315": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setlbig",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0316": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lassign5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0317": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set1",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0318": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr1",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0319": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr4",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0320": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "scan0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0321": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lappendl",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0322": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setlnil",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0323": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "foreachi",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0324": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "scan5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0325": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "scan5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0326": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lappendl",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0327": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lassign0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0328": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0329": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr1",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0330": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setlbig",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0331": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setj",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0332": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "append0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0333": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "readi",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0334": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "foreachi",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0335": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0336": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set1",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0337": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr4",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0338": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incrm4",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0339": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "readi",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0340": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0341": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "foreachi",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0342": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0343": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0344": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lassign0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0345": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0346": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr1",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0347": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lappendl",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0348": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "readi",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0349": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr4",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0350": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr1",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0351": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0352": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0353": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setj",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0354": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "append0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0355": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lappendl",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0356": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0357": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0358": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "scan0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0359": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "foreachi",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0360": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0361": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "append0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0362": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lassign5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0363": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lassign5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0364": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setlnil",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0365": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incr1",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0366": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "scan0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0367": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lassign5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0368": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lassign0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0369": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0370": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setj",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0371": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0372": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "append0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0373": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setj",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0374": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incr1",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0375": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set1",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0376": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "setj",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0377": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "scan0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0378": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set1",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0379": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0380": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "scan5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0381": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "scan5",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0382": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "set0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0383": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "incr4",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0384": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0385": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lassign5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0386": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setlnil",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0387": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "lappendl",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0388": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "lappendl",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0389": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setlnil",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0390": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "foreachi",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0391": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "lappend",
+"write": "set5",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0392": {
+"start": "c1",
+"kind": "lindex",
+"idx": "lit1",
+"form": "suffix",
+"host": "append",
+"write": "incr4",
+"place": "same_post",
+"ctx": "while",
+"lit": null
+},
+"f0393": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "$i",
+"form": "suffix",
+"host": "format",
+"write": "foreachi",
+"place": "same_post",
+"ctx": "proc",
+"lit": null
+},
+"f0394": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "lit1",
+"form": "quotedp",
+"host": "format",
+"write": "lassign0",
+"place": "quoted_w",
+"ctx": "if",
+"lit": null
+},
+"f0395": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "lit5",
+"form": "escaped",
+"host": "slen",
+"write": "incr1",
+"place": "same_pre",
+"ctx": "foreachc",
+"lit": null
+},
+"f0396": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "lappend",
+"write": "setlbig",
+"place": "pre_stmt",
+"ctx": "catch",
+"lit": null
+},
+"f0397": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "lit5",
+"form": "nest1",
+"host": "lappend",
+"write": null,
+"place": "late2",
+"ctx": "top",
+"lit": null
+},
+"f0398": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "${i}",
+"form": "expand",
+"host": "append",
+"write": "set1",
+"place": "early",
+"ctx": "proc",
+"lit": null
+},
+"f0399": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "expr",
+"form": "quoted",
+"host": "append",
+"write": "lassign0",
+"place": "braced_w",
+"ctx": "foreachc",
+"lit": null
+},
+"f0400": {
+"start": "c0",
+"kind": "sindex",
+"idx": "endm",
+"form": "suffix",
+"host": "set",
+"write": "set0",
+"place": "same_post",
+"ctx": "if",
+"lit": null
+},
+"f0401": {
+"start": "c1",
+"kind": "sindex",
+"idx": "lit5",
+"form": "expand",
+"host": "list",
+"write": "append0",
+"place": "pre_stmt",
+"ctx": "proc",
+"lit": null
+},
+"f0402": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "lit1",
+"form": "braced",
+"host": "lappend",
+"write": "scan5",
+"place": "post_stmt",
+"ctx": "foreachc",
+"lit": null
+},
+"f0403": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "lit1",
+"form": "suffix",
+"host": "append",
+"write": "scan5",
+"place": "pre_stmt",
+"ctx": "foreachc",
+"lit": null
+},
+"f0404": {
+"start": "c0",
+"kind": "lindex",
+"idx": "endm",
+"form": "quotedp",
+"host": "list",
+"write": "append0",
+"place": "mid3",
+"ctx": "dead",
+"lit": null
+},
+"f0405": {
+"start": "c5",
+"kind": "lindex",
+"idx": "${i}",
+"form": "quotedp",
+"host": "lappend",
+"write": "incr4",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0406": {
+"start": "c1",
+"kind": "lindex",
+"idx": "expr",
+"form": "bare",
+"host": "list",
+"write": "scan5",
+"place": "same_post",
+"ctx": "dead",
+"lit": null
+},
+"f0407": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "lit1",
+"form": "quotedp",
+"host": "set",
+"write": "incrm4",
+"place": "same_post",
+"ctx": "if",
+"lit": null
+},
+"f0408": {
+"start": "c1",
+"kind": "sindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "lassign0",
+"place": "mid3",
+"ctx": "dead",
+"lit": null
+},
+"f0409": {
+"start": "c0",
+"kind": "sindex",
+"idx": "lit1",
+"form": "nest1",
+"host": "set",
+"write": "scan5",
+"place": "post_stmt",
+"ctx": "catch",
+"lit": null
+},
+"f0410": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "endm",
+"form": "braced",
+"host": "puts",
+"write": "foreachi",
+"place": "quoted_w",
+"ctx": "proc",
+"lit": null
+},
+"f0411": {
+"start": "c0",
+"kind": "sindex",
+"idx": "endm",
+"form": "expand",
+"host": "append",
+"write": "lassign0",
+"place": "pre_stmt",
+"ctx": "catch",
+"lit": null
+},
+"f0412": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "expr",
+"form": "quotedp",
+"host": "list",
+"write": null,
+"place": "pre_stmt",
+"ctx": "if",
+"lit": null
+},
+"f0413": {
+"start": "c1",
+"kind": "lindex",
+"idx": "endm",
+"form": "expand",
+"host": "append",
+"write": null,
+"place": "pre_stmt",
+"ctx": "catch",
+"lit": null
+},
+"f0414": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "lit5",
+"form": "suffix",
+"host": "puts",
+"write": null,
+"place": "same_post",
+"ctx": "foreachc",
+"lit": null
+},
+"f0415": {
+"start": "c5",
+"kind": "sindex",
+"idx": "lit1",
+"form": "braced",
+"host": "puts",
+"write": "set0",
+"place": "quoted_w",
+"ctx": "dead",
+"lit": null
+},
+"f0416": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "suffix",
+"host": "format",
+"write": "set5",
+"place": "mid3",
+"ctx": "if",
+"lit": null
+},
+"f0417": {
+"start": "c1",
+"kind": "lindex",
+"idx": "${i}",
+"form": "braced",
+"host": "format",
+"write": "lassign5",
+"place": "early",
+"ctx": "dead",
+"lit": null
+},
+"f0418": {
+"start": "c1",
+"kind": "lindex",
+"idx": "endm",
+"form": "expand",
+"host": "format",
+"write": "lassign0",
+"place": "braced_w",
+"ctx": "dead",
+"lit": null
+},
+"f0419": {
+"start": "c0",
+"kind": "lindex",
+"idx": "endm",
+"form": "nest1",
+"host": "set",
+"write": "incrm4",
+"place": "post_stmt",
+"ctx": "catch",
+"lit": null
+},
+"f0420": {
+"start": "c5",
+"kind": "sindex",
+"idx": "${i}",
+"form": "bare",
+"host": "lappend",
+"write": "incrm4",
+"place": "post_stmt",
+"ctx": "foreachc",
+"lit": null
+},
+"f0421": {
+"start": "c0",
+"kind": "sindex",
+"idx": "expr",
+"form": "escaped",
+"host": "foreach",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "if",
+"lit": null
+},
+"f0422": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "expr",
+"form": "bare",
+"host": "lappend",
+"write": "setlbig",
+"place": "braced_w",
+"ctx": "top",
+"lit": null
+},
+"f0423": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "${i}",
+"form": "quoted",
+"host": "foreach",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0424": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "lit5",
+"form": "expand",
+"host": "lappend",
+"write": "incr1",
+"place": "early",
+"ctx": "foreachc",
+"lit": null
+},
+"f0425": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "expr",
+"form": "bare",
+"host": "puts",
+"write": "readi",
+"place": "mid3",
+"ctx": "proc",
+"lit": null
+},
+"f0426": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "expr",
+"form": "bare",
+"host": "slen",
+"write": "lappendl",
+"place": "same_pre",
+"ctx": "foreachc",
+"lit": null
+},
+"f0427": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "$i",
+"form": "bare",
+"host": "set",
+"write": "incr1",
+"place": "same_pre",
+"ctx": "dead",
+"lit": null
+},
+"f0428": {
+"start": "c1",
+"kind": "lindex",
+"idx": "endm",
+"form": "suffix",
+"host": "list",
+"write": null,
+"place": "post_stmt",
+"ctx": "foreachc",
+"lit": null
+},
+"f0429": {
+"start": "c0",
+"kind": "lindex",
+"idx": "expr",
+"form": "bare",
+"host": "lappend",
+"write": null,
+"place": "mid3",
+"ctx": "while",
+"lit": null
+},
+"f0430": {
+"start": "c1",
+"kind": "lindex",
+"idx": "expr",
+"form": "braced",
+"host": "append",
+"write": "lassign0",
+"place": "same_post",
+"ctx": "catch",
+"lit": null
+},
+"f0431": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "lappend",
+"write": "lassign0",
+"place": "late2",
+"ctx": "while",
+"lit": null
+},
+"f0432": {
+"start": "c0",
+"kind": "sindex",
+"idx": "$i",
+"form": "bare",
+"host": "puts",
+"write": "scan5",
+"place": "quoted_w",
+"ctx": "dead",
+"lit": null
+},
+"f0433": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "format",
+"write": null,
+"place": "pre_stmt",
+"ctx": "proc",
+"lit": null
+},
+"f0434": {
+"start": "c5",
+"kind": "lindex",
+"idx": "lit5",
+"form": "nest1",
+"host": "list",
+"write": "set1",
+"place": "early",
+"ctx": "while",
+"lit": null
+},
+"f0435": {
+"start": "c5",
+"kind": "sindex",
+"idx": "endm",
+"form": "escaped",
+"host": "list",
+"write": "lassign0",
+"place": "pre_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0436": {
+"start": "c1",
+"kind": "sindex",
+"idx": "expr",
+"form": "quoted",
+"host": "list",
+"write": "set5",
+"place": "mid3",
+"ctx": "while",
+"lit": null
+},
+"f0437": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "lit1",
+"form": "suffix",
+"host": "puts",
+"write": "incrm4",
+"place": "early",
+"ctx": "proc",
+"lit": null
+},
+"f0438": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "$i",
+"form": "expand",
+"host": "puts",
+"write": "incrm4",
+"place": "mid3",
+"ctx": "dead",
+"lit": null
+},
+"f0439": {
+"start": "c5",
+"kind": "sindex",
+"idx": "lit5",
+"form": "bare",
+"host": "format",
+"write": "setlnil",
+"place": "braced_w",
+"ctx": "foreachc",
+"lit": null
+},
+"f0440": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "endm",
+"form": "quotedp",
+"host": "lappend",
+"write": "append0",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0441": {
+"start": "c1",
+"kind": "lindex",
+"idx": "lit1",
+"form": "expand",
+"host": "format",
+"write": "setj",
+"place": "early",
+"ctx": "foreachc",
+"lit": null
+},
+"f0442": {
+"start": "c0",
+"kind": "sindex",
+"idx": "lit5",
+"form": "nest1",
+"host": "lappend",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "catch",
+"lit": null
+},
+"f0443": {
+"start": "c5",
+"kind": "lindex",
+"idx": "lit5",
+"form": "bare",
+"host": "lappend",
+"write": "scan5",
+"place": "braced_w",
+"ctx": "top",
+"lit": null
+},
+"f0444": {
+"start": "c5",
+"kind": "lindex",
+"idx": "expr",
+"form": "expand",
+"host": "list",
+"write": "setj",
+"place": "post_stmt",
+"ctx": "foreachc",
+"lit": null
+},
+"f0445": {
+"start": "c1",
+"kind": "sindex",
+"idx": "$i",
+"form": "expand",
+"host": "lappend",
+"write": "scan5",
+"place": "braced_w",
+"ctx": "while",
+"lit": null
+},
+"f0446": {
+"start": "c5",
+"kind": "lindex",
+"idx": "expr",
+"form": "suffix",
+"host": "list",
+"write": "scan5",
+"place": "late",
+"ctx": "proc",
+"lit": null
+},
+"f0447": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "$i",
+"form": "quoted",
+"host": "append",
+"write": "foreachi",
+"place": "quoted_w",
+"ctx": "if",
+"lit": null
+},
+"f0448": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "expr",
+"form": "suffix",
+"host": "lappend",
+"write": "scan0",
+"place": "same_post",
+"ctx": "foreachc",
+"lit": null
+},
+"f0449": {
+"start": "c0",
+"kind": "lindex",
+"idx": "${i}",
+"form": "quoted",
+"host": "list",
+"write": "setlbig",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0450": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "list",
+"write": "setj",
+"place": "early",
+"ctx": "foreachc",
+"lit": null
+},
+"f0451": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "endm",
+"form": "quoted",
+"host": "lappend",
+"write": "lassign5",
+"place": "pre_stmt",
+"ctx": "proc",
+"lit": null
+},
+"f0452": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "lit5",
+"form": "suffix",
+"host": "format",
+"write": "set5",
+"place": "same_post",
+"ctx": "foreachc",
+"lit": null
+},
+"f0453": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "${i}",
+"form": "nest1",
+"host": "format",
+"write": "readi",
+"place": "quoted_w",
+"ctx": "foreachc",
+"lit": null
+},
+"f0454": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "lit1",
+"form": "expand",
+"host": "lappend",
+"write": "lassign5",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0455": {
+"start": "c5",
+"kind": "lindex",
+"idx": "endm",
+"form": "quotedp",
+"host": "slen",
+"write": "lappendl",
+"place": "same_post",
+"ctx": "proc",
+"lit": null
+},
+"f0456": {
+"start": "c5",
+"kind": "lindex",
+"idx": "lit5",
+"form": "escaped",
+"host": "puts",
+"write": "scan5",
+"place": "late2",
+"ctx": "foreachc",
+"lit": null
+},
+"f0457": {
+"start": "c1",
+"kind": "sindex",
+"idx": "lit1",
+"form": "nest1",
+"host": "puts",
+"write": "incr1",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0458": {
+"start": "c0",
+"kind": "lindex",
+"idx": "endm",
+"form": "bare",
+"host": "slen",
+"write": "incr1",
+"place": "pre_stmt",
+"ctx": "dead",
+"lit": null
+},
+"f0459": {
+"start": "c1",
+"kind": "sindex",
+"idx": "endm",
+"form": "nest1",
+"host": "slen",
+"write": "append0",
+"place": "same_pre",
+"ctx": "foreachc",
+"lit": null
+},
+"f0460": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "${i}",
+"form": "escaped",
+"host": "format",
+"write": "setlnil",
+"place": "same_pre",
+"ctx": "if",
+"lit": null
+},
+"f0461": {
+"start": "c1",
+"kind": "sindex",
+"idx": "lit1",
+"form": "suffix",
+"host": "puts",
+"write": "append0",
+"place": "mid3",
+"ctx": "proc",
+"lit": null
+},
+"f0462": {
+"start": "c5",
+"kind": "lindex",
+"idx": "lit1",
+"form": "nest1",
+"host": "set",
+"write": "lassign0",
+"place": "same_post",
+"ctx": "top",
+"lit": null
+},
+"f0463": {
+"start": "c5",
+"kind": "sindex",
+"idx": "expr",
+"form": "bare",
+"host": "format",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0464": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "lit5",
+"form": "quoted",
+"host": "puts",
+"write": "setj",
+"place": "same_post",
+"ctx": "proc",
+"lit": null
+},
+"f0465": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "endm",
+"form": "braced",
+"host": "slen",
+"write": "setlbig",
+"place": "same_pre",
+"ctx": "foreachc",
+"lit": null
+},
+"f0466": {
+"start": "c5",
+"kind": "lindex",
+"idx": "lit5",
+"form": "quoted",
+"host": "format",
+"write": "lassign5",
+"place": "late",
+"ctx": "while",
+"lit": null
+},
+"f0467": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "${i}",
+"form": "braced",
+"host": "format",
+"write": "set5",
+"place": "mid3",
+"ctx": "catch",
+"lit": null
+},
+"f0468": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "${i}",
+"form": "bare",
+"host": "puts",
+"write": "lappendl",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0469": {
+"start": "c0",
+"kind": "sindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "list",
+"write": "setj",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0470": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "expr",
+"form": "braced",
+"host": "format",
+"write": "set0",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0471": {
+"start": "c5",
+"kind": "lindex",
+"idx": "${i}",
+"form": "braced",
+"host": "list",
+"write": "lappendl",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0472": {
+"start": "c0",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "foreach",
+"write": "set0",
+"place": "pre_stmt",
+"ctx": "if",
+"lit": null
+},
+"f0473": {
+"start": "c1",
+"kind": "lindex",
+"idx": "expr",
+"form": "quoted",
+"host": "format",
+"write": "lappendl",
+"place": "same_pre",
+"ctx": "dead",
+"lit": null
+},
+"f0474": {
+"start": "c0",
+"kind": "sindex",
+"idx": "lit5",
+"form": "suffix",
+"host": "slen",
+"write": "setj",
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0475": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "list",
+"write": "append0",
+"place": "braced_w",
+"ctx": "dead",
+"lit": null
+},
+"f0476": {
+"start": "c5",
+"kind": "sindex",
+"idx": "expr",
+"form": "expand",
+"host": "lappend",
+"write": "setlbig",
+"place": "braced_w",
+"ctx": "catch",
+"lit": null
+},
+"f0477": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "endm",
+"form": "quoted",
+"host": "list",
+"write": "lappendl",
+"place": "pre_stmt",
+"ctx": "while",
+"lit": null
+},
+"f0478": {
+"start": "c1",
+"kind": "sindex",
+"idx": "endm",
+"form": "bare",
+"host": "puts",
+"write": "set1",
+"place": "mid3",
+"ctx": "catch",
+"lit": null
+},
+"f0479": {
+"start": "c0",
+"kind": "sindex",
+"idx": "${i}",
+"form": "nest1",
+"host": "lappend",
+"write": "incr4",
+"place": "same_post",
+"ctx": "catch",
+"lit": null
+},
+"f0480": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "lit1",
+"form": "escaped",
+"host": "lappend",
+"write": "incr1",
+"place": "same_pre",
+"ctx": "foreachc",
+"lit": null
+},
+"f0481": {
+"start": "c5",
+"kind": "lindex",
+"idx": "expr",
+"form": "nest1",
+"host": "puts",
+"write": "append0",
+"place": "braced_w",
+"ctx": "proc",
+"lit": null
+},
+"f0482": {
+"start": "c5",
+"kind": "sindex",
+"idx": "${i}",
+"form": "suffix",
+"host": "set",
+"write": "set5",
+"place": "same_pre",
+"ctx": "proc",
+"lit": null
+},
+"f0483": {
+"start": "c1",
+"kind": "lindex",
+"idx": "lit1",
+"form": "escaped",
+"host": "format",
+"write": "scan0",
+"place": "early",
+"ctx": "catch",
+"lit": null
+},
+"f0484": {
+"start": "c5",
+"kind": "sindex",
+"idx": "${i}",
+"form": "suffix",
+"host": "list",
+"write": "setlbig",
+"place": "pre_stmt",
+"ctx": "dead",
+"lit": null
+},
+"f0485": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "lit1",
+"form": "escaped",
+"host": "format",
+"write": "incr4",
+"place": "early",
+"ctx": "catch",
+"lit": null
+},
+"f0486": {
+"start": "c5",
+"kind": "sindex",
+"idx": "$i",
+"form": "suffix",
+"host": "list",
+"write": "scan5",
+"place": "quoted_w",
+"ctx": "catch",
+"lit": null
+},
+"f0487": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "lit5",
+"form": "quotedp",
+"host": "slen",
+"write": "scan5",
+"place": "same_post",
+"ctx": "while",
+"lit": null
+},
+"f0488": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quotedp",
+"host": "append",
+"write": "set0",
+"place": "same_pre",
+"ctx": "if",
+"lit": null
+},
+"f0489": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "${i}",
+"form": "quoted",
+"host": "append",
+"write": "append0",
+"place": "mid3",
+"ctx": "top",
+"lit": null
+},
+"f0490": {
+"start": "c0",
+"kind": "sindex",
+"idx": "${i}",
+"form": "braced",
+"host": "append",
+"write": "lassign0",
+"place": "braced_w",
+"ctx": "top",
+"lit": null
+},
+"f0491": {
+"start": "c0",
+"kind": "sindex",
+"idx": "$i",
+"form": "quoted",
+"host": "format",
+"write": "scan0",
+"place": "braced_w",
+"ctx": "top",
+"lit": null
+},
+"f0492": {
+"start": "c5",
+"kind": "lindex",
+"idx": "lit5",
+"form": "quotedp",
+"host": "append",
+"write": "incr4",
+"place": "late",
+"ctx": "catch",
+"lit": null
+},
+"f0493": {
+"start": "c5",
+"kind": "lindex",
+"idx": "expr",
+"form": "expand",
+"host": "puts",
+"write": "incr1",
+"place": "post_stmt",
+"ctx": "proc",
+"lit": null
+},
+"f0494": {
+"start": "c0",
+"kind": "sindex",
+"idx": "endm",
+"form": "quoted",
+"host": "format",
+"write": "incr1",
+"place": "same_post",
+"ctx": "foreachc",
+"lit": null
+},
+"f0495": {
+"start": "c1",
+"kind": "lindex",
+"idx": "${i}",
+"form": "quotedp",
+"host": "slen",
+"write": "set0",
+"place": "same_post",
+"ctx": "foreachc",
+"lit": null
+},
+"f0496": {
+"start": "c0",
+"kind": "sindex",
+"idx": "endm",
+"form": "nest1",
+"host": "puts",
+"write": "readi",
+"place": "post_stmt",
+"ctx": "dead",
+"lit": null
+},
+"f0497": {
+"start": "c5",
+"kind": "sindex",
+"idx": "$i",
+"form": "bare",
+"host": "puts",
+"write": "setlbig",
+"place": "same_post",
+"ctx": "proc",
+"lit": null
+},
+"f0498": {
+"start": "c1",
+"kind": "lindex",
+"idx": "endm",
+"form": "quoted",
+"host": "append",
+"write": "lassign5",
+"place": "pre_stmt",
+"ctx": "while",
+"lit": null
+},
+"f0499": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "lit5",
+"form": "braced",
+"host": "append",
+"write": "setlnil",
+"place": "same_post",
+"ctx": "if",
+"lit": null
+},
+"f0500": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "${i}",
+"form": "bare",
+"host": "puts",
+"write": "set1",
+"place": "same_pre",
+"ctx": "while",
+"lit": null
+},
+"f0501": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "lit1",
+"form": "braced",
+"host": "format",
+"write": "setj",
+"place": "braced_w",
+"ctx": "foreachc",
+"lit": null
+},
+"f0502": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "lit1",
+"form": "suffix",
+"host": "foreach",
+"write": "incr4",
+"place": "post_stmt",
+"ctx": "top",
+"lit": null
+},
+"f0503": {
+"start": "c5",
+"kind": "sindex",
+"idx": "${i}",
+"form": "bare",
+"host": "list",
+"write": "append0",
+"place": "same_post",
+"ctx": "proc",
+"lit": null
+},
+"f0504": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "expr",
+"form": "bare",
+"host": "lappend",
+"write": "scan0",
+"place": "braced_w",
+"ctx": "proc",
+"lit": null
+},
+"f0505": {
+"start": "c1",
+"kind": "lindex",
+"idx": "${i}",
+"form": "suffix",
+"host": "format",
+"write": "setj",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0506": {
+"start": "c0",
+"kind": "lindex",
+"idx": "lit1",
+"form": "quoted",
+"host": "append",
+"write": null,
+"place": "mid3",
+"ctx": "proc",
+"lit": null
+},
+"f0507": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "lit1",
+"form": "braced",
+"host": "format",
+"write": "incrm4",
+"place": "early",
+"ctx": "top",
+"lit": null
+},
+"f0508": {
+"start": "c0",
+"kind": "lindex",
+"idx": "lit5",
+"form": "expand",
+"host": "append",
+"write": "scan0",
+"place": "pre_stmt",
+"ctx": "dead",
+"lit": null
+},
+"f0509": {
+"start": "c1",
+"kind": "sindex",
+"idx": "${i}",
+"form": "braced",
+"host": "puts",
+"write": "incr4",
+"place": "same_post",
+"ctx": "foreachc",
+"lit": null
+},
+"f0510": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "endm",
+"form": "quotedp",
+"host": "lappend",
+"write": "lassign0",
+"place": "same_pre",
+"ctx": "while",
+"lit": null
+},
+"f0511": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "lit5",
+"form": "braced",
+"host": "append",
+"write": "set5",
+"place": "same_pre",
+"ctx": "while",
+"lit": null
+},
+"f0512": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "lit5",
+"form": "expand",
+"host": "puts",
+"write": "append0",
+"place": "braced_w",
+"ctx": "top",
+"lit": null
+},
+"f0513": {
+"start": "c1",
+"kind": "sindex",
+"idx": "lit1",
+"form": "quoted",
+"host": "list",
+"write": "incrm4",
+"place": "same_post",
+"ctx": "foreachc",
+"lit": null
+},
+"f0514": {
+"start": "c1",
+"kind": "sindex",
+"idx": "$i",
+"form": "quoted",
+"host": "foreach",
+"write": "set1",
+"place": "post_stmt",
+"ctx": "if",
+"lit": null
+},
+"f0515": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "lit5",
+"form": "quotedp",
+"host": "list",
+"write": "set1",
+"place": "same_post",
+"ctx": "proc",
+"lit": null
+},
+"f0516": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "lit5",
+"form": "nest1",
+"host": "set",
+"write": null,
+"place": "same_pre",
+"ctx": "top",
+"lit": null
+},
+"f0517": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "${i}",
+"form": "suffix",
+"host": "format",
+"write": "setlbig",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0518": {
+"start": "c1",
+"kind": "lindex",
+"idx": "expr",
+"form": "suffix",
+"host": "append",
+"write": "setlbig",
+"place": "braced_w",
+"ctx": "proc",
+"lit": null
+},
+"f0519": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "endm",
+"form": "quotedp",
+"host": "append",
+"write": "setlnil",
+"place": "quoted_w",
+"ctx": "proc",
+"lit": null
+},
+"f0520": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "lit5",
+"form": "escaped",
+"host": "append",
+"write": "scan0",
+"place": "late2",
+"ctx": "proc",
+"lit": null
+},
+"f0521": {
+"start": "c1",
+"kind": "sindex",
+"idx": "endm",
+"form": "bare",
+"host": "puts",
+"write": "set5",
+"place": "quoted_w",
+"ctx": "proc",
+"lit": null
+},
+"f0522": {
+"start": "c1",
+"kind": "lindex",
+"idx": "${i}",
+"form": "escaped",
+"host": "list",
+"write": "scan0",
+"place": "pre_stmt",
+"ctx": "while",
+"lit": null
+},
+"f0523": {
+"start": "loop5",
+"kind": "sindex",
+"idx": "expr",
+"form": "expand",
+"host": "lappend",
+"write": "setj",
+"place": "quoted_w",
+"ctx": "top",
+"lit": null
+},
+"f0524": {
+"start": "c1",
+"kind": "lindex",
+"idx": "endm",
+"form": "quotedp",
+"host": "append",
+"write": "incr4",
+"place": "same_post",
+"ctx": "foreachc",
+"lit": null
+},
+"f0525": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "${i}",
+"form": "escaped",
+"host": "format",
+"write": "set5",
+"place": "post_stmt",
+"ctx": "dead",
+"lit": null
+},
+"f0526": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "${i}",
+"form": "suffix",
+"host": "format",
+"write": "setlbig",
+"place": "early",
+"ctx": "proc",
+"lit": null
+},
+"f0527": {
+"start": "loop2",
+"kind": "lindex",
+"idx": "${i}",
+"form": "bare",
+"host": "list",
+"write": "readi",
+"place": "braced_w",
+"ctx": "if",
+"lit": null
+},
+"f0528": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "lit1",
+"form": "quotedp",
+"host": "puts",
+"write": "incrm4",
+"place": "same_pre",
+"ctx": "foreachc",
+"lit": null
+},
+"f0529": {
+"start": "c5",
+"kind": "sindex",
+"idx": "lit5",
+"form": "nest1",
+"host": "list",
+"write": "incrm4",
+"place": "early",
+"ctx": "foreachc",
+"lit": null
+},
+"f0530": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "endm",
+"form": "expand",
+"host": "set",
+"write": "set5",
+"place": "same_post",
+"ctx": "catch",
+"lit": null
+},
+"f0531": {
+"start": "c5",
+"kind": "lindex",
+"idx": "${i}",
+"form": "quoted",
+"host": "slen",
+"write": "lassign0",
+"place": "same_pre",
+"ctx": "if",
+"lit": null
+},
+"f0532": {
+"start": "c0",
+"kind": "sindex",
+"idx": "lit1",
+"form": "escaped",
+"host": "format",
+"write": "setlbig",
+"place": "quoted_w",
+"ctx": "foreachc",
+"lit": null
+},
+"f0533": {
+"start": "loop2",
+"kind": "sindex",
+"idx": "expr",
+"form": "quotedp",
+"host": "list",
+"write": "readi",
+"place": "late2",
+"ctx": "if",
+"lit": null
+},
+"f0534": {
+"start": "c0",
+"kind": "sindex",
+"idx": "$i",
+"form": "nest1",
+"host": "foreach",
+"write": "incr4",
+"place": "same_post",
+"ctx": "if",
+"lit": null
+},
+"f0535": {
+"start": "c5",
+"kind": "lindex",
+"idx": "expr",
+"form": "bare",
+"host": "list",
+"write": "foreachi",
+"place": "same_post",
+"ctx": "if",
+"lit": null
+},
+"f0536": {
+"start": "c0",
+"kind": "lindex",
+"idx": "endm",
+"form": "suffix",
+"host": "lappend",
+"write": "lassign0",
+"place": "late",
+"ctx": "top",
+"lit": null
+},
+"f0537": {
+"start": "c1",
+"kind": "sindex",
+"idx": "lit1",
+"form": "quotedp",
+"host": "foreach",
+"write": "scan5",
+"place": "pre_stmt",
+"ctx": "while",
+"lit": null
+},
+"f0538": {
+"start": "c5",
+"kind": "lindex",
+"idx": "${i}",
+"form": "nest1",
+"host": "format",
+"write": "incr4",
+"place": "same_post",
+"ctx": "proc",
+"lit": null
+},
+"f0539": {
+"start": "c1",
+"kind": "lindex",
+"idx": "endm",
+"form": "suffix",
+"host": "foreach",
+"write": "set5",
+"place": "pre_stmt",
+"ctx": "dead",
+"lit": null
+},
+"f0540": {
+"start": "c5",
+"kind": "sindex",
+"idx": "$i",
+"form": "suffix",
+"host": "format",
+"write": "setlnil",
+"place": "braced_w",
+"ctx": "while",
+"lit": null
+},
+"f0541": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0542": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0543": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0544": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0545": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0546": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0547": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0548": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0549": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0550": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0551": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0552": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0553": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0554": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0555": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0556": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0557": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0558": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0559": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0560": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0561": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0562": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0563": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0564": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c}"
+},
+"f0565": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0566": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0567": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0568": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0569": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0570": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0571": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0572": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0573": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0574": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0575": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0576": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0577": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0578": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0579": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0580": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0581": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0582": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0583": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0584": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0585": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0586": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0587": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0588": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c\""
+},
+"f0589": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0590": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0591": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0592": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0593": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0594": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0595": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0596": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0597": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0598": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0599": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0600": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0601": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0602": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0603": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0604": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0605": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0606": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0607": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0608": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0609": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0610": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0611": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0612": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "[list a b c]"
+},
+"f0613": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0614": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0615": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0616": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0617": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0618": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0619": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0620": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0621": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0622": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0623": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0624": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0625": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0626": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0627": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0628": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0629": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0630": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0631": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0632": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0633": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0634": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0635": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0636": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "{a b c d e f}"
+},
+"f0637": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0638": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0639": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0640": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0641": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0642": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0643": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0644": {
+"start": "c5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0645": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0646": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0647": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0648": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0649": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0650": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0651": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0652": {
+"start": "c1",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0653": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0654": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "bare",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0655": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0656": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "braced",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0657": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0658": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "quoted",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0659": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": null,
+"place": null,
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"f0660": {
+"start": "loop5",
+"kind": "lindex",
+"idx": "$i",
+"form": "nest1",
+"host": "list",
+"write": "set0",
+"place": "early",
+"ctx": "top",
+"lit": "\"a b c d e f\""
+},
+"x_lset_direct5": {
+"extra": true
+},
+"x_lset_direct3": {
+"extra": true
+},
+"x_lset_direct1": {
+"extra": true
+},
+"x_lset_loop5": {
+"extra": true
+},
+"x_lset_subword": {
+"extra": true
+},
+"x_lset_braced": {
+"extra": true
+},
+"x_lset_early": {
+"extra": true
+},
+"x_lset_prewrite": {
+"extra": true
+},
+"x_lrange_5": {
+"extra": true
+},
+"x_lrange_sub": {
+"extra": true
+},
+"x_lrange_braced": {
+"extra": true
+},
+"x_expr_read5": {
+"extra": true
+},
+"x_expr_write_first": {
+"extra": true
+},
+"x_expr_write_after": {
+"extra": true
+},
+"x_expr_braced_cmd": {
+"extra": true
+},
+"x_if_cond": {
+"extra": true
+},
+"x_while_cond": {
+"extra": true
+},
+"x_if_body_braced": {
+"extra": true
+},
+"x_if_body_whole": {
+"extra": true
+},
+"x_while_body_braced": {
+"extra": true
+},
+"x_for_body_i": {
+"extra": true
+},
+"x_for_body_after": {
+"extra": true
+},
+"x_for_bodyset": {
+"extra": true
+},
+"x_foreach_listword": {
+"extra": true
+},
+"x_foreach_listword_braced": {
+"extra": true
+},
+"x_foreach_listword_early": {
+"extra": true
+},
+"x_foreach_var_write": {
+"extra": true
+},
+"x_foreach_var_inbody": {
+"extra": true
+},
+"x_foreach_var_after_early": {
+"extra": true
+},
+"x_lassign_early": {
+"extra": true
+},
+"x_lassign_stmt": {
+"extra": true
+},
+"x_scan_early": {
+"extra": true
+},
+"x_scan_late": {
+"extra": true
+},
+"x_incr_early": {
+"extra": true
+},
+"x_incr_late": {
+"extra": true
+},
+"x_append_early": {
+"extra": true
+},
+"x_lappend_early": {
+"extra": true
+},
+"x_lappend_iinlist": {
+"extra": true
+},
+"x_write_in_braced_other": {
+"extra": true
+},
+"x_write_in_quoted_other": {
+"extra": true
+},
+"x_write_in_expandw": {
+"extra": true
+},
+"x_write_in_nested_early": {
+"extra": true
+},
+"x_write_in_nested_inread": {
+"extra": true
+},
+"x_write_in_ifcmd": {
+"extra": true
+},
+"x_write_in_proc": {
+"extra": true
+},
+"x_write_in_proc_late": {
+"extra": true
+},
+"x_write_catch_early": {
+"extra": true
+},
+"x_write_uplevel_early": {
+"extra": true
+},
+"x_write_eval_early": {
+"extra": true
+},
+"x_write_subst_early": {
+"extra": true
+},
+"x_write_unset_early": {
+"extra": true
+},
+"x_proc_arg_i": {
+"extra": true
+},
+"x_proc_arg_braced": {
+"extra": true
+},
+"x_proc_arg_early": {
+"extra": true
+},
+"x_proc_arg_late": {
+"extra": true
+},
+"x_proc_local_l": {
+"extra": true
+},
+"x_proc_local_l_ctl": {
+"extra": true
+},
+"x_proc_local_l_late": {
+"extra": true
+},
+"x_proc_local_l_braced": {
+"extra": true
+},
+"x_expand_whole": {
+"extra": true
+},
+"x_expand_list_arg": {
+"extra": true
+},
+"x_expand_idx_args": {
+"extra": true
+},
+"x_expand_early": {
+"extra": true
+},
+"x_sindex_whole": {
+"extra": true
+},
+"x_sindex_braced": {
+"extra": true
+},
+"x_sindex_early": {
+"extra": true
+},
+"x_sindex_late": {
+"extra": true
+},
+"x_sindex_loop": {
+"extra": true
+},
+"x_sindex_loop_braced": {
+"extra": true
+},
+"x_sindex_stmt": {
+"extra": true
+},
+"x_sindex_stmt_loop": {
+"extra": true
+},
+"x_lindex_stmt": {
+"extra": true
+},
+"x_lindex_stmt_loop": {
+"extra": true
+},
+"x_lindex_nested_2": {
+"extra": true
+},
+"x_lindex_nested_list": {
+"extra": true
+},
+"x_lindex_nested_list_early": {
+"extra": true
+},
+"x_lindex_two_cands": {
+"extra": true
+},
+"x_lindex_two_cands_w": {
+"extra": true
+},
+"x_lindex_two_cands_w2": {
+"extra": true
+},
+"x_same_var_twice": {
+"extra": true
+},
+"x_tab_sep": {
+"extra": true
+},
+"x_newline_cont": {
+"extra": true
+},
+"x_semi_cmds": {
+"extra": true
+},
+"x_crlf": {
+"extra": true
+},
+"x_comment_braced": {
+"extra": true
+},
+"x_dict_for_body": {
+"extra": true
+},
+"x_dict_for_braced": {
+"extra": true
+},
+"x_switch_body": {
+"extra": true
+},
+"x_switch_body_braced": {
+"extra": true
+},
+"x_switch_early": {
+"extra": true
+},
+"x_catch_body": {
+"extra": true
+},
+"x_catch_early": {
+"extra": true
+},
+"x_catch_resvar": {
+"extra": true
+},
+"x_catch_resvar_early": {
+"extra": true
+},
+"x_regexp_var_early": {
+"extra": true
+},
+"x_string_map_ctl": {
+"extra": true
+},
+"x_set_assign_early": {
+"extra": true
+},
+"x_set_assign_braced": {
+"extra": true
+},
+"x_set_assign_quoted": {
+"extra": true
+},
+"x_array_elem": {
+"extra": true
+},
+"x_ns_proc": {
+"extra": true
+},
+"x_ret_whole": {
+"extra": true
+},
+"x_ret_braced": {
+"extra": true
+},
+"x_ret_early": {
+"extra": true
+},
+"x_two_stmt_braced_whole": {
+"extra": true
+},
+"x_upvar_alias": {
+"extra": true
+},
+"x_i_array_write": {
+"extra": true
+},
+"x_i_lappend_late": {
+"extra": true
+}
+}

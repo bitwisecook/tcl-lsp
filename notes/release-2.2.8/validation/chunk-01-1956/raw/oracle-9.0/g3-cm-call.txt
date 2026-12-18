@@ -1,0 +1,6 @@
+ERR unknown method "missingcm": must be aliases, clay, cm, create, destroy or new
+CLASS ::Foo
+SUP ::Foo ::clay::object
+LM ::Foo 
+AM ::Foo <cloned> InitializePublic clay destroy eval unknown variable varname
+CM ::Foo aliases clay cm create destroy new

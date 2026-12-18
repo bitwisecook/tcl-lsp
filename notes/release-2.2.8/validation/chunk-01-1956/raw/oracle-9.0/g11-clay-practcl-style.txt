@@ -1,0 +1,5 @@
+CLASS ::practcl::foo
+SUP ::practcl::foo ::oo::object ::clay::object
+LM ::practcl::foo m
+AM ::practcl::foo <cloned> InitializePublic clay destroy eval m unknown variable varname
+CM ::practcl::foo aliases clay create destroy new

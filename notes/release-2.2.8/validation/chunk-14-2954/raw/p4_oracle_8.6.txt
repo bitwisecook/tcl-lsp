@@ -1,0 +1,39 @@
+d001 0 EV= MSG=
+d002 1 EV= MSG=invalid command name "unknowncmd"
+d003 0 EV= MSG=1
+d004 0 EV= MSG=[lindex $l $i]
+d005 1 EV= MSG=expected version number but got "[lindex $l $i]"
+d006 0 EV= MSG=
+d007 0 EV= MSG=0
+d008 0 EV= MSG=0
+d009 0 EV= MSG=[lindex
+d010 1 EV= MSG=bad index "[lindex": must be integer?[+-]integer? 
+d011 0 EV= MSG={[lindex} {$l} {$i]}
+d012 0 EV= MSG={[lindex $l $i]}
+d013 0 EV= MSG=
+d014 0 EV= MSG=
+d015 0 EV= MSG=
+d016 0 EV= MSG=
+d017 0 EV= MSG=
+d018 0 EV= MSG=zz
+d019 1 EV= MSG=invalid command name "bind"
+d020 1 EV= MSG=bad value for -translation: must be a one or two e
+d021 0 EV= MSG=[lindex $l $i]/x
+d022 0 EV= MSG=0
+d023 0 EV= MSG=1
+d024 0 EV= MSG=-1
+d025 0 EV= MSG=1
+d026 0 EV= MSG=x
+d027 0 EV= MSG=1
+d028 0 EV= MSG=1
+d029 0 EV= MSG=
+d030 0 EV= MSG=
+d031 0 EV= MSG=
+d032 0 EV= MSG=
+d033 1 EV= MSG=missing close-brace
+d034 1 EV=W230:5>=3 MSG=invalid command name ""
+d035 1 EV= MSG=invalid command name "}"
+d036 0 EV= MSG={[lindex $l $i]} 1
+d037 0 EV= MSG=[lindex $l $i]
+d038 2 EV= MSG=[lindex $l $i]
+d039 1 EV= MSG=tailcall can only be called from a proc, lambda or

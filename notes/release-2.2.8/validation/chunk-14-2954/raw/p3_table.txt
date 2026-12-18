@@ -1,0 +1,80 @@
+c001 ok  base=[('W230', 3, 1)] fixed=[]  | dict set d k {[lindex $l $i]}
+c002 ok  base=[('W230', 3, 1)] fixed=[]  | dict lappend d k {[lindex $l $i]}
+c003 ok  base=[('W230', 3, 1)] fixed=[]  | dict create k {[lindex $l $i]}
+c004 ok  base=[('W230', 3, 23)] fixed=[]  | dict for {k v} {a 1} {puts {[lindex $l $i]}}
+c005 ok  base=[] fixed=[]  | dict with d {puts {[lindex $l $i]}}
+c006 ok  base=[] fixed=[]  | array set a {k {[lindex $l $i]}}
+c007 ok  base=[] fixed=[]  | set a(x) {[lindex $l $i]}
+c008 ok  base=[('W230', 3, 1)] fixed=[]  | variable v {[lindex $l $i]}
+c009 ok  base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | return {[lindex $l $i]}  <-- FP fixed
+c010 ok  base=[('W230', 3, 1)] fixed=[]  | error {[lindex $l $i]}
+c011 ok  base=[('W230', 3, 1)] fixed=[]  | string map {a b} {[lindex $l $i]}
+c012 ok  base=[('W230', 3, 1)] fixed=[]  | string cat {[lindex $l $i]}
+c013 ok  base=[('W230', 3, 1)] fixed=[]  | regsub {x} {[lindex $l $i]} y out
+c014 ok  base=[('W230', 3, 1)] fixed=[]  | regexp {x} {[lindex $l $i]}
+c015 ok  base=[('W230', 3, 1)] fixed=[]  | format {[lindex $l $i]}
+c016 ok  base=[('W230', 3, 1)] fixed=[]  | append s {[lindex $l $i]}
+c017 ok  base=[('W230', 3, 1)] fixed=[]  | lappend o {[lindex $l $i]}
+c018 ok  base=[('W230', 3, 1)] fixed=[]  | lset o 0 {[lindex $l $i]}
+c019 ok  base=[('W230', 3, 1)] fixed=[]  | linsert {a b} 0 {[lindex $l $i]}
+c020 ok  base=[('W230', 3, 1)] fixed=[]  | lreplace {a b} 0 0 {[lindex $l $i]}
+c021 ok  base=[('W230', 3, 1)] fixed=[]  | concat {[lindex $l $i]}
+c022 ok  base=[('W230', 3, 1)] fixed=[]  | join {[lindex $l $i]} ,
+c023 ok  base=[('W230', 3, 1)] fixed=[]  | split {[lindex $l $i]} ,
+c024 ok  base=[('W230', 3, 1)] fixed=[]  | lsearch {a b} {[lindex $l $i]}
+c025 ok  base=[('W230', 3, 1)] fixed=[]  | lsort {[lindex $l $i]}
+c026 ok  base=[('W230', 3, 1)] fixed=[]  | llength {[lindex $l $i]}
+c027 ok  base=[('W230', 3, 1)] fixed=[]  | string length {[lindex $l $i]}
+c028 ok  base=[('W230', 3, 1)] fixed=[]  | string tolower {[lindex $l $i]}
+c029 ok  base=[('W230', 3, 1)] fixed=[]  | string equal {[lindex $l $i]} x
+c030 OOB base=[] fixed=[]  | expr {"[lindex $l $i]" eq "x"}  <-- FN fixed
+c031 ok  base=[('W230', 3, 9)] fixed=[]  | if {1} {puts {[lindex $l $i]}}
+c032 ok  base=[('W230', 3, 14)] fixed=[]  | switch x {x {puts {[lindex $l $i]}}}
+c033 ok  base=[] fixed=[]  | switch -- {[lindex $l $i]} {default {}}
+c034 OOB base=[('W230', 3, 18)] fixed=[('W230', 3, 18)]  | eval {[lindex $l $i]}
+c035 OOB base=[('W230', 3, 23)] fixed=[('W230', 3, 23)]  | uplevel 0 {[lindex $l $i]}
+c036 OOB base=[] fixed=[]  | catch {[lindex $l $i]}  <-- FN fixed
+c037 OOB base=[] fixed=[]  | catch {[lindex $l $i]} r  <-- FN fixed
+c038 ok  base=[('W230', 3, 1)] fixed=[]  | after 0 {[lindex $l $i]}
+c039 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | namespace eval ns {[lindex $l $i]}
+c040 ok  base=[] fixed=[]  | namespace eval ns {puts {[lindex $l $i]}}
+c041 ok  base=[] fixed=[]  | proc p {} {puts {[lindex $l $i]}}
+c042 ok  base=[] fixed=[]  | proc p {} {global l i; puts {[lindex $l $i]}}; p
+c043 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | interp eval {} {[lindex $l $i]}
+c044 ok  base=[] fixed=[]  | trace add variable i write {[lindex $l $i]}
+c045 ok  base=[] fixed=[]  | upvar 0 i j; puts {[lindex $l $j]}
+c046 ok  base=[] fixed=[]  | global l; puts {[lindex $l $i]}
+c047 ok  base=[('W230', 3, 16)] fixed=[]  | foreach x {a} {puts {[lindex $l $i]}}
+c048 ok  base=[('W230', 3, 1)] fixed=[]  | foreach x {[lindex $l $i]} {}
+c049 ok  base=[] fixed=[]  | while {0} {puts {[lindex $l $i]}}
+c050 ok  base=[] fixed=[]  | for {} {0} {} {puts {[lindex $l $i]}}
+c051 ok  base=[('W230', 3, 6)] fixed=[]  | try {puts {[lindex $l $i]}} on error {} {}
+c052 ok  base=[('W230', 3, 21)] fixed=[]  | try {} on error {} {puts {[lindex $l $i]}}
+c053 ok  base=[('W230', 3, 28)] fixed=[]  | try {error x} on error {} {puts {[lindex $l $i]}}
+c054 OOB base=[('W230', 3, 1)] fixed=[]  | subst {[lindex $l $i]}  <-- FN fixed
+c055 ok  base=[('W230', 3, 1)] fixed=[]  | subst -nocommands {[lindex $l $i]}
+c056 ok  base=[] fixed=[]  | puts {[string index abc $i]}
+c057 ok  base=[('W230', 3, 1)] fixed=[]  | puts -nonewline {[lindex $l $i]}
+c058 ok  base=[('W230', 3, 1)] fixed=[]  | puts stdout {[lindex $l $i]}
+c059 ok  base=[] fixed=[]  | puts [string length {[lindex $l $i]}]
+c060 ok  base=[('W230', 3, 1)] fixed=[]  | list {*}{[lindex $l $i]}
+c061 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | list {*}[lindex $l $i]
+c062 ok  base=[('W230', 3, 1)] fixed=[]  | list {*}{a} {[lindex $l $i]}
+c063 ok  base=[('W230', 3, 1)] fixed=[]  | list {[lindex $l $i]} {[lindex $l $i]}
+c064 ok  base=[('W230', 3, 33)] fixed=[('W230', 3, 33)]  | list {[lindex $l $i]}[lindex $l $i]  <-- FP fixed
+c065 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | list "[lindex $l $i]" {[lindex $l $i]}
+c066 ok  base=[] fixed=[]  | list \[lindex\ \$l\ \$i\]
+c067 ok  base=[] fixed=[]  | list {[lindex $l $i]}x
+c068 OOB base=[('W230', 3, 19)] fixed=[('W230', 3, 19)]  | list x{[lindex $l $i]}
+c069 ok  base=[('W230', 3, 1)] fixed=[]  | list {[lindex {a b c} $i]}
+c070 ok  base=[] fixed=[]  | list {[lindex {a b c} 5]}
+c071 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | list [lindex {a b c} $i]
+c072 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | list [lindex "a b c" $i]
+c073 OOB base=[('W230', 3, 27)] fixed=[('W230', 3, 27)]  | list [lindex [list a b c] $i]
+c074 OOB base=[] fixed=[]  | list [lindex $l {*}$i]  <-- FN fixed
+c075 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | list [lindex $l ${i}]
+c076 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | list [lindex $l $i ]
+c077 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | list [ lindex $l $i ]
+c078 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | list [lindex  $l   $i]
+c079 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | list [lindex $l $i];
+c080 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | list [lindex $l $i];# c

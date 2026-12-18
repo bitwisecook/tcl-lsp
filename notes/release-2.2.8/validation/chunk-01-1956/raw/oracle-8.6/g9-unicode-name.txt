@@ -1,0 +1,5 @@
+CLASS ::Café
+SUP ::Café ::clay::object
+LM ::Café m
+AM ::Café <cloned> InitializePublic clay destroy eval m unknown variable varname
+CM ::Café aliases clay create destroy new

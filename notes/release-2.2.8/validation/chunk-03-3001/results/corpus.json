@@ -1,0 +1,1006 @@
+{
+ "fixed": {
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/irc/irc.tcl": {
+   "rc": 0,
+   "secs": 24.51,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/analysis_peg_minimize.tcl": {
+   "rc": 0,
+   "secs": 10.24,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/pluginmgr.tcl": {
+   "rc": 0,
+   "secs": 28.2,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/transform_realizable.tcl": {
+   "rc": 0,
+   "secs": 12.93,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/writer_identity.tcl": {
+   "rc": 0,
+   "secs": 10.54,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/json/json_tcl.tcl": {
+   "rc": 0,
+   "secs": 17.73,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/log/loggerAppender.tcl": {
+   "rc": 0,
+   "secs": 14.07,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/mapproj/mapproj.tcl": {
+   "rc": 0,
+   "secs": 36.35,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/string/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 9.51,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/uri/urn-scheme.tcl": {
+   "rc": 0,
+   "secs": 10.45,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/procs.tcl": {
+   "rc": 0,
+   "secs": 15.8,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/msgcat_en.tcl": {
+   "rc": 0,
+   "secs": 7.5,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 7.67,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/yaml/huddle_types.tcl": {
+   "rc": 0,
+   "secs": 17.34,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/stringprep/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 7.74,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/liststat.tcl": {
+   "rc": 0,
+   "secs": 10.11,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/exact.tcl": {
+   "rc": 0,
+   "secs": 47.48,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/plotstat.tcl": {
+   "rc": 0,
+   "secs": 10.1,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/romannumerals.tcl": {
+   "rc": 0,
+   "secs": 9.35,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/classic_polyns.tcl": {
+   "rc": 0,
+   "secs": 10.48,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/processman/processman.tcl": {
+   "rc": 0,
+   "secs": 17.27,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/base64/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 7.73,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/md5/md5x.tcl": {
+   "rc": 0,
+   "secs": 21.68,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/cron/cron.tcl": {
+   "rc": 0,
+   "secs": 22.64,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/http/autoproxy.tcl": {
+   "rc": 0,
+   "secs": 18.77,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_common.tcl": {
+   "rc": 0,
+   "secs": 10.81,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_text_bullets.tcl": {
+   "rc": 0,
+   "secs": 6.15,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/api_idx.tcl": {
+   "rc": 0,
+   "secs": 5.73,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/amazon-s3/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 6.57,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/generator/generator.tcl": {
+   "rc": 0,
+   "secs": 14.97,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/base32/base32.tcl": {
+   "rc": 0,
+   "secs": 7.77,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/ftpd/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 6.7,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/smtpd/smtpd.tcl": {
+   "rc": 0,
+   "secs": 17.11,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_transform/rot.tcl": {
+   "rc": 0,
+   "secs": 5.12,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tie/tie_dsource.tcl": {
+   "rc": 0,
+   "secs": 7.17,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/jpeg/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 6.11,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/struct1.tcl": {
+   "rc": 0,
+   "secs": 4.63,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/list.tcl": {
+   "rc": 0,
+   "secs": 39.15,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/graph.tcl": {
+   "rc": 0,
+   "secs": 5.77,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clock/iso8601.tcl": {
+   "rc": 0,
+   "secs": 9.36,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/coroutine/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 5.38,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/des/tcldesjr.tcl": {
+   "rc": 0,
+   "secs": 24.13,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/treeql/treeql84.tcl": {
+   "rc": 0,
+   "secs": 12.08,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pop3/pop3.tcl": {
+   "rc": 0,
+   "secs": 16.14,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/script.tcl": {
+   "rc": 0,
+   "secs": 8.17,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/setup.tcl": {
+   "rc": 0,
+   "secs": 6.17,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/subproject/core.tcl": {
+   "rc": 0,
+   "secs": 6.91,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/metaclass.tcl": {
+   "rc": 0,
+   "secs": 7.54,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/ripemd/ripemd128.tcl": {
+   "rc": 0,
+   "secs": 17.84,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/map/c/point.tcl": {
+   "rc": 0,
+   "secs": 10.49,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2base/nroff_manmacros.tcl": {
+   "rc": 0,
+   "secs": 6.63,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/snit/main2.tcl": {
+   "rc": 0,
+   "secs": 58.79,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/interp/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 5.16,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_export_peg.tcl": {
+   "rc": 0,
+   "secs": 6.66,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_parse_peg_tcl.tcl": {
+   "rc": 0,
+   "secs": 16.04,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_rdengine_c.tcl": {
+   "rc": 0,
+   "secs": 7.09,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_rdengine_tcl.tcl": {
+   "rc": 0,
+   "secs": 30.5,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_from_json.tcl": {
+   "rc": 0,
+   "secs": 8.06,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/namespacex/namespacex.tcl": {
+   "rc": 0,
+   "secs": 12.56,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_base/facade.tcl": {
+   "rc": 0,
+   "secs": 6.46,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/fileutil/paths.tcl": {
+   "rc": 0,
+   "secs": 5.92,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/grammar_me/gasm.tcl": {
+   "rc": 0,
+   "secs": 7.04,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/rcs/rcs.tcl": {
+   "rc": 0,
+   "secs": 7.58,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2idx/structure.tcl": {
+   "rc": 0,
+   "secs": 8.76,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/grammar_fa/dexec.tcl": {
+   "rc": 0,
+   "secs": 5.38,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/valtype/valtype.tcl": {
+   "rc": 0,
+   "secs": 6.33,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/simulation/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 5.05,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/zip/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 5.59,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/expander.tcl": {
+   "rc": 0,
+   "secs": 14.66,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/i.map/wcswidth.tcl": {
+   "rc": 0,
+   "secs": 92.09,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/bench/delta.tcl": {
+   "rc": 0,
+   "secs": 6.16,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tiff/tiff.tcl": {
+   "rc": 0,
+   "secs": 23.39,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/stooop/xifo.tcl": {
+   "rc": 0,
+   "secs": 4.96,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/build/cuneiform.tcl": {
+   "rc": 0,
+   "secs": 4.65,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 5.13,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/nettool.tcl": {
+   "rc": 0,
+   "secs": 44.47,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/build/platform_unix_macosx.tcl": {
+   "rc": 0,
+   "secs": 9.4,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/term/ansi/send.tcl": {
+   "rc": 0,
+   "secs": 5.99,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpwget/wget.tcl": {
+   "rc": 0,
+   "secs": 4.7,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcl8.6.18/library/tcltest/tcltest.tcl": {
+   "rc": 0,
+   "secs": 67.37,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcl8.6.18/library/auto.tcl": {
+   "rc": 0,
+   "secs": 10.39,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcl8.6.18/library/http1.0/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 5.42,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/iconlist.tcl": {
+   "rc": 0,
+   "secs": 4.69,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/button.tcl": {
+   "rc": 0,
+   "secs": 5.47,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/paned1.tcl": {
+   "rc": 0,
+   "secs": 5.97,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/cscroll.tcl": {
+   "rc": 0,
+   "secs": 5.91,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/image2.tcl": {
+   "rc": 0,
+   "secs": 5.41,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/toolbar.tcl": {
+   "rc": 0,
+   "secs": 5.29,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/search.tcl": {
+   "rc": 0,
+   "secs": 5.79,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/palette.tcl": {
+   "rc": 0,
+   "secs": 7.68,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/comdlg.tcl": {
+   "rc": 0,
+   "secs": 7.99,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/fonts.tcl": {
+   "rc": 0,
+   "secs": 6.56,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/ttk.tcl": {
+   "rc": 0,
+   "secs": 6.92,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/for_screenshots/26-inline-variable-before.tcl": {
+   "rc": 0,
+   "secs": 4.64,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/for_screenshots/27-if-to-switch-after.tcl": {
+   "rc": 0,
+   "secs": 5.32,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/tclpkg/tclpkg.tcl": {
+   "rc": 0,
+   "secs": 5.13,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/wasm/t4-scopes/41_upvar.tcl": {
+   "rc": 0,
+   "secs": 4.94,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/wasm/t5-completion/51_try_finally.tcl": {
+   "rc": 0,
+   "secs": 5.12,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/wasm/t2-values/23_dicts.tcl": {
+   "rc": 0,
+   "secs": 4.84,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/wasm/t3-procs/32_defaults_and_args.tcl": {
+   "rc": 0,
+   "secs": 5.59,
+   "stderr": ""
+  }
+ },
+ "base": {
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/irc/irc.tcl": {
+   "rc": 0,
+   "secs": 24.35,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/analysis_peg_minimize.tcl": {
+   "rc": 0,
+   "secs": 10.22,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/pluginmgr.tcl": {
+   "rc": 0,
+   "secs": 31.42,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/transform_realizable.tcl": {
+   "rc": 0,
+   "secs": 13.53,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/writer_identity.tcl": {
+   "rc": 0,
+   "secs": 9.37,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/json/json_tcl.tcl": {
+   "rc": 0,
+   "secs": 14.06,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/log/loggerAppender.tcl": {
+   "rc": 0,
+   "secs": 15.6,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/mapproj/mapproj.tcl": {
+   "rc": 0,
+   "secs": 39.14,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/string/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 8.18,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/uri/urn-scheme.tcl": {
+   "rc": 0,
+   "secs": 11.06,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/procs.tcl": {
+   "rc": 0,
+   "secs": 17.96,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/msgcat_en.tcl": {
+   "rc": 0,
+   "secs": 9.51,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 7.29,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/yaml/huddle_types.tcl": {
+   "rc": 0,
+   "secs": 14.52,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/stringprep/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 6.66,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/liststat.tcl": {
+   "rc": 0,
+   "secs": 10.42,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/exact.tcl": {
+   "rc": 0,
+   "secs": 59.58,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/plotstat.tcl": {
+   "rc": 0,
+   "secs": 10.71,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/romannumerals.tcl": {
+   "rc": 0,
+   "secs": 7.89,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/classic_polyns.tcl": {
+   "rc": 0,
+   "secs": 13.63,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/processman/processman.tcl": {
+   "rc": 0,
+   "secs": 15.33,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/base64/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 6.99,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/md5/md5x.tcl": {
+   "rc": 0,
+   "secs": 21.42,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/cron/cron.tcl": {
+   "rc": 0,
+   "secs": 22.81,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/http/autoproxy.tcl": {
+   "rc": 0,
+   "secs": 18.87,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_common.tcl": {
+   "rc": 0,
+   "secs": 9.97,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_text_bullets.tcl": {
+   "rc": 0,
+   "secs": 5.26,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/api_idx.tcl": {
+   "rc": 0,
+   "secs": 5.85,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/amazon-s3/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 5.81,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/generator/generator.tcl": {
+   "rc": 0,
+   "secs": 14.61,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/base32/base32.tcl": {
+   "rc": 0,
+   "secs": 8.08,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/ftpd/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 6.57,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/smtpd/smtpd.tcl": {
+   "rc": 0,
+   "secs": 17.3,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_transform/rot.tcl": {
+   "rc": 0,
+   "secs": 4.61,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tie/tie_dsource.tcl": {
+   "rc": 0,
+   "secs": 4.86,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/jpeg/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 5.21,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/struct1.tcl": {
+   "rc": 0,
+   "secs": 5.58,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/list.tcl": {
+   "rc": 0,
+   "secs": 33.75,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/graph.tcl": {
+   "rc": 0,
+   "secs": 7.75,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clock/iso8601.tcl": {
+   "rc": 0,
+   "secs": 7.64,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/coroutine/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 5.8,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/des/tcldesjr.tcl": {
+   "rc": 0,
+   "secs": 24.13,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/treeql/treeql84.tcl": {
+   "rc": 0,
+   "secs": 12.98,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pop3/pop3.tcl": {
+   "rc": 0,
+   "secs": 17.91,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/script.tcl": {
+   "rc": 0,
+   "secs": 6.48,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/setup.tcl": {
+   "rc": 0,
+   "secs": 6.74,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/subproject/core.tcl": {
+   "rc": 0,
+   "secs": 7.72,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/metaclass.tcl": {
+   "rc": 0,
+   "secs": 9.51,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/ripemd/ripemd128.tcl": {
+   "rc": 0,
+   "secs": 20.25,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/map/c/point.tcl": {
+   "rc": 0,
+   "secs": 5.99,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2base/nroff_manmacros.tcl": {
+   "rc": 0,
+   "secs": 6.28,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/snit/main2.tcl": {
+   "rc": 0,
+   "secs": 62.36,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/interp/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 5.52,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_export_peg.tcl": {
+   "rc": 0,
+   "secs": 5.18,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_parse_peg_tcl.tcl": {
+   "rc": 0,
+   "secs": 17.36,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_rdengine_c.tcl": {
+   "rc": 0,
+   "secs": 7.08,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_rdengine_tcl.tcl": {
+   "rc": 0,
+   "secs": 32.02,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_from_json.tcl": {
+   "rc": 0,
+   "secs": 7.52,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/namespacex/namespacex.tcl": {
+   "rc": 0,
+   "secs": 11.16,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_base/facade.tcl": {
+   "rc": 0,
+   "secs": 6.23,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/fileutil/paths.tcl": {
+   "rc": 0,
+   "secs": 6.37,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/grammar_me/gasm.tcl": {
+   "rc": 0,
+   "secs": 8.36,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/rcs/rcs.tcl": {
+   "rc": 0,
+   "secs": 9.55,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2idx/structure.tcl": {
+   "rc": 0,
+   "secs": 8.11,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/grammar_fa/dexec.tcl": {
+   "rc": 0,
+   "secs": 6.12,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/valtype/valtype.tcl": {
+   "rc": 0,
+   "secs": 6.09,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/simulation/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 6.2,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/zip/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 7.09,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/expander.tcl": {
+   "rc": 0,
+   "secs": 15.25,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/i.map/wcswidth.tcl": {
+   "rc": 0,
+   "secs": 93.44,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/bench/delta.tcl": {
+   "rc": 0,
+   "secs": 5.13,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tiff/tiff.tcl": {
+   "rc": 0,
+   "secs": 22.81,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/stooop/xifo.tcl": {
+   "rc": 0,
+   "secs": 6.3,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/build/cuneiform.tcl": {
+   "rc": 0,
+   "secs": 7.04,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 5.39,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/nettool.tcl": {
+   "rc": 0,
+   "secs": 41.83,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/build/platform_unix_macosx.tcl": {
+   "rc": 0,
+   "secs": 11.41,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/term/ansi/send.tcl": {
+   "rc": 0,
+   "secs": 6.62,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpwget/wget.tcl": {
+   "rc": 0,
+   "secs": 5.33,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcl8.6.18/library/tcltest/tcltest.tcl": {
+   "rc": 0,
+   "secs": 63.7,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcl8.6.18/library/auto.tcl": {
+   "rc": 0,
+   "secs": 11.79,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tcl8.6.18/library/http1.0/pkgIndex.tcl": {
+   "rc": 0,
+   "secs": 4.69,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/iconlist.tcl": {
+   "rc": 0,
+   "secs": 4.57,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/button.tcl": {
+   "rc": 0,
+   "secs": 4.66,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/paned1.tcl": {
+   "rc": 0,
+   "secs": 4.82,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/cscroll.tcl": {
+   "rc": 0,
+   "secs": 6.36,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/image2.tcl": {
+   "rc": 0,
+   "secs": 5.55,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/toolbar.tcl": {
+   "rc": 0,
+   "secs": 5.96,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/search.tcl": {
+   "rc": 0,
+   "secs": 5.1,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/palette.tcl": {
+   "rc": 0,
+   "secs": 7.84,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/comdlg.tcl": {
+   "rc": 0,
+   "secs": 8.17,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/fonts.tcl": {
+   "rc": 0,
+   "secs": 6.01,
+   "stderr": ""
+  },
+  "/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/ttk.tcl": {
+   "rc": 0,
+   "secs": 8.24,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/for_screenshots/26-inline-variable-before.tcl": {
+   "rc": 0,
+   "secs": 4.07,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/for_screenshots/27-if-to-switch-after.tcl": {
+   "rc": 0,
+   "secs": 5.19,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/tclpkg/tclpkg.tcl": {
+   "rc": 0,
+   "secs": 5.72,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/wasm/t4-scopes/41_upvar.tcl": {
+   "rc": 0,
+   "secs": 5.76,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/wasm/t5-completion/51_try_finally.tcl": {
+   "rc": 0,
+   "secs": 4.68,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/wasm/t2-values/23_dicts.tcl": {
+   "rc": 0,
+   "secs": 7.11,
+   "stderr": ""
+  },
+  "/home/user/rc/samples/wasm/t3-procs/32_defaults_and_args.tcl": {
+   "rc": 0,
+   "secs": 3.5,
+   "stderr": ""
+  }
+ }
+}

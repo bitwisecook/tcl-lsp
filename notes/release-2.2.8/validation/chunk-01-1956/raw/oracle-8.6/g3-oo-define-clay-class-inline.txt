@@ -1,0 +1,15 @@
+CLASS ::Base
+SUP ::Base ::clay::object
+LM ::Base bm extra
+AM ::Base <cloned> InitializePublic bm clay destroy eval extra unknown variable varname
+CM ::Base aliases clay create destroy new
+CLASS ::Base2
+SUP ::Base2 ::clay::object
+LM ::Base2 b2m
+AM ::Base2 <cloned> InitializePublic b2m clay destroy eval unknown variable varname
+CM ::Base2 aliases clay create destroy new
+CLASS ::Plain
+SUP ::Plain ::oo::object
+LM ::Plain pm
+AM ::Plain <cloned> destroy eval pm unknown variable varname
+CM ::Plain create destroy new

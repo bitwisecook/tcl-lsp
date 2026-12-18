@@ -1,0 +1,5 @@
+CLASS ::Real
+SUP ::Real ::tool::object
+LM ::Real m
+AM ::Real <cloned> ClassPublicApply Config_get Config_merge Config_set Config_triggers DestroyEvent Eval_Script InitializePublic Morph_enter Morph_leave Option_Default Recompute_Mixins ancestors cget configure debug_mixinmap destroy eval event forward graft initialize m meta mixin mixinmap morph organ unknown variable varname
+CM ::Real aliases create destroy info meta new

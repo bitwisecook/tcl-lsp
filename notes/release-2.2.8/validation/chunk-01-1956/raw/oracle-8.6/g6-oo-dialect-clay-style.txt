@@ -1,0 +1,10 @@
+CLASS ::mydia::class
+SUP ::mydia::class ::clay::dialect::MotherOfAllMetaClasses
+LM ::mydia::class 
+AM ::mydia::class <cloned> aliases create createWithNamespace destroy eval new unknown variable varname
+CM ::mydia::class create destroy new
+CLASS ::mydia::object
+SUP ::mydia::object ::oo::object
+LM ::mydia::object 
+AM ::mydia::object <cloned> destroy eval unknown variable varname
+CM ::mydia::object aliases create destroy new

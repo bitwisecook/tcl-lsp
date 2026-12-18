@@ -1,0 +1,5 @@
+CLASS ::Foo
+SUP ::Foo ::clay::object
+LM ::Foo connect run
+AM ::Foo <cloned> InitializePublic clay connect destroy eval run unknown variable varname
+CM ::Foo aliases clay create destroy new

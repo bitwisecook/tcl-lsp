@@ -1,0 +1,5 @@
+CLASS ::audit::Real
+SUP ::audit::Real ::clay::object
+LM ::audit::Real m
+AM ::audit::Real <cloned> InitializePublic clay destroy eval m unknown variable varname
+CM ::audit::Real aliases clay create destroy new

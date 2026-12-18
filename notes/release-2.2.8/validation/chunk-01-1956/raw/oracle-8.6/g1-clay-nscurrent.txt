@@ -1,0 +1,5 @@
+CLASS ::ns::Foo
+SUP ::ns::Foo ::clay::object
+LM ::ns::Foo m n
+AM ::ns::Foo <cloned> InitializePublic clay destroy eval m n unknown variable varname
+CM ::ns::Foo aliases clay create destroy new

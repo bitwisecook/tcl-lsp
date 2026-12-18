@@ -1,0 +1,218 @@
+[
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/b2.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'l' is never read"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/b3.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/ctl1.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/ctl2.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 20,
+        "severity": "warning",
+        "code": "W230",
+        "message": "Index '5' resolves to 5 (list has 3 elements); lindex silently returns empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/ctl3.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_c154.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 52,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_c155a.tcl",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 10,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_c155b.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_clean_lit_braced.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_clean_lit_quoted.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_const_braced.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_const_whole.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_ctl3.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_ctl_foreach.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_ctl_whole.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_ctl_write_after.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_ctl_write_after2.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 17,
+        "severity": "warning",
+        "code": "W230",
+        "message": "Index '5' resolves to 5 (list has 3 elements); lindex silently returns empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_same_word_write.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/w_interval_braced_fp.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/w_interval_order_fp.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 26,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'i' has string intrep but 'lindex' expects int (argument 2)"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/w_interval_order_fp2.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/w_proven_order2.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  }
+]

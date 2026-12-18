@@ -1,0 +1,5 @@
+rc 8.6 cpu 376.5 files 150 timeouts 0
+rc 8.4 cpu 178.6 files 23 timeouts 0
+rc 8.5 cpu 214.6 files 19 timeouts 1
+rc 8.6 cpu 300.5 files 10 timeouts 3
+rc 9.0 cpu 316.1 files 25 timeouts 1

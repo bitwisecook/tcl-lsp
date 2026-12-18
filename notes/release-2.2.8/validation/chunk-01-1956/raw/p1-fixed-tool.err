@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/scripts/lspq.py", line 110, in <module>
+    if __name__=='__main__': main()
+                             ~~~~^^
+  File "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/scripts/lspq.py", line 102, in main
+    res = process(c, path, nav, tmo, poslist); res['scan']=scan
+  File "/home/user/audit/notes/release-2.2.8/validation/chunk-01-1956/scripts/lspq.py", line 57, in process
+    d=loc(c.send_request('textDocument/definition',pr,timeout=60))
+          ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/tcl-lsp/.claude/skills/lsp-client/lsp_client.py", line 474, in send_request
+    raise TimeoutError(f"Timeout waiting for response to {method} (id={rid})")
+TimeoutError: Timeout waiting for response to textDocument/definition (id=6)

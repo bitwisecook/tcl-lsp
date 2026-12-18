@@ -1,0 +1,6 @@
+rc mime/mime.tcl 45.108619673s
+rc4 mime/mime.tcl 41.658540043s
+rc snit/main1.tcl 41.613521235s
+rc4 snit/main1.tcl 56.284915826s
+rc struct/graph1.tcl 35.510716484s
+rc4 struct/graph1.tcl 38.444084951s

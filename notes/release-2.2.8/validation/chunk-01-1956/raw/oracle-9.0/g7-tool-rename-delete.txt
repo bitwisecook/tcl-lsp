@@ -1,0 +1,6 @@
+ERR invalid command name "tool::define"
+CLASS ::Existing
+SUP ::Existing ::tool::object
+LM ::Existing m
+AM ::Existing <cloned> ClassPublicApply Config_get Config_merge Config_set Config_triggers DestroyEvent Eval_Script InitializePublic Morph_enter Morph_leave Option_Default Recompute_Mixins ancestors cget configure debug_mixinmap destroy eval event forward graft initialize m meta mixin mixinmap morph organ unknown variable varname
+CM ::Existing aliases create destroy info meta new

@@ -1,0 +1,5 @@
+CLASS ::a::b::Foo
+SUP ::a::b::Foo ::tool::object
+LM ::a::b::Foo config m n
+AM ::a::b::Foo <cloned> ClassPublicApply Config_get Config_merge Config_set Config_triggers DestroyEvent Eval_Script InitializePublic Morph_enter Morph_leave Option_Default Recompute_Mixins ancestors cget config configure debug_mixinmap destroy eval event forward graft initialize m meta mixin mixinmap morph n organ unknown variable varname
+CM ::a::b::Foo aliases create destroy info meta new

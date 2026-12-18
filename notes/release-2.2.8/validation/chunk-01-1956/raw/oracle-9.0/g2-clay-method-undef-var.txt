@@ -1,0 +1,6 @@
+ERR can't read "nosuchvar": no such variable
+CLASS ::Foo
+SUP ::Foo ::clay::object
+LM ::Foo m
+AM ::Foo <cloned> InitializePublic clay destroy eval m unknown variable varname
+CM ::Foo aliases clay create destroy new

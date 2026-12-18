@@ -1,0 +1,5 @@
+CLASS ::foo::define
+SUP ::foo::define ::oo::object
+LM ::foo::define m
+AM ::foo::define <cloned> destroy eval m unknown variable varname
+CM ::foo::define create destroy new

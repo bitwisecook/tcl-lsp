@@ -1,0 +1,6 @@
+ERR unknown method "clay": must be create, destroy or new
+CLASS ::Plain
+SUP ::Plain ::oo::object
+LM ::Plain added pm
+AM ::Plain <cloned> added destroy eval pm unknown variable varname
+CM ::Plain create destroy new

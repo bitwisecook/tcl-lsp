@@ -1,0 +1,10 @@
+CLASS ::C
+SUP ::C ::clay::object
+LM ::C cm
+AM ::C <cloned> InitializePublic clay cm destroy eval unknown variable varname
+CM ::C aliases clay create destroy new
+CLASS ::P
+SUP ::P ::oo::object
+LM ::P pm
+AM ::P <cloned> destroy eval pm unknown variable varname
+CM ::P create destroy new

@@ -1,0 +1,3478 @@
+{
+ "tcllib-claytool": {
+  "httpd__build__cgi.tcl": {
+   "new": [
+    [
+     1,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     67,
+     24,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ]
+   ],
+   "gone": [
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'EXE' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'arglist' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'f' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'fname' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'fout' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'item' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'local_file' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'path' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'pipe' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'prefix' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'pwd' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'script_file' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'uri' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'v' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'verbatim' is read before it is set"
+    ]
+   ]
+  },
+  "httpd__build__core.tcl": {
+   "new": [
+    [
+     204,
+     37,
+     "W303",
+     "Adjacent unbounded repetitions can divide the same input in multiple ways. Review matching cost on the target engine, especially for untrusted input."
+    ],
+    [
+     218,
+     34,
+     "W303",
+     "Adjacent unbounded repetitions can divide the same input in multiple ways. Review matching cost on the target engine, especially for untrusted input."
+    ],
+    [
+     221,
+     40,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     285,
+     19,
+     "W102",
+     "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+    ],
+    [
+     301,
+     19,
+     "W304",
+     "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     301,
+     19,
+     "W306",
+     "Literal expected in regexp pattern \u2014 found '['. Use braces '{...}' to prevent substitution."
+    ]
+   ],
+   "gone": [
+    [
+     48,
+     1,
+     "W210",
+     "Variable 'args' is read before it is set"
+    ],
+    [
+     48,
+     1,
+     "W210",
+     "Variable 'bytes' is read before it is set"
+    ],
+    [
+     48,
+     1,
+     "W210",
+     "Variable 'chunk' is read before it is set"
+    ],
+    [
+     48,
+     1,
+     "W210",
+     "Variable 'command' is read before it is set"
+    ],
+    [
+     48,
+     1,
+     "W210",
+     "Variable 'f' is read before it is set"
+    ],
+    [
+     48,
+     1,
+     "W210",
+     "Variable 'in' is read before it is set"
+    ],
+    [
+     48,
+     1,
+     "W210",
+     "Variable 'method' is read before it is set"
+    ],
+    [
+     48,
+     1,
+     "W210",
+     "Variable 'out' is read before it is set"
+    ],
+    [
+     48,
+     1,
+     "W210",
+     "Variable 'remaining' is read before it is set"
+    ],
+    [
+     48,
+     1,
+     "W210",
+     "Variable 'size' is read before it is set"
+    ],
+    [
+     48,
+     1,
+     "W210",
+     "Variable 'v' is read before it is set"
+    ]
+   ]
+  },
+  "httpd__build__dispatch.tcl": {
+   "new": [
+    [
+     1,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     11,
+     9,
+     "W211",
+     "Variable 'msg' is set but never used"
+    ],
+    [
+     24,
+     20,
+     "W102",
+     "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+    ],
+    [
+     46,
+     20,
+     "W102",
+     "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+    ]
+   ],
+   "gone": [
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'code' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'msg' is read before it is set"
+    ]
+   ]
+  },
+  "httpd__build__file.tcl": {
+   "new": [
+    [
+     6,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     41,
+     9,
+     "W211",
+     "Variable 'path' is set but never used"
+    ],
+    [
+     53,
+     36,
+     "W304",
+     "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     135,
+     21,
+     "W120",
+     "\"::fileutil::cat\" requires `package require fileutil`"
+    ],
+    [
+     151,
+     18,
+     "W300",
+     "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+    ],
+    [
+     165,
+     24,
+     "W102",
+     "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+    ],
+    [
+     193,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     198,
+     5,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     214,
+     28,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ]
+   ],
+   "gone": [
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'fname' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'prefix' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'uri' is read before it is set"
+    ]
+   ]
+  },
+  "httpd__build__plugin.tcl": {
+   "new": [
+    [
+     4,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     136,
+     19,
+     "W120",
+     "\"::tcl::chan::memchan\" requires `package require tcl::chan::memchan`"
+    ],
+    [
+     170,
+     18,
+     "W120",
+     "\"::uri::split\" requires `package require uri`"
+    ]
+   ],
+   "gone": []
+  },
+  "httpd__build__proxy.tcl": {
+   "new": [
+    [
+     1,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     7,
+     22,
+     "W103",
+     "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+    ],
+    [
+     12,
+     22,
+     "W103",
+     "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+    ],
+    [
+     16,
+     22,
+     "W103",
+     "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+    ],
+    [
+     18,
+     22,
+     "W103",
+     "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+    ],
+    [
+     71,
+     45,
+     "W110",
+     "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+    ]
+   ],
+   "gone": []
+  },
+  "httpd__build__reply.tcl": {
+   "new": [
+    [
+     100,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     102,
+     3,
+     "W123",
+     "Unknown command 'Variable'; did you mean 'variable'?"
+    ],
+    [
+     104,
+     3,
+     "W123",
+     "Unknown command 'Delegate'"
+    ],
+    [
+     111,
+     3,
+     "W123",
+     "Unknown command 'Dict'; did you mean 'dict'?"
+    ],
+    [
+     116,
+     3,
+     "W123",
+     "Unknown command 'Dict'; did you mean 'dict'?"
+    ],
+    [
+     167,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     168,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     169,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     229,
+     11,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     304,
+     20,
+     "W102",
+     "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+    ],
+    [
+     345,
+     5,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     398,
+     22,
+     "W120",
+     "\"::mime::initialize\" requires `package require mime`"
+    ],
+    [
+     399,
+     25,
+     "W120",
+     "\"::mime::getheader\" requires `package require mime`"
+    ],
+    [
+     403,
+     60,
+     "W120",
+     "\"::mime::getproperty\" requires `package require mime`"
+    ],
+    [
+     526,
+     22,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     584,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ]
+   ],
+   "gone": [
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'ChannelRegister' is read before it is set"
+    ],
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'ServerObj' is read before it is set"
+    ],
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'args' is read before it is set"
+    ],
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'c' is read before it is set"
+    ],
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'chan' is read before it is set"
+    ],
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'datastate' is read before it is set"
+    ],
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'f' is read before it is set"
+    ],
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'field' is read before it is set"
+    ],
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'item' is read before it is set"
+    ],
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'mixinmap' is read before it is set"
+    ],
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'newsock' is read before it is set"
+    ],
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'slot' is read before it is set"
+    ],
+    [
+     100,
+     1,
+     "W210",
+     "Variable 'value' is read before it is set"
+    ]
+   ]
+  },
+  "httpd__build__scgi.tcl": {
+   "new": [
+    [
+     4,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     143,
+     22,
+     "W120",
+     "\"::uri::split\" requires `package require uri`"
+    ],
+    [
+     148,
+     33,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     150,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     151,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     152,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     170,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     171,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ]
+   ],
+   "gone": [
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'status' is read before it is set"
+    ]
+   ]
+  },
+  "httpd__build__server.tcl": {
+   "new": [
+    [
+     10,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     89,
+     18,
+     "W120",
+     "\"::uri::split\" requires `package require uri`"
+    ],
+    [
+     102,
+     61,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     135,
+     33,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     137,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     195,
+     24,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     237,
+     12,
+     "W120",
+     "\"::dns::resolve\" requires `package require dns`"
+    ],
+    [
+     238,
+     17,
+     "W120",
+     "\"::dns::name\" requires `package require dns`"
+    ],
+    [
+     239,
+     5,
+     "W120",
+     "\"::dns::cleanup\" requires `package require dns`"
+    ],
+    [
+     279,
+     10,
+     "W101",
+     "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+    ],
+    [
+     297,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     299,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     306,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     307,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     316,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     333,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     355,
+     12,
+     "W300",
+     "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+    ],
+    [
+     365,
+     14,
+     "W300",
+     "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+    ],
+    [
+     383,
+     5,
+     "W120",
+     "\"::cron::every\" requires `package require cron`"
+    ],
+    [
+     396,
+     5,
+     "W120",
+     "\"::cron::cancel\" requires `package require cron`"
+    ],
+    [
+     423,
+     15,
+     "W120",
+     "\"::fileutil::cat\" requires `package require fileutil`"
+    ]
+   ],
+   "gone": []
+  },
+  "httpd__build__websocket.tcl": {
+   "new": [
+    [
+     4,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ]
+   ],
+   "gone": []
+  },
+  "httpd__httpd.tcl": {
+   "new": [
+    [
+     186,
+     37,
+     "W303",
+     "Adjacent unbounded repetitions can divide the same input in multiple ways. Review matching cost on the target engine, especially for untrusted input."
+    ],
+    [
+     200,
+     34,
+     "W303",
+     "Adjacent unbounded repetitions can divide the same input in multiple ways. Review matching cost on the target engine, especially for untrusted input."
+    ],
+    [
+     203,
+     40,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     265,
+     19,
+     "W102",
+     "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+    ],
+    [
+     280,
+     19,
+     "W304",
+     "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     280,
+     19,
+     "W306",
+     "Literal expected in regexp pattern \u2014 found '['. Use braces '{...}' to prevent substitution."
+    ],
+    [
+     366,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     367,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     368,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     410,
+     11,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     481,
+     20,
+     "W102",
+     "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+    ],
+    [
+     503,
+     5,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     663,
+     22,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     713,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     815,
+     61,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     838,
+     33,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     840,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     880,
+     24,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     921,
+     10,
+     "W101",
+     "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+    ],
+    [
+     939,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     941,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     948,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     949,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     958,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     975,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     990,
+     12,
+     "W300",
+     "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+    ],
+    [
+     998,
+     14,
+     "W300",
+     "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+    ],
+    [
+     1122,
+     20,
+     "W102",
+     "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+    ],
+    [
+     1140,
+     20,
+     "W102",
+     "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+    ],
+    [
+     1195,
+     36,
+     "W304",
+     "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     1292,
+     18,
+     "W300",
+     "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+    ],
+    [
+     1306,
+     24,
+     "W102",
+     "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+    ],
+    [
+     1333,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     1338,
+     5,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     1354,
+     28,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ],
+    [
+     1382,
+     22,
+     "W103",
+     "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+    ],
+    [
+     1387,
+     22,
+     "W103",
+     "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+    ],
+    [
+     1391,
+     22,
+     "W103",
+     "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+    ],
+    [
+     1393,
+     22,
+     "W103",
+     "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+    ],
+    [
+     1445,
+     45,
+     "W110",
+     "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+    ],
+    [
+     1603,
+     24,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ],
+    [
+     1805,
+     33,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1807,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     1808,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     1809,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     1827,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     1828,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     1935,
+     19,
+     "W120",
+     "\"::tcl::chan::memchan\" requires `package require tcl::chan::memchan`"
+    ]
+   ],
+   "gone": [
+    [
+     45,
+     1,
+     "W210",
+     "Variable 'args' is read before it is set"
+    ],
+    [
+     45,
+     1,
+     "W210",
+     "Variable 'bytes' is read before it is set"
+    ],
+    [
+     45,
+     1,
+     "W210",
+     "Variable 'chunk' is read before it is set"
+    ],
+    [
+     45,
+     1,
+     "W210",
+     "Variable 'command' is read before it is set"
+    ],
+    [
+     45,
+     1,
+     "W210",
+     "Variable 'f' is read before it is set"
+    ],
+    [
+     45,
+     1,
+     "W210",
+     "Variable 'in' is read before it is set"
+    ],
+    [
+     45,
+     1,
+     "W210",
+     "Variable 'method' is read before it is set"
+    ],
+    [
+     45,
+     1,
+     "W210",
+     "Variable 'out' is read before it is set"
+    ],
+    [
+     45,
+     1,
+     "W210",
+     "Variable 'remaining' is read before it is set"
+    ],
+    [
+     45,
+     1,
+     "W210",
+     "Variable 'size' is read before it is set"
+    ],
+    [
+     45,
+     1,
+     "W210",
+     "Variable 'v' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__distro__baseclass.tcl": {
+   "new": [
+    [
+     7,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     44,
+     9,
+     "W211",
+     "Variable 'sandbox' is set but never used"
+    ],
+    [
+     66,
+     9,
+     "W120",
+     "\"::zipfile::decode::unzipfile\" requires `package require zipfile::decode`"
+    ]
+   ],
+   "gone": [
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'download' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'pkg' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'sandbox' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'srcdir' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__distro__fossil.tcl": {
+   "new": [
+    [
+     4,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     43,
+     16,
+     "W313",
+     "file mkdir with a variable path ($download) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+    ],
+    [
+     53,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     63,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     100,
+     16,
+     "W313",
+     "file mkdir with a variable path ($srcdir) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+    ]
+   ],
+   "gone": [
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'cloned' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'download' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'field' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'fosdb' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'info' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'line' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'localmirror' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'pkg' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'srcdir' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'tag' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'value' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__distro__git.tcl": {
+   "new": [
+    [
+     4,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ]
+   ],
+   "gone": [
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'CWD' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'pkg' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'srcdir' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'tag' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__distro__snapshot.tcl": {
+   "new": [
+    [
+     4,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     33,
+     24,
+     "W103",
+     "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ],
+    [
+     34,
+     54,
+     "W311",
+     "Channel configured with -encoding binary and a non-binary -translation. Binary encoding implies no translation; the conflicting -translation may silently corrupt data or enable encoding-differential attacks."
+    ],
+    [
+     35,
+     9,
+     "W120",
+     "\"::tcl::transform::zlib\" requires `package require tcl::transform::zlib`"
+    ],
+    [
+     40,
+     16,
+     "W313",
+     "file mkdir with a variable path ($srcdir) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+    ]
+   ],
+   "gone": [
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'archive' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'dpath' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'fh' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'fname' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'fosdb' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'srcdir' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'tag' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'url' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__dynamic.tcl": {
+   "new": [
+    [
+     7,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     53,
+     19,
+     "W304",
+     "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     87,
+     56,
+     "W210",
+     "Variable 'headers' is read before it is set; did you mean 'header'?"
+    ],
+    [
+     188,
+     7,
+     "S100",
+     "'result' merges string and list at control-flow join"
+    ],
+    [
+     215,
+     20,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ],
+    [
+     243,
+     14,
+     "W300",
+     "::source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+    ],
+    [
+     503,
+     40,
+     "W216",
+     "`${func}(interp)` is parsed as scalar `${func}` followed by literal text `(interp)`; did you mean `$func(interp)` for array element access?"
+    ],
+    [
+     556,
+     53,
+     "W216",
+     "`${callproc}(ClientData clientData, Tcl_Interp *interp, Tcl_ObjectContext objectContext ,int objc ,Tcl_Obj *const *objv)` is parsed as scalar `${callproc}` followed by literal text `(ClientData clientData, Tcl_Interp *interp, Tcl_ObjectContext objectContext ,int objc ,Tcl_Obj *const *objv)`; did you mean `$callproc(ClientData clientData, Tcl_Interp *interp, Tcl_ObjectContext objectContext ,int objc ,Tcl_Obj *const *objv)` for array element access?"
+    ],
+    [
+     579,
+     54,
+     "W216",
+     "`${callproc}(ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj *CONST objv\\[\\])` is parsed as scalar `${callproc}` followed by literal text `(ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj *CONST objv\\[\\])`; did you mean `$callproc(ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj *CONST objv\\[\\])` for array element access?"
+    ]
+   ],
+   "gone": [
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'argdat' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'arglist' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'args' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'body' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'cstruct' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'dat' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'definition' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'f' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'funcname' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'header' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'headers' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'info' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'keywords' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'name' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'regexp' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'v' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__metaclass.tcl": {
+   "new": [
+    [
+     4,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     176,
+     10,
+     "W101",
+     "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+    ],
+    [
+     192,
+     12,
+     "W300",
+     "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+    ]
+   ],
+   "gone": [
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'arg' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'arglist' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'args' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'command' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'define' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'field' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'linktype' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'nlist' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'obj' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'object' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'olist' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'rlist' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'submethod' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__module.tcl": {
+   "new": [
+    [
+     7,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     10,
+     3,
+     "W123",
+     "Unknown command 'Dict'; did you mean 'dict'?"
+    ],
+    [
+     376,
+     20,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ]
+   ],
+   "gone": [
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'DESTDIR' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'PKG_DIR' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'args' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'dat' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'field' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'linktype' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'make_object' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'object' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'result' is read before it is set"
+    ],
+    [
+     7,
+     1,
+     "W210",
+     "Variable 'value' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__object.tcl": {
+   "new": [
+    [
+     4,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ]
+   ],
+   "gone": [
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'args' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'data' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'links' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'obj' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'objs' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'organs' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'parent' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__product.tcl": {
+   "new": [
+    [
+     4,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     15,
+     5,
+     "W120",
+     "\"noop\" requires `package require Tcltest`"
+    ],
+    [
+     676,
+     14,
+     "W300",
+     "::source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+    ]
+   ],
+   "gone": [
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'body' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'filename' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'item' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'ofile' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'result' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'section' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'spaces' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__project__baseclass.tcl": {
+   "new": [
+    [
+     4,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ]
+   ],
+   "gone": [
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'args' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'contents' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'rawcontents' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__project__library.tcl": {
+   "new": [
+    [
+     4,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     12,
+     21,
+     "W304",
+     "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     12,
+     21,
+     "W313",
+     "file delete with a variable path ($PATH) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+    ],
+    [
+     15,
+     37,
+     "W304",
+     "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     16,
+     19,
+     "W304",
+     "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     16,
+     19,
+     "W313",
+     "file delete with a variable path ($ofile) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+    ],
+    [
+     18,
+     37,
+     "W304",
+     "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     19,
+     19,
+     "W304",
+     "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     19,
+     19,
+     "W313",
+     "file delete with a variable path ($ofile) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+    ],
+    [
+     23,
+     19,
+     "W304",
+     "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     23,
+     19,
+     "W313",
+     "file delete with a variable path ($PATH) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+    ],
+    [
+     100,
+     20,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ],
+    [
+     115,
+     9,
+     "W211",
+     "Variable 'thisline' is set but never used"
+    ],
+    [
+     128,
+     20,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ],
+    [
+     131,
+     20,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ],
+    [
+     223,
+     20,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ],
+    [
+     233,
+     20,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ],
+    [
+     246,
+     24,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ],
+    [
+     270,
+     9,
+     "W220",
+     "Assignment to 'result' is never read"
+    ],
+    [
+     296,
+     9,
+     "W211",
+     "Variable 'NAME' is set but never used; did you mean 'name'?"
+    ],
+    [
+     309,
+     9,
+     "W211",
+     "Variable 'NAME' is set but never used; did you mean 'name'?"
+    ]
+   ],
+   "gone": [
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'PATH' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'cout' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'err' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'filename' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'fout' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'header' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'hout' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'initfunc' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'item' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'libfile' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'links' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'macro' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'name' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'obj' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'objext' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'objs' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'ofile' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'outfile' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'output_c' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'output_decls' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'output_h' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'output_mk' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'output_tcl' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'path' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'pkgname' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'result' is read before it is set"
+    ],
+    [
+     4,
+     1,
+     "W210",
+     "Variable 'stubfuncts' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__project__tclkit.tcl": {
+   "new": [
+    [
+     6,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     198,
+     40,
+     "W216",
+     "`${initfunc}(interp)` is parsed as scalar `${initfunc}` followed by literal text `(interp)`; did you mean `$initfunc(interp)` for array element access?"
+    ],
+    [
+     220,
+     29,
+     "W002",
+     "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+    ],
+    [
+     328,
+     18,
+     "W313",
+     "file mkdir with a variable path ($vfspath) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+    ],
+    [
+     345,
+     20,
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ]
+   ],
+   "gone": [
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'PKG_OBJS' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'PROJECT' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'appinit' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'cobj' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'header' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'info' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'main_init_script' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'mainscript' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'map' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'pkg' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'preinitscript' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'statpkglist' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'thisDir' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'thread_init_script' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'vfsroot' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'zvfsboot' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__subproject__baseclass.tcl": {
+   "new": [
+    [
+     112,
+     10,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     183,
+     10,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     243,
+     76,
+     "W002",
+     "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+    ],
+    [
+     304,
+     76,
+     "W002",
+     "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+    ]
+   ],
+   "gone": [
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'configdict' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'loaded' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'pkg' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'which' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__subproject__binary.tcl": {
+   "new": [
+    [
+     6,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     15,
+     7,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     27,
+     76,
+     "W002",
+     "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+    ],
+    [
+     28,
+     9,
+     "W211",
+     "Variable 'srcdir' is set but never used"
+    ],
+    [
+     100,
+     15,
+     "W220",
+     "Assignment to 'pl' is never read"
+    ],
+    [
+     158,
+     9,
+     "W211",
+     "Variable 'srcdir' is set but never used"
+    ],
+    [
+     160,
+     16,
+     "W313",
+     "file mkdir with normalised path ($builddir) \u2014 verify it stays within the intended directory (e.g. [string match \"$base/*\" ${builddir}])."
+    ]
+   ],
+   "gone": [
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'builddir' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'configdict' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'options' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'os' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'prefix' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'srcdir' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__subproject__core.tcl": {
+   "new": [
+    [
+     3,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     19,
+     76,
+     "W002",
+     "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+    ]
+   ],
+   "gone": [
+    [
+     3,
+     1,
+     "W210",
+     "Variable 'PREFIX' is read before it is set"
+    ],
+    [
+     3,
+     1,
+     "W210",
+     "Variable 'fname' is read before it is set"
+    ],
+    [
+     3,
+     1,
+     "W210",
+     "Variable 'name' is read before it is set"
+    ],
+    [
+     3,
+     1,
+     "W210",
+     "Variable 'options' is read before it is set"
+    ],
+    [
+     3,
+     1,
+     "W210",
+     "Variable 'os' is read before it is set"
+    ],
+    [
+     3,
+     1,
+     "W210",
+     "Variable 'prefix' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__target.tcl": {
+   "new": [
+    [
+     5,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     69,
+     9,
+     "S102",
+     "'result' oscillates between string and list across loop iterations (thunking)"
+    ],
+    [
+     77,
+     9,
+     "W211",
+     "Variable 'triggerd' is set but never used"
+    ]
+   ],
+   "gone": [
+    [
+     5,
+     1,
+     "W210",
+     "Variable 'action_body' is read before it is set"
+    ],
+    [
+     5,
+     1,
+     "W210",
+     "Variable 'depobj' is read before it is set"
+    ],
+    [
+     5,
+     1,
+     "W210",
+     "Variable 'domake' is read before it is set"
+    ],
+    [
+     5,
+     1,
+     "W210",
+     "Variable 'info' is read before it is set"
+    ],
+    [
+     5,
+     1,
+     "W210",
+     "Variable 'item' is read before it is set"
+    ],
+    [
+     5,
+     1,
+     "W210",
+     "Variable 'make_objects' is read before it is set"
+    ],
+    [
+     5,
+     1,
+     "W210",
+     "Variable 'module_object' is read before it is set"
+    ],
+    [
+     5,
+     1,
+     "W210",
+     "Variable 'name' is read before it is set"
+    ],
+    [
+     5,
+     1,
+     "W210",
+     "Variable 'needs_make' is read before it is set"
+    ],
+    [
+     5,
+     1,
+     "W210",
+     "Variable 'obj' is read before it is set"
+    ],
+    [
+     5,
+     1,
+     "W210",
+     "Variable 'stub' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__toolset__baseclass.tcl": {
+   "new": [
+    [
+     6,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     136,
+     17,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     137,
+     17,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     145,
+     18,
+     "E201",
+     "missing close-bracket"
+    ]
+   ],
+   "gone": [
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'PWD' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'builddir' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'conf_result' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'dat' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'debug' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'field' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'filename' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'item' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'l' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'name' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'result' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'srcdir' is read before it is set"
+    ],
+    [
+     6,
+     1,
+     "W210",
+     "Variable 'value' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__toolset__gcc.tcl": {
+   "new": [
+    [
+     2,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ],
+    [
+     54,
+     47,
+     "W110",
+     "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+    ],
+    [
+     316,
+     22,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     318,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     319,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     320,
+     20,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     353,
+     19,
+     "W304",
+     "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     412,
+     18,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     414,
+     16,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     535,
+     16,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     538,
+     13,
+     "W304",
+     "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     542,
+     15,
+     "W304",
+     "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     547,
+     13,
+     "W304",
+     "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     551,
+     5,
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ],
+    [
+     551,
+     17,
+     "W304",
+     "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     650,
+     18,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     693,
+     24,
+     "W304",
+     "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     696,
+     24,
+     "W304",
+     "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     699,
+     24,
+     "W304",
+     "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     707,
+     15,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     709,
+     15,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     711,
+     14,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     713,
+     15,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     715,
+     15,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     718,
+     14,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     719,
+     14,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     725,
+     16,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     727,
+     18,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     730,
+     16,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     732,
+     19,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     736,
+     16,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     763,
+     14,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     771,
+     16,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     773,
+     18,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     776,
+     16,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     778,
+     18,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     782,
+     16,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     784,
+     14,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     788,
+     16,
+     "W104",
+     "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+    ],
+    [
+     791,
+     11,
+     "W304",
+     "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ]
+   ],
+   "gone": [
+    [
+     2,
+     1,
+     "W210",
+     "Variable 'input' is read before it is set"
+    ],
+    [
+     2,
+     1,
+     "W210",
+     "Variable 'localsrcdir' is read before it is set"
+    ],
+    [
+     2,
+     1,
+     "W210",
+     "Variable 'pwd' is read before it is set"
+    ],
+    [
+     2,
+     1,
+     "W210",
+     "Variable 'srcdir' is read before it is set"
+    ],
+    [
+     2,
+     1,
+     "W210",
+     "Variable 'template' is read before it is set"
+    ]
+   ]
+  },
+  "practcl__build__class__toolset__msvc.tcl": {
+   "new": [
+    [
+     1,
+     1,
+     "W120",
+     "\"::clay::define\" requires `package require clay`"
+    ]
+   ],
+   "gone": [
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'PWD' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'name' is read before it is set"
+    ],
+    [
+     1,
+     1,
+     "W210",
+     "Variable 'srcdir' is read before it is set"
+    ]
+   ]
+  },
+  "tool__build__event.tcl": {
+   "new": [
+    [
+     209,
+     1,
+     "W120",
+     "\"::tool::define\" requires `package require tool`"
+    ]
+   ],
+   "gone": [
+    [
+     209,
+     1,
+     "W210",
+     "Variable 'args' is read before it is set"
+    ],
+    [
+     209,
+     1,
+     "W210",
+     "Variable 'submethod' is read before it is set"
+    ]
+   ]
+  },
+  "tool__build__metaclass.tcl": {
+   "new": [
+    [
+     448,
+     31,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     450,
+     19,
+     "W212",
+     "'my variable' expects a variable name, got substitution ($var). Did you mean 'var'?"
+    ],
+    [
+     451,
+     25,
+     "W212",
+     "'info exists' expects a variable name, got substitution ($var). Did you mean 'var'?"
+    ],
+    [
+     452,
+     13,
+     "W212",
+     "'set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+    ],
+    [
+     455,
+     31,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     457,
+     19,
+     "W212",
+     "'my variable' expects a variable name, got substitution ($var). Did you mean 'var'?"
+    ],
+    [
+     464,
+     19,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     469,
+     38,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     471,
+     32,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     472,
+     17,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     476,
+     34,
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ],
+    [
+     478,
+     31,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     479,
+     17,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     490,
+     24,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     493,
+     12,
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ],
+    [
+     629,
+     18,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ]
+   ],
+   "gone": [
+    [
+     317,
+     1,
+     "W210",
+     "Variable 'args' is read before it is set"
+    ],
+    [
+     317,
+     1,
+     "W210",
+     "Variable 'method' is read before it is set"
+    ],
+    [
+     317,
+     1,
+     "W210",
+     "Variable 'object' is read before it is set"
+    ],
+    [
+     317,
+     1,
+     "W210",
+     "Variable 'result' is read before it is set"
+    ],
+    [
+     317,
+     1,
+     "W210",
+     "Variable 'reverse' is read before it is set"
+    ]
+   ]
+  },
+  "tool__build__option.tcl": {
+   "new": [
+    [
+     47,
+     1,
+     "W120",
+     "\"::tool::define\" requires `package require tool`"
+    ],
+    [
+     63,
+     3,
+     "W123",
+     "Unknown command 'dict_ensemble'"
+    ],
+    [
+     102,
+     20,
+     "W101",
+     "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+    ],
+    [
+     133,
+     24,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     135,
+     40,
+     "W101",
+     "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+    ],
+    [
+     142,
+     24,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     145,
+     12,
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ],
+    [
+     163,
+     24,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     165,
+     12,
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ],
+    [
+     172,
+     22,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     174,
+     18,
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ],
+    [
+     176,
+     20,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ]
+   ],
+   "gone": [
+    [
+     47,
+     1,
+     "W210",
+     "Variable 'args' is read before it is set"
+    ],
+    [
+     47,
+     1,
+     "W210",
+     "Variable 'dat' is read before it is set"
+    ],
+    [
+     47,
+     1,
+     "W210",
+     "Variable 'dictargs' is read before it is set"
+    ]
+   ]
+  },
+  "tool__build__script.tcl": {
+   "new": [
+    [
+     4,
+     1,
+     "W120",
+     "\"::tool::define\" requires `package require tool`"
+    ],
+    [
+     29,
+     16,
+     "E004",
+     "No script following \"\n        append buffer \"my $thisline\" \\n\n      \" argument"
+    ],
+    [
+     34,
+     10,
+     "W101",
+     "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+    ]
+   ],
+   "gone": []
+  },
+  "tool__tool.tcl": {
+   "new": [
+    [
+     1027,
+     31,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1029,
+     19,
+     "W212",
+     "'my variable' expects a variable name, got substitution ($var). Did you mean 'var'?"
+    ],
+    [
+     1030,
+     25,
+     "W212",
+     "'info exists' expects a variable name, got substitution ($var). Did you mean 'var'?"
+    ],
+    [
+     1031,
+     13,
+     "W212",
+     "'set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+    ],
+    [
+     1034,
+     31,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1036,
+     19,
+     "W212",
+     "'my variable' expects a variable name, got substitution ($var). Did you mean 'var'?"
+    ],
+    [
+     1043,
+     19,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1048,
+     38,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1050,
+     32,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1051,
+     17,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1055,
+     34,
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ],
+    [
+     1057,
+     31,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1058,
+     17,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1069,
+     24,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1072,
+     12,
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ],
+    [
+     1208,
+     18,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1321,
+     20,
+     "W101",
+     "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+    ],
+    [
+     1352,
+     24,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1354,
+     40,
+     "W101",
+     "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+    ],
+    [
+     1361,
+     24,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1364,
+     12,
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ],
+    [
+     1382,
+     24,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1384,
+     12,
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ],
+    [
+     1391,
+     22,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1393,
+     18,
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ],
+    [
+     1395,
+     20,
+     "W001",
+     "Unknown subcommand 'getnull' for 'dict'"
+    ],
+    [
+     1834,
+     16,
+     "E004",
+     "No script following \"\n        append buffer \"my $thisline\" \\n\n      \" argument"
+    ],
+    [
+     1839,
+     10,
+     "W101",
+     "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+    ]
+   ],
+   "gone": []
+  }
+ }
+}

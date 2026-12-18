@@ -1,0 +1,80 @@
+c001 0 EV= MSG=k {[lindex $l $i]}
+c002 0 EV= MSG=k {{[lindex $l $i]}}
+c003 0 EV= MSG=k {[lindex $l $i]}
+c004 0 EV= MSG=
+c005 1 EV= MSG=can't read "d": no such variable
+c006 0 EV= MSG=
+c007 0 EV= MSG=[lindex $l $i]
+c008 0 EV= MSG=
+c009 2 EV= MSG=[lindex $l $i]
+c010 1 EV= MSG=[lindex $l $i]
+c011 0 EV= MSG=[lindex $l $i]
+c012 0 EV= MSG=[lindex $l $i]
+c013 0 EV= MSG=1
+c014 0 EV= MSG=1
+c015 0 EV= MSG=[lindex $l $i]
+c016 0 EV= MSG=[lindex $l $i]
+c017 0 EV= MSG={[lindex $l $i]}
+c018 1 EV= MSG=can't read "o": no such variable
+c019 0 EV= MSG={[lindex $l $i]} a b
+c020 0 EV= MSG={[lindex $l $i]} b
+c021 0 EV= MSG=[lindex $l $i]
+c022 0 EV= MSG=[lindex,$l,$i]
+c023 0 EV= MSG={[lindex $l $i]}
+c024 0 EV= MSG=-1
+c025 0 EV= MSG={$i]} {$l} {[lindex}
+c026 0 EV= MSG=3
+c027 0 EV= MSG=14
+c028 0 EV= MSG=[lindex $l $i]
+c029 0 EV= MSG=0
+c030 0 EV=W230:5>=3 MSG=0
+c031 0 EV= MSG=
+c032 0 EV= MSG=
+c033 0 EV= MSG=
+c034 1 EV=W230:5>=3 MSG=invalid command name ""
+c035 1 EV=W230:5>=3 MSG=invalid command name ""
+c036 0 EV=W230:5>=3 MSG=1
+c037 0 EV=W230:5>=3 MSG=1
+c038 0 EV= MSG=after#0
+c039 1 EV=W230:5>=3 MSG=invalid command name ""
+c040 0 EV= MSG=
+c041 0 EV= MSG=
+c042 0 EV= MSG=
+c043 1 EV=W230:5>=3 MSG=invalid command name ""
+c044 0 EV= MSG=
+c045 0 EV= MSG=
+c046 0 EV= MSG=
+c047 0 EV= MSG=
+c048 0 EV= MSG=
+c049 0 EV= MSG=
+c050 0 EV= MSG=
+c051 0 EV= MSG=
+c052 0 EV= MSG=
+c053 0 EV= MSG=
+c054 0 EV=W230:5>=3 MSG=
+c055 0 EV= MSG=[lindex a b c 5]
+c056 0 EV= MSG=
+c057 0 EV= MSG=
+c058 0 EV= MSG=
+c059 0 EV= MSG=
+c060 0 EV= MSG={[lindex} {$l} {$i]}
+c061 0 EV=W230:5>=3 MSG=
+c062 0 EV= MSG=a {[lindex $l $i]}
+c063 0 EV= MSG={[lindex $l $i]} {[lindex $l $i]}
+c064 1 EV= MSG=extra characters after close-brace
+c065 0 EV=W230:5>=3 MSG={} {[lindex $l $i]}
+c066 0 EV= MSG={[lindex $l $i]}
+c067 1 EV= MSG=extra characters after close-brace
+c068 0 EV=W230:5>=3 MSG=x{}
+c069 0 EV= MSG={[lindex {a b c} $i]}
+c070 0 EV= MSG={[lindex {a b c} 5]}
+c071 0 EV=W230:5>=3 MSG={}
+c072 0 EV=W230:5>=3 MSG={}
+c073 0 EV=W230:5>=3 MSG={}
+c074 0 EV=W230:5>=3 MSG={}
+c075 0 EV=W230:5>=3 MSG={}
+c076 0 EV=W230:5>=3 MSG={}
+c077 0 EV=W230:5>=3 MSG={}
+c078 0 EV=W230:5>=3 MSG={}
+c079 0 EV=W230:5>=3 MSG={}
+c080 0 EV=W230:5>=3 MSG={}

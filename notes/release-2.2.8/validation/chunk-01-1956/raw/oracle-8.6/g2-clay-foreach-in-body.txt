@@ -1,0 +1,6 @@
+ERR unknown method "m": must be a, b, clay or destroy
+CLASS ::Foo
+SUP ::Foo ::clay::object
+LM ::Foo a b
+AM ::Foo <cloned> InitializePublic a b clay destroy eval unknown variable varname
+CM ::Foo aliases clay create destroy new

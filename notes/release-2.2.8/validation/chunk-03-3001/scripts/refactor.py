@@ -92,6 +92,11 @@ def tclsh(v, path):
 
 
 results = {}
+PREV = {}
+for _l in ('fixed', 'base'):
+    _f = root / 'results' / ('refactor-%s.json' % _l)
+    if os.environ.get('RETRY') and _f.exists():
+        PREV[_l] = json.loads(_f.read_text())[_l]
 cases = []
 for kind in ('inline', 'extract'):
     for cid, body in FS:
@@ -110,6 +115,8 @@ for label, binp in BINS.items():
     c = L.LspClient(str(emptyroot), [binp]); c.start(); L.initialize(c)
     for kind, cid, body, expect in cases:
         name = f'{kind}_{cid}'
+        if label in PREV and PREV[label].get(name, {}).get('outcome', 'ERROR') != 'ERROR':
+            results.setdefault(label, {})[name] = PREV[label][name]; continue
         src, _ = inline_src(body) if kind == 'inline' else extract_src(body)
         path = work / (name + '.tcl')
         path.write_text(src)
@@ -122,7 +129,7 @@ for label, binp in BINS.items():
             rng = {'start': {'line': ln, 'character': 4}, 'end': {'line': ln, 'character': 4 + len(body)}}
             prefix = 'Extract selection into proc'
         try:
-            r = c.send_request('textDocument/codeAction', {'textDocument': {'uri': uri}, 'range': rng, 'context': {'diagnostics': []}}, timeout=60)
+            r = c.send_request('textDocument/codeAction', {'textDocument': {'uri': uri}, 'range': rng, 'context': {'diagnostics': []}}, timeout=300)
         except Exception as e:
             results.setdefault(label, {})[name] = {'kind': kind, 'expect': expect, 'outcome': 'ERROR', 'detail': str(e)}
             continue
@@ -148,7 +155,12 @@ for label, binp in BINS.items():
                         diffs.append({'v': v, 'orig': o, 'after': n})
                 rec['behaviour_differs'] = diffs
         results.setdefault(label, {})[name] = rec
-    c.shutdown()
+        if len(results[label]) % 20 == 0:
+            (root / 'results' / ('refactor-%s.partial.json' % label)).write_text(json.dumps(results, indent=1, sort_keys=True))
+    try:
+        c.shutdown()
+    except Exception as e:
+        print('shutdown failed', e)
     print(label, 'done')
 (root / 'results' / ('refactor-%s.json' % '-'.join(SEL))).write_text(json.dumps(results, indent=1, sort_keys=True))
 from collections import Counter

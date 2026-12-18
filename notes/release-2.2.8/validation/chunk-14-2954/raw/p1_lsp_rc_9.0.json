@@ -1,0 +1,120 @@
+{
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/b2.tcl": [
+  [
+   "W220",
+   0,
+   4
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/b3.tcl": [],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/ctl1.tcl": [
+  [
+   "W230",
+   2,
+   0
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/ctl2.tcl": [
+  [
+   "W230",
+   2,
+   19
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/ctl3.tcl": [],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_c154.tcl": [
+  [
+   "W230",
+   0,
+   51
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_c155a.tcl": [
+  [
+   "W230",
+   1,
+   9
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_c155b.tcl": [
+  [
+   "W230",
+   2,
+   0
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_clean_lit_braced.tcl": [],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_clean_lit_quoted.tcl": [],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_const_braced.tcl": [
+  [
+   "W230",
+   2,
+   0
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_const_whole.tcl": [
+  [
+   "W230",
+   2,
+   0
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_ctl3.tcl": [],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_ctl_foreach.tcl": [
+  [
+   "W230",
+   2,
+   0
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_ctl_whole.tcl": [
+  [
+   "W230",
+   2,
+   0
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_ctl_write_after.tcl": [
+  [
+   "W230",
+   2,
+   0
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_ctl_write_after2.tcl": [
+  [
+   "W230",
+   2,
+   16
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/pr_same_word_write.tcl": [],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/w_interval_braced_fp.tcl": [
+  [
+   "W230",
+   2,
+   0
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/w_interval_order_fp.tcl": [
+  [
+   "S100",
+   3,
+   25
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/w_interval_order_fp2.tcl": [
+  [
+   "W230",
+   2,
+   0
+  ]
+ ],
+ "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p1/w_proven_order2.tcl": [
+  [
+   "W230",
+   2,
+   0
+  ]
+ ]
+}

@@ -1,0 +1,10 @@
+set n 0
+while {$n < 1} {
+incr n
+set l {a b c}
+set s abc
+set out {}
+set acc {}
+for {set i 0} {$i < 2} {incr i} {}
+puts [set i 1][string index $s ${i}]
+}

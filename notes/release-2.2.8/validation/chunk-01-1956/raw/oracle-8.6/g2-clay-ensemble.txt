@@ -1,0 +1,6 @@
+ERR unknown method "e": must be <cloned>, E_sub, InitializePublic, clay, destroy, eval, m, unknown, variable or varname
+CLASS ::Foo
+SUP ::Foo ::clay::object
+LM ::Foo E_sub m
+AM ::Foo <cloned> E_sub InitializePublic clay destroy eval m unknown variable varname
+CM ::Foo aliases clay create destroy new

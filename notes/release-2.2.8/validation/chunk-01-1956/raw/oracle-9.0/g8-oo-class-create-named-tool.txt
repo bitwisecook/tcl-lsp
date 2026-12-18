@@ -1,0 +1,5 @@
+CLASS ::tool
+SUP ::tool ::oo::object
+LM ::tool m
+AM ::tool <cloned> destroy eval m unknown variable varname
+CM ::tool create destroy new

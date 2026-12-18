@@ -1,0 +1,15 @@
+CLASS ::Foo
+SUP ::Foo ::mydef::object
+LM ::Foo m
+AM ::Foo <cloned> destroy eval m unknown variable varname
+CM ::Foo aliases create destroy new
+CLASS ::mydef::class
+SUP ::mydef::class ::oo::dialect::MotherOfAllMetaClasses
+LM ::mydef::class 
+AM ::mydef::class <cloned> aliases create createWithNamespace destroy eval new unknown variable varname
+CM ::mydef::class create destroy new
+CLASS ::mydef::object
+SUP ::mydef::object ::oo::object
+LM ::mydef::object 
+AM ::mydef::object <cloned> destroy eval unknown variable varname
+CM ::mydef::object aliases create destroy new

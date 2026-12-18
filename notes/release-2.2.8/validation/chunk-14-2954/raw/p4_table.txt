@@ -1,0 +1,39 @@
+d001 ok  base=[('W230', 3, 18)] fixed=[]  | proc myp {a} {}; myp {[lindex $l $i]}
+d002 ok  base=[('W230', 3, 1)] fixed=[]  | unknowncmd {[lindex $l $i]}
+d003 ok  base=[] fixed=[]  | catch {unknowncmd {[lindex $l $i]}}
+d004 ok  base=[('W230', 3, 1)] fixed=[]  | exec echo {[lindex $l $i]}
+d005 ok  base=[('W230', 3, 1)] fixed=[]  | package require Tcl {[lindex $l $i]}
+d006 ok  base=[('W230', 3, 1)] fixed=[]  | array get a {[lindex $l $i]}
+d007 ok  base=[] fixed=[]  | info exists {[lindex $l $i]}
+d008 ok  base=[('W230', 3, 1)] fixed=[]  | string is integer {[lindex $l $i]}
+d009 ok  base=[('W230', 3, 1)] fixed=[]  | lindex {[lindex $l $i]} 0
+d010 ok  base=[('W230', 3, 1)] fixed=[]  | lindex $l {[lindex $l $i]}
+d011 ok  base=[('W230', 3, 1)] fixed=[]  | lrange {[lindex $l $i]} 0 end
+d012 ok  base=[] fixed=[]  | set x [list {[lindex $l $i]}]
+d013 ok  base=[] fixed=[]  | if {[string length {[lindex $l $i]}]} {}
+d014 ok  base=[] fixed=[]  | puts [format %s {[lindex $l $i]}]
+d015 ok  base=[] fixed=[]  | puts [expr {1 + [string length {[lindex $l $i]}]}]
+d016 ok  base=[('W230', 3, 1)] fixed=[]  | upvar 0 {[lindex $l $i]} z
+d017 ok  base=[] fixed=[]  | unset -nocomplain {[lindex $l $i]}
+d018 ok  base=[('W230', 3, 1)] fixed=[]  | interp alias {} zz {} puts {[lindex $l $i]}
+d019 ok  base=[('W230', 3, 1)] fixed=[]  | bind . <Key> {[lindex $l $i]}
+d020 ok  base=[('W230', 3, 1)] fixed=[]  | fconfigure stdout -translation {[lindex $l $i]}
+d021 ok  base=[('W230', 3, 1)] fixed=[]  | file join {[lindex $l $i]} x
+d022 ok  base=[('W230', 3, 1)] fixed=[]  | regsub -all {a} {[lindex $l $i]} b r
+d023 ok  base=[('W230', 3, 1)] fixed=[]  | string match {[lindex $l $i]} x
+d024 ok  base=[('W230', 3, 1)] fixed=[]  | string first {[lindex $l $i]} abc
+d025 ok  base=[('W230', 3, 1)] fixed=[]  | scan {[lindex $l $i]} %s v
+d026 ok  base=[] fixed=[]  | lappend {[lindex $l $i]} x
+d027 ok  base=[] fixed=[]  | incr {[lindex $l $i]}
+d028 ok  base=[] fixed=[]  | set {[lindex $l $i]} 1
+d029 ok  base=[] fixed=[]  | foreach {[lindex $l $i]} {a} {}
+d030 ok  base=[('W230', 3, 1)] fixed=[]  | puts {[lindex $l $i]} ;# comment
+d031 ok  base=[('W230', 3, 1), ('W230', 3, 24)] fixed=[]  | puts {[lindex $l $i]}; puts {[lindex $l $i]}
+d032 ok  base=[('W230', 3, 7)] fixed=[]  | if 1 {puts {[lindex $l $i]}} else {puts {[lindex $l $i]}}
+d033 ok  base=[] fixed=[]  | list {
+d034 OOB base=[('W230', 3, 12)] fixed=[('W230', 3, 12)]  | [lindex $l $i]
+d035 ok  base=[] fixed=[]  | }
+d036 ok  base=[('W230', 3, 1)] fixed=[]  | dict set d {[lindex $l $i]} 1
+d037 ok  base=[] fixed=[]  | dict get {k {[lindex $l $i]}} k
+d038 ok  base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | return -code ok {[lindex $l $i]}  <-- FP fixed
+d039 ok  base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | tailcall puts {[lindex $l $i]}  <-- FP fixed

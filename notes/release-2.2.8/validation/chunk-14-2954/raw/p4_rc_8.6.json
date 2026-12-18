@@ -1,0 +1,534 @@
+[
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d001.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 18,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d002.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'unknowncmd'; did you mean 'unknown'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub unknowncmd {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d003.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 3,
+        "column": 8,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'unknowncmd'; did you mean 'unknown'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub unknowncmd {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d004.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d005.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d006.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d007.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d008.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d009.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d010.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d011.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d012.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'x' is set but never used"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d013.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'l' is never read"
+      },
+      {
+        "line": 2,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'i' is never read"
+      },
+      {
+        "line": 3,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '[string length {[lindex $l $i]}]' is always true; the alternate branch is unreachable"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d014.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d015.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d016.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d017.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d018.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d019.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      },
+      {
+        "line": 3,
+        "column": 15,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d020.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d021.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d022.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d023.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d024.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d025.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d026.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d027.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'l' is never read"
+      },
+      {
+        "line": 2,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'i' is never read"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d028.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'l' is never read"
+      },
+      {
+        "line": 2,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'i' is never read"
+      },
+      {
+        "line": 3,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable '[lindex $l $i]' is set but never used"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d029.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'l' is never read"
+      },
+      {
+        "line": 2,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'i' is never read"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d030.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d031.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      },
+      {
+        "line": 3,
+        "column": 24,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d032.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '1' is always true; the alternate branch is unreachable"
+      },
+      {
+        "line": 3,
+        "column": 7,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d033.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'l' is set but never used"
+      },
+      {
+        "line": 2,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'i' is set but never used"
+      },
+      {
+        "line": 3,
+        "column": 6,
+        "severity": "error",
+        "code": "E203",
+        "message": "missing close-brace"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d034.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 3,
+        "column": 12,
+        "severity": "warning",
+        "code": "W230",
+        "message": "Index '5' resolves to 5 (list has 3 elements); lindex silently returns empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d035.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "error",
+        "code": "E102",
+        "message": "Unmatched '}' \u2014 missing opening '{'?"
+      },
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '}'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub } {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d036.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d037.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d038.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p4/d039.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  }
+]

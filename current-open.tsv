@@ -168,3 +168,6 @@
 3165	False call edge from a braced [call p] inside a command substitution (since #3141)
 3166	iRules cross-event reads missed in condition command substitutions and loop conditions; O126 deletes the write
 3167	O124 comments out a proc called from switch, foreach, array index or quoted substitution
+3168	Miscompile (regression from #3149): return $n folded when a dynamic or OO command links the caller's variable
+3169	Miscompile: relatively qualified write in a proc not matched with a callee's write; O100 folds the read
+3170	Inline and extract proc do not refuse info level inside apply or namespace eval

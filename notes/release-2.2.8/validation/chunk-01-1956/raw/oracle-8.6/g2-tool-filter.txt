@@ -1,0 +1,6 @@
+ERR wrong # args: should be "::oo::Obj16 graft"
+CLASS ::Foo
+SUP ::Foo ::tool::object
+LM ::Foo flt m
+AM ::Foo <cloned> ClassPublicApply Config_get Config_merge Config_set Config_triggers DestroyEvent Eval_Script InitializePublic Morph_enter Morph_leave Option_Default Recompute_Mixins ancestors cget configure debug_mixinmap destroy eval event flt forward graft initialize m meta mixin mixinmap morph organ unknown variable varname
+CM ::Foo aliases create destroy info meta new

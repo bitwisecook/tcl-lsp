@@ -1,0 +1,5 @@
+CLASS ::clay
+SUP ::clay ::oo::object
+LM ::clay m
+AM ::clay <cloned> destroy eval m unknown variable varname
+CM ::clay create destroy new

@@ -1,0 +1,6 @@
+ERR wrong # args: should be "::oo::Obj15 m x"
+CLASS ::Foo
+SUP ::Foo ::clay::object
+LM ::Foo m n
+AM ::Foo <cloned> InitializePublic clay destroy eval m n unknown variable varname
+CM ::Foo aliases clay create destroy new

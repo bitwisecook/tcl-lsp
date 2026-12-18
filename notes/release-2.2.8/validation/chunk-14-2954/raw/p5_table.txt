@@ -1,0 +1,12 @@
+e001 ok  base=[] fixed=[]  | expr {{[lindex $l $i]} eq {x}}
+e002 ok  base=[] fixed=[]  | if {{[lindex $l $i]} eq {x}} {}
+e003 ok  base=[] fixed=[]  | set r [expr {{[lindex $l $i]} eq {x}}]
+e004 ok  base=[] fixed=[]  | while {{[lindex $l $i]} eq {x}} {}
+e005 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | expr {[lindex $l $i] eq {x}}
+e006 OOB base=[('W230', 3, 4)] fixed=[('W230', 3, 4)]  | if {[lindex $l $i] eq {x}} {}
+e007 OOB base=[('W230', 3, 1)] fixed=[('W230', 3, 1)]  | set r [expr {[lindex $l $i] eq {x}}]
+e008 OOB base=[] fixed=[]  | expr {"[lindex $l $i]" eq {x}}  <-- FN fixed
+e009 ok  base=[] fixed=[]  | expr {[set i 0] + [string length [lindex $l $i]]}
+e010 OOB base=[] fixed=[]  | expr {[string length [lindex $l $i]] + [set i 0]}  <-- FN fixed
+e011 ok  base=[] fixed=[]  | if {[set i 0] eq {} || [lindex $l $i] eq {}} {}
+e012 OOB base=[] fixed=[]  | if {[lindex $l $i] eq {} || [set i 0] eq {}} {}  <-- FN fixed

@@ -2132,7 +2132,7 @@
   },
   "3001": {
     "status": "verified complete",
-    "note": "Tracks C38, C41, C51, C52, C74. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18: chunk 03's PR #3149 merged at `rust` `20e45ead`. On a clean merged release build, 1,400 opt cells (56 scripts on Tcl 8.4\u20139.1 under 5 profiles) match: 1,315 byte for byte, and 85 after normalising line numbers in identical `package require` errors. C52 folds a local that a namespace callee cannot reach, with 5 linked controls. The C74 inline and extract refusals pass. C38, C41 and C51 were already fixed on `fc403abd`. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3001#issuecomment-7829256592). Closed.",
+    "note": "Tracks C38, C41, C51, C52, C74. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18: chunk 03's PR #3149 merged at `rust` `20e45ead`. On a clean merged release build, 1,400 opt cells (56 scripts on Tcl 8.4\u20139.1 under 5 profiles) match: 1,315 byte for byte, and 85 after normalising line numbers in identical `package require` errors. C52 folds a local that a namespace callee cannot reach, with 5 linked controls. The C74 inline and extract refusals pass. C38, C41 and C51 were already fixed on `fc403abd`. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3001#issuecomment-7829256592). Closed. Independent validation of #3149: FAIL ([report](notes/release-2.2.8/validation/chunk-03-3001/REPORT.md)). All 1,400 replay cells hold, and refactor wrong edits drop from 66 to 3, but #3149 adds a wrong-code fold: [#3168](https://github.com/bitwisecook/tcl-lsp/issues/3168) (C331, regression). Unchanged gaps: #3169, #3170.",
     "owner": "2.2.8 chunk 03"
   },
   "3002": {
@@ -2614,6 +2614,21 @@
     "owner": "unassigned"
   },
   "3167": {
+    "status": "reproduced",
+    "note": "Filed from 2.2.8 independent validation; see findings.json.",
+    "owner": "unassigned"
+  },
+  "3168": {
+    "status": "reproduced",
+    "note": "Regression from #3149 (#3001), found by its independent validation. Awaiting the maintainer's decision on (2.2.8).",
+    "owner": "unassigned"
+  },
+  "3169": {
+    "status": "reproduced",
+    "note": "Filed from 2.2.8 independent validation; see findings.json.",
+    "owner": "unassigned"
+  },
+  "3170": {
     "status": "reproduced",
     "note": "Filed from 2.2.8 independent validation; see findings.json.",
     "owner": "unassigned"

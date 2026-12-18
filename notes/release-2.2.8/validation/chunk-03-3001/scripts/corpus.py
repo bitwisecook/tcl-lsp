@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """tcl opt (default profile, tcl8.6) over corpus/files.txt on fixed and base; record time, rc, output."""
-import json, subprocess, sys, time
+import os, json, subprocess, sys, time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 root = Path(__file__).resolve().parent.parent
-files = [l.strip() for l in (root / 'corpus' / 'files.txt').read_text().split('\n') if l.strip()]
+files = [l.strip() for l in (root / 'corpus' / os.environ.get('CORPUS_LIST','files.txt')).read_text().split('\n') if l.strip()]
 BINS = {'fixed': '/home/user/rc/target/debug/tcl', 'base': '/home/user/rc4/target/debug/tcl'}
 def run(a):
     label, f = a
-    out = root / 'corpus' / label
+    out = root / 'corpus' / (os.environ.get('CORPUS_OUT','') + label)
     out.mkdir(exist_ok=True)
     key = f.replace('/', '__')
     t = time.time()
@@ -23,5 +23,5 @@ res = {}
 with ThreadPoolExecutor(int(sys.argv[1]) if len(sys.argv) > 1 else 3) as ex:
     for label, f, r in ex.map(run, [(l, f) for f in files for l in BINS]):
         res.setdefault(label, {})[f] = r
-(root / 'results' / 'corpus.json').write_text(json.dumps(res, indent=1))
+(root / 'results' / os.environ.get('CORPUS_JSON','corpus.json')).write_text(json.dumps(res, indent=1))
 print('done')

@@ -1,0 +1,769 @@
+f0000 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "5"
+f0001 RESULT rc=0 EV=W230:5>=3 MSG=
+f0002 RESULT rc=0 EV= MSG=0
+f0003 RESULT rc=0 EV= MSG=01
+f0004 RESULT rc=0 EV= MSG=
+f0005 RESULT rc=0 EV=W230:5>=3 MSG=5 {}
+f0006 RESULT rc=0 EV=W230:5>=3 MSG=
+f0007 RESULT rc=0 EV= MSG=
+f0008 RESULT rc=1 EV= MSG=can not find channel named "5"
+f0009 RESULT rc=0 EV= MSG=
+f0010 RESULT rc=0 EV= MSG=
+f0011 RESULT rc=1 EV= MSG=can not find channel named "1"
+f0012 RESULT rc=1 EV= MSG=can not find channel named "[lindex $l $i]"
+f0013 RESULT rc=0 EV=W230:5>=3 MSG=5 {x }
+f0014 RESULT rc=0 EV= MSG={0"[lindex} {a b c} 0\]\"
+f0015 RESULT rc=1 EV= MSG=wrong # args: should be "puts ?-nonewline? ?channel? string"
+f0016 RESULT rc=0 EV= MSG=0
+f0017 RESULT rc=1 EV= MSG=can not find channel named "0"
+f0018 RESULT rc=0 EV= MSG=ax
+f0019 RESULT rc=0 EV= MSG={{a}}
+f0020 RESULT rc=0 EV= MSG=-3 {[lindex} {$l} {$i]}
+f0021 RESULT rc=0 EV= MSG=5 {[lindex a b c 5]}
+f0022 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "5"
+f0023 RESULT rc=0 EV= MSG=0
+f0024 RESULT rc=0 EV= MSG=1 bx
+f0025 RESULT rc=0 EV= MSG=
+f0026 RESULT rc=0 EV=W230:5>=3 MSG={{}} 0
+f0027 RESULT rc=0 EV=W230:5>=3 MSG=0
+f0028 RESULT rc=0 EV= MSG={[lindex} {$l} {$i]}
+f0029 RESULT rc=0 EV= MSG=0
+f0030 RESULT rc=1 EV= MSG=wrong # args: should be "set varName ?newValue?"
+f0031 RESULT rc=0 EV= MSG={[lindex $l $i]}
+f0032 RESULT rc=0 EV= MSG=0 0
+f0033 RESULT rc=0 EV=W230:5>=3 MSG=0
+f0034 RESULT rc=1 EV= MSG=can not find channel named "[lindex a b c 5]"
+f0035 RESULT rc=0 EV= MSG=
+f0036 RESULT rc=1 EV= MSG=can not find channel named "-3"
+f0037 RESULT rc=1 EV= MSG=wrong # args: should be "set varName ?newValue?"
+f0038 RESULT rc=0 EV= MSG=00
+f0039 RESULT rc=1 EV= MSG=wrong # args: should be "puts ?-nonewline? ?channel? string"
+f0040 RESULT rc=1 EV= MSG=can not find channel named "x [lindex $l $i]"
+f0041 RESULT rc=0 EV= MSG=0 a
+f0042 RESULT rc=1 EV= MSG=can not find channel named "1"
+f0043 RESULT rc=0 EV= MSG={[lindex} {$l} {$i]}
+f0044 RESULT rc=0 EV= MSG=0ax
+f0045 RESULT rc=0 EV= MSG=0
+f0046 RESULT rc=0 EV= MSG=
+f0047 RESULT rc=0 EV=W230:5>=3 MSG=
+f0048 RESULT rc=0 EV= MSG=0ax
+f0049 RESULT rc=0 EV= MSG=0\"a\"
+f0050 RESULT rc=0 EV=W230:5>=3 MSG=5 x
+f0051 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "5"
+f0052 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "{}"
+f0053 RESULT rc=0 EV= MSG=0
+f0054 RESULT rc=1 EV= MSG=can not find channel named "0"
+f0055 RESULT rc=0 EV= MSG=00
+f0056 RESULT rc=0 EV=W230:5>=3 MSG=0 0
+f0057 RESULT rc=0 EV= MSG=0
+f0058 RESULT rc=0 EV= MSG=
+f0059 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "x"
+f0060 RESULT rc=0 EV= MSG={{a}}
+f0061 RESULT rc=0 EV= MSG=[lindex $l $i]
+f0062 RESULT rc=1 EV= MSG=wrong # args: should be "set varName ?newValue?"
+f0063 RESULT rc=0 EV= MSG=5 {x [lindex $l $i]}
+f0064 RESULT rc=0 EV= MSG=a
+f0065 RESULT rc=0 EV= MSG=
+f0066 RESULT rc=0 EV= MSG=0
+f0067 RESULT rc=0 EV=W230:5>=3 MSG=x 
+f0068 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "5"
+f0069 RESULT rc=1 EV= MSG=wrong # args: should be "puts ?-nonewline? ?channel? string"
+f0070 RESULT rc=0 EV= MSG=1
+f0071 RESULT rc=0 EV= MSG=
+f0072 RESULT rc=0 EV= MSG=1 {[lindex a b c 1]}
+f0073 RESULT rc=0 EV= MSG=x [lindex $l $i]
+f0074 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "x"
+f0075 RESULT rc=0 EV=W230:5>=3 MSG=0
+f0076 RESULT rc=0 EV= MSG=1 {x [lindex $l $i]}
+f0077 RESULT rc=1 EV= MSG=wrong # args: should be "set varName ?newValue?"
+f0078 RESULT rc=0 EV=W230:5>=3 MSG=0
+f0079 RESULT rc=1 EV= MSG=wrong # args: should be "set varName ?newValue?"
+f0080 RESULT rc=0 EV= MSG=a
+f0081 RESULT rc=0 EV=W230:5>=3 MSG=
+f0082 RESULT rc=1 EV= MSG=can not find channel named "5"
+f0083 RESULT rc=1 EV=W230:5>=3 MSG=can't read "x": no such variable
+f0084 RESULT rc=0 EV= MSG=0
+f0085 RESULT rc=0 EV=W230:5>=3 MSG=x
+f0086 RESULT rc=0 EV= MSG={x [lindex $l $i]}
+f0087 RESULT rc=0 EV=W230:5>=3 MSG=
+f0088 RESULT rc=0 EV= MSG={[lindex a b c 5]}
+f0089 RESULT rc=0 EV=W230:5>=3 MSG=x
+f0090 RESULT rc=0 EV=W230:5>=3 MSG=
+f0091 RESULT rc=0 EV= MSG=
+f0092 RESULT rc=0 EV= MSG=0
+f0093 RESULT rc=0 EV= MSG=0
+f0094 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "5"
+f0095 RESULT rc=0 EV=W230:5>=3 MSG=
+f0096 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "5"
+f0097 RESULT rc=0 EV=W230:5>=3 MSG=0
+f0098 RESULT rc=0 EV=W230:5>=3 MSG=0
+f0099 RESULT rc=0 EV=W230:5>=3 MSG=5 {{}}
+f0100 RESULT rc=0 EV= MSG=[lindex a b c 5]
+f0101 RESULT rc=1 EV= MSG=can not find channel named "1"
+f0102 RESULT rc=0 EV= MSG=b 0
+f0103 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0104 RESULT rc=0 EV= MSG=5 {x [lindex $l $i]}
+f0105 RESULT rc=0 EV= MSG=0 a
+f0106 RESULT rc=1 EV= MSG=wrong # args: should be "puts ?-nonewline? ?channel? string"
+f0107 RESULT rc=0 EV= MSG=
+f0108 RESULT rc=0 EV= MSG=-3 x
+f0109 RESULT rc=0 EV= MSG=
+f0110 RESULT rc=0 EV= MSG=0
+f0111 RESULT rc=0 EV= MSG={0[lindex $l $i]}
+f0112 RESULT rc=0 EV= MSG=
+f0113 RESULT rc=0 EV=W230:5>=3 MSG=0
+f0114 RESULT rc=1 EV= MSG=can not find channel named "1"
+f0115 RESULT rc=0 EV= MSG=0ax
+f0116 RESULT rc=1 EV= MSG=can not find channel named "1"
+f0117 RESULT rc=0 EV= MSG=0
+f0118 RESULT rc=0 EV= MSG=[lindex $l $i]
+f0119 RESULT rc=0 EV=W230:5>=3 MSG=0
+f0120 RESULT rc=0 EV= MSG=1 {{b}}
+f0121 RESULT rc=1 EV= MSG=can not find channel named "1"
+f0122 RESULT rc=0 EV= MSG=0
+f0123 RESULT rc=0 EV= MSG=x a
+f0124 RESULT rc=0 EV=W230:5>=3 MSG=x
+f0125 RESULT rc=0 EV= MSG=[lindex $l $i]
+f0126 RESULT rc=0 EV= MSG=0
+f0127 RESULT rc=0 EV=W230:5>=3 MSG=
+f0128 RESULT rc=0 EV= MSG=0xa
+f0129 RESULT rc=0 EV=W230:5>=3 MSG=0
+f0130 RESULT rc=0 EV= MSG=0 0
+f0131 RESULT rc=0 EV= MSG=0
+f0132 RESULT rc=0 EV= MSG=0
+f0133 RESULT rc=1 EV= MSG=can not find channel named "0"x"
+f0134 RESULT rc=0 EV=W230:5>=3 MSG=
+f0135 RESULT rc=1 EV= MSG=can not find channel named "1"
+f0136 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "{}"
+f0137 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "x "
+f0138 RESULT rc=0 EV=W230:5>=3 MSG=
+f0139 RESULT rc=0 EV= MSG={0[lindex $l $i]}
+f0140 RESULT rc=0 EV= MSG=1
+f0141 RESULT rc=0 EV=W230:5>=3 MSG=0
+f0142 RESULT rc=0 EV= MSG=x [lindex $l $i]
+f0143 RESULT rc=0 EV= MSG=0 a
+f0144 RESULT rc=0 EV= MSG=[lindex a b c 5]
+f0145 RESULT rc=1 EV= MSG=can not find channel named "5"
+f0146 RESULT rc=0 EV= MSG=1
+f0147 RESULT rc=0 EV= MSG={[lindex $l $i]}
+f0148 RESULT rc=0 EV= MSG={x [lindex $l $i]}
+f0149 RESULT rc=0 EV= MSG=ax
+f0150 RESULT rc=1 EV= MSG=can not find channel named "[lindex $l $i]"
+f0151 RESULT rc=0 EV= MSG=
+f0152 RESULT rc=0 EV=W230:5>=3 MSG=x
+f0153 RESULT rc=0 EV= MSG={{b}} 0
+f0154 RESULT rc=0 EV=W230:5>=3 MSG=
+f0155 RESULT rc=0 EV= MSG=
+f0156 RESULT rc=0 EV=W230:5>=3 MSG=1
+f0157 RESULT rc=0 EV= MSG=0 a
+f0158 RESULT rc=0 EV= MSG=
+f0159 RESULT rc=0 EV= MSG=
+f0160 RESULT rc=0 EV= MSG=0 {[lindex} {$l} {$i]}
+f0161 RESULT rc=0 EV= MSG=ax
+f0162 RESULT rc=0 EV=W230:5>=3 MSG={{}}
+f0163 RESULT rc=0 EV=W230:5>=3 MSG=5
+f0164 RESULT rc=0 EV=W230:5>=3 MSG=1
+f0165 RESULT rc=1 EV= MSG=wrong # args: should be "puts ?-nonewline? ?channel? string"
+f0166 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "5"
+f0167 RESULT rc=0 EV= MSG={a}
+f0168 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0169 RESULT rc=0 EV= MSG=0
+f0170 RESULT rc=0 EV= MSG=0 a
+f0171 RESULT rc=0 EV= MSG=
+f0172 RESULT rc=1 EV= MSG=can not find channel named "5"
+f0173 RESULT rc=0 EV= MSG=0
+f0174 RESULT rc=0 EV= MSG=0
+f0175 RESULT rc=0 EV=W230:5>=3 MSG=0
+f0176 RESULT rc=0 EV= MSG=
+f0177 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "0"
+f0178 RESULT rc=0 EV= MSG=-3 {x [lindex $l $i]}
+f0179 RESULT rc=0 EV= MSG=
+f0180 RESULT rc=1 EV= MSG=can not find channel named "1"
+f0181 RESULT rc=0 EV= MSG=0"a"
+f0182 RESULT rc=0 EV= MSG=0
+f0183 RESULT rc=0 EV=W230:5>=3 MSG=
+f0184 RESULT rc=0 EV=W230:5>=3 MSG=5 1
+f0185 RESULT rc=1 EV= MSG=can not find channel named "b"
+f0186 RESULT rc=1 EV= MSG=can not find channel named "x [lindex $l $i]"
+f0187 RESULT rc=0 EV= MSG=
+f0188 RESULT rc=0 EV= MSG=a
+f0189 RESULT rc=1 EV= MSG=can not find channel named "0{x"
+f0190 RESULT rc=0 EV= MSG=x a
+f0191 RESULT rc=0 EV= MSG=0 {[lindex} {$l} {$i]}
+f0192 RESULT rc=0 EV= MSG=
+f0193 RESULT rc=1 EV= MSG=wrong # args: should be "puts ?-nonewline? ?channel? string"
+f0194 RESULT rc=0 EV=W230:5>=3 MSG=x 0
+f0195 RESULT rc=0 EV= MSG=5 {[lindex a b c 5]}
+f0196 RESULT rc=0 EV= MSG=b
+f0197 RESULT rc=0 EV= MSG=[lindex $l $i]
+f0198 RESULT rc=0 EV= MSG=
+f0199 RESULT rc=0 EV= MSG=0
+f0200 RESULT rc=0 EV= MSG=5 {[lindex a b c 5]}
+f0201 RESULT rc=0 EV= MSG={[lindex $l $i]}
+f0202 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "5"
+f0203 RESULT rc=0 EV= MSG={[lindex} {$l} {$i]}
+f0204 RESULT rc=0 EV= MSG=x [lindex $l $i]
+f0205 RESULT rc=0 EV= MSG={[lindex} {$l} {$i]}
+f0206 RESULT rc=0 EV= MSG=
+f0207 RESULT rc=1 EV= MSG=can not find channel named "1"
+f0208 RESULT rc=0 EV= MSG=0{a}
+f0209 RESULT rc=0 EV= MSG=
+f0210 RESULT rc=0 EV= MSG={{a}}
+f0211 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0212 RESULT rc=0 EV= MSG=
+f0213 RESULT rc=0 EV= MSG=
+f0214 RESULT rc=0 EV= MSG=
+f0215 RESULT rc=0 EV=W230:5>=3 MSG=5 {{}}
+f0216 RESULT rc=1 EV= MSG=can not find channel named "0"
+f0217 RESULT rc=1 EV= MSG=wrong # args: should be "puts ?-nonewline? ?channel? string"
+f0218 RESULT rc=0 EV= MSG=0
+f0219 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0220 RESULT rc=0 EV= MSG=
+f0221 RESULT rc=0 EV= MSG={[lindex $l $i]} 0
+f0222 RESULT rc=0 EV=W230:5>=3 MSG=0 {}
+f0223 RESULT rc=0 EV= MSG={a b c d e f g} b
+f0224 RESULT rc=0 EV= MSG={} {[lindex $l $i]}
+f0225 RESULT rc=0 EV=W230:9>=3 MSG=9 {}
+f0226 RESULT rc=0 EV= MSG=1 {[lindex $l $i]}
+f0227 RESULT rc=0 EV= MSG={a b c d e} {[lindex $l $i]}
+f0228 RESULT rc=0 EV= MSG=b {}
+f0229 RESULT rc=0 EV= MSG={[lindex $l $i]} {}
+f0230 RESULT rc=0 EV=W230:5>=3 MSG={} 1
+f0231 RESULT rc=0 EV=W230:5>=5 MSG={a b c d e} {}
+f0232 RESULT rc=0 EV=W230:5>=3 MSG={} {}
+f0233 RESULT rc=0 EV= MSG=1 b
+f0234 RESULT rc=0 EV=W230:5>=0 MSG={} {}
+f0235 RESULT rc=0 EV= MSG=5 {[lindex $l $i]}
+f0236 RESULT rc=0 EV=W230:5>=3 MSG={} {}
+f0237 RESULT rc=0 EV=W230:5>=3 MSG=5 {}
+f0238 RESULT rc=0 EV=W230:5>=3 MSG={} {}
+f0239 RESULT rc=0 EV= MSG={} {[lindex $l $i]}
+f0240 RESULT rc=0 EV= MSG={a b c d e f g} {[lindex $l $i]}
+f0241 RESULT rc=0 EV= MSG={[lindex $l $i]} 1
+f0242 RESULT rc=0 EV=W230:5>=3 MSG={} 1
+f0243 RESULT rc=0 EV= MSG=a {a b c d e f g}
+f0244 RESULT rc=0 EV= MSG={a b c d e} {[lindex $l $i]}
+f0245 RESULT rc=0 EV= MSG=6 {[lindex $l $i]}
+f0246 RESULT rc=0 EV= MSG={[lindex $l $i]} 5
+f0247 RESULT rc=0 EV= MSG={} {[lindex $l $i]}
+f0248 RESULT rc=0 EV=W230:5>=3 MSG={} {}
+f0249 RESULT rc=0 EV= MSG={[lindex $l $i]} {}
+f0250 RESULT rc=0 EV= MSG={[lindex $l $i]} 1
+f0251 RESULT rc=0 EV= MSG={[lindex $l $i]} {}
+f0252 RESULT rc=0 EV= MSG={a b c d e f g} {[lindex $l $i]}
+f0253 RESULT rc=0 EV= MSG={[lindex $l $i]} 0
+f0254 RESULT rc=0 EV= MSG=b 10
+f0255 RESULT rc=0 EV= MSG=1 {[lindex $l $i]}
+f0256 RESULT rc=0 EV= MSG=b 0
+f0257 RESULT rc=0 EV=W230:5>=3 MSG={} {}
+f0258 RESULT rc=0 EV= MSG={[lindex $l $i]} 1
+f0259 RESULT rc=0 EV=W230:5>=3 MSG={} 5
+f0260 RESULT rc=0 EV= MSG=b 0
+f0261 RESULT rc=0 EV=W230:6>=3 MSG=6 {}
+f0262 RESULT rc=0 EV= MSG=1 {[lindex $l $i]}
+f0263 RESULT rc=0 EV= MSG=b {}
+f0264 RESULT rc=0 EV= MSG=9 {[lindex $l $i]}
+f0265 RESULT rc=0 EV=W230:50>=3 MSG=50 {}
+f0266 RESULT rc=0 EV= MSG={[lindex $l $i]} 1
+f0267 RESULT rc=0 EV=W230:5>=5 MSG={a b c d e} {}
+f0268 RESULT rc=0 EV= MSG=1 a
+f0269 RESULT rc=0 EV= MSG=1 {[lindex $l $i]}
+f0270 RESULT rc=0 EV= MSG=1 a
+f0271 RESULT rc=0 EV=W230:5>=3 MSG=5 {}
+f0272 RESULT rc=0 EV= MSG=0 a
+f0273 RESULT rc=0 EV=W230:5>=3 MSG=1 {}
+f0274 RESULT rc=0 EV= MSG={a b c d e f g} f
+f0275 RESULT rc=0 EV= MSG=1 {[lindex $l $i]}
+f0276 RESULT rc=0 EV= MSG={[lindex $l $i]} {}
+f0277 RESULT rc=0 EV=W230:5>=3 MSG={} 1
+f0278 RESULT rc=0 EV= MSG={[lindex $l $i]} 10
+f0279 RESULT rc=0 EV= MSG={[lindex $l $i]} {}
+f0280 RESULT rc=0 EV= MSG={[lindex $l $i]} 0
+f0281 RESULT rc=0 EV=W230:5>=3 MSG=5 {}
+f0282 RESULT rc=0 EV= MSG={} {[lindex $l $i]}
+f0283 RESULT rc=0 EV= MSG=a {}
+f0284 RESULT rc=0 EV= MSG=b 1
+f0285 RESULT rc=0 EV= MSG={[lindex $l $i]} {}
+f0286 RESULT rc=0 EV=W230:5>=3 MSG={} 0
+f0287 RESULT rc=0 EV= MSG=a -4
+f0288 RESULT rc=0 EV= MSG=b 1
+f0289 RESULT rc=0 EV= MSG=1 {[lindex $l $i]}
+f0290 RESULT rc=0 EV= MSG={[lindex $l $i]} 6
+f0291 RESULT rc=0 EV=W230:5>=3 MSG={} 0
+f0292 RESULT rc=0 EV=W230:5>=3 MSG={} {}
+f0293 RESULT rc=0 EV= MSG=b -3
+f0294 RESULT rc=0 EV= MSG={[lindex $l $i]} {}
+f0295 RESULT rc=0 EV= MSG={} {[lindex $l $i]}
+f0296 RESULT rc=0 EV= MSG={[lindex $l $i]} 1
+f0297 RESULT rc=0 EV= MSG={[lindex $l $i]} 1
+f0298 RESULT rc=0 EV= MSG=6 {[lindex $l $i]}
+f0299 RESULT rc=0 EV= MSG={[lindex $l $i]} {}
+f0300 RESULT rc=0 EV= MSG=0 a
+f0301 RESULT rc=0 EV= MSG={a b c d e f g} f
+f0302 RESULT rc=0 EV=W230:5>=3 MSG=1 {}
+f0303 RESULT rc=0 EV= MSG={[lindex $l $i]} 1
+f0304 RESULT rc=0 EV= MSG={[lindex $l $i]} {a b c d e}
+f0305 RESULT rc=0 EV= MSG={[lindex $l $i]} 1
+f0306 RESULT rc=0 EV=W230:5>=3 MSG=5 {}
+f0307 RESULT rc=0 EV= MSG={[lindex $l $i]} 6
+f0308 RESULT rc=0 EV=W230:5>=3 MSG={} 1
+f0309 RESULT rc=0 EV= MSG=a {}
+f0310 RESULT rc=0 EV= MSG={[lindex $l $i]} {}
+f0311 RESULT rc=0 EV=W230:5>=3 MSG={} {a b c d e f g}
+f0312 RESULT rc=0 EV= MSG={a b c d e f g} {[lindex $l $i]}
+f0313 RESULT rc=0 EV=W230:4>=3 MSG=4 {}
+f0314 RESULT rc=0 EV=W230:5>=3 MSG=1 {}
+f0315 RESULT rc=0 EV= MSG={[lindex $l $i]} {a b c d e f g}
+f0316 RESULT rc=0 EV= MSG={[lindex $l $i]} {}
+f0317 RESULT rc=0 EV= MSG=a 1
+f0318 RESULT rc=0 EV=W230:5>=3 MSG={} 6
+f0319 RESULT rc=0 EV= MSG=b 5
+f0320 RESULT rc=0 EV=W230:5>=3 MSG={} 1
+f0321 RESULT rc=0 EV= MSG={[lindex $l $i]} {a b c d e}
+f0322 RESULT rc=0 EV= MSG={[lindex $l $i]} {}
+f0323 RESULT rc=0 EV= MSG=a {}
+f0324 RESULT rc=0 EV= MSG={[lindex $l $i]} 1
+f0325 RESULT rc=0 EV= MSG=1 {[lindex $l $i]}
+f0326 RESULT rc=0 EV= MSG={[lindex $l $i]} {a b c d e}
+f0327 RESULT rc=0 EV= MSG={} a
+f0328 RESULT rc=0 EV= MSG={[lindex $l $i]} 0
+f0329 RESULT rc=0 EV= MSG=2 c
+f0330 RESULT rc=0 EV= MSG={[lindex $l $i]} {a b c d e f g}
+f0331 RESULT rc=0 EV= MSG=0 {[lindex $l $i]}
+f0332 RESULT rc=0 EV=W230:50>=3 MSG=50 {}
+f0333 RESULT rc=0 EV= MSG=5 {[lindex $l $i]}
+f0334 RESULT rc=0 EV= MSG={} a
+f0335 RESULT rc=0 EV=W230:9>=3 MSG=9 {}
+f0336 RESULT rc=0 EV= MSG=1 {[lindex $l $i]}
+f0337 RESULT rc=0 EV=W230:5>=3 MSG={} 9
+f0338 RESULT rc=0 EV= MSG={[lindex $l $i]} -3
+f0339 RESULT rc=0 EV= MSG=1 b
+f0340 RESULT rc=0 EV=W230:5>=3 MSG={} 0
+f0341 RESULT rc=0 EV= MSG={} {[lindex $l $i]}
+f0342 RESULT rc=0 EV= MSG=0 {[lindex $l $i]}
+f0343 RESULT rc=0 EV=W230:5>=3 MSG=5 {}
+f0344 RESULT rc=0 EV= MSG={} a
+f0345 RESULT rc=0 EV= MSG=5 {[lindex $l $i]}
+f0346 RESULT rc=0 EV= MSG=b 2
+f0347 RESULT rc=0 EV=W230:5>=3 MSG={} {a b c d e}
+f0348 RESULT rc=0 EV=W230:5>=3 MSG=5 {}
+f0349 RESULT rc=0 EV= MSG=a 4
+f0350 RESULT rc=0 EV=W230:5>=3 MSG={} 6
+f0351 RESULT rc=0 EV= MSG=-4 {[lindex $l $i]}
+f0352 RESULT rc=0 EV= MSG={[lindex $l $i]} 5
+f0353 RESULT rc=0 EV= MSG=a 0
+f0354 RESULT rc=0 EV= MSG=00 {[lindex $l $i]}
+f0355 RESULT rc=0 EV=W230:5>=3 MSG={} {a b c d e}
+f0356 RESULT rc=0 EV= MSG=a 5
+f0357 RESULT rc=0 EV= MSG=0 {[lindex $l $i]}
+f0358 RESULT rc=0 EV= MSG=1 {[lindex $l $i]}
+f0359 RESULT rc=0 EV= MSG={} a
+f0360 RESULT rc=0 EV= MSG=1 b
+f0361 RESULT rc=0 EV= MSG=50 {[lindex $l $i]}
+f0362 RESULT rc=0 EV= MSG={[lindex $l $i]} {}
+f0363 RESULT rc=0 EV=W230:5>=3 MSG={} {}
+f0364 RESULT rc=0 EV=W230:0>=0 MSG={} {}
+f0365 RESULT rc=0 EV=W230:6>=3 MSG=6 {}
+f0366 RESULT rc=0 EV= MSG={[lindex $l $i]} 1
+f0367 RESULT rc=0 EV=W230:5>=3 MSG={} {}
+f0368 RESULT rc=0 EV= MSG={} {[lindex $l $i]}
+f0369 RESULT rc=0 EV= MSG={[lindex $l $i]} 5
+f0370 RESULT rc=0 EV= MSG={[lindex $l $i]} 0
+f0371 RESULT rc=0 EV= MSG=1 b
+f0372 RESULT rc=0 EV= MSG={[lindex $l $i]} 50
+f0373 RESULT rc=0 EV= MSG={[lindex $l $i]} 0
+f0374 RESULT rc=0 EV= MSG=2 {[lindex $l $i]}
+f0375 RESULT rc=0 EV= MSG=b 1
+f0376 RESULT rc=0 EV= MSG=0 {[lindex $l $i]}
+f0377 RESULT rc=0 EV= MSG=1 {[lindex $l $i]}
+f0378 RESULT rc=0 EV=W230:5>=3 MSG={} 1
+f0379 RESULT rc=0 EV= MSG=a 0
+f0380 RESULT rc=0 EV= MSG=a 1
+f0381 RESULT rc=0 EV= MSG=1 {[lindex $l $i]}
+f0382 RESULT rc=0 EV=W230:5>=3 MSG={} 0
+f0383 RESULT rc=0 EV= MSG={[lindex $l $i]} 9
+f0384 RESULT rc=0 EV= MSG=0 {[lindex $l $i]}
+f0385 RESULT rc=0 EV=W230:5>=3 MSG={} {}
+f0386 RESULT rc=0 EV=W230:5>=3 MSG={} {}
+f0387 RESULT rc=0 EV= MSG={a b c d e} {[lindex $l $i]}
+f0388 RESULT rc=0 EV= MSG={a b c d e} a
+f0389 RESULT rc=0 EV= MSG=b {}
+f0390 RESULT rc=0 EV= MSG={} {[lindex $l $i]}
+f0391 RESULT rc=0 EV= MSG={[lindex $l $i]} 5
+f0392 RESULT rc=0 EV= MSG=
+f0393 RESULT rc=0 EV=W232:5>=3 MSG=x
+f0394 RESULT rc=0 EV= MSG=x b
+f0395 RESULT rc=0 EV= MSG=
+f0396 RESULT rc=0 EV= MSG=0
+f0397 RESULT rc=0 EV=W230:5>=3 MSG={{}}
+f0398 RESULT rc=0 EV= MSG=1b
+f0399 RESULT rc=0 EV= MSG=
+f0400 RESULT rc=0 EV= MSG=cx0
+f0401 RESULT rc=0 EV=W232:5>=3 MSG=
+f0402 RESULT rc=0 EV= MSG=
+f0403 RESULT rc=0 EV= MSG=
+f0404 RESULT rc=0 EV= MSG=
+f0405 RESULT rc=0 EV=W230:9>=3 MSG={x }
+f0406 RESULT rc=0 EV= MSG=
+f0407 RESULT rc=1 EV= MSG=extra characters after close-quote
+f0408 RESULT rc=0 EV= MSG=
+f0409 RESULT rc=0 EV= MSG=0
+f0410 RESULT rc=1 EV= MSG=can not find channel named ""
+f0411 RESULT rc=0 EV= MSG=0
+f0412 RESULT rc=0 EV=W232:5>=3 MSG={x }
+f0413 RESULT rc=0 EV= MSG=0
+f0414 RESULT rc=0 EV=W230:5>=3 MSG=
+f0415 RESULT rc=0 EV= MSG=
+f0416 RESULT rc=0 EV=W230:5>=3 MSG=k5
+f0417 RESULT rc=0 EV= MSG=
+f0418 RESULT rc=0 EV= MSG=
+f0419 RESULT rc=0 EV= MSG=0
+f0420 RESULT rc=0 EV=W232:5>=3 MSG=
+f0421 RESULT rc=1 EV= MSG=invalid command name "expr {$i + 0}"
+f0422 RESULT rc=0 EV=W232:5>=3 MSG={[set l {a b c d e f g}]} {}
+f0423 RESULT rc=0 EV=W230:5>=3 MSG=
+f0424 RESULT rc=0 EV=W230:5>=3 MSG=
+f0425 RESULT rc=1 EV=W232:5>=3 MSG=wrong # args: should be "puts ?-nonewline? ?channel? string"
+f0426 RESULT rc=0 EV=W230:5>=5 MSG=
+f0427 RESULT rc=0 EV= MSG=
+f0428 RESULT rc=0 EV= MSG=
+f0429 RESULT rc=0 EV= MSG=
+f0430 RESULT rc=0 EV= MSG=1
+f0431 RESULT rc=0 EV= MSG=
+f0432 RESULT rc=0 EV= MSG=
+f0433 RESULT rc=0 EV= MSG=[lindex $l $i]
+f0434 RESULT rc=0 EV=W230:5>=3 MSG=
+f0435 RESULT rc=0 EV= MSG={[string index $s end]}
+f0436 RESULT rc=0 EV=W232:5>=3 MSG=
+f0437 RESULT rc=1 EV= MSG=can not find channel named "1"
+f0438 RESULT rc=0 EV= MSG=
+f0439 RESULT rc=0 EV=W232:5>=3 MSG=
+f0440 RESULT rc=0 EV= MSG=50
+f0441 RESULT rc=0 EV= MSG=
+f0442 RESULT rc=0 EV=W232:5>=3 MSG=0
+f0443 RESULT rc=0 EV=W230:5>=3 MSG={[scan 5 %d i]} {}
+f0444 RESULT rc=0 EV=W230:5>=3 MSG=
+f0445 RESULT rc=0 EV= MSG=
+f0446 RESULT rc=0 EV=W230:5>=3 MSG=x 1
+f0447 RESULT rc=0 EV= MSG=a
+f0448 RESULT rc=0 EV= MSG=
+f0449 RESULT rc=0 EV= MSG={a b c d e f g"a"}
+f0450 RESULT rc=0 EV= MSG=
+f0451 RESULT rc=0 EV= MSG=c
+f0452 RESULT rc=0 EV=W230:5>=3 MSG=
+f0453 RESULT rc=0 EV= MSG=
+f0454 RESULT rc=0 EV= MSG=
+f0455 RESULT rc=1 EV= MSG=extra characters after close-quote
+f0456 RESULT rc=1 EV= MSG=wrong # args: should be "puts ?-nonewline? ?channel? string"
+f0457 RESULT rc=1 EV= MSG=can not find channel named "2"
+f0458 RESULT rc=0 EV= MSG=
+f0459 RESULT rc=0 EV= MSG=
+f0460 RESULT rc=0 EV= MSG=[string index $s ${i}]
+f0461 RESULT rc=1 EV= MSG=wrong # args: should be "puts ?-nonewline? ?channel? string"
+f0462 RESULT rc=0 EV= MSG=b
+f0463 RESULT rc=0 EV= MSG=0a
+f0464 RESULT rc=1 EV= MSG=extra characters after close-quote
+f0465 RESULT rc=0 EV= MSG=
+f0466 RESULT rc=0 EV=W230:5>=3 MSG=
+f0467 RESULT rc=0 EV= MSG=0
+f0468 RESULT rc=1 EV=W232:5>=3 MSG=can not find channel named ""
+f0469 RESULT rc=0 EV= MSG=0
+f0470 RESULT rc=0 EV= MSG=0{a}
+f0471 RESULT rc=0 EV= MSG=a b c d e
+f0472 RESULT rc=0 EV= MSG=
+f0473 RESULT rc=0 EV= MSG=
+f0474 RESULT rc=0 EV=W232:5>=3 MSG=2
+f0475 RESULT rc=0 EV= MSG=
+f0476 RESULT rc=0 EV=W232:5>=3 MSG=0
+f0477 RESULT rc=0 EV= MSG=
+f0478 RESULT rc=0 EV= MSG=1
+f0479 RESULT rc=0 EV= MSG=0
+f0480 RESULT rc=0 EV= MSG=
+f0481 RESULT rc=1 EV=W230:5>=3 MSG=can not find channel named "[append i 0]"
+f0482 RESULT rc=0 EV=W232:5>=3 MSG=5x
+f0483 RESULT rc=0 EV= MSG=0
+f0484 RESULT rc=0 EV= MSG=
+f0485 RESULT rc=0 EV= MSG=0
+f0486 RESULT rc=0 EV=W232:5>=3 MSG=0
+f0487 RESULT rc=1 EV= MSG=extra characters after close-quote
+f0488 RESULT rc=0 EV= MSG=0"xa"
+f0489 RESULT rc=0 EV=W232:50>=3 MSG=k50
+f0490 RESULT rc=0 EV= MSG=[lassign {0} i][string index $s ${i}]
+f0491 RESULT rc=0 EV= MSG=[scan 0 %d i]a
+f0492 RESULT rc=0 EV=W230:5>=3 MSG=0
+f0493 RESULT rc=1 EV=W230:5>=3 MSG=wrong # args: should be "puts ?-nonewline? ?channel? string"
+f0494 RESULT rc=1 EV= MSG=extra characters after close-quote
+f0495 RESULT rc=1 EV= MSG=extra characters after close-quote
+f0496 RESULT rc=0 EV= MSG=
+f0497 RESULT rc=0 EV=W232:5>=3 MSG=
+f0498 RESULT rc=0 EV= MSG=
+f0499 RESULT rc=1 EV= MSG=extra characters after close-brace
+f0500 RESULT rc=0 EV= MSG=
+f0501 RESULT rc=0 EV= MSG=
+f0502 RESULT rc=0 EV= MSG=6
+f0503 RESULT rc=0 EV=W232:5>=3 MSG=50
+f0504 RESULT rc=0 EV=W230:5>=3 MSG={[scan 0 %d i]} {}
+f0505 RESULT rc=0 EV= MSG=bx0
+f0506 RESULT rc=0 EV= MSG=b
+f0507 RESULT rc=0 EV= MSG=1[string index $s 1]
+f0508 RESULT rc=0 EV= MSG=
+f0509 RESULT rc=1 EV= MSG=extra characters after close-brace
+f0510 RESULT rc=0 EV= MSG=
+f0511 RESULT rc=0 EV=W230:5>=3 MSG=
+f0512 RESULT rc=0 EV=W232:5>=3 MSG=
+f0513 RESULT rc=1 EV= MSG=extra characters after close-quote
+f0514 RESULT rc=0 EV= MSG=1
+f0515 RESULT rc=1 EV= MSG=extra characters after close-quote
+f0516 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0517 RESULT rc=0 EV=W230:5>=3 MSG=xa b c d e f g
+f0518 RESULT rc=0 EV= MSG=[set l {a b c d e f g}]bx
+f0519 RESULT rc=0 EV= MSG=x 
+f0520 RESULT rc=0 EV= MSG=k[string index $s 5]1
+f0521 RESULT rc=1 EV= MSG=can not find channel named "5"
+f0522 RESULT rc=0 EV= MSG=
+f0523 RESULT rc=0 EV=W232:5>=3 MSG=0
+f0524 RESULT rc=1 EV= MSG=extra characters after close-quote
+f0525 RESULT rc=0 EV= MSG=
+f0526 RESULT rc=0 EV= MSG=a b c d e f gcx
+f0527 RESULT rc=0 EV= MSG={[set i]} c
+f0528 RESULT rc=1 EV= MSG=can not find channel named "1"x"
+f0529 RESULT rc=0 EV=W232:5>=3 MSG=
+f0530 RESULT rc=0 EV= MSG=0
+f0531 RESULT rc=0 EV= MSG=3
+f0532 RESULT rc=0 EV= MSG=
+f0533 RESULT rc=0 EV= MSG=k {x c} 2
+f0534 RESULT rc=0 EV= MSG=
+f0535 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0536 RESULT rc=0 EV= MSG=cx {}
+f0537 RESULT rc=0 EV= MSG=
+f0538 RESULT rc=0 EV=W230:5>=3 MSG={}9
+f0539 RESULT rc=0 EV= MSG=
+f0540 RESULT rc=0 EV=W232:5>=3 MSG=
+f0541 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0542 RESULT rc=0 EV= MSG=0 a
+f0543 RESULT rc=0 EV= MSG={[lindex {a b c} $i]}
+f0544 RESULT rc=0 EV= MSG=0 {[lindex {a b c} $i]}
+f0545 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0546 RESULT rc=0 EV= MSG=0 a
+f0547 RESULT rc=0 EV=W230:5>=3 MSG={{}}
+f0548 RESULT rc=0 EV= MSG=0 a
+f0549 RESULT rc=0 EV= MSG=b
+f0550 RESULT rc=0 EV= MSG=0 a
+f0551 RESULT rc=0 EV= MSG={[lindex {a b c} $i]}
+f0552 RESULT rc=0 EV= MSG=0 {[lindex {a b c} $i]}
+f0553 RESULT rc=0 EV= MSG=b
+f0554 RESULT rc=0 EV= MSG=0 a
+f0555 RESULT rc=0 EV= MSG=b
+f0556 RESULT rc=0 EV= MSG=0 a
+f0557 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0558 RESULT rc=0 EV= MSG=0 a
+f0559 RESULT rc=0 EV= MSG={[lindex {a b c} $i]}
+f0560 RESULT rc=0 EV= MSG=0 {[lindex {a b c} $i]}
+f0561 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0562 RESULT rc=0 EV= MSG=0 a
+f0563 RESULT rc=0 EV=W230:5>=3 MSG={{}}
+f0564 RESULT rc=0 EV= MSG=0 a
+f0565 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0566 RESULT rc=0 EV= MSG=0 a
+f0567 RESULT rc=0 EV= MSG={[lindex "a b c" $i]}
+f0568 RESULT rc=0 EV= MSG=0 {[lindex "a b c" $i]}
+f0569 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0570 RESULT rc=0 EV= MSG=0 a
+f0571 RESULT rc=0 EV=W230:5>=3 MSG={{}}
+f0572 RESULT rc=0 EV= MSG=0 a
+f0573 RESULT rc=0 EV= MSG=b
+f0574 RESULT rc=0 EV= MSG=0 a
+f0575 RESULT rc=0 EV= MSG={[lindex "a b c" $i]}
+f0576 RESULT rc=0 EV= MSG=0 {[lindex "a b c" $i]}
+f0577 RESULT rc=0 EV= MSG=b
+f0578 RESULT rc=0 EV= MSG=0 a
+f0579 RESULT rc=0 EV= MSG=b
+f0580 RESULT rc=0 EV= MSG=0 a
+f0581 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0582 RESULT rc=0 EV= MSG=0 a
+f0583 RESULT rc=0 EV= MSG={[lindex "a b c" $i]}
+f0584 RESULT rc=0 EV= MSG=0 {[lindex "a b c" $i]}
+f0585 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0586 RESULT rc=0 EV= MSG=0 a
+f0587 RESULT rc=0 EV=W230:5>=3 MSG={{}}
+f0588 RESULT rc=0 EV= MSG=0 a
+f0589 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0590 RESULT rc=0 EV= MSG=0 a
+f0591 RESULT rc=0 EV= MSG={[lindex [list a b c] $i]}
+f0592 RESULT rc=0 EV= MSG=0 {[lindex [list a b c] $i]}
+f0593 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0594 RESULT rc=0 EV= MSG=0 a
+f0595 RESULT rc=0 EV=W230:5>=3 MSG={{}}
+f0596 RESULT rc=0 EV= MSG=0 a
+f0597 RESULT rc=0 EV= MSG=b
+f0598 RESULT rc=0 EV= MSG=0 a
+f0599 RESULT rc=0 EV= MSG={[lindex [list a b c] $i]}
+f0600 RESULT rc=0 EV= MSG=0 {[lindex [list a b c] $i]}
+f0601 RESULT rc=0 EV= MSG=b
+f0602 RESULT rc=0 EV= MSG=0 a
+f0603 RESULT rc=0 EV= MSG=b
+f0604 RESULT rc=0 EV= MSG=0 a
+f0605 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0606 RESULT rc=0 EV= MSG=0 a
+f0607 RESULT rc=0 EV= MSG={[lindex [list a b c] $i]}
+f0608 RESULT rc=0 EV= MSG=0 {[lindex [list a b c] $i]}
+f0609 RESULT rc=0 EV=W230:5>=3 MSG={}
+f0610 RESULT rc=0 EV= MSG=0 a
+f0611 RESULT rc=0 EV=W230:5>=3 MSG={{}}
+f0612 RESULT rc=0 EV= MSG=0 a
+f0613 RESULT rc=0 EV= MSG=f
+f0614 RESULT rc=0 EV= MSG=0 a
+f0615 RESULT rc=0 EV= MSG={[lindex {a b c d e f} $i]}
+f0616 RESULT rc=0 EV= MSG=0 {[lindex {a b c d e f} $i]}
+f0617 RESULT rc=0 EV= MSG=f
+f0618 RESULT rc=0 EV= MSG=0 a
+f0619 RESULT rc=0 EV= MSG=f
+f0620 RESULT rc=0 EV= MSG=0 a
+f0621 RESULT rc=0 EV= MSG=b
+f0622 RESULT rc=0 EV= MSG=0 a
+f0623 RESULT rc=0 EV= MSG={[lindex {a b c d e f} $i]}
+f0624 RESULT rc=0 EV= MSG=0 {[lindex {a b c d e f} $i]}
+f0625 RESULT rc=0 EV= MSG=b
+f0626 RESULT rc=0 EV= MSG=0 a
+f0627 RESULT rc=0 EV= MSG=b
+f0628 RESULT rc=0 EV= MSG=0 a
+f0629 RESULT rc=0 EV= MSG=f
+f0630 RESULT rc=0 EV= MSG=0 a
+f0631 RESULT rc=0 EV= MSG={[lindex {a b c d e f} $i]}
+f0632 RESULT rc=0 EV= MSG=0 {[lindex {a b c d e f} $i]}
+f0633 RESULT rc=0 EV= MSG=f
+f0634 RESULT rc=0 EV= MSG=0 a
+f0635 RESULT rc=0 EV= MSG=f
+f0636 RESULT rc=0 EV= MSG=0 a
+f0637 RESULT rc=0 EV= MSG=f
+f0638 RESULT rc=0 EV= MSG=0 a
+f0639 RESULT rc=0 EV= MSG={[lindex "a b c d e f" $i]}
+f0640 RESULT rc=0 EV= MSG=0 {[lindex "a b c d e f" $i]}
+f0641 RESULT rc=0 EV= MSG=f
+f0642 RESULT rc=0 EV= MSG=0 a
+f0643 RESULT rc=0 EV= MSG=f
+f0644 RESULT rc=0 EV= MSG=0 a
+f0645 RESULT rc=0 EV= MSG=b
+f0646 RESULT rc=0 EV= MSG=0 a
+f0647 RESULT rc=0 EV= MSG={[lindex "a b c d e f" $i]}
+f0648 RESULT rc=0 EV= MSG=0 {[lindex "a b c d e f" $i]}
+f0649 RESULT rc=0 EV= MSG=b
+f0650 RESULT rc=0 EV= MSG=0 a
+f0651 RESULT rc=0 EV= MSG=b
+f0652 RESULT rc=0 EV= MSG=0 a
+f0653 RESULT rc=0 EV= MSG=f
+f0654 RESULT rc=0 EV= MSG=0 a
+f0655 RESULT rc=0 EV= MSG={[lindex "a b c d e f" $i]}
+f0656 RESULT rc=0 EV= MSG=0 {[lindex "a b c d e f" $i]}
+f0657 RESULT rc=0 EV= MSG=f
+f0658 RESULT rc=0 EV= MSG=0 a
+f0659 RESULT rc=0 EV= MSG=f
+f0660 RESULT rc=0 EV= MSG=0 a
+x_append_early RESULT rc=0 EV=W230:50>=3 MSG=50 {}
+x_array_elem RESULT rc=0 EV=W230:5>=3 MSG={}
+x_catch_body RESULT rc=0 EV=W230:5>=3 MSG=0
+x_catch_early RESULT rc=0 EV= MSG=0
+x_catch_resvar RESULT rc=0 EV= MSG=a
+x_catch_resvar_early RESULT rc=0 EV= MSG=0 a
+x_comment_braced RESULT rc=0 EV= MSG=1
+x_crlf RESULT rc=0 EV= MSG=0 a
+x_dict_for_body RESULT rc=0 EV=W230:5>=3 MSG=
+x_dict_for_braced RESULT rc=0 EV= MSG=
+x_expand_early RESULT rc=0 EV= MSG=0 a
+x_expand_idx_args RESULT rc=1 EV= MSG=bad index "a": must be integer?[+-]integer? or end?[+-]integer?
+x_expand_list_arg RESULT rc=1 EV= MSG=bad index "b": must be integer?[+-]integer? or end?[+-]integer?
+x_expand_whole RESULT rc=0 EV=W230:5>=3 MSG=
+x_expr_braced_cmd RESULT rc=0 EV=W230:5>=3 MSG=1
+x_expr_read5 RESULT rc=0 EV=W230:5>=3 MSG=1
+x_expr_write_after RESULT rc=0 EV= MSG=6
+x_expr_write_first RESULT rc=0 EV= MSG=1
+x_for_body_after RESULT rc=0 EV=W230:5>=3 MSG={}
+x_for_body_i RESULT rc=0 EV=W230:3>=3,W230:4>=3 MSG=
+x_for_bodyset RESULT TIMEOUT_OR_NONE
+x_foreach_listword RESULT rc=0 EV=W230:5>=3 MSG=
+x_foreach_listword_braced RESULT rc=0 EV= MSG=
+x_foreach_listword_early RESULT rc=1 EV= MSG=wrong # args: should be "foreach varList list ?varList list ...? command"
+x_foreach_var_after_early RESULT rc=0 EV= MSG={} a
+x_foreach_var_inbody RESULT rc=0 EV= MSG=
+x_foreach_var_write RESULT rc=0 EV= MSG=a
+x_i_array_write RESULT rc=0 EV=W230:5>=3 MSG={} {}
+x_i_lappend_late RESULT rc=0 EV=W230:5>=3 MSG={} {5 0}
+x_if_body_braced RESULT rc=0 EV= MSG=
+x_if_body_whole RESULT rc=0 EV=W230:5>=3 MSG=
+x_if_cond RESULT rc=0 EV=W230:5>=3 MSG=1
+x_incr_early RESULT rc=0 EV= MSG=0 a
+x_incr_late RESULT rc=0 EV=W230:5>=3 MSG={} 0
+x_lappend_early RESULT rc=0 EV= MSG={a b c d e f} f
+x_lappend_iinlist RESULT rc=0 EV= MSG={5 0} {}
+x_lassign_early RESULT rc=0 EV= MSG={} a
+x_lassign_stmt RESULT rc=0 EV= MSG=a
+x_lindex_nested_2 RESULT rc=0 EV=W230:5>=1 MSG={}
+x_lindex_nested_list RESULT rc=0 EV=W230:5>=3 MSG={}
+x_lindex_nested_list_early RESULT rc=0 EV= MSG=0 a
+x_lindex_stmt RESULT rc=0 EV=W230:5>=3 MSG=
+x_lindex_stmt_loop RESULT rc=0 EV=W230:5>=3 MSG=
+x_lindex_two_cands RESULT rc=0 EV=W230:5>=3,W230:5>=3 MSG={} {}
+x_lindex_two_cands_w RESULT rc=0 EV=W230:5>=3 MSG=0 {} a
+x_lindex_two_cands_w2 RESULT rc=0 EV=W230:5>=3 MSG=0 a {}
+x_lrange_5 RESULT rc=0 EV=W230:lrange5>=3 MSG=
+x_lrange_braced RESULT rc=0 EV= MSG={[lrange $l $i end]}
+x_lrange_sub RESULT rc=0 EV=W230:lrange5>=3 MSG={}
+x_lset_braced RESULT rc=0 EV= MSG={[lset l $i x]}
+x_lset_direct1 RESULT rc=0 EV= MSG=a x c
+x_lset_direct3 RESULT rc=0 EV= MSG=a b c x
+x_lset_direct5 RESULT rc=1 EV=W231:err MSG=index "5" out of range
+x_lset_early RESULT rc=0 EV= MSG=0 {x b c}
+x_lset_loop5 RESULT rc=1 EV=W231:err MSG=index "5" out of range
+x_lset_prewrite RESULT rc=1 EV=W231:err MSG=index "5" out of range
+x_lset_subword RESULT rc=1 EV=W231:err MSG=index "5" out of range
+x_newline_cont RESULT rc=0 EV= MSG=0 a
+x_ns_proc RESULT rc=0 EV=W230:5>=3 MSG={[lindex $l $i]} {}
+x_proc_arg_braced RESULT rc=0 EV= MSG={[lindex $l $i]}
+x_proc_arg_early RESULT rc=0 EV= MSG=0 a
+x_proc_arg_i RESULT rc=0 EV=W230:5>=3 MSG={}
+x_proc_arg_late RESULT rc=0 EV=W230:5>=3 MSG={} 0
+x_proc_local_l RESULT rc=0 EV= MSG=0 a
+x_proc_local_l_braced RESULT rc=0 EV= MSG={[lindex $l $i]}
+x_proc_local_l_ctl RESULT rc=0 EV=W230:5>=3 MSG={}
+x_proc_local_l_late RESULT rc=0 EV=W230:5>=3 MSG={} 0
+x_regexp_var_early RESULT rc=0 EV= MSG=1 a
+x_ret_braced RESULT rc=0 EV= MSG=[lindex $l $i]
+x_ret_early RESULT rc=0 EV= MSG=0a
+x_ret_whole RESULT rc=0 EV=W230:5>=3 MSG=
+x_same_var_twice RESULT rc=0 EV=W230:5>=3 MSG={} 0 a
+x_scan_early RESULT rc=0 EV= MSG=1 a
+x_scan_late RESULT rc=0 EV=W230:5>=3 MSG={} 1
+x_semi_cmds RESULT rc=0 EV= MSG={[lindex $l $i]}
+x_set_assign_braced RESULT rc=0 EV= MSG=[lindex $l $i]
+x_set_assign_early RESULT rc=0 EV=W230:5>=3 MSG=0
+x_set_assign_quoted RESULT rc=0 EV=W230:5>=3 MSG=
+x_sindex_braced RESULT rc=0 EV= MSG={[string index $s $i]}
+x_sindex_early RESULT rc=0 EV= MSG=0 a
+x_sindex_late RESULT rc=0 EV=W232:5>=3 MSG={} 0
+x_sindex_loop RESULT rc=0 EV=W232:5>=3 MSG={}
+x_sindex_loop_braced RESULT rc=0 EV= MSG={[string index $s $i]}
+x_sindex_stmt RESULT rc=0 EV=W232:5>=3 MSG=
+x_sindex_stmt_loop RESULT rc=0 EV=W232:5>=3 MSG=
+x_sindex_whole RESULT rc=0 EV=W232:5>=3 MSG={}
+x_string_map_ctl RESULT rc=0 EV=W230:5>=3 MSG={}
+x_switch_body RESULT rc=0 EV=W230:5>=3 MSG={}
+x_switch_body_braced RESULT rc=0 EV= MSG={[lindex $l $i]}
+x_switch_early RESULT rc=0 EV= MSG=a
+x_tab_sep RESULT rc=0 EV= MSG=0 a
+x_two_stmt_braced_whole RESULT rc=0 EV=W230:5>=3 MSG={}
+x_upvar_alias RESULT rc=0 EV= MSG=0 a
+x_while_body_braced RESULT rc=0 EV= MSG=
+x_while_cond RESULT rc=0 EV=W230:5>=3,W230:5>=3 MSG=
+x_write_catch_early RESULT rc=0 EV= MSG=0 a
+x_write_eval_early RESULT rc=0 EV= MSG=0 a
+x_write_in_braced_other RESULT rc=0 EV=W230:5>=3 MSG={[set i 0]} {}
+x_write_in_expandw RESULT rc=0 EV= MSG=0 a
+x_write_in_ifcmd RESULT rc=0 EV= MSG=0 a
+x_write_in_nested_early RESULT rc=0 EV= MSG=0 a
+x_write_in_nested_inread RESULT rc=0 EV= MSG=a
+x_write_in_proc RESULT rc=0 EV= MSG=0 a
+x_write_in_proc_late RESULT rc=0 EV=W230:5>=3 MSG={} 0
+x_write_in_quoted_other RESULT rc=0 EV= MSG=0 a
+x_write_subst_early RESULT rc=0 EV= MSG=0 a
+x_write_unset_early RESULT rc=1 EV= MSG=can't read "i": no such variable
+x_write_uplevel_early RESULT rc=0 EV= MSG=0 a

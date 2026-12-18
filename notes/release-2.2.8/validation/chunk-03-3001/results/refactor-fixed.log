@@ -1,0 +1,2 @@
+fixed done
+fixed Counter({('extract', 'refuse', 'REFUSED', False): 53, ('inline', 'refuse', 'REFUSED', False): 52, ('extract', 'allow', 'ALLOWED', False): 20, ('inline', 'allow', 'ALLOWED', False): 19, ('inline', 'refuse', 'ALLOWED', False): 4, ('extract', 'refuse', 'ALLOWED', False): 4, ('inline', 'refuse', 'ALLOWED', True): 3, ('extract', 'refuse', 'ALLOWED', True): 2, ('inline', 'allow', 'REFUSED', False): 1})

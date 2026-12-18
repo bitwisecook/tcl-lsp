@@ -1,0 +1,2 @@
+base done
+base Counter({('extract', 'refuse', 'ERROR', False): 39, ('inline', 'refuse', 'ALLOWED', True): 31, ('inline', 'refuse', 'REFUSED', False): 19, ('inline', 'allow', 'ALLOWED', False): 15, ('extract', 'allow', 'ALLOWED', False): 12, ('extract', 'refuse', 'ALLOWED', True): 10, ('inline', 'refuse', 'ALLOWED', False): 9, ('extract', 'allow', 'ERROR', False): 8, ('extract', 'refuse', 'REFUSED', False): 7, ('inline', 'allow', 'ERROR', False): 4, ('extract', 'refuse', 'ALLOWED', False): 3, ('inline', 'allow', 'REFUSED', False): 1})

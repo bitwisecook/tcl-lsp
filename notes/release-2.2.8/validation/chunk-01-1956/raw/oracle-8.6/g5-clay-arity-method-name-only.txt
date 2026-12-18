@@ -1,0 +1,6 @@
+ERR wrong # args: should be "::oo::define ::Foo method name args body"
+CLASS ::Foo
+SUP ::Foo ::clay::object
+LM ::Foo 
+AM ::Foo <cloned> InitializePublic clay destroy eval unknown variable varname
+CM ::Foo aliases clay create destroy new

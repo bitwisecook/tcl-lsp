@@ -13,8 +13,10 @@ root = Path(__file__).resolve().parent.parent
 label, bindir, dialect, profile = sys.argv[1:5]
 batch = int(sys.argv[5]) if len(sys.argv) > 5 else 40
 only = Path(sys.argv[6]).read_text().split() if len(sys.argv) > 6 else None
-fx = root / 'fx'
-out = root / 'results' / 'opt' / label / profile / dialect
+import os
+fx = root / os.environ.get('FX_DIR', 'fx')
+SUB = os.environ.get('RES_SUB', 'opt')
+out = root / 'results' / SUB / label / profile / dialect
 out.mkdir(parents=True, exist_ok=True)
 files = sorted(fx.glob('*.tcl'))
 if only:
@@ -26,7 +28,7 @@ timing = {}
 
 def run(args, timeout=900):
     t = time.time()
-    p = subprocess.run([f'{bindir}/tcl', 'opt', '--dialect', dialect, '--profile', profile] + [str(a) for a in args],
+    p = subprocess.run([f'{bindir}/tcl', 'opt', '--dialect', dialect] + ([] if profile == 'default' else ['--profile', profile]) + [str(a) for a in args],
                        capture_output=True, timeout=timeout, cwd=str(fx))
     return p, time.time() - t
 

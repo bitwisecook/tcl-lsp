@@ -1,0 +1,10 @@
+invalid (tclsh 8.6 syntax error), excluded: ['f0407', 'f0455', 'f0464', 'f0487', 'f0494', 'f0495', 'f0499', 'f0509', 'f0513', 'f0515', 'f0524']
+totals (fixture x version pairs):
+  base  {'TP': 866, 'TN': 2078, 'FP': 632, 'FN': 209, 'NA': 60}
+  fixed {'FN': 297, 'TP': 778, 'TN': 2652, 'FP': 58, 'NA': 60}
+changed cells: 662 Counter({('FP', 'TN'): 574, ('TP', 'FN'): 88})
+8.4 base {'TP': 165, 'TN': 427, 'FP': 128, 'FN': 37, 'NA': 12} fixed {'FN': 53, 'TP': 149, 'TN': 529, 'FP': 26, 'NA': 12}
+8.5 base {'TP': 176, 'TN': 412, 'FP': 126, 'FN': 43, 'NA': 12} fixed {'FN': 61, 'TP': 158, 'TN': 530, 'FP': 8, 'NA': 12}
+8.6 base {'TP': 175, 'TN': 413, 'FP': 126, 'FN': 43, 'NA': 12} fixed {'FN': 61, 'TP': 157, 'TN': 531, 'FP': 8, 'NA': 12}
+9.0 base {'TP': 175, 'TN': 413, 'FP': 126, 'FN': 43, 'NA': 12} fixed {'FN': 61, 'TP': 157, 'TN': 531, 'FP': 8, 'NA': 12}
+9.1 base {'TP': 175, 'TN': 413, 'FP': 126, 'FN': 43, 'NA': 12} fixed {'FN': 61, 'TP': 157, 'TN': 531, 'FP': 8, 'NA': 12}

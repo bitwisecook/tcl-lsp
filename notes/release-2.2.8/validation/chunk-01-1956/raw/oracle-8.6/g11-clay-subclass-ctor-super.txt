@@ -1,0 +1,11 @@
+ERR wrong # args: should be "::oo::Obj16 method ?arg ...?"
+CLASS ::Base
+SUP ::Base ::clay::object
+LM ::Base 
+AM ::Base <cloned> InitializePublic clay destroy eval unknown variable varname
+CM ::Base aliases clay create destroy new
+CLASS ::Sub
+SUP ::Sub ::Base ::clay::object
+LM ::Sub 
+AM ::Sub <cloned> InitializePublic clay destroy eval unknown variable varname
+CM ::Sub aliases clay create destroy new

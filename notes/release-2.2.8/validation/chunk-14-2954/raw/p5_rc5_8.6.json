@@ -1,0 +1,169 @@
+[
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p5/e001.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'l' is never read"
+      },
+      {
+        "line": 2,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'i' is never read"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p5/e002.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'l' is never read"
+      },
+      {
+        "line": 2,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'i' is never read"
+      },
+      {
+        "line": 3,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '{[lindex $l $i]} eq {x}' is always false; the consequent branch is unreachable"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p5/e003.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'l' is never read"
+      },
+      {
+        "line": 2,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'i' is never read"
+      },
+      {
+        "line": 3,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'r' is set but never used"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p5/e004.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'l' is never read"
+      },
+      {
+        "line": 2,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'i' is never read"
+      },
+      {
+        "line": 3,
+        "column": 7,
+        "severity": "info",
+        "code": "I230",
+        "message": "Loop condition '{[lindex $l $i]} eq {x}' is never true; the loop leaves at this test"
+      },
+      {
+        "line": 3,
+        "column": 7,
+        "severity": "warning",
+        "code": "W240",
+        "message": "while condition is constant false; body never executes."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p5/e005.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p5/e006.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 4,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p5/e007.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W230",
+        "message": "lindex: index $i is 5, past the end (3) \u2014 silently returns the empty string."
+      },
+      {
+        "line": 3,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'r' is set but never used"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p5/e008.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p5/e009.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p5/e010.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p5/e011.tcl",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-2954/fixtures/p5/e012.tcl",
+    "diagnostics": []
+  }
+]

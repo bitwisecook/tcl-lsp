@@ -2745,5 +2745,26 @@
     "status": "reproduced",
     "title": "O124 comments out proc called from switch/foreach/array index/quoted substitution",
     "evidence": "notes/release-2.2.8/validation/chunk-14-3010/REPORT.md E3"
+  },
+  {
+    "key": "C331",
+    "github_issue": 3168,
+    "status": "reproduced",
+    "title": "Regression from #3149: return $n folded when a dynamic/OO/ensemble command links the caller's variable",
+    "evidence": "notes/release-2.2.8/validation/chunk-03-3001/REPORT.md N1"
+  },
+  {
+    "key": "C332",
+    "github_issue": 3169,
+    "status": "reproduced",
+    "title": "Relatively qualified write in a proc not matched with callee's write; O100 folds the read",
+    "evidence": "notes/release-2.2.8/validation/chunk-03-3001/REPORT.md E1"
+  },
+  {
+    "key": "C333",
+    "github_issue": 3170,
+    "status": "reproduced",
+    "title": "Inline/extract proc do not refuse info level inside apply or namespace eval",
+    "evidence": "notes/release-2.2.8/validation/chunk-03-3001/REPORT.md E2"
   }
 ]

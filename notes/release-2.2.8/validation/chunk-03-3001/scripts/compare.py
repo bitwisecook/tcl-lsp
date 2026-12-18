@@ -12,14 +12,17 @@ root = Path(__file__).resolve().parent.parent
 profile = sys.argv[1]
 labels = sys.argv[2:] or ['fixed', 'base']
 VERS = ['8.4', '8.5', '8.6', '9.0', '9.1']
-fx = root / 'fx'
+fx = root / os.environ.get('FX_DIR', 'fx')
+SUB = os.environ.get('RES_SUB', 'opt')
+STDIN = os.environ.get('STDIN_TEXT')
+TAG = os.environ.get('CMP_TAG', '')
 tmp = Path(tempfile.mkdtemp(prefix='cmp3001-', dir=os.environ.get('TMPDIR', '/tmp')))
 norm_line = re.compile(r'line \d+')
 
 
 def tclsh(v, path, cwd):
     try:
-        p = subprocess.run([str(Path.home() / f'.local/bin/tclsh{v}'), path.name], stdin=subprocess.DEVNULL,
+        p = subprocess.run([str(Path.home() / f'.local/bin/tclsh{v}'), path.name], stdin=(subprocess.DEVNULL if STDIN is None else None), input=(STDIN.encode() if STDIN is not None else None),
                            capture_output=True, timeout=10, cwd=str(cwd))
         return {'rc': p.returncode, 'out': p.stdout.decode(errors='replace'),
                 'err': p.stderr.decode(errors='replace')}
@@ -32,7 +35,7 @@ def norm(r):
     return (r['rc'], r['out'], err.split('\n', 1)[0])
 
 
-orig_cache = root / 'results' / 'orig.json'
+orig_cache = root / 'results' / ('orig%s.json' % TAG)
 if orig_cache.exists():
     orig = json.loads(orig_cache.read_text())
 else:
@@ -56,7 +59,7 @@ orig_cache.write_text(json.dumps(orig))
 
 def do_opt(args):
     label, v, f = args
-    src = root / 'results' / 'opt' / label / profile / f'tcl{v}' / f.name
+    src = root / 'results' / SUB / label / profile / f'tcl{v}' / f.name
     if not src.exists():
         return label, v, f.stem, None
     d = tmp / label / v
@@ -86,7 +89,7 @@ with ThreadPoolExecutor(6) as ex:
             entry['orig_err'] = o['err'][:300]; entry['opt_err'] = r['err'][:300]
         entry['orig_ok'] = o['rc'] == 0
         res.setdefault(label, {}).setdefault(v, {})[n] = entry
-(root / 'results' / f'cmp-{profile}.json').write_text(json.dumps(res, indent=1, sort_keys=True))
+(root / 'results' / f'cmp{TAG}-{profile}.json').write_text(json.dumps(res, indent=1, sort_keys=True))
 for l in res:
     from collections import Counter
     c = Counter(e['status'] for v in res[l].values() for e in v.values())
