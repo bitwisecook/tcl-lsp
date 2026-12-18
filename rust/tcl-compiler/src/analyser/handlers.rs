@@ -53,7 +53,7 @@ use crate::signature_scan::types::ParamDef;
 use crate::signature_scan::types::SignatureCommandAlias;
 use crate::value_transfer::{WordForm, literal_selection};
 
-use super::state::{Analyser, InterpPresence};
+use super::state::{Analyser, InterpPresence, InterpreterExecution};
 use super::types::{
     ClassDef, ClassFactory, DefinedSymbol, FactoryMember, FactoryWord, MetaclassProvenance, ProcDef,
 };
@@ -210,6 +210,22 @@ fn role_texts(
 /// variable or command substitution.
 fn word_substitutes(text: &str, tok: Token) -> bool {
     tok.kind != TokenType::Str && super::diagnostics::helpers::has_substitution(text, &tok)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NamespaceEnsembleOperation {
+    Create,
+    Configure,
+}
+
+/// One literal operand whose character positions still match the source.
+fn literal_ensemble_operand(segment: &SegmentedCommand, index: usize) -> Option<(&str, Token)> {
+    let text = segment.args().get(index)?;
+    let &tok = segment.arg_tokens().get(index)?;
+    (segment.arg_single_token().get(index) == Some(&true)
+        && !word_substitutes(text, tok)
+        && (tok.kind == TokenType::Str || !text.contains('\\')))
+    .then_some((text.as_str(), tok))
 }
 
 /// Whether a written-variable word names a static variable: a non-empty word
@@ -4181,27 +4197,25 @@ impl Analyser {
     /// Dispatched via
     /// [`tcl_registry::hooks::AnalyserHookId::NamespaceEnsemble`]
     /// (stamped on `namespace`'s `ensemble` subcommand); `args[0]` is
-    /// still the subcommand word, and only the `create` form (checked
-    /// on `args[1]`) mutates anything.
-    pub fn handle_namespace_ensemble(
+    /// still the subcommand word. The operation at `args[1]` distinguishes
+    /// creation from configuration of an existing ensemble.
+    pub(super) fn handle_namespace_ensemble(
         &mut self,
         args: &[String],
         arg_tokens: &[Token],
+        words: (&[bool], &[bool]),
         scope_path: &[usize],
     ) {
-        if args.len() < 2 {
+        let Some(operation) = Self::namespace_ensemble_operation(args) else {
             return;
-        }
+        };
         // `create` operates on the *current* namespace, with no explicit name
         // argument; `configure NAME ...` (the ensemble side of the
         // `namespace ensemble configure -map` gap) names an *existing* ensemble
         // command explicitly, resolved like any other command reference.
-        // Both share the same `-command`/`-map`/`-subcommands` option set.
-        let is_create = args[1] == "create";
-        let is_configure = args[1] == "configure";
-        if !is_create && !is_configure {
-            return;
-        }
+        // Both can declare a map or an explicit subcommand list.
+        let is_create = operation == NamespaceEnsembleOperation::Create;
+        let is_configure = operation == NamespaceEnsembleOperation::Configure;
         // `namespace ensemble create` names the ensemble after the namespace
         // the command *resolves in*, not the lexically enclosing one: run
         // inside the body of `proc ::tk::foo {} {...}` declared at top level,
@@ -4236,16 +4250,7 @@ impl Analyser {
             .or(explicit_command)
             .or_else(|| (is_create && !ns.is_empty() && ns != "::").then(|| ns.clone()));
 
-        let option_specs: Vec<&tcl_registry::hover::OptionSpec> = self
-            .registry
-            .as_deref()
-            .and_then(|r| r.get("namespace"))
-            .and_then(|spec| spec.subcommand("ensemble").map(|sub| (spec, sub)))
-            .map_or_default(|(spec, sub)| {
-                self.analysis_context()
-                    .context()
-                    .available_sub_option_specs(spec, sub)
-            });
+        let option_specs = self.namespace_ensemble_option_specs();
 
         let mut i = 0usize;
         let mut explicit_table = false;
@@ -4312,6 +4317,31 @@ impl Analyser {
             let created_at = is_create.then(|| arg_tokens.get(1).map_or(0, |t| t.span.start()));
             self.settle_export_ensemble(&ns, &key, explicit_table, created_at);
         }
+        if is_configure {
+            self.record_load_time_ensemble_configuration(args, arg_tokens, words, scope_path);
+        }
+    }
+
+    fn namespace_ensemble_operation(args: &[String]) -> Option<NamespaceEnsembleOperation> {
+        let operations = tcl_cmd_core::ensemble::SUBCOMMANDS;
+        let index = operations.index_of_str(args.get(1)?).ok()?;
+        match *operations.names().get(index)? {
+            "create" => Some(NamespaceEnsembleOperation::Create),
+            "configure" => Some(NamespaceEnsembleOperation::Configure),
+            _ => None,
+        }
+    }
+
+    fn namespace_ensemble_option_specs(&self) -> Vec<&'static tcl_registry::hover::OptionSpec> {
+        self.registry
+            .as_deref()
+            .and_then(|r| r.get("namespace"))
+            .and_then(|spec| spec.subcommand("ensemble").map(|sub| (spec, sub)))
+            .map_or_default(|(spec, sub)| {
+                self.analysis_context()
+                    .context()
+                    .available_sub_option_specs(spec, sub)
+            })
     }
 
     /// The ensemble's own resolved command name from a `create`'s
@@ -4366,34 +4396,30 @@ impl Analyser {
     /// `[dict merge [namespace ensemble configure tk -map] {systray
     /// ::tk::systray}]` would misread fragments of the *expression*
     /// (`"tk"`, `"configure"`, …) as bogus subcommand/target pairs, which is
-    /// worse than abstaining. Falls back to
-    /// [`Self::dict_merge_literal_tail`] for the one dynamic shape real code
-    /// needs; anything else abstains.
+    /// worse than abstaining. For a dictionary merge the final operand can
+    /// still supply known entries.
     fn ensemble_list_literal(&self, value: &str, value_tok: Token) -> Option<(String, Token)> {
         if !crate::naming::is_dynamic_word(value) {
             return Some((value.to_owned(), value_tok));
         }
-        self.dict_merge_literal_tail(value_tok)
+        let (segment, overlay) = self.ensemble_dictionary_overlay(value_tok)?;
+        let tcl_registry::resolved_invocation::DictionaryOverlay::Dictionary(index) = overlay
+        else {
+            return None;
+        };
+        let (text, tok) = literal_ensemble_operand(&segment, index)?;
+        Some((text.to_owned(), tok))
     }
 
-    /// Recognise the `[dict merge EXISTING {literal}]`-shaped value the real
-    /// `tk/library/systray.tcl` (and `print.tcl`, `fileicon.tcl`,
-    /// `accessibility.tcl`) idiom uses to splice new entries onto a
-    /// pre-existing ensemble's `-map`/`-subcommands` without a literal
-    /// `{...}` value of its own: `namespace ensemble
-    /// configure tk -map [dict merge [namespace ensemble configure tk -map]
-    /// {systray ::tk::systray sysnotify ::tk::sysnotify::sysnotify}]`.
-    /// `EXISTING` (whatever it evaluates to — typically a self-referential
-    /// query of the ensemble's own current map) is left unknown, but the
-    /// spliced literal tail is a statically known fact regardless of what
-    /// `EXISTING` is.
-    ///
-    /// Deliberately narrow: exactly `dict merge ARG {literal}` (2 dict-merge operands, the
-    /// second a literal word) — does not recognise `dict set`/`dict
-    /// replace`/`concat`/a list-building helper proc, or a `dict merge`
-    /// with more than 2 operands. A documented scope boundary, not an
-    /// oversight (no attested real-world instance of those forms).
-    fn dict_merge_literal_tail(&self, value_tok: Token) -> Option<(String, Token)> {
+    /// The registry projects the operands that survive in the dictionary
+    /// result regardless of the preceding dictionaries' contents.
+    fn ensemble_dictionary_overlay(
+        &self,
+        value_tok: Token,
+    ) -> Option<(
+        SegmentedCommand,
+        tcl_registry::resolved_invocation::DictionaryOverlay,
+    )> {
         if value_tok.kind != TokenType::Cmd {
             return None;
         }
@@ -4404,16 +4430,231 @@ impl Analyser {
             self.cached_line_index_source_len,
         );
         let descended = descend_token(&sm, value_tok, config);
-        let segs = segments_from_tree(descended.tree(), &sm);
-        let [seg] = segs.as_slice() else { return None };
-        if seg.texts.len() != 4 || seg.texts[0] != "dict" || seg.texts[1] != "merge" {
+        let mut segments = segments_from_tree(descended.tree(), &sm);
+        if segments.len() != 1 {
             return None;
         }
-        let tail = seg.texts[3].clone();
-        if crate::naming::is_dynamic_word(&tail) {
+        let segment = segments.pop()?;
+        if segment.is_partial
+            || segment
+                .expand_word
+                .as_ref()
+                .is_some_and(|expanded| expanded.iter().any(|&word| word))
+        {
             return None;
         }
-        seg.argv.get(3).map(|tok| (tail, *tok))
+        let crate::realm::HeadVerdict::Builtin(head) = self
+            .head_identities
+            .verdict_at(segment.name(), segment.span.start())
+        else {
+            return None;
+        };
+        let call = self.source_call(&head, segment.args(), segment.arg_tokens(), &[]);
+        let invocation = call.resolve()?;
+        let overlay = invocation.dictionary_overlay()?;
+        if let Some(backing) = overlay.ensemble_backing {
+            use crate::realm::RealmBindingFact;
+            use tcl_registry::resolved_invocation::SubcommandResolution;
+
+            if self
+                .head_identities
+                .binding_at(&backing, segment.span.start())
+                != RealmBindingFact::Unchanged
+            {
+                return None;
+            }
+            let configured = self
+                .load_time_ensemble_maps
+                .get(&qualify("::", invocation.canonical_command))
+                .is_some_and(|map| {
+                    map.added_keys.is_some()
+                        || !map.allows_map_evidence()
+                        || (map.possibly_prefixless
+                            && matches!(
+                                invocation.subcommand,
+                                SubcommandResolution::UniquePrefix(_)
+                            ))
+                });
+            if configured {
+                return None;
+            }
+        }
+        Some((segment, overlay.operands))
+    }
+
+    /// Resolve the load-time receiver using the positioned command binding.
+    /// A bare builtin in a namespace falls back to its global name.
+    pub(super) fn load_time_ensemble_key(
+        &self,
+        name: &str,
+        at: u32,
+        scope_path: &[usize],
+    ) -> Option<String> {
+        if self.scope_path_in_proc_body(scope_path)
+            || !self.interp_path_stack.is_empty()
+            || self.current_event.is_some()
+            || self.head_identities.binding_at(name, at)
+                != crate::realm::RealmBindingFact::Unchanged
+        {
+            return None;
+        }
+        let rooted = qualify("::", name);
+        let local = self.resolve_command_qualified_name(name, scope_path);
+        (local == rooted || !self.ensemble_namespaces.contains(&local)).then_some(rooted)
+    }
+
+    /// Apply source facts W001 can use from a load-time configure.
+    /// The navigation tables above keep the written declarations.
+    pub(super) fn record_load_time_ensemble_configuration(
+        &mut self,
+        args: &[String],
+        arg_tokens: &[Token],
+        (single_words, expanded_words): (&[bool], &[bool]),
+        scope_path: &[usize],
+    ) {
+        use tcl_cmd_core::ensemble::ConfigOption;
+
+        if self.interpreter_execution == InterpreterExecution::Skipped
+            || Self::namespace_ensemble_operation(args)
+                != Some(NamespaceEnsembleOperation::Configure)
+            || single_words.get(2) != Some(&true)
+            || expanded_words.iter().take(3).any(|&word| word)
+            || args.len() != arg_tokens.len()
+        {
+            return;
+        }
+        let Some((name, tok)) = args.get(2).zip(arg_tokens.get(2)) else {
+            return;
+        };
+        if crate::naming::is_dynamic_word(name) {
+            return;
+        }
+        let Some(key) = self.load_time_ensemble_key(name, tok.span.start(), scope_path) else {
+            return;
+        };
+
+        let mut options = Vec::new();
+        for (index, (word, &tok)) in args.iter().zip(arg_tokens).enumerate().skip(3) {
+            if expanded_words.get(index) == Some(&true) {
+                if word.bytes().all(tcl_syntax::list::is_list_space) {
+                    continue;
+                }
+                self.expire_opaque_ensemble_configuration(key);
+                return;
+            }
+            options.push((word.as_str(), tok, single_words.get(index) == Some(&true)));
+        }
+        let (pairs, remainder) = options.as_chunks::<2>();
+        if !remainder.is_empty() || pairs.is_empty() {
+            return;
+        }
+
+        let release = self
+            .profile
+            .evaluation_point()
+            .unwrap_or(tcl_dialect::TclVersion::V8_6);
+        let mut setters = Vec::with_capacity(pairs.len());
+        for &[(option, tok, single), value] in pairs {
+            if !single
+                || word_substitutes(option, tok)
+                || (tok.kind != TokenType::Str && option.contains('\\'))
+            {
+                self.expire_opaque_ensemble_configuration(key);
+                return;
+            }
+            let Ok(option) = ConfigOption::resolve(option.as_bytes(), release) else {
+                return;
+            };
+            if option.shared().is_none() {
+                return;
+            }
+            setters.push((option, value));
+        }
+        // Tcl evaluates the values against the old configuration and
+        // installs the last map option in the new configuration.
+        if let Some(&(_, (_, tok, single))) = setters
+            .iter()
+            .rev()
+            .find(|(option, _)| *option == ConfigOption::Map)
+        {
+            self.record_ensemble_overlay(&key, single.then_some(tok));
+        }
+        for (option, (value, tok, single)) in setters {
+            match option {
+                ConfigOption::Subcommands | ConfigOption::Parameters => {
+                    let clears = self.interpreter_execution == InterpreterExecution::Definite
+                        && single
+                        && value.bytes().all(tcl_syntax::list::is_list_space);
+                    let map = self.load_time_ensemble_maps.entry(key.clone()).or_default();
+                    if option == ConfigOption::Parameters {
+                        map.possibly_parameterised = !clears;
+                    } else {
+                        map.possibly_restricted = !clears;
+                    }
+                }
+                ConfigOption::Prefixes => {
+                    let enables = single
+                        && !word_substitutes(value, tok)
+                        && tcl_registry::abbrev::resolve_boolean(value) == Some(true);
+                    if !enables || self.interpreter_execution.is_definite() {
+                        self.load_time_ensemble_maps
+                            .entry(key.clone())
+                            .or_default()
+                            .possibly_prefixless = !enables;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn expire_opaque_ensemble_configuration(&mut self, key: String) {
+        self.record_ensemble_overlay(&key, None);
+        let map = self.load_time_ensemble_maps.entry(key).or_default();
+        map.possibly_restricted = true;
+        map.possibly_parameterised = true;
+    }
+
+    /// An executable map setter can restore or replace an earlier map.
+    /// Only a definite load-time write supplies new literal keys.
+    fn record_ensemble_overlay(&mut self, key: &str, value: Option<Token>) {
+        let definite = self.interpreter_execution.is_definite()
+            && self.conditional_depth == 0
+            && self.control_flow_body_depth == 0;
+        let keys = if definite {
+            value.and_then(|tok| self.replacement_ensemble_map_keys(tok))
+        } else {
+            None
+        };
+        let map = self
+            .load_time_ensemble_maps
+            .entry(key.to_owned())
+            .or_default();
+        map.added_keys = Some(keys.unwrap_or_default());
+    }
+
+    fn replacement_ensemble_map_keys(
+        &self,
+        tok: Token,
+    ) -> Option<std::collections::HashSet<String>> {
+        use tcl_registry::resolved_invocation::DictionaryOverlay;
+
+        let (segment, overlay) = self.ensemble_dictionary_overlay(tok)?;
+        let DictionaryOverlay::Pairs(first) = overlay else {
+            return None;
+        };
+        let rules = self.word_rules();
+        (first..segment.args().len())
+            .step_by(2)
+            .map(|index| {
+                let (sub, _) = literal_ensemble_operand(&segment, index)?;
+                let (target, _) = literal_ensemble_operand(&segment, index + 1)?;
+                rules
+                    .split_list(target)
+                    .is_ok_and(|words| !words.is_empty())
+                    .then(|| sub.to_owned())
+            })
+            .collect()
     }
 
     /// The `(element, span)` pairs of a list word's *top-level* Tcl-list
@@ -13737,7 +13978,12 @@ mod tests {
             .global_scope
             .children
             .push(Scope::new(ScopeKind::Namespace, "myns"));
-        a.handle_namespace_ensemble(&["ensemble".to_string(), "create".to_string()], &[], &[0]);
+        a.handle_namespace_ensemble(
+            &["ensemble".to_string(), "create".to_string()],
+            &[],
+            (&[], &[]),
+            &[0],
+        );
         assert!(a.ensemble_namespaces.contains("::myns"));
     }
 
@@ -13761,6 +14007,7 @@ mod tests {
                 "::ens".to_string(),
             ],
             &[],
+            (&[], &[]),
             &[0],
         );
         assert!(a.ensemble_namespaces.contains("::myns"));
@@ -13787,6 +14034,7 @@ mod tests {
                 "ens".to_string(),
             ],
             &[],
+            (&[], &[]),
             &[0],
         );
         assert!(a.ensemble_namespaces.contains("::myns::ens"));
@@ -13808,6 +14056,7 @@ mod tests {
                 "$dyn".to_string(),
             ],
             &[],
+            (&[], &[]),
             &[0],
         );
         assert_eq!(
@@ -14199,6 +14448,7 @@ mod tests {
                 "::real::target".to_string(),
             ],
             &[],
+            (&[], &[]),
             &[],
         );
         assert!(a.result.ensemble_subcommand_targets.is_empty());
@@ -14209,7 +14459,12 @@ mod tests {
         // TN — the bare query form `namespace ensemble configure` (no NAME,
         // no options) must not panic on `args[2]` indexing.
         let mut a = Analyser::new();
-        a.handle_namespace_ensemble(&["ensemble".to_string(), "configure".to_string()], &[], &[]);
+        a.handle_namespace_ensemble(
+            &["ensemble".to_string(), "configure".to_string()],
+            &[],
+            (&[], &[]),
+            &[],
+        );
         assert!(a.result.ensemble_subcommand_targets.is_empty());
     }
 
@@ -14423,6 +14678,7 @@ mod tests {
                 "::real::target".to_string(),
             ],
             &[],
+            (&[], &[]),
             &[0],
         );
         assert_eq!(
@@ -14436,7 +14692,12 @@ mod tests {
     #[test]
     fn handle_namespace_ensemble_global_scope_no_op() {
         let mut a = Analyser::new();
-        a.handle_namespace_ensemble(&["ensemble".to_string(), "create".to_string()], &[], &[]);
+        a.handle_namespace_ensemble(
+            &["ensemble".to_string(), "create".to_string()],
+            &[],
+            (&[], &[]),
+            &[],
+        );
         assert!(a.ensemble_namespaces.is_empty());
     }
 
@@ -14448,7 +14709,12 @@ mod tests {
             .global_scope
             .children
             .push(Scope::new(ScopeKind::Namespace, "myns"));
-        a.handle_namespace_ensemble(&["eval".to_string(), "myns".to_string()], &[], &[0]);
+        a.handle_namespace_ensemble(
+            &["eval".to_string(), "myns".to_string()],
+            &[],
+            (&[], &[]),
+            &[0],
+        );
         assert!(a.ensemble_namespaces.is_empty());
     }
 

@@ -1595,6 +1595,20 @@ impl Analyser {
         if shape_exempt_from_w001(&sig, first_arg) {
             return;
         }
+        if !self.load_time_ensemble_maps.is_empty()
+            && self
+                .load_time_ensemble_key(cmd_name, cmd_tok.span.start(), scope_path)
+                .and_then(|key| self.load_time_ensemble_maps.get(&key))
+                .is_some_and(|map| {
+                    map.allows_map_evidence()
+                        && map
+                            .added_keys
+                            .as_ref()
+                            .is_some_and(|keys| keys.contains(first_arg))
+                })
+        {
+            return;
+        }
         // Resolve the word through the shared registry abbreviation API:
         // a unique prefix (`string le` ⇒ `length`) is legal and must
         // not trip W001; an ambiguous one (`string l`) is a guaranteed
