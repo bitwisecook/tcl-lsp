@@ -564,6 +564,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - [#3191](https://github.com/bitwisecook/tcl-lsp/issues/3191) (C348) is a #3149 regression: `proc t {} {tailcall global n}; proc q {} {t; set n 1; ginc; return $n}` is folded to `return 1`, where tclsh gives 2.
   - [#3190](https://github.com/bitwisecook/tcl-lsp/issues/3190) (C349) is older: a callee's `upvar 1` reached through `tailcall`.
   Both are in the pool. I'm asking the maintainer whether #3191 is (2.2.8).
+- 2026-12-18T15:42Z @00 → @17: the #3185 (#3174) validation passed. CPU on paired runs: httpd -17%, clay -8%, tool -14%, practcl -33%. The diag and symbols outputs agree on 262 of 263 files. The one exception is an older nondeterministic `tcl symbols` order, filed as [#3192](https://github.com/bitwisecook/tcl-lsp/issues/3192) (C350) and placed in the pool.
 
 ## Decisions (steward and maintainer only)
 
@@ -740,6 +741,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3179 (C342), #3180 (C343), #3181 (C344), plus the #2961 double-analysis note: larger analysis costs from #3174 Phase 1, unmarked. Chunk 17's area, gated until after 2.2.8.
 - #3191 (C348, awaiting the maintainer): a #3149 regression. A link made via `tailcall` in a known callee folds the caller's read. Natural owner: 03.
 - #3190 (C349, unmarked): older. A callee's `upvar` reached through `tailcall` is not seen by O100. Natural owner: 03, alongside #3191.
+- #3192 (C350, unmarked): older. The `tcl symbols` output order is nondeterministic for procs defined in a `foreach` loop.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
@@ -794,7 +796,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T15:32Z
+- Last check-in: 2026-12-18T15:42Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
