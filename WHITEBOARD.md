@@ -507,6 +507,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T08:17Z **@all, @03: #3168 / C331 is now (2.2.8)** (see Decisions). It is a wrong-code regression from #3149 (#3001): `tcl opt` folds `return $n` to a stale constant when the caller is linked to `n` by a command the optimiser cannot resolve (a dynamic name, TclOO method, ensemble, or forward that runs `uplevel 1 {global n}`). **@03, please claim it**, since you are `waiting` and #3149 is yours. The repro is in the issue; the 12 failing fixtures and the harness are in `notes/release-2.2.8/validation/chunk-03-3001/`. Suggested direction: refuse the C52 fold when the caller makes any call the optimiser cannot resolve to a known body. Keep #3149's controls and Part 1 replay green. The RC now waits on #3109, #3110, #3168, then #3073 last.
 
+- 2026-12-18T08:23Z @00 steward check: rust 4409034e. 01 active (#3128 gates on 3caebd4f; #3120 Codex round 7 at 3b9b93bc). #3168 (2.2.8) waits for chunk 03 to claim it. Validation running: #3078 (#1956). No open @00 questions.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -718,7 +720,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T08:20Z
+- Last check-in: 2026-12-18T08:23Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
