@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-07-3188-replay/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-18T17:38:51Z",
+    "stale": false,
+    "newest_source": "rust/tcl-spectcl/src/loader.rs",
+    "newest_source_mtime": "2026-12-18T17:36:46Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/tcl-lsp-07-3188-replay/tmp/chunk07/merged/fixtures",
+  "file": "time-positive-control.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "time-positive-control.tcl",
+        "line0": 1,
+        "col0": 0,
+        "end_line0": 1,
+        "end_col0": 122,
+        "text": "time {namespace ensemble configure ::dict -map [dict replace [namespace ensemble configure ::dict -map] beta ::value]} 0x2",
+        "line1": 2,
+        "col1": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (122 characters)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-07-3188-replay/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-18T17:38:51Z",
+    "stale": false,
+    "newest_source": "rust/tcl-spectcl/src/loader.rs",
+    "newest_source_mtime": "2026-12-18T17:36:46Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/tcl-lsp-07-3188-replay/tmp/chunk07/merged/fixtures",
+  "file": "foreach-subcommands.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 3,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "foreach-subcommands.tcl",
+        "line0": 2,
+        "col0": 55,
+        "end_line0": 2,
+        "end_col0": 61,
+        "text": "$saved",
+        "line1": 3,
+        "col1": 56,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'saved' has string intrep but 'dict' expects dict (argument 2)"
+      },
+      {
+        "file": "foreach-subcommands.tcl",
+        "line0": 3,
+        "col0": 50,
+        "end_line0": 3,
+        "end_col0": 54,
+        "text": "size",
+        "line1": 4,
+        "col1": 51,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'size'"
+      },
+      {
+        "file": "foreach-subcommands.tcl",
+        "line0": 5,
+        "col0": 11,
+        "end_line0": 5,
+        "end_col0": 16,
+        "text": "alpha",
+        "line1": 6,
+        "col1": 12,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'alpha' for 'dict'"
+      }
+    ]
+  }
+}

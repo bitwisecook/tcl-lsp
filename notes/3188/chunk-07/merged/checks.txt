@@ -1,0 +1,13 @@
+true
+cargo-deny	pass	35s	https://github.com/bitwisecook/tcl-lsp/actions/runs/50347409110/job/155315518985
+lsp-e2e	pass	15s	https://github.com/bitwisecook/tcl-lsp/actions/runs/50347409110/job/155323461890
+pr-gate	pass	3s	https://github.com/bitwisecook/tcl-lsp/actions/runs/50347409110/job/155321561598
+python	pass	6m54s	https://github.com/bitwisecook/tcl-lsp/actions/runs/50347409110/job/155315690862
+runtime-rust-tests	pass	1m37s	https://github.com/bitwisecook/tcl-lsp/actions/runs/50347409110/job/155315690999
+rust-tests	pass	12s	https://github.com/bitwisecook/tcl-lsp/actions/runs/50347409110/job/155325642049
+rust-tests-heavy	pass	9m25s	https://github.com/bitwisecook/tcl-lsp/actions/runs/50347409110/job/155315690781
+test-ext	pass	11s	https://github.com/bitwisecook/tcl-lsp/actions/runs/50347409110/job/155328063500
+true
+Performance	https://github.com/bitwisecook/tcl-lsp/actions/runs/50347409111
+CI	https://github.com/bitwisecook/tcl-lsp/actions/runs/50347409110
+Verified head f20c6a8e89f42f4a326d12eb406108a863b1f3c7 and base c994f2ebc92083433032589f2f9d582ff2f310c3

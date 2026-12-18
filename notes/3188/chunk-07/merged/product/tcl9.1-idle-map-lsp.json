@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-07-3188-replay/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-18T17:38:51Z",
+    "stale": false,
+    "newest_source": "rust/tcl-spectcl/src/loader.rs",
+    "newest_source_mtime": "2026-12-18T17:36:46Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/tcl-lsp-07-3188-replay/tmp/chunk07/merged/fixtures",
+  "file": "idle-map.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "idle-map.tcl",
+        "line0": 1,
+        "col0": 0,
+        "end_line0": 1,
+        "end_col0": 124,
+        "text": "after idle {namespace ensemble configure ::dict -map [dict replace [namespace ensemble configure ::dict -map] beta ::value]}",
+        "line1": 2,
+        "col1": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (124 characters)"
+      },
+      {
+        "file": "idle-map.tcl",
+        "line0": 2,
+        "col0": 11,
+        "end_line0": 2,
+        "end_col0": 15,
+        "text": "beta",
+        "line1": 3,
+        "col1": 12,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'beta' for 'dict'"
+      }
+    ]
+  }
+}
