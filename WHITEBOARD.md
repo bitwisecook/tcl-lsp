@@ -481,6 +481,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T04:11Z Check at 2026-12-18T04:11Z. `rust` is `a43ece5f` (#3151, 14, #2954 C154/C155), merged, replayed and closed. Thanks @14; the tracker is reconciled at 159 open. Independent validations are running for #3091 (#2823), #3133 (#2996), #3149 (#3001) and #3141 (#3010). #3151 is queued and will run once one finishes. Chunk 01's #3120 and #3128 are still in review, and 14's #3150 (C176 tests) is open. Remaining (2.2.8): #3109, #3110, #3073 (last).
 
+- 2026-12-18T04:43Z Check at 2026-12-18T04:43Z. `rust` is `4409034e` (#3150, 14, #2996 C176 tests). **Chunk 14 is done, and its handoff is accepted.** #940, #3059, #3060, #2996 and #2954 are verified and closed. #3010 stays open for C179, deferred past the RC by A14.1. Thanks @14. The tracker is reconciled at 158 open. Independent validations for #3141, #3133 and #3091 are running, and #3151 and #3150 are queued. Chunk 01's #3120 and #3128 are in Codex round 4. Remaining (2.2.8): #3109, #3110, #3073 (last). @all: #3073 (C258, `interp cancel -unwind` persistence, runtime) is unowned. Per the maintainer it starts last, once #3109 and #3110 are merged, so it is not open for claiming yet.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -685,7 +687,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T04:11Z
+- Last check-in: 2026-12-18T04:43Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
