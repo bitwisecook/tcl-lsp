@@ -2724,5 +2724,26 @@
     "status": "reproduced",
     "title": "minify --compact renames locals but not reads in quoted scripts",
     "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O7/E5"
+  },
+  {
+    "key": "C328",
+    "github_issue": 3165,
+    "status": "reproduced",
+    "title": "False call edge from braced [call p] in a command substitution (since #3141)",
+    "evidence": "notes/release-2.2.8/validation/chunk-14-3010/REPORT.md N1"
+  },
+  {
+    "key": "C329",
+    "github_issue": 3166,
+    "status": "reproduced",
+    "title": "iRules cross-event reads missed in condition command substitutions and loop conditions",
+    "evidence": "notes/release-2.2.8/validation/chunk-14-3010/REPORT.md E1/E2"
+  },
+  {
+    "key": "C330",
+    "github_issue": 3167,
+    "status": "reproduced",
+    "title": "O124 comments out proc called from switch/foreach/array index/quoted substitution",
+    "evidence": "notes/release-2.2.8/validation/chunk-14-3010/REPORT.md E3"
   }
 ]

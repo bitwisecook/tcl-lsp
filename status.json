@@ -2169,7 +2169,7 @@
   },
   "3010": {
     "status": "fixing",
-    "note": "Tracks C141, C149, C179. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18 chunk 14: PR #3141 merged at `rust` `7a35a27d`; C141 and C149 verified complete on a clean merged build ([merged replay](notes/3010/merged-7a35a27d/README.md), [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-7828160005)). C179 remains, deferred past the 2.2.8 RC per A14.1 ([proposal](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-7826710506)).",
+    "note": "Tracks C141, C149, C179. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18 chunk 14: PR #3141 merged at `rust` `7a35a27d`; C141 and C149 verified complete on a clean merged build ([merged replay](notes/3010/merged-7a35a27d/README.md), [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-7828160005)). C179 remains, deferred past the 2.2.8 RC per A14.1 ([proposal](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-7826710506)). Independent validation of #3141: PARTIAL ([report](notes/release-2.2.8/validation/chunk-14-3010/REPORT.md)). Condition fixtures go from 61 to 166 expected of 202 and C149 from 28 to 89 of 95, with 1 of 412 corpus iRules changed (an improvement). New: #3165. Remaining gaps: #3166, #3167.",
     "owner": "2.2.8 chunk 14"
   },
   "3011": {
@@ -2599,6 +2599,21 @@
     "owner": "unassigned"
   },
   "3164": {
+    "status": "reproduced",
+    "note": "Filed from 2.2.8 independent validation; see findings.json.",
+    "owner": "unassigned"
+  },
+  "3165": {
+    "status": "reproduced",
+    "note": "Filed from 2.2.8 independent validation; see findings.json.",
+    "owner": "unassigned"
+  },
+  "3166": {
+    "status": "reproduced",
+    "note": "Filed from 2.2.8 independent validation; see findings.json.",
+    "owner": "unassigned"
+  },
+  "3167": {
     "status": "reproduced",
     "note": "Filed from 2.2.8 independent validation; see findings.json.",
     "owner": "unassigned"

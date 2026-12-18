@@ -1,0 +1,6 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when HTTP_REQUEST {
+    while {$mode < 3} { set mode [expr {$mode + 1}] }
+}

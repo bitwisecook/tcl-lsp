@@ -1,0 +1,6 @@
+when CLIENT_ACCEPTED {
+    if {$mode == 1} { log local0. one }
+}
+when HTTP_REQUEST {
+    set mode 1
+}

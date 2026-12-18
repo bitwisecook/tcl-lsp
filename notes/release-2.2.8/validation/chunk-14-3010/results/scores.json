@@ -40,7 +40,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.16,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -79,7 +83,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.13,
+   "opt_rc": 0
   }
  },
  "c141_afterread_0_t": {
@@ -190,7 +198,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.1,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -229,7 +241,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.27,
+   "opt_rc": 0
   }
  },
  "c141_afterread_1_t": {
@@ -325,7 +341,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.23,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -357,7 +377,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.23,
+   "opt_rc": 0
   }
  },
  "c141_array_0_t": {
@@ -411,7 +435,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.27,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -443,7 +471,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.33,
+   "opt_rc": 0
   }
  },
  "c141_array_1_t": {
@@ -506,7 +538,11 @@
    "ok": true,
    "why": [
     "cond==twin but both warn (pre-existing limitation, not a cond-specific gap)"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.3,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -547,7 +583,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.17,
+   "opt_rc": 0
   }
  },
  "c141_arrayvar_0_t": {
@@ -636,7 +676,11 @@
    "ok": true,
    "why": [
     "cond==twin but both warn (pre-existing limitation, not a cond-specific gap)"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.08,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -677,7 +721,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.18,
+   "opt_rc": 0
   }
  },
  "c141_arrayvar_1_t": {
@@ -741,7 +789,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.37,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -777,7 +829,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.39,
+   "opt_rc": 0
   }
  },
  "c141_chain3_t": {
@@ -823,7 +879,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.42,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -867,7 +927,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.16,
+   "opt_rc": 0
   }
  },
  "c141_chain_rewrite_t": {
@@ -942,7 +1006,11 @@
    "ok": true,
    "why": [
     "cond==twin but both warn (pre-existing limitation, not a cond-specific gap)"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.25,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -979,7 +1047,11 @@
    "ok": true,
    "why": [
     "cond==twin but both warn (pre-existing limitation, not a cond-specific gap)"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.08,
+   "opt_rc": 0
   }
  },
  "c141_condsetB_0_t": {
@@ -1084,7 +1156,11 @@
    "ok": true,
    "why": [
     "cond==twin but both warn (pre-existing limitation, not a cond-specific gap)"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.56,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -1125,7 +1201,11 @@
    "ok": true,
    "why": [
     "cond==twin but both warn (pre-existing limitation, not a cond-specific gap)"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.59,
+   "opt_rc": 0
   }
  },
  "c141_condsetB_1_t": {
@@ -1216,7 +1296,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.5,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -1243,7 +1327,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.04,
+   "opt_rc": 0
   }
  },
  "c141_condsetB_noA_0_t": {
@@ -1318,7 +1406,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.98,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -1345,7 +1437,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.06,
+   "opt_rc": 0
   }
  },
  "c141_condsetB_noA_1_t": {
@@ -1401,7 +1497,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.32,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -1429,7 +1529,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.39,
+   "opt_rc": 0
   }
  },
  "c141_condset_0_t": {
@@ -1472,7 +1576,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.26,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -1504,7 +1612,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.87,
+   "opt_rc": 0
   }
  },
  "c141_condset_1_t": {
@@ -1578,7 +1690,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.83,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -1622,7 +1738,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.19,
+   "opt_rc": 0
   }
  },
  "c141_dict_t": {
@@ -1692,7 +1812,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.59,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -1720,7 +1844,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.6,
+   "opt_rc": 0
   }
  },
  "c141_elseif_0_t": {
@@ -1758,7 +1886,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.55,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -1794,7 +1926,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.66,
+   "opt_rc": 0
   }
  },
  "c141_elseif_0t_t": {
@@ -1845,7 +1981,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.6,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -1885,7 +2025,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.03,
+   "opt_rc": 0
   }
  },
  "c141_elseif_1_t": {
@@ -1940,7 +2084,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.74,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -1984,7 +2132,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.69,
+   "opt_rc": 0
   }
  },
  "c141_elseif_1t_t": {
@@ -2027,7 +2179,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.74,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -2059,7 +2215,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.94,
+   "opt_rc": 0
   }
  },
  "c141_elseif_chain_0_t": {
@@ -2122,7 +2282,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.9,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -2174,7 +2338,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.7,
+   "opt_rc": 0
   }
  },
  "c141_elseif_chain_1_t": {
@@ -2220,7 +2388,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.73,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -2248,7 +2420,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.71,
+   "opt_rc": 0
   }
  },
  "c141_ev_CLIENTSSL_HANDSHAKE__HTTP_REQUEST_t": {
@@ -2286,7 +2462,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.69,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -2314,7 +2494,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.84,
+   "opt_rc": 0
   }
  },
  "c141_ev_CLIENT_ACCEPTED__CLIENT_CLOSED_t": {
@@ -2373,7 +2557,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.82,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -2412,7 +2600,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.85,
+   "opt_rc": 0
   }
  },
  "c141_ev_CLIENT_CLOSED__HTTP_REQUEST_t": {
@@ -2492,7 +2684,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.81,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -2520,7 +2716,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.83,
+   "opt_rc": 0
   }
  },
  "c141_ev_CLIENT_DATA__SERVER_DATA_t": {
@@ -2583,7 +2783,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.82,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -2626,7 +2830,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.95,
+   "opt_rc": 0
   }
  },
  "c141_ev_HTTP_REQUEST__CLIENT_CLOSED_t": {
@@ -2719,7 +2927,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.91,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -2759,7 +2971,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.93,
+   "opt_rc": 0
   }
  },
  "c141_ev_HTTP_REQUEST__HTTP_REQUEST_DATA_t": {
@@ -2848,7 +3064,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.07,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -2891,7 +3111,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.35,
+   "opt_rc": 0
   }
  },
  "c141_ev_HTTP_RESPONSE__CLIENT_CLOSED_t": {
@@ -3010,7 +3234,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.33,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -3057,7 +3285,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 4.03,
+   "opt_rc": 0
   }
  },
  "c141_ev_HTTP_RESPONSE__HTTP_REQUEST_t": {
@@ -3158,7 +3390,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.65,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -3198,7 +3434,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.89,
+   "opt_rc": 0
   }
  },
  "c141_ev_HTTP_RESPONSE__HTTP_RESPONSE_DATA_t": {
@@ -3261,7 +3501,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.7,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -3297,7 +3541,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.64,
+   "opt_rc": 0
   }
  },
  "c141_ev_LB_SELECTED__HTTP_RESPONSE_t": {
@@ -3348,7 +3596,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.74,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -3380,7 +3632,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.19,
+   "opt_rc": 0
   }
  },
  "c141_ev_RULE_INIT__CLIENT_ACCEPTED_t": {
@@ -3435,7 +3691,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.23,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -3471,7 +3731,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.15,
+   "opt_rc": 0
   }
  },
  "c141_ev_SERVER_CONNECTED__HTTP_RESPONSE_t": {
@@ -3517,7 +3781,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.01,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [],
@@ -3525,7 +3793,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.7,
+   "opt_rc": 0
   }
  },
  "c141_exists_guard_0_t": {
@@ -3563,7 +3835,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.93,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [],
@@ -3571,7 +3847,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.72,
+   "opt_rc": 0
   }
  },
  "c141_exists_guard_0t_t": {
@@ -3618,7 +3898,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.85,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -3635,7 +3919,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.27,
+   "opt_rc": 0
   }
  },
  "c141_exists_guard_1_t": {
@@ -3686,7 +3974,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.79,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -3699,7 +3991,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.45,
+   "opt_rc": 0
   }
  },
  "c141_exists_guard_1t_t": {
@@ -3742,7 +4038,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.39,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -3755,7 +4055,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.8,
+   "opt_rc": 0
   }
  },
  "c141_exists_only_0_t": {
@@ -3802,7 +4106,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.72,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -3819,7 +4127,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.92,
+   "opt_rc": 0
   }
  },
  "c141_exists_only_1_t": {
@@ -3870,7 +4182,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.65,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -3883,7 +4199,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.65,
+   "opt_rc": 0
   }
  },
  "c141_expr_cmp_ternary_0_t": {
@@ -3930,7 +4250,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.69,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -3947,7 +4271,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.73,
+   "opt_rc": 0
   }
  },
  "c141_expr_cmp_ternary_1_t": {
@@ -3998,7 +4326,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.78,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4011,7 +4343,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.79,
+   "opt_rc": 0
   }
  },
  "c141_expr_set_0_t": {
@@ -4058,7 +4394,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.82,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4075,7 +4415,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.85,
+   "opt_rc": 0
   }
  },
  "c141_expr_set_1_t": {
@@ -4126,7 +4470,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.83,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4139,7 +4487,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.94,
+   "opt_rc": 0
   }
  },
  "c141_expr_set_2_t": {
@@ -4186,7 +4538,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.93,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4203,7 +4559,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.39,
+   "opt_rc": 0
   }
  },
  "c141_expr_set_3_t": {
@@ -4254,7 +4614,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.21,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4267,7 +4631,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.09,
+   "opt_rc": 0
   }
  },
  "c141_expr_ternary_0_t": {
@@ -4314,7 +4682,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.14,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4331,7 +4703,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.25,
+   "opt_rc": 0
   }
  },
  "c141_expr_ternary_1_t": {
@@ -4382,7 +4758,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.23,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4414,7 +4794,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.52,
+   "opt_rc": 0
   }
  },
  "c141_for_lt_0_t": {
@@ -4461,7 +4845,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.33,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4497,7 +4885,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.33,
+   "opt_rc": 0
   }
  },
  "c141_for_lt_1_t": {
@@ -4548,7 +4940,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.0,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4561,7 +4957,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.97,
+   "opt_rc": 0
   }
  },
  "c141_global_0_t": {
@@ -4616,7 +5016,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.95,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4633,7 +5037,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.09,
+   "opt_rc": 0
   }
  },
  "c141_global_1_t": {
@@ -4700,7 +5108,11 @@
    "ok": true,
    "why": [
     "cond==twin but both warn (pre-existing limitation, not a cond-specific gap)"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.35,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4729,7 +5141,11 @@
    "ok": true,
    "why": [
     "cond==twin but both warn (pre-existing limitation, not a cond-specific gap)"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.48,
+   "opt_rc": 0
   }
  },
  "c141_globalread_0_t": {
@@ -4810,7 +5226,11 @@
    "ok": true,
    "why": [
     "cond==twin but both warn (pre-existing limitation, not a cond-specific gap)"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.17,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4843,7 +5263,11 @@
    "ok": true,
    "why": [
     "cond==twin but both warn (pre-existing limitation, not a cond-specific gap)"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.11,
+   "opt_rc": 0
   }
  },
  "c141_globalread_1_t": {
@@ -4907,7 +5331,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.19,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -4935,7 +5363,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.17,
+   "opt_rc": 0
   }
  },
  "c141_if_and_0_t": {
@@ -4982,7 +5414,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.64,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -5018,7 +5454,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.64,
+   "opt_rc": 0
   }
  },
  "c141_if_and_1_t": {
@@ -5064,7 +5504,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.33,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -5092,7 +5536,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.21,
+   "opt_rc": 0
   }
  },
  "c141_if_bare_0_t": {
@@ -5139,7 +5587,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.03,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -5175,7 +5627,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.22,
+   "opt_rc": 0
   }
  },
  "c141_if_bare_1_t": {
@@ -5221,7 +5677,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.13,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -5249,7 +5709,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.16,
+   "opt_rc": 0
   }
  },
  "c141_if_bare_2_t": {
@@ -5296,7 +5760,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.17,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -5332,7 +5800,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.3,
+   "opt_rc": 0
   }
  },
  "c141_if_bare_3_t": {
@@ -5378,7 +5850,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.18,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -5406,7 +5882,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.11,
+   "opt_rc": 0
   }
  },
  "c141_if_braced_0_t": {
@@ -5453,7 +5933,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.0,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -5489,7 +5973,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.95,
+   "opt_rc": 0
   }
  },
  "c141_if_braced_1_t": {
@@ -5551,7 +6039,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.08,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -5575,7 +6067,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.23,
+   "opt_rc": 0
   }
  },
  "c141_if_catch_0_t": {
@@ -5637,7 +6133,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.26,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -5669,7 +6169,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.44,
+   "opt_rc": 0
   }
  },
  "c141_if_catch_1_t": {
@@ -5739,7 +6243,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.38,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -5771,7 +6279,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.04,
+   "opt_rc": 0
   }
  },
  "c141_if_class_0_t": {
@@ -5841,7 +6353,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.1,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -5881,7 +6397,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.05,
+   "opt_rc": 0
   }
  },
  "c141_if_class_1_t": {
@@ -5927,7 +6447,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.28,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -5955,7 +6479,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.41,
+   "opt_rc": 0
   }
  },
  "c141_if_contains_0_t": {
@@ -6002,7 +6530,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.42,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6038,7 +6570,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.39,
+   "opt_rc": 0
   }
  },
  "c141_if_contains_1_t": {
@@ -6084,7 +6620,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.17,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6112,7 +6652,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.95,
+   "opt_rc": 0
   }
  },
  "c141_if_ends_0_t": {
@@ -6159,7 +6703,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.9,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6195,7 +6743,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.12,
+   "opt_rc": 0
   }
  },
  "c141_if_ends_1_t": {
@@ -6241,7 +6793,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.87,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6269,7 +6825,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.2,
+   "opt_rc": 0
   }
  },
  "c141_if_eq_0_t": {
@@ -6307,7 +6867,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.17,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6343,7 +6907,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.01,
+   "opt_rc": 0
   }
  },
  "c141_if_eq_0t_t": {
@@ -6390,7 +6958,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.08,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6426,7 +6998,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.09,
+   "opt_rc": 0
   }
  },
  "c141_if_eq_1_t": {
@@ -6477,7 +7053,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.96,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6517,7 +7097,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.99,
+   "opt_rc": 0
   }
  },
  "c141_if_eq_1t_t": {
@@ -6555,7 +7139,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.88,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6583,7 +7171,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.01,
+   "opt_rc": 0
   }
  },
  "c141_if_eq_2_t": {
@@ -6621,7 +7213,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.02,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6657,7 +7253,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.99,
+   "opt_rc": 0
   }
  },
  "c141_if_eq_2t_t": {
@@ -6704,7 +7304,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.9,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6740,7 +7344,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.97,
+   "opt_rc": 0
   }
  },
  "c141_if_eq_3_t": {
@@ -6791,7 +7399,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.92,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6831,7 +7443,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.25,
+   "opt_rc": 0
   }
  },
  "c141_if_eq_3t_t": {
@@ -6869,7 +7485,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.16,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6897,7 +7517,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.21,
+   "opt_rc": 0
   }
  },
  "c141_if_equals_0_t": {
@@ -6944,7 +7568,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.9,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -6980,7 +7608,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.88,
+   "opt_rc": 0
   }
  },
  "c141_if_equals_1_t": {
@@ -7026,7 +7658,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.91,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -7054,7 +7690,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.18,
+   "opt_rc": 0
   }
  },
  "c141_if_glob_0_t": {
@@ -7101,7 +7741,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.18,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -7137,7 +7781,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.03,
+   "opt_rc": 0
   }
  },
  "c141_if_glob_1_t": {
@@ -7203,7 +7851,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.91,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -7231,7 +7883,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.93,
+   "opt_rc": 0
   }
  },
  "c141_if_header_0_t": {
@@ -7297,7 +7953,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.93,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -7333,7 +7993,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.98,
+   "opt_rc": 0
   }
  },
  "c141_if_header_1_t": {
@@ -7384,7 +8048,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.97,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -7416,7 +8084,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.04,
+   "opt_rc": 0
   }
  },
  "c141_if_in_0_t": {
@@ -7467,7 +8139,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.14,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -7507,7 +8183,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.22,
+   "opt_rc": 0
   }
  },
  "c141_if_in_1_t": {
@@ -7577,7 +8257,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.24,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -7609,7 +8293,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.12,
+   "opt_rc": 0
   }
  },
  "c141_if_in_cmdsub_0_t": {
@@ -7679,7 +8367,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.16,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -7719,7 +8411,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.94,
+   "opt_rc": 0
   }
  },
  "c141_if_in_cmdsub_1_t": {
@@ -7785,7 +8481,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.71,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -7813,7 +8513,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.7,
+   "opt_rc": 0
   }
  },
  "c141_if_lindex_0_t": {
@@ -7879,7 +8583,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.68,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -7915,7 +8623,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.88,
+   "opt_rc": 0
   }
  },
  "c141_if_lindex_1_t": {
@@ -7981,7 +8693,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.99,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -8009,7 +8725,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.98,
+   "opt_rc": 0
   }
  },
  "c141_if_llength_0_t": {
@@ -8075,7 +8795,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.9,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -8111,7 +8835,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.92,
+   "opt_rc": 0
   }
  },
  "c141_if_llength_1_t": {
@@ -8162,7 +8890,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.91,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -8194,7 +8926,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.26,
+   "opt_rc": 0
   }
  },
  "c141_if_matches_regex_0_t": {
@@ -8245,7 +8981,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.96,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -8285,7 +9025,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.22,
+   "opt_rc": 0
   }
  },
  "c141_if_matches_regex_1_t": {
@@ -8331,7 +9075,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.81,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -8359,7 +9107,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.79,
+   "opt_rc": 0
   }
  },
  "c141_if_not_0_t": {
@@ -8406,7 +9158,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.76,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -8442,7 +9198,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.96,
+   "opt_rc": 0
   }
  },
  "c141_if_not_1_t": {
@@ -8488,7 +9248,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.94,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -8516,7 +9280,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.91,
+   "opt_rc": 0
   }
  },
  "c141_if_or_local_0_t": {
@@ -8563,7 +9331,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.02,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -8599,7 +9371,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.92,
+   "opt_rc": 0
   }
  },
  "c141_if_or_local_1_t": {
@@ -8669,7 +9445,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.01,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -8701,7 +9481,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.11,
+   "opt_rc": 0
   }
  },
  "c141_if_quoted_0_t": {
@@ -8771,7 +9555,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.06,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -8811,7 +9599,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.01,
+   "opt_rc": 0
   }
  },
  "c141_if_quoted_1_t": {
@@ -8877,7 +9669,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.98,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -8905,7 +9701,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.95,
+   "opt_rc": 0
   }
  },
  "c141_if_quoted_eq_0_t": {
@@ -8971,7 +9771,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.87,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -9007,7 +9811,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.84,
+   "opt_rc": 0
   }
  },
  "c141_if_quoted_eq_1_t": {
@@ -9058,7 +9866,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.87,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -9090,7 +9902,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.01,
+   "opt_rc": 0
   }
  },
  "c141_if_rhs_0_t": {
@@ -9145,7 +9961,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.26,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -9189,7 +10009,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.4,
+   "opt_rc": 0
   }
  },
  "c141_if_rhs_1_t": {
@@ -9235,7 +10059,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.19,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -9263,7 +10091,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.1,
+   "opt_rc": 0
   }
  },
  "c141_if_starts_0_t": {
@@ -9310,7 +10142,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.09,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -9346,7 +10182,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.09,
+   "opt_rc": 0
   }
  },
  "c141_if_starts_1_t": {
@@ -9392,7 +10232,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.1,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -9420,7 +10264,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.14,
+   "opt_rc": 0
   }
  },
  "c141_if_streq_0_t": {
@@ -9458,7 +10306,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.13,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -9494,7 +10346,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.95,
+   "opt_rc": 0
   }
  },
  "c141_if_streq_0t_t": {
@@ -9541,7 +10397,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.94,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -9577,7 +10437,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.96,
+   "opt_rc": 0
   }
  },
  "c141_if_streq_1_t": {
@@ -9628,7 +10492,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.03,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -9668,7 +10536,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.03,
+   "opt_rc": 0
   }
  },
  "c141_if_streq_1t_t": {
@@ -9726,7 +10598,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.02,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -9754,7 +10630,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.97,
+   "opt_rc": 0
   }
  },
  "c141_if_strlen_0_t": {
@@ -9820,7 +10700,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.16,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -9856,7 +10740,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.91,
+   "opt_rc": 0
   }
  },
  "c141_if_strlen_1_t": {
@@ -9922,7 +10810,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.91,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -9950,7 +10842,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.97,
+   "opt_rc": 0
   }
  },
  "c141_if_strmatch_0_t": {
@@ -10008,7 +10904,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.06,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -10036,7 +10936,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.23,
+   "opt_rc": 0
   }
  },
  "c141_if_strmatch_0t_t": {
@@ -10102,7 +11006,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.24,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -10138,7 +11046,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.38,
+   "opt_rc": 0
   }
  },
  "c141_if_strmatch_1_t": {
@@ -10208,7 +11120,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.34,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -10240,7 +11156,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.25,
+   "opt_rc": 0
   }
  },
  "c141_if_strmatch_1t_t": {
@@ -10278,7 +11198,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.27,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -10306,7 +11230,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.87,
+   "opt_rc": 0
   }
  },
  "c141_if_strne_0_t": {
@@ -10353,7 +11281,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.02,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -10389,7 +11321,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.9,
+   "opt_rc": 0
   }
  },
  "c141_if_strne_1_t": {
@@ -10435,7 +11371,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.05,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -10463,7 +11403,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.07,
+   "opt_rc": 0
   }
  },
  "c141_if_ternary_0_t": {
@@ -10501,7 +11445,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.15,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -10537,7 +11485,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.09,
+   "opt_rc": 0
   }
  },
  "c141_if_ternary_0t_t": {
@@ -10584,7 +11536,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.17,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -10620,7 +11576,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.23,
+   "opt_rc": 0
   }
  },
  "c141_if_ternary_1_t": {
@@ -10671,7 +11631,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 4.09,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -10711,7 +11675,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 4.06,
+   "opt_rc": 0
   }
  },
  "c141_if_ternary_1t_t": {
@@ -10773,7 +11741,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.95,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -10805,7 +11777,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.69,
+   "opt_rc": 0
   }
  },
  "c141_if_ternary_in_0_t": {
@@ -10875,7 +11851,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.91,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -10915,7 +11895,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.63,
+   "opt_rc": 0
   }
  },
  "c141_if_ternary_in_1_t": {
@@ -10992,7 +11976,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.69,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -11031,7 +12019,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.72,
+   "opt_rc": 0
   }
  },
  "c141_in_proc_t": {
@@ -11142,7 +12134,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.55,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -11189,7 +12185,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.24,
+   "opt_rc": 0
   }
  },
  "c141_later_0_t": {
@@ -11316,7 +12316,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.33,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -11363,7 +12367,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.78,
+   "opt_rc": 0
   }
  },
  "c141_later_1_t": {
@@ -11460,7 +12468,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.47,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -11496,7 +12508,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.93,
+   "opt_rc": 0
   }
  },
  "c141_multi_handler_t": {
@@ -11585,7 +12601,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.39,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -11628,7 +12648,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.96,
+   "opt_rc": 0
   }
  },
  "c141_multi_set_t": {
@@ -11708,7 +12732,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.41,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -11752,7 +12780,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.54,
+   "opt_rc": 0
   }
  },
  "c141_multivar_t": {
@@ -11790,7 +12822,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.38,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -11818,7 +12854,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.05,
+   "opt_rc": 0
   }
  },
  "c141_name_Mode_1_t": {
@@ -11856,7 +12896,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.53,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -11884,7 +12928,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.2,
+   "opt_rc": 0
   }
  },
  "c141_name_a_t": {
@@ -11922,7 +12970,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.39,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -11950,7 +13002,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.61,
+   "opt_rc": 0
   }
  },
  "c141_name_m0_t": {
@@ -11988,7 +13044,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.96,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12016,7 +13076,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.67,
+   "opt_rc": 0
   }
  },
  "c141_name_x_y_z_t": {
@@ -12054,7 +13118,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.62,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12082,7 +13150,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.62,
+   "opt_rc": 0
   }
  },
  "c141_nested_if3_0_t": {
@@ -12129,7 +13201,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.25,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12165,7 +13241,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.11,
+   "opt_rc": 0
   }
  },
  "c141_nested_if3_1_t": {
@@ -12211,7 +13291,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.27,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12239,7 +13323,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.27,
+   "opt_rc": 0
   }
  },
  "c141_nested_if_0_t": {
@@ -12277,7 +13365,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.23,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12313,7 +13405,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.85,
+   "opt_rc": 0
   }
  },
  "c141_nested_if_0t_t": {
@@ -12360,7 +13456,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.84,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12396,7 +13496,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.89,
+   "opt_rc": 0
   }
  },
  "c141_nested_if_1_t": {
@@ -12447,7 +13551,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.22,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12487,7 +13595,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.01,
+   "opt_rc": 0
   }
  },
  "c141_nested_if_1t_t": {
@@ -12544,7 +13656,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.97,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12571,7 +13687,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.94,
+   "opt_rc": 0
   }
  },
  "c141_never_0_t": {
@@ -12646,7 +13766,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.07,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12673,7 +13797,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.0,
+   "opt_rc": 0
   }
  },
  "c141_never_1_t": {
@@ -12734,7 +13862,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.44,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12747,7 +13879,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.26,
+   "opt_rc": 0
   }
  },
  "c141_not_exists_0_t": {
@@ -12794,7 +13930,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.43,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12811,7 +13951,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.18,
+   "opt_rc": 0
   }
  },
  "c141_not_exists_1_t": {
@@ -12862,7 +14006,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.95,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12894,7 +14042,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.91,
+   "opt_rc": 0
   }
  },
  "c141_partial_t": {
@@ -12964,7 +14116,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.9,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -12996,7 +14152,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.86,
+   "opt_rc": 0
   }
  },
  "c141_proc_cond_0_t": {
@@ -13074,7 +14234,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.22,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -13114,7 +14278,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.09,
+   "opt_rc": 0
   }
  },
  "c141_proc_cond_1_t": {
@@ -13181,7 +14349,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.74,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -13202,7 +14374,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.72,
+   "opt_rc": 0
   }
  },
  "c141_same_0_t": {
@@ -13261,7 +14437,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.14,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -13282,7 +14462,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.21,
+   "opt_rc": 0
   }
  },
  "c141_same_1_t": {
@@ -13347,7 +14531,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.19,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -13374,7 +14562,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.92,
+   "opt_rc": 0
   }
  },
  "c141_samebefore_A_0_t": {
@@ -13453,7 +14645,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.79,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -13484,7 +14680,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.83,
+   "opt_rc": 0
   }
  },
  "c141_samebefore_A_1_t": {
@@ -13545,7 +14745,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.75,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -13569,7 +14773,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.66,
+   "opt_rc": 0
   }
  },
  "c141_static_init_bare_t": {
@@ -13620,7 +14828,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.73,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -13644,7 +14856,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.73,
+   "opt_rc": 0
   }
  },
  "c141_static_init_eq_t": {
@@ -13695,7 +14911,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.74,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -13719,7 +14939,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.75,
+   "opt_rc": 0
   }
  },
  "c141_static_init_resp_bare_t": {
@@ -13770,7 +14994,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.64,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -13794,7 +15022,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.76,
+   "opt_rc": 0
   }
  },
  "c141_static_init_resp_eq_t": {
@@ -13856,7 +15088,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.64,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -13880,7 +15116,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.03,
+   "opt_rc": 0
   }
  },
  "c141_static_init_resp_strmatch_t": {
@@ -13931,7 +15171,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.08,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -13955,7 +15199,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.99,
+   "opt_rc": 0
   }
  },
  "c141_static_init_resp_switch_t": {
@@ -14017,7 +15265,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.15,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -14041,7 +15293,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.07,
+   "opt_rc": 0
   }
  },
  "c141_static_init_strmatch_t": {
@@ -14092,7 +15348,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.32,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -14116,7 +15376,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.71,
+   "opt_rc": 0
   }
  },
  "c141_static_init_switch_t": {
@@ -14185,7 +15449,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.79,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -14218,7 +15486,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.68,
+   "opt_rc": 0
   }
  },
  "c141_static_racy_bare_t": {
@@ -14313,7 +15585,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.81,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -14346,7 +15622,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.85,
+   "opt_rc": 0
   }
  },
  "c141_static_racy_eq_t": {
@@ -14443,7 +15723,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.92,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -14476,7 +15760,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.13,
+   "opt_rc": 0
   }
  },
  "c141_static_racy_strmatch_t": {
@@ -14571,7 +15859,11 @@
    ],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.25,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -14604,7 +15896,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.38,
+   "opt_rc": 0
   }
  },
  "c141_static_racy_switch_t": {
@@ -14696,7 +15992,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.59,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -14724,7 +16024,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.52,
+   "opt_rc": 0
   }
  },
  "c141_switch_cmdsub_0_t": {
@@ -14794,7 +16098,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.26,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -14834,7 +16142,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.11,
+   "opt_rc": 0
   }
  },
  "c141_switch_cmdsub_1_t": {
@@ -14880,7 +16192,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.04,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -14908,7 +16224,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.97,
+   "opt_rc": 0
   }
  },
  "c141_switch_exact_0_t": {
@@ -14959,7 +16279,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.14,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -14999,7 +16323,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.22,
+   "opt_rc": 0
   }
  },
  "c141_switch_exact_1_t": {
@@ -15045,7 +16373,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.22,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [],
@@ -15053,7 +16385,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.09,
+   "opt_rc": 0
   }
  },
  "c141_switch_glob_0_t": {
@@ -15091,7 +16427,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.22,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [],
@@ -15099,7 +16439,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.31,
+   "opt_rc": 0
   }
  },
  "c141_switch_glob_0t_t": {
@@ -15150,7 +16494,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.24,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -15171,7 +16519,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.21,
+   "opt_rc": 0
   }
  },
  "c141_switch_glob_1_t": {
@@ -15226,7 +16578,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.78,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -15243,7 +16599,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.82,
+   "opt_rc": 0
   }
  },
  "c141_switch_glob_1t_t": {
@@ -15281,7 +16641,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.7,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [],
@@ -15289,7 +16653,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.81,
+   "opt_rc": 0
   }
  },
  "c141_switch_glob_2_t": {
@@ -15327,7 +16695,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.77,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [],
@@ -15335,7 +16707,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.72,
+   "opt_rc": 0
   }
  },
  "c141_switch_glob_2t_t": {
@@ -15386,7 +16762,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.67,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -15407,7 +16787,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.67,
+   "opt_rc": 0
   }
  },
  "c141_switch_glob_3_t": {
@@ -15462,7 +16846,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.69,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -15479,7 +16867,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.75,
+   "opt_rc": 0
   }
  },
  "c141_switch_glob_3t_t": {
@@ -15522,7 +16914,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.85,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -15535,7 +16931,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.83,
+   "opt_rc": 0
   }
  },
  "c141_switch_nobody_sub_0_t": {
@@ -15586,7 +16986,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.73,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -15607,7 +17011,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.75,
+   "opt_rc": 0
   }
  },
  "c141_switch_nobody_sub_1_t": {
@@ -15653,7 +17061,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.76,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [],
@@ -15661,7 +17073,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.8,
+   "opt_rc": 0
   }
  },
  "c141_switch_plain_0_t": {
@@ -15712,7 +17128,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.8,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -15733,7 +17153,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.79,
+   "opt_rc": 0
   }
  },
  "c141_switch_plain_1_t": {
@@ -15779,7 +17203,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.75,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [],
@@ -15787,7 +17215,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.74,
+   "opt_rc": 0
   }
  },
  "c141_switch_regexp_0_t": {
@@ -15838,7 +17270,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.71,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -15859,7 +17295,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.75,
+   "opt_rc": 0
   }
  },
  "c141_switch_regexp_1_t": {
@@ -15905,7 +17345,11 @@
    "twin_sig": null,
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 10.5,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -15933,7 +17377,11 @@
    "ok": false,
    "why": [
     "unexpected diag ['W210', 'W211']"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 10.39,
+   "opt_rc": 0
   }
  },
  "c141_t07_deep_nested_if": {
@@ -15946,7 +17394,11 @@
    "twin_sig": null,
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.97,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -15974,7 +17426,11 @@
    "ok": false,
    "why": [
     "unexpected diag ['W210', 'W211']"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.09,
+   "opt_rc": 0
   }
  },
  "c141_table_0_c": {
@@ -15996,7 +17452,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.71,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -16013,7 +17473,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.69,
+   "opt_rc": 0
   }
  },
  "c141_table_0_t": {
@@ -16068,7 +17532,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.83,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -16085,7 +17553,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 2.83,
+   "opt_rc": 0
   }
  },
  "c141_table_1_t": {
@@ -16193,7 +17665,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.82,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -16213,7 +17689,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.74,
+   "opt_rc": 0
   }
  },
  "c141_unset_after_t": {
@@ -16251,7 +17731,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.71,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [],
@@ -16259,7 +17743,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.73,
+   "opt_rc": 0
   }
  },
  "c141_unset_before_t": {
@@ -16297,7 +17785,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.7,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [],
@@ -16305,7 +17797,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.74,
+   "opt_rc": 0
   }
  },
  "c141_unset_between_t": {
@@ -16343,7 +17839,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.93,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -16371,7 +17871,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.91,
+   "opt_rc": 0
   }
  },
  "c141_unset_mid_other_t": {
@@ -16409,7 +17913,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 2.89,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [],
@@ -16417,7 +17925,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.05,
+   "opt_rc": 0
   }
  },
  "c141_viaproc_t": {
@@ -16461,7 +17973,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.05,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -16485,7 +18001,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.02,
+   "opt_rc": 0
   }
  },
  "c141_while_incr_0_t": {
@@ -16539,7 +18059,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.92,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -16563,7 +18087,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 2.91,
+   "opt_rc": 0
   }
  },
  "c141_while_incr_1_t": {
@@ -16601,7 +18129,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.61,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -16629,7 +18161,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.56,
+   "opt_rc": 0
   }
  },
  "c141_while_lt_0_t": {
@@ -16675,7 +18211,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.73,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -16711,7 +18251,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.5,
+   "opt_rc": 0
   }
  },
  "c141_while_lt_0t_t": {
@@ -16762,7 +18306,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.67,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -16794,7 +18342,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.45,
+   "opt_rc": 0
   }
  },
  "c141_while_lt_1_t": {
@@ -16848,7 +18400,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.55,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -16884,7 +18440,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.52,
+   "opt_rc": 0
   }
  },
  "c141_while_lt_1t_t": {
@@ -16930,7 +18490,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.56,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -16958,7 +18522,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.51,
+   "opt_rc": 0
   }
  },
  "c141_while_lt_2_t": {
@@ -17004,7 +18572,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.59,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -17040,7 +18612,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.63,
+   "opt_rc": 0
   }
  },
  "c141_while_lt_2t_t": {
@@ -17091,7 +18667,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.49,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -17123,7 +18703,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.52,
+   "opt_rc": 0
   }
  },
  "c141_while_lt_3_t": {
@@ -17177,7 +18761,11 @@
    "twin_sig": [],
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": true,
+   "opt_cpu": 3.58,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -17213,7 +18801,11 @@
    "ok": false,
    "why": [
     "cond!=twin"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": false,
+   "opt_cpu": 3.62,
+   "opt_rc": 0
   }
  },
  "c141_while_lt_3t_t": {
@@ -17260,14 +18852,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.86,
+    "cg": 2.65
+   }
   },
   "base": {
    "diag_codes": [
@@ -17276,14 +18878,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 2.74,
+    "cg": 2.77
+   }
   }
  },
  "c149_a02_arg": {
@@ -17301,14 +18910,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.92,
+    "cg": 3.51
+   }
   },
   "base": {
    "diag_codes": [
@@ -17321,14 +18940,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.41,
+    "cg": 3.42
+   }
   }
  },
  "c149_a03_hdrinsert": {
@@ -17337,25 +18963,42 @@
   "form": null,
   "fixed": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.47,
+    "cg": 3.12
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.08,
+    "cg": 2.94
+   }
   }
  },
  "c149_a04_both_nested": {
@@ -17365,20 +19008,44 @@
   "fixed": {
    "diag_codes": [],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [
+    "p",
+    "q"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::q"
+    ]
+   ],
    "ok": true,
    "why": [],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.11,
+    "cg": 2.88
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": true,
-   "why": [],
-   "cpu": {}
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
+   "ok": false,
+   "why": [
+    "missing edge/live not reachable: ['p', 'q']",
+    "O124 got ['p', 'q'] want []"
+   ],
+   "cpu": {
+    "opt": 3.18,
+    "cg": 3.16
+   }
   }
  },
  "c149_a05_wrapped": {
@@ -17392,14 +19059,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.46,
+    "cg": 3.15
+   }
   },
   "base": {
    "diag_codes": [
@@ -17408,14 +19085,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.27,
+    "cg": 3.99
+   }
   }
  },
  "c149_a06_quoted": {
@@ -17429,14 +19113,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.75,
+    "cg": 3.47
+   }
   },
   "base": {
    "diag_codes": [
@@ -17445,14 +19139,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.72,
+    "cg": 3.59
+   }
   }
  },
  "c149_a07_quoted_mixed": {
@@ -17466,14 +19167,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.73,
+    "cg": 3.9
+   }
   },
   "base": {
    "diag_codes": [
@@ -17482,14 +19193,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.88,
+    "cg": 3.8
+   }
   }
  },
  "c149_a08_braced_literal": {
@@ -17503,14 +19221,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.53,
+    "cg": 3.38
+   }
   },
   "base": {
    "diag_codes": [
@@ -17519,14 +19241,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.28,
+    "cg": 3.49
+   }
   }
  },
  "c149_a09_nested_call_arg": {
@@ -17541,11 +19267,26 @@
     ]
    ],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [
+    "p",
+    "q"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::q"
+    ]
+   ],
    "ok": true,
    "why": [],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.54,
+    "cg": 3.79
+   }
   },
   "base": {
    "diag_codes": [
@@ -17554,12 +19295,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": true,
-   "why": [],
-   "cpu": {}
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
+   "ok": false,
+   "why": [
+    "missing edge/live not reachable: ['p', 'q']",
+    "O124 got ['p', 'q'] want []"
+   ],
+   "cpu": {
+    "opt": 3.18,
+    "cg": 4.03
+   }
   }
  },
  "c149_a10_adjacent": {
@@ -17574,11 +19324,26 @@
     ]
    ],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [
+    "p",
+    "q"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::q"
+    ]
+   ],
    "ok": true,
    "why": [],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.91,
+    "cg": 3.33
+   }
   },
   "base": {
    "diag_codes": [
@@ -17587,12 +19352,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": true,
-   "why": [],
-   "cpu": {}
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
+   "ok": false,
+   "why": [
+    "missing edge/live not reachable: ['p', 'q']",
+    "O124 got ['p', 'q'] want []"
+   ],
+   "cpu": {
+    "opt": 3.95,
+    "cg": 4.33
+   }
   }
  },
  "c149_a11_respond": {
@@ -17602,20 +19376,44 @@
   "fixed": {
    "diag_codes": [],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [
+    "p",
+    "q"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::q"
+    ]
+   ],
    "ok": true,
    "why": [],
-   "cpu": {}
+   "cpu": {
+    "opt": 4.43,
+    "cg": 4.05
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": true,
-   "why": [],
-   "cpu": {}
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
+   "ok": false,
+   "why": [
+    "missing edge/live not reachable: ['p', 'q']",
+    "O124 got ['p', 'q'] want []"
+   ],
+   "cpu": {
+    "opt": 3.56,
+    "cg": 3.24
+   }
   }
  },
  "c149_a12_assigned_ctl": {
@@ -17629,14 +19427,24 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.51,
+    "cg": 3.65
+   }
   },
   "base": {
    "diag_codes": [
@@ -17645,14 +19453,24 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.83,
+    "cg": 3.62
+   }
   }
  },
  "c149_a13_lappend": {
@@ -17661,25 +19479,42 @@
   "form": null,
   "fixed": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.93,
+    "cg": 3.19
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.16,
+    "cg": 3.27
+   }
   }
  },
  "c149_a14_incr": {
@@ -17688,25 +19523,45 @@
   "form": null,
   "fixed": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.09,
+    "cg": 3.46
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.77,
+    "cg": 3.7
+   }
   }
  },
  "c149_a15_table": {
@@ -17715,25 +19570,42 @@
   "form": null,
   "fixed": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.77,
+    "cg": 3.14
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.18,
+    "cg": 2.72
+   }
   }
  },
  "c149_a16_list": {
@@ -17748,11 +19620,26 @@
     ]
    ],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [
+    "p",
+    "q"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::q"
+    ]
+   ],
    "ok": true,
    "why": [],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.15,
+    "cg": 3.03
+   }
   },
   "base": {
    "diag_codes": [
@@ -17761,12 +19648,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": true,
-   "why": [],
-   "cpu": {}
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
+   "ok": false,
+   "why": [
+    "missing edge/live not reachable: ['p', 'q']",
+    "O124 got ['p', 'q'] want []"
+   ],
+   "cpu": {
+    "opt": 3.43,
+    "cg": 3.46
+   }
   }
  },
  "c149_a17_stringmap": {
@@ -17784,14 +19680,24 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.56,
+    "cg": 3.34
+   }
   },
   "base": {
    "diag_codes": [
@@ -17804,14 +19710,21 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 2.83,
+    "cg": 2.93
+   }
   }
  },
  "c149_a18_if_cond_ctl": {
@@ -17825,14 +19738,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.83,
+    "cg": 2.84
+   }
   },
   "base": {
    "diag_codes": [
@@ -17841,14 +19764,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.99,
+    "cg": 2.88
+   }
   }
  },
  "c149_a19_switch_subject": {
@@ -17862,14 +19795,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 2.88,
+    "cg": 2.81
+   }
   },
   "base": {
    "diag_codes": [
@@ -17878,14 +19818,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 2.84,
+    "cg": 2.91
+   }
   }
  },
  "c149_a20_while_cond": {
@@ -17894,25 +19841,45 @@
   "form": null,
   "fixed": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.92,
+    "cg": 2.78
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.38,
+    "cg": 2.98
+   }
   }
  },
  "c149_a21_foreach": {
@@ -17926,14 +19893,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.3,
+    "cg": 3.38
+   }
   },
   "base": {
    "diag_codes": [
@@ -17942,14 +19916,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.31,
+    "cg": 3.57
+   }
   }
  },
  "c149_a22_return": {
@@ -17963,14 +19944,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.3,
+    "cg": 3.68
+   }
   },
   "base": {
    "diag_codes": [
@@ -17979,14 +19970,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.4,
+    "cg": 3.82
+   }
   }
  },
  "c149_a23_catch_body": {
@@ -18000,14 +20001,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.82,
+    "cg": 3.16
+   }
   },
   "base": {
    "diag_codes": [
@@ -18016,14 +20027,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.66,
+    "cg": 3.23
+   }
   }
  },
  "c149_a24_escaped": {
@@ -18037,14 +20055,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.02,
+    "cg": 3.8
+   }
   },
   "base": {
    "diag_codes": [
@@ -18053,14 +20075,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.38,
+    "cg": 4.63
+   }
   }
  },
  "c149_a25_inner_braced": {
@@ -18074,14 +20100,27 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "q"
+   ],
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
    "ok": false,
    "why": [
-    "O124 got [] want ['p', 'q']"
+    "dead proc reachable: ['p']",
+    "O124 got ['q'] want ['p', 'q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.36,
+    "cg": 3.29
+   }
   },
   "base": {
    "diag_codes": [
@@ -18090,14 +20129,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.66,
+    "cg": 3.24
+   }
   }
  },
  "c149_a26_subst_braced": {
@@ -18111,14 +20154,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.88,
+    "cg": 3.03
+   }
   },
   "base": {
    "diag_codes": [
@@ -18127,14 +20180,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 2.99,
+    "cg": 3.06
+   }
   }
  },
  "c149_a27_var_only": {
@@ -18152,14 +20212,18 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.92,
+    "cg": 2.86
+   }
   },
   "base": {
    "diag_codes": [
@@ -18172,14 +20236,18 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.45,
+    "cg": 3.8
+   }
   }
  },
  "c149_a28_set_p": {
@@ -18197,14 +20265,18 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.35,
+    "cg": 3.21
+   }
   },
   "base": {
    "diag_codes": [
@@ -18217,14 +20289,18 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.08,
+    "cg": 2.75
+   }
   }
  },
  "c149_a29_strlen_p": {
@@ -18238,14 +20314,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.21,
+    "cg": 2.87
+   }
   },
   "base": {
    "diag_codes": [
@@ -18254,14 +20334,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.74,
+    "cg": 3.26
+   }
   }
  },
  "c149_a30_braced_var": {
@@ -18279,14 +20363,18 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.9,
+    "cg": 3.64
+   }
   },
   "base": {
    "diag_codes": [
@@ -18299,14 +20387,18 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.53,
+    "cg": 4.65
+   }
   }
  },
  "c149_a31_expr_var": {
@@ -18324,14 +20416,18 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.27,
+    "cg": 3.37
+   }
   },
   "base": {
    "diag_codes": [
@@ -18344,14 +20440,18 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.76,
+    "cg": 2.89
+   }
   }
  },
  "c149_a32_expr_call": {
@@ -18365,14 +20465,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.66,
+    "cg": 2.72
+   }
   },
   "base": {
    "diag_codes": [
@@ -18381,14 +20491,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.23,
+    "cg": 3.44
+   }
   }
  },
  "c149_a33_hdr_value_call": {
@@ -18402,14 +20519,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.5,
+    "cg": 3.42
+   }
   },
   "base": {
    "diag_codes": [
@@ -18418,14 +20545,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 4.28,
+    "cg": 3.99
+   }
   }
  },
  "c149_a34_dynamic": {
@@ -18443,14 +20577,18 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.09,
+    "cg": 3.23
+   }
   },
   "base": {
    "diag_codes": [
@@ -18463,14 +20601,18 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.96,
+    "cg": 3.95
+   }
   }
  },
  "c149_a35_deep": {
@@ -18500,14 +20642,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.49,
+    "cg": 3.39
+   }
   },
   "base": {
    "diag_codes": [
@@ -18532,14 +20684,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.74,
+    "cg": 4.26
+   }
   }
  },
  "c149_a36_chain_assigned": {
@@ -18553,14 +20712,29 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p",
+    "r1"
+   ],
+   "edges": [
+    [
+     "::r1",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::r1"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.29,
+    "cg": 3.44
+   }
   },
   "base": {
    "diag_codes": [
@@ -18569,14 +20743,27 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q",
+    "r1"
+   ],
+   "reach": [],
+   "edges": [
+    [
+     "::r1",
+     "::p"
+    ]
+   ],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p', 'r1']",
+    "O124 got ['p', 'q', 'r1'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.44,
+    "cg": 3.3
+   }
   }
  },
  "c149_a37_chain_argsubst": {
@@ -18590,14 +20777,29 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p",
+    "r1"
+   ],
+   "edges": [
+    [
+     "::r1",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::r1"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.26,
+    "cg": 4.18
+   }
   },
   "base": {
    "diag_codes": [
@@ -18606,14 +20808,22 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q",
+    "r1"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p', 'r1']",
+    "O124 got ['p', 'q', 'r1'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.46,
+    "cg": 4.1
+   }
   }
  },
  "c149_a38_chain_argsubst_ret": {
@@ -18627,14 +20837,29 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p",
+    "r1"
+   ],
+   "edges": [
+    [
+     "::r1",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::r1"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.79,
+    "cg": 4.45
+   }
   },
   "base": {
    "diag_codes": [
@@ -18643,14 +20868,29 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p",
+    "r1"
+   ],
+   "edges": [
+    [
+     "::r1",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::r1"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.74,
+    "cg": 3.09
+   }
   }
  },
  "c149_a39_chain_ev_argsubst": {
@@ -18664,14 +20904,29 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p",
+    "r1"
+   ],
+   "edges": [
+    [
+     "::r1",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::r1"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.78,
+    "cg": 3.5
+   }
   },
   "base": {
    "diag_codes": [
@@ -18680,14 +20935,27 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q",
+    "r1"
+   ],
+   "reach": [],
+   "edges": [
+    [
+     "::r1",
+     "::p"
+    ]
+   ],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p', 'r1']",
+    "O124 got ['p', 'q', 'r1'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.78,
+    "cg": 3.75
+   }
   }
  },
  "c149_a40_self_rec_called": {
@@ -18696,25 +20964,51 @@
   "form": null,
   "fixed": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "rec"
+   ],
+   "edges": [
+    [
+     "::rec",
+     "::rec"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::rec"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.49,
+    "cg": 2.85
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "rec"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::rec"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.1,
+    "cg": 3.56
+   }
   }
  },
  "c149_a41_self_rec_called_arg": {
@@ -18728,14 +21022,29 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "rec"
+   ],
+   "edges": [
+    [
+     "::rec",
+     "::rec"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::rec"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.09,
+    "cg": 3.95
+   }
   },
   "base": {
    "diag_codes": [
@@ -18744,14 +21053,22 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q",
+    "rec"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['p', 'q']"
+    "missing edge/live not reachable: ['rec']",
+    "O124 got ['p', 'q', 'rec'] want ['p', 'q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.62,
+    "cg": 3.29
+   }
   }
  },
  "c149_a42_self_rec_uncalled": {
@@ -18765,14 +21082,24 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q', 'rec']"
+   "o124": [
+    "p",
+    "q",
+    "rec"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [
+    [
+     "::rec",
+     "::rec"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.3,
+    "cg": 3.73
+   }
   },
   "base": {
    "diag_codes": [
@@ -18781,14 +21108,19 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q', 'rec']"
+   "o124": [
+    "p",
+    "q",
+    "rec"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.84,
+    "cg": 3.41
+   }
   }
  },
  "c149_a43_mutual_called": {
@@ -18797,25 +21129,60 @@
   "form": null,
   "fixed": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "ping",
+    "pong"
+   ],
+   "edges": [
+    [
+     "::ping",
+     "::pong"
+    ],
+    [
+     "::pong",
+     "::ping"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::ping"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.51,
+    "cg": 3.41
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "pong",
+    "q"
+   ],
+   "reach": [
+    "ping"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::ping"
+    ]
+   ],
    "ok": false,
    "why": [
-    "O124 got [] want ['p', 'q']"
+    "missing edge/live not reachable: ['pong']",
+    "O124 got ['p', 'pong', 'q'] want ['p', 'q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 4.49,
+    "cg": 4.14
+   }
   }
  },
  "c149_a44_mutual_uncalled": {
@@ -18829,14 +21196,29 @@
      6
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'ping', 'pong', 'q']"
+   "o124": [
+    "p",
+    "ping",
+    "pong",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [
+    [
+     "::ping",
+     "::pong"
+    ],
+    [
+     "::pong",
+     "::ping"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.6,
+    "cg": 3.57
+   }
   },
   "base": {
    "diag_codes": [
@@ -18845,14 +21227,20 @@
      6
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'ping', 'pong', 'q']"
+   "o124": [
+    "p",
+    "ping",
+    "pong",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.59,
+    "cg": 3.8
+   }
   }
  },
  "c149_a45_mutual_via_argsubst": {
@@ -18866,14 +21254,34 @@
      6
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "ping",
+    "pong"
+   ],
+   "edges": [
+    [
+     "::ping",
+     "::pong"
+    ],
+    [
+     "::pong",
+     "::ping"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::ping"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.21,
+    "cg": 3.13
+   }
   },
   "base": {
    "diag_codes": [
@@ -18882,14 +21290,28 @@
      6
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "ping",
+    "pong",
+    "q"
+   ],
+   "reach": [],
+   "edges": [
+    [
+     "::ping",
+     "::pong"
+    ]
+   ],
    "ok": false,
    "why": [
-    "O124 got [] want ['p', 'q']"
+    "missing edge/live not reachable: ['ping', 'pong']",
+    "O124 got ['p', 'ping', 'pong', 'q'] want ['p', 'q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.82,
+    "cg": 3.37
+   }
   }
  },
  "c149_a46_mutual_assigned": {
@@ -18907,14 +21329,34 @@
      6
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "ping",
+    "pong"
+   ],
+   "edges": [
+    [
+     "::ping",
+     "::pong"
+    ],
+    [
+     "::pong",
+     "::ping"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::ping"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.48,
+    "cg": 3.47
+   }
   },
   "base": {
    "diag_codes": [
@@ -18927,14 +21369,34 @@
      6
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "ping",
+    "pong"
+   ],
+   "edges": [
+    [
+     "::ping",
+     "::pong"
+    ],
+    [
+     "::pong",
+     "::ping"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::ping"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.39,
+    "cg": 3.93
+   }
   }
  },
  "c149_a47_ns_form": {
@@ -18948,14 +21410,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "ns::p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::ns::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.51,
+    "cg": 3.05
+   }
   },
   "base": {
    "diag_codes": [
@@ -18964,14 +21436,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "ns::p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['ns::p']",
+    "O124 got ['ns::p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 2.85,
+    "cg": 3.12
+   }
   }
  },
  "c149_a48_ns_abs": {
@@ -18985,14 +21464,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "ns::p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::ns::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.31,
+    "cg": 2.95
+   }
   },
   "base": {
    "diag_codes": [
@@ -19001,14 +21490,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "::ns::p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['ns::p']",
+    "O124 got ['ns::p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.1,
+    "cg": 3.15
+   }
   }
  },
  "c149_a49_ns_assigned": {
@@ -19022,14 +21518,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "ns::p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::ns::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.14,
+    "cg": 3.29
+   }
   },
   "base": {
    "diag_codes": [
@@ -19038,14 +21544,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "ns::p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::ns::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.44,
+    "cg": 3.21
+   }
   }
  },
  "c149_a50_ns_nested_call": {
@@ -19064,11 +21580,26 @@
     ]
    ],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [
+    "ns::p",
+    "ns::q"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::ns::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::ns::q"
+    ]
+   ],
    "ok": true,
    "why": [],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.56,
+    "cg": 2.79
+   }
   },
   "base": {
    "diag_codes": [
@@ -19081,12 +21612,21 @@
      1
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": true,
-   "why": [],
-   "cpu": {}
+   "o124": [
+    "ns::p",
+    "ns::q"
+   ],
+   "reach": [],
+   "edges": [],
+   "ok": false,
+   "why": [
+    "missing edge/live not reachable: ['ns::p', 'ns::q']",
+    "O124 got ['ns::p', 'ns::q'] want []"
+   ],
+   "cpu": {
+    "opt": 3.23,
+    "cg": 2.93
+   }
   }
  },
  "c149_a51_prefix_name": {
@@ -19100,14 +21640,25 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['pp', 'q']"
+   "o124": [
+    "pp",
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.99,
+    "cg": 3.6
+   }
   },
   "base": {
    "diag_codes": [
@@ -19116,14 +21667,22 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "pp",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['pp', 'q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'pp', 'q'] want ['pp', 'q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 2.98,
+    "cg": 3.03
+   }
   }
  },
  "c149_a52_two_events": {
@@ -19142,11 +21701,26 @@
     ]
    ],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [
+    "p",
+    "q"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ],
+    [
+     "::when::HTTP_RESPONSE",
+     "::q"
+    ]
+   ],
    "ok": true,
    "why": [],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.63,
+    "cg": 3.39
+   }
   },
   "base": {
    "diag_codes": [
@@ -19159,12 +21733,21 @@
      7
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": true,
-   "why": [],
-   "cpu": {}
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
+   "ok": false,
+   "why": [
+    "missing edge/live not reachable: ['p', 'q']",
+    "O124 got ['p', 'q'] want []"
+   ],
+   "cpu": {
+    "opt": 3.58,
+    "cg": 4.68
+   }
   }
  },
  "c149_a53_rule_init": {
@@ -19174,24 +21757,38 @@
   "fixed": {
    "diag_codes": [],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::RULE_INIT",
+     "::p"
+    ]
+   ],
    "ok": false,
    "why": [
     "O124 got [] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 4.44,
+    "cg": 3.77
+   }
   },
   "base": {
    "diag_codes": [],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
+    "missing edge/live not reachable: ['p']",
     "O124 got [] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 2.86,
+    "cg": 3.1
+   }
   }
  },
  "c149_a54_dead_caller": {
@@ -19205,14 +21802,24 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['dead', 'p', 'q']"
+   "o124": [
+    "dead",
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [
+    [
+     "::dead",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.05,
+    "cg": 2.67
+   }
   },
   "base": {
    "diag_codes": [
@@ -19221,14 +21828,19 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['dead', 'p', 'q']"
+   "o124": [
+    "dead",
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.88,
+    "cg": 3.78
+   }
   }
  },
  "c149_a55_dead_caller_assigned": {
@@ -19242,14 +21854,24 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['dead', 'p', 'q']"
+   "o124": [
+    "dead",
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [
+    [
+     "::dead",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.14,
+    "cg": 4.24
+   }
   },
   "base": {
    "diag_codes": [
@@ -19258,14 +21880,24 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['dead', 'p', 'q']"
+   "o124": [
+    "dead",
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [
+    [
+     "::dead",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.75,
+    "cg": 2.94
+   }
   }
  },
  "c149_a56_expand": {
@@ -19279,14 +21911,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.9,
+    "cg": 4.2
+   }
   },
   "base": {
    "diag_codes": [
@@ -19295,14 +21937,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.46,
+    "cg": 2.94
+   }
   }
  },
  "c149_a57_in_html": {
@@ -19311,25 +21960,42 @@
   "form": null,
   "fixed": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.96,
+    "cg": 4.16
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.1,
+    "cg": 4.63
+   }
   }
  },
  "c149_a58_format": {
@@ -19343,14 +22009,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.56,
+    "cg": 4.6
+   }
   },
   "base": {
    "diag_codes": [
@@ -19359,14 +22035,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.35,
+    "cg": 3.2
+   }
   }
  },
  "c149_a59_md5": {
@@ -19380,14 +22063,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.87,
+    "cg": 3.11
+   }
   },
   "base": {
    "diag_codes": [
@@ -19396,14 +22089,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.3,
+    "cg": 3.11
+   }
   }
  },
  "c149_a60_in_if_body": {
@@ -19425,14 +22125,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.5,
+    "cg": 3.03
+   }
   },
   "base": {
    "diag_codes": [
@@ -19449,14 +22159,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.22,
+    "cg": 2.9
+   }
   }
  },
  "c149_a61_in_switch_arm": {
@@ -19483,11 +22200,26 @@
     ]
    ],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [
+    "p",
+    "q"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::q"
+    ]
+   ],
    "ok": true,
    "why": [],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.16,
+    "cg": 2.69
+   }
   },
   "base": {
    "diag_codes": [
@@ -19508,12 +22240,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": true,
-   "why": [],
-   "cpu": {}
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
+   "ok": false,
+   "why": [
+    "missing edge/live not reachable: ['p', 'q']",
+    "O124 got ['p', 'q'] want []"
+   ],
+   "cpu": {
+    "opt": 3.08,
+    "cg": 3.35
+   }
   }
  },
  "c149_a62_in_foreach_body": {
@@ -19527,14 +22268,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 2.93,
+    "cg": 3.27
+   }
   },
   "base": {
    "diag_codes": [
@@ -19543,14 +22294,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 2.92,
+    "cg": 3.04
+   }
   }
  },
  "c149_a63_in_for_step": {
@@ -19559,25 +22317,45 @@
   "form": null,
   "fixed": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.28,
+    "cg": 3.49
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.48,
+    "cg": 3.22
+   }
   }
  },
  "c149_a64_nested_quotes": {
@@ -19591,14 +22369,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.06,
+    "cg": 3.01
+   }
   },
   "base": {
    "diag_codes": [
@@ -19607,14 +22395,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.64,
+    "cg": 3.62
+   }
   }
  },
  "c149_a65_braced_arg_in_call": {
@@ -19628,14 +22423,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.08,
+    "cg": 3.12
+   }
   },
   "base": {
    "diag_codes": [
@@ -19644,14 +22449,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.41,
+    "cg": 4.11
+   }
   }
  },
  "c149_a66_braced_first": {
@@ -19665,14 +22477,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.29,
+    "cg": 3.76
+   }
   },
   "base": {
    "diag_codes": [
@@ -19681,14 +22503,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.56,
+    "cg": 3.88
+   }
   }
  },
  "c149_a67_braced_second": {
@@ -19702,14 +22531,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.14,
+    "cg": 3.29
+   }
   },
   "base": {
    "diag_codes": [
@@ -19718,14 +22557,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.74,
+    "cg": 3.31
+   }
   }
  },
  "c149_a68_braced_mid": {
@@ -19734,25 +22580,42 @@
   "form": null,
   "fixed": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.0,
+    "cg": 3.73
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.8,
+    "cg": 3.9
+   }
   }
  },
  "c149_a69_braced_alt": {
@@ -19761,25 +22624,42 @@
   "form": null,
   "fixed": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.44,
+    "cg": 3.78
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.88,
+    "cg": 4.01
+   }
   }
  },
  "c149_a70_braced_then_both": {
@@ -19797,14 +22677,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p']"
+   "o124": [
+    "p"
    ],
-   "cpu": {}
+   "reach": [
+    "q"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::q"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.22,
+    "cg": 3.56
+   }
   },
   "base": {
    "diag_codes": [
@@ -19817,14 +22707,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['p']"
+    "missing edge/live not reachable: ['q']",
+    "O124 got ['p', 'q'] want ['p']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.72,
+    "cg": 4.23
+   }
   }
  },
  "c149_a71_quoted_literal_braces_in_quotes": {
@@ -19838,14 +22735,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.79,
+    "cg": 3.69
+   }
   },
   "base": {
    "diag_codes": [
@@ -19854,14 +22758,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.9,
+    "cg": 3.88
+   }
   }
  },
  "c149_a72_braced_not_arg_command": {
@@ -19875,14 +22786,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.63,
+    "cg": 3.78
+   }
   },
   "base": {
    "diag_codes": [
@@ -19891,14 +22812,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.87,
+    "cg": 3.44
+   }
   }
  },
  "c149_a73_continuation": {
@@ -19912,14 +22840,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.4,
+    "cg": 3.35
+   }
   },
   "base": {
    "diag_codes": [
@@ -19928,14 +22866,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 4.26,
+    "cg": 4.24
+   }
   }
  },
  "c149_a74_semicolon": {
@@ -19953,14 +22898,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.11,
+    "cg": 3.28
+   }
   },
   "base": {
    "diag_codes": [
@@ -19973,14 +22928,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.13,
+    "cg": 3.63
+   }
   }
  },
  "c149_a75_trailing_comment": {
@@ -19994,14 +22956,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.01,
+    "cg": 2.94
+   }
   },
   "base": {
    "diag_codes": [
@@ -20010,14 +22982,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.15,
+    "cg": 3.73
+   }
   }
  },
  "c149_a76_comment_line": {
@@ -20031,14 +23010,24 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.84,
+    "cg": 4.55
+   }
   },
   "base": {
    "diag_codes": [
@@ -20047,14 +23036,21 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 4.9,
+    "cg": 4.45
+   }
   }
  },
  "c149_a77_bracket_in_string_arg": {
@@ -20068,14 +23064,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.31,
+    "cg": 3.29
+   }
   },
   "base": {
    "diag_codes": [
@@ -20084,14 +23084,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.55,
+    "cg": 4.32
+   }
   }
  },
  "c149_a78_var_then_call": {
@@ -20109,14 +23113,24 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p']"
+   "o124": [
+    "p"
    ],
-   "cpu": {}
+   "reach": [
+    "q"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::q"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.98,
+    "cg": 3.84
+   }
   },
   "base": {
    "diag_codes": [
@@ -20129,14 +23143,21 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['p']"
+    "missing edge/live not reachable: ['q']",
+    "O124 got ['p', 'q'] want ['p']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.76,
+    "cg": 3.5
+   }
   }
  },
  "c149_a79_call_name_var_suffix": {
@@ -20154,14 +23175,18 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.28,
+    "cg": 3.09
+   }
   },
   "base": {
    "diag_codes": [
@@ -20174,14 +23199,18 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.05,
+    "cg": 2.94
+   }
   }
  },
  "c149_a80_no_call_keyword": {
@@ -20199,14 +23228,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.77,
+    "cg": 3.3
+   }
   },
   "base": {
    "diag_codes": [
@@ -20219,14 +23258,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 4.1,
+    "cg": 3.92
+   }
   }
  },
  "c149_a81_dollar_bracket": {
@@ -20244,14 +23290,24 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.6,
+    "cg": 3.58
+   }
   },
   "base": {
    "diag_codes": [
@@ -20264,14 +23320,21 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.49,
+    "cg": 3.28
+   }
   }
  },
  "c149_a82_array_index": {
@@ -20285,14 +23348,21 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.1,
+    "cg": 3.63
+   }
   },
   "base": {
    "diag_codes": [
@@ -20301,14 +23371,21 @@
      5
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 4.16,
+    "cg": 4.39
+   }
   }
  },
  "c149_a83_clientside": {
@@ -20322,14 +23399,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::CLIENT_ACCEPTED",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.43,
+    "cg": 3.92
+   }
   },
   "base": {
    "diag_codes": [
@@ -20338,14 +23425,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 4.04,
+    "cg": 4.33
+   }
   }
  },
  "c149_a84_http_response": {
@@ -20354,25 +23448,42 @@
   "form": null,
   "fixed": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_RESPONSE",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 4.49,
+    "cg": 3.85
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.86,
+    "cg": 4.09
+   }
   }
  },
  "c149_a85_commandname_subst": {
@@ -20386,14 +23497,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.83,
+    "cg": 2.91
+   }
   },
   "base": {
    "diag_codes": [
@@ -20402,14 +23523,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 2.95,
+    "cg": 2.96
+   }
   }
  },
  "c149_a86_uncalled_ctl": {
@@ -20423,14 +23551,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.06,
+    "cg": 3.67
+   }
   },
   "base": {
    "diag_codes": [
@@ -20439,14 +23571,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['p', 'q']"
+   "o124": [
+    "p",
+    "q"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.97,
+    "cg": 3.62
+   }
   }
  },
  "c149_a87_two_calls_same_line": {
@@ -20465,11 +23601,26 @@
     ]
    ],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [
+    "p",
+    "q"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::q"
+    ]
+   ],
    "ok": true,
    "why": [],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.1,
+    "cg": 3.03
+   }
   },
   "base": {
    "diag_codes": [
@@ -20482,12 +23633,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": true,
-   "why": [],
-   "cpu": {}
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
+   "ok": false,
+   "why": [
+    "missing edge/live not reachable: ['p', 'q']",
+    "O124 got ['p', 'q'] want []"
+   ],
+   "cpu": {
+    "opt": 3.12,
+    "cg": 3.22
+   }
   }
  },
  "c149_a88_proc_param_default_call": {
@@ -20501,14 +23661,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['d', 'p']"
+   "o124": [
+    "d",
+    "p"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.26,
+    "cg": 2.98
+   }
   },
   "base": {
    "diag_codes": [
@@ -20517,14 +23681,18 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['d', 'p']"
+   "o124": [
+    "d",
+    "p"
    ],
-   "cpu": {}
+   "reach": [],
+   "edges": [],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.59,
+    "cg": 3.0
+   }
   }
  },
  "c149_a89_proc_body_argsubst_only": {
@@ -20534,20 +23702,56 @@
   "fixed": {
    "diag_codes": [],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [
+    "p",
+    "q",
+    "r1"
+   ],
+   "edges": [
+    [
+     "::r1",
+     "::p"
+    ],
+    [
+     "::r1",
+     "::q"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::r1"
+    ]
+   ],
    "ok": true,
    "why": [],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.29,
+    "cg": 3.14
+   }
   },
   "base": {
    "diag_codes": [],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": true,
-   "why": [],
-   "cpu": {}
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [
+    "r1"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::r1"
+    ]
+   ],
+   "ok": false,
+   "why": [
+    "missing edge/live not reachable: ['p', 'q']",
+    "O124 got ['p', 'q'] want []"
+   ],
+   "cpu": {
+    "opt": 3.19,
+    "cg": 3.31
+   }
   }
  },
  "c149_a90_deep_chain": {
@@ -20561,14 +23765,39 @@
      7
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p",
+    "r1",
+    "r2",
+    "r3"
+   ],
+   "edges": [
+    [
+     "::r1",
+     "::r2"
+    ],
+    [
+     "::r2",
+     "::r3"
+    ],
+    [
+     "::r3",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::r1"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.26,
+    "cg": 3.21
+   }
   },
   "base": {
    "diag_codes": [
@@ -20577,14 +23806,29 @@
      7
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q",
+    "r1",
+    "r2",
+    "r3"
+   ],
+   "reach": [],
+   "edges": [
+    [
+     "::r3",
+     "::p"
+    ]
+   ],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p', 'r1', 'r2', 'r3']",
+    "O124 got ['p', 'q', 'r1', 'r2', 'r3'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 3.57,
+    "cg": 3.59
+   }
   }
  },
  "c149_a91_deep_chain_assign": {
@@ -20598,14 +23842,39 @@
      7
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p",
+    "r1",
+    "r2",
+    "r3"
+   ],
+   "edges": [
+    [
+     "::r1",
+     "::r2"
+    ],
+    [
+     "::r2",
+     "::r3"
+    ],
+    [
+     "::r3",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::r1"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.76,
+    "cg": 3.38
+   }
   },
   "base": {
    "diag_codes": [
@@ -20614,14 +23883,39 @@
      7
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p",
+    "r1",
+    "r2",
+    "r3"
+   ],
+   "edges": [
+    [
+     "::r1",
+     "::r2"
+    ],
+    [
+     "::r2",
+     "::r3"
+    ],
+    [
+     "::r3",
+     "::p"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::r1"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 3.11,
+    "cg": 3.06
+   }
   }
  },
  "c149_t01_deep_nest": {
@@ -21239,14 +24533,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 25.71,
+    "cg": 25.77
+   }
   },
   "base": {
    "diag_codes": [
@@ -21859,14 +25163,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 27.11,
+    "cg": 25.46
+   }
   }
  },
  "c149_t02_many_args": {
@@ -21888,14 +25199,24 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 14.57,
+    "cg": 15.01
+   }
   },
   "base": {
    "diag_codes": [
@@ -21912,14 +25233,21 @@
      4
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 13.65,
+    "cg": 14.22
+   }
   }
  },
  "c149_t03_many_stmts": {
@@ -23529,14 +26857,24 @@
      403
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": false,
-   "why": [
-    "O124 got [] want ['q']"
+   "o124": [
+    "q"
    ],
-   "cpu": {}
+   "reach": [
+    "p"
+   ],
+   "edges": [
+    [
+     "::when::HTTP_REQUEST",
+     "::p"
+    ]
+   ],
+   "ok": true,
+   "why": [],
+   "cpu": {
+    "opt": 9.22,
+    "cg": 9.77
+   }
   },
   "base": {
    "diag_codes": [
@@ -25141,14 +28479,21 @@
      403
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
+   "o124": [
+    "p",
+    "q"
+   ],
+   "reach": [],
+   "edges": [],
    "ok": false,
    "why": [
-    "O124 got [] want ['q']"
+    "missing edge/live not reachable: ['p']",
+    "O124 got ['p', 'q'] want ['q']"
    ],
-   "cpu": {}
+   "cpu": {
+    "opt": 10.29,
+    "cg": 9.73
+   }
   }
  },
  "c149_t04_wide_procs": {
@@ -25163,11 +28508,321 @@
     ]
    ],
    "o124": [],
-   "reach": null,
-   "edges": null,
+   "reach": [
+    "w0",
+    "w1",
+    "w10",
+    "w11",
+    "w12",
+    "w13",
+    "w14",
+    "w15",
+    "w16",
+    "w17",
+    "w18",
+    "w19",
+    "w2",
+    "w20",
+    "w21",
+    "w22",
+    "w23",
+    "w24",
+    "w25",
+    "w26",
+    "w27",
+    "w28",
+    "w29",
+    "w3",
+    "w30",
+    "w31",
+    "w32",
+    "w33",
+    "w34",
+    "w35",
+    "w36",
+    "w37",
+    "w38",
+    "w39",
+    "w4",
+    "w40",
+    "w41",
+    "w42",
+    "w43",
+    "w44",
+    "w45",
+    "w46",
+    "w47",
+    "w48",
+    "w49",
+    "w5",
+    "w50",
+    "w51",
+    "w52",
+    "w53",
+    "w54",
+    "w55",
+    "w56",
+    "w57",
+    "w58",
+    "w59",
+    "w6",
+    "w60",
+    "w7",
+    "w8",
+    "w9"
+   ],
+   "edges": [
+    [
+     "::w0",
+     "::w1"
+    ],
+    [
+     "::w1",
+     "::w2"
+    ],
+    [
+     "::w10",
+     "::w11"
+    ],
+    [
+     "::w11",
+     "::w12"
+    ],
+    [
+     "::w12",
+     "::w13"
+    ],
+    [
+     "::w13",
+     "::w14"
+    ],
+    [
+     "::w14",
+     "::w15"
+    ],
+    [
+     "::w15",
+     "::w16"
+    ],
+    [
+     "::w16",
+     "::w17"
+    ],
+    [
+     "::w17",
+     "::w18"
+    ],
+    [
+     "::w18",
+     "::w19"
+    ],
+    [
+     "::w19",
+     "::w20"
+    ],
+    [
+     "::w2",
+     "::w3"
+    ],
+    [
+     "::w20",
+     "::w21"
+    ],
+    [
+     "::w21",
+     "::w22"
+    ],
+    [
+     "::w22",
+     "::w23"
+    ],
+    [
+     "::w23",
+     "::w24"
+    ],
+    [
+     "::w24",
+     "::w25"
+    ],
+    [
+     "::w25",
+     "::w26"
+    ],
+    [
+     "::w26",
+     "::w27"
+    ],
+    [
+     "::w27",
+     "::w28"
+    ],
+    [
+     "::w28",
+     "::w29"
+    ],
+    [
+     "::w29",
+     "::w30"
+    ],
+    [
+     "::w3",
+     "::w4"
+    ],
+    [
+     "::w30",
+     "::w31"
+    ],
+    [
+     "::w31",
+     "::w32"
+    ],
+    [
+     "::w32",
+     "::w33"
+    ],
+    [
+     "::w33",
+     "::w34"
+    ],
+    [
+     "::w34",
+     "::w35"
+    ],
+    [
+     "::w35",
+     "::w36"
+    ],
+    [
+     "::w36",
+     "::w37"
+    ],
+    [
+     "::w37",
+     "::w38"
+    ],
+    [
+     "::w38",
+     "::w39"
+    ],
+    [
+     "::w39",
+     "::w40"
+    ],
+    [
+     "::w4",
+     "::w5"
+    ],
+    [
+     "::w40",
+     "::w41"
+    ],
+    [
+     "::w41",
+     "::w42"
+    ],
+    [
+     "::w42",
+     "::w43"
+    ],
+    [
+     "::w43",
+     "::w44"
+    ],
+    [
+     "::w44",
+     "::w45"
+    ],
+    [
+     "::w45",
+     "::w46"
+    ],
+    [
+     "::w46",
+     "::w47"
+    ],
+    [
+     "::w47",
+     "::w48"
+    ],
+    [
+     "::w48",
+     "::w49"
+    ],
+    [
+     "::w49",
+     "::w50"
+    ],
+    [
+     "::w5",
+     "::w6"
+    ],
+    [
+     "::w50",
+     "::w51"
+    ],
+    [
+     "::w51",
+     "::w52"
+    ],
+    [
+     "::w52",
+     "::w53"
+    ],
+    [
+     "::w53",
+     "::w54"
+    ],
+    [
+     "::w54",
+     "::w55"
+    ],
+    [
+     "::w55",
+     "::w56"
+    ],
+    [
+     "::w56",
+     "::w57"
+    ],
+    [
+     "::w57",
+     "::w58"
+    ],
+    [
+     "::w58",
+     "::w59"
+    ],
+    [
+     "::w59",
+     "::w60"
+    ],
+    [
+     "::w6",
+     "::w7"
+    ],
+    [
+     "::w7",
+     "::w8"
+    ],
+    [
+     "::w8",
+     "::w9"
+    ],
+    [
+     "::w9",
+     "::w10"
+    ],
+    [
+     "::when::HTTP_REQUEST",
+     "::w0"
+    ]
+   ],
    "ok": true,
    "why": [],
-   "cpu": {}
+   "cpu": {
+    "opt": 8.53,
+    "cg": 6.22
+   }
   },
   "base": {
    "diag_codes": [
@@ -25176,12 +28831,321 @@
      63
     ]
    ],
-   "o124": [],
-   "reach": null,
-   "edges": null,
-   "ok": true,
-   "why": [],
-   "cpu": {}
+   "o124": [
+    "w0",
+    "w1",
+    "w10",
+    "w11",
+    "w12",
+    "w13",
+    "w14",
+    "w15",
+    "w16",
+    "w17",
+    "w18",
+    "w19",
+    "w2",
+    "w20",
+    "w21",
+    "w22",
+    "w23",
+    "w24",
+    "w25",
+    "w26",
+    "w27",
+    "w28",
+    "w29",
+    "w3",
+    "w30",
+    "w31",
+    "w32",
+    "w33",
+    "w34",
+    "w35",
+    "w36",
+    "w37",
+    "w38",
+    "w39",
+    "w4",
+    "w40",
+    "w41",
+    "w42",
+    "w43",
+    "w44",
+    "w45",
+    "w46",
+    "w47",
+    "w48",
+    "w49",
+    "w5",
+    "w50",
+    "w51",
+    "w52",
+    "w53",
+    "w54",
+    "w55",
+    "w56",
+    "w57",
+    "w58",
+    "w59",
+    "w6",
+    "w60",
+    "w7",
+    "w8",
+    "w9"
+   ],
+   "reach": [],
+   "edges": [
+    [
+     "::w0",
+     "::w1"
+    ],
+    [
+     "::w1",
+     "::w2"
+    ],
+    [
+     "::w10",
+     "::w11"
+    ],
+    [
+     "::w11",
+     "::w12"
+    ],
+    [
+     "::w12",
+     "::w13"
+    ],
+    [
+     "::w13",
+     "::w14"
+    ],
+    [
+     "::w14",
+     "::w15"
+    ],
+    [
+     "::w15",
+     "::w16"
+    ],
+    [
+     "::w16",
+     "::w17"
+    ],
+    [
+     "::w17",
+     "::w18"
+    ],
+    [
+     "::w18",
+     "::w19"
+    ],
+    [
+     "::w19",
+     "::w20"
+    ],
+    [
+     "::w2",
+     "::w3"
+    ],
+    [
+     "::w20",
+     "::w21"
+    ],
+    [
+     "::w21",
+     "::w22"
+    ],
+    [
+     "::w22",
+     "::w23"
+    ],
+    [
+     "::w23",
+     "::w24"
+    ],
+    [
+     "::w24",
+     "::w25"
+    ],
+    [
+     "::w25",
+     "::w26"
+    ],
+    [
+     "::w26",
+     "::w27"
+    ],
+    [
+     "::w27",
+     "::w28"
+    ],
+    [
+     "::w28",
+     "::w29"
+    ],
+    [
+     "::w29",
+     "::w30"
+    ],
+    [
+     "::w3",
+     "::w4"
+    ],
+    [
+     "::w30",
+     "::w31"
+    ],
+    [
+     "::w31",
+     "::w32"
+    ],
+    [
+     "::w32",
+     "::w33"
+    ],
+    [
+     "::w33",
+     "::w34"
+    ],
+    [
+     "::w34",
+     "::w35"
+    ],
+    [
+     "::w35",
+     "::w36"
+    ],
+    [
+     "::w36",
+     "::w37"
+    ],
+    [
+     "::w37",
+     "::w38"
+    ],
+    [
+     "::w38",
+     "::w39"
+    ],
+    [
+     "::w39",
+     "::w40"
+    ],
+    [
+     "::w4",
+     "::w5"
+    ],
+    [
+     "::w40",
+     "::w41"
+    ],
+    [
+     "::w41",
+     "::w42"
+    ],
+    [
+     "::w42",
+     "::w43"
+    ],
+    [
+     "::w43",
+     "::w44"
+    ],
+    [
+     "::w44",
+     "::w45"
+    ],
+    [
+     "::w45",
+     "::w46"
+    ],
+    [
+     "::w46",
+     "::w47"
+    ],
+    [
+     "::w47",
+     "::w48"
+    ],
+    [
+     "::w48",
+     "::w49"
+    ],
+    [
+     "::w49",
+     "::w50"
+    ],
+    [
+     "::w5",
+     "::w6"
+    ],
+    [
+     "::w50",
+     "::w51"
+    ],
+    [
+     "::w51",
+     "::w52"
+    ],
+    [
+     "::w52",
+     "::w53"
+    ],
+    [
+     "::w53",
+     "::w54"
+    ],
+    [
+     "::w54",
+     "::w55"
+    ],
+    [
+     "::w55",
+     "::w56"
+    ],
+    [
+     "::w56",
+     "::w57"
+    ],
+    [
+     "::w57",
+     "::w58"
+    ],
+    [
+     "::w58",
+     "::w59"
+    ],
+    [
+     "::w59",
+     "::w60"
+    ],
+    [
+     "::w6",
+     "::w7"
+    ],
+    [
+     "::w7",
+     "::w8"
+    ],
+    [
+     "::w8",
+     "::w9"
+    ],
+    [
+     "::w9",
+     "::w10"
+    ]
+   ],
+   "ok": false,
+   "why": [
+    "missing edge/live not reachable: ['w0', 'w1', 'w10', 'w11', 'w12', 'w13', 'w14', 'w15', 'w16', 'w17', 'w18', 'w19', 'w2', 'w20', 'w21', 'w22', 'w23', 'w24', 'w25', 'w26', 'w27', 'w28', 'w29', 'w3', 'w30', 'w31', 'w32', 'w33', 'w34', 'w35', 'w36', 'w37', 'w38', 'w39', 'w4', 'w40', 'w41', 'w42', 'w43', 'w44', 'w45', 'w46', 'w47', 'w48', 'w49', 'w5', 'w50', 'w51', 'w52', 'w53', 'w54', 'w55', 'w56', 'w57', 'w58', 'w59', 'w6', 'w60', 'w7', 'w8', 'w9']",
+    "O124 got ['w0', 'w1', 'w10', 'w11', 'w12', 'w13', 'w14', 'w15', 'w16', 'w17', 'w18', 'w19', 'w2', 'w20', 'w21', 'w22', 'w23', 'w24', 'w25', 'w26', 'w27', 'w28', 'w29', 'w3', 'w30', 'w31', 'w32', 'w33', 'w34', 'w35', 'w36', 'w37', 'w38', 'w39', 'w4', 'w40', 'w41', 'w42', 'w43', 'w44', 'w45', 'w46', 'w47', 'w48', 'w49', 'w5', 'w50', 'w51', 'w52', 'w53', 'w54', 'w55', 'w56', 'w57', 'w58', 'w59', 'w6', 'w60', 'w7', 'w8', 'w9'] want []"
+   ],
+   "cpu": {
+    "opt": 7.2,
+    "cg": 6.11
+   }
   }
  },
  "c149_t05_cond_wide": {
@@ -25199,7 +29163,11 @@
    "twin_sig": null,
    "shared_warn": false,
    "ok": true,
-   "why": []
+   "why": [],
+   "opt_O126_O109": false,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.33,
+   "opt_rc": 0
   },
   "base": {
    "diag_codes": [
@@ -25863,7 +29831,11 @@
    "ok": false,
    "why": [
     "unexpected diag ['W210', 'W211']"
-   ]
+   ],
+   "opt_O126_O109": true,
+   "opt_keeps_writes": null,
+   "opt_cpu": 3.71,
+   "opt_rc": 0
   }
  }
 }

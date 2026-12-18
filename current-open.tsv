@@ -165,3 +165,6 @@
 3162	Miscompile: O126 deletes a store read by name inside an eval script
 3163	Miscompile: O126 deletes a store whose command raises an error
 3164	minify --compact renames locals but not their reads in quoted scripts
+3165	False call edge from a braced [call p] inside a command substitution (since #3141)
+3166	iRules cross-event reads missed in condition command substitutions and loop conditions; O126 deletes the write
+3167	O124 comments out a proc called from switch, foreach, array index or quoted substitution

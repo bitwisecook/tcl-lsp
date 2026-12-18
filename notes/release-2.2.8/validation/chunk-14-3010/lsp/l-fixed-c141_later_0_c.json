@@ -1,0 +1,87 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-18T03:55:26Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "server_dir": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/lsp/ws2/c141_later_0_c",
+  "file": "c141_later_0_c.irul",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 5,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "c141_later_0_c.irul",
+        "line0": 1,
+        "col0": 7,
+        "end_line0": 1,
+        "end_col0": 18,
+        "text": "{$mode == 1",
+        "line1": 2,
+        "col1": 8,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mode' is read before it is set"
+      },
+      {
+        "file": "c141_later_0_c.irul",
+        "line0": 1,
+        "col0": 22,
+        "end_line0": 1,
+        "end_col0": 25,
+        "text": "log",
+        "line1": 2,
+        "col1": 23,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in CLIENT_ACCEPTED fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "file": "c141_later_0_c.irul",
+        "line0": 4,
+        "col0": 4,
+        "end_line0": 4,
+        "end_col0": 7,
+        "text": "set",
+        "line1": 5,
+        "col1": 5,
+        "severity": "hint",
+        "code": "IRULE4003",
+        "message": "Variable 'mode': variable set in HTTP_REQUEST is not yet available in CLIENT_ACCEPTED (fires earlier)"
+      },
+      {
+        "file": "c141_later_0_c.irul",
+        "line0": 4,
+        "col0": 4,
+        "end_line0": 4,
+        "end_col0": 14,
+        "text": "set mode 1",
+        "line1": 5,
+        "col1": 5,
+        "severity": "info",
+        "code": "IRULE4004",
+        "message": "`set mode ...` runs on every request — consider hoisting to a once-per-connection event."
+      },
+      {
+        "file": "c141_later_0_c.irul",
+        "line0": 4,
+        "col0": 8,
+        "end_line0": 4,
+        "end_col0": 12,
+        "text": "mode",
+        "line1": 5,
+        "col1": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mode' is set but never used"
+      }
+    ]
+  }
+}

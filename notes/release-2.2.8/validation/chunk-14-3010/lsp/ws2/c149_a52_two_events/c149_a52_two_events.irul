@@ -1,0 +1,8 @@
+proc p {{a ""}} { return $a }
+proc q {{a ""}} { return $a }
+when HTTP_RESPONSE {
+    log local0. [call q]
+}
+when HTTP_REQUEST {
+    log local0. [call p]
+}

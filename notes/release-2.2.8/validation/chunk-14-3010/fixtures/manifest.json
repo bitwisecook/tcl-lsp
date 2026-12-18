@@ -3942,13 +3942,12 @@
  },
  "c149_a77_bracket_in_string_arg": {
   "dead": [
+   "p",
    "q"
   ],
   "family": "c149",
-  "live": [
-   "p"
-  ],
-  "note": ""
+  "live": [],
+  "note": "no call at all (fixture bug corrected after run)"
  },
  "c149_a78_var_then_call": {
   "dead": [

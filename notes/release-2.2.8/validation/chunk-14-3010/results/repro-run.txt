@@ -1,0 +1,66 @@
+######## fixed
+--- n1.irul
+call graph: procs=2 edges=1
+edges:
+  ::when::HTTP_REQUEST -> ::p
+# O129  Fold constant builtin command substitution
+--- n1.tcl
+call graph: procs=2 edges=2
+edges:
+  ::a -> ::helper
+  <top-level> -> ::a
+# O129  Fold constant builtin command substitution
+--- e1.irul
+/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/repro/e1.irul:2:9: hint    W211     Variable 'mode' is set but never used
+/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/repro/e1.irul:5:8: warning W210     Variable 'mode' is read before it is set
+call graph: procs=2 edges=0
+# O126  Remove unused variable assignment
+--- e2.irul
+call graph: procs=2 edges=0
+# [O124] Unused proc — 'p' is not called from any event
+# O124  Proc 'p' is not called from any event and can be removed
+--- e3.irul
+/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/repro/e3.irul:2:9: hint    W211     Variable 'mode' is set but never used
+/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/repro/e3.irul:5:11: warning W210     Variable 'mode' is read before it is set
+call graph: procs=2 edges=0
+# O126  Remove unused variable assignment
+--- e4.irul
+/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/repro/e4.irul:2:9: hint    W211     Variable 'mode(a)' is set but never used
+call graph: procs=2 edges=0
+--- e5.irul
+call graph: procs=2 edges=0
+# [O124] Unused proc — 'p' is not called from any event
+# O124  Proc 'p' is not called from any event and can be removed
+######## base
+--- n1.irul
+call graph: procs=2 edges=0
+# [O124] Unused proc — 'p' is not called from any event
+# O124  Proc 'p' is not called from any event and can be removed
+# O129  Fold constant builtin command substitution
+--- n1.tcl
+call graph: procs=2 edges=1
+edges:
+  <top-level> -> ::a
+# O129  Fold constant builtin command substitution
+--- e1.irul
+/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/repro/e1.irul:2:9: hint    W211     Variable 'mode' is set but never used
+/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/repro/e1.irul:5:8: warning W210     Variable 'mode' is read before it is set
+call graph: procs=2 edges=0
+# O126  Remove unused variable assignment
+--- e2.irul
+call graph: procs=2 edges=0
+# [O124] Unused proc — 'p' is not called from any event
+# O124  Proc 'p' is not called from any event and can be removed
+--- e3.irul
+/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/repro/e3.irul:2:9: hint    W211     Variable 'mode' is set but never used
+/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/repro/e3.irul:5:11: warning W210     Variable 'mode' is read before it is set
+call graph: procs=2 edges=0
+# O126  Remove unused variable assignment
+--- e4.irul
+/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/repro/e4.irul:2:9: hint    W211     Variable 'mode(a)' is set but never used
+/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/repro/e4.irul:5:8: warning W210     Variable 'mode(a)' is read before it is set
+call graph: procs=2 edges=0
+--- e5.irul
+call graph: procs=2 edges=0
+# [O124] Unused proc — 'p' is not called from any event
+# O124  Proc 'p' is not called from any event and can be removed

@@ -1,0 +1,61 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-18T03:55:26Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "server_dir": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/lsp/ws2/c141_static_racy_eq_c",
+  "file": "c141_static_racy_eq_c.irul",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 3,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "c141_static_racy_eq_c.irul",
+        "line0": 1,
+        "col0": 4,
+        "end_line0": 1,
+        "end_col0": 7,
+        "text": "set",
+        "line1": 2,
+        "col1": 5,
+        "severity": "warning",
+        "code": "IRULE4001",
+        "message": "Writing to 'static::mode' outside RULE_INIT is dangerous. static:: variables are shared across all connections; concurrent writes can cause race conditions."
+      },
+      {
+        "file": "c141_static_racy_eq_c.irul",
+        "line0": 1,
+        "col0": 4,
+        "end_line0": 1,
+        "end_col0": 22,
+        "text": "set static::mode 1",
+        "line1": 2,
+        "col1": 5,
+        "severity": "warning",
+        "code": "IRULE4002",
+        "message": "'static::mode' is a generic name that will collide with other iRules. static:: variables are shared across every iRule on the BIG-IP system — prefix with the application or rule name (e.g. 'static::<app>_mode')."
+      },
+      {
+        "file": "c141_static_racy_eq_c.irul",
+        "line0": 1,
+        "col0": 4,
+        "end_line0": 1,
+        "end_col0": 22,
+        "text": "set static::mode 1",
+        "line1": 2,
+        "col1": 5,
+        "severity": "warning",
+        "code": "IRULE4005",
+        "message": "Potential race: 'static::mode' is written outside RULE_INIT and read in another event. static:: variables persist across all connections on the same virtual server; concurrent writes can produce unpredictable results."
+      }
+    ]
+  }
+}
