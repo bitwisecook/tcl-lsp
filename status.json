@@ -2730,7 +2730,7 @@
   },
   "3199": {
     "status": "reproduced",
-    "owner": "unassigned",
-    "note": "C352. Filed from the #3120 validation; regression from #3120 (residual of final-review F2). (2.2.8) question to the maintainer."
+    "owner": "2.2.8 chunk 01",
+    "note": "C352. Filed from the #3120 validation; regression from #3120 (residual of final-review F2). (2.2.8) question to the maintainer. 2026-12-18: (2.2.8) by the maintainer, owner chunk 01."
   }
 }
