@@ -143,6 +143,10 @@ pub const SCRIPT_TIMINGS: &[Variant] = &[
         "may run before the receiving invocation returns",
     ),
     v(
+        "ConditionalInvocation",
+        "can run before the invocation returns, but may be skipped",
+    ),
+    v(
         "Deferred",
         "stored by the receiving invocation for a later callback",
     ),
@@ -903,6 +907,7 @@ mod tests {
         fn script_timing(timing: ScriptTiming) -> bool {
             match timing {
                 ScriptTiming::SameInvocation
+                | ScriptTiming::ConditionalInvocation
                 | ScriptTiming::Deferred
                 | ScriptTiming::ReferenceOnly => true,
             }

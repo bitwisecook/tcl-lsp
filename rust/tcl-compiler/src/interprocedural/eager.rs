@@ -546,7 +546,9 @@ impl Walk<'_> {
                     .registry
                     .script_timing(call.command, &args, index, None)
                 {
-                    Some(ScriptTiming::SameInvocation) => true,
+                    Some(ScriptTiming::SameInvocation | ScriptTiming::ConditionalInvocation) => {
+                        true
+                    }
                     Some(ScriptTiming::ReferenceOnly) => false,
                     Some(ScriptTiming::Deferred) | None => self.callbacks == Callbacks::WhereStored,
                 };

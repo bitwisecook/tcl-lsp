@@ -512,7 +512,7 @@ message. See [W139](../../kcs/codes/kcs-diagnostic-w139-retired-at-resolved-vers
   one in a pack*.
 
 - **Callback timing and taint.** `option … -script-timing
-  SameInvocation|Deferred|ReferenceOnly` separates temporal control flow
+  SameInvocation|ConditionalInvocation|Deferred|ReferenceOnly` separates temporal control flow
   from `-body-kind`; `SameInvocation` is the default and remains a
   lowering barrier. `option … -callback-taint-inputs {%P …}` and the
   positional `callback_taint_inputs {{INDEX {%A …}} …}` declare the finite
