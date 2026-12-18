@@ -2868,16 +2868,16 @@
   {
     "key": "C348",
     "github_issue": 3191,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: tailcall-made link in a known callee folds caller read (since #3149)",
-    "evidence": "notes/release-2.2.8/validation/chunk-03-3168/REPORT.md"
+    "evidence": "Verified complete on merged `rust` `3d01e59e` (PR #3195). A known callee that runs a `REPLACES_FRAME` command (`tailcall`) now marks the caller frame opaque for reads and writes in its frame summary (`upvar_info.rs` `walk_stmt`), because the tailcalled command runs in the caller's frame. This covers links made through `tailcall global`/`upvar`/`variable`/`lk`/`{*}[list lk]`. New CLI regression with 6 forms on 8.6\u20139.1, red first. Post-merge replay from a clean build: the 8 repros match tclsh on 8.4\u20139.1 (40/40); over all 1,135 steward fixtures `full` gives 5,670 match / 5 mismatch (only E1, #3169); #3149's 1,400-cell replay is identical. [Receipts](notes/release-2.2.8/3191/merged-3d01e59e/README.md). History: notes/release-2.2.8/validation/chunk-03-3168/REPORT.md."
   },
   {
     "key": "C349",
     "github_issue": 3190,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Optimiser: callee upvar write reached through tailcall not seen by O100 (older)",
-    "evidence": "notes/release-2.2.8/validation/chunk-03-3168/REPORT.md"
+    "evidence": "Verified complete on merged `rust` `3d01e59e` (PR #3195, shared fix with C348): a callee reached through `tailcall` that writes the caller through `upvar 1` or `namespace upvar` is now seen, because the tailcalling callee's summary marks the caller frame opaque. The C348 regression's `tailcall w` form (expects 7) was red first. Post-merge repros `c349_upvar1`/`c349_nsupvar` match tclsh on 8.4\u20139.1. [Receipts](notes/release-2.2.8/3191/merged-3d01e59e/README.md). History: notes/release-2.2.8/validation/chunk-03-3168/REPORT.md."
   },
   {
     "key": "C350",
