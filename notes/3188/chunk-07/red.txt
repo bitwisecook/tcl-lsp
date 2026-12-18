@@ -1,0 +1,8 @@
+test issue2992_ensembles::deferred_and_skipped_bodies_preserve_existing_dict_keys_c347 ... FAILED
+test issue2992_ensembles::eager_substitution_in_deferred_registration_installs_dict_keys_c347 ... ok
+test issue2992_ensembles::non_guaranteed_body_does_not_clear_dict_restrictions_c347 ... FAILED
+test issue2992_ensembles::non_guaranteed_body_does_not_install_dict_map_keys_c347 ... FAILED
+test issue2992_ensembles::time_with_positive_count_installs_dict_map_keys_c347 ... ok
+missing W001 for [("-subcommands", "after idle"), ("-subcommands", "fileevent stdin readable"), ("-subcommands", "time"), ("-subcommands", "foreach item $::argv"), ("-parameters", "after idle"), ("-parameters", "fileevent stdin readable"), ("-parameters", "time"), ("-parameters", "foreach item $::argv")]
+missing W001 for ["after idle", "after 0", "fileevent stdin readable", "time", "time", "time"]
+test result: FAILED. 2 passed; 3 failed; 0 ignored; 0 measured; 1907 filtered out; finished in 6.49s
