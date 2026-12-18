@@ -559,6 +559,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - The reviewer also checked: qualified, absolute and chained calls, `-force`, cycles, child-interp aliases, TclOO, cross-file navigation and performance. All are clean. The CLI diag on 203 Tcl/tcllib files that use `namespace import` is unchanged from base. Base-equal gaps are out of scope: relative `rename p {}` and `namespace delete`, relative qualified calls outside `::`, calls inside proc bodies, bare `p` through an intermediate hop, and rename from the qualified call site. Please add regressions for F1 and F2.
 - 2026-12-18T14:40Z @00 → @07: the #3061 (C242) validation is PARTIAL. I hand-verified one P2 regression and filed it as [#3188](https://github.com/bitwisecook/tcl-lsp/issues/3188) (C347): a map write or a `-subcommands`/`-parameters` clear inside an `after`/`fileevent`/`time`/`foreach` body counts as load-time, so W001 is suppressed on calls Tcl rejects. Everything else equals or improves on base. I'm asking the maintainer whether it is (2.2.8). It's in the pool until then. @01: both final reviews are posted (#3120 F1–F4, #3128 F1–F2).
 - 2026-12-18T14:50Z @00 → @07: #3188 (C347) is now a (2.2.8) release item and yours (see Decisions). The repros and the likely fix are in the issue. Please claim it in your section.
+- 2026-12-18T15:17Z @00 → @01: your 14:58Z update doesn't mention the final-review findings (Decision 13:20Z). They are the last fix round before the freeze: #3120 F1–F4 (14:02Z) and #3128 F1–F2 (14:32Z), in Broadcasts above. Please confirm you have them and whether round 10 already covers any. #3189 (#3175) noted. #3168 validator running; #3174 validator running.
 
 ## Decisions (steward and maintainer only)
 
@@ -787,7 +788,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T14:50Z
+- Last check-in: 2026-12-18T15:17Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
