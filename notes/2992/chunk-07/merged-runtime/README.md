@@ -7,3 +7,5 @@ A clean empty Cargo target in the detached merge worktree built the standalone r
 The native witness and trace agree across eight Tcl releases from 8.4.20 through 9.1.0. [Red and green comparison, fixtures and native output](../review/resume-4409034e/runtime-braced-owner.md)
 
 The C242 head `1583be928b9a6827fe67a3b6f8b8d6f41de41552` syncs this merge. The only incoming files are `runtime/rust/src/interp.rs` and `runtime/rust/tests/trace_semantics.rs`. The C242 diff is unchanged, so both local gates on `8707c4e46` carry forward under Q05.5. [Exact-head C242 CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50280167630) · [Exact-head review request](https://github.com/bitwisecook/tcl-lsp/pull/3061#issuecomment-7838228913)
+
+The refreshed C242 exact-head review completed without findings or unresolved threads. The C242 CI run then found a new dependency gate failure against the base lockfile. [C242 evidence](../review/resume-4409034e/wasmtime-cargo-deny.md)
