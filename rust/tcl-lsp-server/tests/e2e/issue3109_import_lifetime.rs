@@ -164,3 +164,46 @@ fn an_alias_over_the_import_takes_its_later_calls_issue_3109() {
         "the call after the alias runs `::other`: {lines:?}"
     );
 }
+
+fn reference_lines_from_source(src: &str) -> Vec<u64> {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    lsp.await_diagnostics(&uri);
+    locations(&lsp.references(&uri, 0, 25, true))
+        .iter()
+        .filter_map(|loc| loc.range["start"]["line"].as_u64())
+        .collect()
+}
+
+#[test]
+fn a_nearer_rename_destination_keeps_its_qualified_call_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0: in `n`, `dst::p` runs the renamed `::other`.
+    let lines = reference_lines_from_source(
+        "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         proc other {} {return other}\n\
+         namespace eval dst {namespace import ::src::p}\n\
+         namespace eval n::dst {}\n\
+         rename ::other ::n::dst::p\n\
+         namespace eval n {puts [dst::p]}\n",
+    );
+    assert!(
+        !lines.contains(&5),
+        "the call in `n` runs `::other`: {lines:?}"
+    );
+}
+
+#[test]
+fn a_namespace_path_candidate_keeps_its_qualified_call_issue_3109() {
+    // tclsh 8.5.19 to 9.1.0: in `n`, `dst::p` runs `::pathns::dst::p`.
+    let lines = reference_lines_from_source(
+        "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         namespace eval dst {namespace import ::src::p}\n\
+         namespace eval pathns::dst {proc p {} {return pathns}}\n\
+         namespace eval n {namespace path ::pathns; puts [dst::p]}\n",
+    );
+    assert!(
+        !lines.contains(&3),
+        "the call in `n` runs `::pathns::dst::p`: {lines:?}"
+    );
+}

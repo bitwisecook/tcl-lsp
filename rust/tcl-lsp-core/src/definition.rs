@@ -3874,6 +3874,18 @@ fn wildcard_import_source_namespace(
     // applies to it (#3109).
     let tail = tcl_syntax::naming::key_tail(word);
     if word.contains("::") {
+        // A relative qualified word is resolved through an import only from
+        // `::` with no `namespace path`: anywhere else a nearer slot (a
+        // rename destination, a path candidate) may hold the command first.
+        if !word.starts_with("::")
+            && (namespace.trim_start_matches("::") != ""
+                || analysis
+                    .namespace_paths
+                    .get(namespace)
+                    .is_some_and(|path| !path.is_empty()))
+        {
+            return None;
+        }
         let slots = tcl_syntax::naming::command_resolution_candidates::<&str>(namespace, &[], word);
         // …a load-level `rename dst::p …` before the call has taken the
         // imported command out of that slot…
