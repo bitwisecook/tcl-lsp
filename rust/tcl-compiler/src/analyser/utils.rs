@@ -1995,7 +1995,7 @@ mod tests {
         let source = line.repeat((1 << 20) / line.len());
         let tokens = tcl_lexer::Lexer::new(line).tokenise_all().unwrap();
         let start = std::time::Instant::now();
-        for _ in 0..20_000 / tokens.len() + 1 {
+        for _ in 0..=20_000 / tokens.len() {
             for &token in &tokens {
                 assert_eq!(
                     full_word_span(token, &source),

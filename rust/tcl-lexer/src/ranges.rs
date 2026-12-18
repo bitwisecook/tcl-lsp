@@ -610,7 +610,11 @@ pub fn word_closer_offset_in(source: &str, tok: Token) -> Option<u32> {
 
 /// `inclusive_end` is the token's inclusive end offset: the last inner byte
 /// of a non-empty word, or the closer itself of an empty `{}` / `[]` / `""`.
-fn closer_offset_from(source: &str, tok: Token, inclusive_end: impl FnOnce() -> u32) -> Option<u32> {
+fn closer_offset_from(
+    source: &str,
+    tok: Token,
+    inclusive_end: impl FnOnce() -> u32,
+) -> Option<u32> {
     let bytes = source.as_bytes();
     let opener = *bytes.get(tok.span.start() as usize)?;
     let closer = closer_for(opener)?;
