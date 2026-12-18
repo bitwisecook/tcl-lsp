@@ -23,6 +23,7 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "disabled_in_irules",
         surface: Some(SpecSurface::ALL_TCL),
+        traits: Traits::ABSENT_FROM_STOCK_INTERP,
         ..CommandSpec::DEFAULT
     }
 }

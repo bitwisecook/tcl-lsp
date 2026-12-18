@@ -17458,7 +17458,9 @@ fn a_rename_onto_a_name_a_stock_tclsh_lacks_succeeds_issue_3199() {
     // tclsh 8.4.20 to 9.1.0 (`unload` 8.4.20, `timerate` 8.4.20 to 8.6.18):
     // the rename succeeds and the destination runs the procedure (`ok`).
     for &(destination, dialect) in RENAME_DESTINATIONS_A_STOCK_TCLSH_LACKS {
-        let src = format!("proc myx {{}} {{return ok}}\nrename myx {destination}\nputs [{destination}]\n");
+        let src = format!(
+            "proc myx {{}} {{return ok}}\nrename myx {destination}\nputs [{destination}]\n"
+        );
         let errors: Vec<DiagCode> = Analyser::new()
             .analyse(&src, dialect)
             .diagnostics
@@ -17489,7 +17491,11 @@ fn w123_fires_after_a_rename_onto_a_name_a_stock_tclsh_lacks_issue_3199() {
 fn a_rename_onto_a_command_of_this_release_still_fails_issue_3199() {
     // tclsh: `unload` from 8.5.19 and `timerate` from 9.0.5 already exist,
     // so the rename fails and `src` stays callable.
-    for (destination, dialect) in [("unload", "tcl8.5"), ("timerate", "tcl9.0"), ("puts", "tcl8.4")] {
+    for (destination, dialect) in [
+        ("unload", "tcl8.5"),
+        ("timerate", "tcl9.0"),
+        ("puts", "tcl8.4"),
+    ] {
         let src = format!("proc src {{}} {{}}\ncatch {{rename src {destination}}}\nputs [src]\n");
         let w123 = Analyser::new()
             .analyse(&src, dialect)
