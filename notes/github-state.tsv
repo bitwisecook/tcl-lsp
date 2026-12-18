@@ -622,13 +622,13 @@ issue	github_state	state_reason	labels	audit_status
 3165	open			reproduced
 3166	open			reproduced
 3167	open			reproduced
-3168	open			reproduced
+3168	closed	completed	bug	verified complete
 3169	open			reproduced
 3170	open			reproduced
 3171	open			reproduced
 3172	open			reproduced
 3173	open			reproduced
-3174	open			reproduced
+3174	closed	completed	bug	verified complete
 3175	open			reproduced
 3176	open			reproduced
 3177	open			reproduced
@@ -638,3 +638,4 @@ issue	github_state	state_reason	labels	audit_status
 3181	open			reproduced
 3184	open			reproduced
 3186	open			reproduced
+3188	open			reproduced

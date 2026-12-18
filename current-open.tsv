@@ -141,10 +141,10 @@
 3134	Miscompile: O126 deletes a store to a relatively qualified namespace variable in a proc
 3135	Issue reports still carry external content: hover text from outside definitions, guessable fingerprints
 3136	tcl report --replay fails on unchanged reports with relative or outside-linked library paths
+3137	ttk theme settings scripts are not highlighted properly (external, georgtree)
 3138	Tcllib virtchannel classes: wrong subcommand, events constructor args and oo::define method arity no longer checked (new with #3127)
 3139	Instance methods of registry-modelled TclOO classes are not checked (unknown method, arity)
 3140	False E002: tcl::chan::cat with no arguments
-3137	ttk theme settings scripts are not highlighted properly (external, georgtree)
 3142	W210 false negative: read after a computed-head or eval-args setter call (new with #3112)
 3143	W210 false negative: regexp array-element write hides another element read in a test body (new with #3113)
 3144	W210 false positive: test body guarded by a computed constraint (new with #3113)
@@ -168,13 +168,11 @@
 3165	False call edge from a braced [call p] inside a command substitution (since #3141)
 3166	iRules cross-event reads missed in condition command substitutions and loop conditions; O126 deletes the write
 3167	O124 comments out a proc called from switch, foreach, array index or quoted substitution
-3168	Miscompile (regression from #3149): return $n folded when a dynamic or OO command links the caller's variable (2.2.8)
 3169	Miscompile: relatively qualified write in a proc not matched with a callee's write; O100 folds the read
 3170	Inline and extract proc do not refuse info level inside apply or namespace eval
 3171	W230 misses an out-of-range read after an earlier word's write, and in subst (since #3151)
 3172	W230 false positive on a braced return or tailcall argument
 3173	W230 false positive when an earlier word writes the index through eval, if, uplevel, subst, upvar or foreach
-3174	Clay and Tool files take about 3x the analysis CPU since #3078 (2.2.8)
 3175	False W120 on option in a tool::define body (since #3078) (2.2.8)
 3176	Replaced or shadowed clay::define inside a proc still declares a class (since #3078)
 3177	False W210 on a method parameter when the class definition is inside catch
@@ -184,3 +182,4 @@
 3181	TclOO and Clay class-body analysis cost: per-method-unit CU, CFG/SSA and command analysis
 3184	Miscompile: if-condition call through a computed upvar 1 target folds the caller read (2.2.8)
 3186	Standalone runtime: array set on a scalar names the wrong variable in its error
+3188	W001 suppressed when an ensemble map write or -subcommands clear sits in a deferred or loop body (since #3061) (2.2.8)
