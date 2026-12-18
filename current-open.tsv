@@ -126,7 +126,6 @@
 3106	W210 treats a user-defined or unimported `test` command as tcltest (older)
 3108	Factory reachability ignores command-substitution errors at load level and in the factory procedure
 3109	Navigation lost at a live call to a qualified import that is renamed or deleted later (new with #3056)
-3110	A rename that fails inside catch retires the name in the LSP: false W123 and lost navigation (new with #3056)
 3111	Retired-name navigation gaps: class and alias hover, namespace path, rename into a namespace, cross-document (older)
 3114	W138 missed: namespace delete, forget or rename inside a body is not applied to imports (new with #3081)
 3115	False W138: re-export, imports inside catch/if/proc, namespace path and proc-before-import are not followed (older)
