@@ -2863,7 +2863,7 @@
     "github_issue": 3188,
     "status": "verified complete",
     "title": "W001 suppressed when ensemble map write or -subcommands clear is in a deferred or loop body (since #3061)",
-    "evidence": "notes/release-2.2.8/validation/chunk-07-2992/REPORT.md PR #3194 merged on rust at 2f0d5f2250af10386ddd6a3cbb48509a9d5069ce. Clean merged CLI and settled LSP passed all 27 fresh diagnostic pairs across Tcl 8.5–9.1, and all 144 native cases passed across eight pinned Tcl builds. [Clean merge receipt](notes/3188/chunk-07/merged/README.md) [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3188#issuecomment-7848539784)"
+    "evidence": "notes/release-2.2.8/validation/chunk-07-2992/REPORT.md PR #3194 merged on rust at 2f0d5f2250af10386ddd6a3cbb48509a9d5069ce. Clean merged CLI and settled LSP passed all 27 fresh diagnostic pairs across Tcl 8.5\u20139.1, and all 144 native cases passed across eight pinned Tcl builds. [Clean merge receipt](notes/3188/chunk-07/merged/README.md) [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3188#issuecomment-7848539784)"
   },
   {
     "key": "C348",
@@ -2885,5 +2885,12 @@
     "status": "reproduced",
     "title": "tcl symbols output order nondeterministic for procs defined in a foreach loop (older)",
     "evidence": "notes/release-2.2.8/validation/chunk-17-3174/REPORT.md"
+  },
+  {
+    "key": "C351",
+    "github_issue": 3198,
+    "status": "reproduced",
+    "title": "Optimiser: tailcalled command relative uplevel/upvar reaches caller-of-caller; fold still wrong (older)",
+    "evidence": "notes/release-2.2.8/validation/chunk-03-3191/REPORT.md"
   }
 ]

@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**429 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 412 findings.
+**429 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 413 findings.
 
 0 issues have no individual review yet. 85 issues assigned here were open at the latest GitHub check.
 
@@ -451,6 +451,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] C348 Miscompile: tailcall-made link in a known callee folds caller read (since #3149). [Issue #3191](https://github.com/bitwisecook/tcl-lsp/issues/3191). Verified complete on merged `rust` `3d01e59e` (PR #3195). A known callee that runs a `REPLACES_FRAME` command (`tailcall`) now marks the caller frame opaque for reads and writes in its frame summary (`upvar_info.rs` `walk_stmt`), because the tailcalled command runs in the caller's frame. This covers links made through `tailcall global`/`upvar`/`variable`/`lk`/`{*}[list lk]`. New CLI regression with 6 forms on 8.6–9.1, red first. Post-merge replay from a clean build: the 8 repros match tclsh on 8.4–9.1 (40/40); over all 1,135 steward fixtures `full` gives 5,670 match / 5 mismatch (only E1, #3169); #3149's 1,400-cell replay is identical. [Receipts](notes/release-2.2.8/3191/merged-3d01e59e/README.md). History: notes/release-2.2.8/validation/chunk-03-3168/REPORT.md.
 - [verified complete] C349 Optimiser: callee upvar write reached through tailcall not seen by O100 (older). [Issue #3190](https://github.com/bitwisecook/tcl-lsp/issues/3190). Verified complete on merged `rust` `3d01e59e` (PR #3195, shared fix with C348): a callee reached through `tailcall` that writes the caller through `upvar 1` or `namespace upvar` is now seen, because the tailcalling callee's summary marks the caller frame opaque. The C348 regression's `tailcall w` form (expects 7) was red first. Post-merge repros `c349_upvar1`/`c349_nsupvar` match tclsh on 8.4–9.1. [Receipts](notes/release-2.2.8/3191/merged-3d01e59e/README.md). History: notes/release-2.2.8/validation/chunk-03-3168/REPORT.md.
 - [reproduced] C350 tcl symbols output order nondeterministic for procs defined in a foreach loop (older). [Issue #3192](https://github.com/bitwisecook/tcl-lsp/issues/3192). notes/release-2.2.8/validation/chunk-17-3174/REPORT.md
+- [reproduced] C351 Optimiser: tailcalled command relative uplevel/upvar reaches caller-of-caller; fold still wrong (older). [Issue #3198](https://github.com/bitwisecook/tcl-lsp/issues/3198). notes/release-2.2.8/validation/chunk-03-3191/REPORT.md
 
 ## Added since the initial inventory (146)
 

@@ -2704,14 +2704,14 @@
     "note": "C347. Filed from the #3061 (C242) validation; regression from #3061. 2026-12-18: (2.2.8) by the maintainer, owner chunk 07. PR #3194 merged on rust at 2f0d5f2250af10386ddd6a3cbb48509a9d5069ce. Clean merged CLI and settled LSP passed all 27 fresh diagnostic pairs across Tcl 8.5\u20139.1, and all 144 native cases passed across eight pinned Tcl builds. [Clean merge receipt](notes/3188/chunk-07/merged/README.md) [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3188#issuecomment-7848539784) 2026-12-18: #3194 merged as 2f0d5f22, chunk replay recorded, closed."
   },
   "3191": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "C348. Filed from the #3183 validation; regression from #3149 not covered by #3183. (2.2.8) question to the maintainer. 2026-12-18: (2.2.8) by the maintainer; chunk 03 after #3184."
+    "note": "C348. Filed from the #3183 validation; regression from #3149 not covered by #3183. (2.2.8) question to the maintainer. 2026-12-18: (2.2.8) by the maintainer; chunk 03 after #3184. 2026-12-18: #3195 merged as 3d01e59e, chunk replay recorded, closed."
   },
   "3190": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "unassigned",
-    "note": "C349. Filed from the #3183 validation; older than #3149."
+    "note": "C349. Filed from the #3183 validation; older than #3149. 2026-12-18: #3195 merged as 3d01e59e, chunk replay recorded, closed."
   },
   "3192": {
     "status": "reproduced",
@@ -2722,5 +2722,10 @@
     "status": "reported",
     "owner": "2.2.8 chunk 01 follow-up",
     "note": "Filed by 01 as the #3128 round-11 alias-history follow-up, deferred per Decision 2026-12-18T13:20Z."
+  },
+  "3198": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "C351. Filed from the #3195 validation; older (base and b1051336 fold it too). Natural owner 03."
   }
 }
