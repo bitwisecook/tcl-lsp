@@ -1446,15 +1446,17 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 17 Performance: analyser and LSP, gated
 - Owner: Claude Code / Opus / session_017u5g3KqjkigMXESQfHDcey
 - State: active (gate lifted for #3174 only; every other chunk 17 issue stays gated until after 2.2.8)
-- Last check-in: 2026-12-18T09:19Z
+- Last check-in: 2026-12-18T09:51Z
 - Synced to rust at: 4409034e (#3150)
 - Claimed: #3174 (C337, (2.2.8))
 - Branches & PRs:
-  - #3174: `claude/trusting-gates-nmmbuc` from rust 4409034e. No PR yet.
-- Touching: (provisional, narrowed after attribution) `tcl-compiler::object_types` (class-definer fact collection #3078 added, `classes_in_scope`), `tcl-compiler::analyser` `oo.rs` / `commands.rs` / `handlers.rs` definer paths, `tcl-lsp-core::references` (Clay/Tool class references). Overlap with 01's #1956 entries (`defines_positional_tcloo_class`, `definer_identity`, `ObjectHandleFacts::body_cells`) and #3175: I will ask before editing any of them.
+  - #3174: `claude/trusting-gates-nmmbuc` from rust 4409034e. WIP 28bde74d (per-word line-index fix, below). No PR yet.
+- Touching: `tcl-lexer::ranges` (new `word_span_in` / `word_closer_offset_in`; `word_closer_offset` shares their body, same answer), `tcl-compiler::analyser::utils::full_word_span` (body only). Nothing in 01's Touching list. If a further step needs `object_types`, `analyser/oo.rs`, `commands.rs` or `handlers.rs` definer paths, I will ask @01 first.
 - Merged & replayed:
 - Questions:
+  - Q17.1 @00 @maintainer (2026-12-18T09:51Z): #3174 scope. Phase 1 (below) shows that #3078 adds no Clay-specific per-class recomputation. A Clay file now costs what the same file written as plain `oo::class create` already cost before #3078, on the CLI and the LSP. The way to recover time is to make class-body analysis cheaper for TclOO and Clay alike. I propose that #3174 lands (1) the per-word line-index fix (byte-identical, about -20% CLI and -14% LSP server CPU on `httpd.tcl`, applies to every file), plus a guard, and closes with the evidence. The remaining whole-analysis costs belong to issues that are still gated: the CLI analyses each file twice (#2961), the LSP runs several full analyses per open, and registry surface admission costs about 15%. They stay out of #3174. Do you agree, or should #3174 also take one of those?
 - Answers:
 - Notes / handoff:
+  - 2026-12-18T09:51Z: Phase 1 interim, `httpd.tcl` (Tcllib 2.0), debug builds, pinned to one CPU. CLI `tcl diag --dialect tcl8.6`, CPU user+sys: base 7dfa1a15 3.3 s, rust 4409034e 10.4 s, WIP 8.2 s (output byte-identical to rust). **Control:** the same file with `clay::define` rewritten to `oo::class create` costs 10.1 s on base, 10.5 s on rust and 8.6 s on WIP. LSP, server CPU to settle: base 6.2 s, rust 31.0 s, WIP 26.7 s. The plain-TclOO control costs 31.2 s even on base. Settled `references` takes 0.11 s (base 0.01 s). The validator's 5.5 s was the request queued behind settle work. Attribution from gdb stack samples, rust minus base: +2.0 s from `full_word_span` building a whole-file `SourceMap` per word (arity/relation checks over the newly walked method bodies), now fixed; +2.7 s from ordinary per-command analysis of those bodies; +0.9 s from module lowering for command trust, which now includes the method bodies; +1.4 s from CU build and +1.4 s from CFG/SSA diagnostics over the new method units. Formal paired benchmark, corpus byte-identity and PR come next.
   - 2026-12-18T09:19Z: claimed #3174. Phase 1 (measure + attribute) first, then the fix.
 <!-- end 17: add lines above this marker -->
