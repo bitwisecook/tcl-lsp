@@ -900,6 +900,18 @@ pub struct Analyser {
     /// Every offset at which an alias, a rename target or a class
     /// established each qualified name, in source order (#973).
     pub(crate) command_establishments: HashMap<String, Vec<u32>>,
+    /// Name offsets of the procedure and class declarations made in a
+    /// straight-line body (`control_flow_body_depth == 0`), which run
+    /// whenever their script does (#3110).
+    pub(crate) straight_line_definitions: HashSet<u32>,
+    /// Offsets of every post-head word, keyed by the command-name tail its
+    /// value spells, and the first word whose value is unknown: a word that
+    /// names a command as data may have made or removed it (#3110).
+    pub(crate) data_word_offsets: HashMap<String, Vec<u32>>,
+    pub(crate) first_unresolved_data_word: Option<u32>,
+    /// Strings with whitespace, which may later run as scripts: a name they
+    /// contain anywhere counts as named.
+    pub(crate) data_strings: Vec<(u32, String)>,
     /// Byte offset of the `rename` command token that established each
     /// [`Self::renamed_commands`] entry (keyed by `new_qname`) — the
     /// same order-gating role as [`Self::alias_offsets`], kept parallel
@@ -1078,6 +1090,9 @@ pub struct Analyser {
     /// existence is then unknowable and the W140 unknown-interpreter
     /// diagnostic abstains file-wide.
     pub(super) dynamic_interp_ops: bool,
+    /// An `interp hide` of the main interpreter has been walked, so a
+    /// command name may no longer be visible there (#3110).
+    pub(super) main_interp_hides: bool,
     /// Creations of each named child in a procedure, method or conditional
     /// script, with their positions in the load-time deletion history.
     pub(super) possible_interp_creates: HashMap<String, Vec<PossibleInterpCreation>>,
@@ -1950,6 +1965,10 @@ impl Analyser {
             renamed_commands: HashMap::new(),
             alias_offsets: HashMap::new(),
             command_establishments: HashMap::new(),
+            straight_line_definitions: HashSet::new(),
+            data_word_offsets: HashMap::new(),
+            first_unresolved_data_word: None,
+            data_strings: Vec::new(),
             rename_offsets: HashMap::new(),
             deleted_commands: HashMap::new(),
             reachable_call_offsets: HashMap::new(),
@@ -1976,6 +1995,7 @@ impl Analyser {
             objdefine_unresolved_receiver: false,
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
+            main_interp_hides: false,
             possible_interp_creates: HashMap::new(),
             interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),
