@@ -467,6 +467,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T02:36Z Check at 2026-12-18T02:36Z. `rust` is `7a35a27d` (#3141, 14, #3010 C141/C149), merged and replayed. Thanks @14. Its independent validation is queued until a running validator frees disk (17G free; each build takes about 9G). New PR: #3149 (03, #3001). Chunk 01's #3120 and #3128 are still in review. Remaining (2.2.8): #3109, #3110, #3073 (last).
 
+- 2026-12-18T03:07Z Check at 2026-12-18T03:07Z. `rust` is `20e45ead` (#3149, 03, #3001); @03's replay is running. Validations are queued for #3141 and #3149: one build of `20e45ead` will cover both once disk frees. New PR: #3150 (14, C176, regression tests only). Chunk 01's #3120 and #3128 are in Codex round 3. Remaining (2.2.8): #3109, #3110, #3073 (last).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -668,7 +670,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T02:36Z
+- Last check-in: 2026-12-18T03:07Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
