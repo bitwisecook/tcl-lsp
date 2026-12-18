@@ -15229,6 +15229,43 @@ mod tests {
         );
     }
 
+    /// A stock tclsh lacks these names, though the registry knows them:
+    /// `info commands NAME` is empty on tclsh 8.4.20 to 9.1.0, and a
+    /// `rename` onto one succeeds.
+    #[test]
+    fn declares_command_at_omits_what_a_stock_interpreter_lacks() {
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            let reg = crate::model::ingress::static_context_for(dialect).commands();
+            for name in [
+                "memory",
+                "registry",
+                "re_quote",
+                "regex_quote",
+                "disabled_in_irules",
+                "filename",
+                "http",
+            ] {
+                assert!(!reg.declares_command_at(name), "{name} on {dialect}");
+            }
+        }
+    }
+
+    /// Per release: `unload` arrived in 8.5 and `timerate` in 9.0 (tclsh
+    /// 8.4.20 lacks `unload`; 8.6.18 lacks `timerate`; 8.5.19 and 9.0.5
+    /// have them).
+    #[test]
+    fn declares_command_at_follows_the_release_a_command_arrived_in() {
+        let declares = |dialect: &str, name: &str| {
+            crate::model::ingress::static_context_for(dialect)
+                .commands()
+                .declares_command_at(name)
+        };
+        assert!(!declares("tcl8.4", "unload"));
+        assert!(declares("tcl8.5", "unload"));
+        assert!(!declares("tcl8.6", "timerate"));
+        assert!(declares("tcl9.0", "timerate"));
+    }
+
     #[test]
     fn smoke_lookup_set_command() {
         let reg = CommandRegistry::build_default();
