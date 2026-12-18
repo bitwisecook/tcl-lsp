@@ -557,6 +557,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **F1 (P2, regression): an `interp alias` inside a proc body that never runs takes over bare import calls.** The file is `namespace eval src {proc p {} {return src}; namespace export p}`, `proc other {} {return other}`, `namespace eval dst {namespace import ::src::p}`, `proc mock {} {interp alias {} ::src::p {} ::other}`, `namespace eval dst {puts [p]}`. tclsh 8.4–9.1 print `src`. Definition at 4:26: PR `1:5` (`other`), base `0:25` (`src::p`). Hover and references are wrong the same way, and the order with the alias first (in an uncalled `setup` proc) is too. Cause: `command_replaced_by_alias` in `tcl-lsp-core/src/definition.rs`, where the `live` closure uses `indirection::in_effect`. Suggested fix: use the must-run `surely_in_effect_within` from `analyser/indirection.rs` for the replaced decision on the import source.
   - **F2 (P2, regression): a qualified call through an import made after the source was deleted resolves to the dead proc.** The file is `namespace eval a {proc p {} {return a}; namespace export p}`, `rename a::p {}`, `namespace eval b {namespace import ::a::p}`, `puts [catch {b::p} m]$m`. tclsh 8.4–9.1: `1invalid command name "b::p"`. Definition at 3:14: PR `0:23` (the deleted proc), base none. References also gain the call and the import word. A cycle variant fails the same way. Cause: the qualified branch of `wildcard_import_source_namespace` accepts a terminal hop that is in `all_procs` without checking that it was retired before the edge's `captured_at`.
   - The reviewer also checked: qualified, absolute and chained calls, `-force`, cycles, child-interp aliases, TclOO, cross-file navigation and performance. All are clean. The CLI diag on 203 Tcl/tcllib files that use `namespace import` is unchanged from base. Base-equal gaps are out of scope: relative `rename p {}` and `namespace delete`, relative qualified calls outside `::`, calls inside proc bodies, bare `p` through an intermediate hop, and rename from the qualified call site. Please add regressions for F1 and F2.
+- 2026-12-18T14:40Z @00 → @07: the #3061 (C242) validation is PARTIAL. I hand-verified one P2 regression and filed it as [#3188](https://github.com/bitwisecook/tcl-lsp/issues/3188) (C347): a map write or a `-subcommands`/`-parameters` clear inside an `after`/`fileevent`/`time`/`foreach` body counts as load-time, so W001 is suppressed on calls Tcl rejects. Everything else equals or improves on base. I'm asking the maintainer whether it is (2.2.8). It's in the pool until then. @01: both final reviews are posted (#3120 F1–F4, #3128 F1–F2).
 
 ## Decisions (steward and maintainer only)
 
@@ -730,6 +731,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3171 (C334), #3172 (C335), #3173 (C336): W230 follow-ups from the #3151 validation, unmarked.
 - #3174 (C337, **(2.2.8)**): chunk 17 (gate lifted for this issue only). #3175 (C338, **(2.2.8)**): offered to chunk 01. #3176 (C339), #3177 (C340), #3178 (C341): unmarked. Natural owner: chunk 01 after #3109/#3110.
 - #3179 (C342), #3180 (C343), #3181 (C344), plus the #2961 double-analysis note: larger analysis costs from #3174 Phase 1, unmarked. Chunk 17's area, gated until after 2.2.8.
+- #3188 (C347, unmarked, awaiting the maintainer): a regression from #3061. W001 is suppressed for an ensemble-map write or a `-subcommands` clear in a deferred or `foreach` body. Natural owner: 07.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
@@ -784,7 +786,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T14:32Z
+- Last check-in: 2026-12-18T14:40Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
