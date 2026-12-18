@@ -280,6 +280,49 @@ fn opt_folds_a_local_that_a_namespace_callee_cannot_reach() {
     }
 }
 
+/// #3168: a call the optimiser cannot resolve to a known body may link the
+/// caller's local to a global through `uplevel 1`, so its local stays live.
+#[test]
+fn opt_keeps_a_local_that_an_unresolved_call_may_link() {
+    let callees = "proc linkg {} {uplevel 1 {global n}}\nproc ginc {} {global n; incr n}\nset ::n 0\n";
+    let oo = "oo::class create C {method l {} {uplevel 1 {global n}}; forward l2 my l}\n";
+    let programs = [
+        ("proc q {} {set c linkg; $c; set n 1; ginc; return $n}\nputs [q]\n", "8.4"),
+        ("proc q {} {linkg; set n 1; ginc; return $n}\nputs [q]\n", "8.4"),
+        ("proc q {} {set c linkg; {*}$c; set n 1; ginc; return $n}\nputs [q]\n", "8.5"),
+        (
+            "namespace eval ens {proc l {} {uplevel 1 {global n}}; namespace export l; namespace ensemble create}\n\
+             proc q {} {ens l; set n 1; ginc; return $n}\nputs [q]\n",
+            "8.5",
+        ),
+        (
+            "namespace eval ens {proc _l {} {uplevel 1 {global n}}; namespace ensemble create -map {l _l}}\n\
+             proc q {} {ens l; set n 1; ginc; return $n}\nputs [q]\n",
+            "8.5",
+        ),
+        ("C create o\nproc q {} {o l; set n 1; ginc; return $n}\nputs [q]\n", "8.6"),
+        ("C create o\nproc q {} {o l2; set n 1; ginc; return $n}\nputs [q]\n", "8.6"),
+        ("proc q {} {[C new] l; set n 1; ginc; return $n}\nputs [q]\n", "8.6"),
+        ("proc q {} {o l; set n 1; ginc; return $n}\nC create o\nputs [q]\n", "8.6"),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (program, from) in programs {
+            if series < from {
+                continue;
+            }
+            let prelude = if from == "8.6" { oo } else { "" };
+            let source = format!("{callees}{prelude}{program}");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, "2\n".to_owned())),
+                "tclsh{series}: {program}"
+            );
+            let optimised = rewrite_behaves_alike(&source, series, &tclsh);
+            assert!(!optimised.contains("return 1}"), "tclsh{series}:\n{optimised}");
+        }
+    }
+}
+
 /// #2307: a procedure that falls off the end of its body returns its final
 /// command's result, so no store in that command is dead, even in a nested
 /// arm. A store before the final command that nothing reads still goes.

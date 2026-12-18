@@ -1381,6 +1381,79 @@ impl<'a> CfgBuilder<'a> {
                 .is_none_or(|linked| linked.contains(name))
     }
 
+    /// Whether every command `script` runs reaches a body the module can read:
+    /// a procedure of the module, or a registry command that takes no command
+    /// prefix. Only then can [`global_write_info::linked_locals`] name every
+    /// local the frame links: a computed head, an object, an ensemble or a
+    /// forward can run `uplevel 1 {global n}` with nothing here to show it.
+    fn runs_only_known_bodies(&self, script: &Script) -> bool {
+        let mut known = true;
+        crate::ir::for_each_statement(script, &mut |stmt| {
+            if !known {
+                return;
+            }
+            known = match stmt {
+                Statement::Barrier { .. } => false,
+                Statement::Call { command, args, .. } => {
+                    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+                    statement_has_literal_head(stmt) && self.head_runs_a_known_body(command, &args)
+                }
+                _ => true,
+            };
+            if known {
+                let embedded = self.substitutions_of(stmt);
+                known = !embedded.opaque
+                    && embedded.all_commands().all(|words| {
+                        let Some(head) = words
+                            .first()
+                            .and_then(crate::ir_helpers::CommandWord::literal)
+                        else {
+                            return false;
+                        };
+                        let args: Vec<&str> = words
+                            .iter()
+                            .skip(1)
+                            .map(|word| word.literal().unwrap_or_default())
+                            .collect();
+                        self.head_runs_a_known_body(head, &args)
+                    });
+            }
+        });
+        known
+    }
+
+    fn head_runs_a_known_body(&self, head: &str, args: &[&str]) -> bool {
+        let Some(namespace) = self.invocation_namespace.for_head(head) else {
+            return false;
+        };
+        let bindings = &self.command_bindings;
+        if bindings.target_resolution_may_be_unknown(head, namespace)
+            || bindings.may_dispatch_unresolved(head, namespace)
+        {
+            return false;
+        }
+        let targets = bindings.targets(head, namespace);
+        !targets.is_empty()
+            && targets.iter().all(|target| {
+                if !target.registry_backed {
+                    return true;
+                }
+                let words: Vec<&str> = target
+                    .prepended
+                    .iter()
+                    .map(String::as_str)
+                    .chain(args.iter().copied())
+                    .collect();
+                self.registry
+                    .arg_indices_for_role(
+                        &target.command,
+                        &words,
+                        tcl_registry::arg_role::ArgRole::CommandPrefix,
+                    )
+                    .is_empty()
+            })
+    }
+
     fn direct_global_effects(&self, stmt: &Statement) -> Option<&GlobalWriteInfo> {
         let Statement::Call {
             command,
@@ -2402,7 +2475,8 @@ impl<'a> CfgBuilder<'a> {
                     &self.invocation_namespace,
                 )
             })
-            .flatten();
+            .flatten()
+            .filter(|_| self.runs_only_known_bodies(script));
         let entry = self.new_block("entry");
         let tail = self.lower_script(script, &entry);
         if let Some(tail) = tail {
