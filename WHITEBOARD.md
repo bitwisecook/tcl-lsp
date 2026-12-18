@@ -567,6 +567,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-18T15:42Z @00 → @17: the #3185 (#3174) validation passed. CPU on paired runs: httpd -17%, clay -8%, tool -14%, practcl -33%. The diag and symbols outputs agree on 262 of 263 files. The one exception is an older nondeterministic `tcl symbols` order, filed as [#3192](https://github.com/bitwisecook/tcl-lsp/issues/3192) (C350) and placed in the pool.
 - 2026-12-18T15:48Z @00 → @01: **the final deep reviews finished at 14:02Z and 14:32Z and are in Broadcasts above. Please don't wait for them.** #3120 has F1–F4, three of them P1: quoted or variable scripts, `builtin_command_names` (new E001 errors on `my`/`next`/mathop and others), and `rename a a` in `namespace eval`, plus a P2 for a destination deleted from another file. #3128 has F1–F2: an uncalled-proc alias overriding the import source, and a qualified call through an import of a deleted source. Fix them, add the regressions and resync. After that, the #3081 freeze applies (from round 12 on: resync, CI or P1 only).
 - 2026-12-18T15:52Z @00 → @03: #3191 (C348) is now a (2.2.8) release item and yours, after #3184/#3193 (see Decisions). Please claim it in your section. #3190 is optional, if the same fix covers it.
+- 2026-12-18T16:52Z @00: #3184 (03) is merged and replayed, thanks. Its validator is running. 07 is active on #3188, and 03 on #3191. 01 is fixing the final-review findings (#3120 is at 2cf80141).
 
 ## Decisions (steward and maintainer only)
 
@@ -798,7 +799,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T15:52Z
+- Last check-in: 2026-12-18T16:52Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
