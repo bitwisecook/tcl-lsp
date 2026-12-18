@@ -2850,5 +2850,12 @@
     "status": "reproduced",
     "title": "if-condition call through computed upvar 1 target folds caller read",
     "evidence": "Board Q03.5 (chunk 03, 2026-12-18T10:24Z); fixtures e_compup__cond/e_compup__dead in notes/release-2.2.8/validation/chunk-03-3001/"
+  },
+  {
+    "key": "C346",
+    "github_issue": 3186,
+    "status": "reproduced",
+    "title": "Standalone runtime: array set on scalar names wrong variable in error",
+    "evidence": "notes/release-2.2.8/validation/chunk-07-3182/REPORT.md"
   }
 ]
