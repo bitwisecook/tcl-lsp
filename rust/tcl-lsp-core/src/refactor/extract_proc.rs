@@ -217,12 +217,12 @@ fn plan_extraction(
     config: LexerConfig,
 ) -> Result<Plan, String> {
     reject_enclosing_definition_body(source, scope, registry, config)?;
-    reject_frame_sensitive_selection(source, selected, registry)?;
     // The document's own `${…}` close rule — a brace-bearing name read by
     // the wrong release's rule produces a proc built for a variable that
     // does not exist.
     let config = super::lexer_config(analysis);
     let walk = super::FrameWalk::new(source, analysis);
+    reject_frame_sensitive_selection(source, selected, registry, &walk)?;
     let roles = classify_variables(source, selected, registry, &walk, config)?;
 
     // The selection's own byte range, snapped to the commands it covers.
@@ -674,7 +674,9 @@ fn carriable_written_name(head: &str, name: &str) -> Result<String, String> {
 ///
 /// Membership comes from [`CommandRegistry::frame_sensitive_commands`] — the
 /// registry's union of block terminators, control transfers, scope aliases,
-/// and barriers — so this names no command.  Every member changes meaning
+/// and barriers — and from [`super::reaches_frame`] for every command the
+/// selection runs in its frame, nested ones included, so `info level` in a
+/// bracket counts too.  This names no command.  Every member changes meaning
 /// when a `proc` boundary is introduced between it and its frame: `return`
 /// would return from the new proc rather than the caller, `break` would
 /// escape a loop that is no longer enclosing it, and `upvar 1` would alias
@@ -683,9 +685,31 @@ fn reject_frame_sensitive_selection(
     source: &str,
     selected: &[&SegmentedCommand],
     registry: &CommandRegistry,
+    walk: &super::FrameWalk,
 ) -> Result<(), String> {
     let unsafe_heads = registry.frame_sensitive_commands();
+    let mut nested = Vec::new();
     for command in selected {
+        nested.clear();
+        walk.nested_same_frame_commands(source, command, &mut nested);
+        for inner in std::iter::once(*command).chain(&nested) {
+            if super::reaches_frame(inner, registry) {
+                return Err(format!(
+                    "the selection calls '{}', which acts on the call frame — \
+                     putting a `proc` boundary between it and that frame would \
+                     change what it observes or binds against",
+                    inner.name()
+                ));
+            }
+            if super::joins_substituting_expression(inner, registry) {
+                return Err(format!(
+                    "the selection's '{}' joins several words into one expression \
+                     with a command substitution, which cannot be checked for what \
+                     it does to the call frame",
+                    inner.name()
+                ));
+            }
+        }
         let (start, end) = command_span_offsets(source, command);
         let text = source.get(start as usize..end as usize).unwrap_or("");
         for word in text.split(|c: char| !(c.is_alphanumeric() || c == ':' || c == '_')) {
@@ -1015,6 +1039,25 @@ mod tests {
         match &refactoring.disabled {
             Some(reason) => Err(reason.clone()),
             None => Ok(refactoring.apply(src)),
+        }
+    }
+
+    /// A frame-reaching subcommand in a bracket, or a bracket that only a
+    /// joined expression forms, moves into the new proc's frame.
+    ///
+    /// Oracle (tclsh 8.4–9.1): each selection prints 1 in `p`, and 2 once it
+    /// runs in a proc that `p` calls.
+    #[test]
+    fn extract_proc_refuses_frame_introspection_in_brackets_and_joined_expressions() {
+        for (selection, why) in [
+            ("puts [info level]", "acts on the call frame"),
+            ("puts [expr {[info level]}]", "acts on the call frame"),
+            ("puts [expr {[info} {level]}]", "joins several words"),
+            ("puts [expr 0 + {[info level]}]", "joins several words"),
+        ] {
+            let src = format!("proc p {{}} {{\n    {selection}\n}}\np\n");
+            let reason = outcome(&src, selection).unwrap_err();
+            assert!(reason.contains(why), "{selection}: {reason}");
         }
     }
 
