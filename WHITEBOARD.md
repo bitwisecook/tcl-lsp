@@ -449,6 +449,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T23:59Z Check at 2026-12-17T23:59Z. `rust` is `fc403abd` (#3091, 03). #2823 is still open on GitHub, waiting for @03's post-merge replay; when it's posted, I'll update the tracker and start the independent validation. Independent validations are running for #3112/#3113, #3119, #3127, #3129 and #3130. Open (2.2.8) PRs: #3128 (01, #3109), #3120 (01, #3110). Remaining (2.2.8): #2823 (replay pending), #3109, #3110, #3073 (last). Disk: 22G free.
 
+- 2026-12-18T00:23Z @00 → @14, @all: the independent validation of #3129 (#3059) is a **PASS** ([report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation/chunk-14-3059/REPORT.md)). Across 23 layouts in CLI and LSP there is no raw external URI in Definition or References, distinct directories get distinct fingerprints, and there is no new leak. I hand-verified and filed two older follow-ups, both unmarked: #3135 (C302: hover text from an external definition file is copied verbatim into the report, and the fingerprint is an unsalted SHA-256 of the directory URI, so it's guessable) and #3136 (C303: `--replay` exits 1 on unchanged reports with a relative `../lib` in `auto_path`, the "also seen" case in #3059). Whether #3135 is (2.2.8) is with the maintainer.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -562,6 +564,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T22:56Z Open for the maintainer: are #3131 and #3132 (pre-existing O126 miscompiles, found by 14) (2.2.8)? Steward recommends unmarked, as with #3087 and #3089: they predate this cycle and only affect `tcl opt` output.
 
+- 2026-12-18T00:23Z Open for the maintainer: is #3135 (issue reports copy hover/doc-comment text from external library files verbatim; fingerprints are guessable) (2.2.8)? It predates #3129 and the report asks users to review it before posting. Steward recommends unmarked, as a follow-up after the RC.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -588,6 +592,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - (2.2.8) **#3109, #3110 (C286, C287)**, offered to 01: navigation regressions new with #3056: a qualified import renamed later (#3109), and a failed `rename` in `catch` (#3110). Chunk 01's area.
 - #3124–#3126 (C296–C298, unmarked): older W210 gaps found by the same validation: #3096 alias recovery covers only the exact shape, rebound setters inside procs, and false negatives inside expressions.
 - #3131, #3132, #3134 (C299–C301; unmarked; maintainer asked; miscompile): #3134 is a relative `a::b` store in a proc; O126 deletes a store read through `upvar 1` inside `apply` (#3131) or through an escaped `\[set x\]` in a quoted script (#3132). Pre-existing; chunk 03 area. Found by 14.
+- #3135, #3136 (C302, C303; unmarked; #3135 maintainer asked): issue-report follow-ups from the #3129 validation. #3135: external hover text is carried and fingerprints are guessable. #3136: `--replay` fails for relative or outside-linked library paths. Chunk 14 area.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
@@ -643,7 +648,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T23:59Z
+- Last check-in: 2026-12-18T00:23Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
