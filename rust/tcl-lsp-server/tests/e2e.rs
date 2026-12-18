@@ -127,6 +127,8 @@ mod issue2613_foreign_classes;
 mod issue2992_ensembles;
 #[path = "e2e/issue3109_import_lifetime.rs"]
 mod issue3109_import_lifetime;
+#[path = "e2e/issue3110_failed_rename.rs"]
+mod issue3110_failed_rename;
 #[path = "e2e/issue923_class_refs.rs"]
 mod issue923_class_refs;
 #[path = "e2e/issue923_crossdoc.rs"]
