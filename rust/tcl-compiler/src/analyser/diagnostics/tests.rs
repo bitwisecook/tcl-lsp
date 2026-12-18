@@ -17446,3 +17446,11 @@ fn w123_fires_after_a_rename_onto_a_destroyed_class_issue_3110() {
         "oo::class create B {}\nB destroy\nproc a {} {return 1}\nrename a B\nputs [catch {a}]\n";
     assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
 }
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_hidden_builtin_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: `interp hide {} close` frees the name, so the
+    // rename succeeds and `a` is gone.
+    let src = "proc a {} {return 1}\ninterp hide {} close\nrename a close\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}

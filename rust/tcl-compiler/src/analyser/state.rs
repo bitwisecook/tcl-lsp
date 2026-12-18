@@ -1062,6 +1062,9 @@ pub struct Analyser {
     /// existence is then unknowable and the W140 unknown-interpreter
     /// diagnostic abstains file-wide.
     pub(super) dynamic_interp_ops: bool,
+    /// An `interp hide` of the main interpreter has been walked, so a
+    /// command name may no longer be visible there (#3110).
+    pub(super) main_interp_hides: bool,
     /// Creations of each named child in a procedure, method or conditional
     /// script, with their positions in the load-time deletion history.
     pub(super) possible_interp_creates: HashMap<String, Vec<PossibleInterpCreation>>,
@@ -1960,6 +1963,7 @@ impl Analyser {
             objdefine_unresolved_receiver: false,
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
+            main_interp_hides: false,
             possible_interp_creates: HashMap::new(),
             interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),

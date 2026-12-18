@@ -3850,6 +3850,9 @@ impl Analyser {
             return;
         }
         let key = self.qualified_interp_key(path);
+        if hide && key.is_empty() {
+            self.main_interp_hides = true;
+        }
         let Some(state) = self.interpreters.get_mut(&key) else {
             return;
         };
@@ -5715,6 +5718,10 @@ impl Analyser {
         }
         if old == new {
             return true;
+        }
+        // A hidden command no longer occupies its name.
+        if self.main_interp_hides || self.dynamic_interp_ops {
+            return false;
         }
         if !new.starts_with("::") && self.command_resolution_namespace(scope_path) != "::" {
             return false;
