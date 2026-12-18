@@ -2029,6 +2029,17 @@ impl<'a> CfgBuilder<'a> {
             Some(&observe),
         );
         let upvar = self.upvar_effects_from_commands(embedded.all_commands());
+        // A condition's callees reach this frame through the caller-frame
+        // barrier their summaries carry, as a statement's do
+        // ([`Self::apply_upvar_invalidation`]): `if {[ginc]} {}` where `ginc`
+        // runs `upvar 1 $v x; incr x` reaches a caller local no def names.
+        // A computed head is the condition's own opaque barrier below.
+        let summarised = ResolvedUpvarEffects {
+            frame_barrier: upvar.frame_barrier,
+            write_names: upvar.write_names,
+            ..ResolvedUpvarEffects::default()
+        };
+        self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &summarised, false);
         self.record_local_alias_observers(&upvar);
         let opaque_upvar = upvar.opaque_arguments;
         // A callee in the condition can read the cell it aliases before it
