@@ -1318,3 +1318,37 @@ fn existence_tests_cover_initialisation_paths_2290() {
         );
     }
 }
+
+/// #3010 C141: a value one iRules event writes and a later event reads only in
+/// an `if` condition is a cross-event flow, exactly as when the later event
+/// reads it in a statement. Before the fix the condition read was invisible to
+/// the connection scope, so W211, W210 and W220 fired on the condition form
+/// alone.
+#[test]
+fn irules_cross_event_read_in_a_branch_condition_3010() {
+    let condition = "when CLIENT_ACCEPTED {
+    set mode 1
+}
+when SERVER_CONNECTED {
+    if {$mode == 1} { log local0. \"one\" }
+    set mode 2
+}
+";
+    let statement = "when CLIENT_ACCEPTED {
+    set mode 1
+}
+when SERVER_CONNECTED {
+    log local0. \"mode $mode\"
+    set mode 2
+}
+";
+    for source in [condition, statement] {
+        let result = Analyser::new().analyse(source, "f5-irules");
+        let wrong: Vec<_> = result
+            .diagnostics
+            .iter()
+            .filter(|d| matches!(d.code, DiagCode::W210 | DiagCode::W211 | DiagCode::W220))
+            .collect();
+        assert!(wrong.is_empty(), "{source}\n{wrong:?}");
+    }
+}
