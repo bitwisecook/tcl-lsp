@@ -1,0 +1,25 @@
+HEAD c994f2ebc
+build EXIT 0
+m3184 full {'MATCH': 5670, 'MISMATCH': 5}
+m3184 aggressive {'NOOPT': 5125, 'MATCH': 548, 'MISMATCH': 2}
+full mismatch fixtures: ['h_qual_caller_write3']
+aggressive mismatch fixtures: ['h_qual_caller_write3']
+replay cells=1400 real-diff=0 c52-fold=20/25
+p1_dynamic_link 8.4 orig=2 opt=2
+p1_dynamic_link 8.5 orig=2 opt=2
+p1_dynamic_link 8.6 orig=2 opt=2
+p1_dynamic_link 9.0 orig=2 opt=2
+p1_dynamic_link 9.1 orig=2 opt=2
+p2_oo_method_link 8.4 orig=invalid command name "oo::class" opt=invalid command name "oo::class"
+p2_oo_method_link 8.5 orig=invalid command name "oo::class" opt=invalid command name "oo::class"
+p2_oo_method_link 8.6 orig=2 opt=2
+p2_oo_method_link 9.0 orig=2 opt=2
+p2_oo_method_link 9.1 orig=2 opt=2
+p3_ensemble_link 8.4 orig=bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which opt=bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+p3_ensemble_link 8.5 orig=2 opt=2
+p3_ensemble_link 8.6 orig=2 opt=2
+p3_ensemble_link 9.0 orig=2 opt=2
+p3_ensemble_link 9.1 orig=2 opt=2
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 60 filtered out; finished in 70.49s
+/dev/vda        252G   67G  2.2G  97% /
+PMDONE

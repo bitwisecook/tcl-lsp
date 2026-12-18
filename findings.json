@@ -2847,9 +2847,9 @@
   {
     "key": "C345",
     "github_issue": 3184,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "if-condition call through computed upvar 1 target folds caller read",
-    "evidence": "Board Q03.5 (chunk 03, 2026-12-18T10:24Z); fixtures e_compup__cond/e_compup__dead in notes/release-2.2.8/validation/chunk-03-3001/"
+    "evidence": "Verified complete on merged `rust` `c994f2eb` (PR #3193). A callee's computed `upvar 1` link now bars reads and destroys as well as writes (`UpvarInfo::caller_frame_barrier`), so O109 keeps a store a reading callee sees (it had failed on every release). An `if` condition now records its resolved callees' caller-frame barrier, as statements do. New CLI regression with 7 forms, red first. Post-merge replay from a clean build: `e_compup__cond`/`e_compup__dead` match; over all 1,135 steward fixtures `full` gives 5,670 match / 5 mismatch (only E1, #3169); #3149's 1,400-cell replay is identical. [Receipts](notes/release-2.2.8/3184/merged-c994f2eb/README.md). History: board Q03.5; fixtures in notes/release-2.2.8/validation/chunk-03-3001/."
   },
   {
     "key": "C346",
