@@ -1,0 +1,31 @@
+Base de0b719b4, cargo-deny 0.22.3 (advisories only)
+    ├ ID: RUSTSEC-2026-0691
+    ├ ID: RUSTSEC-2026-0692
+    ├ ID: RUSTSEC-2026-0693
+advisories FAILED
+
+Candidate 601eb34f3, make rust-deny
+==> cargo deny: Cargo.toml (Cargo.lock)
+advisories ok, bans ok, licenses ok, sources ok
+==> cargo deny: editors/zed/Cargo.toml (editors/zed/Cargo.lock)
+advisories ok, bans ok, licenses ok, sources ok
+==> cargo deny: runtime/rust/Cargo.toml (runtime/rust/Cargo.lock)
+advisories ok, bans ok, licenses ok, sources ok
+==> cargo deny: rust/bigip-query-wasm/Cargo.toml (rust/bigip-query-wasm/Cargo.lock)
+advisories ok, bans ok, licenses ok, sources ok
+==> cargo deny: rust/bigip-report-gen/python/Cargo.toml (rust/bigip-report-gen/python/Cargo.lock)
+advisories ok, bans ok, licenses ok, sources ok
+==> cargo deny: rust/bigip-report-gen/wasm/Cargo.toml (rust/bigip-report-gen/wasm/Cargo.lock)
+advisories ok, bans ok, licenses ok, sources ok
+==> cargo deny: rust/tcl-explorer-wasm/Cargo.toml (rust/tcl-explorer-wasm/Cargo.lock)
+advisories ok, bans ok, licenses ok, sources ok
+==> cargo deny: rust/tcl-lsp-server-wasi/Cargo.toml (rust/tcl-lsp-server-wasi/Cargo.lock)
+advisories ok, bans ok, licenses ok, sources ok
+==> cargo deny: rust/tcl-lsp-server-wasm/Cargo.toml (rust/tcl-lsp-server-wasm/Cargo.lock)
+advisories ok, bans ok, licenses ok, sources ok
+==> cargo deny: rust/tcl-spec-studio-wasm/Cargo.toml (rust/tcl-spec-studio-wasm/Cargo.lock)
+advisories ok, bans ok, licenses ok, sources ok
+==> cargo deny: rust/tcl-vm-wasm/Cargo.toml (rust/tcl-vm-wasm/Cargo.lock)
+advisories ok, bans ok, licenses ok, sources ok
+==> cargo deny: rust/zed-query-check/Cargo.toml (rust/zed-query-check/Cargo.lock)
+advisories ok, bans ok, licenses ok, sources ok
