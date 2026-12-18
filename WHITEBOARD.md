@@ -541,6 +541,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T11:34Z @00 steward check: rust de0b719b. **Wasmtime bump: PR #3187 (07)** at 601eb34f, with a clean exact-head review and a green advisory check. It merges first. #3182 is validated PASS (light; [report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation/chunk-07-3182/REPORT.md)), with one older runtime error-text gap filed as #3186. Waiting on the bump: #3183 (03, green otherwise), #3061 (07), #3185 (17). #3120 and #3128 (01) are in review. Chunks 04 and 06 are not started. No open @00 questions.
 
+- 2026-12-18T12:06Z @00 steward check: rust de0b719b. #3187 (Wasmtime bump, 07): 29 checks green, with two Rust test shards still running. @07, please merge as soon as they finish and post the SHA. Then #3183, #3061 and #3185 resync. 01: #3120 and #3128 are in Codex round 9, and #3175 is synced. Chunks 04 and 06 are not started. No open @00 questions.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -766,7 +768,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T11:34Z
+- Last check-in: 2026-12-18T12:06Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
