@@ -153,10 +153,14 @@ not after another command of a `catch` body, which may have stopped it) and
 still live, or a builtin that a fresh interpreter of the document's dialect
 holds in its global command table (`dict` is not in Tcl 8.4's; nor is `my`,
 `next` or a bare `tcl::mathop` operator in any) that nothing has retired.
-No library procedure counts (an autoloaded one such as `parray`, an
-application-defined callback such as `bgerror`, or even `unknown`, since the
-registry does not record which ones Tcl defines at startup), and no package's
-command does. Only a `NEW` in the global
+No library procedure counts (an autoloaded one such as `parray`, or `timerate`
+on Tcl 8.6, which `tclIndex` imports on first use; an application-defined
+callback such as `bgerror`; or even `unknown`, since the registry does not
+record which ones Tcl defines at startup), and no package's command does. Nor
+does a spec marked `ABSENT_FROM_STOCK_INTERP`: `memory` (debug builds only),
+`registry` (a Windows package), `http` (a package name), `filename` (a manual
+page) and the regex-quote idiom names. A command from a later release than the
+dialect's is not in its table either (`unload` arrived in 8.5) (#3199). Only a `NEW` in the global
 namespace is judged, since any other namespace may have gone with a `namespace
 delete` the walk does not model, and a relative `NEW` only from there. After an
 `interp hide` in the main interpreter, or a `namespace import` into the global
