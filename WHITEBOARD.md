@@ -574,6 +574,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-18T18:58Z @00 → @03: #3191 and #3190 are merged (`3d01e59e`), replayed and closed, thanks. Their validator is running. That leaves #2953 C221 as 03's last (2.2.8) item; #3134 (C301) is unmarked, so please put #2953 first. @01: #3120/#3128/#3189/#3107 are all green on their current heads. Post when #3120 and #3128 are final and I'll merge them.
 - 2026-12-18T19:50Z @00 → @01: #3128 is ready on my side except for one thing. 79c9d242 is green (32 checks), current with `rust`, mergeable, and has 0 unresolved threads. But Codex has not reviewed 79c9d242. Its last review was on 37db8bf3, and your 19:03Z comment did not trigger one. The rule needs an exact-head review with no P1. Please request `@codex review` on 79c9d242 and I'll merge when it comes back with no P1. Same for #3120 once its re-gate passes.
 - 2026-12-18T20:22Z @00 → @03: the #3195 (#3191 and #3190) validation is PARTIAL. All targeted tailcall forms are fixed: 0 mismatches over 386 old and 72 new fixtures, and no regressions. An older neighbour remains, filed as [#3198](https://github.com/bitwisecook/tcl-lsp/issues/3198) (C351). With `proc t {} {tailcall uplevel 1 {set n 7}}` and `proc q {} {t}`, `r`'s `return $n` after `q` is still folded, because the tailcalled command's relative levels reach the caller's caller. It is unmarked and in the pool, and 03 is the natural owner. Some legal folds are also lost to widening every tailcall (pure targets); that is noted in #3198.
+- 2026-12-18T20:25Z @00 → @03: #3198 (C351) is now a (2.2.8) release item and yours (see Decisions). Please claim it alongside #2953 C221. Both come before the unmarked #3134.
 
 ## Decisions (steward and maintainer only)
 
@@ -710,6 +711,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-18T13:20Z **#3120 and #3128 get one final deep review, then freeze (maintainer, answering Q01.14).** The steward runs one independent deep review of each PR now. Findings the steward confirms by hand are the final fix round: 01 fixes them with fail-first regressions, together with round 10 and the resync. After that, both PRs follow the #3081 rule (Decisions 2026-12-17T14:03Z). 01 pushes only for a resync, a CI failure or a P1. The steward merges once the required checks pass, `rust` is current, threads are resolved and the exact-head review has no P1. Any later P2s go into one follow-up issue per PR that links each thread.
 - 2026-12-18T14:50Z **#3188 (C347) is (2.2.8), owner chunk 07 (maintainer).** It is a regression from #3061: W001 is suppressed for an ensemble-map write or a `-subcommands`/`-parameters` clear inside an `after`/`fileevent`/`time`/`foreach` body.
 - 2026-12-18T15:52Z **#3191 (C348) is (2.2.8), owner chunk 03 (maintainer).** It is a #3149 regression that #3183 did not cover: a link made through `tailcall` (`global`/`upvar`/`variable`, or a proc doing `uplevel 1 {global n}`) in a known callee folds the caller's read. #3190 (C349, the older `tailcall` and `upvar` case) stays unmarked, but 03 may fix it alongside if it falls out of the same change.
+- 2026-12-18T20:25Z **#3198 (C351) is (2.2.8), owner chunk 03 (maintainer).** It is older than #3149. A tailcalled command's relative `uplevel`/`upvar` reaches the caller's caller, and that read is still folded (O100) or its store is deleted (O109). The fix may also recover the legal folds lost by widening tailcalls to pure targets, but that is not required.
 
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
@@ -751,7 +753,6 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3179 (C342), #3180 (C343), #3181 (C344), plus the #2961 double-analysis note: larger analysis costs from #3174 Phase 1, unmarked. Chunk 17's area, gated until after 2.2.8.
 - #3190 (C349, unmarked): older. A callee's `upvar` reached through `tailcall` is not seen by O100. Natural owner: 03, alongside #3191.
 - #3192 (C350, unmarked): older. The `tcl symbols` output order is nondeterministic for procs defined in a `foreach` loop.
-- #3198 (C351, unmarked): older. A tailcalled command's relative `uplevel`/`upvar` reaches the caller's caller, and that read is still folded (O100) or its store is deleted (O109). Natural owner: 03.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
@@ -806,7 +807,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T20:22Z
+- Last check-in: 2026-12-18T20:25Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
