@@ -2620,8 +2620,8 @@
   },
   "3168": {
     "status": "reproduced",
-    "note": "Regression from #3149 (#3001), found by its independent validation. Awaiting the maintainer's decision on (2.2.8).",
-    "owner": "unassigned"
+    "owner": "2.2.8 chunk 03",
+    "note": "Regression from #3149 (#3001), found by its independent validation (C331). 2026-12-18: (2.2.8) by the maintainer; offered to chunk 03."
   },
   "3169": {
     "status": "reproduced",
