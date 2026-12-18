@@ -5740,6 +5740,12 @@ impl Analyser {
         if absolute.trim_start_matches("::").contains("::") {
             return false;
         }
+        // Any other word naming `NEW` as data (`interp create NEW`,
+        // `coroutine NEW`, `oo::class create NEW`, an alias or import) may
+        // have replaced the command and since taken it away.
+        let tail = absolute.trim_start_matches("::");
+        let prefix = self.source.get(..offset as usize).unwrap_or_default();
+        let named_as_data = |except: Option<u32>| names_word_as_argument(prefix, tail, except);
         let declared = |def_off: u32| def_off < offset;
         let defined = self
             .result
@@ -5747,6 +5753,7 @@ impl Analyser {
             .map(|def| def.name_span.start())
             .is_some_and(|def_off| {
                 declared(def_off)
+                    && !named_as_data(Some(def_off))
                     && self.straight_line_definitions.contains(&def_off)
                     && !self.result.offset_is_inside_any_definition_body(def_off)
                     && self.fact_live_for_call(&absolute, def_off, offset)
@@ -5759,10 +5766,7 @@ impl Analyser {
             .retired_commands
             .get(&absolute)
             .is_none_or(|offsets| offsets.iter().all(|&at| at > offset));
-        never_retired
-            && self
-                .builtin_command_names()
-                .contains(absolute.trim_start_matches("::"))
+        never_retired && !named_as_data(None) && self.builtin_command_names().contains(tail)
     }
 
     /// Handle `rename OLD NEW` — record a static rename so calls to
@@ -10942,6 +10946,42 @@ impl Analyser {
             _ => None,
         }
     }
+}
+
+/// Whether `text` holds a word naming the command `name` (bare or qualified)
+/// anywhere but at a command's head or at offset `except`.
+fn names_word_as_argument(text: &str, name: &str, except: Option<u32>) -> bool {
+    let is_delimiter =
+        |c: char| c.is_whitespace() || matches!(c, ';' | '[' | ']' | '{' | '}' | '"');
+    let qualified = format!("::{name}");
+    let mut start = None;
+    for (at, c) in text
+        .char_indices()
+        .chain(std::iter::once((text.len(), ' ')))
+    {
+        if !is_delimiter(c) {
+            start.get_or_insert(at);
+            continue;
+        }
+        let Some(word_start) = start.take() else {
+            continue;
+        };
+        let word = &text[word_start..at];
+        if (word != name && !word.ends_with(&qualified)) || u32::try_from(word_start).ok() == except
+        {
+            continue;
+        }
+        let before = text[..word_start].trim_end_matches([' ', '\t']);
+        let at_head = match before.chars().next_back() {
+            None | Some(';' | '[') => true,
+            Some('\n') => !before[..before.len() - 1].ends_with('\\'),
+            Some(_) => false,
+        };
+        if !at_head {
+            return true;
+        }
+    }
+    false
 }
 
 #[cfg(test)]

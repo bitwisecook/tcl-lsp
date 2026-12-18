@@ -17468,3 +17468,28 @@ fn w123_fires_after_a_rename_onto_a_forgotten_forced_import_issue_3110() {
         assert_eq!(w123_codes(&src), vec!["W123".to_owned()], "{undo}");
     }
 }
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_name_an_interpreter_took_issue_3110() {
+    // tclsh 8.4.20, 8.6.18 and 9.1.0: `interp create` replaces the command,
+    // and `interp delete` then frees the name, builtin or procedure alike.
+    for (before, dest) in [("", "close"), ("proc b {} {return 2}\n", "b")] {
+        let src = format!(
+            "proc a {{}} {{return 1}}\n{before}interp create {dest}\n\
+             interp delete {dest}\nrename a {dest}\nputs [catch {{a}}]\n"
+        );
+        assert_eq!(w123_codes(&src), vec!["W123".to_owned()], "{dest}");
+    }
+}
+
+#[test]
+fn w123_spares_a_failed_rename_onto_a_command_called_earlier_issue_3110() {
+    // Calling the destination is no hint that it went away: tclsh 8.4.20 to
+    // 9.1.0 refuse both renames and `a` stays.
+    for src in [
+        "proc a {} {return 1}\nproc b {} {return 2}\nb\nputs [b]\ncatch {rename a b}\na\n",
+        "proc a {} {return 1}\nset f [open /dev/null]\nclose $f\ncatch {rename a close}\na\n",
+    ] {
+        assert_eq!(w123_codes(src), Vec::<String>::new(), "{src}");
+    }
+}
