@@ -1,0 +1,3782 @@
+[
+ {
+  "case": "upvar-exact",
+  "rel": "8.4",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.4",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.4 /home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "dialect": "tcl8.4",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "dialect": "tcl8.4",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "upvar-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "upvar-exact.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 9.084105968475342,
+  "lsp_s": 20.259933948516846,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "upvar-exact",
+  "rel": "8.5",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.5",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.5 /home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "dialect": "tcl8.5",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "dialect": "tcl8.5",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "upvar-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "upvar-exact.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 9.176015377044678,
+  "lsp_s": 18.935977697372437,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "upvar-exact",
+  "rel": "8.6",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.6",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.6 /home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "dialect": "tcl8.6",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "dialect": "tcl8.6",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "upvar-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "upvar-exact.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 9.284043788909912,
+  "lsp_s": 19.430789709091187,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "upvar-exact",
+  "rel": "9.0",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.0",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.0 /home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "dialect": "tcl9.0",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "dialect": "tcl9.0",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "upvar-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "upvar-exact.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 10.375839233398438,
+  "lsp_s": 18.712002754211426,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "upvar-exact",
+  "rel": "9.1",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.1",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.1 /home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "dialect": "tcl9.1",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/upvar-exact.tcl",
+     "dialect": "tcl9.1",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "upvar-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "upvar-exact.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 10.705405235290527,
+  "lsp_s": 19.03787350654602,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "global-exact",
+  "rel": "8.4",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.4",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.4 /home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "dialect": "tcl8.4",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "dialect": "tcl8.4",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "global-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "global-exact.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$g",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 10.704409122467041,
+  "lsp_s": 19.00665807723999,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "global-exact",
+  "rel": "8.5",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.5",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.5 /home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "dialect": "tcl8.5",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "dialect": "tcl8.5",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "global-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "global-exact.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$g",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 9.976038455963135,
+  "lsp_s": 20.083908557891846,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "global-exact",
+  "rel": "8.6",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.6",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.6 /home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "dialect": "tcl8.6",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "dialect": "tcl8.6",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "global-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "global-exact.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$g",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 9.848015785217285,
+  "lsp_s": 17.304163932800293,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "global-exact",
+  "rel": "9.0",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.0",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.0 /home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "dialect": "tcl9.0",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "dialect": "tcl9.0",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "global-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "global-exact.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$g",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 10.227848291397095,
+  "lsp_s": 17.320461988449097,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "global-exact",
+  "rel": "9.1",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.1",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.1 /home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "dialect": "tcl9.1",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/global-exact.tcl",
+     "dialect": "tcl9.1",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "global-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "global-exact.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$g",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 10.60592007637024,
+  "lsp_s": 18.940765857696533,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "root-exact",
+  "rel": "8.4",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.4",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.4 /home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "dialect": "tcl8.4",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "dialect": "tcl8.4",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "root-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "root-exact.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 7,
+      "text": "$x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 10.393187761306763,
+  "lsp_s": 18.12835717201233,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "root-exact",
+  "rel": "8.5",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.5",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.5 /home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "dialect": "tcl8.5",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "dialect": "tcl8.5",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "root-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "root-exact.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 7,
+      "text": "$x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 10.683773756027222,
+  "lsp_s": 18.233470916748047,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "root-exact",
+  "rel": "8.6",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.6",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.6 /home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "dialect": "tcl8.6",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "dialect": "tcl8.6",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "root-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "root-exact.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 7,
+      "text": "$x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 9.71585750579834,
+  "lsp_s": 16.103973865509033,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "root-exact",
+  "rel": "9.0",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.0",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.0 /home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "dialect": "tcl9.0",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "dialect": "tcl9.0",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "root-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "root-exact.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 7,
+      "text": "$x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 9.623921155929565,
+  "lsp_s": 16.359026670455933,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "root-exact",
+  "rel": "9.1",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.1",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.1 /home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "dialect": "tcl9.1",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/root-exact.tcl",
+     "dialect": "tcl9.1",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "root-exact.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "root-exact.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 7,
+      "text": "$x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 10.401266813278198,
+  "lsp_s": 16.79849100112915,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "direct-taint-control",
+  "rel": "8.4",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.4",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.4 /home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl8.4",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "T100",
+     "message": "Tainted variable $::x flows into eval; possible code injection",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    },
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl8.4",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl8.4",
+     "exit_code": 1,
+     "diagnostics": 2,
+     "suppressed": 0,
+     "shown_after_filter": 2
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "direct-taint-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "direct-taint-control.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 9,
+      "text": "$::x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "T100",
+      "message": "Tainted variable $::x flows into eval; possible code injection"
+     },
+     {
+      "file": "direct-taint-control.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 9,
+      "text": "$::x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 10.296025514602661,
+  "lsp_s": 19.16793966293335,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "direct-taint-control",
+  "rel": "8.5",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.5",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.5 /home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl8.5",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "T100",
+     "message": "Tainted variable $::x flows into eval; possible code injection",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    },
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl8.5",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl8.5",
+     "exit_code": 1,
+     "diagnostics": 2,
+     "suppressed": 0,
+     "shown_after_filter": 2
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "direct-taint-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "direct-taint-control.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 9,
+      "text": "$::x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "T100",
+      "message": "Tainted variable $::x flows into eval; possible code injection"
+     },
+     {
+      "file": "direct-taint-control.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 9,
+      "text": "$::x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 9.990469694137573,
+  "lsp_s": 17.76002073287964,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "direct-taint-control",
+  "rel": "8.6",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.6",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.6 /home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl8.6",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "T100",
+     "message": "Tainted variable $::x flows into eval; possible code injection",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    },
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl8.6",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl8.6",
+     "exit_code": 1,
+     "diagnostics": 2,
+     "suppressed": 0,
+     "shown_after_filter": 2
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "direct-taint-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "direct-taint-control.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 9,
+      "text": "$::x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "T100",
+      "message": "Tainted variable $::x flows into eval; possible code injection"
+     },
+     {
+      "file": "direct-taint-control.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 9,
+      "text": "$::x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 9.756083250045776,
+  "lsp_s": 20.27995777130127,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "direct-taint-control",
+  "rel": "9.0",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.0",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.0 /home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl9.0",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "T100",
+     "message": "Tainted variable $::x flows into eval; possible code injection",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    },
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl9.0",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl9.0",
+     "exit_code": 1,
+     "diagnostics": 2,
+     "suppressed": 0,
+     "shown_after_filter": 2
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "direct-taint-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "direct-taint-control.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 9,
+      "text": "$::x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "T100",
+      "message": "Tainted variable $::x flows into eval; possible code injection"
+     },
+     {
+      "file": "direct-taint-control.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 9,
+      "text": "$::x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 12.279805898666382,
+  "lsp_s": 20.943981409072876,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "direct-taint-control",
+  "rel": "9.1",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.1",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.1 /home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl9.1",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "T100",
+     "message": "Tainted variable $::x flows into eval; possible code injection",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    },
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl9.1",
+     "line1": 3,
+     "col1": 6,
+     "line0": 2,
+     "col0": 5,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/direct-taint-control.tcl",
+     "dialect": "tcl9.1",
+     "exit_code": 1,
+     "diagnostics": 2,
+     "suppressed": 0,
+     "shown_after_filter": 2
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "direct-taint-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "direct-taint-control.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 9,
+      "text": "$::x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "T100",
+      "message": "Tainted variable $::x flows into eval; possible code injection"
+     },
+     {
+      "file": "direct-taint-control.tcl",
+      "line0": 2,
+      "col0": 5,
+      "end_line0": 2,
+      "end_col0": 9,
+      "text": "$::x",
+      "line1": 3,
+      "col1": 6,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 11.664954900741577,
+  "lsp_s": 20.528149127960205,
+  "tclsh_out": "inbound\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "earlier-read-control",
+  "rel": "8.4",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.4",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.4 /home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "dialect": "tcl8.4",
+     "line1": 4,
+     "col1": 10,
+     "line0": 3,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "dialect": "tcl8.4",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "earlier-read-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "earlier-read-control.tcl",
+      "line0": 3,
+      "col0": 9,
+      "end_line0": 3,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 4,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 11.944400787353516,
+  "lsp_s": 21.391462326049805,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "earlier-read-control",
+  "rel": "8.5",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.5",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.5 /home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "dialect": "tcl8.5",
+     "line1": 4,
+     "col1": 10,
+     "line0": 3,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "dialect": "tcl8.5",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "earlier-read-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "earlier-read-control.tcl",
+      "line0": 3,
+      "col0": 9,
+      "end_line0": 3,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 4,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 11.582984924316406,
+  "lsp_s": 19.635935068130493,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "earlier-read-control",
+  "rel": "8.6",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.6",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.6 /home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "dialect": "tcl8.6",
+     "line1": 4,
+     "col1": 10,
+     "line0": 3,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "dialect": "tcl8.6",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "earlier-read-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "earlier-read-control.tcl",
+      "line0": 3,
+      "col0": 9,
+      "end_line0": 3,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 4,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 12.223976135253906,
+  "lsp_s": 20.68898916244507,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "earlier-read-control",
+  "rel": "9.0",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.0",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.0 /home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "dialect": "tcl9.0",
+     "line1": 4,
+     "col1": 10,
+     "line0": 3,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "dialect": "tcl9.0",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "earlier-read-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "earlier-read-control.tcl",
+      "line0": 3,
+      "col0": 9,
+      "end_line0": 3,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 4,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 12.399792909622192,
+  "lsp_s": 20.211978912353516,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "earlier-read-control",
+  "rel": "9.1",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.1",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.1 /home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "dialect": "tcl9.1",
+     "line1": 4,
+     "col1": 10,
+     "line0": 3,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/earlier-read-control.tcl",
+     "dialect": "tcl9.1",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "earlier-read-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "earlier-read-control.tcl",
+      "line0": 3,
+      "col0": 9,
+      "end_line0": 3,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 4,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 12.843806743621826,
+  "lsp_s": 20.003999710083008,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "unrelated-cell-control",
+  "rel": "8.4",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.4",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.4 /home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "dialect": "tcl8.4",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "dialect": "tcl8.4",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "unrelated-cell-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "unrelated-cell-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 12.51197099685669,
+  "lsp_s": 21.207976818084717,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "unrelated-cell-control",
+  "rel": "8.5",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.5",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.5 /home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "dialect": "tcl8.5",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "dialect": "tcl8.5",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "unrelated-cell-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "unrelated-cell-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 11.771422386169434,
+  "lsp_s": 19.69162631034851,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "unrelated-cell-control",
+  "rel": "8.6",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.6",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.6 /home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "dialect": "tcl8.6",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "dialect": "tcl8.6",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "unrelated-cell-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "unrelated-cell-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 12.800614833831787,
+  "lsp_s": 21.27133822441101,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "unrelated-cell-control",
+  "rel": "9.0",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.0",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.0 /home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "dialect": "tcl9.0",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "dialect": "tcl9.0",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "unrelated-cell-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "unrelated-cell-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 12.07189416885376,
+  "lsp_s": 20.715875148773193,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "unrelated-cell-control",
+  "rel": "9.1",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.1",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.1 /home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "dialect": "tcl9.1",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/unrelated-cell-control.tcl",
+     "dialect": "tcl9.1",
+     "exit_code": 1,
+     "diagnostics": 1,
+     "suppressed": 0,
+     "shown_after_filter": 1
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "unrelated-cell-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "unrelated-cell-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$x",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 11.800071239471436,
+  "lsp_s": 20.61192512512207,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "clean-overwrite-control",
+  "rel": "8.4",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.4",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.4 /home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl8.4",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "T100",
+     "message": "Tainted variable $y flows into eval; possible code injection",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    },
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl8.4",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl8.4",
+     "exit_code": 1,
+     "diagnostics": 2,
+     "suppressed": 0,
+     "shown_after_filter": 2
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "clean-overwrite-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "clean-overwrite-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$y",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "T100",
+      "message": "Tainted variable $y flows into eval; possible code injection"
+     },
+     {
+      "file": "clean-overwrite-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$y",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 12.27210545539856,
+  "lsp_s": 21.00391387939453,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "clean-overwrite-control",
+  "rel": "8.5",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.5",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.5 /home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl8.5",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "T100",
+     "message": "Tainted variable $y flows into eval; possible code injection",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    },
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl8.5",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl8.5",
+     "exit_code": 1,
+     "diagnostics": 2,
+     "suppressed": 0,
+     "shown_after_filter": 2
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "clean-overwrite-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "clean-overwrite-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$y",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "T100",
+      "message": "Tainted variable $y flows into eval; possible code injection"
+     },
+     {
+      "file": "clean-overwrite-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$y",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 12.623050928115845,
+  "lsp_s": 20.868053436279297,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "clean-overwrite-control",
+  "rel": "8.6",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl8.6",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl8.6 /home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl8.6",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "T100",
+     "message": "Tainted variable $y flows into eval; possible code injection",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    },
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl8.6",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl8.6",
+     "exit_code": 1,
+     "diagnostics": 2,
+     "suppressed": 0,
+     "shown_after_filter": 2
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "clean-overwrite-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "clean-overwrite-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$y",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "T100",
+      "message": "Tainted variable $y flows into eval; possible code injection"
+     },
+     {
+      "file": "clean-overwrite-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$y",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 12.871740818023682,
+  "lsp_s": 22.06395983695984,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "clean-overwrite-control",
+  "rel": "9.0",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.0",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.0 /home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl9.0",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "T100",
+     "message": "Tainted variable $y flows into eval; possible code injection",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    },
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl9.0",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl9.0",
+     "exit_code": 1,
+     "diagnostics": 2,
+     "suppressed": 0,
+     "shown_after_filter": 2
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "clean-overwrite-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "clean-overwrite-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$y",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "T100",
+      "message": "Tainted variable $y flows into eval; possible code injection"
+     },
+     {
+      "file": "clean-overwrite-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$y",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 9.819808721542358,
+  "lsp_s": 14.638794183731079,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ },
+ {
+  "case": "clean-overwrite-control",
+  "rel": "9.1",
+  "cli": {
+   "tool": "tcl-probe diag",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+   "runs": [
+    {
+     "dialect": "tcl9.1",
+     "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.1 /home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "exit_code": 1,
+     "files": [
+      "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl"
+     ]
+    }
+   ],
+   "filters": {
+    "codes": [],
+    "severities": []
+   },
+   "diagnostics": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl9.1",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "T100",
+     "message": "Tainted variable $y flows into eval; possible code injection",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    },
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl9.1",
+     "line1": 5,
+     "col1": 10,
+     "line0": 4,
+     "col0": 9,
+     "severity": "warning",
+     "code": "W101",
+     "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+     "suppressed": false,
+     "reason": null,
+     "producer": null,
+     "codes": null
+    }
+   ],
+   "summary": [
+    {
+     "file": "/home/user/audit/notes/release-2.2.8/2823/repros/clean-overwrite-control.tcl",
+     "dialect": "tcl9.1",
+     "exit_code": 1,
+     "diagnostics": 2,
+     "suppressed": 0,
+     "shown_after_filter": 2
+    }
+   ],
+   "oracle": []
+  },
+  "lsp": {
+   "tool": "tcl-probe lsp diagnostics",
+   "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+   },
+   "warnings": [],
+   "server_dir": "/home/user/audit/notes/release-2.2.8/2823/repros",
+   "file": "clean-overwrite-control.tcl",
+   "position_encoding": "utf-16",
+   "position": null,
+   "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+     {
+      "file": "clean-overwrite-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$y",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "T100",
+      "message": "Tainted variable $y flows into eval; possible code injection"
+     },
+     {
+      "file": "clean-overwrite-control.tcl",
+      "line0": 4,
+      "col0": 9,
+      "end_line0": 4,
+      "end_col0": 11,
+      "text": "$y",
+      "line1": 5,
+      "col1": 10,
+      "severity": "warning",
+      "code": "W101",
+      "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+     }
+    ]
+   }
+  },
+  "cli_rc": 0,
+  "lsp_rc": 0,
+  "cli_s": 8.86399793624878,
+  "lsp_s": 13.37203311920166,
+  "tclsh_out": "clean\n",
+  "tclsh_err": "",
+  "tclsh_rc": 0
+ }
+]

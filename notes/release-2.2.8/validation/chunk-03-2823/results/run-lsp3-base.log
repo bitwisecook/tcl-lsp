@@ -1,0 +1,4 @@
+base tcl8.6 batch 0 done 104.1 s
+base tcl8.6 batch 1 done 17.8 s
+base tcl9.0 batch 0 done 132.3 s
+base tcl9.0 batch 1 done 14.0 s

@@ -1,0 +1,7 @@
+files compared: 202 (errors/timeouts: 0)
+T-diagnostics fixed: 119, base: 119
+by code: {('fixed', 'T100'): 89, ('base', 'T100'): 89, ('fixed', 'T103'): 3, ('fixed', 'T102'): 2, ('base', 'T103'): 3, ('base', 'T102'): 2, ('fixed', 'T101'): 20, ('base', 'T101'): 20, ('fixed', 'TK1003'): 5, ('base', 'TK1003'): 5}
+NEW T warnings (fixed only): 0
+LOST T warnings (base only): 0
+non-T differences: {}
+

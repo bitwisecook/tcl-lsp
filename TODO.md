@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**429 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 380 findings.
+**429 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 383 findings.
 
 0 issues have no individual review yet. 85 issues assigned here were open at the latest GitHub check.
 
@@ -420,6 +420,9 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C316 W210 false positive: regexp-bound while variable when the file has interp alias, trace or ensemble create (#3092/#3130). [Issue #3153](https://github.com/bitwisecook/tcl-lsp/issues/3153). Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). `while {[regexp {(a)} $s m g1]} {puts $g1; break}` plus `interp alias`: ed81f841 W210 g1 3:14; e8bf0787 and 504254ba clean; with `trace add variable` 504254ba also warns; tclsh prints a.
 - [reproduced] C317 W210 false positive: foreach ... break binders after regexp -indices in a while condition (new with #3092). [Issue #3154](https://github.com/bitwisecook/tcl-lsp/issues/3154). Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). `foreach {subStart subEnd} $submatch break` in a regexp while body: 504254ba and ed81f841 W210 5:20/5:30; e8bf0787 clean; tclsh prints 1 1. tcllib textutil/split.tcl:76-77.
 - [reproduced] C318 S100/S102 still fire for non-empty literal, copied and dict accumulators (#940 neighbours) (older). [Issue #3155](https://github.com/bitwisecook/tcl-lsp/issues/3155). Found by the independent validation of #3119 (notes/release-2.2.8/validation/chunk-14-940/). `set ys {a b}` plus conditional lappend in foreach: S100 1:1 and S102 3:18 on 504254ba and 20e45ead; tclsh prints 5; `[list a b]` clean.
+- [reproduced] C319 T100 FP: alias write in never-run branch/loop (since #3091). [Issue #3156](https://github.com/bitwisecook/tcl-lsp/issues/3156). notes/release-2.2.8/validation/chunk-03-2823/REPORT.md N1
+- [reproduced] C320 T100 FP on Tcl 9: global in namespace eval treated as link (since #3091). [Issue #3157](https://github.com/bitwisecook/tcl-lsp/issues/3157). notes/release-2.2.8/validation/chunk-03-2823/REPORT.md N2
+- [reproduced] C321 T100 FN: taint through upvar 0 alias of an array. [Issue #3158](https://github.com/bitwisecook/tcl-lsp/issues/3158). notes/release-2.2.8/validation/chunk-03-2823/REPORT.md E1
 
 ## Added since the initial inventory (146)
 

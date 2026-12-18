@@ -1,0 +1,303 @@
+{
+"n-T101-puts-direct": {
+"fixed": [
+[
+3,
+10,
+"T101"
+]
+],
+"base": [
+[
+3,
+10,
+"T101"
+]
+]
+},
+"n-T101-puts-upvar0": {
+"fixed": [
+[
+5,
+10,
+"T101"
+]
+],
+"base": []
+},
+"n-T101-puts-global": {
+"fixed": [
+[
+5,
+10,
+"T101"
+]
+],
+"base": []
+},
+"n-T101-puts-root-rev": {
+"fixed": [
+[
+3,
+6,
+"T101"
+]
+],
+"base": []
+},
+"n-T102-file-delete-direct": {
+"fixed": [
+[
+3,
+17,
+"T102"
+]
+],
+"base": [
+[
+3,
+17,
+"T102"
+]
+]
+},
+"n-T102-file-delete-upvar0": {
+"fixed": [
+[
+5,
+17,
+"T102"
+]
+],
+"base": []
+},
+"n-T102-file-delete-global": {
+"fixed": [
+[
+5,
+17,
+"T102"
+]
+],
+"base": []
+},
+"n-T102-file-delete-root-rev": {
+"fixed": [
+[
+3,
+13,
+"T102"
+]
+],
+"base": []
+},
+"n-T104-socket-direct": {
+"fixed": [
+[
+3,
+12,
+"T104"
+]
+],
+"base": [
+[
+3,
+12,
+"T104"
+]
+]
+},
+"n-T104-socket-upvar0": {
+"fixed": [
+[
+5,
+12,
+"T104"
+]
+],
+"base": []
+},
+"n-T104-socket-global": {
+"fixed": [
+[
+5,
+12,
+"T104"
+]
+],
+"base": []
+},
+"n-T104-socket-root-rev": {
+"fixed": [
+[
+3,
+8,
+"T104"
+]
+],
+"base": []
+},
+"n-T103-regexp-direct": {
+"fixed": [
+[
+3,
+5,
+"T103"
+],
+[
+3,
+12,
+"T102"
+]
+],
+"base": [
+[
+3,
+5,
+"T103"
+],
+[
+3,
+12,
+"T102"
+]
+]
+},
+"n-T103-regexp-upvar0": {
+"fixed": [
+[
+5,
+5,
+"T103"
+],
+[
+5,
+12,
+"T102"
+]
+],
+"base": []
+},
+"n-T103-regexp-global": {
+"fixed": [
+[
+5,
+5,
+"T103"
+],
+[
+5,
+12,
+"T102"
+]
+],
+"base": []
+},
+"n-T103-regexp-root-rev": {
+"fixed": [
+[
+3,
+1,
+"T103"
+],
+[
+3,
+8,
+"T102"
+]
+],
+"base": []
+},
+"n-T100-eval-direct": {
+"fixed": [
+[
+3,
+10,
+"T100"
+]
+],
+"base": [
+[
+3,
+10,
+"T100"
+]
+]
+},
+"n-T100-eval-upvar0": {
+"fixed": [
+[
+5,
+10,
+"T100"
+]
+],
+"base": []
+},
+"n-T100-eval-global": {
+"fixed": [
+[
+5,
+10,
+"T100"
+]
+],
+"base": []
+},
+"n-T100-eval-root-rev": {
+"fixed": [
+[
+3,
+6,
+"T100"
+]
+],
+"base": []
+},
+"n-T105-interp-direct": {
+"fixed": [
+[
+3,
+20,
+"T105"
+]
+],
+"base": [
+[
+3,
+20,
+"T105"
+]
+]
+},
+"n-T105-interp-upvar0": {
+"fixed": [
+[
+5,
+20,
+"T105"
+]
+],
+"base": []
+},
+"n-T105-interp-global": {
+"fixed": [
+[
+5,
+20,
+"T105"
+]
+],
+"base": []
+},
+"n-T105-interp-root-rev": {
+"fixed": [
+[
+3,
+16,
+"T105"
+]
+],
+"base": []
+}
+}

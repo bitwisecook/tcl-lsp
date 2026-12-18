@@ -1,0 +1,569 @@
+fixture	category	sink	sink_line(1-based)	source	known	note	truth(per release)	base	fixed
+a-upvar0-set-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-set-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-append-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-append-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-lappend-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-lappend-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-incr-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar0-incr-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar0-dictset-fwd	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-dictset-rev	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-gets-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-gets-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-read-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-read-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-regexp-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar0-regexp-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar0-regsub-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar0-regsub-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar0-scan-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar0-scan-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar0-binscan-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar0-binscan-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar0-lassign-fwd	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-lassign-rev	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-foreach-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar0-foreach-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_hash0-set-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_hash0-set-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_hash0-append-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_hash0-append-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_hash0-lappend-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_hash0-lappend-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_hash0-gets-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_hash0-gets-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_hash0-dictset-fwd	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_hash0-dictset-rev	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global-set-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global-set-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global-append-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global-append-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global-lappend-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global-lappend-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global-gets-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global-gets-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global-dictset-fwd	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global-dictset-rev	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global_multi-set-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global_multi-set-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global_multi-append-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global_multi-append-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global_multi-lappend-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global_multi-lappend-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global_multi-gets-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global_multi-gets-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global_multi-dictset-fwd	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-global_multi-dictset-rev	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsvar-set-fwd	A-alias-writer	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsvar-set-rev	A-alias-writer	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsvar-append-fwd	A-alias-writer	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsvar-append-rev	A-alias-writer	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsvar-lappend-fwd	A-alias-writer	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsvar-lappend-rev	A-alias-writer	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsvar-gets-fwd	A-alias-writer	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsvar-gets-rev	A-alias-writer	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsvar-dictset-fwd	A-alias-writer	eval	10	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsvar-dictset-rev	A-alias-writer	eval	10	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsupvar-set-fwd	A-alias-writer	eval	10	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsupvar-set-rev	A-alias-writer	eval	10	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsupvar-append-fwd	A-alias-writer	eval	10	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsupvar-append-rev	A-alias-writer	eval	10	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsupvar-lappend-fwd	A-alias-writer	eval	10	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsupvar-lappend-rev	A-alias-writer	eval	10	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsupvar-gets-fwd	A-alias-writer	eval	10	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsupvar-gets-rev	A-alias-writer	eval	10	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsupvar-dictset-fwd	A-alias-writer	eval	10	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-nsupvar-dictset-rev	A-alias-writer	eval	10	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_multi-set-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_multi-set-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_multi-append-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_multi-append-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_multi-lappend-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_multi-lappend-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_multi-gets-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_multi-gets-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_multi-dictset-fwd	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_multi-dictset-rev	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-chain3-set-fwd	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-chain3-set-rev	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-chain3-append-fwd	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-chain3-append-rev	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-chain3-lappend-fwd	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-chain3-lappend-rev	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-chain3-gets-fwd	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-chain3-gets-rev	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-chain3-dictset-fwd	A-alias-writer	eval	11	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-chain3-dictset-rev	A-alias-writer	eval	11	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_level0_expand-set-fwd	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar_level0_expand-set-rev	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar_level0_expand-append-fwd	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar_level0_expand-append-rev	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar_level0_expand-lappend-fwd	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar_level0_expand-lappend-rev	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar_level0_expand-gets-fwd	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar_level0_expand-gets-rev	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar_level0_expand-dictset-fwd	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar_level0_expand-dictset-rev	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar_in_if-set-fwd	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_in_if-set-rev	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_in_if-append-fwd	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_in_if-append-rev	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_in_if-lappend-fwd	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_in_if-lappend-rev	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_in_if-gets-fwd	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_in_if-gets-rev	A-alias-writer	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_in_if-dictset-fwd	A-alias-writer	eval	11	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_in_if-dictset-rev	A-alias-writer	eval	11	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_cmdsub-set-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_cmdsub-set-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_cmdsub-append-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_cmdsub-append-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_cmdsub-lappend-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_cmdsub-lappend-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_cmdsub-gets-fwd	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_cmdsub-gets-rev	A-alias-writer	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_cmdsub-dictset-fwd	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_cmdsub-dictset-rev	A-alias-writer	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-dyn_target-set-fwd	A-alias-writer	eval	10	gets	3095-residual		8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-dyn_target-set-rev	A-alias-writer	eval	10	gets	3095-residual		8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-dyn_alias-set-fwd	A-alias-writer	eval	10	gets	3095-residual		8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-dyn_alias-set-rev	A-alias-writer	eval	10	gets	3095-residual		8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+a-upvar_catch-set-fwd	A-alias-writer	eval	9	gets	3095-residual		8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+a-upvar_catch-set-rev	A-alias-writer	eval	9	gets	3095-residual		8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-root-x-write-colon	B-toplevel	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-root-colon-write-x	B-toplevel	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-root-colon-colon	B-toplevel	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-root-triple-colon-write	B-toplevel	eval	7	gets		":::x" spelling	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+b-root-triple-colon-read	B-toplevel	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+b-root-lone-colon-distinct	B-toplevel	eval	7	gets		":x" is its own variable	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+b-root-lone-colon-read	B-toplevel	eval	7	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+b-root-lone-colon-same	B-toplevel	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-root-lone-colon-vs-colon	B-toplevel	eval	7	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+b-root-ns-qualified	B-toplevel	eval	7	gets		relative ns::x at top == ::ns::x	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+b-root-ns-qualified-rev	B-toplevel	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+b-root-ns-vs-root-distinct	B-toplevel	eval	7	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+b-root-ns-vs-root-distinct2	B-toplevel	eval	7	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+b-global-toplevel-noop	B-toplevel	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-global-toplevel-noop-rev	B-toplevel	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-global-toplevel-multi	B-toplevel	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-global-toplevel-unrelated	B-toplevel	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+b-upvar-hash0-toplevel	B-toplevel	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-upvar-0-toplevel	B-toplevel	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-upvar-0-toplevel-rev	B-toplevel	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-upvar-0-toplevel-colon	B-toplevel	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-upvar-0-toplevel-colon-read	B-toplevel	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-upvar-0-toplevel-ns-target	B-toplevel	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+b-upvar-0-toplevel-relns-target	B-toplevel	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-namespace-upvar-abs	B-toplevel	eval	8	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-namespace-upvar-rel-toplevel	B-toplevel	eval	8	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-namespace-upvar-rev	B-toplevel	eval	8	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-namespace-upvar-unrelated	B-toplevel	eval	8	gets			8.4:n/a 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:NA 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:NA 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+b-variable-toplevel	B-toplevel	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+b-variable-in-nseval-write-abs-read	B-toplevel	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+b-variable-in-nseval-abs-write	B-toplevel	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+b-nseval-sink-inside	B-toplevel	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-nseval-sink-inside-rev	B-toplevel	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-nseval-relative-vs-abs-distinct	B-toplevel	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+b-nseval-nested-rel	B-toplevel	eval	8	gets		a::b::x relative inside nested namespace	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+b-nseval-nested-rel-distinct	B-toplevel	eval	9	gets		inner::v inside nq is ::nq::inner::v, not ::inner::v	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+b-nsupvar-relative-inside-nseval	B-toplevel	eval	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+b-nsupvar-relative-inside-nseval-distinct	B-toplevel	eval	10	gets			8.4:n/a 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:NA 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:NA 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+b-upvar-qualified-target-in-ns	B-toplevel	eval	9	gets		qualified upvar 0 target resolves in current namespace	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-2-fwd	C-chain	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-2-rev	C-chain	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-3-fwd	C-chain	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-3-rev	C-chain	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-5-fwd	C-chain	eval	13	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-5-rev	C-chain	eval	13	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-8-fwd	C-chain	eval	16	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-8-rev	C-chain	eval	16	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-10-fwd	C-chain	eval	18	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-10-rev	C-chain	eval	18	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-12-fwd	C-chain	eval	20	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-12-rev	C-chain	eval	20	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-16-fwd	C-chain	eval	24	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-16-rev	C-chain	eval	24	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-20-fwd	C-chain	eval	28	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-20-rev	C-chain	eval	28	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-32-fwd	C-chain	eval	40	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-32-rev	C-chain	eval	40	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-64-fwd	C-chain	eval	72	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-64-rev	C-chain	eval	72	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-global-upvar	C-chain	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-global-upvar-rev	C-chain	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-hash0-then-0	C-chain	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-chain-middle-relinked	C-chain	eval	12	gets		x1 relinked to z: write via x2 no longer reaches x0	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+c-chain-relinked-reads-new	C-chain	eval	11	gets		x2 relinked to z: z is tainted	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-two-aliases-same-target	C-chain	eval	10	gets		both aliases share the cell	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+c-two-aliases-different-target	C-chain	eval	11	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-set-elem-fwd	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-set-elem-rev	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-set-whole-fwd	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-set-whole-rev	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-set-var-key-fwd	D-array	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+d-arr-set-var-key-elem-alias	D-array	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-set-other-elem	D-array	eval	10	gets		write to element j, sink reads element k: distinct cells	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-set-other-elem-alias	D-array	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-set-wrong-array	D-array	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-append-elem-fwd	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-append-elem-rev	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-append-whole-fwd	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-append-whole-rev	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-append-var-key-fwd	D-array	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+d-arr-append-var-key-elem-alias	D-array	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-append-other-elem	D-array	eval	10	gets		write to element j, sink reads element k: distinct cells	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-append-other-elem-alias	D-array	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-append-wrong-array	D-array	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-gets-elem-fwd	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-gets-elem-rev	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-gets-whole-fwd	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-gets-whole-rev	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-gets-var-key-fwd	D-array	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+d-arr-gets-var-key-elem-alias	D-array	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-gets-other-elem	D-array	eval	10	gets		write to element j, sink reads element k: distinct cells	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-gets-other-elem-alias	D-array	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-gets-wrong-array	D-array	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-lappend-elem-fwd	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-lappend-elem-rev	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-lappend-whole-fwd	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-lappend-whole-rev	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-lappend-var-key-fwd	D-array	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+d-arr-lappend-var-key-elem-alias	D-array	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-lappend-other-elem	D-array	eval	10	gets		write to element j, sink reads element k: distinct cells	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-lappend-other-elem-alias	D-array	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-lappend-wrong-array	D-array	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-array-set	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-global-array	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-global-array-rev	D-array	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-root	D-array	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-root-other-elem	D-array	eval	7	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+d-arr-ns	D-array	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+d-arr-dict-through-alias	D-array	eval	9	gets		dict get on array-elem alias	8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-eval-upvar0	E-sink	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-eval-global	E-sink	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-eval-root	E-sink	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-eval-direct	E-sink	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-uplevel-upvar0	E-sink	uplevel	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-uplevel-global	E-sink	uplevel	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-uplevel-root	E-sink	uplevel	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-uplevel-direct	E-sink	uplevel	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-subst-upvar0	E-sink	subst	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-subst-global	E-sink	subst	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-subst-root	E-sink	subst	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-subst-direct	E-sink	subst	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-expr-upvar0	E-sink	expr	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-expr-global	E-sink	expr	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-expr-root	E-sink	expr	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-expr-direct	E-sink	expr	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-interp-upvar0	E-sink	interp	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-interp-global	E-sink	interp	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-interp-root	E-sink	interp	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-interp-direct	E-sink	interp	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-exec-upvar0	E-sink	exec	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-exec-global	E-sink	exec	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-exec-root	E-sink	exec	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-exec-direct	E-sink	exec	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-open-upvar0	E-sink	open	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-open-global	E-sink	open	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-open-root	E-sink	open	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-open-direct	E-sink	open	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-source-upvar0	E-sink	source	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-source-global	E-sink	source	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-source-root	E-sink	source	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-source-direct	E-sink	source	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-apply-upvar0	E-sink	apply	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-apply-global	E-sink	apply	9	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-apply-root	E-sink	apply	7	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-apply-direct	E-sink	apply	8	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+e-sink-after-upvar0	E-sink	after	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-after-global	E-sink	after	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-after-root	E-sink	after	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-after-direct	E-sink	after	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-trace-upvar0	E-sink	trace	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-trace-global	E-sink	trace	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-trace-root	E-sink	trace	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-trace-direct	E-sink	trace	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-nseval-upvar0	E-sink	nseval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-nseval-global	E-sink	nseval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-nseval-root	E-sink	nseval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+e-sink-nseval-direct	E-sink	nseval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+f-src-gets-upvar0	F-source	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-gets-global	F-source	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-gets-direct	F-source	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-read-upvar0	F-source	eval	9	read			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-read-global	F-source	eval	9	read			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-read-direct	F-source	eval	8	read			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-chan_gets-upvar0	F-source	eval	9	chan_gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-chan_gets-global	F-source	eval	9	chan_gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-chan_gets-direct	F-source	eval	8	chan_gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-chan_read-upvar0	F-source	eval	9	chan_read			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-chan_read-global	F-source	eval	9	chan_read			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-chan_read-direct	F-source	eval	8	chan_read			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-argv_g-upvar0	F-source	eval	10	argv_g			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+f-src-argv_g-global	F-source	eval	10	argv_g			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+f-src-argv_g-direct	F-source	eval	9	argv_g			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+f-src-argv_c-upvar0	F-source	eval	9	argv_c			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+f-src-argv_c-global	F-source	eval	9	argv_c			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+f-src-argv_c-direct	F-source	eval	8	argv_c			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+f-src-env_g-upvar0	F-source	eval	10	env_g			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-env_g-global	F-source	eval	10	env_g			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-env_g-direct	F-source	eval	9	env_g			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-env_c-upvar0	F-source	eval	9	env_c			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+f-src-env_c-global	F-source	eval	9	env_c			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+f-src-env_c-direct	F-source	eval	8	env_c			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+f-src-exec-upvar0	F-source	eval	9	exec			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-exec-global	F-source	eval	9	exec			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-exec-direct	F-source	eval	8	exec			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-argv-top-root	F-source	eval	7	argv			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-argv-top-root-rev	F-source	eval	7	argv			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-argv-top-via-alias	F-source	eval	8	argv			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+f-src-env-top-root	F-source	eval	7	env			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+f-src-env-top-root-rev	F-source	eval	7	env			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+f-src-env-top-via-alias	F-source	eval	8	env			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+g-untainted-write	G-control	eval	9	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-untainted-write-global	G-control	eval	9	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-untainted-write-root	G-control	eval	7	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-tainted-unrelated-var	G-control	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-same-spelling-overwrite-alias	G-control	eval	10	gets		tainted via alias, overwritten via the same alias spelling	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-same-spelling-overwrite-orig	G-control	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-clean-overwrite-other-spelling	G-control	eval	9	gets	3095	#3095 / C277	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP
+g-clean-overwrite-other-spelling2	G-control	eval	10	gets	3095		8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-clean-overwrite-global	G-control	eval	9	gets	3095		8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP
+g-clean-overwrite-global-rev	G-control	eval	9	gets	3095		8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP
+g-clean-overwrite-root	G-control	eval	8	gets	3095		8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP
+g-clean-overwrite-root2	G-control	eval	8	gets	3095		8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP
+g-clean-overwrite-chain	G-control	eval	11	gets	3095		8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP
+g-unrelated-cell	G-control	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-unrelated-cell-global	G-control	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-unrelated-cell-global-multi	G-control	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-unrelated-cell-root	G-control	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-unrelated-cell-nsupvar	G-control	eval	9	gets			8.4:n/a 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:NA 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:NA 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-read-before-write	G-control	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-read-before-write-global	G-control	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-read-before-write-root	G-control	eval	6	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-read-before-write-alias-read	G-control	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-link-after-sink	G-control	eval	7	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-link-after-sink-global	G-control	eval	7	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-write-to-pre-link-local	G-control	eval	10	gets		y written before linking; the link makes y a fresh alias	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-link-after-write-local-is-other-cell	G-control	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-different-frame-local	G-control	eval	12	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-different-frame-global-vs-local	G-control	eval	8	gets		local x vs global ::x in a proc are different cells	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-different-frame-global-vs-local2	G-control	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-proc-local-not-global	G-control	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-upvar0-target-other-proc-local	G-control	eval	13	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-global-not-declared	G-control	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-global-declared-other-name	G-control	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-retarget-away	G-control	eval	11	gets		a retargeted to z before the write	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-alias-bound-after-write-to-other	G-control	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-arr-other-elem	G-control	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-dead-link-if0	G-control	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-dead-link-after-return	G-control	eval	11	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-nested-ns-var-distinct	G-control	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-interp-separate	G-control	eval	8	gets		write happens in a different interpreter	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-braced-eval-literal	G-control	eval	9	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-regsub-strip-sanitise	G-control	eval	10	gets	older-no-sanitiser	payload letters stripped to empty; no analyser sanitiser for this (probed on direct flow)	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-scan-int-sanitise	G-control	eval	11	gets		n stays 0; value reaching sink is const 0	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-retarget-keeps-x	G-tp	eval	11	gets		review 1: relink does not link x to z	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-write-before-link-no-kill	G-tp	eval	10	gets		review: write+unset before link	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-variable-initialiser-write	G-tp	eval	7	gets		review: variable x v writes a value	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-dynamic-link-target-weakens-kill	G-tp	eval	11	gets		review: dynamic retarget; a is y, x untouched	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-retarget-expand	G-tp	eval	11	gets		review: {*} retarget	8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-shadowed-upvar	G-tp	eval	10	gets	3091-deferred-shadow	known deferred (#2953 realm fact): user-defined upvar	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-shadowed-global	G-tp	eval	10	gets	3091-deferred-shadow		8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-shadowed-set	G-tp	eval	9	gets	older-shadow		8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-catch-wrapped-link	G-tp	eval	10	gets	3095-residual	link may or may not run: runs, so y overwrites x	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-catch-wrapped-link-fails	G-tp	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-overwrite-in-untaken-branch	G-tp	eval	10	gets		conditional clean overwrite: some path still tainted	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-overwrite-cond-always-taken	G-control	eval	10	gets	3095	SCCP-always overwrite	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+g-link-in-branch-may-alias	G-tp	eval	10	gets		may-alias	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-link-in-branch-may-alias-other	G-tp	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-link-in-loop	G-tp	eval	11	gets		two stdin lines	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-write-in-loop-read-after	G-tp	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-write-in-loop-read-in-loop	G-tp	eval	9	gets		loop-carried: tainted on 2nd iteration	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-while-loop-alias	G-tp	eval	13	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-write-through-uplevel	G-tp	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-write-through-uplevel-global	G-tp	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+g-write-through-uplevel-alias	G-tp	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+g-set-via-subst-link	G-tp	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-interp-alias-set-top	G-tp	eval	8	gets		interp alias to set: no analyser support expected	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-interp-alias-set-proc	G-tp	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-interp-alias-upvar	G-tp	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+g-proc-arg-passed-by-name-upvar	G-tp	eval	12	gets		classic out-param idiom	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+g-trace-write	G-tp	eval	9	gets		write from trace callback	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+g-foreach-multi-var-alias	G-tp	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-global-via-variable-top	G-tp	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+g-upvar-level1-in-top	G-tp	eval	11	gets		cross-proc via upvar 1	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+g-upvar-hash0-cross	G-tp	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+g-global-cross	G-tp	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-helper-upvar1-write	H-crossproc	eval	12	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-helper-upvar1-write-byname	H-crossproc	eval	12	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-caller-writes-helper-sinks	H-crossproc	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-caller-writes-helper-sinks-byname	H-crossproc	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-caller-clean-helper-sinks	H-crossproc	eval	7	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+h-helper-clean-write-caller-sinks	H-crossproc	eval	12	gets		helper overwrites tainted caller var with a constant	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+h-helper-global-write-top-sink	H-crossproc	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-helper-global-write-top-sink-colon	H-crossproc	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-helper-global-write-proc-sink	H-crossproc	eval	12	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-helper-global-write-proc-sink-colon	H-crossproc	eval	12	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-top-writes-helper-sinks-global	H-crossproc	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-top-writes-helper-sinks-colon	H-crossproc	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-top-clean-helper-sinks-global	H-crossproc	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+h-helper-ns-var	H-crossproc	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-helper-ns-var-sink-inside	H-crossproc	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-upvar2-two-levels	H-crossproc	eval	15	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-upvar-chain-through-callee	H-crossproc	eval	16	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-uplevel-body-sink	H-crossproc	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+h-uplevel-body-sink-clean	H-crossproc	eval	9	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+h-apply-lambda-upvar	H-crossproc	eval	8	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+i-chain-10-proc	I-perf	eval	18	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-chain-40-proc	I-perf	eval	48	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-chain-100-proc	I-perf	eval	108	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-chain-200-proc	I-perf	eval	208	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-wide-50	I-perf	eval	107	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-wide-200	I-perf	eval	407	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-wide-600	I-perf	eval	1207	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-wide-global-50	I-perf	eval	107	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-wide-global-200	I-perf	eval	407	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-wide-global-600	I-perf	eval	1207	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-diamonds-6	I-perf	eval	21	gets		may-alias joins	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-diamonds-12	I-perf	eval	33	gets		may-alias joins	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-diamonds-20	I-perf	eval	49	gets		may-alias joins	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-diamonds-28	I-perf	eval	65	gets		may-alias joins	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-loops-3	I-perf	eval	15	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-loops-6	I-perf	eval	21	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-loops-10	I-perf	eval	29	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-readers-100	I-perf	eval	109	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-readers-400	I-perf	eval	409	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-readers-1500	I-perf	eval	1509	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-many-aliases-one-cell-100	I-perf	eval	208	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-many-aliases-one-cell-400	I-perf	eval	808	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-many-aliases-one-cell-1000	I-perf	eval	2008	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-branches-100	I-perf	eval	109	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-branches-500	I-perf	eval	509	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-branches-2000	I-perf	eval	2009	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:ERR 9.1:ERR	8.6:ERR 9.1:ERR
+i-root-many-300	I-perf	eval	606	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:TP 9.1:TP
+i-root-many-1500	I-perf	eval	3006	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:ERR 9.1:ERR	8.6:ERR 9.1:TP
+i-array-300	I-perf	eval	608	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.6:FN 9.1:FN	8.6:FN 9.1:FN
+k-branch-write-other-arm-sink	K-fp-hunt	eval	11	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-branch-link-in-then-sink-after-else	K-fp-hunt	eval	12	gets	3095	clean overwrite in the same arm	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-branch-link-else-arm-other-cell	K-fp-hunt	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-switch-arms-alias	K-fp-hunt	eval	13	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-switch-arm-write-other-arm-sink	K-fp-hunt	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-catch-write-then-sink-in-handler	K-fp-hunt	eval	9	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-return-before-write	K-fp-hunt	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-write-after-return-dead	K-fp-hunt	eval	10	gets		unreachable sink	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-while0-dead-write	K-fp-hunt	eval	9	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-foreach-empty-write	K-fp-hunt	eval	9	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP
+k-error-before-write	K-fp-hunt	eval	9	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-write-in-proc-called-never	K-fp-hunt	eval	12	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-sink-in-sibling-proc-same-names	K-fp-hunt	eval	14	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-same-names-two-frames-recursion	K-fp-hunt	eval	9	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-nseval-x-vs-colon-x	K-fp-hunt	eval	8	gets		in namespace eval x is nq::x	8.4:MARK 8.5:MARK 8.6:MARK 9.0:clean 9.1:clean	8.4:FN 8.5:FN 8.6:FN 9.0:TN 9.1:TN	8.4:FN 8.5:FN 8.6:FN 9.0:TN 9.1:TN
+k-nseval-colon-x-vs-x	K-fp-hunt	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-nseval-global-link-x	K-fp-hunt	eval	9	gets		global x inside a namespace eval frame: which cell?	8.4:n/a 8.5:n/a 8.6:n/a 9.0:MARK 9.1:MARK	8.4:NA 8.5:NA 8.6:NA 9.0:FN 9.1:FN	8.4:NA 8.5:NA 8.6:NA 9.0:FN 9.1:FN
+k-nseval-global-link-colon-read	K-fn-hunt	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:clean 9.1:clean	8.4:FN 8.5:FN 8.6:FN 9.0:TN 9.1:TN	8.4:TP 8.5:TP 8.6:TP 9.0:FP 9.1:FP
+k-nseval-variable-vs-global	K-fp-hunt	eval	9	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-nseval-root-twin-fp	K-fp-hunt	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-nsproc-global-vs-local	K-fp-hunt	eval	9	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-nsproc-variable-vs-global	K-fp-hunt	eval	9	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-nsproc-variable-vs-global-pos	K-fn-hunt	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+k-nsproc-two-namespaces-same-var	K-fp-hunt	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-nsproc-rel-var-vs-abs	K-fp-hunt	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-self-link-global	K-fn-hunt	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+k-link-to-colon-colon-twin-in-proc	K-fp-hunt	eval	9	gets		::x is global, x local in a proc	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-upvar-1-vs-0-same-name	K-fn-hunt	eval	12	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+k-upvar-2-skips-middle	K-fp-hunt	eval	12	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-upvar-2-reaches-outer	K-fn-hunt	eval	15	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+k-eval-wrapped-link	K-fn-hunt	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+k-uplevel0-wrapped-link	K-fn-hunt	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+k-apply-wrapped-link	K-fn-hunt	eval	8	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+k-eval-wrapped-relink-after-strong-class	K-fn-hunt	eval	10	gets		y retargeted by a link the analyser cannot see; own SSA chain still carries x taint	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+k-eval-wrapped-relink-then-write	K-fn-hunt	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+k-eval-wrapped-relink-then-write-x	K-fp-hunt	eval	11	gets		y retargeted to z by hidden link, so x stays clean: analyser (blind to eval link) may FP	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-alias-created-in-loop-then-write-other	K-fp-hunt	eval	12	gets		y ends up aliasing z (last iteration)	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-alias-created-in-loop-pos	K-fn-hunt	eval	12	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+k-alias-of-loop-var	K-fn-hunt	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+k-alias-in-try	K-fn-hunt	eval	9	gets			8.4:n/a 8.5:n/a 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:NA 8.6:FN 9.0:FN 9.1:FN	8.4:NA 8.5:NA 8.6:TP 9.0:TP 9.1:TP
+k-alias-name-with-dollar-computed	K-fp-hunt	eval	11	gets		tainted var unrelated	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-dyn-link-weakens-everything-fp	K-fp-hunt	eval	11	gets		dynamic link elsewhere: weakens kills only; must not add alias edges	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-arr-elem-alias-other-key-var	K-fp-hunt	eval	11	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-arr-whole-vs-scalar-same-name	K-fp-hunt	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-arr-alias-elem-of-global	K-fp-hunt	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-arr-alias-wholearray-pos	K-fn-hunt	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+k-arr-upvar-unset-elem	K-fp-hunt	eval	11	gets	3095		8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-sink-braced-expr	K-fp-hunt	eval	9	gets		braced expr: operand numeric	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP
+k-sink-quoted-eval	K-fp-hunt	eval	9	gets		tainted only as an argument of puts	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+k-sink-list-eval	K-fn-hunt	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+k-sink-eval-const-after-copy	K-fp-hunt	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-sink-eval-copy-of-alias	K-fn-hunt	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+k-sink-eval-copy-before-write	K-fp-hunt	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-sink-eval-copy-through-alias-before	K-fp-hunt	eval	10	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-sink-eval-copy-after-pos	K-fn-hunt	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+k-sink-via-proc-arg	K-fn-hunt	eval	5	gets		interprocedural arg	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+k-sink-via-proc-arg-clean	K-fp-hunt	eval	5	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+k-sink-via-return	K-fn-hunt	eval	11	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+k-sink-via-return-clean	K-fp-hunt	eval	12	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+l-direct-set	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-top-set	L-direct	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-append	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-top-append	L-direct	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-lappend	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-top-lappend	L-direct	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-incr	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-top-incr	L-direct	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-dictset	L-direct	eval	8	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-top-dictset	L-direct	eval	7	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-gets	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-top-gets	L-direct	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-read	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-top-read	L-direct	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-regexp	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-top-regexp	L-direct	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-regsub	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-top-regsub	L-direct	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-scan	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-top-scan	L-direct	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-binscan	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-top-binscan	L-direct	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-lassign	L-direct	eval	8	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-top-lassign	L-direct	eval	7	gets			8.4:n/a 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:NA 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-foreach	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-top-foreach	L-direct	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-arr-set	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-arr-append	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-arr-gets	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-arr-lappend	L-direct	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-global-argv-colon	L-direct	eval	7	argv_c			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-global-env-colon	L-direct	eval	7	env_c			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-top-argv-colon	L-direct	eval	6	argv_c			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-top-argv	L-direct	eval	6	argv			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+l-direct-top-env-colon	L-direct	eval	6	env_c			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+l-direct-top-env	L-direct	eval	6	env			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+m-ns-abs	M-direct-analogue	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-ns-rel	M-direct-analogue	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-triple-colon	M-direct-analogue	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-var-nseval	M-direct-analogue	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-var-nseval-abs	M-direct-analogue	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-arr-array-set	M-direct-analogue	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-arr-array-set-proc	M-direct-analogue	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-return-flow	M-direct-analogue	eval	7	gets		taint through a proc return	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-arg-flow	M-direct-analogue	eval	5	gets		taint through a proc argument	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-global-helper-write	M-direct-analogue	eval	8	gets		cross-proc global write, no alias	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+m-global-helper-sink	M-direct-analogue	eval	6	gets		cross-proc global read, no alias	8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+m-uplevel-write	M-direct-analogue	eval	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-trace-write	M-direct-analogue	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+m-open-bare	M-direct-analogue	open	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-open-nested-close	M-direct-analogue	open	8	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+m-foreach-empty	M-direct-analogue	eval	8	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP
+m-quoted-eval	M-direct-analogue	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-braced-expr	M-direct-analogue	eval	7	gets			8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP	8.4:FP 8.5:FP 8.6:FP 9.0:FP 9.1:FP
+m-sink-mid-statement	M-direct-analogue	eval	7	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+m-alias-open-bare	M-direct-analogue	open	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-alias-return-flow	M-direct-analogue	eval	12	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+m-alias-arg-flow	M-direct-analogue	eval	5	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN
+m-alias-ns-abs	M-direct-analogue	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-alias-ns-abs-rev	M-direct-analogue	eval	9	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-alias-ns-rel-in-nsproc	M-direct-analogue	eval	9	gets		upvar 0 v y in a ns proc: v is a LOCAL v (not nq::v)	8.4:clean 8.5:clean 8.6:clean 9.0:clean 9.1:clean	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN	8.4:TN 8.5:TN 8.6:TN 9.0:TN 9.1:TN
+m-alias-ns-var-in-nsproc	M-direct-analogue	eval	10	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:TP 8.5:TP 8.6:TP 9.0:TP 9.1:TP
+m-upvar-hash1-nested	M-direct-analogue	eval	12	gets			8.4:MARK 8.5:MARK 8.6:MARK 9.0:MARK 9.1:MARK	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN	8.4:FN 8.5:FN 8.6:FN 9.0:FN 9.1:FN

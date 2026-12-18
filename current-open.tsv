@@ -156,3 +156,6 @@
 3153	W210 false positive: regexp-bound while variable when the file has interp alias, trace or ensemble create (#3092/#3130)
 3154	W210 false positive: foreach ... break binders after regexp -indices in a while condition (new with #3092)
 3155	S100/S102 still fire for non-empty literal, copied and dict accumulators (#940 neighbours)
+3156	T100 false positive: alias write in a never-run branch or loop (since #3091)
+3157	T100 false positive on Tcl 9: global inside namespace eval treated as a link (since #3091)
+3158	T100 false negative: taint through an upvar 0 alias of an array

@@ -1,0 +1,107 @@
+{
+ "new1-foreach-empty-write": {
+  "src": "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    foreach i {} {set y [gets stdin]}\n    eval $x\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "no T100 expected: the loop body never runs, tclsh prints clean"
+ },
+ "new2-quoted-eval-data-only": {
+  "src": "proc p {} {\n    set x clean\n    upvar 0 x y\n    set y [gets stdin]\n    eval \"puts $x\"\n}\np\n",
+  "stdin": "hello",
+  "note": "tainted value is only the argument of puts inside a quoted eval word; tclsh prints hello, runs nothing from the input"
+ },
+ "new3-global-in-namespace-eval-9x": {
+  "src": "set ::x {puts clean}\nnamespace eval nq {\n    global x\n    set x [gets stdin]\n    eval $::x\n}\n",
+  "stdin": "puts MARK",
+  "note": "Tcl 8.4-8.6 link ::x here (prints MARK); 9.0/9.1 do not (prints clean)"
+ },
+ "exp1-array-whole-alias": {
+  "src": "proc p {} {\n    set a(k) {puts clean}\n    upvar 0 a b\n    set b(k) [gets stdin]\n    eval $a(k)\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "alias of a whole array"
+ },
+ "exp1b-array-element-alias": {
+  "src": "proc p {} {\n    set a(k) {puts clean}\n    upvar 0 a(k) y\n    set y [gets stdin]\n    eval $a(k)\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "alias of one array element"
+ },
+ "exp2-qualified-twin-root": {
+  "src": "namespace eval nq {}\nset ::nq::x {puts clean}\nset nq::x [gets stdin]\neval $::nq::x\n",
+  "stdin": "puts MARK",
+  "note": "nq::x and ::nq::x at the root frame"
+ },
+ "exp2b-triple-colon": {
+  "src": "set x {puts clean}\nset :::x [gets stdin]\neval $x\n",
+  "stdin": "puts MARK",
+  "note": ":::x spelling of ::x"
+ },
+ "exp4-return-value": {
+  "src": "proc h {} {\n    set x {puts clean}\n    upvar 0 x y\n    set y [gets stdin]\n    return $x\n}\nset r [h]\neval $r\n",
+  "stdin": "puts MARK",
+  "note": "taint through an alias then out through return"
+ },
+ "exp4b-call-argument": {
+  "src": "proc run {c} {eval $c}\nproc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    set y [gets stdin]\n    run $x\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "taint through an alias then into a callee argument"
+ },
+ "exp5-upvar-expansion": {
+  "src": "proc p {} {\n    set x {puts clean}\n    upvar 0 {*}{x y}\n    set y [gets stdin]\n    eval $x\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "upvar with {*} argument expansion (8.5+)"
+ },
+ "exp6-uplevel-global-write": {
+  "src": "set ::x {puts clean}\nproc p {} {\n    uplevel #0 {set x [gets stdin]}\n}\np\neval $::x\n",
+  "stdin": "puts MARK",
+  "note": "write through an uplevel #0 script, read by the ::x spelling"
+ },
+ "known1-clean-overwrite-3095": {
+  "src": "proc p {} {\n    upvar 0 x y\n    set y [gets stdin]\n    set x {puts clean}\n    eval $y\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "#3095: clean overwrite through the other spelling still warns (tclsh prints clean)"
+ },
+ "older1-regexp-output": {
+  "src": "proc p {} {\n    set x {puts clean}\n    regexp {.+} [gets stdin] x\n    eval $x\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "no alias at all: regexp output variable is not tainted"
+ },
+ "older2-argv-colon": {
+  "src": "proc p {} {\n    set x [lindex $::argv 0]\n    eval $x\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "no alias: $::argv is not a source"
+ },
+ "older3-cross-proc-upvar1": {
+  "src": "proc h {} {\n    upvar 1 v w\n    set w [gets stdin]\n}\nproc p {} {\n    set v {puts clean}\n    h\n    eval $v\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "cross-proc write through upvar 1"
+ },
+ "ctl1-upvar0-tp": {
+  "src": "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "the issue repro: T100 expected"
+ },
+ "older4-variable-cross-frame-read": {
+  "src": "namespace eval nq {}\nnamespace eval nq {\n    variable v {puts clean}\n    set v [gets stdin]\n}\neval $::nq::v\n",
+  "stdin": "puts MARK",
+  "note": "write in the namespace-eval frame, read at the root frame by absolute name (different frames)"
+ },
+ "exp2c-upvar-qualified-root-relative-read": {
+  "src": "namespace eval nq {}\nset ::nq::x {puts clean}\nupvar 0 ::nq::x y\nset y [gets stdin]\neval $nq::x\n",
+  "stdin": "puts MARK",
+  "note": "alias to ::nq::x at the root frame, read by the relative spelling nq::x"
+ },
+ "new1b-constant-variable-condition": {
+  "src": "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    set c 0\n    if {$c} {set y [gets stdin]}\n    eval $x\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "write in a branch whose condition is a variable holding a constant; tclsh prints clean (older alias-free FP: d3 below)"
+ },
+ "new1c-for-never-true": {
+  "src": "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    for {set i 0} {$i < 0} {incr i} {set y [gets stdin]}\n    eval $x\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "write in a for loop whose condition is false on entry; tclsh prints clean"
+ },
+ "older5-const-condition-alias-free": {
+  "src": "proc p {} {\n    set x {puts clean}\n    set c 0\n    if {$c} {set x [gets stdin]}\n    eval $x\n}\np\n",
+  "stdin": "puts MARK",
+  "note": "no alias: the same dead-branch write already warns on base (older imprecision that new1b exposes through an alias)"
+ }
+}

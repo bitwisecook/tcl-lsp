@@ -1,0 +1,76 @@
+[
+ {
+  "step": "v1 clean write through alias (expect no T100)",
+  "version": 1,
+  "t100_line0_col0": [],
+  "expect": false,
+  "ok": true
+ },
+ {
+  "step": "v2 tainted write through alias (expect T100)",
+  "version": 2,
+  "t100_line0_col0": [
+   [
+    4,
+    9,
+    "T100"
+   ]
+  ],
+  "expect": true,
+  "ok": true
+ },
+ {
+  "step": "v3 read moved before the write (expect none)",
+  "version": 3,
+  "t100_line0_col0": [],
+  "expect": false,
+  "ok": true
+ },
+ {
+  "step": "v4 alias now targets another cell (expect none)",
+  "version": 4,
+  "t100_line0_col0": [],
+  "expect": false,
+  "ok": true
+ },
+ {
+  "step": "v5 alias back to x (expect T100)",
+  "version": 5,
+  "t100_line0_col0": [
+   [
+    4,
+    9,
+    "T100"
+   ]
+  ],
+  "expect": true,
+  "ok": true
+ },
+ {
+  "step": "v6 link line deleted (expect none: y is a plain local)",
+  "version": 6,
+  "t100_line0_col0": [],
+  "expect": false,
+  "ok": true
+ },
+ {
+  "step": "v7 global form (expect T100)",
+  "version": 7,
+  "t100_line0_col0": [
+   [
+    4,
+    9,
+    "T100"
+   ]
+  ],
+  "expect": true,
+  "ok": true
+ },
+ {
+  "step": "v8 global line removed (expect none)",
+  "version": 8,
+  "t100_line0_col0": [],
+  "expect": false,
+  "ok": true
+ }
+]
