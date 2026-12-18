@@ -8,3 +8,5 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out; fin
 test the_runtime_reads_each_script_as_each_tclsh_does ... ok
 Runtime tests with libtommath passed: 1064
 Runtime tests without libtommath passed: 872
+make rust-check: PASS, every xtask gate reachable
+make prep-pr: PASS, 30 Rust smoke tests and a clean tree

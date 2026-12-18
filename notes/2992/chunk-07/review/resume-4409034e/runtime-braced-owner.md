@@ -22,3 +22,8 @@ The regression covers a whole-word read, a mixed word, `subst`, a read nested
 in another index, and the callback's literal element name. All eight native
 pins agreed. [Trace fixture](runtime-braced-trace.tcl) ·
 [Native traces](runtime-braced-trace-native.tsv) · [Local regression results](runtime-prerequisite-tests.txt)
+
+Both pre-PR gates passed on `a44f50baa`, including all 30 Rust smoke tests.
+[Prerequisite PR #3182](https://github.com/bitwisecook/tcl-lsp/pull/3182) ·
+[Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50274970749) ·
+[Exact-head review](https://github.com/bitwisecook/tcl-lsp/pull/3182#issuecomment-7837509095)
