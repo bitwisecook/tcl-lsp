@@ -1,0 +1,3 @@
+when SERVER_CONNECTED {
+node 192.168.9.80 8000
+}

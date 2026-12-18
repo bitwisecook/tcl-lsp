@@ -1,0 +1,42 @@
+=== Semantic Tokens (41 tokens) ===
+    0:0    comment       "# tcl-dialect: tcl8.6"
+    1:0    comment       "# fixture 383: P-ifq"
+    2:0    keyword       "namespace"
+    2:10   keyword       "eval" [defaultLibrary]
+    2:15   namespace     "a::b::c"
+    2:27   keyword       "namespace"
+    2:37   keyword       "eval" [defaultLibrary]
+    2:42   string        "n"
+    2:48   keyword       "namespace"
+    2:58   keyword       "eval" [defaultLibrary]
+    2:63   string        "م"
+    2:69   keyword       "namespace"
+    2:79   keyword       "eval" [defaultLibrary]
+    2:84   string        "café"
+    3:0    keyword       "proc"
+    3:5    function      "p_383" [definition]
+    3:15   function      "set" [defaultLibrary]
+    3:19   variable      "naïve" [declaration]
+    3:25   number        "3"
+    3:28   keyword       "if"
+    3:31   number        "1"
+    3:33   string        """
+    3:34   string        "puts "
+    3:39   escape        "\$"
+    3:41   string        "naïve"
+    3:46   string        """
+    4:0    keyword       "if"
+    4:5    keyword       "catch"
+    4:12   function      "p_383"
+    4:19   variable      "r" [declaration]
+    4:24   function      "puts" [defaultLibrary]
+    4:29   string        ""ERR: "
+    4:35   variable      "$r"
+    4:37   string        """
+    4:40   keyword       "else"
+    4:46   function      "puts" [defaultLibrary]
+    4:51   string        ""OK: "
+    4:56   variable      "$r"
+    4:58   string        """
+    5:0    function      "puts" [defaultLibrary]
+    5:5    string        "@@FXEND_383@@"

@@ -1,0 +1,7 @@
+when HTTP_REQUEST {
+switch -glob "abc" {
+  "ab*" -
+  "cd*" {log local0. hit}
+  default {log local0. miss}
+}
+}

@@ -1,0 +1,1 @@
+namespace eval a::b::c {};namespace eval n {};namespace eval م {};namespace eval café {};proc p_293 {} {set a 3;catch {puts ${م}تغير} r;puts r=$r};if {[catch {p_293} r]} {puts "ERR: $r"} else {puts "OK: $r"};puts @@FXEND_293@@

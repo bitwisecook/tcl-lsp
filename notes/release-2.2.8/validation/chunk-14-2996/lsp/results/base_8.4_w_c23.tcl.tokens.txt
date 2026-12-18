@@ -1,0 +1,14 @@
+=== Semantic Tokens (13 tokens) ===
+    0:0    comment       "# tcl-dialect: tcl8.4"
+    1:0    keyword       "proc"
+    1:5    function      "p" [definition]
+    1:11   function      "set" [defaultLibrary]
+    1:15   variable      "متغير" [declaration]
+    1:21   string        "local"
+    1:28   function      "set" [defaultLibrary]
+    1:32   variable      "م" [declaration]
+    1:34   string        "prefix"
+    1:42   function      "puts" [defaultLibrary]
+    1:47   variable      "$م"
+    1:49   string        "تغير"
+    1:56   function      "p"

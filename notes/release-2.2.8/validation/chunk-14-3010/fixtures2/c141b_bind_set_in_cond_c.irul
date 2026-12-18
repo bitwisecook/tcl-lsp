@@ -1,0 +1,7 @@
+when CLIENT_ACCEPTED {
+    set v 0
+}
+when HTTP_REQUEST {
+    if {[set v [HTTP::uri]] ne ""} { log local0. one }
+    if {$v ne "x"} { log local0. two }
+}

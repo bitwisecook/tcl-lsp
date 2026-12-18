@@ -1,0 +1,4 @@
+when RULE_INIT {
+  proc dp1 {} { return x }
+  log local0. "DYN a_literal_proc_only defined"
+}

@@ -1,0 +1,8 @@
+when HTTP_REQUEST {
+if {1} {
+  log local0. a
+}
+else {
+  log local0. b
+}
+}

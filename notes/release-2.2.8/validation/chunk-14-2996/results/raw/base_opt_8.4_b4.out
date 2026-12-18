@@ -1,0 +1,686 @@
+# fixture 922: A-store-quotedread a::b->a::b
+proc p_922 {} {set a::b 3; if 1 "puts \$a::b"}
+if {[catch {p_922} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_922@@
+
+# fixture 923: A-store-directread a::b->a::b
+proc p_923 {} {; puts 3}
+if {[catch {p_923} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_923@@
+
+# fixture 924: A-store-outerread a::b->a::b
+proc p_924 {} {; return}
+p_924
+if {[catch {set v $a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_924@@
+
+# fixture 925: A-store-quotedread a::b->a:::b
+proc p_925 {} {; if 1 "puts \$a:::b"}
+if {[catch {p_925} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_925@@
+
+# fixture 926: A-store-directread a::b->a:::b
+proc p_926 {} {; puts $a:::b}
+if {[catch {p_926} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_926@@
+
+# fixture 927: A-store-outerread a::b->a:::b
+proc p_927 {} {; return}
+p_927
+if {[catch {set v $a:::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_927@@
+
+# fixture 928: A-store-quotedread a::b->a::::b
+proc p_928 {} {; if 1 "puts \$a::::b"}
+if {[catch {p_928} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_928@@
+
+# fixture 929: A-store-directread a::b->a::::b
+proc p_929 {} {; puts $a::::b}
+if {[catch {p_929} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_929@@
+
+# fixture 930: A-store-outerread a::b->a::::b
+proc p_930 {} {; return}
+p_930
+if {[catch {set v $a::::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_930@@
+
+# fixture 931: A-store-quotedread a::b->::a::b
+proc p_931 {} {; if 1 "puts \$::a::b"}
+if {[catch {p_931} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_931@@
+
+# fixture 932: A-store-directread a::b->::a::b
+proc p_932 {} {; puts $::a::b}
+if {[catch {p_932} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_932@@
+
+# fixture 933: A-store-outerread a::b->::a::b
+proc p_933 {} {; return}
+p_933
+if {[catch {set v $::a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_933@@
+
+# fixture 934: A-store-quotedread a::b->::a:::b
+proc p_934 {} {; if 1 "puts \$::a:::b"}
+if {[catch {p_934} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_934@@
+
+# fixture 935: A-store-directread a::b->::a:::b
+proc p_935 {} {; puts $::a:::b}
+if {[catch {p_935} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_935@@
+
+# fixture 936: A-store-outerread a::b->::a:::b
+proc p_936 {} {; return}
+p_936
+if {[catch {set v $::a:::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_936@@
+
+# fixture 937: A-store-quotedread a::b->::::a::b
+proc p_937 {} {; if 1 "puts \$::::a::b"}
+if {[catch {p_937} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_937@@
+
+# fixture 938: A-store-directread a::b->::::a::b
+proc p_938 {} {; puts $::::a::b}
+if {[catch {p_938} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_938@@
+
+# fixture 939: A-store-outerread a::b->::::a::b
+proc p_939 {} {; return}
+p_939
+if {[catch {set v $::::a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_939@@
+
+# fixture 940: A-store-quotedread a:::b->a::b
+proc p_940 {} {; if 1 "puts \$a::b"}
+if {[catch {p_940} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_940@@
+
+# fixture 941: A-store-directread a:::b->a::b
+proc p_941 {} {; puts $a::b}
+if {[catch {p_941} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_941@@
+
+# fixture 942: A-store-outerread a:::b->a::b
+proc p_942 {} {; return}
+p_942
+if {[catch {set v $a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_942@@
+
+# fixture 943: A-store-quotedread a:::b->a:::b
+proc p_943 {} {; if 1 "puts \$a:::b"}
+if {[catch {p_943} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_943@@
+
+# fixture 944: A-store-directread a:::b->a:::b
+proc p_944 {} {; puts 3}
+if {[catch {p_944} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_944@@
+
+# fixture 945: A-store-outerread a:::b->a:::b
+proc p_945 {} {; return}
+p_945
+if {[catch {set v $a:::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_945@@
+
+# fixture 946: A-store-quotedread a:::b->a::::b
+proc p_946 {} {; if 1 "puts \$a::::b"}
+if {[catch {p_946} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_946@@
+
+# fixture 947: A-store-directread a:::b->a::::b
+proc p_947 {} {; puts $a::::b}
+if {[catch {p_947} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_947@@
+
+# fixture 948: A-store-outerread a:::b->a::::b
+proc p_948 {} {; return}
+p_948
+if {[catch {set v $a::::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_948@@
+
+# fixture 949: A-store-quotedread a:::b->::a::b
+proc p_949 {} {; if 1 "puts \$::a::b"}
+if {[catch {p_949} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_949@@
+
+# fixture 950: A-store-directread a:::b->::a::b
+proc p_950 {} {; puts $::a::b}
+if {[catch {p_950} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_950@@
+
+# fixture 951: A-store-outerread a:::b->::a::b
+proc p_951 {} {; return}
+p_951
+if {[catch {set v $::a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_951@@
+
+# fixture 952: A-store-quotedread a:::b->::a:::b
+proc p_952 {} {; if 1 "puts \$::a:::b"}
+if {[catch {p_952} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_952@@
+
+# fixture 953: A-store-directread a:::b->::a:::b
+proc p_953 {} {; puts $::a:::b}
+if {[catch {p_953} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_953@@
+
+# fixture 954: A-store-outerread a:::b->::a:::b
+proc p_954 {} {; return}
+p_954
+if {[catch {set v $::a:::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_954@@
+
+# fixture 955: A-store-quotedread a:::b->::::a::b
+proc p_955 {} {; if 1 "puts \$::::a::b"}
+if {[catch {p_955} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_955@@
+
+# fixture 956: A-store-directread a:::b->::::a::b
+proc p_956 {} {; puts $::::a::b}
+if {[catch {p_956} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_956@@
+
+# fixture 957: A-store-outerread a:::b->::::a::b
+proc p_957 {} {; return}
+p_957
+if {[catch {set v $::::a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_957@@
+
+# fixture 958: A-store-quotedread a::::b->a::b
+proc p_958 {} {; if 1 "puts \$a::b"}
+if {[catch {p_958} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_958@@
+
+# fixture 959: A-store-directread a::::b->a::b
+proc p_959 {} {; puts $a::b}
+if {[catch {p_959} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_959@@
+
+# fixture 960: A-store-outerread a::::b->a::b
+proc p_960 {} {; return}
+p_960
+if {[catch {set v $a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_960@@
+
+# fixture 961: A-store-quotedread a::::b->a:::b
+proc p_961 {} {; if 1 "puts \$a:::b"}
+if {[catch {p_961} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_961@@
+
+# fixture 962: A-store-directread a::::b->a:::b
+proc p_962 {} {; puts $a:::b}
+if {[catch {p_962} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_962@@
+
+# fixture 963: A-store-outerread a::::b->a:::b
+proc p_963 {} {; return}
+p_963
+if {[catch {set v $a:::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_963@@
+
+# fixture 964: A-store-quotedread a::::b->a::::b
+proc p_964 {} {set a::::b 3; if 1 "puts \$a::::b"}
+if {[catch {p_964} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_964@@
+
+# fixture 965: A-store-directread a::::b->a::::b
+proc p_965 {} {; puts 3}
+if {[catch {p_965} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_965@@
+
+# fixture 966: A-store-outerread a::::b->a::::b
+proc p_966 {} {; return}
+p_966
+if {[catch {set v $a::::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_966@@
+
+# fixture 967: A-store-quotedread a::::b->::a::b
+proc p_967 {} {; if 1 "puts \$::a::b"}
+if {[catch {p_967} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_967@@
+
+# fixture 968: A-store-directread a::::b->::a::b
+proc p_968 {} {; puts $::a::b}
+if {[catch {p_968} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_968@@
+
+# fixture 969: A-store-outerread a::::b->::a::b
+proc p_969 {} {; return}
+p_969
+if {[catch {set v $::a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_969@@
+
+# fixture 970: A-store-quotedread a::::b->::a:::b
+proc p_970 {} {; if 1 "puts \$::a:::b"}
+if {[catch {p_970} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_970@@
+
+# fixture 971: A-store-directread a::::b->::a:::b
+proc p_971 {} {; puts $::a:::b}
+if {[catch {p_971} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_971@@
+
+# fixture 972: A-store-outerread a::::b->::a:::b
+proc p_972 {} {; return}
+p_972
+if {[catch {set v $::a:::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_972@@
+
+# fixture 973: A-store-quotedread a::::b->::::a::b
+proc p_973 {} {; if 1 "puts \$::::a::b"}
+if {[catch {p_973} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_973@@
+
+# fixture 974: A-store-directread a::::b->::::a::b
+proc p_974 {} {; puts $::::a::b}
+if {[catch {p_974} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_974@@
+
+# fixture 975: A-store-outerread a::::b->::::a::b
+proc p_975 {} {; return}
+p_975
+if {[catch {set v $::::a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_975@@
+
+# fixture 976: A-store-quotedread ::a::b->a::b
+proc p_976 {} {set ::a::b 3; if 1 "puts \$a::b"}
+if {[catch {p_976} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_976@@
+
+# fixture 977: A-store-directread ::a::b->a::b
+proc p_977 {} {set ::a::b 3; puts $a::b}
+if {[catch {p_977} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_977@@
+
+# fixture 978: A-store-outerread ::a::b->a::b
+proc p_978 {} {set ::a::b 3; return}
+p_978
+if {[catch {set v $a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_978@@
+
+# fixture 979: A-store-quotedread ::a::b->a:::b
+proc p_979 {} {set ::a::b 3; if 1 "puts \$a:::b"}
+if {[catch {p_979} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_979@@
+
+# fixture 980: A-store-directread ::a::b->a:::b
+proc p_980 {} {set ::a::b 3; puts $a:::b}
+if {[catch {p_980} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_980@@
+
+# fixture 981: A-store-outerread ::a::b->a:::b
+proc p_981 {} {set ::a::b 3; return}
+p_981
+if {[catch {set v $a:::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_981@@
+
+# fixture 982: A-store-quotedread ::a::b->a::::b
+proc p_982 {} {set ::a::b 3; if 1 "puts \$a::::b"}
+if {[catch {p_982} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_982@@
+
+# fixture 983: A-store-directread ::a::b->a::::b
+proc p_983 {} {set ::a::b 3; puts $a::::b}
+if {[catch {p_983} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_983@@
+
+# fixture 984: A-store-outerread ::a::b->a::::b
+proc p_984 {} {set ::a::b 3; return}
+p_984
+if {[catch {set v $a::::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_984@@
+
+# fixture 985: A-store-quotedread ::a::b->::a::b
+proc p_985 {} {set ::a::b 3; if 1 "puts \$::a::b"}
+if {[catch {p_985} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_985@@
+
+# fixture 986: A-store-directread ::a::b->::a::b
+proc p_986 {} {set ::a::b 3; puts $::a::b}
+if {[catch {p_986} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_986@@
+
+# fixture 987: A-store-outerread ::a::b->::a::b
+proc p_987 {} {set ::a::b 3; return}
+p_987
+if {[catch {set v $::a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_987@@
+
+# fixture 988: A-store-quotedread ::a::b->::a:::b
+proc p_988 {} {set ::a::b 3; if 1 "puts \$::a:::b"}
+if {[catch {p_988} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_988@@
+
+# fixture 989: A-store-directread ::a::b->::a:::b
+proc p_989 {} {set ::a::b 3; puts $::a:::b}
+if {[catch {p_989} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_989@@
+
+# fixture 990: A-store-outerread ::a::b->::a:::b
+proc p_990 {} {set ::a::b 3; return}
+p_990
+if {[catch {set v $::a:::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_990@@
+
+# fixture 991: A-store-quotedread ::a::b->::::a::b
+proc p_991 {} {set ::a::b 3; if 1 "puts \$::::a::b"}
+if {[catch {p_991} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_991@@
+
+# fixture 992: A-store-directread ::a::b->::::a::b
+proc p_992 {} {set ::a::b 3; puts $::::a::b}
+if {[catch {p_992} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_992@@
+
+# fixture 993: A-store-outerread ::a::b->::::a::b
+proc p_993 {} {set ::a::b 3; return}
+p_993
+if {[catch {set v $::::a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_993@@
+
+# fixture 994: A-store-quotedread ::a:::b->a::b
+proc p_994 {} {set ::a:::b 3; if 1 "puts \$a::b"}
+if {[catch {p_994} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_994@@
+
+# fixture 995: A-store-directread ::a:::b->a::b
+proc p_995 {} {set ::a:::b 3; puts $a::b}
+if {[catch {p_995} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_995@@
+
+# fixture 996: A-store-outerread ::a:::b->a::b
+proc p_996 {} {set ::a:::b 3; return}
+p_996
+if {[catch {set v $a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_996@@
+
+# fixture 997: A-store-quotedread ::a:::b->a:::b
+proc p_997 {} {set ::a:::b 3; if 1 "puts \$a:::b"}
+if {[catch {p_997} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_997@@
+
+# fixture 998: A-store-directread ::a:::b->a:::b
+proc p_998 {} {set ::a:::b 3; puts $a:::b}
+if {[catch {p_998} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_998@@
+
+# fixture 999: A-store-outerread ::a:::b->a:::b
+proc p_999 {} {set ::a:::b 3; return}
+p_999
+if {[catch {set v $a:::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_999@@
+
+# fixture 1000: A-store-quotedread ::a:::b->a::::b
+proc p_1000 {} {set ::a:::b 3; if 1 "puts \$a::::b"}
+if {[catch {p_1000} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1000@@
+
+# fixture 1001: A-store-directread ::a:::b->a::::b
+proc p_1001 {} {set ::a:::b 3; puts $a::::b}
+if {[catch {p_1001} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1001@@
+
+# fixture 1002: A-store-outerread ::a:::b->a::::b
+proc p_1002 {} {set ::a:::b 3; return}
+p_1002
+if {[catch {set v $a::::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1002@@
+
+# fixture 1003: A-store-quotedread ::a:::b->::a::b
+proc p_1003 {} {set ::a:::b 3; if 1 "puts \$::a::b"}
+if {[catch {p_1003} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1003@@
+
+# fixture 1004: A-store-directread ::a:::b->::a::b
+proc p_1004 {} {set ::a:::b 3; puts $::a::b}
+if {[catch {p_1004} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1004@@
+
+# fixture 1005: A-store-outerread ::a:::b->::a::b
+proc p_1005 {} {set ::a:::b 3; return}
+p_1005
+if {[catch {set v $::a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1005@@
+
+# fixture 1006: A-store-quotedread ::a:::b->::a:::b
+proc p_1006 {} {set ::a:::b 3; if 1 "puts \$::a:::b"}
+if {[catch {p_1006} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1006@@
+
+# fixture 1007: A-store-directread ::a:::b->::a:::b
+proc p_1007 {} {set ::a:::b 3; puts $::a:::b}
+if {[catch {p_1007} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1007@@
+
+# fixture 1008: A-store-outerread ::a:::b->::a:::b
+proc p_1008 {} {set ::a:::b 3; return}
+p_1008
+if {[catch {set v $::a:::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1008@@
+
+# fixture 1009: A-store-quotedread ::a:::b->::::a::b
+proc p_1009 {} {set ::a:::b 3; if 1 "puts \$::::a::b"}
+if {[catch {p_1009} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1009@@
+
+# fixture 1010: A-store-directread ::a:::b->::::a::b
+proc p_1010 {} {set ::a:::b 3; puts $::::a::b}
+if {[catch {p_1010} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1010@@
+
+# fixture 1011: A-store-outerread ::a:::b->::::a::b
+proc p_1011 {} {set ::a:::b 3; return}
+p_1011
+if {[catch {set v $::::a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1011@@
+
+# fixture 1012: A-store-quotedread ::::a::b->a::b
+proc p_1012 {} {set ::::a::b 3; if 1 "puts \$a::b"}
+if {[catch {p_1012} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1012@@
+
+# fixture 1013: A-store-directread ::::a::b->a::b
+proc p_1013 {} {set ::::a::b 3; puts $a::b}
+if {[catch {p_1013} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1013@@
+
+# fixture 1014: A-store-outerread ::::a::b->a::b
+proc p_1014 {} {set ::::a::b 3; return}
+p_1014
+if {[catch {set v $a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1014@@
+
+# fixture 1015: A-store-quotedread ::::a::b->a:::b
+proc p_1015 {} {set ::::a::b 3; if 1 "puts \$a:::b"}
+if {[catch {p_1015} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1015@@
+
+# fixture 1016: A-store-directread ::::a::b->a:::b
+proc p_1016 {} {set ::::a::b 3; puts $a:::b}
+if {[catch {p_1016} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1016@@
+
+# fixture 1017: A-store-outerread ::::a::b->a:::b
+proc p_1017 {} {set ::::a::b 3; return}
+p_1017
+if {[catch {set v $a:::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1017@@
+
+# fixture 1018: A-store-quotedread ::::a::b->a::::b
+proc p_1018 {} {set ::::a::b 3; if 1 "puts \$a::::b"}
+if {[catch {p_1018} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1018@@
+
+# fixture 1019: A-store-directread ::::a::b->a::::b
+proc p_1019 {} {set ::::a::b 3; puts $a::::b}
+if {[catch {p_1019} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1019@@
+
+# fixture 1020: A-store-outerread ::::a::b->a::::b
+proc p_1020 {} {set ::::a::b 3; return}
+p_1020
+if {[catch {set v $a::::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1020@@
+
+# fixture 1021: A-store-quotedread ::::a::b->::a::b
+proc p_1021 {} {set ::::a::b 3; if 1 "puts \$::a::b"}
+if {[catch {p_1021} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1021@@
+
+# fixture 1022: A-store-directread ::::a::b->::a::b
+proc p_1022 {} {set ::::a::b 3; puts $::a::b}
+if {[catch {p_1022} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1022@@
+
+# fixture 1023: A-store-outerread ::::a::b->::a::b
+proc p_1023 {} {set ::::a::b 3; return}
+p_1023
+if {[catch {set v $::a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1023@@
+
+# fixture 1024: A-store-quotedread ::::a::b->::a:::b
+proc p_1024 {} {set ::::a::b 3; if 1 "puts \$::a:::b"}
+if {[catch {p_1024} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1024@@
+
+# fixture 1025: A-store-directread ::::a::b->::a:::b
+proc p_1025 {} {set ::::a::b 3; puts $::a:::b}
+if {[catch {p_1025} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1025@@
+
+# fixture 1026: A-store-outerread ::::a::b->::a:::b
+proc p_1026 {} {set ::::a::b 3; return}
+p_1026
+if {[catch {set v $::a:::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1026@@
+
+# fixture 1027: A-store-quotedread ::::a::b->::::a::b
+proc p_1027 {} {set ::::a::b 3; if 1 "puts \$::::a::b"}
+if {[catch {p_1027} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1027@@
+
+# fixture 1028: A-store-directread ::::a::b->::::a::b
+proc p_1028 {} {set ::::a::b 3; puts $::::a::b}
+if {[catch {p_1028} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1028@@
+
+# fixture 1029: A-store-outerread ::::a::b->::::a::b
+proc p_1029 {} {set ::::a::b 3; return}
+p_1029
+if {[catch {set v $::::a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_1029@@
+
+
+# -------------
+# optimised: 55 rewrite(s)
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0923.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0924.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0925.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0926.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0927.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0928.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0929.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0930.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0931.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0932.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0933.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0934.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0935.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0936.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0937.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0938.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0939.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0940.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0941.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0942.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0943.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0944.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a:::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0945.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0946.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0947.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0948.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0949.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0950.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0951.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0952.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0953.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0954.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0955.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0956.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0957.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0958.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0959.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0960.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0961.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0962.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0963.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0965.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0966.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0967.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0968.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0969.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0970.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0971.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0972.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0973.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0974.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0975.tcl
+# O126  Remove unused variable assignment

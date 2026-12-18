@@ -1,0 +1,50 @@
+== tcl8.4: files 921, files with changed diagnostics 50
+   ('added in fixed', 'W211', 'hint') 6
+   ('added in fixed', 'W220', 'hint') 41
+   ('removed in fixed', 'W211', 'hint') 44
+   ('removed in fixed', 'W220', 'hint') 6
+   code totals fixed: {'W220:hint': 243, 'W105:error': 422, 'W100:error': 46, 'I230:info': 16, 'W211:hint': 245, 'W210:warning': 63, 'W108:warning': 84, 'E003:error': 4, 'E204:error': 2, 'W216:warning': 2, 'W105:warning': 13, 'W214:hint': 4, 'W304:info': 1, 'W106:error': 2, 'W123:hint': 2, 'W002:warning': 1, 'I231:info': 2, 'W111:warning': 4}
+== tcl8.6: files 921, files with changed diagnostics 0
+   code totals fixed: {'W220:hint': 209, 'W105:error': 422, 'W100:error': 44, 'I230:info': 16, 'W211:hint': 313, 'W210:warning': 45, 'W108:warning': 84, 'E003:error': 4, 'E204:error': 2, 'W216:warning': 2, 'W105:warning': 13, 'W214:hint': 4, 'W304:info': 1, 'W106:error': 2, 'I231:info': 2, 'W111:warning': 4}
+== tcl9.1: files 921, files with changed diagnostics 0
+   code totals fixed: {'W220:hint': 209, 'W105:error': 422, 'W100:error': 44, 'I230:info': 16, 'W211:hint': 313, 'W210:warning': 45, 'W108:warning': 84, 'E003:error': 4, 'E204:error': 2, 'W216:warning': 2, 'W105:warning': 13, 'W214:hint': 4, 'W304:info': 1, 'W106:error': 2, 'I231:info': 2, 'W111:warning': 4}
+8.4 265 P-ifq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 270 P-catq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 272 P-substb ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 273 P-substq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 275 P-exprq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 277 P-whileq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 278 P-forq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 279 P-foreachq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 282 P-nest1 ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 449 T-ifq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 450 T-substq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 525 P-ifq+sfx ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 527 P-ifq+sfx ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 529 P-ifq+sfx ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 533 P-ifq+sfx ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 534 P-ifq+sfx ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 536 P-ifq+sfx ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 537 P-ifq+sfx ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 539 P-ifq+sfx ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 575 P-ifq-neighbour ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 576 P-ifq-neighbour ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 577 P-ifq-neighbour ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 579 P-ifq-neighbour ADDED [('W220', 3, "Assignment to 'م_' is never read")] REMOVED [('W211', 3, "Variable 'م_' is set but never used")]
+8.4 661 P-dollar-na-first ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 668 S-sink-5 ADDED [] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 685 S-sink-22 ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 828 E-84-ifq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 830 E-84-substq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 832 E-84-ifq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 834 E-84-substq ADDED [('W220', 3, "Assignment to 'م' is never read")] REMOVED [('W211', 3, "Variable 'م' is set but never used")]
+8.4 840 E-84-ifq ADDED [('W211', 3, "Variable 'a' is set but never used")] REMOVED [('W220', 3, "Assignment to 'a' is never read")]
+8.4 841 E-84-evalb ADDED [('W211', 3, "Variable 'a' is set but never used")] REMOVED [('W220', 3, "Assignment to 'a' is never read")]
+8.4 843 E-84-plain ADDED [('W211', 3, "Variable 'a' is set but never used")] REMOVED [('W220', 3, "Assignment to 'a' is never read")]
+8.4 848 E-84-ifq ADDED [('W220', 3, "Assignment to 'š' is never read")] REMOVED [('W211', 3, "Variable 'š' is set but never used")]
+8.4 850 E-84-substq ADDED [('W220', 3, "Assignment to 'š' is never read")] REMOVED [('W211', 3, "Variable 'š' is set but never used")]
+8.4 856 E-84-ifq ADDED [('W220', 3, "Assignment to 'ł' is never read")] REMOVED [('W211', 3, "Variable 'ł' is set but never used")]
+8.4 858 E-84-substq ADDED [('W220', 3, "Assignment to 'ł' is never read")] REMOVED [('W211', 3, "Variable 'ł' is set but never used")]
+8.4 860 E-84-ifq ADDED [('W220', 3, "Assignment to '数' is never read")] REMOVED [('W211', 3, "Variable '数' is set but never used")]
+8.4 862 E-84-substq ADDED [('W220', 3, "Assignment to '数' is never read")] REMOVED [('W211', 3, "Variable '数' is set but never used")]
+8.4 880 E-84-ifq ADDED [('W220', 3, "Assignment to 'šł' is never read")] REMOVED [('W211', 3, "Variable 'šł' is set but never used")]

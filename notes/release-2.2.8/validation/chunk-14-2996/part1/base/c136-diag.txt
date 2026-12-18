@@ -1,0 +1,36 @@
+== c136a tcl8.4
+no diagnostics
+diagnostics=0 across 1 input(s)
+== c136a tcl8.6
+no diagnostics
+diagnostics=0 across 1 input(s)
+== c136a tcl9.1
+no diagnostics
+diagnostics=0 across 1 input(s)
+== c136b tcl8.4
+c136b.tcl:1:67: warning W210     Variable 'a' is read before it is set
+diagnostics=1 across 1 input(s)
+== c136b tcl8.6
+c136b.tcl:1:67: warning W210     Variable 'a' is read before it is set
+diagnostics=1 across 1 input(s)
+== c136b tcl9.1
+c136b.tcl:1:67: warning W210     Variable 'a' is read before it is set
+diagnostics=1 across 1 input(s)
+== c136c tcl8.4
+c136c.tcl:1:16: hint    W211     Variable 'café' is set but never used
+diagnostics=1 across 1 input(s)
+== c136c tcl8.6
+c136c.tcl:1:16: hint    W211     Variable 'café' is set but never used
+diagnostics=1 across 1 input(s)
+== c136c tcl9.1
+c136c.tcl:1:16: hint    W211     Variable 'café' is set but never used
+diagnostics=1 across 1 input(s)
+== c136d tcl8.4
+no diagnostics
+diagnostics=0 across 1 input(s)
+== c136d tcl8.6
+no diagnostics
+diagnostics=0 across 1 input(s)
+== c136d tcl9.1
+no diagnostics
+diagnostics=0 across 1 input(s)

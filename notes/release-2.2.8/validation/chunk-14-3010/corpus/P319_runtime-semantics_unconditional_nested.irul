@@ -1,0 +1,8 @@
+when RULE_INIT {
+set out "NOTRUN"
+if {1} {
+  set out
+  {inner}
+}
+log local0. "VERIFY unconditional_nested out=<$out>"
+}

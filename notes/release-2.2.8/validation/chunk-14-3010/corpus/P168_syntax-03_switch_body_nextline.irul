@@ -1,0 +1,7 @@
+when HTTP_REQUEST {
+switch "a"
+{
+  a {set x 1}
+  default {set x 2}
+}
+}

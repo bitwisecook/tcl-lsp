@@ -1,0 +1,10 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when HTTP_REQUEST {
+    if {[IP::client_addr] ne ""} {
+        if {[TCP::client_port] > 0} {
+            if {$mode == 1} { log local0. one }
+        }
+    }
+}

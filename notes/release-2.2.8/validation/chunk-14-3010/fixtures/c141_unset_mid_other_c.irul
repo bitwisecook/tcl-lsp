@@ -1,0 +1,10 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+    set keep 1
+}
+when HTTP_REQUEST {
+    unset keep
+}
+when HTTP_RESPONSE {
+    if {$mode} { log local0. one }
+}

@@ -1,0 +1,40 @@
+k 8.4 MATCH | orig=v=$a:::b/0 opt=v=$a:::b/0 | O102 
+k 8.5 MATCH | orig=v=$a:::b/0 opt=v=$a:::b/0 | O102 
+k 8.6 MATCH | orig=v=$a:::b/0 opt=v=$a:::b/0 | O102 
+k 9.0 MATCH | orig=v=$a:::b/0 opt=v=$a:::b/0 | O102 
+k 9.1 MATCH | orig=v=$a:::b/0 opt=v=$a:::b/0 | O102 
+k3 8.4 MATCH | orig=1/0 opt=1/0 | 
+k3 8.5 MATCH | orig=1/0 opt=1/0 | 
+k3 8.6 MATCH | orig=1/0 opt=1/0 | 
+k3 9.0 MATCH | orig=1/0 opt=1/0 | 
+k3 9.1 MATCH | orig=1/0 opt=1/0 | 
+m1 8.4 MATCH | orig=3/0 opt=3/0 | 
+m1 8.5 MATCH | orig=3/0 opt=3/0 | 
+m1 8.6 MATCH | orig=3/0 opt=3/0 | 
+m1 9.0 MATCH | orig=3/0 opt=3/0 | 
+m1 9.1 MATCH | orig=3/0 opt=3/0 | 
+m2 8.4 MATCH | orig=3تغير/0 opt=3تغير/0 | 
+m2 8.5 MATCH | orig=$متغير/0 opt=$متغير/0 | O126 
+m2 8.6 MATCH | orig=$متغير/0 opt=$متغير/0 | O126 
+m2 9.0 MATCH | orig=$متغير/0 opt=$متغير/0 | O126 
+m2 9.1 MATCH | orig=$متغير/0 opt=$متغير/0 | O126 
+m3 8.4 MATCH | orig=can't read "caf": no such variable/1 opt=can't read "caf": no such variable/1 | O126 
+m3 8.5 MATCH | orig=can't read "caf": no such variable/1 opt=can't read "caf": no such variable/1 | O126 
+m3 8.6 MATCH | orig=can't read "caf": no such variable/1 opt=can't read "caf": no such variable/1 | O126 
+m3 9.0 MATCH | orig=can't read "caf": no such variable/1 opt=can't read "caf": no such variable/1 | O126 
+m3 9.1 MATCH | orig=can't read "caf": no such variable/1 opt=can't read "caf": no such variable/1 | O126 
+o1 8.4 MATCH | orig=3/0 opt=3/0 | O102 O109 
+o1 8.5 MATCH | orig=3/0 opt=3/0 | O102 O109 
+o1 8.6 MATCH | orig=3/0 opt=3/0 | O102 O109 
+o1 9.0 MATCH | orig=3/0 opt=3/0 | O102 O109 
+o1 9.1 MATCH | orig=3/0 opt=3/0 | O102 O109 
+o2 8.4 MATCH | orig=3تغير/0 opt=3تغير/0 | 
+o2 8.5 MATCH | orig=$متغير/0 opt=$متغير/0 | O126 
+o2 8.6 MATCH | orig=$متغير/0 opt=$متغير/0 | O126 
+o2 9.0 MATCH | orig=$متغير/0 opt=$متغير/0 | O126 
+o2 9.1 MATCH | orig=$متغير/0 opt=$متغير/0 | O126 
+o3 8.4 MATCH | orig=can't read "caf": no such variable/1 opt=can't read "caf": no such variable/1 | O126 
+o3 8.5 MATCH | orig=can't read "caf": no such variable/1 opt=can't read "caf": no such variable/1 | O126 
+o3 8.6 MATCH | orig=can't read "caf": no such variable/1 opt=can't read "caf": no such variable/1 | O126 
+o3 9.0 MATCH | orig=can't read "caf": no such variable/1 opt=can't read "caf": no such variable/1 | O126 
+o3 9.1 MATCH | orig=can't read "caf": no such variable/1 opt=can't read "caf": no such variable/1 | O126 

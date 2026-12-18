@@ -1,0 +1,7 @@
+when CLIENT_ACCEPTED {
+    set v 0
+}
+when HTTP_REQUEST {
+    switch [HTTP::uri] { / { set v 1 } default { set v 2 } }
+    if {$v == 1} { log local0. one }
+}

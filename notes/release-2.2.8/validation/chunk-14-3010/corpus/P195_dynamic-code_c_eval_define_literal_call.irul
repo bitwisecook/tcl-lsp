@@ -1,0 +1,4 @@
+when RULE_INIT {
+  eval {proc dp3 {} { return x }}
+  log local0. "DYN c_eval_define_literal_call r=[dp3]"
+}

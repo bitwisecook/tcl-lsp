@@ -1,0 +1,7 @@
+when HTTP_REQUEST {
+set n 1
+while {$n < 30}      \ 
+{
+  set n [expr {$n + 30}]
+}
+}

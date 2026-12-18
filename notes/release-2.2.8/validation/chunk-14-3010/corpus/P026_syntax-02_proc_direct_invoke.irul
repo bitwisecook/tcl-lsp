@@ -1,0 +1,6 @@
+proc myproc2 {a} {
+  return $a
+}
+when HTTP_REQUEST {
+  log local0. [myproc2 1]
+}

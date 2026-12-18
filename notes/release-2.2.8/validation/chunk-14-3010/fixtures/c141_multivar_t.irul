@@ -1,0 +1,8 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+    set lvl 3
+    set z 1
+}
+when HTTP_REQUEST {
+    log local0. "$mode $lvl $z"
+}

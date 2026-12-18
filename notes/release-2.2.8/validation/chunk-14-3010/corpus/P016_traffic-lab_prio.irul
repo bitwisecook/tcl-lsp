@@ -1,0 +1,3 @@
+when HTTP_REQUEST priority 900 {
+  log local0. "PRIO low(900)"
+}

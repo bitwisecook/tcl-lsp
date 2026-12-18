@@ -1,0 +1,12 @@
+('asn.tcl', 'min', 'base') cpu min/med/max 2.56/3.20/3.53 wall max 6.1
+('asn.tcl', 'min', 'fixed') cpu min/med/max 3.08/3.18/3.24 wall max 5.7
+('asn.tcl', 'minc', 'base') cpu min/med/max 12.80/16.99/17.01 wall max 29.4
+('asn.tcl', 'minc', 'fixed') cpu min/med/max 13.42/15.94/16.97 wall max 29.9
+('asn.tcl', 'opt', 'base') cpu min/med/max 13.44/16.49/18.22 wall max 32.2
+('asn.tcl', 'opt', 'fixed') cpu min/med/max 15.26/19.03/19.25 wall max 33.8
+('fx_0001.tcl', 'min', 'base') cpu min/med/max 2.57/3.27/4.12 wall max 7.2
+('fx_0001.tcl', 'min', 'fixed') cpu min/med/max 2.67/2.93/3.71 wall max 6.4
+('fx_0001.tcl', 'minc', 'base') cpu min/med/max 2.85/2.87/4.27 wall max 7.9
+('fx_0001.tcl', 'minc', 'fixed') cpu min/med/max 3.46/3.50/3.78 wall max 6.7
+('fx_0001.tcl', 'opt', 'base') cpu min/med/max 2.74/2.83/3.03 wall max 5.4
+('fx_0001.tcl', 'opt', 'fixed') cpu min/med/max 2.85/2.93/3.46 wall max 6.2

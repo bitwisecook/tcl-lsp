@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+    set mode 1
+}
+when HTTP_RESPONSE {
+    if {![info exists mode]} { log local0. one }
+}

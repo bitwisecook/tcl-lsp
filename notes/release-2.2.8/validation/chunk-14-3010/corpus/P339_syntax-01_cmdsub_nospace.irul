@@ -1,0 +1,3 @@
+when HTTP_REQUEST {
+if {[string length "x"]}{log local0. y}
+}

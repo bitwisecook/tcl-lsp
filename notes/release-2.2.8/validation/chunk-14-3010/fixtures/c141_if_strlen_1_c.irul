@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+    set mode 1
+}
+when HTTP_RESPONSE {
+    if {[string length $mode] > 2} { log local0. one }
+}

@@ -1,0 +1,9 @@
+server   /home/user/rc3/target/debug/tcl-lsp-server  mtime 2026-12-18T00:40:58Z  fresh (newest source rust/xtask/src/util.rs 2026-12-16T12:47:15Z)
+root     /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/lsp/ws86
+file     w_m2.tcl  (positionEncoding utf-16)
+position line0:col0 1:15 (0-based, --at 'set م 3' #1; 1-based 2:16) on 'م'
+status   OK
+prepareRename: {"file": "w_m2.tcl", "line0": 1, "col0": 15, "end_line0": 1, "end_col0": 16, "text": "\u0645"}
+1 location(s)
+FILE      START0  END0  DECL  TEXT
+w_m2.tcl  1:15    1:16        'م' -> 'zz'

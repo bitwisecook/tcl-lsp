@@ -1,0 +1,7 @@
+when CLIENT_ACCEPTED {
+    set v 0
+}
+when HTTP_REQUEST {
+    catch { set v [expr {1/1}] }
+    if {$v} { log local0. one }
+}

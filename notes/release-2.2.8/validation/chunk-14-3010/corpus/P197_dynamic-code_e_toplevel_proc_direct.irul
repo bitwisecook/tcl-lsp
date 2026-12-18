@@ -1,0 +1,4 @@
+proc dp5 {} { return x }
+when RULE_INIT {
+  log local0. "DYN e_toplevel_proc_direct r=[dp5]"
+}

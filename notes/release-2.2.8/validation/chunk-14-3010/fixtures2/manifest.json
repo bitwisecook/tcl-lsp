@@ -1,0 +1,520 @@
+{
+ "c141b_bind_append_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_append",
+  "twin": "c141b_bind_append_t",
+  "var": "v"
+ },
+ "c141b_bind_append_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_append",
+  "twin": "c141b_bind_append_t",
+  "var": "v"
+ },
+ "c141b_bind_array_set_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_array_set",
+  "twin": "c141b_bind_array_set_t",
+  "var": "v"
+ },
+ "c141b_bind_array_set_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_array_set",
+  "twin": "c141b_bind_array_set_t",
+  "var": "v"
+ },
+ "c141b_bind_catch_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_catch",
+  "twin": "c141b_bind_catch_t",
+  "var": "v"
+ },
+ "c141b_bind_catch_cond_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_catch_cond",
+  "twin": "c141b_bind_catch_cond_t",
+  "var": "v"
+ },
+ "c141b_bind_catch_cond_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_catch_cond",
+  "twin": "c141b_bind_catch_cond_t",
+  "var": "v"
+ },
+ "c141b_bind_catch_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_catch",
+  "twin": "c141b_bind_catch_t",
+  "var": "v"
+ },
+ "c141b_bind_dict_for_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_dict_for",
+  "twin": "c141b_bind_dict_for_t",
+  "var": "v"
+ },
+ "c141b_bind_dict_for_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_dict_for",
+  "twin": "c141b_bind_dict_for_t",
+  "var": "v"
+ },
+ "c141b_bind_for_init_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_for_init",
+  "twin": "c141b_bind_for_init_t",
+  "var": "v"
+ },
+ "c141b_bind_for_init_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_for_init",
+  "twin": "c141b_bind_for_init_t",
+  "var": "v"
+ },
+ "c141b_bind_foreach_after_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_foreach_after",
+  "twin": "c141b_bind_foreach_after_t",
+  "var": "v"
+ },
+ "c141b_bind_foreach_after_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_foreach_after",
+  "twin": "c141b_bind_foreach_after_t",
+  "var": "v"
+ },
+ "c141b_bind_foreach_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_foreach",
+  "twin": "c141b_bind_foreach_t",
+  "var": "v"
+ },
+ "c141b_bind_foreach_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_foreach",
+  "twin": "c141b_bind_foreach_t",
+  "var": "v"
+ },
+ "c141b_bind_incr_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_incr",
+  "twin": "c141b_bind_incr_t",
+  "var": "v"
+ },
+ "c141b_bind_incr_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_incr",
+  "twin": "c141b_bind_incr_t",
+  "var": "v"
+ },
+ "c141b_bind_lappend_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_lappend",
+  "twin": "c141b_bind_lappend_t",
+  "var": "v"
+ },
+ "c141b_bind_lappend_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_lappend",
+  "twin": "c141b_bind_lappend_t",
+  "var": "v"
+ },
+ "c141b_bind_lassign_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_lassign",
+  "twin": "c141b_bind_lassign_t",
+  "var": "v"
+ },
+ "c141b_bind_lassign_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_lassign",
+  "twin": "c141b_bind_lassign_t",
+  "var": "v"
+ },
+ "c141b_bind_regexp_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_regexp",
+  "twin": "c141b_bind_regexp_t",
+  "var": "v"
+ },
+ "c141b_bind_regexp_nocond_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_regexp_nocond",
+  "twin": "c141b_bind_regexp_nocond_t",
+  "var": "v"
+ },
+ "c141b_bind_regexp_nocond_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_regexp_nocond",
+  "twin": "c141b_bind_regexp_nocond_t",
+  "var": "v"
+ },
+ "c141b_bind_regexp_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_regexp",
+  "twin": "c141b_bind_regexp_t",
+  "var": "v"
+ },
+ "c141b_bind_scan_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_scan",
+  "twin": "c141b_bind_scan_t",
+  "var": "v"
+ },
+ "c141b_bind_scan_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_scan",
+  "twin": "c141b_bind_scan_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_branch_both_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_branch_both",
+  "twin": "c141b_bind_set_in_branch_both_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_branch_both_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_branch_both",
+  "twin": "c141b_bind_set_in_branch_both_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_catch_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_catch",
+  "twin": "c141b_bind_set_in_catch_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_catch_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_catch",
+  "twin": "c141b_bind_set_in_catch_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_cond2_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_cond2",
+  "twin": "c141b_bind_set_in_cond2_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_cond2_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_cond2",
+  "twin": "c141b_bind_set_in_cond2_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_cond_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_cond",
+  "twin": "c141b_bind_set_in_cond_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_cond_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_cond",
+  "twin": "c141b_bind_set_in_cond_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_one_branch_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_one_branch",
+  "twin": "c141b_bind_set_in_one_branch_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_one_branch_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_one_branch",
+  "twin": "c141b_bind_set_in_one_branch_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_switch_arm_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_switch_arm",
+  "twin": "c141b_bind_set_in_switch_arm_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_switch_arm_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_switch_arm",
+  "twin": "c141b_bind_set_in_switch_arm_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_while_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_while",
+  "twin": "c141b_bind_set_in_while_t",
+  "var": "v"
+ },
+ "c141b_bind_set_in_while_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_in_while",
+  "twin": "c141b_bind_set_in_while_t",
+  "var": "v"
+ },
+ "c141b_bind_set_local_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_local",
+  "twin": "c141b_bind_set_local_t",
+  "var": "v"
+ },
+ "c141b_bind_set_local_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_set_local",
+  "twin": "c141b_bind_set_local_t",
+  "var": "v"
+ },
+ "c141b_bind_upvar_global_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_upvar_global",
+  "twin": "c141b_bind_upvar_global_t",
+  "var": "v"
+ },
+ "c141b_bind_upvar_global_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_upvar_global",
+  "twin": "c141b_bind_upvar_global_t",
+  "var": "v"
+ },
+ "c141b_bind_while_gets_style_c": {
+  "form": "cond",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_while_gets_style",
+  "twin": "c141b_bind_while_gets_style_t",
+  "var": "v"
+ },
+ "c141b_bind_while_gets_style_t": {
+  "form": "twin",
+  "note": "A writes v, never read by A-or-B-before-B-binds-it: A write should stay W211",
+  "shape": "bind_while_gets_style",
+  "twin": "c141b_bind_while_gets_style_t",
+  "var": "v"
+ },
+ "c141b_clientclosed_set_c": {
+  "form": "cond",
+  "note": "CLIENT_CLOSED is last; reading in HTTP_REQUEST should warn",
+  "shape": "closed_to_request",
+  "twin": "c141b_clientclosed_set_t",
+  "var": "mode"
+ },
+ "c141b_clientclosed_set_t": {
+  "form": "twin",
+  "note": "CLIENT_CLOSED is last; reading in HTTP_REQUEST should warn",
+  "shape": "closed_to_request",
+  "twin": "c141b_clientclosed_set_t",
+  "var": "mode"
+ },
+ "c141b_localoverride_c": {
+  "form": "cond",
+  "note": "B sets mode before reading: A write is dead, W211 on A expected (cond == twin)",
+  "shape": "local_override",
+  "twin": "c141b_localoverride_t",
+  "var": "mode"
+ },
+ "c141b_localoverride_t": {
+  "form": "twin",
+  "note": "B sets mode before reading: A write is dead, W211 on A expected (cond == twin)",
+  "shape": "local_override",
+  "twin": "c141b_localoverride_t",
+  "var": "mode"
+ },
+ "c141b_loop_cond_in_loop_body_first_read_c": {
+  "form": "cond",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_cond_in_loop_body_first_read",
+  "twin": "c141b_loop_cond_in_loop_body_first_read_t",
+  "var": "mode"
+ },
+ "c141b_loop_cond_in_loop_body_first_read_t": {
+  "form": "twin",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_cond_in_loop_body_first_read",
+  "twin": "c141b_loop_cond_in_loop_body_first_read_t",
+  "var": "mode"
+ },
+ "c141b_loop_for_body_set_c": {
+  "form": "cond",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_for_body_set",
+  "twin": "c141b_loop_for_body_set_t",
+  "var": "mode"
+ },
+ "c141b_loop_for_body_set_t": {
+  "form": "twin",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_for_body_set",
+  "twin": "c141b_loop_for_body_set_t",
+  "var": "mode"
+ },
+ "c141b_loop_for_step_c": {
+  "form": "cond",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_for_step",
+  "twin": "c141b_loop_for_step_t",
+  "var": "mode"
+ },
+ "c141b_loop_for_step_t": {
+  "form": "twin",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_for_step",
+  "twin": "c141b_loop_for_step_t",
+  "var": "mode"
+ },
+ "c141b_loop_if_after_loopset_c": {
+  "form": "cond",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_if_after_loopset",
+  "twin": "c141b_loop_if_after_loopset_t",
+  "var": "mode"
+ },
+ "c141b_loop_if_after_loopset_t": {
+  "form": "twin",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_if_after_loopset",
+  "twin": "c141b_loop_if_after_loopset_t",
+  "var": "mode"
+ },
+ "c141b_loop_if_set_then_cond_c": {
+  "form": "cond",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_if_set_then_cond",
+  "twin": "c141b_loop_if_set_then_cond_t",
+  "var": "mode"
+ },
+ "c141b_loop_if_set_then_cond_t": {
+  "form": "twin",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_if_set_then_cond",
+  "twin": "c141b_loop_if_set_then_cond_t",
+  "var": "mode"
+ },
+ "c141b_loop_switch_set_c": {
+  "form": "cond",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_switch_set",
+  "twin": "c141b_loop_switch_set_t",
+  "var": "mode"
+ },
+ "c141b_loop_switch_set_t": {
+  "form": "twin",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_switch_set",
+  "twin": "c141b_loop_switch_set_t",
+  "var": "mode"
+ },
+ "c141b_loop_while_incr_body_c": {
+  "form": "cond",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_while_incr_body",
+  "twin": "c141b_loop_while_incr_body_t",
+  "var": "mode"
+ },
+ "c141b_loop_while_incr_body_t": {
+  "form": "twin",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_while_incr_body",
+  "twin": "c141b_loop_while_incr_body_t",
+  "var": "mode"
+ },
+ "c141b_loop_while_set_c": {
+  "form": "cond",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_while_set",
+  "twin": "c141b_loop_while_set_t",
+  "var": "mode"
+ },
+ "c141b_loop_while_set_t": {
+  "form": "twin",
+  "note": "A writes mode; B reads it first, via a block whose version is a phi",
+  "shape": "loop_while_set",
+  "twin": "c141b_loop_while_set_t",
+  "var": "mode"
+ },
+ "c141b_ruleinit_c": {
+  "form": "cond",
+  "note": "expect W210 on B read (RULE_INIT locals do not reach connection events)",
+  "shape": "rule_init_local",
+  "twin": "c141b_ruleinit_t",
+  "var": "mode"
+ },
+ "c141b_ruleinit_t": {
+  "form": "twin",
+  "note": "expect W210 on B read (RULE_INIT locals do not reach connection events)",
+  "shape": "rule_init_local",
+  "twin": "c141b_ruleinit_t",
+  "var": "mode"
+ },
+ "c141b_setincond_A_c": {
+  "form": "cond",
+  "note": "A defines mode inside a condition",
+  "shape": "set_in_cond_A",
+  "twin": "c141b_setincond_A_t",
+  "var": "mode"
+ },
+ "c141b_setincond_A_t": {
+  "form": "twin",
+  "note": "A defines mode inside a condition",
+  "shape": "set_in_cond_A",
+  "twin": "c141b_setincond_A_t",
+  "var": "mode"
+ },
+ "c141b_static_incr_c": {
+  "form": "cond",
+  "note": "same-event local read after incr",
+  "shape": "static_incr",
+  "twin": "c141b_static_incr_t",
+  "var": "static::hits"
+ },
+ "c141b_static_incr_t": {
+  "form": "twin",
+  "note": "same-event local read after incr",
+  "shape": "static_incr",
+  "twin": "c141b_static_incr_t",
+  "var": "static::hits"
+ }
+}

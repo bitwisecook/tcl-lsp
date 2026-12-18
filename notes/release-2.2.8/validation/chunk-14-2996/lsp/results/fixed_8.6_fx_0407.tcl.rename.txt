@@ -1,0 +1,9 @@
+server   /home/user/rc4/target/debug/tcl-lsp-server  mtime 2026-12-18T01:59:11Z  fresh (newest source rust/xtask/src/util.rs 2026-12-16T12:47:15Z)
+root     /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/lsp/ws86
+file     fx_0407.tcl  (positionEncoding utf-16)
+position line0:col0 3:19 (0-based, --at 'set م::a 3' #1; 1-based 4:20) on 'م::a'
+status   OK
+prepareRename: {"file": "fx_0407.tcl", "line0": 3, "col0": 19, "end_line0": 3, "end_col0": 23, "text": "\u0645::a"}
+1 location(s)
+FILE         START0  END0  DECL  TEXT
+fx_0407.tcl  3:19    3:23        'م::a' -> 'م::zz'

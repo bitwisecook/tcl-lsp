@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+    set mode 1
+}
+when HTTP_RESPONSE {
+    switch -- [string tolower $mode] { a { log local0. a } default { log local0. b } }
+}

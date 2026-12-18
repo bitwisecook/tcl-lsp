@@ -1,0 +1,7 @@
+when RULE_INIT {
+set s ""
+append
+{s} ab
+set out "s=$s"
+log local0. "VERIFY lex_append_brace out=<$out>"
+}

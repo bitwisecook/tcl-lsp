@@ -1,0 +1,7 @@
+when HTTP_REQUEST {
+    set mode 1
+}
+when HTTP_RESPONSE {
+    set r [expr {$mode == 1 ? "a" : "b"}]
+    log local0. $r
+}

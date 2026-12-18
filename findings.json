@@ -2682,5 +2682,47 @@
     "status": "reproduced",
     "title": "T100 FN: taint through upvar 0 alias of an array",
     "evidence": "notes/release-2.2.8/validation/chunk-03-2823/REPORT.md E1"
+  },
+  {
+    "key": "C322",
+    "github_issue": 3159,
+    "status": "reproduced",
+    "title": "O126 deletes store read by array element or escaped $ in quoted script",
+    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md E1-E3"
+  },
+  {
+    "key": "C323",
+    "github_issue": 3160,
+    "status": "reproduced",
+    "title": "Colon-run spellings of one namespace variable treated as different",
+    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md E4"
+  },
+  {
+    "key": "C324",
+    "github_issue": 3161,
+    "status": "reproduced",
+    "title": "O112 stops substitution in quoted switch arm",
+    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O2"
+  },
+  {
+    "key": "C325",
+    "github_issue": 3162,
+    "status": "reproduced",
+    "title": "O126 deletes store read by name inside eval script",
+    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O3"
+  },
+  {
+    "key": "C326",
+    "github_issue": 3163,
+    "status": "reproduced",
+    "title": "O126 deletes store whose command raises",
+    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O4"
+  },
+  {
+    "key": "C327",
+    "github_issue": 3164,
+    "status": "reproduced",
+    "title": "minify --compact renames locals but not reads in quoted scripts",
+    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O7/E5"
   }
 ]

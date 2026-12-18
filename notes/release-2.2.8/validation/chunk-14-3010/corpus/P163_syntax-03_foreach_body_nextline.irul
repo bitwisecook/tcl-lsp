@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+foreach i {a b}
+{
+  set x $i
+}
+}

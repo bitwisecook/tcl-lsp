@@ -1,0 +1,8 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when HTTP_REQUEST {
+    set x [IP::client_addr]
+    if {$x eq "1"} { log local0. a } elseif {$mode == 1} { log local0. b }
+    set mode 2
+}

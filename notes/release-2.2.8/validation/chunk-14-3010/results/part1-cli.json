@@ -1,0 +1,464 @@
+{
+ "bang.irul": {
+  "fixed": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/bang.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 2,\n        \"column\": 9,\n        \"severity\": \"hint\",\n        \"code\": \"W211\",\n        \"message\": \"Variable 'a' is set but never used\"\n      },\n      {\n        \"line\": 3,\n        \"column\": 12,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      },\n      {\n        \"line\": 3,\n        \"column\": 26,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 12,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 44,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 5,\n        \"column\": 45,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 6,\n        \"column\": 12,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      },\n      {\n        \"line\": 6,\n        \"column\": 33,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=8 across 1 input(s)\n",
+    "t": 12.725
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 0,\n      \"pure\": false,\n      \"effects\": \"HTTP_STATE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::when::HTTP_REQUEST\"\n  ],\n  \"leaf_procs\": [\n    \"::when::HTTP_REQUEST\"\n  ]\n}\n",
+    "err": "",
+    "t": 11.231
+   },
+   "opt": {
+    "rc": 0,
+    "out": "when HTTP_REQUEST {\n    set a [expr {! \"abc\"}]\n    if {! [HTTP::uri]} { log local0. x }\n    if {! [HTTP::uri] contains \"/admin\"} { log local0. y }\n    if {not [HTTP::host] starts_with \"a\"} { log local0. z }\n    if {! [HTTP::uri] eq \"/\"} { log local0. w }\n}\n",
+    "err": "",
+    "t": 11.965
+   }
+  },
+  "base": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/bang.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 2,\n        \"column\": 9,\n        \"severity\": \"hint\",\n        \"code\": \"W211\",\n        \"message\": \"Variable 'a' is set but never used\"\n      },\n      {\n        \"line\": 3,\n        \"column\": 12,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      },\n      {\n        \"line\": 3,\n        \"column\": 26,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 12,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 44,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 5,\n        \"column\": 45,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 6,\n        \"column\": 12,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      },\n      {\n        \"line\": 6,\n        \"column\": 33,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=8 across 1 input(s)\n",
+    "t": 12.415
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 0,\n      \"pure\": false,\n      \"effects\": \"HTTP_STATE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::when::HTTP_REQUEST\"\n  ],\n  \"leaf_procs\": [\n    \"::when::HTTP_REQUEST\"\n  ]\n}\n",
+    "err": "",
+    "t": 10.832
+   },
+   "opt": {
+    "rc": 0,
+    "out": "when HTTP_REQUEST {\n    set a [expr {! \"abc\"}]\n    if {! [HTTP::uri]} { log local0. x }\n    if {! [HTTP::uri] contains \"/admin\"} { log local0. y }\n    if {not [HTTP::host] starts_with \"a\"} { log local0. z }\n    if {! [HTTP::uri] eq \"/\"} { log local0. w }\n}\n",
+    "err": "",
+    "t": 10.378
+   }
+  }
+ },
+ "c141-control.irul": {
+  "fixed": {
+   "diag": {
+    "rc": 0,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c141-control.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 5,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in SERVER_CONNECTED fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=1 across 1 input(s)\n",
+    "t": 13.862
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::when::CLIENT_ACCEPTED\",\n      \"params\": [],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::SERVER_CONNECTED\",\n      \"params\": [],\n      \"line\": 3,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::when::CLIENT_ACCEPTED\",\n    \"::when::SERVER_CONNECTED\"\n  ],\n  \"leaf_procs\": [\n    \"::when::CLIENT_ACCEPTED\",\n    \"::when::SERVER_CONNECTED\"\n  ]\n}\n",
+    "err": "",
+    "t": 11.814
+   },
+   "opt": {
+    "rc": 0,
+    "out": "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    log local0. \"mode $mode\"\n    set mode 2\n}\n",
+    "err": "",
+    "t": 11.524
+   }
+  },
+  "base": {
+   "diag": {
+    "rc": 0,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c141-control.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 5,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in SERVER_CONNECTED fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=1 across 1 input(s)\n",
+    "t": 8.442
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::when::CLIENT_ACCEPTED\",\n      \"params\": [],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::SERVER_CONNECTED\",\n      \"params\": [],\n      \"line\": 3,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::when::CLIENT_ACCEPTED\",\n    \"::when::SERVER_CONNECTED\"\n  ],\n  \"leaf_procs\": [\n    \"::when::CLIENT_ACCEPTED\",\n    \"::when::SERVER_CONNECTED\"\n  ]\n}\n",
+    "err": "",
+    "t": 6.092
+   },
+   "opt": {
+    "rc": 0,
+    "out": "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    log local0. \"mode $mode\"\n    set mode 2\n}\n",
+    "err": "",
+    "t": 6.496
+   }
+  }
+ },
+ "c141-stmt.irul": {
+  "fixed": {
+   "diag": {
+    "rc": 0,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c141-stmt.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 5,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in SERVER_CONNECTED fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=1 across 1 input(s)\n",
+    "t": 6.62
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::when::CLIENT_ACCEPTED\",\n      \"params\": [],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::SERVER_CONNECTED\",\n      \"params\": [],\n      \"line\": 3,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::when::CLIENT_ACCEPTED\",\n    \"::when::SERVER_CONNECTED\"\n  ],\n  \"leaf_procs\": [\n    \"::when::CLIENT_ACCEPTED\",\n    \"::when::SERVER_CONNECTED\"\n  ]\n}\n",
+    "err": "",
+    "t": 6.811
+   },
+   "opt": {
+    "rc": 0,
+    "out": "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    log local0. \"mode $mode\"\n    set mode 2\n}\n",
+    "err": "",
+    "t": 7.093
+   }
+  },
+  "base": {
+   "diag": {
+    "rc": 0,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c141-stmt.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 5,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in SERVER_CONNECTED fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=1 across 1 input(s)\n",
+    "t": 6.948
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::when::CLIENT_ACCEPTED\",\n      \"params\": [],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::SERVER_CONNECTED\",\n      \"params\": [],\n      \"line\": 3,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::when::CLIENT_ACCEPTED\",\n    \"::when::SERVER_CONNECTED\"\n  ],\n  \"leaf_procs\": [\n    \"::when::CLIENT_ACCEPTED\",\n    \"::when::SERVER_CONNECTED\"\n  ]\n}\n",
+    "err": "",
+    "t": 7.748
+   },
+   "opt": {
+    "rc": 0,
+    "out": "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    log local0. \"mode $mode\"\n    set mode 2\n}\n",
+    "err": "",
+    "t": 8.447
+   }
+  }
+ },
+ "c141.irul": {
+  "fixed": {
+   "diag": {
+    "rc": 0,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c141.irul\",\n    \"diagnostics\": []\n  }\n]\n",
+    "err": "diagnostics=0 across 1 input(s)\n",
+    "t": 12.132
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::when::CLIENT_ACCEPTED\",\n      \"params\": [],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::SERVER_CONNECTED\",\n      \"params\": [],\n      \"line\": 3,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::when::CLIENT_ACCEPTED\",\n    \"::when::SERVER_CONNECTED\"\n  ],\n  \"leaf_procs\": [\n    \"::when::CLIENT_ACCEPTED\",\n    \"::when::SERVER_CONNECTED\"\n  ]\n}\n",
+    "err": "",
+    "t": 10.173
+   },
+   "opt": {
+    "rc": 0,
+    "out": "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    if {$mode == 1} { log local0. \"one\" }\n    set mode 2\n}\n",
+    "err": "",
+    "t": 13.115
+   }
+  },
+  "base": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c141.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 2,\n        \"column\": 9,\n        \"severity\": \"hint\",\n        \"code\": \"W211\",\n        \"message\": \"Variable 'mode' is set but never used\"\n      },\n      {\n        \"line\": 5,\n        \"column\": 8,\n        \"severity\": \"warning\",\n        \"code\": \"W210\",\n        \"message\": \"Variable 'mode' is read before it is set\"\n      },\n      {\n        \"line\": 6,\n        \"column\": 9,\n        \"severity\": \"hint\",\n        \"code\": \"W220\",\n        \"message\": \"Assignment to 'mode' is never read\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=3 across 1 input(s)\n",
+    "t": 11.706
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::when::CLIENT_ACCEPTED\",\n      \"params\": [],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::SERVER_CONNECTED\",\n      \"params\": [],\n      \"line\": 3,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::when::CLIENT_ACCEPTED\",\n    \"::when::SERVER_CONNECTED\"\n  ],\n  \"leaf_procs\": [\n    \"::when::CLIENT_ACCEPTED\",\n    \"::when::SERVER_CONNECTED\"\n  ]\n}\n",
+    "err": "",
+    "t": 10.252
+   },
+   "opt": {
+    "rc": 0,
+    "out": "when CLIENT_ACCEPTED {\n}\nwhen SERVER_CONNECTED {\n    if {$mode == 1} { log local0. \"one\" }\n}\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O126  Remove unused variable assignment\n# O109  Eliminate dead store\n",
+    "err": "",
+    "t": 12.785
+   }
+  }
+ },
+ "c149-assigned.irul": {
+  "fixed": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c149-assigned.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 3,\n        \"column\": 23,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 17,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3003\",\n        \"message\": \"Tainted variable $v in log output (log); risk of log injection or log forging\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=3 across 1 input(s)\n",
+    "t": 9.526
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::echo\",\n      \"params\": [\n        \"a\"\n      ],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 1,\n      \"pure\": false,\n      \"effects\": \"HTTP_STATE\"\n    }\n  ],\n  \"edges\": [\n    {\n      \"caller\": \"::when::HTTP_REQUEST\",\n      \"callee\": \"::echo\",\n      \"call_sites\": []\n    }\n  ],\n  \"roots\": [\n    \"::when::HTTP_REQUEST\"\n  ],\n  \"leaf_procs\": [\n    \"::echo\"\n  ]\n}\n",
+    "err": "",
+    "t": 11.815
+   },
+   "opt": {
+    "rc": 0,
+    "out": "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [set v [call echo [HTTP::uri]]]\n}\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O127  Remove inlined assignment\n# O127  Inline single-use variable `$v`\n",
+    "err": "",
+    "t": 12.7
+   }
+  },
+  "base": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c149-assigned.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 3,\n        \"column\": 23,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 17,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3003\",\n        \"message\": \"Tainted variable $v in log output (log); risk of log injection or log forging\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=3 across 1 input(s)\n",
+    "t": 10.94
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::echo\",\n      \"params\": [\n        \"a\"\n      ],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 1,\n      \"pure\": false,\n      \"effects\": \"HTTP_STATE\"\n    }\n  ],\n  \"edges\": [\n    {\n      \"caller\": \"::when::HTTP_REQUEST\",\n      \"callee\": \"::echo\",\n      \"call_sites\": []\n    }\n  ],\n  \"roots\": [\n    \"::when::HTTP_REQUEST\"\n  ],\n  \"leaf_procs\": [\n    \"::echo\"\n  ]\n}\n",
+    "err": "",
+    "t": 14.508
+   },
+   "opt": {
+    "rc": 0,
+    "out": "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [set v [call echo [HTTP::uri]]]\n}\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O127  Remove inlined assignment\n# O127  Inline single-use variable `$v`\n",
+    "err": "",
+    "t": 11.766
+   }
+  }
+ },
+ "c149-plain.irul": {
+  "fixed": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c149-plain.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 3,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 3,\n        \"column\": 18,\n        \"severity\": \"error\",\n        \"code\": \"IRULE5005\",\n        \"message\": \"iRules procs must be invoked with 'call': call echo [HTTP::uri]\"\n      },\n      {\n        \"line\": 3,\n        \"column\": 24,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=3 across 1 input(s)\n",
+    "t": 13.909
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::echo\",\n      \"params\": [\n        \"a\"\n      ],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 1,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [\n    {\n      \"caller\": \"::when::HTTP_REQUEST\",\n      \"callee\": \"::echo\",\n      \"call_sites\": [\n        {\n          \"line\": 2,\n          \"character\": 17\n        }\n      ]\n    }\n  ],\n  \"roots\": [\n    \"::when::HTTP_REQUEST\"\n  ],\n  \"leaf_procs\": [\n    \"::echo\"\n  ]\n}\n",
+    "err": "",
+    "t": 13.774
+   },
+   "opt": {
+    "rc": 0,
+    "out": "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [echo [HTTP::uri]]\n}\n",
+    "err": "",
+    "t": 12.058
+   }
+  },
+  "base": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c149-plain.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 3,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 3,\n        \"column\": 18,\n        \"severity\": \"error\",\n        \"code\": \"IRULE5005\",\n        \"message\": \"iRules procs must be invoked with 'call': call echo [HTTP::uri]\"\n      },\n      {\n        \"line\": 3,\n        \"column\": 24,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=3 across 1 input(s)\n",
+    "t": 11.27
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::echo\",\n      \"params\": [\n        \"a\"\n      ],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 1,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::echo\",\n    \"::when::HTTP_REQUEST\"\n  ],\n  \"leaf_procs\": [\n    \"::echo\",\n    \"::when::HTTP_REQUEST\"\n  ]\n}\n",
+    "err": "",
+    "t": 14.495
+   },
+   "opt": {
+    "rc": 0,
+    "out": "# [O124] Unused proc \u2014 'echo' is not called from any event\n# proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [echo [HTTP::uri]]\n}\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O124  Proc 'echo' is not called from any event and can be removed\n",
+    "err": "",
+    "t": 13.183
+   }
+  }
+ },
+ "c149-stmt.irul": {
+  "fixed": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c149-stmt.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 3,\n        \"column\": 23,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 17,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3003\",\n        \"message\": \"Tainted variable $v in log output (log); risk of log injection or log forging\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=3 across 1 input(s)\n",
+    "t": 12.445
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::echo\",\n      \"params\": [\n        \"a\"\n      ],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 1,\n      \"pure\": false,\n      \"effects\": \"HTTP_STATE\"\n    }\n  ],\n  \"edges\": [\n    {\n      \"caller\": \"::when::HTTP_REQUEST\",\n      \"callee\": \"::echo\",\n      \"call_sites\": []\n    }\n  ],\n  \"roots\": [\n    \"::when::HTTP_REQUEST\"\n  ],\n  \"leaf_procs\": [\n    \"::echo\"\n  ]\n}\n",
+    "err": "",
+    "t": 12.481
+   },
+   "opt": {
+    "rc": 0,
+    "out": "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [set v [call echo [HTTP::uri]]]\n}\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O127  Remove inlined assignment\n# O127  Inline single-use variable `$v`\n",
+    "err": "",
+    "t": 11.392
+   }
+  },
+  "base": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c149-stmt.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 3,\n        \"column\": 23,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 17,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3003\",\n        \"message\": \"Tainted variable $v in log output (log); risk of log injection or log forging\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=3 across 1 input(s)\n",
+    "t": 11.214
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::echo\",\n      \"params\": [\n        \"a\"\n      ],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 1,\n      \"pure\": false,\n      \"effects\": \"HTTP_STATE\"\n    }\n  ],\n  \"edges\": [\n    {\n      \"caller\": \"::when::HTTP_REQUEST\",\n      \"callee\": \"::echo\",\n      \"call_sites\": []\n    }\n  ],\n  \"roots\": [\n    \"::when::HTTP_REQUEST\"\n  ],\n  \"leaf_procs\": [\n    \"::echo\"\n  ]\n}\n",
+    "err": "",
+    "t": 7.988
+   },
+   "opt": {
+    "rc": 0,
+    "out": "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [set v [call echo [HTTP::uri]]]\n}\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O127  Remove inlined assignment\n# O127  Inline single-use variable `$v`\n",
+    "err": "",
+    "t": 15.228
+   }
+  }
+ },
+ "c149-tcl.tcl": {
+  "fixed": {
+   "diag": {
+    "rc": 0,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c149-tcl.tcl\",\n    \"diagnostics\": []\n  }\n]\n",
+    "err": "diagnostics=0 across 1 input(s)\n",
+    "t": 13.812
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::a\",\n      \"params\": [],\n      \"line\": 1,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::helper\",\n      \"params\": [],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [\n    {\n      \"caller\": \"::a\",\n      \"callee\": \"::helper\",\n      \"call_sites\": [\n        {\n          \"line\": 1,\n          \"character\": 18\n        }\n      ]\n    },\n    {\n      \"caller\": \"<top-level>\",\n      \"callee\": \"::a\",\n      \"call_sites\": [\n        {\n          \"line\": 2,\n          \"character\": 0\n        }\n      ]\n    }\n  ],\n  \"roots\": [\n    \"<top-level>\"\n  ],\n  \"leaf_procs\": [\n    \"::helper\"\n  ]\n}\n",
+    "err": "",
+    "t": 12.659
+   },
+   "opt": {
+    "rc": 0,
+    "out": "proc helper {} { return 1 }\nproc a {} { puts 1 }\na\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O103  Fold pure-proc call to '::helper' to its constant return\n",
+    "err": "",
+    "t": 12.388
+   }
+  },
+  "base": {
+   "diag": {
+    "rc": 0,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c149-tcl.tcl\",\n    \"diagnostics\": []\n  }\n]\n",
+    "err": "diagnostics=0 across 1 input(s)\n",
+    "t": 11.092
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::a\",\n      \"params\": [],\n      \"line\": 1,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::helper\",\n      \"params\": [],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [\n    {\n      \"caller\": \"<top-level>\",\n      \"callee\": \"::a\",\n      \"call_sites\": [\n        {\n          \"line\": 2,\n          \"character\": 0\n        }\n      ]\n    }\n  ],\n  \"roots\": [\n    \"<top-level>\",\n    \"::helper\"\n  ],\n  \"leaf_procs\": [\n    \"::a\",\n    \"::helper\"\n  ]\n}\n",
+    "err": "",
+    "t": 9.748
+   },
+   "opt": {
+    "rc": 0,
+    "out": "proc helper {} { return 1 }\nproc a {} { puts 1 }\na\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O103  Fold pure-proc call to '::helper' to its constant return\n",
+    "err": "",
+    "t": 7.305
+   }
+  }
+ },
+ "c149-uncalled.irul": {
+  "fixed": {
+   "diag": {
+    "rc": 0,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c149-uncalled.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 3,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=1 across 1 input(s)\n",
+    "t": 12.012
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::echo\",\n      \"params\": [\n        \"a\"\n      ],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 1,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::echo\",\n    \"::when::HTTP_REQUEST\"\n  ],\n  \"leaf_procs\": [\n    \"::echo\",\n    \"::when::HTTP_REQUEST\"\n  ]\n}\n",
+    "err": "",
+    "t": 8.159
+   },
+   "opt": {
+    "rc": 0,
+    "out": "# [O124] Unused proc \u2014 'echo' is not called from any event\n# proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [HTTP::uri]\n}\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O124  Proc 'echo' is not called from any event and can be removed\n",
+    "err": "",
+    "t": 6.237
+   }
+  },
+  "base": {
+   "diag": {
+    "rc": 0,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c149-uncalled.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 3,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=1 across 1 input(s)\n",
+    "t": 9.852
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::echo\",\n      \"params\": [\n        \"a\"\n      ],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 1,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::echo\",\n    \"::when::HTTP_REQUEST\"\n  ],\n  \"leaf_procs\": [\n    \"::echo\",\n    \"::when::HTTP_REQUEST\"\n  ]\n}\n",
+    "err": "",
+    "t": 7.42
+   },
+   "opt": {
+    "rc": 0,
+    "out": "# [O124] Unused proc \u2014 'echo' is not called from any event\n# proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [HTTP::uri]\n}\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O124  Proc 'echo' is not called from any event and can be removed\n",
+    "err": "",
+    "t": 6.807
+   }
+  }
+ },
+ "c149.irul": {
+  "fixed": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c149.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 3,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 3,\n        \"column\": 29,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=2 across 1 input(s)\n",
+    "t": 8.975
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::echo\",\n      \"params\": [\n        \"a\"\n      ],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 1,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [\n    {\n      \"caller\": \"::when::HTTP_REQUEST\",\n      \"callee\": \"::echo\",\n      \"call_sites\": []\n    }\n  ],\n  \"roots\": [\n    \"::when::HTTP_REQUEST\"\n  ],\n  \"leaf_procs\": [\n    \"::echo\"\n  ]\n}\n",
+    "err": "",
+    "t": 6.886
+   },
+   "opt": {
+    "rc": 0,
+    "out": "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [call echo [HTTP::uri]]\n}\n",
+    "err": "",
+    "t": 6.84
+   }
+  },
+  "base": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c149.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 3,\n        \"column\": 5,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      },\n      {\n        \"line\": 3,\n        \"column\": 29,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=2 across 1 input(s)\n",
+    "t": 4.423
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::echo\",\n      \"params\": [\n        \"a\"\n      ],\n      \"line\": 0,\n      \"pure\": true,\n      \"effects\": \"NONE\"\n    },\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 1,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::echo\",\n    \"::when::HTTP_REQUEST\"\n  ],\n  \"leaf_procs\": [\n    \"::echo\",\n    \"::when::HTTP_REQUEST\"\n  ]\n}\n",
+    "err": "",
+    "t": 12.076
+   },
+   "opt": {
+    "rc": 0,
+    "out": "# [O124] Unused proc \u2014 'echo' is not called from any event\n# proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [call echo [HTTP::uri]]\n}\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O124  Proc 'echo' is not called from any event and can be removed\n",
+    "err": "",
+    "t": 9.116
+   }
+  }
+ },
+ "c179.irul": {
+  "fixed": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c179.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 2,\n        \"column\": 9,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE6001\",\n        \"message\": \"'a' in RULE_INIT is implicitly global \\u2014 RULE_INIT runs at the global namespace scope. This forces CMP compatibility mode, pinning the virtual server to a single TMM. Use 'static::a' instead.\"\n      },\n      {\n        \"line\": 3,\n        \"column\": 9,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE6001\",\n        \"message\": \"'b' in RULE_INIT is implicitly global \\u2014 RULE_INIT runs at the global namespace scope. This forces CMP compatibility mode, pinning the virtual server to a single TMM. Use 'static::b' instead.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 9,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE6001\",\n        \"message\": \"'c' in RULE_INIT is implicitly global \\u2014 RULE_INIT runs at the global namespace scope. This forces CMP compatibility mode, pinning the virtual server to a single TMM. Use 'static::c' instead.\"\n      },\n      {\n        \"line\": 8,\n        \"column\": 12,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      },\n      {\n        \"line\": 9,\n        \"column\": 9,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=5 across 1 input(s)\n",
+    "t": 9.345
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 6,\n      \"pure\": false,\n      \"effects\": \"HTTP_STATE\"\n    },\n    {\n      \"name\": \"::when::RULE_INIT\",\n      \"params\": [],\n      \"line\": 0,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::when::HTTP_REQUEST\",\n    \"::when::RULE_INIT\"\n  ],\n  \"leaf_procs\": [\n    \"::when::HTTP_REQUEST\",\n    \"::when::RULE_INIT\"\n  ]\n}\n",
+    "err": "",
+    "t": 8.936
+   },
+   "opt": {
+    "rc": 0,
+    "out": "when RULE_INIT {\n    set a 1\n    set b 1\n    set c 1\n    log local0. \"1 1 1\"\n}\nwhen HTTP_REQUEST {\n    if {! [HTTP::uri] contains \"/admin\"} {\n        log local0. \"not admin\"\n    }\n}\n\n\n# -------------\n# optimised: 4 rewrite(s)\n# O101  Fold constant expression\n# O101  Fold constant expression\n# O101  Fold constant expression\n# O100  Inline constant into string interpolation\n",
+    "err": "",
+    "t": 8.064
+   }
+  },
+  "base": {
+   "diag": {
+    "rc": 1,
+    "out": "[\n  {\n    \"file\": \"/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/part1/c179.irul\",\n    \"diagnostics\": [\n      {\n        \"line\": 2,\n        \"column\": 9,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE6001\",\n        \"message\": \"'a' in RULE_INIT is implicitly global \\u2014 RULE_INIT runs at the global namespace scope. This forces CMP compatibility mode, pinning the virtual server to a single TMM. Use 'static::a' instead.\"\n      },\n      {\n        \"line\": 3,\n        \"column\": 9,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE6001\",\n        \"message\": \"'b' in RULE_INIT is implicitly global \\u2014 RULE_INIT runs at the global namespace scope. This forces CMP compatibility mode, pinning the virtual server to a single TMM. Use 'static::b' instead.\"\n      },\n      {\n        \"line\": 4,\n        \"column\": 9,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE6001\",\n        \"message\": \"'c' in RULE_INIT is implicitly global \\u2014 RULE_INIT runs at the global namespace scope. This forces CMP compatibility mode, pinning the virtual server to a single TMM. Use 'static::c' instead.\"\n      },\n      {\n        \"line\": 8,\n        \"column\": 12,\n        \"severity\": \"warning\",\n        \"code\": \"IRULE3102\",\n        \"message\": \"'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.\"\n      },\n      {\n        \"line\": 9,\n        \"column\": 9,\n        \"severity\": \"hint\",\n        \"code\": \"IRULE5001\",\n        \"message\": \"'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.\"\n      }\n    ]\n  }\n]\n",
+    "err": "diagnostics=5 across 1 input(s)\n",
+    "t": 5.943
+   },
+   "cg": {
+    "rc": 0,
+    "out": "{\n  \"nodes\": [\n    {\n      \"name\": \"::when::HTTP_REQUEST\",\n      \"params\": [],\n      \"line\": 6,\n      \"pure\": false,\n      \"effects\": \"HTTP_STATE\"\n    },\n    {\n      \"name\": \"::when::RULE_INIT\",\n      \"params\": [],\n      \"line\": 0,\n      \"pure\": false,\n      \"effects\": \"NONE\"\n    }\n  ],\n  \"edges\": [],\n  \"roots\": [\n    \"::when::HTTP_REQUEST\",\n    \"::when::RULE_INIT\"\n  ],\n  \"leaf_procs\": [\n    \"::when::HTTP_REQUEST\",\n    \"::when::RULE_INIT\"\n  ]\n}\n",
+    "err": "",
+    "t": 4.605
+   },
+   "opt": {
+    "rc": 0,
+    "out": "when RULE_INIT {\n    set a 1\n    set b 1\n    set c 1\n    log local0. \"1 1 1\"\n}\nwhen HTTP_REQUEST {\n    if {! [HTTP::uri] contains \"/admin\"} {\n        log local0. \"not admin\"\n    }\n}\n\n\n# -------------\n# optimised: 4 rewrite(s)\n# O101  Fold constant expression\n# O101  Fold constant expression\n# O101  Fold constant expression\n# O100  Inline constant into string interpolation\n",
+    "err": "",
+    "t": 5.652
+   }
+  }
+ }
+}

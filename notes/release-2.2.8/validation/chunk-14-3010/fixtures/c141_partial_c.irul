@@ -1,0 +1,8 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+    set lvl 3
+}
+when HTTP_REQUEST {
+    set lvl 4
+    if {$mode == 1 && $lvl > 2} { log local0. one }
+}

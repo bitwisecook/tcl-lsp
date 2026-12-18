@@ -1,0 +1,6 @@
+proc p {{a ""}} { return $a }
+proc q {{a ""}} { return $a }
+when HTTP_REQUEST {
+    set n 0
+    incr n [call p]
+}

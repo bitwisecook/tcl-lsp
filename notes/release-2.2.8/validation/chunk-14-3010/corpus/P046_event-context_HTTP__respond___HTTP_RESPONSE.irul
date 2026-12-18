@@ -1,0 +1,3 @@
+when HTTP_RESPONSE {
+HTTP::respond 200
+}

@@ -159,3 +159,9 @@
 3156	T100 false positive: alias write in a never-run branch or loop (since #3091)
 3157	T100 false positive on Tcl 9: global inside namespace eval treated as a link (since #3091)
 3158	T100 false negative: taint through an upvar 0 alias of an array
+3159	Miscompile: O126 deletes a store read by an array element or escaped $ in a quoted script
+3160	Miscompile: colon-run spellings of one namespace variable treated as different variables
+3161	Miscompile: O112 stops substitution in a quoted switch arm
+3162	Miscompile: O126 deletes a store read by name inside an eval script
+3163	Miscompile: O126 deletes a store whose command raises an error
+3164	minify --compact renames locals but not their reads in quoted scripts

@@ -1,0 +1,5 @@
+when RULE_INIT {
+  if {[catch {__no_such_command__} e]} {
+    log local0. "TCLLSPPROBE|TmmIRule|unknown-cmd-in-catch|caught=$e"
+  }
+}

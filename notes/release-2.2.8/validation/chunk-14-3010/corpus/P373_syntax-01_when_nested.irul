@@ -1,0 +1,5 @@
+when HTTP_REQUEST {
+  when HTTP_RESPONSE {
+    log local0. a
+  }
+}

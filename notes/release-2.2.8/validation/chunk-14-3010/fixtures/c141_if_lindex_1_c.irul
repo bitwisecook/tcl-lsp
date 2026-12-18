@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+    set mode 1
+}
+when HTTP_RESPONSE {
+    if {[lindex $mode 0] eq "a"} { log local0. one }
+}

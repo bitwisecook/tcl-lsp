@@ -1,0 +1,8 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when HTTP_REQUEST {
+    log local0. $mode
+    switch -- [HTTP::uri] { 1 { set mode 2 } default { set mode 3 } }
+    log local0. $mode
+}

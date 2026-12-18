@@ -1,0 +1,6 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when HTTP_REQUEST {
+    switch $mode { 1 { log local0. a } default { log local0. b } }
+}

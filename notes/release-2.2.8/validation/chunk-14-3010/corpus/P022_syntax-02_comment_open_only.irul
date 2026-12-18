@@ -1,0 +1,5 @@
+when HTTP_REQUEST {
+# HTTP::respond 200 content {
+# }
+log local0. after
+}

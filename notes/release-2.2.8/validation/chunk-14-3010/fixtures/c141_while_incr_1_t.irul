@@ -1,0 +1,7 @@
+when HTTP_REQUEST {
+    set mode 1
+}
+when HTTP_RESPONSE {
+    incr mode
+    log local0. $mode
+}

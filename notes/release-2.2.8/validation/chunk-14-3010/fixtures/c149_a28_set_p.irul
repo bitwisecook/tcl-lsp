@@ -1,0 +1,6 @@
+proc p {{a ""}} { return $a }
+proc q {{a ""}} { return $a }
+when HTTP_REQUEST {
+    set p x
+    log local0. [set p]
+}

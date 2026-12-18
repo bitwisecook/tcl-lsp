@@ -1,0 +1,6 @@
+when RULE_INIT {
+    set static::mode 1
+}
+when HTTP_RESPONSE {
+    if {$static::mode == 1} { log local0. one }
+}

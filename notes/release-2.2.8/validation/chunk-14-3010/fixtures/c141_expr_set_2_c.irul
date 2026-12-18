@@ -1,0 +1,7 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when SERVER_CONNECTED {
+    set r [expr {$mode > 1}]
+    log local0. $r
+}

@@ -1,0 +1,5 @@
+proc p {{a ""}} { return $a }
+proc q {{a ""}} { return $a }
+when HTTP_REQUEST {
+    if {[HTTP::uri] eq "/"} { log local0. [call p] }
+}

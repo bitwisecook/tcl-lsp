@@ -1,0 +1,3 @@
+when LB_SELECTED {
+node 192.168.9.80 8000
+}

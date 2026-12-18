@@ -1,0 +1,4 @@
+when HTTP_REQUEST {
+array set a {k v}
+log local0. $a(k)
+}

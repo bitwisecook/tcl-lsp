@@ -1,0 +1,5 @@
+when RULE_INIT {
+set v XX
+set r [list {a}"b"c]
+log local0. "WSRES brace_then_quote_bare n=[llength $r] v=<$r>"
+}

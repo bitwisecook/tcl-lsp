@@ -1,0 +1,4 @@
+when HTTP_REQUEST {
+regexp {^a} "abc" m
+regsub {a} "abc" X out
+}

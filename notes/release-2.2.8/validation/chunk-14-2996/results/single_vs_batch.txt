@@ -1,0 +1,1 @@
+single-vs-batch compared 96 identical 88 different [(265, 'fixed', 'minc', '8.4', False), (265, 'base', 'minc', '8.4', False), (828, 'fixed', 'minc', '8.4', False), (828, 'base', 'minc', '8.4', False), (309, 'fixed', 'minc', '8.4', False), (309, 'base', 'minc', '8.4', False), (749, 'fixed', 'minc', '8.4', False), (749, 'base', 'minc', '8.4', False)]

@@ -1,0 +1,15 @@
+when HTTP_REQUEST {
+  log local0. "LAB2 HTTP_REQUEST uri=[HTTP::uri]"
+}
+when LB_SELECTED {
+  log local0. "LAB2 LB_SELECTED server=[LB::server addr]:[LB::server port]"
+}
+when SERVER_CONNECTED {
+  log local0. "LAB2 SERVER_CONNECTED [IP::server_addr]"
+}
+when HTTP_RESPONSE {
+  log local0. "LAB2 HTTP_RESPONSE status=[HTTP::status]"
+}
+when SERVER_CLOSED {
+  log local0. "LAB2 SERVER_CLOSED"
+}

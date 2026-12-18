@@ -1,0 +1,5 @@
+proc ::ns::p {} { return 1 }
+proc q {} { return 2 }
+when HTTP_REQUEST {
+    log local0. [call ::ns::p]
+}

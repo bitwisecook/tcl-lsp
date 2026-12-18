@@ -1,0 +1,3 @@
+when CLIENT_CLOSED {
+HTTP::collect
+}

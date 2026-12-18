@@ -1,0 +1,7 @@
+when RULE_INIT {
+    set static::hits 0
+}
+when HTTP_REQUEST {
+    incr static::hits
+    if {$static::hits > 3} { log local0. many }
+}

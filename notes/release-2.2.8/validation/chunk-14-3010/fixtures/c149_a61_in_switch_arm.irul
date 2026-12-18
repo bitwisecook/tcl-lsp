@@ -1,0 +1,5 @@
+proc p {{a ""}} { return $a }
+proc q {{a ""}} { return $a }
+when HTTP_REQUEST {
+    switch -glob [HTTP::uri] { "/a*" { log local0. [call p] } default { log local0. [call q] } }
+}

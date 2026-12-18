@@ -1,0 +1,3 @@
+when SERVER_CONNECTED {
+set _ [IP::client_addr]
+}

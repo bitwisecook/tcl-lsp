@@ -1,0 +1,3 @@
+when CLIENT_ACCEPTED {
+set _ [TCP::payload]
+}

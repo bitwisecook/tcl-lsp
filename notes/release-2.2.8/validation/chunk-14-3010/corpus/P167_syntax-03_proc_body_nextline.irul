@@ -1,0 +1,7 @@
+proc pnl {a}
+{
+  return $a
+}
+when HTTP_REQUEST {
+  set x [call pnl 1]
+}

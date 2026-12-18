@@ -1,0 +1,1 @@
+namespace eval a::b::c {};namespace eval n {};namespace eval م {};namespace eval café {};proc p_226 {} {set a 3;catch "set ::out \$a:b" r;puts $r};if {[catch {p_226} r]} {puts "ERR: $r"} else {puts "OK: $r"};puts @@FXEND_226@@

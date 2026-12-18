@@ -1,0 +1,219 @@
+TOTALS (cells = fixture x dialect)
+fixed opt {'MATCH': 4772, 'MISMATCH': 373, 'TOOLFAIL': 0}
+fixed min {'MATCH': 5107, 'MISMATCH': 38, 'TOOLFAIL': 0}
+fixed minc {'MATCH': 4841, 'MISMATCH': 304, 'TOOLFAIL': 0}
+base opt {'MATCH': 4618, 'MISMATCH': 527, 'TOOLFAIL': 0}
+base min {'MATCH': 5107, 'MISMATCH': 38, 'TOOLFAIL': 0}
+base minc {'MATCH': 4841, 'MISMATCH': 304, 'TOOLFAIL': 0}
+PER DIALECT mismatches
+('base', 'min', '8.4') 6
+('base', 'min', '8.5') 8
+('base', 'min', '8.6') 8
+('base', 'min', '9.0') 8
+('base', 'min', '9.1') 8
+('base', 'minc', '8.4') 92
+('base', 'minc', '8.5') 53
+('base', 'minc', '8.6') 53
+('base', 'minc', '9.0') 53
+('base', 'minc', '9.1') 53
+('base', 'opt', '8.4') 143
+('base', 'opt', '8.5') 96
+('base', 'opt', '8.6') 96
+('base', 'opt', '9.0') 96
+('base', 'opt', '9.1') 96
+('fixed', 'min', '8.4') 6
+('fixed', 'min', '8.5') 8
+('fixed', 'min', '8.6') 8
+('fixed', 'min', '9.0') 8
+('fixed', 'min', '9.1') 8
+('fixed', 'minc', '8.4') 92
+('fixed', 'minc', '8.5') 53
+('fixed', 'minc', '8.6') 53
+('fixed', 'minc', '9.0') 53
+('fixed', 'minc', '9.1') 53
+('fixed', 'opt', '8.4') 77
+('fixed', 'opt', '8.5') 74
+('fixed', 'opt', '8.6') 74
+('fixed', 'opt', '9.0') 74
+('fixed', 'opt', '9.1') 74
+CHANGED cells: 154
+(89, 'P-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(89, 'P-ifq', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(89, 'P-ifq', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(89, 'P-ifq', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(89, 'P-ifq', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(94, 'P-catq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(94, 'P-catq', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(94, 'P-catq', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(94, 'P-catq', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(94, 'P-catq', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(101, 'P-whileq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(101, 'P-whileq', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(101, 'P-whileq', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(101, 'P-whileq', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(101, 'P-whileq', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(102, 'P-forq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(102, 'P-forq', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(102, 'P-forq', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(102, 'P-forq', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(102, 'P-forq', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(103, 'P-foreachq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(103, 'P-foreachq', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(103, 'P-foreachq', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(103, 'P-foreachq', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(103, 'P-foreachq', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(265, 'P-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(270, 'P-catq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(272, 'P-substb', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(273, 'P-substq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(275, 'P-exprq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(277, 'P-whileq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(278, 'P-forq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(279, 'P-foreachq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(282, 'P-nest1', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(371, 'P-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(371, 'P-ifq', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(371, 'P-ifq', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(371, 'P-ifq', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(371, 'P-ifq', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(401, 'P-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(404, 'P-substq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(405, 'P-exprq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(407, 'P-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(410, 'P-substq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(411, 'P-exprq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(419, 'P-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(419, 'P-ifq', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(419, 'P-ifq', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(419, 'P-ifq', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(419, 'P-ifq', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(485, 'P-ifq+sfx', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(485, 'P-ifq+sfx', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(485, 'P-ifq+sfx', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(485, 'P-ifq+sfx', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(485, 'P-ifq+sfx', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(487, 'P-ifq+sfx', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(487, 'P-ifq+sfx', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(487, 'P-ifq+sfx', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(487, 'P-ifq+sfx', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(487, 'P-ifq+sfx', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(489, 'P-ifq+sfx', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(489, 'P-ifq+sfx', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(489, 'P-ifq+sfx', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(489, 'P-ifq+sfx', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(489, 'P-ifq+sfx', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(494, 'P-ifq+sfx', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(494, 'P-ifq+sfx', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(494, 'P-ifq+sfx', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(494, 'P-ifq+sfx', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(494, 'P-ifq+sfx', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(497, 'P-ifq+sfx', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(497, 'P-ifq+sfx', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(497, 'P-ifq+sfx', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(497, 'P-ifq+sfx', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(497, 'P-ifq+sfx', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(499, 'P-ifq+sfx', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(499, 'P-ifq+sfx', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(499, 'P-ifq+sfx', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(499, 'P-ifq+sfx', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(499, 'P-ifq+sfx', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(525, 'P-ifq+sfx', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(527, 'P-ifq+sfx', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(529, 'P-ifq+sfx', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(534, 'P-ifq+sfx', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(537, 'P-ifq+sfx', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(539, 'P-ifq+sfx', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(565, 'P-ifq-neighbour', 'opt', '8.4', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(565, 'P-ifq-neighbour', 'opt', '8.5', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(565, 'P-ifq-neighbour', 'opt', '8.6', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(565, 'P-ifq-neighbour', 'opt', '9.0', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(565, 'P-ifq-neighbour', 'opt', '9.1', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(566, 'P-ifq-neighbour', 'opt', '8.4', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(566, 'P-ifq-neighbour', 'opt', '8.5', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(566, 'P-ifq-neighbour', 'opt', '8.6', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(566, 'P-ifq-neighbour', 'opt', '9.0', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(566, 'P-ifq-neighbour', 'opt', '9.1', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(567, 'P-ifq-neighbour', 'opt', '8.4', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(567, 'P-ifq-neighbour', 'opt', '8.5', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(567, 'P-ifq-neighbour', 'opt', '8.6', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(567, 'P-ifq-neighbour', 'opt', '9.0', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(567, 'P-ifq-neighbour', 'opt', '9.1', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(568, 'P-ifq-neighbour', 'opt', '8.4', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(568, 'P-ifq-neighbour', 'opt', '8.5', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(568, 'P-ifq-neighbour', 'opt', '8.6', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(568, 'P-ifq-neighbour', 'opt', '9.0', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(568, 'P-ifq-neighbour', 'opt', '9.1', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(569, 'P-ifq-neighbour', 'opt', '8.4', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(569, 'P-ifq-neighbour', 'opt', '8.5', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(569, 'P-ifq-neighbour', 'opt', '8.6', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(569, 'P-ifq-neighbour', 'opt', '9.0', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(569, 'P-ifq-neighbour', 'opt', '9.1', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(575, 'P-ifq-neighbour', 'opt', '8.4', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(576, 'P-ifq-neighbour', 'opt', '8.4', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(577, 'P-ifq-neighbour', 'opt', '8.4', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(578, 'P-ifq-neighbour', 'opt', '8.4', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(579, 'P-ifq-neighbour', 'opt', '8.4', 'MISMATCH', 'MATCH', 'O126', 'O126 O126')
+(661, 'P-dollar-na-first', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(680, 'S-sink-17', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126 O126')
+(680, 'S-sink-17', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126 O126')
+(680, 'S-sink-17', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126 O126')
+(680, 'S-sink-17', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126 O126')
+(680, 'S-sink-17', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126 O126')
+(682, 'S-sink-19', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(682, 'S-sink-19', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(682, 'S-sink-19', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(682, 'S-sink-19', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(682, 'S-sink-19', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(685, 'S-sink-22', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(828, 'E-84-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(830, 'E-84-substq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(832, 'E-84-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(834, 'E-84-substq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(848, 'E-84-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(850, 'E-84-substq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(856, 'E-84-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(858, 'E-84-substq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(860, 'E-84-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(862, 'E-84-substq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(880, 'E-84-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(882, 'E-84-substq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(884, 'E-84-ifq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(886, 'E-84-substq', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(902, 'E-while-colonrun', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(902, 'E-while-colonrun', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(902, 'E-while-colonrun', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(902, 'E-while-colonrun', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(902, 'E-while-colonrun', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+(917, 'E-while-colonrun', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(920, 'E-while-colonrun', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(943, 'A-store-quotedread', 'opt', '8.4', 'MISMATCH', 'MATCH', '', 'O126')
+(943, 'A-store-quotedread', 'opt', '8.5', 'MISMATCH', 'MATCH', '', 'O126')
+(943, 'A-store-quotedread', 'opt', '8.6', 'MISMATCH', 'MATCH', '', 'O126')
+(943, 'A-store-quotedread', 'opt', '9.0', 'MISMATCH', 'MATCH', '', 'O126')
+(943, 'A-store-quotedread', 'opt', '9.1', 'MISMATCH', 'MATCH', '', 'O126')
+distinct mismatching fixtures x mode x bin: 426
+O-CODES
+('base', 'opt', 'O100') 58
+('base', 'opt', 'O101') 60
+('base', 'opt', 'O102') 190
+('base', 'opt', 'O103') 5
+('base', 'opt', 'O104') 5
+('base', 'opt', 'O109') 233
+('base', 'opt', 'O112') 90
+('base', 'opt', 'O116') 5
+('base', 'opt', 'O126') 1851
+('base', 'opt', 'O127') 5
+('base', 'opt', 'O129') 86
+('base', 'opt', 'O130') 5
+('fixed', 'opt', 'O100') 58
+('fixed', 'opt', 'O101') 60
+('fixed', 'opt', 'O102') 190
+('fixed', 'opt', 'O103') 5
+('fixed', 'opt', 'O104') 5
+('fixed', 'opt', 'O109') 233
+('fixed', 'opt', 'O112') 90
+('fixed', 'opt', 'O116') 5
+('fixed', 'opt', 'O126') 1716
+('fixed', 'opt', 'O127') 5
+('fixed', 'opt', 'O129') 86
+('fixed', 'opt', 'O130') 5

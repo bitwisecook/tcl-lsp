@@ -1,0 +1,8 @@
+proc p {{a ""}} { return $a }
+proc q {{a ""}} { return $a }
+proc r3 {} { return [call p] }
+proc r2 {} { set x [call r3]; return $x }
+proc r1 {} { set y [call r2]; return $y }
+when HTTP_REQUEST {
+    set v [call r1]
+}

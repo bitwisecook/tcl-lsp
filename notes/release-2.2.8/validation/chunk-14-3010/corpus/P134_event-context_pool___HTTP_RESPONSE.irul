@@ -1,0 +1,3 @@
+when HTTP_RESPONSE {
+pool lab_pool
+}

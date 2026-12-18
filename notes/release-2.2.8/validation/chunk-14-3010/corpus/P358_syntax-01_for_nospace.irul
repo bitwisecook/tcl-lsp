@@ -1,0 +1,3 @@
+when HTTP_REQUEST {
+for {set i 0}{$i < 2}{incr i}{log local0. $i}
+}

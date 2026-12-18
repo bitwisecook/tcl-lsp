@@ -1,0 +1,7 @@
+when CLIENT_ACCEPTED {
+    set v 0
+}
+when HTTP_REQUEST {
+    if {[HTTP::uri] eq "/"} { set v 1 } else { set v 2 }
+    log local0. "v=$v"
+}

@@ -1,0 +1,6 @@
+when CLIENT_ACCEPTED {
+    set mode [dict create k v]
+}
+when HTTP_REQUEST {
+    log local0. [dict exists $mode k]
+}

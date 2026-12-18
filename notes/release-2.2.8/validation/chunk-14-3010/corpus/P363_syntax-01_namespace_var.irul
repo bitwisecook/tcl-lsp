@@ -1,0 +1,4 @@
+when HTTP_REQUEST {
+set ::probe_ns::v 1
+log local0. $::probe_ns::v
+}

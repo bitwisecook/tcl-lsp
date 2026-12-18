@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+if {1}
+{
+  set x 1
+}
+}

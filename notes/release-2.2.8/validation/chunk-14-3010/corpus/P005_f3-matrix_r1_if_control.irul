@@ -1,0 +1,4 @@
+when RULE_INIT {
+set v ""; set rc [catch {if {1} {set v [expr {6*7}]}}]
+log local0. "F3PROBE r1_if_control rc=$rc value=<$v>"
+}

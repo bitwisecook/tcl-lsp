@@ -1,0 +1,8 @@
+when CLIENT_ACCEPTED {
+    set v 0
+}
+when HTTP_REQUEST {
+    if {[regexp {^(.*)$} [HTTP::uri] -> v]} {
+        if {$v eq "x"} { log local0. one }
+    }
+}

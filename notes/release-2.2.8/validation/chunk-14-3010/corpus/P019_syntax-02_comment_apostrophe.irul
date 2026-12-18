@@ -1,0 +1,4 @@
+when HTTP_REQUEST {
+# don't do this
+log local0. after
+}

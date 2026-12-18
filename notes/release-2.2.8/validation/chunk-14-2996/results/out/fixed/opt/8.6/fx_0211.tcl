@@ -1,0 +1,5 @@
+# fixture 211: P-whileq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_211 {} {; set i 0; while {$i < 1} "puts \$:a; incr i"}
+if {[catch {p_211} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_211@@

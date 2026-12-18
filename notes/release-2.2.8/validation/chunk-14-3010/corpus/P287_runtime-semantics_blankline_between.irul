@@ -1,0 +1,9 @@
+when RULE_INIT {
+set out "NOTRUN"
+if {1}
+
+{
+  set out "body-ran"
+}
+log local0. "VERIFY blankline_between out=<$out>"
+}

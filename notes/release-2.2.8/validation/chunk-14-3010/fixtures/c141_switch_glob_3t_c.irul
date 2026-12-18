@@ -1,0 +1,7 @@
+when HTTP_REQUEST {
+    set mode 1
+}
+when SERVER_CONNECTED {
+    switch -glob -- $mode { "a*" { log local0. a } default { log local0. b } }
+    set mode 2
+}

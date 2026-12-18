@@ -1,0 +1,6 @@
+when RULE_INIT {
+    set mode 1
+}
+when HTTP_REQUEST {
+    if {$mode == 1} { log local0. one }
+}

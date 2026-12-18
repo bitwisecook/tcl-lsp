@@ -1,0 +1,6 @@
+when CLIENT_ACCEPTED {
+    set x_y_z 1
+}
+when HTTP_REQUEST {
+    log local0. "$x_y_z"
+}

@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+  log local0. a
+}
+when HTTP_REQUEST {
+  log local0. b
+}

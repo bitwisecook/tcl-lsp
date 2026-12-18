@@ -1,0 +1,4 @@
+when RULE_INIT {
+set out [expr {"a"eq"a"}]
+log local0. "VERIFY expr_adjacent_eq out=<$out>"
+}

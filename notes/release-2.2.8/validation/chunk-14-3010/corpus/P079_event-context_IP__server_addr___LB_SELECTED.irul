@@ -1,0 +1,3 @@
+when LB_SELECTED {
+set _ [IP::server_addr]
+}

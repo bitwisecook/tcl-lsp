@@ -1,0 +1,5 @@
+when RULE_INIT {
+set out [expr
+1+1]
+log local0. "VERIFY lex_expr_bare out=<$out>"
+}

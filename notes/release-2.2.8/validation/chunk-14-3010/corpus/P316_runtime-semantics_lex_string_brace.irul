@@ -1,0 +1,5 @@
+when RULE_INIT {
+set out [string
+{length} abc]
+log local0. "VERIFY lex_string_brace out=<$out>"
+}

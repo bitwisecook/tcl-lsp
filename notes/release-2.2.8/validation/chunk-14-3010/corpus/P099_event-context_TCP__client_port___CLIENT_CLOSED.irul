@@ -1,0 +1,3 @@
+when CLIENT_CLOSED {
+set _ [TCP::client_port]
+}

@@ -1,0 +1,6 @@
+proc p {{a ""}} { return $a }
+proc q {{a ""}} { return $a }
+proc r1 {} { return [string toupper [call p]] }
+when HTTP_REQUEST {
+    set v [call r1]
+}

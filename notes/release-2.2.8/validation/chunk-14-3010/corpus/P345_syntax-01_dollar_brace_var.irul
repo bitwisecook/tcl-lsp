@@ -1,0 +1,4 @@
+when HTTP_REQUEST {
+set {odd name} 1
+log local0. ${odd name}
+}

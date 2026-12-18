@@ -1,0 +1,4 @@
+when HTTP_REQUEST priority 100 {
+  log local0. "PRIO high(100)"
+  HTTP::respond 200 content "done\n"
+}

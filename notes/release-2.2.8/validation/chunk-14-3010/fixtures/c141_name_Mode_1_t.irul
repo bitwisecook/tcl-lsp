@@ -1,0 +1,6 @@
+when CLIENT_ACCEPTED {
+    set Mode_1 1
+}
+when HTTP_REQUEST {
+    log local0. "$Mode_1"
+}

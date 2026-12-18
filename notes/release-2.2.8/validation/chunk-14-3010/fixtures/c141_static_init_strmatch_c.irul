@@ -1,0 +1,6 @@
+when RULE_INIT {
+    set static::mode 1
+}
+when HTTP_REQUEST {
+    if {[string match a* $static::mode]} { log local0. one }
+}

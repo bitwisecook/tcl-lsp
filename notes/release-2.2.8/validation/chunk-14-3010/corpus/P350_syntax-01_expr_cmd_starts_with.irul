@@ -1,0 +1,3 @@
+when HTTP_REQUEST {
+set r [expr {"abcdef" starts_with "abc"}]
+}

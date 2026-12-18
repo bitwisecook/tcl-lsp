@@ -1,0 +1,1674 @@
+# fixture 1: P-ifq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_1 {} {set x 3; if 1 "puts \$x"}
+p_1
+puts @@FXEND_1@@
+
+# fixture 2: P-evalb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_2 {} {; eval {puts 3}}
+p_2
+puts @@FXEND_2@@
+
+# fixture 3: P-evalq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_3 {} {set x 3; eval "puts \$x"}
+if {[catch {p_3} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_3@@
+
+# fixture 4: P-uplb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_4 {} {; uplevel 0 {puts 3}}
+if {[catch {p_4} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_4@@
+
+# fixture 5: P-uplq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_5 {} {set x 3; uplevel 0 "puts \$x"}
+if {[catch {p_5} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_5@@
+
+# fixture 6: P-catq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_6 {} {set x 3; catch "set ::out \$x" r; puts $r}
+if {[catch {p_6} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_6@@
+
+# fixture 7: P-catb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_7 {} {; catch {puts 3} r; puts "r=$r"}
+if {[catch {p_7} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_7@@
+
+# fixture 8: P-substb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_8 {} {set x 3; puts [subst {$x}]}
+if {[catch {p_8} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_8@@
+
+# fixture 9: P-substq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_9 {} {set x 3; puts [subst "\$x"]}
+if {[catch {p_9} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_9@@
+
+# fixture 10: P-exprb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_10 {} {set x 3; puts 4}
+if {[catch {p_10} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_10@@
+
+# fixture 11: P-exprq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_11 {} {set x 3; puts [expr "\$x + 1"]}
+if {[catch {p_11} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_11@@
+
+# fixture 12: P-exprn
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_12 {} {set x 3; puts [expr $x+1]}
+if {[catch {p_12} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_12@@
+
+# fixture 13: P-whileq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_13 {} {set x 3; set i 0; while {$i < 1} "puts \$x; incr i"}
+if {[catch {p_13} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_13@@
+
+# fixture 14: P-forq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_14 {} {set x 3; for {set i 0} {$i < 1} {incr i} "puts \$x"}
+if {[catch {p_14} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_14@@
+
+# fixture 15: P-foreachq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_15 {} {set x 3; foreach e {1} "puts \$x"}
+if {[catch {p_15} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_15@@
+
+# fixture 16: P-plain
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_16 {} {; puts 3}
+if {[catch {p_16} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_16@@
+
+# fixture 17: P-plainq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_17 {} {; puts "<3>"}
+if {[catch {p_17} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_17@@
+
+# fixture 18: P-nest1
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_18 {} {set x 3; puts "[subst "\$x"]"}
+if {[catch {p_18} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_18@@
+
+# fixture 19: P-nest2
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_19 {} {set x 3; eval "eval {puts \$x}"}
+if {[catch {p_19} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_19@@
+
+# fixture 20: P-nest3
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_20 {} {set x 3; puts [eval "set r \$x"]}
+if {[catch {p_20} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_20@@
+
+# fixture 21: P-ifb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_21 {} {set x 3; puts $x}
+if {[catch {p_21} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_21@@
+
+# fixture 22: P-setcmd
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_22 {} {set x 3; puts [set x]}
+if {[catch {p_22} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_22@@
+
+# fixture 23: P-ifq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_23 {} {set ::g 3; if 1 "puts \$::g"}
+p_23
+puts @@FXEND_23@@
+
+# fixture 24: P-evalb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_24 {} {set ::g 3; eval {puts $::g}}
+p_24
+puts @@FXEND_24@@
+
+# fixture 25: P-evalq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_25 {} {set ::g 3; eval "puts \$::g"}
+if {[catch {p_25} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_25@@
+
+# fixture 26: P-uplb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_26 {} {set ::g 3; uplevel 0 {puts $::g}}
+if {[catch {p_26} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_26@@
+
+# fixture 27: P-uplq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_27 {} {set ::g 3; uplevel 0 "puts \$::g"}
+if {[catch {p_27} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_27@@
+
+# fixture 28: P-catq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_28 {} {set ::g 3; catch "set ::out \$::g" r; puts $r}
+if {[catch {p_28} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_28@@
+
+# fixture 29: P-catb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_29 {} {set ::g 3; catch {puts $::g} r; puts "r=$r"}
+if {[catch {p_29} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_29@@
+
+# fixture 30: P-substb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_30 {} {set ::g 3; puts [subst {$::g}]}
+if {[catch {p_30} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_30@@
+
+# fixture 31: P-substq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_31 {} {set ::g 3; puts [subst "\$::g"]}
+if {[catch {p_31} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_31@@
+
+# fixture 32: P-exprb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_32 {} {set ::g 3; puts [expr {$::g + 1}]}
+if {[catch {p_32} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_32@@
+
+# fixture 33: P-exprq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_33 {} {set ::g 3; puts [expr "\$::g + 1"]}
+if {[catch {p_33} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_33@@
+
+# fixture 34: P-exprn
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_34 {} {set ::g 3; puts [expr $::g+1]}
+if {[catch {p_34} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_34@@
+
+# fixture 35: P-whileq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_35 {} {set ::g 3; set i 0; while {$i < 1} "puts \$::g; incr i"}
+if {[catch {p_35} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_35@@
+
+# fixture 36: P-forq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_36 {} {set ::g 3; for {set i 0} {$i < 1} {incr i} "puts \$::g"}
+if {[catch {p_36} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_36@@
+
+# fixture 37: P-foreachq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_37 {} {set ::g 3; foreach e {1} "puts \$::g"}
+if {[catch {p_37} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_37@@
+
+# fixture 38: P-plain
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_38 {} {set ::g 3; puts $::g}
+if {[catch {p_38} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_38@@
+
+# fixture 39: P-plainq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_39 {} {set ::g 3; puts "<$::g>"}
+if {[catch {p_39} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_39@@
+
+# fixture 40: P-nest1
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_40 {} {set ::g 3; puts "[subst "\$::g"]"}
+if {[catch {p_40} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_40@@
+
+# fixture 41: P-nest2
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_41 {} {set ::g 3; eval "eval {puts \$::g}"}
+if {[catch {p_41} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_41@@
+
+# fixture 42: P-nest3
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_42 {} {set ::g 3; puts [eval "set r \$::g"]}
+if {[catch {p_42} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_42@@
+
+# fixture 43: P-ifb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_43 {} {set ::g 3; puts $::g}
+if {[catch {p_43} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_43@@
+
+# fixture 44: P-setcmd
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_44 {} {set ::g 3; puts [set ::g]}
+if {[catch {p_44} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_44@@
+
+# fixture 45: P-ifq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_45 {} {set ::a::b 3; if 1 "puts \$::a::b"}
+p_45
+puts @@FXEND_45@@
+
+# fixture 46: P-evalb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_46 {} {set ::a::b 3; eval {puts $::a::b}}
+p_46
+puts @@FXEND_46@@
+
+# fixture 47: P-evalq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_47 {} {set ::a::b 3; eval "puts \$::a::b"}
+if {[catch {p_47} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_47@@
+
+# fixture 48: P-uplb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_48 {} {set ::a::b 3; uplevel 0 {puts $::a::b}}
+if {[catch {p_48} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_48@@
+
+# fixture 49: P-uplq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_49 {} {set ::a::b 3; uplevel 0 "puts \$::a::b"}
+if {[catch {p_49} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_49@@
+
+# fixture 50: P-catq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_50 {} {set ::a::b 3; catch "set ::out \$::a::b" r; puts $r}
+if {[catch {p_50} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_50@@
+
+# fixture 51: P-catb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_51 {} {set ::a::b 3; catch {puts $::a::b} r; puts "r=$r"}
+if {[catch {p_51} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_51@@
+
+# fixture 52: P-substb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_52 {} {set ::a::b 3; puts [subst {$::a::b}]}
+if {[catch {p_52} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_52@@
+
+# fixture 53: P-substq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_53 {} {set ::a::b 3; puts [subst "\$::a::b"]}
+if {[catch {p_53} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_53@@
+
+# fixture 54: P-exprb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_54 {} {set ::a::b 3; puts [expr {$::a::b + 1}]}
+if {[catch {p_54} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_54@@
+
+# fixture 55: P-exprq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_55 {} {set ::a::b 3; puts [expr "\$::a::b + 1"]}
+if {[catch {p_55} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_55@@
+
+# fixture 56: P-exprn
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_56 {} {set ::a::b 3; puts [expr $::a::b+1]}
+if {[catch {p_56} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_56@@
+
+# fixture 57: P-whileq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_57 {} {set ::a::b 3; set i 0; while {$i < 1} "puts \$::a::b; incr i"}
+if {[catch {p_57} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_57@@
+
+# fixture 58: P-forq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_58 {} {set ::a::b 3; for {set i 0} {$i < 1} {incr i} "puts \$::a::b"}
+if {[catch {p_58} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_58@@
+
+# fixture 59: P-foreachq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_59 {} {set ::a::b 3; foreach e {1} "puts \$::a::b"}
+if {[catch {p_59} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_59@@
+
+# fixture 60: P-plain
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_60 {} {set ::a::b 3; puts $::a::b}
+if {[catch {p_60} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_60@@
+
+# fixture 61: P-plainq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_61 {} {set ::a::b 3; puts "<$::a::b>"}
+if {[catch {p_61} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_61@@
+
+# fixture 62: P-nest1
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_62 {} {set ::a::b 3; puts "[subst "\$::a::b"]"}
+if {[catch {p_62} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_62@@
+
+# fixture 63: P-nest2
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_63 {} {set ::a::b 3; eval "eval {puts \$::a::b}"}
+if {[catch {p_63} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_63@@
+
+# fixture 64: P-nest3
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_64 {} {set ::a::b 3; puts [eval "set r \$::a::b"]}
+if {[catch {p_64} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_64@@
+
+# fixture 65: P-ifb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_65 {} {set ::a::b 3; puts $::a::b}
+if {[catch {p_65} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_65@@
+
+# fixture 66: P-setcmd
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_66 {} {set ::a::b 3; puts [set ::a::b]}
+if {[catch {p_66} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_66@@
+
+# fixture 67: P-ifq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_67 {} {set a::b 3; if 1 "puts \$a::b"}
+p_67
+puts @@FXEND_67@@
+
+# fixture 68: P-evalb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_68 {} {; eval {puts 3}}
+p_68
+puts @@FXEND_68@@
+
+# fixture 69: P-evalq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_69 {} {set a::b 3; eval "puts \$a::b"}
+if {[catch {p_69} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_69@@
+
+# fixture 70: P-uplb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_70 {} {; uplevel 0 {puts 3}}
+if {[catch {p_70} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_70@@
+
+# fixture 71: P-uplq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_71 {} {set a::b 3; uplevel 0 "puts \$a::b"}
+if {[catch {p_71} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_71@@
+
+# fixture 72: P-catq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_72 {} {set a::b 3; catch "set ::out \$a::b" r; puts $r}
+if {[catch {p_72} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_72@@
+
+# fixture 73: P-catb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_73 {} {; catch {puts 3} r; puts "r=$r"}
+if {[catch {p_73} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_73@@
+
+# fixture 74: P-substb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_74 {} {set a::b 3; puts [subst {$a::b}]}
+if {[catch {p_74} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_74@@
+
+# fixture 75: P-substq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_75 {} {set a::b 3; puts [subst "\$a::b"]}
+if {[catch {p_75} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_75@@
+
+# fixture 76: P-exprb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_76 {} {set a::b 3; puts 4}
+if {[catch {p_76} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_76@@
+
+# fixture 77: P-exprq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_77 {} {set a::b 3; puts [expr "\$a::b + 1"]}
+if {[catch {p_77} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_77@@
+
+# fixture 78: P-exprn
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_78 {} {set a::b 3; puts [expr $a::b+1]}
+if {[catch {p_78} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_78@@
+
+# fixture 79: P-whileq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_79 {} {set a::b 3; set i 0; while {$i < 1} "puts \$a::b; incr i"}
+if {[catch {p_79} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_79@@
+
+# fixture 80: P-forq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_80 {} {set a::b 3; for {set i 0} {$i < 1} {incr i} "puts \$a::b"}
+if {[catch {p_80} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_80@@
+
+# fixture 81: P-foreachq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_81 {} {set a::b 3; foreach e {1} "puts \$a::b"}
+if {[catch {p_81} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_81@@
+
+# fixture 82: P-plain
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_82 {} {; puts 3}
+if {[catch {p_82} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_82@@
+
+# fixture 83: P-plainq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_83 {} {; puts "<3>"}
+if {[catch {p_83} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_83@@
+
+# fixture 84: P-nest1
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_84 {} {set a::b 3; puts "[subst "\$a::b"]"}
+if {[catch {p_84} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_84@@
+
+# fixture 85: P-nest2
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_85 {} {set a::b 3; eval "eval {puts \$a::b}"}
+if {[catch {p_85} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_85@@
+
+# fixture 86: P-nest3
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_86 {} {set a::b 3; puts [eval "set r \$a::b"]}
+if {[catch {p_86} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_86@@
+
+# fixture 87: P-ifb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_87 {} {set a::b 3; puts $a::b}
+if {[catch {p_87} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_87@@
+
+# fixture 88: P-setcmd
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_88 {} {set a::b 3; puts [set a::b]}
+if {[catch {p_88} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_88@@
+
+# fixture 89: P-ifq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_89 {} {set a:::b 3; if 1 "puts \$a:::b"}
+p_89
+puts @@FXEND_89@@
+
+# fixture 90: P-evalb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_90 {} {; eval {puts 3}}
+p_90
+puts @@FXEND_90@@
+
+# fixture 91: P-evalq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_91 {} {set a:::b 3; eval "puts \$a:::b"}
+if {[catch {p_91} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_91@@
+
+# fixture 92: P-uplb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_92 {} {; uplevel 0 {puts 3}}
+if {[catch {p_92} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_92@@
+
+# fixture 93: P-uplq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_93 {} {set a:::b 3; uplevel 0 "puts \$a:::b"}
+if {[catch {p_93} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_93@@
+
+# fixture 94: P-catq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_94 {} {set a:::b 3; catch "set ::out \$a:::b" r; puts $r}
+if {[catch {p_94} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_94@@
+
+# fixture 95: P-catb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_95 {} {; catch {puts 3} r; puts "r=$r"}
+if {[catch {p_95} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_95@@
+
+# fixture 96: P-substb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_96 {} {set a:::b 3; puts [subst {$a:::b}]}
+if {[catch {p_96} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_96@@
+
+# fixture 97: P-substq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_97 {} {set a:::b 3; puts [subst "\$a:::b"]}
+if {[catch {p_97} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_97@@
+
+# fixture 98: P-exprb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_98 {} {set a:::b 3; puts 4}
+if {[catch {p_98} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_98@@
+
+# fixture 99: P-exprq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_99 {} {set a:::b 3; puts [expr "\$a:::b + 1"]}
+if {[catch {p_99} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_99@@
+
+# fixture 100: P-exprn
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_100 {} {set a:::b 3; puts [expr $a:::b+1]}
+if {[catch {p_100} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_100@@
+
+# fixture 101: P-whileq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_101 {} {set a:::b 3; set i 0; while {$i < 1} "puts \$a:::b; incr i"}
+if {[catch {p_101} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_101@@
+
+# fixture 102: P-forq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_102 {} {set a:::b 3; for {set i 0} {$i < 1} {incr i} "puts \$a:::b"}
+if {[catch {p_102} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_102@@
+
+# fixture 103: P-foreachq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_103 {} {set a:::b 3; foreach e {1} "puts \$a:::b"}
+if {[catch {p_103} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_103@@
+
+# fixture 104: P-plain
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_104 {} {; puts 3}
+if {[catch {p_104} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_104@@
+
+# fixture 105: P-plainq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_105 {} {; puts "<3>"}
+if {[catch {p_105} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_105@@
+
+# fixture 106: P-nest1
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_106 {} {set a:::b 3; puts "[subst "\$a:::b"]"}
+if {[catch {p_106} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_106@@
+
+# fixture 107: P-nest2
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_107 {} {set a:::b 3; eval "eval {puts \$a:::b}"}
+if {[catch {p_107} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_107@@
+
+# fixture 108: P-nest3
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_108 {} {set a:::b 3; puts [eval "set r \$a:::b"]}
+if {[catch {p_108} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_108@@
+
+# fixture 109: P-ifb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_109 {} {set a:::b 3; puts $a:::b}
+if {[catch {p_109} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_109@@
+
+# fixture 110: P-setcmd
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_110 {} {set a:::b 3; puts [set a:::b]}
+if {[catch {p_110} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_110@@
+
+# fixture 111: P-ifq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_111 {} {set a::::b 3; if 1 "puts \$a::::b"}
+p_111
+puts @@FXEND_111@@
+
+# fixture 112: P-evalb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_112 {} {; eval {puts 3}}
+p_112
+puts @@FXEND_112@@
+
+# fixture 113: P-evalq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_113 {} {set a::::b 3; eval "puts \$a::::b"}
+if {[catch {p_113} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_113@@
+
+# fixture 114: P-uplb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_114 {} {; uplevel 0 {puts 3}}
+if {[catch {p_114} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_114@@
+
+# fixture 115: P-uplq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_115 {} {set a::::b 3; uplevel 0 "puts \$a::::b"}
+if {[catch {p_115} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_115@@
+
+# fixture 116: P-catq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_116 {} {set a::::b 3; catch "set ::out \$a::::b" r; puts $r}
+if {[catch {p_116} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_116@@
+
+# fixture 117: P-catb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_117 {} {; catch {puts 3} r; puts "r=$r"}
+if {[catch {p_117} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_117@@
+
+# fixture 118: P-substb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_118 {} {set a::::b 3; puts [subst {$a::::b}]}
+if {[catch {p_118} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_118@@
+
+# fixture 119: P-substq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_119 {} {set a::::b 3; puts [subst "\$a::::b"]}
+if {[catch {p_119} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_119@@
+
+# fixture 120: P-exprb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_120 {} {set a::::b 3; puts 4}
+if {[catch {p_120} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_120@@
+
+# fixture 121: P-exprq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_121 {} {set a::::b 3; puts [expr "\$a::::b + 1"]}
+if {[catch {p_121} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_121@@
+
+# fixture 122: P-exprn
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_122 {} {set a::::b 3; puts [expr $a::::b+1]}
+if {[catch {p_122} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_122@@
+
+# fixture 123: P-whileq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_123 {} {set a::::b 3; set i 0; while {$i < 1} "puts \$a::::b; incr i"}
+if {[catch {p_123} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_123@@
+
+# fixture 124: P-forq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_124 {} {set a::::b 3; for {set i 0} {$i < 1} {incr i} "puts \$a::::b"}
+if {[catch {p_124} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_124@@
+
+# fixture 125: P-foreachq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_125 {} {set a::::b 3; foreach e {1} "puts \$a::::b"}
+if {[catch {p_125} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_125@@
+
+# fixture 126: P-plain
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_126 {} {; puts 3}
+if {[catch {p_126} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_126@@
+
+# fixture 127: P-plainq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_127 {} {; puts "<3>"}
+if {[catch {p_127} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_127@@
+
+# fixture 128: P-nest1
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_128 {} {set a::::b 3; puts "[subst "\$a::::b"]"}
+if {[catch {p_128} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_128@@
+
+# fixture 129: P-nest2
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_129 {} {set a::::b 3; eval "eval {puts \$a::::b}"}
+if {[catch {p_129} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_129@@
+
+# fixture 130: P-nest3
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_130 {} {set a::::b 3; puts [eval "set r \$a::::b"]}
+if {[catch {p_130} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_130@@
+
+# fixture 131: P-ifb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_131 {} {set a::::b 3; puts $a::::b}
+if {[catch {p_131} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_131@@
+
+# fixture 132: P-setcmd
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_132 {} {set a::::b 3; puts [set a::::b]}
+if {[catch {p_132} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_132@@
+
+# fixture 133: P-ifq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_133 {} {set ::a:::b 3; if 1 "puts \$::a:::b"}
+p_133
+puts @@FXEND_133@@
+
+# fixture 134: P-evalb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_134 {} {set ::a:::b 3; eval {puts $::a:::b}}
+p_134
+puts @@FXEND_134@@
+
+# fixture 135: P-evalq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_135 {} {set ::a:::b 3; eval "puts \$::a:::b"}
+if {[catch {p_135} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_135@@
+
+# fixture 136: P-uplb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_136 {} {set ::a:::b 3; uplevel 0 {puts $::a:::b}}
+if {[catch {p_136} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_136@@
+
+# fixture 137: P-uplq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_137 {} {set ::a:::b 3; uplevel 0 "puts \$::a:::b"}
+if {[catch {p_137} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_137@@
+
+# fixture 138: P-catq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_138 {} {set ::a:::b 3; catch "set ::out \$::a:::b" r; puts $r}
+if {[catch {p_138} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_138@@
+
+# fixture 139: P-catb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_139 {} {set ::a:::b 3; catch {puts $::a:::b} r; puts "r=$r"}
+if {[catch {p_139} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_139@@
+
+# fixture 140: P-substb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_140 {} {set ::a:::b 3; puts [subst {$::a:::b}]}
+if {[catch {p_140} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_140@@
+
+# fixture 141: P-substq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_141 {} {set ::a:::b 3; puts [subst "\$::a:::b"]}
+if {[catch {p_141} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_141@@
+
+# fixture 142: P-exprb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_142 {} {set ::a:::b 3; puts [expr {$::a:::b + 1}]}
+if {[catch {p_142} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_142@@
+
+# fixture 143: P-exprq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_143 {} {set ::a:::b 3; puts [expr "\$::a:::b + 1"]}
+if {[catch {p_143} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_143@@
+
+# fixture 144: P-exprn
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_144 {} {set ::a:::b 3; puts [expr $::a:::b+1]}
+if {[catch {p_144} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_144@@
+
+# fixture 145: P-whileq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_145 {} {set ::a:::b 3; set i 0; while {$i < 1} "puts \$::a:::b; incr i"}
+if {[catch {p_145} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_145@@
+
+# fixture 146: P-forq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_146 {} {set ::a:::b 3; for {set i 0} {$i < 1} {incr i} "puts \$::a:::b"}
+if {[catch {p_146} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_146@@
+
+# fixture 147: P-foreachq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_147 {} {set ::a:::b 3; foreach e {1} "puts \$::a:::b"}
+if {[catch {p_147} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_147@@
+
+# fixture 148: P-plain
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_148 {} {set ::a:::b 3; puts $::a:::b}
+if {[catch {p_148} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_148@@
+
+# fixture 149: P-plainq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_149 {} {set ::a:::b 3; puts "<$::a:::b>"}
+if {[catch {p_149} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_149@@
+
+# fixture 150: P-nest1
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_150 {} {set ::a:::b 3; puts "[subst "\$::a:::b"]"}
+if {[catch {p_150} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_150@@
+
+# fixture 151: P-nest2
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_151 {} {set ::a:::b 3; eval "eval {puts \$::a:::b}"}
+if {[catch {p_151} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_151@@
+
+# fixture 152: P-nest3
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_152 {} {set ::a:::b 3; puts [eval "set r \$::a:::b"]}
+if {[catch {p_152} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_152@@
+
+# fixture 153: P-ifb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_153 {} {set ::a:::b 3; puts $::a:::b}
+if {[catch {p_153} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_153@@
+
+# fixture 154: P-setcmd
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_154 {} {set ::a:::b 3; puts [set ::a:::b]}
+if {[catch {p_154} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_154@@
+
+# fixture 155: P-ifq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_155 {} {; if 1 "puts \$a:"}
+p_155
+puts @@FXEND_155@@
+
+# fixture 156: P-evalb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_156 {} {; eval {puts $a:}}
+p_156
+puts @@FXEND_156@@
+
+# fixture 157: P-evalq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_157 {} {set a: 3; eval "puts \$a:"}
+if {[catch {p_157} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_157@@
+
+# fixture 158: P-uplb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_158 {} {; uplevel 0 {puts $a:}}
+if {[catch {p_158} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_158@@
+
+# fixture 159: P-uplq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_159 {} {set a: 3; uplevel 0 "puts \$a:"}
+if {[catch {p_159} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_159@@
+
+# fixture 160: P-catq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_160 {} {; catch "set ::out \$a:" r; puts $r}
+if {[catch {p_160} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_160@@
+
+# fixture 161: P-catb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_161 {} {; catch {puts $a:} r; puts "r=$r"}
+if {[catch {p_161} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_161@@
+
+# fixture 162: P-substb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_162 {} {set a: 3; puts [subst {$a:}]}
+if {[catch {p_162} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_162@@
+
+# fixture 163: P-substq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_163 {} {set a: 3; puts [subst "\$a:"]}
+if {[catch {p_163} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_163@@
+
+# fixture 164: P-exprb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_164 {} {set a: 3; puts [expr {$a: + 1}]}
+if {[catch {p_164} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_164@@
+
+# fixture 165: P-exprq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_165 {} {set a: 3; puts [expr "\$a: + 1"]}
+if {[catch {p_165} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_165@@
+
+# fixture 166: P-exprn
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_166 {} {; puts [expr $a:+1]}
+if {[catch {p_166} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_166@@
+
+# fixture 167: P-whileq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_167 {} {; set i 0; while {$i < 1} "puts \$a:; incr i"}
+if {[catch {p_167} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_167@@
+
+# fixture 168: P-forq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_168 {} {; for {set i 0} {$i < 1} {incr i} "puts \$a:"}
+if {[catch {p_168} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_168@@
+
+# fixture 169: P-foreachq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_169 {} {; foreach e {1} "puts \$a:"}
+if {[catch {p_169} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_169@@
+
+# fixture 170: P-plain
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_170 {} {; puts $a:}
+if {[catch {p_170} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_170@@
+
+# fixture 171: P-plainq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_171 {} {; puts "<$a:>"}
+if {[catch {p_171} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_171@@
+
+# fixture 172: P-nest1
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_172 {} {set a: 3; puts "[subst "\$a:"]"}
+if {[catch {p_172} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_172@@
+
+# fixture 173: P-nest2
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_173 {} {set a: 3; eval "eval {puts \$a:}"}
+if {[catch {p_173} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_173@@
+
+# fixture 174: P-nest3
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_174 {} {set a: 3; puts [eval "set r \$a:"]}
+if {[catch {p_174} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_174@@
+
+# fixture 175: P-ifb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_175 {} {set a: 3; puts $a:}
+if {[catch {p_175} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_175@@
+
+# fixture 176: P-setcmd
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_176 {} {set a: 3; puts [set a:]}
+if {[catch {p_176} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_176@@
+
+# fixture 177: P-ifq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_177 {} {set a:: 3; if 1 "puts \$a::"}
+p_177
+puts @@FXEND_177@@
+
+# fixture 178: P-evalb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_178 {} {; eval {puts 3}}
+p_178
+puts @@FXEND_178@@
+
+# fixture 179: P-evalq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_179 {} {set a:: 3; eval "puts \$a::"}
+if {[catch {p_179} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_179@@
+
+# fixture 180: P-uplb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_180 {} {; uplevel 0 {puts 3}}
+if {[catch {p_180} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_180@@
+
+# fixture 181: P-uplq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_181 {} {set a:: 3; uplevel 0 "puts \$a::"}
+if {[catch {p_181} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_181@@
+
+# fixture 182: P-catq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_182 {} {set a:: 3; catch "set ::out \$a::" r; puts $r}
+if {[catch {p_182} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_182@@
+
+# fixture 183: P-catb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_183 {} {; catch {puts 3} r; puts "r=$r"}
+if {[catch {p_183} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_183@@
+
+# fixture 184: P-substb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_184 {} {set a:: 3; puts [subst {$a::}]}
+if {[catch {p_184} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_184@@
+
+# fixture 185: P-substq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_185 {} {set a:: 3; puts [subst "\$a::"]}
+if {[catch {p_185} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_185@@
+
+# fixture 186: P-exprb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_186 {} {set a:: 3; puts 4}
+if {[catch {p_186} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_186@@
+
+# fixture 187: P-exprq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_187 {} {set a:: 3; puts [expr "\$a:: + 1"]}
+if {[catch {p_187} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_187@@
+
+# fixture 188: P-exprn
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_188 {} {set a:: 3; puts [expr $a::+1]}
+if {[catch {p_188} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_188@@
+
+# fixture 189: P-whileq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_189 {} {set a:: 3; set i 0; while {$i < 1} "puts \$a::; incr i"}
+if {[catch {p_189} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_189@@
+
+# fixture 190: P-forq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_190 {} {set a:: 3; for {set i 0} {$i < 1} {incr i} "puts \$a::"}
+if {[catch {p_190} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_190@@
+
+# fixture 191: P-foreachq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_191 {} {set a:: 3; foreach e {1} "puts \$a::"}
+if {[catch {p_191} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_191@@
+
+# fixture 192: P-plain
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_192 {} {; puts 3}
+if {[catch {p_192} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_192@@
+
+# fixture 193: P-plainq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_193 {} {; puts "<3>"}
+if {[catch {p_193} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_193@@
+
+# fixture 194: P-nest1
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_194 {} {set a:: 3; puts "[subst "\$a::"]"}
+if {[catch {p_194} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_194@@
+
+# fixture 195: P-nest2
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_195 {} {set a:: 3; eval "eval {puts \$a::}"}
+if {[catch {p_195} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_195@@
+
+# fixture 196: P-nest3
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_196 {} {set a:: 3; puts [eval "set r \$a::"]}
+if {[catch {p_196} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_196@@
+
+# fixture 197: P-ifb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_197 {} {set a:: 3; puts $a::}
+if {[catch {p_197} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_197@@
+
+# fixture 198: P-setcmd
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_198 {} {set a:: 3; puts [set a::]}
+if {[catch {p_198} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_198@@
+
+# fixture 199: P-ifq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_199 {} {; if 1 "puts \$:a"}
+p_199
+puts @@FXEND_199@@
+
+# fixture 200: P-evalb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_200 {} {; eval {puts $:a}}
+p_200
+puts @@FXEND_200@@
+
+# fixture 201: P-evalq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_201 {} {set :a 3; eval "puts \$:a"}
+if {[catch {p_201} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_201@@
+
+# fixture 202: P-uplb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_202 {} {; uplevel 0 {puts $:a}}
+if {[catch {p_202} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_202@@
+
+# fixture 203: P-uplq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_203 {} {set :a 3; uplevel 0 "puts \$:a"}
+if {[catch {p_203} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_203@@
+
+# fixture 204: P-catq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_204 {} {; catch "set ::out \$:a" r; puts $r}
+if {[catch {p_204} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_204@@
+
+# fixture 205: P-catb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_205 {} {; catch {puts $:a} r; puts "r=$r"}
+if {[catch {p_205} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_205@@
+
+# fixture 206: P-substb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_206 {} {set :a 3; puts [subst {$:a}]}
+if {[catch {p_206} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_206@@
+
+# fixture 207: P-substq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_207 {} {set :a 3; puts [subst "\$:a"]}
+if {[catch {p_207} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_207@@
+
+# fixture 208: P-exprb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_208 {} {set :a 3; puts [expr {$:a + 1}]}
+if {[catch {p_208} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_208@@
+
+# fixture 209: P-exprq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_209 {} {set :a 3; puts [expr "\$:a + 1"]}
+if {[catch {p_209} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_209@@
+
+# fixture 210: P-exprn
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_210 {} {set :a 3; puts [expr $:a+1]}
+if {[catch {p_210} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_210@@
+
+# fixture 211: P-whileq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_211 {} {; set i 0; while {$i < 1} "puts \$:a; incr i"}
+if {[catch {p_211} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_211@@
+
+# fixture 212: P-forq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_212 {} {; for {set i 0} {$i < 1} {incr i} "puts \$:a"}
+if {[catch {p_212} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_212@@
+
+# fixture 213: P-foreachq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_213 {} {; foreach e {1} "puts \$:a"}
+if {[catch {p_213} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_213@@
+
+# fixture 214: P-plain
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_214 {} {; puts $:a}
+if {[catch {p_214} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_214@@
+
+# fixture 215: P-plainq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_215 {} {; puts "<$:a>"}
+if {[catch {p_215} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_215@@
+
+# fixture 216: P-nest1
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_216 {} {set :a 3; puts "[subst "\$:a"]"}
+if {[catch {p_216} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_216@@
+
+# fixture 217: P-nest2
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_217 {} {set :a 3; eval "eval {puts \$:a}"}
+if {[catch {p_217} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_217@@
+
+# fixture 218: P-nest3
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_218 {} {set :a 3; puts [eval "set r \$:a"]}
+if {[catch {p_218} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_218@@
+
+# fixture 219: P-ifb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_219 {} {set :a 3; puts $:a}
+if {[catch {p_219} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_219@@
+
+# fixture 220: P-setcmd
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_220 {} {set :a 3; puts [set :a]}
+if {[catch {p_220} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_220@@
+
+# fixture 221: P-ifq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_221 {} {; if 1 "puts \$a:b"}
+p_221
+puts @@FXEND_221@@
+
+# fixture 222: P-evalb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_222 {} {; eval {puts $a:b}}
+p_222
+puts @@FXEND_222@@
+
+# fixture 223: P-evalq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_223 {} {set a:b 3; eval "puts \$a:b"}
+if {[catch {p_223} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_223@@
+
+# fixture 224: P-uplb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_224 {} {; uplevel 0 {puts $a:b}}
+if {[catch {p_224} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_224@@
+
+# fixture 225: P-uplq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_225 {} {set a:b 3; uplevel 0 "puts \$a:b"}
+if {[catch {p_225} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_225@@
+
+# fixture 226: P-catq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_226 {} {; catch "set ::out \$a:b" r; puts $r}
+if {[catch {p_226} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_226@@
+
+# fixture 227: P-catb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_227 {} {; catch {puts $a:b} r; puts "r=$r"}
+if {[catch {p_227} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_227@@
+
+# fixture 228: P-substb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_228 {} {set a:b 3; puts [subst {$a:b}]}
+if {[catch {p_228} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_228@@
+
+# fixture 229: P-substq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_229 {} {set a:b 3; puts [subst "\$a:b"]}
+if {[catch {p_229} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_229@@
+
+# fixture 230: P-exprb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_230 {} {set a:b 3; puts [expr {$a:b + 1}]}
+if {[catch {p_230} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_230@@
+
+# fixture 231: P-exprq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_231 {} {set a:b 3; puts [expr "\$a:b + 1"]}
+if {[catch {p_231} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_231@@
+
+# fixture 232: P-exprn
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_232 {} {; puts [expr $a:b+1]}
+if {[catch {p_232} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_232@@
+
+# fixture 233: P-whileq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_233 {} {; set i 0; while {$i < 1} "puts \$a:b; incr i"}
+if {[catch {p_233} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_233@@
+
+# fixture 234: P-forq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_234 {} {; for {set i 0} {$i < 1} {incr i} "puts \$a:b"}
+if {[catch {p_234} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_234@@
+
+# fixture 235: P-foreachq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_235 {} {; foreach e {1} "puts \$a:b"}
+if {[catch {p_235} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_235@@
+
+# fixture 236: P-plain
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_236 {} {; puts $a:b}
+if {[catch {p_236} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_236@@
+
+# fixture 237: P-plainq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_237 {} {; puts "<$a:b>"}
+if {[catch {p_237} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_237@@
+
+# fixture 238: P-nest1
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_238 {} {set a:b 3; puts "[subst "\$a:b"]"}
+if {[catch {p_238} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_238@@
+
+# fixture 239: P-nest2
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_239 {} {set a:b 3; eval "eval {puts \$a:b}"}
+if {[catch {p_239} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_239@@
+
+# fixture 240: P-nest3
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_240 {} {set a:b 3; puts [eval "set r \$a:b"]}
+if {[catch {p_240} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_240@@
+
+# fixture 241: P-ifb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_241 {} {set a:b 3; puts $a:b}
+if {[catch {p_241} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_241@@
+
+# fixture 242: P-setcmd
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_242 {} {set a:b 3; puts [set a:b]}
+if {[catch {p_242} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_242@@
+
+# fixture 243: P-ifq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_243 {} {set ::::n::v 3; if 1 "puts \$::::n::v"}
+p_243
+puts @@FXEND_243@@
+
+# fixture 244: P-evalb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_244 {} {set ::::n::v 3; eval {puts $::::n::v}}
+p_244
+puts @@FXEND_244@@
+
+# fixture 245: P-evalq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_245 {} {set ::::n::v 3; eval "puts \$::::n::v"}
+if {[catch {p_245} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_245@@
+
+# fixture 246: P-uplb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_246 {} {set ::::n::v 3; uplevel 0 {puts $::::n::v}}
+if {[catch {p_246} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_246@@
+
+# fixture 247: P-uplq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_247 {} {set ::::n::v 3; uplevel 0 "puts \$::::n::v"}
+if {[catch {p_247} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_247@@
+
+# fixture 248: P-catq
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_248 {} {set ::::n::v 3; catch "set ::out \$::::n::v" r; puts $r}
+if {[catch {p_248} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_248@@
+
+# fixture 249: P-catb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_249 {} {set ::::n::v 3; catch {puts $::::n::v} r; puts "r=$r"}
+if {[catch {p_249} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_249@@
+
+# fixture 250: P-substb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_250 {} {set ::::n::v 3; puts [subst {$::::n::v}]}
+if {[catch {p_250} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_250@@
+
+
+# -------------
+# optimised: 98 rewrite(s)
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0002.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'x' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0004.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'x' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0007.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'x' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0010.tcl
+# O101  Fold constant expression
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0016.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'x' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0017.tcl
+# O109  Eliminate dead store
+# O100  Inline constant into string interpolation
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0021.tcl
+# O112  Eliminate constant if (condition is always true)
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0043.tcl
+# O112  Eliminate constant if (condition is always true)
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0065.tcl
+# O112  Eliminate constant if (condition is always true)
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0068.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0070.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0073.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0076.tcl
+# O101  Fold constant expression
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0082.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0083.tcl
+# O109  Eliminate dead store
+# O100  Inline constant into string interpolation
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0087.tcl
+# O112  Eliminate constant if (condition is always true)
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0090.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a:::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0092.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a:::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0095.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a:::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0098.tcl
+# O101  Fold constant expression
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0104.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a:::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0105.tcl
+# O109  Eliminate dead store
+# O100  Inline constant into string interpolation
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0109.tcl
+# O112  Eliminate constant if (condition is always true)
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0112.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0114.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0117.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0120.tcl
+# O101  Fold constant expression
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0126.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::::b' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0127.tcl
+# O109  Eliminate dead store
+# O100  Inline constant into string interpolation
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0131.tcl
+# O112  Eliminate constant if (condition is always true)
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0153.tcl
+# O112  Eliminate constant if (condition is always true)
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0155.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0156.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0158.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0160.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0161.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0166.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0167.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0168.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0169.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0170.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0171.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0175.tcl
+# O112  Eliminate constant if (condition is always true)
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0178.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0180.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0183.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0186.tcl
+# O101  Fold constant expression
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0192.tcl
+# O109  Eliminate dead store
+# O102  Forward literal load of 'a::' from its single reaching definition
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0193.tcl
+# O109  Eliminate dead store
+# O100  Inline constant into string interpolation
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0197.tcl
+# O112  Eliminate constant if (condition is always true)
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0199.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0200.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0202.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0204.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0205.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0211.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0212.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0213.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0214.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0215.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0219.tcl
+# O112  Eliminate constant if (condition is always true)
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0221.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0222.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0224.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0226.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0227.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0232.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0233.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0234.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0235.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0236.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0237.tcl
+# O126  Remove unused variable assignment
+# file: /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/fixtures/fx_0241.tcl
+# O112  Eliminate constant if (condition is always true)

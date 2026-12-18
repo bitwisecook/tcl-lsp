@@ -1,0 +1,8 @@
+when CLIENT_ACCEPTED {
+    set v 0
+}
+when HTTP_REQUEST {
+    if {[string length [set v [HTTP::uri]]] > 2} {
+        if {$v ne "x"} { log local0. two }
+    }
+}

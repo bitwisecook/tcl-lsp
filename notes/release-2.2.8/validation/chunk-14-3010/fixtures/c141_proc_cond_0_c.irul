@@ -1,0 +1,7 @@
+proc check {m} { return [expr {$m == 1}] }
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when HTTP_REQUEST {
+    if {[call check $mode]} { log local0. one }
+}

@@ -1,0 +1,9 @@
+when HTTP_REQUEST {
+#if { $x == "" } {
+#  log local0. a
+#}
+#else {
+#  log local0. b
+#}
+log local0. after
+}

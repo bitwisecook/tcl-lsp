@@ -1,0 +1,3 @@
+when HTTP_REQUEST {
+while {0}{log local0. x}
+}

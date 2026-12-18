@@ -1,0 +1,6 @@
+when CLIENT_ACCEPTED {
+    table set k 1
+}
+when HTTP_REQUEST {
+    if {[table lookup k] == 1} { log local0. one }
+}

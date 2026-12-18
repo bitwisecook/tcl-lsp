@@ -1,0 +1,7 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when HTTP_REQUEST {
+    set n 0
+    while {$mode > $n} { incr n }
+}

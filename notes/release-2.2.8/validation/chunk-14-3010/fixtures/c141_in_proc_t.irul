@@ -1,0 +1,7 @@
+proc gate {} { log local0. $mode; return 0 }
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when HTTP_REQUEST {
+    if {[call gate]} { log local0. one }
+}

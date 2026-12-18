@@ -1,0 +1,4 @@
+proc dp6 {} { return x }
+when RULE_INIT {
+  log local0. "DYN f_toplevel_proc_call r=[call dp6]"
+}

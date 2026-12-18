@@ -1,0 +1,6 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when HTTP_REQUEST {
+    for {} {$mode < 3} {incr mode} { log local0. x }
+}

@@ -1,0 +1,39 @@
+=== Semantic Tokens (38 tokens) ===
+    0:0    comment       "# tcl-dialect: tcl8.4"
+    1:0    comment       "# fixture 396: P-evalb"
+    2:0    keyword       "namespace"
+    2:10   keyword       "eval" [defaultLibrary]
+    2:15   namespace     "a::b::c"
+    2:27   keyword       "namespace"
+    2:37   keyword       "eval" [defaultLibrary]
+    2:42   string        "n"
+    2:48   keyword       "namespace"
+    2:58   keyword       "eval" [defaultLibrary]
+    2:63   string        "م"
+    2:69   keyword       "namespace"
+    2:79   keyword       "eval" [defaultLibrary]
+    2:84   string        "café"
+    3:0    keyword       "proc"
+    3:5    function      "p_396" [definition]
+    3:15   function      "set" [defaultLibrary]
+    3:19   variable      "😀 " [declaration]
+    3:22   number        ";"
+    3:25   keyword       "val "
+    3:31   function      "uts " [defaultLibrary]
+    3:36   string        "😀"
+    3:37   string        "}}"
+    4:0    keyword       "if"
+    4:5    keyword       "catch"
+    4:12   function      "p_396"
+    4:19   variable      "r" [declaration]
+    4:24   function      "puts" [defaultLibrary]
+    4:29   string        ""ERR: "
+    4:35   variable      "$r"
+    4:37   string        """
+    4:40   keyword       "else"
+    4:46   function      "puts" [defaultLibrary]
+    4:51   string        ""OK: "
+    4:56   variable      "$r"
+    4:58   string        """
+    5:0    function      "puts" [defaultLibrary]
+    5:5    string        "@@FXEND_396@@"

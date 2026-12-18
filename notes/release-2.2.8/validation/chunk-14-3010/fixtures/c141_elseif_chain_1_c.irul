@@ -1,0 +1,7 @@
+when HTTP_REQUEST {
+    set mode 1
+}
+when HTTP_RESPONSE {
+    set x [IP::client_addr]
+    if {$x eq "1"} { log local0. a } elseif {$x eq "2"} { log local0. b } elseif {$mode} { log local0. c } else { log local0. d }
+}

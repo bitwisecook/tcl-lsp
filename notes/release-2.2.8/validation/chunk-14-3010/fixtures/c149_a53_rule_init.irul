@@ -1,0 +1,5 @@
+proc p {{a ""}} { return $a }
+proc q {{a ""}} { return $a }
+when RULE_INIT {
+    log local0. [call p]
+}

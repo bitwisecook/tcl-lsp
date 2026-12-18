@@ -1,0 +1,6 @@
+tclsh8.6 orig: 2
+tclsh9.1 orig: 2
+tclsh8.6 fixed-opt: 1
+tclsh9.1 fixed-opt: 1
+tclsh8.6 base-opt: 1
+tclsh9.1 base-opt: 1

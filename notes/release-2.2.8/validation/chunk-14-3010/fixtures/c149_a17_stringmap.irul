@@ -1,0 +1,6 @@
+proc p {{a ""}} { return $a }
+proc q {{a ""}} { return $a }
+when HTTP_REQUEST {
+    set s abc
+    log local0. [string map [list a [call p]] $s]
+}

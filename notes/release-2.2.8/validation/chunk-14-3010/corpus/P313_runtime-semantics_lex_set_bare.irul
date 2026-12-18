@@ -1,0 +1,6 @@
+when RULE_INIT {
+set
+q 5
+set out "q=$q"
+log local0. "VERIFY lex_set_bare out=<$out>"
+}

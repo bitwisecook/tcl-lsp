@@ -1,0 +1,6 @@
+when LB_SELECTED {
+    set mode 1
+}
+when HTTP_RESPONSE {
+    log local0. "mode=$mode"
+}

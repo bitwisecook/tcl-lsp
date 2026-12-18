@@ -1,0 +1,3 @@
+when HTTP_REQUEST {
+if {"abcdef" matches "abcdef"} {log local0. y}
+}

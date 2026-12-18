@@ -1,0 +1,3 @@
+when SERVER_CONNECTED {
+table set probek probev
+}

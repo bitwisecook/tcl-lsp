@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+    set mode 1
+}
+when SERVER_CONNECTED {
+    if {$mode} { log local0. one }
+}

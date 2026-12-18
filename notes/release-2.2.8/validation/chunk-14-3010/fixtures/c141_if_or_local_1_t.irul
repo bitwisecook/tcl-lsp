@@ -1,0 +1,7 @@
+when HTTP_REQUEST {
+    set mode 1
+}
+when HTTP_RESPONSE {
+    set other [IP::client_addr]
+    log local0. "$other $mode"
+}

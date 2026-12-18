@@ -1,0 +1,65 @@
+repro	bin	dialect	tclsh_original	tclsh_after_opt	tclsh_after_minify_compact	ocodes
+r01-array-element-quoted-read	base	8.4	1 [rc=0]	can't read "a(x)": no such variable [rc=1]	1 [rc=0]	O126
+r01-array-element-quoted-read	base	8.6	1 [rc=0]	can't read "a(x)": no such variable [rc=1]	1 [rc=0]	O126
+r01-array-element-quoted-read	fixed	8.4	1 [rc=0]	can't read "a(x)": no such variable [rc=1]	1 [rc=0]	O126
+r01-array-element-quoted-read	fixed	8.6	1 [rc=0]	can't read "a(x)": no such variable [rc=1]	1 [rc=0]	O126
+r02-array-element-84-nonascii	base	8.4	1 [rc=0]	can't read "م(k)": no such variable [rc=1]	1 [rc=0]	O126
+r02-array-element-84-nonascii	base	8.6	$م(k) [rc=0]	$م(k) [rc=0]	$م(k) [rc=0]	O126
+r02-array-element-84-nonascii	fixed	8.4	1 [rc=0]	can't read "م(k)": no such variable [rc=1]	1 [rc=0]	O126
+r02-array-element-84-nonascii	fixed	8.6	$م(k) [rc=0]	$م(k) [rc=0]	$م(k) [rc=0]	O126
+r03-escaped-dollar-u0024	base	8.4	3 [rc=0]	can't read "x": no such variable [rc=1]	3 [rc=0]	O126
+r03-escaped-dollar-u0024	base	8.6	3 [rc=0]	can't read "x": no such variable [rc=1]	3 [rc=0]	O126
+r03-escaped-dollar-u0024	fixed	8.4	3 [rc=0]	can't read "x": no such variable [rc=1]	3 [rc=0]	O126
+r03-escaped-dollar-u0024	fixed	8.6	3 [rc=0]	can't read "x": no such variable [rc=1]	3 [rc=0]	O126
+r04-escaped-dollar-x24	base	8.4	3 [rc=0]	can't read "x": no such variable [rc=1]	3 [rc=0]	O126
+r04-escaped-dollar-x24	base	8.6	3 [rc=0]	can't read "x": no such variable [rc=1]	3 [rc=0]	O126
+r04-escaped-dollar-x24	fixed	8.4	3 [rc=0]	can't read "x": no such variable [rc=1]	3 [rc=0]	O126
+r04-escaped-dollar-x24	fixed	8.6	3 [rc=0]	can't read "x": no such variable [rc=1]	3 [rc=0]	O126
+r05-eval-set-by-name	base	8.4	3 [rc=0]	can't read "vvv": no such variable [rc=1]	3 [rc=0]	O126
+r05-eval-set-by-name	base	8.6	3 [rc=0]	can't read "vvv": no such variable [rc=1]	3 [rc=0]	O126
+r05-eval-set-by-name	fixed	8.4	3 [rc=0]	can't read "vvv": no such variable [rc=1]	3 [rc=0]	O126
+r05-eval-set-by-name	fixed	8.6	3 [rc=0]	can't read "vvv": no such variable [rc=1]	3 [rc=0]	O126
+r06-switch-quoted-arm-O112	base	8.4	3 [rc=0]	$x [rc=0]	3 [rc=0]	O112
+r06-switch-quoted-arm-O112	base	8.6	3 [rc=0]	$x [rc=0]	3 [rc=0]	O112
+r06-switch-quoted-arm-O112	fixed	8.4	3 [rc=0]	$x [rc=0]	3 [rc=0]	O112
+r06-switch-quoted-arm-O112	fixed	8.6	3 [rc=0]	$x [rc=0]	3 [rc=0]	O112
+r07-colonrun-alias	base	8.4	4 [rc=0]	can't read "a:::b": no such variable [rc=1]	4 [rc=0]	O126
+r07-colonrun-alias	base	8.6	4 [rc=0]	can't read "a:::b": no such variable [rc=1]	4 [rc=0]	O126
+r07-colonrun-alias	fixed	8.4	4 [rc=0]	3 [rc=0]	4 [rc=0]	O126
+r07-colonrun-alias	fixed	8.6	4 [rc=0]	3 [rc=0]	4 [rc=0]	O126
+r08-3134-relative-store-direct-read	base	8.4	3 [rc=0]	3 [rc=1]	3 [rc=0]	O102 O109
+r08-3134-relative-store-direct-read	base	8.6	3 [rc=0]	3 [rc=1]	3 [rc=0]	O102 O109
+r08-3134-relative-store-direct-read	fixed	8.4	3 [rc=0]	3 [rc=1]	3 [rc=0]	O102 O109
+r08-3134-relative-store-direct-read	fixed	8.6	3 [rc=0]	3 [rc=1]	3 [rc=0]	O102 O109
+r09-3134-spelling-alias-quoted-read	base	8.4	3 [rc=0]	can't read "::a::b": no such variable [rc=1]	3 [rc=0]	O126
+r09-3134-spelling-alias-quoted-read	base	8.6	3 [rc=0]	can't read "::a::b": no such variable [rc=1]	3 [rc=0]	O126
+r09-3134-spelling-alias-quoted-read	fixed	8.4	3 [rc=0]	can't read "::a::b": no such variable [rc=1]	3 [rc=0]	O126
+r09-3134-spelling-alias-quoted-read	fixed	8.6	3 [rc=0]	can't read "::a::b": no such variable [rc=1]	3 [rc=0]	O126
+r10-3134-nsevel-read	base	8.4	3 [rc=0]	can't read "b": no such variable [rc=1]	3 [rc=0]	O126
+r10-3134-nsevel-read	base	8.6	3 [rc=0]	can't read "b": no such variable [rc=1]	3 [rc=0]	O126
+r10-3134-nsevel-read	fixed	8.4	3 [rc=0]	can't read "b": no such variable [rc=1]	3 [rc=0]	O126
+r10-3134-nsevel-read	fixed	8.6	3 [rc=0]	can't read "b": no such variable [rc=1]	3 [rc=0]	O126
+r11-3134-colonrun-direct	base	8.4	3 [rc=0]	3 [rc=1]	3 [rc=0]	O102 O109
+r11-3134-colonrun-direct	base	8.6	3 [rc=0]	3 [rc=1]	3 [rc=0]	O102 O109
+r11-3134-colonrun-direct	fixed	8.4	3 [rc=0]	3 [rc=1]	3 [rc=0]	O102 O109
+r11-3134-colonrun-direct	fixed	8.6	3 [rc=0]	3 [rc=1]	3 [rc=0]	O102 O109
+r12-store-with-syntax-error	base	8.4	extra characters after close-brace [rc=1]	hi [rc=0]	extra characters after close-brace [rc=1]	O126
+r12-store-with-syntax-error	base	8.6	extra characters after close-brace [rc=1]	hi [rc=0]	extra characters after close-brace [rc=1]	O126
+r12-store-with-syntax-error	fixed	8.4	extra characters after close-brace [rc=1]	hi [rc=0]	extra characters after close-brace [rc=1]	O126
+r12-store-with-syntax-error	fixed	8.6	extra characters after close-brace [rc=1]	hi [rc=0]	extra characters after close-brace [rc=1]	O126
+r13-minify-expr-error-text	base	8.4	syntax error in expression "$a: + 1": extra tokens at end of expression [rc=0]	syntax error in expression "$a: + 1": extra tokens at end of expression [rc=0]	syntax error in expression "$a:+1": extra tokens at end of expression [rc=0]	
+r13-minify-expr-error-text	base	8.6	unexpected operator ":" without preceding "?" [rc=0]	unexpected operator ":" without preceding "?" [rc=0]	unexpected operator ":" without preceding "?" [rc=0]	
+r13-minify-expr-error-text	fixed	8.4	syntax error in expression "$a: + 1": extra tokens at end of expression [rc=0]	syntax error in expression "$a: + 1": extra tokens at end of expression [rc=0]	syntax error in expression "$a:+1": extra tokens at end of expression [rc=0]	
+r13-minify-expr-error-text	fixed	8.6	unexpected operator ":" without preceding "?" [rc=0]	unexpected operator ":" without preceding "?" [rc=0]	unexpected operator ":" without preceding "?" [rc=0]	
+r14-IMPROVED-colonrun-quoted-read	base	8.4	3 [rc=0]	can't read "a:::b": no such variable [rc=1]	3 [rc=0]	O126
+r14-IMPROVED-colonrun-quoted-read	base	8.6	3 [rc=0]	can't read "a:::b": no such variable [rc=1]	3 [rc=0]	O126
+r14-IMPROVED-colonrun-quoted-read	fixed	8.4	3 [rc=0]	3 [rc=0]	3 [rc=0]	
+r14-IMPROVED-colonrun-quoted-read	fixed	8.6	3 [rc=0]	3 [rc=0]	3 [rc=0]	
+r15-IMPROVED-84-arabic-prefix	base	8.4	3تغير [rc=0]	can't read "م": no such variable [rc=1]	can't read "م": no such variable [rc=1]	O126
+r15-IMPROVED-84-arabic-prefix	base	8.6	$متغير [rc=0]	$متغير [rc=0]	$متغير [rc=0]	O126
+r15-IMPROVED-84-arabic-prefix	fixed	8.4	3تغير [rc=0]	3تغير [rc=0]	can't read "م": no such variable [rc=1]	
+r15-IMPROVED-84-arabic-prefix	fixed	8.6	$متغير [rc=0]	$متغير [rc=0]	$متغير [rc=0]	O126
+r16-control-ascii-arrayless	base	8.4	3 [rc=0]	3 [rc=0]	3 [rc=0]	
+r16-control-ascii-arrayless	base	8.6	3 [rc=0]	3 [rc=0]	3 [rc=0]	
+r16-control-ascii-arrayless	fixed	8.4	3 [rc=0]	3 [rc=0]	3 [rc=0]	
+r16-control-ascii-arrayless	fixed	8.6	3 [rc=0]	3 [rc=0]	3 [rc=0]	

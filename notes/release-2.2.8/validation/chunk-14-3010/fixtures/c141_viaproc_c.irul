@@ -1,0 +1,7 @@
+proc show {m} { log local0. $m }
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when HTTP_REQUEST {
+    if {$mode} { call show $mode }
+}

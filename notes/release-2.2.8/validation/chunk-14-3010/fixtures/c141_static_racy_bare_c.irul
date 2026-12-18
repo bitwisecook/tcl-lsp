@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+    set static::mode 1
+}
+when HTTP_RESPONSE {
+    if {$static::mode} { log local0. one }
+}

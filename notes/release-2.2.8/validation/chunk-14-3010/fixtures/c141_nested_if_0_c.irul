@@ -1,0 +1,8 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when HTTP_REQUEST {
+    if {[IP::client_addr] ne ""} {
+        if {$mode} { log local0. one }
+    }
+}

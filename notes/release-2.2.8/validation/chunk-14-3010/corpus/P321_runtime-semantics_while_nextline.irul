@@ -1,0 +1,9 @@
+when RULE_INIT {
+set n 1
+while {$n < 30}
+{
+  set n [expr {$n + 30}]
+}
+set out "n=$n"
+log local0. "VERIFY while_nextline out=<$out>"
+}

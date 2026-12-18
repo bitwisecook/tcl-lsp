@@ -1,0 +1,8 @@
+when CLIENT_ACCEPTED {
+    set v 0
+}
+when HTTP_REQUEST {
+    dict for {v w} [dict create a 1] {
+        if {$v eq "a"} { log local0. one }
+    }
+}

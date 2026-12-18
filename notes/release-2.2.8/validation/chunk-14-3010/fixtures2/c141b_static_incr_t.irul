@@ -1,0 +1,7 @@
+when RULE_INIT {
+    set static::hits 0
+}
+when HTTP_REQUEST {
+    incr static::hits
+    log local0. $static::hits
+}

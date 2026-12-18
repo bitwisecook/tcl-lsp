@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+    set mode 1
+}
+when HTTP_RESPONSE {
+    for {set i 0} {$i < $mode} {incr i} { log local0. loop }
+}

@@ -1,0 +1,3 @@
+when CLIENT_ACCEPTED {
+pool lab_pool
+}

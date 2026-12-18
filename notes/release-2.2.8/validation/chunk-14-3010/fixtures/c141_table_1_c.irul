@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+    set key [IP::client_addr]
+}
+when HTTP_RESPONSE {
+    if {[table lookup $key] eq ""} { table set $key 1 }
+}

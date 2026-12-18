@@ -1,0 +1,6 @@
+when CLIENT_DATA {
+    set mode 1
+}
+when SERVER_DATA {
+    log local0. "mode=$mode"
+}

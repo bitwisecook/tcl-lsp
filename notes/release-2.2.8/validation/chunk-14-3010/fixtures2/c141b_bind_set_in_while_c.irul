@@ -1,0 +1,8 @@
+when CLIENT_ACCEPTED {
+    set v 0
+}
+when HTTP_REQUEST {
+    set i 0
+    while {$i < 2} { set v $i; incr i }
+    if {$v} { log local0. one }
+}

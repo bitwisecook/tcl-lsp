@@ -1,0 +1,5 @@
+# fixture 87: P-ifb
+namespace eval a::b::c {}; namespace eval n {}; namespace eval م {}; namespace eval café {}
+proc p_87 {} {set a::b 3; puts $a::b}
+if {[catch {p_87} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_87@@

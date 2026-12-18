@@ -1,0 +1,9 @@
+when RULE_INIT {
+set acc ""
+foreach i {a b c}
+{
+  append acc $i
+}
+set out "acc=$acc"
+log local0. "VERIFY foreach_nextline out=<$out>"
+}

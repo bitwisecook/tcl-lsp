@@ -1,0 +1,3 @@
+when RULE_INIT {
+HTTP::respond 200
+}

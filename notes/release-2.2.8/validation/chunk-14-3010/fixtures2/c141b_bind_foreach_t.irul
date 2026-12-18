@@ -1,0 +1,8 @@
+when CLIENT_ACCEPTED {
+    set v 0
+}
+when HTTP_REQUEST {
+    foreach v {1 2} {
+        log local0. "v=$v"
+    }
+}

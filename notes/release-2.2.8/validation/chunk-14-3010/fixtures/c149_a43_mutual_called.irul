@@ -1,0 +1,7 @@
+proc p {{a ""}} { return $a }
+proc q {{a ""}} { return $a }
+proc ping {n} { if {$n > 0} { log local0. [call pong [expr {$n - 1}]] } }
+proc pong {n} { if {$n > 0} { log local0. [call ping [expr {$n - 1}]] } }
+when HTTP_REQUEST {
+    call ping 3
+}

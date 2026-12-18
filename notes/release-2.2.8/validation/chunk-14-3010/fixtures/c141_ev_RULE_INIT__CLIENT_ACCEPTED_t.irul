@@ -1,0 +1,6 @@
+when RULE_INIT {
+    set mode 1
+}
+when CLIENT_ACCEPTED {
+    log local0. "mode=$mode"
+}

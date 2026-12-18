@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+    set mode(a) x
+}
+when HTTP_RESPONSE {
+    log local0. "$mode(a)"
+}

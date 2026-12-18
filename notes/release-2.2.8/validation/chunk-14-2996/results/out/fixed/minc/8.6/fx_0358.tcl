@@ -1,0 +1,1 @@
+namespace eval a::b::c {};namespace eval n {};namespace eval م {};namespace eval café {};proc p_358 {} {set a 3;puts <$a>};if {[catch {p_358} r]} {puts "ERR: $r"} else {puts "OK: $r"};puts @@FXEND_358@@

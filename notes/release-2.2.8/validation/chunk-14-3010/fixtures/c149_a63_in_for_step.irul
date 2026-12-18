@@ -1,0 +1,5 @@
+proc p {{a ""}} { return $a }
+proc q {{a ""}} { return $a }
+when HTTP_REQUEST {
+    for {set i 0} {$i < 2} {incr i [call p]} { }
+}

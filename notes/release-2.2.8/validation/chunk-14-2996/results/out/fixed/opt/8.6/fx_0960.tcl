@@ -1,0 +1,5 @@
+# fixture 960: A-store-outerread a::::b->a::b
+proc p_960 {} {; return}
+p_960
+if {[catch {set v $a::b} r]} {puts "ERR: $r"} else {puts "OK: $r"}
+puts @@FXEND_960@@

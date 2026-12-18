@@ -1,0 +1,6 @@
+when HTTP_REQUEST {
+    set mode 1
+}
+when HTTP_RESPONSE {
+    if {[HTTP::header value $mode] eq ""} { log local0. one }
+}

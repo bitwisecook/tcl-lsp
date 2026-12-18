@@ -1,0 +1,3 @@
+when HTTP_REQUEST {
+if {"abcdef" ends_with "def"} {log local0. y}
+}

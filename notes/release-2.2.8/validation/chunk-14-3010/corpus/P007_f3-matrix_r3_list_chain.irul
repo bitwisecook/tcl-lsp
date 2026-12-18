@@ -1,0 +1,4 @@
+when RULE_INIT {
+set v ""; set rc [catch {set v [list {a}{b}]}]
+log local0. "F3PROBE r3_list_chain rc=$rc value=<$v>"
+}

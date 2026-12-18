@@ -1,0 +1,1448 @@
+[
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_append_c.irul",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_append_t.irul",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_array_set_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 8,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$v(a)' is always true; the alternate branch is unreachable"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_array_set_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_catch_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_catch_cond_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 31,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_catch_cond_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 31,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_catch_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_dict_for_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'dict' is disabled in the active dialect profile (available in: Tcl 8.5, Tcl 8.6, Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'dict'"
+      },
+      {
+        "line": 5,
+        "column": 21,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'dict' is disabled in the active dialect profile (available in: Tcl 8.5, Tcl 8.6, Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 5,
+        "column": 21,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'dict'"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_dict_for_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'dict' is disabled in the active dialect profile (available in: Tcl 8.5, Tcl 8.6, Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'dict'"
+      },
+      {
+        "line": 5,
+        "column": 21,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'dict' is disabled in the active dialect profile (available in: Tcl 8.5, Tcl 8.6, Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 5,
+        "column": 21,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'dict'"
+      },
+      {
+        "line": 6,
+        "column": 9,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_for_init_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 39,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_for_init_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 39,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_foreach_after_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 8,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$x' is always true; the alternate branch is unreachable"
+      },
+      {
+        "line": 6,
+        "column": 15,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_foreach_after_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_foreach_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_foreach_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 9,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_incr_c.irul",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_incr_t.irul",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_lappend_c.irul",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_lappend_t.irul",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_lassign_c.irul",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'lassign' is disabled in the active dialect profile (available in: Tcl 8.5, Tcl 8.6, Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'lassign'"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_lassign_t.irul",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'lassign' is disabled in the active dialect profile (available in: Tcl 8.5, Tcl 8.6, Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'lassign'"
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_regexp_c.irul",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 27,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_regexp_nocond_c.irul",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 22,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_regexp_nocond_t.irul",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 22,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 6,
+        "column": 17,
+        "severity": "warning",
+        "code": "IRULE3003",
+        "message": "Tainted variable $v in log output (log); risk of log injection or log forging"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_regexp_t.irul",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 27,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      },
+      {
+        "line": 6,
+        "column": 9,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_scan_c.irul",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 11,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_scan_t.irul",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 11,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_branch_both_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 9,
+        "severity": "info",
+        "code": "IRULE3103",
+        "message": "HTTP::uri used with eq on a path-like pattern; use HTTP::path instead for clearer intent and to avoid query-string interference."
+      },
+      {
+        "line": 5,
+        "column": 10,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_branch_both_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 9,
+        "severity": "info",
+        "code": "IRULE3103",
+        "message": "HTTP::uri used with eq on a path-like pattern; use HTTP::path instead for clearer intent and to avoid query-string interference."
+      },
+      {
+        "line": 5,
+        "column": 10,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_catch_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 6,
+        "column": 8,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'v' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_catch_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 6,
+        "column": 20,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'v' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_cond2_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 32,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_cond2_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 12,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 6,
+        "column": 17,
+        "severity": "warning",
+        "code": "IRULE3003",
+        "message": "Tainted variable $v in log output (log); risk of log injection or log forging"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_cond_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 17,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      },
+      {
+        "line": 5,
+        "column": 38,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_cond_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 12,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 6,
+        "column": 17,
+        "severity": "warning",
+        "code": "IRULE3003",
+        "message": "Tainted variable $v in log output (log); risk of log injection or log forging"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_one_branch_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 9,
+        "severity": "info",
+        "code": "IRULE3103",
+        "message": "HTTP::uri used with eq on a path-like pattern; use HTTP::path instead for clearer intent and to avoid query-string interference."
+      },
+      {
+        "line": 5,
+        "column": 10,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      },
+      {
+        "line": 6,
+        "column": 8,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'v' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_one_branch_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 9,
+        "severity": "info",
+        "code": "IRULE3103",
+        "message": "HTTP::uri used with eq on a path-like pattern; use HTTP::path instead for clearer intent and to avoid query-string interference."
+      },
+      {
+        "line": 5,
+        "column": 10,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 6,
+        "column": 20,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'v' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_switch_arm_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 13,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_switch_arm_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 13,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_while_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_in_while_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 7,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_local_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 8,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$v' is always true; the alternate branch is unreachable"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_set_local_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_upvar_global_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "warning",
+        "code": "IRULE6001",
+        "message": "'global v' imports from the global namespace, forcing CMP compatibility mode and pinning the virtual server to a single TMM. Use 'static::v' instead."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_upvar_global_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "warning",
+        "code": "IRULE6001",
+        "message": "'global v' imports from the global namespace, forcing CMP compatibility mode and pinning the virtual server to a single TMM. Use 'static::v' instead."
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_while_gets_style_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_bind_while_gets_style_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'v' is set but never used"
+      },
+      {
+        "line": 7,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_clientclosed_set_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE4003",
+        "message": "Variable 'mode': variable set in CLIENT_CLOSED is not yet available in HTTP_REQUEST (fires earlier)"
+      },
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mode' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 8,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mode' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_clientclosed_set_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE4003",
+        "message": "Variable 'mode': variable set in CLIENT_CLOSED is not yet available in HTTP_REQUEST (fires earlier)"
+      },
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mode' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 5,
+        "column": 23,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mode' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_localoverride_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mode' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 8,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$mode == 5' is always true; the alternate branch is unreachable"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_localoverride_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mode' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_cond_in_loop_body_first_read_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mode' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 12,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mode' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_cond_in_loop_body_first_read_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mode' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 9,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 6,
+        "column": 21,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mode' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_for_body_set_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mode' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 42,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mode' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_for_body_set_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mode' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 39,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 5,
+        "column": 51,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mode' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_for_step_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mode' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 12,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mode' is read before it is set"
+      },
+      {
+        "line": 5,
+        "column": 38,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_for_step_t.irul",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_if_after_loopset_c.irul",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_if_after_loopset_t.irul",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_if_set_then_cond_c.irul",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_if_set_then_cond_t.irul",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 6,
+        "column": 9,
+        "severity": "info",
+        "code": "IRULE3103",
+        "message": "HTTP::uri used with eq on a path-like pattern; use HTTP::path instead for clearer intent and to avoid query-string interference."
+      },
+      {
+        "line": 6,
+        "column": 10,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      },
+      {
+        "line": 7,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_switch_set_c.irul",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_switch_set_t.irul",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 6,
+        "column": 16,
+        "severity": "warning",
+        "code": "IRULE3102",
+        "message": "'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation."
+      },
+      {
+        "line": 7,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_while_incr_body_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mode' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 11,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mode' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_while_incr_body_t.irul",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_while_set_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mode' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 11,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mode' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_loop_while_set_t.irul",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_ruleinit_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "warning",
+        "code": "IRULE6001",
+        "message": "'mode' in RULE_INIT is implicitly global \u2014 RULE_INIT runs at the global namespace scope. This forces CMP compatibility mode, pinning the virtual server to a single TMM. Use 'static::mode' instead."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_ruleinit_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "warning",
+        "code": "IRULE6001",
+        "message": "'mode' in RULE_INIT is implicitly global \u2014 RULE_INIT runs at the global namespace scope. This forces CMP compatibility mode, pinning the virtual server to a single TMM. Use 'static::mode' instead."
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_setincond_A_c.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 47,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in CLIENT_ACCEPTED fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 5,
+        "column": 23,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_setincond_A_t.irul",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 47,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in CLIENT_ACCEPTED fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_static_incr_c.irul",
+    "diagnostics": []
+  },
+  {
+    "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-14-3010/fixtures2/c141b_static_incr_t.irul",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "IRULE5001",
+        "message": "'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}."
+      }
+    ]
+  }
+]

@@ -1,0 +1,15 @@
+c135 8.4 MATCH | orig=0/6/0 min=0/6/0
+c135 8.5 MATCH | orig=1/invalid character "$"/0 min=1/invalid character "$"/0
+c135 8.6 MATCH | orig=1/invalid character "$"/0 min=1/invalid character "$"/0
+c135 9.0 MATCH | orig=1/invalid character "$"/0 min=1/invalid character "$"/0
+c135 9.1 MATCH | orig=1/invalid character "$"/0 min=1/invalid character "$"/0
+c23 8.4 MATCH | orig=prefixتغير/0 min=prefixتغير/0
+c23 8.5 MATCH | orig=$متغير/0 min=$متغير/0
+c23 8.6 MATCH | orig=$متغير/0 min=$متغير/0
+c23 9.0 MATCH | orig=$متغير/0 min=$متغير/0
+c23 9.1 MATCH | orig=$متغير/0 min=$متغير/0
+c23s 8.4 MATCH | orig=prefixتغير/0 min=prefixتغير/0
+c23s 8.5 MATCH | orig=$متغير/0 min=$متغير/0
+c23s 8.6 MATCH | orig=$متغير/0 min=$متغير/0
+c23s 9.0 MATCH | orig=$متغير/0 min=$متغير/0
+c23s 9.1 MATCH | orig=$متغير/0 min=$متغير/0

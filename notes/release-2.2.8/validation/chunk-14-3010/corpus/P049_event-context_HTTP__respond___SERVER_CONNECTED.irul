@@ -1,0 +1,3 @@
+when SERVER_CONNECTED {
+HTTP::respond 200
+}

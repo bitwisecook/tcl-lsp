@@ -1,0 +1,5 @@
+when HTTP_REQUEST {
+  log local0. "ERRTEST before"
+  set x [expr {1/0}]
+  log local0. "ERRTEST after"
+}

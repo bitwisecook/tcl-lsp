@@ -1,0 +1,1 @@
+[(310, True), (590, True), (555, True), (239, True), (379, True), (688, True), (535, True), (698, True), (589, True), (202, True), (157, True), (313, True), (558, True), (306, True)]

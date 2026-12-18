@@ -1,0 +1,5 @@
+status   OK
+prepareRename: {"file": "c_ascii_ifq.tcl", "line0": 2, "col0": 17, "end_line0": 2, "end_col0": 18, "text": "x"}
+1 location(s)
+FILE             START0  END0  DECL  TEXT
+c_ascii_ifq.tcl  2:17    2:18        'x' -> 'zz'

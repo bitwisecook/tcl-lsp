@@ -1,0 +1,10 @@
+when RULE_INIT {
+set out "NOTRUN"
+if {0} {
+  set out "then-branch"
+}
+else {
+  set out "else-branch"
+}
+log local0. "VERIFY else_nextline out=<$out>"
+}

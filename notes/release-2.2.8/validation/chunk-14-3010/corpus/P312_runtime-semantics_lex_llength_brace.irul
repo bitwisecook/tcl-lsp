@@ -1,0 +1,5 @@
+when RULE_INIT {
+set out [llength
+{a b}]
+log local0. "VERIFY lex_llength_brace out=<$out>"
+}

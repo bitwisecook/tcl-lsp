@@ -1,0 +1,7 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when HTTP_REQUEST {
+    if {[string match "a*" $mode]} { log local0. one }
+    set mode 2
+}

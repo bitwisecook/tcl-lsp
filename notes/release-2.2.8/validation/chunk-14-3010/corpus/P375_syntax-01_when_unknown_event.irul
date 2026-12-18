@@ -1,0 +1,3 @@
+when NOT_A_REAL_EVENT {
+  log local0. a
+}

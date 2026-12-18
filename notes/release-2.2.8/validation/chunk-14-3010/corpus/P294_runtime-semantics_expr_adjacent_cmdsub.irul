@@ -1,0 +1,4 @@
+when RULE_INIT {
+set out [expr {[string length "xy"]eq"2"}]
+log local0. "VERIFY expr_adjacent_cmdsub out=<$out>"
+}

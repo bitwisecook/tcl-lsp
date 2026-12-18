@@ -1,0 +1,9 @@
+server   /home/user/rc4/target/debug/tcl-lsp-server  mtime 2026-12-18T01:59:11Z  fresh (newest source rust/xtask/src/util.rs 2026-12-16T12:47:15Z)
+root     /home/user/audit/notes/release-2.2.8/validation/chunk-14-2996/lsp/ws86
+file     fx_0332.tcl  (positionEncoding utf-16)
+position line0:col0 3:19 (0-based, --at 'set 変数 3' #1; 1-based 4:20) on '変数'
+status   OK
+prepareRename: {"file": "fx_0332.tcl", "line0": 3, "col0": 19, "end_line0": 3, "end_col0": 21, "text": "\u5909\u6570"}
+1 location(s)
+FILE         START0  END0  DECL  TEXT
+fx_0332.tcl  3:19    3:21        '変数' -> 'zz'

@@ -1,0 +1,5 @@
+when HTTP_REQUEST {
+# this comment has an unmatched { brace
+log local0. after
+}
+}

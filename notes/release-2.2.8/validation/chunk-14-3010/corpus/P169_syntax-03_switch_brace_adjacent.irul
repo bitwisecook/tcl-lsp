@@ -1,0 +1,4 @@
+when HTTP_REQUEST {
+switch    {4}{
+  {4}{set x 4} }
+}

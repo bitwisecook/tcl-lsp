@@ -1,0 +1,7 @@
+when CLIENT_ACCEPTED {
+    set v 0
+}
+when HTTP_REQUEST {
+    foreach x {1 2} { }
+    if {$x} { log local0. one }
+}
