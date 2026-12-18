@@ -1,0 +1,26 @@
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-registry)
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-version)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-vm)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-spec-hooks)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-07-3188/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-diagram v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-spectcl)
+   Compiling tcl-lsp-db v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/workspace/tcl-lsp-07-3188/rust/f5-xc)
+   Compiling tcl-explorer v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized] target(s) in 1m 49s
+     Running tests/e2e.rs (target/debug/build/tcl-lsp-server/81e46c9ee7a2413b/out/e2e-81e46c9ee7a2413b)
+
+running 2 tests
+test diagnostics::w140_marks_interpreter_paths_inside_command_substitutions_2911 ... ok
+test diagnostics::w140_preserves_child_interpreters_after_protected_substitutions_2911 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1911 filtered out; finished in 1.34s

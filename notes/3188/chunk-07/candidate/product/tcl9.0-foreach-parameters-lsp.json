@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-07-3188/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-18T17:12:48Z",
+    "stale": false,
+    "newest_source": "rust/tcl-spec-studio/web/package-lock.json",
+    "newest_source_mtime": "2026-12-18T17:02:40Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/tcl-lsp-07-3188/tmp/chunk07/c347",
+  "file": "foreach-parameters.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "foreach-parameters.tcl",
+        "line0": 2,
+        "col0": 55,
+        "end_line0": 2,
+        "end_col0": 61,
+        "text": "$saved",
+        "line1": 3,
+        "col1": 56,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'saved' has string intrep but 'dict' expects dict (argument 2)"
+      },
+      {
+        "file": "foreach-parameters.tcl",
+        "line0": 5,
+        "col0": 11,
+        "end_line0": 5,
+        "end_col0": 16,
+        "text": "alpha",
+        "line1": 6,
+        "col1": 12,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'alpha' for 'dict'"
+      }
+    ]
+  }
+}

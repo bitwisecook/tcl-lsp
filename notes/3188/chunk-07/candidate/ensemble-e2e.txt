@@ -1,0 +1,27 @@
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-version)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-07-3188/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized] target(s) in 29.53s
+     Running tests/e2e.rs (target/debug/build/tcl-lsp-server/81e46c9ee7a2413b/out/e2e-81e46c9ee7a2413b)
+
+running 19 tests
+test issue2992_ensembles::abbreviated_ensemble_configuration_sets_and_queries_the_dict_map ... ok
+test issue2992_ensembles::deferred_dict_map_does_not_hide_ambiguous_subcommand ... ok
+test issue2992_ensembles::definitely_selected_body_clears_dict_restrictions_c347 ... ok
+test issue2992_ensembles::dict_map_configure_uses_the_visible_builtin ... ok
+test issue2992_ensembles::dict_map_query_keeps_installed_pairs_c242 ... ok
+test issue2992_ensembles::dict_map_respects_explicit_ensemble_subcommands ... ok
+test issue2992_ensembles::dict_map_update_and_restore_c242 ... ok
+test issue2992_ensembles::eager_substitution_in_deferred_registration_installs_dict_keys_c347 ... ok
+test issue2992_ensembles::ensemble_parameters_change_dict_map_dispatch ... ok
+test issue2992_ensembles::expanded_ensemble_configuration_expires_dict_map_evidence ... ok
+test issue2992_ensembles::nested_ensemble_setter_updates_dict_map_evidence ... ok
+test issue2992_ensembles::non_guaranteed_body_does_not_clear_dict_restrictions_c347 ... ok
+test issue2992_ensembles::non_guaranteed_body_does_not_install_dict_map_keys_c347 ... ok
+test issue2992_ensembles::opaque_dict_dispatch_does_not_prove_map_keys ... ok
+test issue2992_ensembles::redirected_dict_replace_does_not_prove_map_keys ... ok
+test issue2992_ensembles::skipped_time_body_preserves_existing_dict_keys_c347 ... ok
+test issue2992_ensembles::time_with_positive_count_installs_dict_map_keys_c347 ... ok
+test issue2992_ensembles::unproven_dict_backing_does_not_prove_map_keys ... ok
+test issue2992_ensembles::unproven_dict_prefix_does_not_prove_map_keys ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 1894 filtered out; finished in 17.78s
