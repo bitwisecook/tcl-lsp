@@ -1,0 +1,18 @@
+# #3110 clean post-merge replay, rust 45001a83 (2026-12-18T20:57:49Z)
+rust 45001a833a Merge pull request #3120 from bitwisecook/claude/2.2.8-01-3110
+    Finished `dev` profile [unoptimized] target(s) in 1m 28s
+== F-cases
+ctl: none;f1_1:       1 W123 ;f1_10:       1 W123 ;f1_2:       1 W123 ;f1_3:       1 W123 ;f1_4:       1 W123 ;f1_5:       1 W123 ;f1_6:       1 W123 ;f1_7:       1 W123 ;f1_8:       1 W123 ;f1_9:       1 W123 ;f2_1: none;f2_10: none;f2_11: none;f2_2: none;f2_3: none;f2_4: none;f2_5: none;f2_6: none;f2_7: none;f2_8: none;f2_9: none;f3:       1 W123 ;f4:       1 W123 ;
+== dict84
+== issue repro CLI
+== issue repro LSP
+0 diagnostic(s) (settled publishDiagnostics)
+file     m.tcl  (positionEncoding utf-16)
+0 location(s)
+== e2e
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1913 filtered out; finished in 0.79s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 7226 filtered out; finished in 0.72s
+RP3110_DONE
+== definition at 2:6 (issue repro)
+45001a83: 1 location m.tcl 0:5 'a'; 37db8bf3 (pre-fix): 0 locations
+== native: tclsh 8.4.20 and 9.1.0 print A

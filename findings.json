@@ -2441,9 +2441,9 @@
   {
     "key": "C287",
     "github_issue": 3110,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "A rename that fails inside catch retires the name in the LSP: false W123 and lost navigation (new with #3056)",
-    "evidence": "Found by the independent validation of #3056 (notes/release-2.2.8/validation/chunk-01-973/). `proc a {}; catch {rename a a}; a`: settled LSP W123 at a and empty definition on eb43eccf and 67b9a2b7; none on 5327196f. CLI W123 on both (older). tclsh runs a. Verified by hand by the steward (settled LSP, both builds)."
+    "evidence": "Found by the independent validation of #3056 (notes/release-2.2.8/validation/chunk-01-973/). `proc a {}; catch {rename a a}; a`: settled LSP W123 at a and empty definition on eb43eccf and 67b9a2b7; none on 5327196f. CLI W123 on both (older). tclsh runs a. Verified by hand by the steward (settled LSP, both builds). Fixed by PR #3120, merged as 45001a83; the clean replay of merged rust shows no W123/E003 for `catch {rename a a}` on CLI or settled LSP, and definition answers the declaration (none on 37db8bf3)."
   },
   {
     "key": "C288",
