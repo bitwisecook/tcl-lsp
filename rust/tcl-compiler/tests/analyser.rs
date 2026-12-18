@@ -7143,7 +7143,8 @@ mod class_factories {
     #[test]
     fn clay_prefix_checks_substitutions_in_a_loop_body() {
         // tclsh 8.4.20 to 9.1.0: the loop or `eval` body's `[error stop]`
-        // raises `stop`.
+        // raises `stop`. tclsh 8.6.18 and 9.1.0: a lambda's `return` ends
+        // only its `apply`, which completes normally.
         let prefix = "proc ::T::prefix {ninja} {eval $ninja}\n\
                           ::T::prefix {%s}\n\
                           ::T::mkdialect ::T::D\n";
@@ -7153,6 +7154,8 @@ mod class_factories {
             ("eval {set y [set q 1]}", true),
             ("eval {set y [error stop]}", false),
             ("uplevel 0 {set y [error stop]}", false),
+            ("eval {set q [apply {{} {return done}}]}", true),
+            ("eval {set q [apply {{} {error stop}}]}", false),
         ] {
             let source = COMPUTED_METACLASS
                 .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", script));

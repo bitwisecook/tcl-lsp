@@ -8287,6 +8287,25 @@ impl Analyser {
             };
             saw_typed_arm = true;
             match semantics {
+                // A lambda is a procedure body: its `return` ends only the
+                // `apply`, which then completes normally.
+                tcl_registry::registry::ControlArmSemantics::FrameBoundary
+                    if self.arm_is_a_lambda_body(&arm) =>
+                {
+                    saw_propagating_arm = true;
+                    if self
+                        .static_proc_body_completion(
+                            "",
+                            arm.body_span,
+                            depth + 1,
+                            &mut Vec::new(),
+                            &mut FormalValues::new(),
+                        )
+                        .is_none()
+                    {
+                        return false;
+                    }
+                }
                 tcl_registry::registry::ControlArmSemantics::Always
                 | tcl_registry::registry::ControlArmSemantics::FrameBoundary => {
                     saw_propagating_arm = true;
@@ -8558,6 +8577,22 @@ impl Analyser {
     /// Timing and control-arm semantics are both per script position, so they
     /// must share this mapping rather than falling back to an invocation-wide
     /// trait when a command mixes immediate and deferred scripts.
+    fn arm_is_a_lambda_body(&self, arm: &ControlArm) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let args: Vec<&str> = arm.controller.args().iter().map(String::as_str).collect();
+        self.control_arm_body_index(arm).is_some_and(|index| {
+            registry
+                .arg_indices_for_role(
+                    arm.controller.name(),
+                    &args,
+                    tcl_registry::ArgRole::LambdaLiteral,
+                )
+                .contains(&index)
+        })
+    }
+
     fn control_arm_body_index(&self, arm: &ControlArm) -> Option<usize> {
         let registry = self.registry.as_deref()?;
         let args: Vec<&str> = arm.controller.args().iter().map(String::as_str).collect();
