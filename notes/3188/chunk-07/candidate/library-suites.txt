@@ -1,0 +1,14 @@
+Head f20c6a8e89f42f4a326d12eb406108a863b1f3c7
+
+cargo test --locked -p tcl-compiler -p tcl-registry -p tcl-spectcl -p tcl-spec-hooks -p tcl-spec-studio --lib — exit 0
+
+     Running unittests src/lib.rs (target/debug/build/tcl-compiler/d2199a2ffef03f9f/out/tcl_compiler-d2199a2ffef03f9f)
+test result: ok. 7224 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 119.62s
+     Running unittests src/lib.rs (target/debug/build/tcl-registry/c68571afc8233668/out/tcl_registry-c68571afc8233668)
+test result: ok. 1092 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.88s
+     Running unittests src/lib.rs (target/debug/build/tcl-spec-hooks/45eb1ee68a90f3b0/out/tcl_spec_hooks-45eb1ee68a90f3b0)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+     Running unittests src/lib.rs (target/debug/build/tcl-spec-studio/e3c2a17f25ebd690/out/tcl_spec_studio-e3c2a17f25ebd690)
+test result: ok. 245 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.13s
+     Running unittests src/lib.rs (target/debug/build/tcl-spectcl/b545bdaef8c88161/out/tcl_spectcl-b545bdaef8c88161)
+test result: ok. 259 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.81s
