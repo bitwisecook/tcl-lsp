@@ -180,9 +180,8 @@
 3179	LSP runs several full analyses per document open before diagnostics settle
 3180	Registry surface admission costs about 15% of analysis CPU
 3181	TclOO and Clay class-body analysis cost: per-method-unit CU, CFG/SSA and command analysis
-3184	Miscompile: if-condition call through a computed upvar 1 target folds the caller read (2.2.8)
 3186	Standalone runtime: array set on a scalar names the wrong variable in its error
-3188	W001 suppressed when an ensemble map write or -subcommands clear sits in a deferred or loop body (since #3061) (2.2.8)
 3190	Optimiser: a callee's upvar write reached through tailcall is not seen by the caller's O100 fold
 3191	Miscompile: a link made by tailcall (global/upvar/variable) in a known callee folds the caller's read (since #3149) (2.2.8)
 3192	tcl symbols output order is nondeterministic for procs defined in a foreach loop
+3196	Import fallback misses an alias that a later alias on the same slot overwrote

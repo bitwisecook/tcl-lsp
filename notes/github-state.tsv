@@ -636,9 +636,10 @@ issue	github_state	state_reason	labels	audit_status
 3179	open			reproduced
 3180	open			reproduced
 3181	open			reproduced
-3184	open			reproduced
+3184	closed	completed	bug	verified complete
 3186	open			reproduced
-3188	open			reproduced
+3188	closed	completed	bug	verified complete
 3190	open			reproduced
 3191	open			reproduced
 3192	open			reproduced
+3196	open			reported

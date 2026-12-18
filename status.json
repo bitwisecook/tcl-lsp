@@ -2689,9 +2689,9 @@
     "note": "From chunk 17's #3174 Phase 1 measurements; out of #3174 scope by the maintainer's decision (Q17.1). Chunk 17 to add paired benchmarks."
   },
   "3184": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Filed from board Q03.5; older than #3149 (b1051336 folds the same way). (2.2.8) question to the maintainer. 2026-12-18: (2.2.8) by the maintainer; chunk 03 after #3168."
+    "note": "Filed from board Q03.5; older than #3149 (b1051336 folds the same way). (2.2.8) question to the maintainer. 2026-12-18: (2.2.8) by the maintainer; chunk 03 after #3168. 2026-12-18: #3193 merged as c994f2eb, chunk replay recorded, closed."
   },
   "3186": {
     "status": "reproduced",
@@ -2701,7 +2701,7 @@
   "3188": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 07",
-    "note": "C347. Filed from the #3061 (C242) validation; regression from #3061. 2026-12-18: (2.2.8) by the maintainer, owner chunk 07. PR #3194 merged on rust at 2f0d5f2250af10386ddd6a3cbb48509a9d5069ce. Clean merged CLI and settled LSP passed all 27 fresh diagnostic pairs across Tcl 8.5–9.1, and all 144 native cases passed across eight pinned Tcl builds. [Clean merge receipt](notes/3188/chunk-07/merged/README.md) [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3188#issuecomment-7848539784)"
+    "note": "C347. Filed from the #3061 (C242) validation; regression from #3061. 2026-12-18: (2.2.8) by the maintainer, owner chunk 07. PR #3194 merged on rust at 2f0d5f2250af10386ddd6a3cbb48509a9d5069ce. Clean merged CLI and settled LSP passed all 27 fresh diagnostic pairs across Tcl 8.5\u20139.1, and all 144 native cases passed across eight pinned Tcl builds. [Clean merge receipt](notes/3188/chunk-07/merged/README.md) [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3188#issuecomment-7848539784) 2026-12-18: #3194 merged as 2f0d5f22, chunk replay recorded, closed."
   },
   "3191": {
     "status": "reproduced",
@@ -2717,5 +2717,10 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "C350. Filed from the #3185 validation; older."
+  },
+  "3196": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 01 follow-up",
+    "note": "Filed by 01 as the #3128 round-11 alias-history follow-up, deferred per Decision 2026-12-18T13:20Z."
   }
 }
