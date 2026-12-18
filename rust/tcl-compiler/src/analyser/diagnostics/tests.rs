@@ -10326,6 +10326,79 @@ fn w307_suppressed_for_method_return_captured_handle() {
     );
 }
 
+const NAMESPACE_BODY_OBJECT_RECEIVER: &str = "namespace eval ::ScopeProbe {
+    oo::class create ::ScopeProbe::Sample {
+        method read {} {return sample}
+    }
+    set object [::ScopeProbe::Sample new]
+    puts [$object read]
+}
+";
+
+#[test]
+fn namespace_body_object_receiver_accepts_known_method() {
+    assert_eq!(
+        w30x_codes(NAMESPACE_BODY_OBJECT_RECEIVER),
+        Vec::<String>::new(),
+        "a receiver constructed in the same namespace body has a known class"
+    );
+}
+
+#[test]
+fn namespace_body_object_receiver_checks_method_in_its_own_scope() {
+    let source = NAMESPACE_BODY_OBJECT_RECEIVER.replace("$object read", "$object missing");
+    assert_eq!(
+        w30x_codes(&source),
+        ["W308"],
+        "a missing method on a receiver constructed in a namespace body draws W308"
+    );
+
+    let source = source + "namespace eval ::Other {set object puts; $object sample}\n";
+    let call = u32::try_from(source.rfind("$object").expect("the other namespace's call"))
+        .expect("the fixture offset fits in u32");
+    let result = crate::analyser::Analyser::new().analyse(&source, "tcl8.6");
+    assert!(
+        result
+            .object_handle_facts
+            .classes_in_scope(call, "object")
+            .is_none()
+    );
+}
+
+/// A `namespace eval` body reads its namespace's variables, so a body in
+/// `::` sees the top level's receivers and a second body in one namespace
+/// sees the first's. A lambda keeps its own frame.
+#[test]
+fn namespace_bodies_share_their_namespace_receivers() {
+    let src = "oo::class create A { method make {} { ::return [::B new] } }\n\
+               oo::class create B { method greet {} { ::return \"hi\" } }\n\
+               set a [A new]\n\
+               set b [$a make]\n\
+               namespace eval :: {$b greet}\n\
+               namespace eval ::n {set c [::B new]}\n\
+               namespace eval ::n {$c greet}\n\
+               apply {{} {$b greet}}\n";
+    let result = crate::analyser::Analyser::new().analyse(src, "tcl8.6");
+    let facts = &result.object_handle_facts;
+    let at = |needle: &str| u32::try_from(src.find(needle).expect(needle)).expect("offset");
+    let classes = |offset, var| {
+        facts
+            .classes_in_scope(offset, var)
+            .map(|set| set.iter().cloned().collect::<Vec<_>>())
+    };
+    assert_eq!(
+        classes(at("$b greet}\nnamespace"), "b"),
+        Some(vec!["::B".to_owned()])
+    );
+    assert_eq!(classes(at("$c greet"), "c"), Some(vec!["::B".to_owned()]));
+    assert_eq!(classes(at("$b greet}}"), "b"), None);
+    assert_eq!(
+        w30x_codes(&src.replace("{$b greet}\n", "{$b fly}\n")),
+        ["W308"],
+        "the namespace body's receiver is checked against its class"
+    );
+}
+
 #[test]
 fn w308_fires_for_bogus_method_on_method_return_captured_handle() {
     // The positive half of the same edge: once `b` is provably a ::B, an
@@ -11898,6 +11971,126 @@ fn analyse_no_w123_for_user_proc() {
         w123s.is_empty(),
         "W123 must not fire on user-defined proc call; got {:?}",
         r.diagnostics,
+    );
+}
+
+#[test]
+fn w123_fires_between_a_deletion_and_a_later_recreation_issue_973() {
+    // tclsh 8.4.20 to 9.1.0 print `first`, `1`, `revived`: the caught call
+    // runs after the deletion and before the procedure is recreated.
+    let src = "proc helper {} {return first}\nputs [helper]\nrename helper {}\n\
+               puts [catch {helper}]\nproc helper {} {return revived}\nputs [helper]\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl");
+    let lines: Vec<u32> = r
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == DiagCode::W123)
+        .map(|d| d.span.start())
+        .map(|at| u32::try_from(src[..at as usize].matches('\n').count()).unwrap())
+        .collect();
+    assert_eq!(
+        lines,
+        vec![3],
+        "only the deleted interval is unknown: {:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
+fn w123_fires_at_a_vacated_absolute_name_issue_973() {
+    // tclsh 8.4.20 to 9.1.0 catch `invalid command name` at both vacated
+    // slots and at `::Sample new` before the class is recreated; the live
+    // calls, the recreated `::Sample` and `::again` run, and the
+    // never-retired `::ns::other` stays unproven.
+    let src = "proc helper {v} {return $v}\nrename ::helper ::saved\nputs [::saved a]\n\
+               rename ::saved ::current\nputs [::current b]\nputs [catch {::saved c}]\n\
+               rename ::current {}\nputs [catch {::current d}]\n\
+               oo::class create ::Sample {}\nrename ::Sample {}\nputs [catch {::Sample new}]\n\
+               oo::class create ::Sample {}\n::Sample new\n::ns::other\n\
+               proc ::again {} {}\nrename ::again {}\nproc ::again {} {}\n::again\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl9.0");
+    let lines: Vec<u32> = r
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == DiagCode::W123)
+        .map(|d| d.span.start())
+        .map(|at| u32::try_from(src[..at as usize].matches('\n').count()).unwrap())
+        .collect();
+    assert_eq!(
+        lines,
+        vec![5, 7, 10],
+        "vacated absolute names: {:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
+fn w123_spares_a_recreated_ensemble_issue_973() {
+    // tclsh 8.5.19 to 9.1.0 print `p`: `namespace ensemble create` makes the
+    // `::e` command again after `rename ::e {}`.
+    let src = "namespace eval e {proc p {} {return p}; namespace export p; namespace ensemble create}\n\
+               rename ::e {}\nnamespace eval e {namespace ensemble create}\nputs [::e p]\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl9.0");
+    assert!(
+        !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+        "{:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
+fn w123_spares_a_recreated_object_issue_973() {
+    // tclsh 8.6.18 to 9.1.0: `C create obj` makes the `::obj` command again
+    // after `rename obj {}`, so `::obj destroy` succeeds.
+    let src = "oo::class create C {}\nC create obj\nrename obj {}\nC create obj\n::obj destroy\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl9.0");
+    assert!(
+        !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+        "{:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
+fn w123_reads_a_body_alias_on_the_per_item_path_issue_973() {
+    // tclsh 8.4.20 to 9.1.0 print `target`: `caller` re-establishes the
+    // deleted alias before it calls `a`. Both analysis paths must agree.
+    let src = "proc target {} {return target}\ninterp alias {} a {} target\nrename a {}\n\
+               proc caller {} {interp alias {} a {} target; a}\nputs [caller]\n";
+    for per_item in [false, true] {
+        let mut a = Analyser::new();
+        let r = if per_item {
+            a.analyse_per_item(src, "tcl8.6")
+        } else {
+            a.analyse(src, "tcl8.6")
+        };
+        assert!(
+            !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+            "per_item={per_item}: {:?}",
+            r.diagnostics
+        );
+    }
+}
+
+#[test]
+fn w123_reads_the_alias_or_rename_in_effect_at_the_call_issue_973() {
+    // tclsh 8.4.20 to 9.1.0 print `ok`, `u`, `v`: each call follows a
+    // recreation that a later rebinding of the same name supersedes.
+    let src = "proc target {} {return ok}\ninterp alias {} a {} target\nrename a {}\n\
+               interp alias {} a {} target\nputs [a]\ninterp alias {} a {} target\n\
+               proc t {} {return t}\nrename t m\nrename m {}\nproc u {} {return u}\n\
+               rename u m\nputs [m]\nproc v {} {return v}\nrename m {}\nrename v m\n\
+               puts [m]\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl");
+    assert!(
+        !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+        "every call follows a live establishment: {:?}",
+        r.diagnostics
     );
 }
 
@@ -15566,6 +15759,21 @@ proc caller {} { short }
 }
 
 #[test]
+fn w123_fp_issue_973_alias_recreated_after_the_body_resolves() {
+    // The body runs after the load recreated `a`, so the alias in effect is
+    // the later one, though the earlier one precedes the call in the text.
+    let src = "\
+proc target {} {}
+interp alias {} a {} target
+rename a {}
+proc caller {} {a}
+interp alias {} a {} target
+caller
+";
+    assert_eq!(w123_codes(src), Vec::<String>::new());
+}
+
+#[test]
 fn w123_tp_issue_973_rename_to_new_name_call_to_old_name_stays_unknown() {
     // A rename that *moves* the name (not a deletion) leaves the old name
     // permanently gone — must stay unknown.
@@ -16858,6 +17066,7 @@ fn a_read_after_code_the_module_cannot_see_is_no_read_before_set() {
         "foo\nwhile {1} {\n puts $g\n if {$g == 1} break\n set g 1\n}\n",
         "foo\nforeach i {1 2} {\n puts $g\n set g $i\n}\n",
         "foo\nif {$argc} {set g 1}\nputs $g\n",
+        "if {$argc} {set g 1}\nfoo\nputs $g\n",
         "proc p {} {\n source other.tcl\n puts $g\n}\n",
         "proc p {} {\n foo g\n puts $g\n}\n",
     ] {
@@ -16872,7 +17081,6 @@ fn a_read_after_code_the_module_cannot_see_is_no_read_before_set() {
         "foo $g\n",
         "proc foo {} {}\nfoo\nputs $g\n",
         "if {$argc} {foo}\nputs $g\n",
-        "if {$argc} {set g 1}\nfoo\nputs $g\n",
         "proc p {} {\n foo\n puts $g\n}\n",
         "while {1} {\n puts $g\n foo\n if {$g == 1} break\n set g 1\n}\n",
         "foo\nunset -nocomplain g\nwhile {1} {\n puts $g\n if {$g == 1} break\n set g 1\n}\n",
@@ -17143,4 +17351,33 @@ fn jim_shapes_hold_under_jim_only() {
         "jim",
         "E002"
     ));
+}
+
+#[test]
+fn a_procedure_defined_after_a_package_load_or_glob_import_is_seen_issue_2914() {
+    let call = "set q [Make new]\nputs $absent\n";
+    let make = "proc Make {args} {return obj}\n";
+    for prelude in [
+        "",
+        "package require tcltest\n",
+        "package require tcltest\nnamespace import ::tcltest::*\n",
+        "package ifneeded AuditLocal 1.0 {package provide AuditLocal 1.0}\npackage require AuditLocal\n",
+        "namespace eval ::src {proc decoy {} {}; namespace export decoy}\nnamespace import ::src::*\n",
+    ] {
+        let src = format!("{prelude}{make}{call}");
+        assert!(w210_fires_for(&src, "absent"), "{src:?}");
+    }
+    // A package load is no unnameable rebinding: a procedure declared before
+    // it, or reached by the global fallback from a namespace, is still the
+    // one the call runs.
+    for src in [
+        format!("{make}package require tcltest\n{call}"),
+        format!("package require tcltest\n{make}namespace eval n {{Make new}}\nputs $absent\n"),
+    ] {
+        assert!(w210_fires_for(&src, "absent"), "{src:?}");
+    }
+    let unseen = format!(
+        "rename proc ::saved\ninterp alias {{}} [string trim {{ proc }}] {{}} ::saved\n{make}{call}"
+    );
+    assert!(!w210_fires_for(&unseen, "absent"), "{unseen:?}");
 }

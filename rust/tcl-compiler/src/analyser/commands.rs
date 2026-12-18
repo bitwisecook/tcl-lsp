@@ -2052,6 +2052,39 @@ impl Analyser {
         })
     }
 
+    /// Whether this head, written at byte offset `at`, resolves to a class
+    /// definer with a positional name and a `TclOO` definition body. A
+    /// spelling the document's command table hands to a user procedure is
+    /// not the definer (#1956).
+    /// The registry identity of a definer head `cmd_name` invoked at `at`:
+    /// the command a proven rename, alias or import binds it to, or the
+    /// written spelling when the document states nothing or rebinds it.
+    pub(super) fn definer_identity(&self, cmd_name: &str, at: u32) -> String {
+        let resolved = self.head_identities.head_words(cmd_name, at).resolved;
+        if resolved.is_empty() {
+            cmd_name.to_owned()
+        } else {
+            resolved.to_owned()
+        }
+    }
+
+    pub(super) fn defines_positional_tcloo_class(&self, cmd_name: &str, at: u32) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let cmd_name = self.head_identities.head_words(cmd_name, at).resolved;
+        let Some(spec) = registry.get(cmd_name) else {
+            return false;
+        };
+        spec.defines_positional_tcloo_class()
+            && self.context.as_deref().is_none_or(|context| {
+                context
+                    .context()
+                    .resolve_spec(registry, cmd_name)
+                    .is_some_and(|proved| std::ptr::eq(proved, spec))
+            })
+    }
+
     /// The clause plan of a call to `cmd_name` with `args`, resolved as the
     /// hook dispatch resolves heads: through the document's context when the
     /// walk carries one, and walked at its authoring point. `None` when the
@@ -2119,7 +2152,8 @@ impl Analyser {
         }) = self.resolve_analyser_hook_call(cmd_name, args)
         else {
             // No stamped family — the definition-grammar-driven definers
-            // (TclOO metaclass create, snit::type/widget, itcl::class) get
+            // (TclOO positional and metaclass definers, snit::type/widget,
+            // itcl::class) get
             // their chance, then the tracked-interpreter-handle dispatch
             // (`sandbox eval { … }`, `cmd_name` never a registry name so it
             // can never reach a stamped hook the way literal `interp eval`
@@ -2129,7 +2163,11 @@ impl Analyser {
             // ones), so running them only on the hookless path preserves the
             // dispatch order.
             self.note_pack_definer(cmd_name);
-            return self.handle_oo_class_command(cmd_name, args, arg_tokens, scope_path, cmd_tok)
+            let definer = self.definer_identity(cmd_name, cmd_tok.span.start());
+            return (self.defines_positional_tcloo_class(cmd_name, cmd_tok.span.start())
+                && self
+                    .handle_oo_define_command(&definer, args, arg_tokens, arg_single, scope_path))
+                || self.handle_oo_class_command(cmd_name, args, arg_tokens, scope_path, cmd_tok)
                 || self.handle_snit_type_command(cmd_name, args, arg_tokens, scope_path)
                 || self.handle_itcl_class_command(cmd_name, args, arg_tokens, scope_path)
                 || self.handle_jim_class_command(cmd_name, args, arg_tokens, scope_path)
@@ -2626,6 +2664,21 @@ impl Analyser {
         }
     }
 
+    /// The version gates buffered for a post-walk decision: W135 / W136 (a
+    /// command or option needs a newer package than the resolved `package
+    /// require` floor) and W138 (format/scan %-conversions gated behind a
+    /// Tcl release, the §6 argument-DSL rung).
+    fn record_post_walk_version_sites(
+        &mut self,
+        cmd_name: &str,
+        cmd_tok: Token,
+        args: &[String],
+        arg_tokens: &[Token],
+    ) {
+        self.record_version_gate_sites(cmd_name, args, arg_tokens, cmd_tok);
+        self.record_dsl_format_sites(cmd_name, cmd_tok, args, arg_tokens);
+    }
+
     /// [`Self::emit_dispatch_site_diagnostics`] once the head is resolved;
     /// `written_name` is the head as written, for the checks about spelling.
     fn emit_resolved_dispatch_site_diagnostics(
@@ -2740,12 +2793,7 @@ impl Analyser {
             arg_expand_in.get(1..).unwrap_or(&[]),
             scope_path,
         );
-        // W135 / W136 — command/option needs a newer package version than the
-        // resolved `package require` floor (buffered, decided post-walk).
-        self.record_version_gate_sites(cmd_name, args, arg_tokens, cmd_tok);
-        // W138 — format/scan %-string conversions gated behind a Tcl
-        // release (buffered, decided post-walk — §6 argument-DSL rung).
-        self.record_dsl_format_sites(cmd_name, cmd_tok, args, arg_tokens);
+        self.record_post_walk_version_sites(cmd_name, cmd_tok, args, arg_tokens);
         // A word those checks could not read is checked again over the value
         // the lattice proves for it, once the unit exists.
         if !presubstituted_args {
@@ -2759,7 +2807,12 @@ impl Analyser {
                 scope_path,
             });
         }
-        self.check_inline_definition_word_count(cmd_name, (args, arg_tokens), arg_expand_in);
+        self.check_inline_definition_word_count(
+            cmd_name,
+            cmd_tok.span.start(),
+            (args, arg_tokens),
+            arg_expand_in,
+        );
         self.emit_arity_diagnostics(
             cmd_name,
             args,
@@ -5213,7 +5266,7 @@ impl Analyser {
         // also dispatched as a plain script in the *enclosing* scope.  The
         // dispatch mirrors the top-level chain exactly: the stamped `Proc` /
         // `OoDefine` / `Apply` hooks first (the handlers do not name-guard
-        // themselves), then the grammar-driven definer trio only on the
+        // themselves), then the grammar-driven definers only on the
         // hookless path.
         // Each handler returns whether it claimed the command; nothing
         // follows this dispatch, so an unclaimed command simply ends the
@@ -5248,8 +5301,15 @@ impl Analyser {
                 }
                 None => {
                     self.note_pack_definer(&cmd_name);
-                    let _claimed = self
-                        .handle_oo_class_command(&cmd_name, args, arg_tokens, scope_path, cmd_tok)
+                    let definer = self.definer_identity(&cmd_name, cmd_tok.span.start());
+                    let _claimed = (self
+                        .defines_positional_tcloo_class(&cmd_name, cmd_tok.span.start())
+                        && self.handle_oo_define_command(
+                            &definer, args, arg_tokens, arg_single, scope_path,
+                        ))
+                        || self.handle_oo_class_command(
+                            &cmd_name, args, arg_tokens, scope_path, cmd_tok,
+                        )
                         || self.handle_snit_type_command(&cmd_name, args, arg_tokens, scope_path)
                         || self.handle_itcl_class_command(&cmd_name, args, arg_tokens, scope_path)
                         || self.handle_jim_class_command(&cmd_name, args, arg_tokens, scope_path)
@@ -6032,6 +6092,10 @@ impl Analyser {
                 }
             }
             if let Some(class_q) = self.class_from_constructor_subst_at(value, Some(site_offset)) {
+                if !self.structure_only {
+                    self.positioned_variable_constructors
+                        .insert(site_offset, (var.to_owned(), class_q.clone()));
+                }
                 self.result.instance_classes.insert(var.to_owned(), class_q);
                 return;
             }
@@ -6288,8 +6352,9 @@ impl Analyser {
         // `IS_OO_METACLASS` alone is insufficient because `oo::object` creates
         // object commands, while `definition_body` alone also marks commands
         // that extend an existing class rather than create one.
-        if spec.traits.contains(tcl_registry::Traits::IS_OO_METACLASS)
-            && spec.definition_body.is_some()
+        if spec.defines_positional_tcloo_class()
+            || (spec.definition_body.is_some()
+                && spec.traits.contains(tcl_registry::Traits::IS_OO_METACLASS))
         {
             return;
         }

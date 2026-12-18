@@ -135,6 +135,8 @@ mod issue923_idx80_mathfunc;
 mod issue945;
 #[path = "e2e/issue954_followup.rs"]
 mod issue954_followup;
+#[path = "e2e/issue973_command_lifetime.rs"]
+mod issue973_command_lifetime;
 #[path = "e2e/issue996_stack_overflow.rs"]
 mod issue996_stack_overflow;
 #[path = "e2e/issue_report.rs"]

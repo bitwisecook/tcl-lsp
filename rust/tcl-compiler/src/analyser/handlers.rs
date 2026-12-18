@@ -5133,11 +5133,19 @@ impl Analyser {
         let installers: Vec<(SegmentedCommand, Hook)> = segs
             .iter()
             .filter_map(|seg| {
-                let resolved = self.resolve_analyser_hook_call(seg.name(), seg.args())?;
-                resolved
-                    .traits
-                    .contains(tcl_registry::Traits::INSTALLS_NAMED_DEFINITION)
-                    .then(|| (seg.clone(), resolved.hook))
+                let hook = self
+                    .resolve_analyser_hook_call(seg.name(), seg.args())
+                    .filter(|resolved| {
+                        resolved
+                            .traits
+                            .contains(tcl_registry::Traits::INSTALLS_NAMED_DEFINITION)
+                    })
+                    .map(|resolved| resolved.hook)
+                    .or_else(|| {
+                        self.defines_positional_tcloo_class(seg.name(), seg.span.start())
+                            .then_some(Hook::OoDefine)
+                    })?;
+                Some((seg.clone(), hook))
             })
             .collect();
         let class_creators = self.dynamic_class_creators(&segs, scope_path);
@@ -5181,12 +5189,9 @@ impl Analyser {
                         );
                     }
                     Hook::OoDefine => {
+                        let definer = self.definer_identity(seg.name(), seg.span.start());
                         self.handle_oo_define_command(
-                            seg.name(),
-                            args,
-                            arg_tokens,
-                            arg_single,
-                            scope_path,
+                            &definer, args, arg_tokens, arg_single, scope_path,
                         );
                     }
                     Hook::OoObjdefine => {
@@ -5744,7 +5749,7 @@ impl Analyser {
             self.result
                 .destroyed_commands
                 .insert(deleted.clone(), offset);
-            self.deleted_commands.insert(deleted, offset);
+            self.record_command_deletion(deleted, offset);
             return;
         }
         let Some(tcl_registry::CommandBindingTransition::Alias {
@@ -5827,6 +5832,7 @@ impl Analyser {
         self.command_aliases
             .insert(qualified.clone(), (target_cmd.clone(), prepended.clone()));
         self.alias_offsets.insert(qualified.clone(), offset);
+        self.record_command_establishment(&qualified, offset);
         self.result.alias_offsets.insert(qualified.clone(), offset);
         self.result.command_aliases.insert(
             qualified.clone(),
@@ -6090,6 +6096,7 @@ impl Analyser {
             if !new.is_empty() {
                 self.renamed_commands.insert(new.clone(), old.clone());
                 self.rename_offsets.insert(new.clone(), offset);
+                self.record_command_establishment(&new, offset);
                 self.result.rename_offsets.insert(new.clone(), offset);
                 self.result.renamed_commands.insert(new, old);
             }
@@ -6101,12 +6108,13 @@ impl Analyser {
             self.result
                 .destroyed_commands
                 .insert(old.clone(), deletion_offset);
-            self.deleted_commands.insert(old, deletion_offset);
+            self.record_command_deletion(old, deletion_offset);
             return false;
         }
         self.renamed_commands.insert(new.clone(), old.clone());
         self.rename_offsets.insert(new.clone(), offset);
-        self.deleted_commands.insert(old.clone(), deletion_offset);
+        self.record_command_establishment(&new, offset);
+        self.record_command_deletion(old.clone(), deletion_offset);
         self.result.rename_offsets.insert(new.clone(), offset);
         self.result.renamed_commands.insert(new, old);
         false
@@ -10018,6 +10026,7 @@ impl Analyser {
         self.result
             .class_body_spans
             .push((qualified.clone(), class.body_span));
+        self.record_command_establishment(&qualified, class.name_span.start());
         self.result.all_classes.insert(qualified, class.clone());
         let path = scope_path.to_vec();
         if let Some(scope) = super::scope::scope_at_mut(&mut self.result.global_scope, &path) {
@@ -10040,10 +10049,9 @@ impl Analyser {
     /// ``oo::define`` calls + the workspace index see a
     /// consistent record.
     ///
-    /// Dispatched via
-    /// [`tcl_registry::hooks::AnalyserHookId::OoDefine`]; `cmd_name` is
-    /// the invocation's own head (always the stamped `oo::define`
-    /// spelling), used only to look its definition grammar back up.
+    /// The invocation's spec supplies its grammar and whether it can create
+    /// the target. Both the `TclOO` hook and the positional class definers use
+    /// this path.
     pub fn handle_oo_define_command(
         &mut self,
         cmd_name: &str,
@@ -10056,13 +10064,21 @@ impl Analyser {
             return false;
         }
         let qualified = self.oo_define_qualified_target(args, arg_tokens, arg_single, scope_path);
+        // A definer that also binds its target can create it with an optional
+        // body. Inline member calls require a class that already exists.
+        let creates_class = args.len() <= 2
+            && self
+                .registry
+                .as_deref()
+                .and_then(|registry| registry.get(cmd_name))
+                .is_some_and(|spec| spec.defines_command_at == Some(0));
 
         // Distinguish body-form from inline-form by inspecting
         // ``args[1]``.  Body-form: ``oo::define Class { ... }``
         // — args[1] is a single body argument.  Inline-form:
         // ``oo::define Class method foo {} {}`` — args[1] is a
         // known define subcommand.
-        if args.len() < 2 {
+        if args.len() < 2 && (!creates_class || self.result.all_classes.contains_key(&qualified)) {
             return true;
         }
 
@@ -10111,9 +10127,9 @@ impl Analyser {
                 qualified_name: qualified.clone(),
                 name_span,
                 body_span: this_call_span,
-                // An `oo::define` on a class not created in this file — a
-                // cross-file extension stub, not the class's definition.
-                via_define: true,
+                // An extension can contribute members to a class that was
+                // created in another file.
+                via_define: !creates_class,
                 ..Default::default()
             });
 
@@ -10227,6 +10243,7 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         let simple = class_def.name.clone();
+        self.record_command_establishment(&qualified, class_def.name_span.start());
         self.result.all_classes.insert(qualified, class_def.clone());
         if let Some(scope) = super::scope::scope_at_mut(&mut self.result.global_scope, scope_path) {
             scope.classes.insert(simple, class_def);
@@ -10279,6 +10296,7 @@ impl Analyser {
         let Some(grammar) = self.definition_grammar(cmd_name) else {
             return;
         };
+        class_def.member_set_incomplete |= grammar.dynamic_method_dispatch;
         let Some(&token) = arg_tokens.get(1) else {
             return;
         };

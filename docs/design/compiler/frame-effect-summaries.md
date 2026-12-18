@@ -25,6 +25,13 @@ a `try` handler's. The same summary reads a lambda an `after` callback applies
 (`own_frame_global_writes`), whose body runs in a frame of its own as a
 procedure's does.
 
+A call also writes a caller variable that the callee's `upvar 1` link names
+(`bump ::g` when `bump` does `upvar 1 $name v; incr v`, or `bump x` after
+`upvar #0 g x`). The callee's composed `UpvarInfo::caller_side_effects` name
+that variable, so `GlobalWriteInfo` is computed a second time once the upvar
+summaries exist (`CallerLinks`, #2410). A computed name argument stays with
+the dynamic-name barrier.
+
 The frame table (pinned on tclsh 9.0.4 / 8.6.14, see `upvar_info.rs`'s module
 doc for transcripts):
 
@@ -47,6 +54,14 @@ respect the ordering — a level may only ever be *widened*:
    `uplevel_param_writes`, `args_tail_upvar`). The call site widens exactly
    those names (merged into the call's `defs`, so SCCP/O102 see a fresh
    definition).
+   A `GlobalWriteInfo` name is spelled the way the callee's body spelled it
+   (`variable n` gives `n`), so in a procedure caller a plain name defines
+   the caller's local of that spelling only when a scope alias anywhere in
+   the caller's body may link it (`linked_locals`, the same flow-insensitive
+   scan the summary makes of the callee); a qualified name always counts, as
+   does every name at the top level or when a runtime-chosen local name is
+   linked. `ns::inc` doing `variable n; incr n` therefore leaves a caller's
+   own `n` foldable (#3001 C52).
 2. **Opaque frame** — the effect is real but no name is enumerable
    (`has_unresolvable_caller_target`, `caller_frame_opaque_writes/reads`,
    `GlobalWriteInfo::opaque_global_frame`). The call site widens with a
@@ -56,12 +71,21 @@ respect the ordering — a level may only ever be *widened*:
 3. **Empty** — no cross-frame effect; the call site is left alone.
 
 The abstention direction is fixed: a shape the analysis cannot read must land
-at level 2, never silently at level 3. Three shapes need explicit handling:
+at level 2, never silently at level 3. These shapes need explicit handling:
 
 - `upvar 1 x $dst` — a dynamic **local** side. The caller-side
   name is still exactly `x`, so it lands at level 1 in the keyless
   `uplevel_literal_writes` bucket (a `$param` source resolves through
   `uplevel_param_writes`; anything else widens to level 2).
+- A list of names passed to a helper that starts with
+  `foreach name $names {upvar $name cell; set cell $value}`. When the loop,
+  alias and assignment have trusted dispatch and the module has no relevant
+  trace, `caller_name_lists` retains the name-list formal. A call with a
+  fully positioned argv and a literal Tcl list adds precisely its simple
+  scalar names. An empty list adds none. Computed or indeterminate list
+  values, unsupported names, and forwarded caller-frame calls widen.
+  The resolved binding replay accounts for variable and execution traces
+  installed in substitutions and through prefixed aliases.
 - `uplevel #0 …` in a called procedure. A literal or
   `[list set g …]`-constructed script contributes level-1 global names; a
   dynamic script (`uplevel #0 $body`) sets `opaque_global_frame`, which is

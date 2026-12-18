@@ -1300,6 +1300,21 @@ append log $line",
         },
     ),
     (
+        "ordered_caller_scripts",
+        Example {
+            code: "::tcltest::test order {caller frame} -body {list $x} -setup {set x 7} -cleanup {unset x} -result 7",
+            focuses: &[
+                focus(0, "-setup {set x 7}", "runs first in the caller's frame"),
+                focus(0, "-body {list $x}", "runs after a successful setup"),
+                focus(
+                    0,
+                    "-cleanup {unset x}",
+                    "runs after setup or body completion",
+                ),
+            ],
+        },
+    ),
+    (
         "expected_completion",
         Example {
             code: "test set-1.1 {no name} -returnCodes error -body {\n    set\n} -result {wrong # args: …}",

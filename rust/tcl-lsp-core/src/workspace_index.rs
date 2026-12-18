@@ -835,6 +835,10 @@ pub struct WorkspaceCommandLink {
     /// unconditional (top-level) alias/rename/import still counts as
     /// existing.
     pub nested: bool,
+    /// Byte offset of the link's declaring statement within [`Self::uri`].
+    /// A later `rename`/deletion of [`Self::linked_qname`] in the same
+    /// document retires the link (#973).
+    pub at: u32,
     /// For a link introduced by an **exact** `namespace import ::src::p`: the
     /// export snapshot the import must pass before it installs anything.
     /// `None` for an `interp alias` / `rename` link, and for a *conjectured*
@@ -853,6 +857,11 @@ pub struct WorkspaceCommandLink {
     /// [`WorkspaceIndex::live_command_links`] applies it against the
     /// current index, cached per [`WorkspaceIndex::generation`].
     pub import_gate: Option<WorkspaceImportGate>,
+    /// For a `rename` of an imported command: the command the import runs.
+    /// Tcl deletes every import of a command with it, so the link dies once
+    /// that command is deleted anywhere in the workspace, as an import link
+    /// does (`link_alias_live`).
+    pub lives_with: Option<String>,
 }
 
 /// The export-snapshot condition an exact `namespace import` link must satisfy
@@ -1860,7 +1869,9 @@ impl DocumentRecords {
                 target_qname: normalise_qualified_name(&imp.pattern),
                 target_span: Some(imp.range),
                 nested: analysis.offset_is_inside_any_definition_body(imp.range.start()),
+                at: imp.range.start(),
                 import_gate,
+                lives_with: None,
             });
         }
         // `interp alias {} a {} ::mod::helper` binds `a` to `::mod::helper`;
@@ -1873,17 +1884,17 @@ impl DocumentRecords {
             if alias.target.is_empty() {
                 continue;
             }
-            let nested = analysis
-                .alias_offsets
-                .get(&alias.qualified_name)
-                .is_some_and(|&off| analysis.offset_is_inside_any_definition_body(off));
+            let at = analysis.alias_offsets.get(&alias.qualified_name).copied();
+            let nested = at.is_some_and(|off| analysis.offset_is_inside_any_definition_body(off));
             self.command_links.push(WorkspaceCommandLink {
                 uri: uri.to_owned(),
                 linked_qname: normalise_qualified_name(&alias.qualified_name),
                 target_qname: normalise_qualified_name(&alias.target),
                 target_span: None,
                 nested,
+                at: at.unwrap_or(0),
                 import_gate: None,
+                lives_with: None,
             });
         }
         // `rename OLD NEW` makes `NEW` run what `OLD` denoted.  The recorded
@@ -1897,18 +1908,24 @@ impl DocumentRecords {
                 continue;
             };
             let nested = analysis.offset_is_inside_any_definition_body(at);
+            let captured = captured_rename_source(analysis, old, at);
             self.command_links.push(WorkspaceCommandLink {
                 uri: uri.to_owned(),
                 linked_qname: normalise_qualified_name(new),
-                target_qname: normalise_qualified_name(old),
+                target_qname: normalise_qualified_name(&captured.target),
                 target_span: None,
                 nested,
+                at,
                 import_gate: None,
+                lives_with: captured
+                    .lives_with
+                    .map(|name| normalise_qualified_name(&name)),
             });
-            // A rename written in a definition body runs only if that body is
-            // called.  It introduces the same conditional link above but is
-            // not evidence that the load-level name has gone away.
-            if !nested {
+            // A rename written in a definition or control-flow body runs only
+            // if that body does.  It introduces the same conditional link
+            // above but is not evidence that the load-level name has gone
+            // away, so only a retirement the analyser recorded counts.
+            if !nested && captured.retires && rename_retired_source(analysis, old, at) {
                 self.command_retirements.push(WorkspaceCommandRetirement {
                     uri: uri.to_owned(),
                     qualified_name: normalise_qualified_name(old),
@@ -1917,6 +1934,225 @@ impl DocumentRecords {
             }
         }
     }
+}
+
+/// Whether the analyser recorded the `rename old …` at `at` as retiring `old`.
+/// It records only straight-line, load-level renames, at the end of the
+/// rename's own `old` word, the first reference to `old` after `at`: `if {0}
+/// {rename a b}` leaves `a` callable.
+fn rename_retired_source(analysis: &AnalysisResult, old: &str, at: u32) -> bool {
+    let Some(retired) = analysis.retired_commands.get(old) else {
+        return false;
+    };
+    analysis
+        .command_invocations
+        .iter()
+        .filter(|inv| inv.range.start() > at && inv.resolved_qualified_name.as_deref() == Some(old))
+        .min_by_key(|inv| inv.range.start())
+        .is_some_and(|inv| retired.contains(&inv.range.end()))
+}
+
+/// The command `old` denoted when a `rename old …` at `at` ran: a load-level
+/// `rename` onto `old` before it hands over its own source, so `rename helper
+/// saved; rename saved current` leaves `current` running `helper` after the
+/// `saved` link retires (#973). Tcl moves an alias command itself, so a
+/// load-level `interp alias` that established the source before the rename
+/// hands over its target: `interp alias {} a {} target; rename a b` leaves
+/// `b` running `target` once `a` is gone. A load-level `namespace import`,
+/// exact or glob, that installed the source likewise hands over the imported
+/// command, unless a load-level `proc` replaced it before the rename. An
+/// import this document proves installed the command hands it over; one whose
+/// evidence lives in another document leaves the old name unretired, so its
+/// own workspace-gated import link still reaches the source.
+fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> CapturedSource {
+    use tcl_syntax::naming::normalise_qualified_name;
+
+    let mut source = old.to_owned();
+    let mut horizon = at;
+    let mut seen = std::collections::HashSet::new();
+    while seen.insert(source.clone())
+        && let Some(&renamed_at) = analysis.rename_offsets.get(&source)
+        && renamed_at < horizon
+        && !analysis.offset_is_inside_any_definition_body(renamed_at)
+        && let Some(previous) = analysis.renamed_commands.get(&source)
+    {
+        horizon = renamed_at;
+        source.clone_from(previous);
+    }
+    let normalised = normalise_qualified_name(&source);
+    if let Some(alias) = analysis.command_aliases.values().find(|alias| {
+        !alias.target.is_empty()
+            && normalise_qualified_name(&alias.qualified_name) == normalised
+            && analysis
+                .alias_offsets
+                .get(&alias.qualified_name)
+                .is_some_and(|&established| {
+                    established < horizon
+                        && !analysis.offset_is_inside_any_definition_body(established)
+                })
+    }) {
+        return CapturedSource::settled(alias.target.clone());
+    }
+    let import = analysis
+        .namespace_imports
+        .iter()
+        .filter(|imp| {
+            let at = imp.range.start();
+            at < horizon && !analysis.offset_is_inside_any_definition_body(at)
+        })
+        .filter_map(|imp| {
+            let (source_ns, tail) = import_pattern_parts(&imp.pattern)?;
+            let own_tail = normalised.rsplit("::").next()?;
+            let into = normalise_qualified_name(&tcl_syntax::naming::qualify(&imp.ns, own_tail));
+            (into == normalised && tcl_syntax::glob::string_match(&tail, own_tail))
+                .then(|| (imp, tcl_syntax::naming::qualify(&source_ns, own_tail)))
+        })
+        .map(|(imp, target)| {
+            let installed = import_installed(analysis, imp, &target, &normalised);
+            (imp, target, installed)
+        })
+        .filter(|(_, _, installed)| *installed != Installed::Refuted)
+        .max_by_key(|(imp, _, _)| imp.range.start())
+        .filter(|(imp, _, _)| !defined_between(analysis, &normalised, imp.range.start(), horizon));
+    match import {
+        Some((_, target, Installed::Proven)) => CapturedSource {
+            lives_with: Some(target.clone()),
+            ..CapturedSource::settled(target)
+        },
+        Some((_, _, _)) => CapturedSource {
+            target: source,
+            retires: false,
+            lives_with: None,
+        },
+        None => CapturedSource::settled(source),
+    }
+}
+
+/// What a `rename` link runs, and whether the renamed name may retire.
+struct CapturedSource {
+    target: String,
+    /// `false` when an import may have installed the old name but this
+    /// document cannot tell what it imported: the old name keeps its own
+    /// (workspace-gated) import link, so the rename link reaches the imported
+    /// command through it.
+    retires: bool,
+    /// The imported command a captured import still runs: deleting it
+    /// deletes the renamed import as well.
+    lives_with: Option<String>,
+}
+
+impl CapturedSource {
+    fn settled(target: String) -> Self {
+        Self {
+            target,
+            retires: true,
+            lives_with: None,
+        }
+    }
+}
+
+/// What this document proves about whether an import installed a command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Installed {
+    Proven,
+    /// The document holds evidence that the import installed nothing.
+    Refuted,
+    /// The evidence lives elsewhere: another document's export or
+    /// definition, or an import that may not have run.
+    Unknown,
+}
+
+/// Whether `imp` installed `target` as `into`, from this document's evidence.
+///
+/// Refuted when an import without `-force` met a load-level `proc` already
+/// holding `into` (Tcl raises `already exists`), when this document records
+/// exports of the source namespace but none that surely ran admits the tail
+/// ([`namespace_exports::surely_exported_at`]), or when this document defines
+/// `target` but not before the import, or retired it since. Proven when this
+/// document shows both the export and the definition. Otherwise the import's
+/// own workspace-gated link decides, so the answer is unknown.
+///
+/// [`namespace_exports::surely_exported_at`]: tcl_compiler::analyser::namespace_exports::surely_exported_at
+fn import_installed(
+    analysis: &AnalysisResult,
+    imp: &tcl_compiler::signature_scan::types::SignatureNamespaceImport,
+    target: &str,
+    into: &str,
+) -> Installed {
+    use tcl_compiler::analyser::namespace_exports::{document_events, surely_exported_at};
+    use tcl_syntax::naming::normalise_qualified_name;
+
+    let at = imp.range.start();
+    if !imp.forced && defined_between(analysis, into, 0, at) {
+        return Installed::Refuted;
+    }
+    if imp.conditional || imp.conjectured {
+        return Installed::Unknown;
+    }
+    let target = normalise_qualified_name(target);
+    let Some((source_ns, tail)) = import_pattern_parts(&target) else {
+        return Installed::Unknown;
+    };
+    let source_ns = normalise_qualified_name(&source_ns);
+    let exported = document_events(analysis, &source_ns)
+        .next()
+        .is_some()
+        .then(|| surely_exported_at(analysis, &source_ns, &tail, at));
+    let defined = (analysis.all_procs.contains_key(&target)
+        || analysis.superseded_procs.contains_key(&target))
+    .then(|| existed_at(analysis, &target, at));
+    match (exported, defined) {
+        (Some(false), _) | (_, Some(false)) => Installed::Refuted,
+        (Some(true), Some(true)) => Installed::Proven,
+        _ => Installed::Unknown,
+    }
+}
+
+/// Whether a load-level `proc` defined the `::`-rooted `qualified` before
+/// `at` with no later retirement of the name before `at`.
+fn existed_at(analysis: &AnalysisResult, qualified: &str, at: u32) -> bool {
+    let load_level = |off: u32| off < at && !analysis.offset_is_inside_any_definition_body(off);
+    let Some(defined) = analysis
+        .all_procs
+        .get(qualified)
+        .into_iter()
+        .chain(
+            analysis
+                .superseded_procs
+                .get(qualified)
+                .into_iter()
+                .flatten(),
+        )
+        .map(|def| def.name_span.start())
+        .filter(|&off| load_level(off))
+        .max()
+    else {
+        return false;
+    };
+    !analysis
+        .retired_commands
+        .get(qualified)
+        .into_iter()
+        .flatten()
+        .any(|&off| defined < off && load_level(off))
+}
+
+/// Whether a load-level `proc` defines the `::`-rooted `qualified` between `from` and `to`,
+/// replacing whatever an earlier import installed under that name.
+fn defined_between(analysis: &AnalysisResult, qualified: &str, from: u32, to: u32) -> bool {
+    analysis
+        .all_procs
+        .get(qualified)
+        .into_iter()
+        .chain(
+            analysis
+                .superseded_procs
+                .get(qualified)
+                .into_iter()
+                .flatten(),
+        )
+        .map(|def| def.name_span.start())
+        .any(|at| from < at && at < to && !analysis.offset_is_inside_any_definition_body(at))
 }
 
 /// Cross-document aggregate of proc / class definitions,
@@ -2926,49 +3162,57 @@ impl WorkspaceIndex {
         let mask = self.live_links.get_or_build(|| {
             let wci = WildcardImportIndex::build(self);
             let observable = self.observable_namespaces();
+            let deleted: std::collections::HashSet<&str> = self
+                .command_deletions()
+                .map(|d| d.qualified_name.as_str())
+                .collect();
             self.command_links()
                 .map(|l| {
-                    l.import_gate.as_ref().is_none_or(|g| {
-                        if !observable.contains(g.source_ns.trim_start_matches("::")) {
-                            return true;
-                        }
-                        if !wci.exports_name_at(&g.source_ns, &g.name, g.site(&l.uri)) {
-                            return false;
-                        }
-                        // A non-`-force` import onto a name the target
-                        // namespace already holds installs nothing at all
-                        // (oracle on `WorkspaceGlobImport::forced`), so
-                        // the link it would introduce is not live either.
-                        // "Already holds" is a real *definition*, a command
-                        // a fresh interpreter of this document's dialect
-                        // already has (the exact-import twin of
-                        // `GlobImportRow::declares_builtin_at`), or an
-                        // earlier live alias from a **different** source
-                        // in the same document;
-                        // a same-source re-import is a silent no-op, and
-                        // two links cancelling each other out is what the
-                        // different-source test rules out.
-                        let importing_ns = importing_namespace_of(&l.linked_qname);
-                        if !g.forced
-                            && (self.defines_command(&l.linked_qname)
-                                || self
-                                    .registry_for(&l.uri)
-                                    .is_some_and(|r| r.declares_command_at(&l.linked_qname))
-                                || wci.conflicting_alias_at(
-                                    importing_ns,
-                                    &g.source_ns,
-                                    &g.name,
-                                    g.site(&l.uri),
-                                ))
-                        {
-                            return false;
-                        }
-                        // …and the alias it installed can be taken away
-                        // again: `namespace forget`, a redefinition of the
-                        // imported name, or destruction of the source
-                        // command.
-                        wci.link_alias_live(importing_ns, g, &l.uri)
-                    })
+                    self.definition_name_is_live(&l.uri, &l.linked_qname, l.at)
+                        && l.lives_with
+                            .as_deref()
+                            .is_none_or(|source| !deleted.contains(source))
+                        && l.import_gate.as_ref().is_none_or(|g| {
+                            if !observable.contains(g.source_ns.trim_start_matches("::")) {
+                                return true;
+                            }
+                            if !wci.exports_name_at(&g.source_ns, &g.name, g.site(&l.uri)) {
+                                return false;
+                            }
+                            // A non-`-force` import onto a name the target
+                            // namespace already holds installs nothing at all
+                            // (oracle on `WorkspaceGlobImport::forced`), so
+                            // the link it would introduce is not live either.
+                            // "Already holds" is a real *definition*, a command
+                            // a fresh interpreter of this document's dialect
+                            // already has (the exact-import twin of
+                            // `GlobImportRow::declares_builtin_at`), or an
+                            // earlier live alias from a **different** source
+                            // in the same document;
+                            // a same-source re-import is a silent no-op, and
+                            // two links cancelling each other out is what the
+                            // different-source test rules out.
+                            let importing_ns = importing_namespace_of(&l.linked_qname);
+                            if !g.forced
+                                && (self.defines_command(&l.linked_qname)
+                                    || self
+                                        .registry_for(&l.uri)
+                                        .is_some_and(|r| r.declares_command_at(&l.linked_qname))
+                                    || wci.conflicting_alias_at(
+                                        importing_ns,
+                                        &g.source_ns,
+                                        &g.name,
+                                        g.site(&l.uri),
+                                    ))
+                            {
+                                return false;
+                            }
+                            // …and the alias it installed can be taken away
+                            // again: `namespace forget`, a redefinition of the
+                            // imported name, or destruction of the source
+                            // command.
+                            wci.link_alias_live(importing_ns, g, &l.uri)
+                        })
                 })
                 .collect()
         });
@@ -8233,6 +8477,195 @@ mod tests {
                 .link_target_spans("::mymod::helper", "file:///mymod.tcl")
                 .is_empty(),
         );
+    }
+
+    #[test]
+    fn a_retired_rename_hop_keeps_the_command_it_handed_over_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `current` runs `helper` after `saved` is
+        // renamed away.
+        let lib = analyse("proc helper {} {}\nrename helper saved\nrename saved current\n");
+        let app = analyse("current\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        assert_eq!(index.resolve_command_target("::current"), "::helper");
+        assert_eq!(index.resolve_command_target("::saved"), "::saved");
+    }
+
+    #[test]
+    fn a_renamed_alias_keeps_its_target_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `b` runs `target` after `rename a b` moves
+        // the alias command itself.
+        let lib = analyse("proc target {} {}\ninterp alias {} a {} target\nrename a b\n");
+        let app = analyse("b\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        assert_eq!(index.resolve_command_target("::b"), "::target");
+        assert_eq!(index.resolve_command_target("::a"), "::a");
+        let refs = index.linked_invocations_of("::target", "file:///lib.tcl");
+        assert!(refs.iter().any(|r| r.name == "b"), "{refs:?}");
+    }
+
+    #[test]
+    fn a_conditional_rename_keeps_the_alias_it_may_move_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: the `if {0}` rename never runs, so `a`
+        // still runs `target` and `b` does not exist.
+        let lib = analyse("proc target {} {}\ninterp alias {} a {} target\nif {0} {rename a b}\n");
+        let app = analyse("a\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        assert_eq!(index.resolve_command_target("::a"), "::target");
+        let refs = index.linked_invocations_of("::target", "file:///lib.tcl");
+        assert!(refs.iter().any(|r| r.name == "a"), "{refs:?}");
+    }
+
+    #[test]
+    fn a_renamed_import_keeps_its_target_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `saved` runs `::src::helper` after the
+        // imported command is renamed.
+        let lib = analyse(
+            "namespace eval src {proc helper {} {}; namespace export helper}\n\
+             namespace eval dst {namespace import ::src::helper}\n\
+             rename ::dst::helper ::saved\n",
+        );
+        let app = analyse("saved\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        assert_eq!(index.resolve_command_target("::saved"), "::src::helper");
+        let refs = index.linked_invocations_of("::src::helper", "file:///lib.tcl");
+        assert!(refs.iter().any(|r| r.name == "saved"), "{refs:?}");
+    }
+
+    #[test]
+    fn a_renamed_import_dies_with_its_source_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: deleting `::src::helper` deletes `saved`,
+        // the renamed import of it, too.
+        let lib = analyse(
+            "namespace eval src {proc helper {} {}; namespace export helper}\n\
+             namespace eval dst {namespace import ::src::helper}\n\
+             rename ::dst::helper ::saved\nrename ::src::helper {}\n",
+        );
+        let app = analyse("saved\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        assert_eq!(index.resolve_command_target("::saved"), "::saved");
+        let refs = index.linked_invocations_of("::src::helper", "file:///lib.tcl");
+        assert!(!refs.iter().any(|r| r.name == "saved"), "{refs:?}");
+    }
+
+    #[test]
+    fn a_renamed_glob_import_keeps_its_target_unless_a_proc_replaced_it_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `saved` runs `::src::helper` after the
+        // glob-imported command is renamed; a proc defined over the import
+        // before the rename is what `saved` runs instead.
+        let target = |lib_src: &str| {
+            let lib = analyse(lib_src);
+            let app = analyse("saved\n");
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)])
+                .resolve_command_target("::saved")
+        };
+        assert_eq!(
+            target(
+                "namespace eval src {proc helper {} {}; namespace export *}\n\
+                 namespace eval dst {namespace import ::src::h*}\n\
+                 rename ::dst::helper ::saved\n",
+            ),
+            "::src::helper"
+        );
+        assert_ne!(
+            target(
+                "namespace eval src {proc helper {} {}; namespace export *}\n\
+                 namespace eval dst {namespace import ::src::h*; proc helper {} {}}\n\
+                 rename ::dst::helper ::saved\n",
+            ),
+            "::src::helper"
+        );
+    }
+
+    #[test]
+    fn a_renamed_name_keeps_the_local_proc_an_import_did_not_replace_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: an unexported import installs nothing and an
+        // import over a local proc fails, so `saved` runs `local`; `-force`
+        // replaces it, so `saved` runs `source`.
+        let target = |lib_src: &str| {
+            let lib = analyse(lib_src);
+            let app = analyse("saved\n");
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)])
+                .resolve_command_target("::saved")
+        };
+        let tail = "rename ::dst::helper ::saved\n";
+        let unexported = format!(
+            "namespace eval src {{proc helper {{}} {{return source}}}}\n\
+             namespace eval dst {{proc helper {{}} {{return local}}; namespace import ::src::helper}}\n{tail}"
+        );
+        assert_ne!(target(&unexported), "::src::helper");
+        let over_local = format!(
+            "namespace eval src {{proc helper {{}} {{return source}}; namespace export helper}}\n\
+             namespace eval dst {{proc helper {{}} {{return local}}; catch {{namespace import ::src::helper}}}}\n{tail}"
+        );
+        assert_ne!(target(&over_local), "::src::helper");
+        let forced = format!(
+            "namespace eval src {{proc helper {{}} {{return source}}; namespace export helper}}\n\
+             namespace eval dst {{proc helper {{}} {{return local}}; namespace import -force ::src::helper}}\n{tail}"
+        );
+        assert_eq!(target(&forced), "::src::helper");
+    }
+
+    #[test]
+    fn a_renamed_name_keeps_the_local_proc_when_the_import_cannot_have_installed_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `saved` runs `local` when the only export
+        // sits in a proc nothing calls, and when the source proc is defined
+        // only after the import.
+        let target = |lib_src: &str| {
+            let lib = analyse(lib_src);
+            let app = analyse("saved\n");
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)])
+                .resolve_command_target("::saved")
+        };
+        let uncalled_export = "namespace eval src {proc helper {} {return source}; proc publish {} {namespace export helper}}\n\
+             namespace eval dst {proc helper {} {return local}; namespace import -force ::src::helper}\n\
+             rename ::dst::helper ::saved\n";
+        assert_ne!(target(uncalled_export), "::src::helper");
+        let defined_later = "namespace eval src {namespace export helper}\n\
+             namespace eval dst {proc helper {} {return local}; namespace import -force ::src::helper}\n\
+             namespace eval src {proc helper {} {return source}}\n\
+             rename ::dst::helper ::saved\n";
+        assert_ne!(target(defined_later), "::src::helper");
+    }
+
+    #[test]
+    fn a_renamed_import_of_another_documents_export_keeps_its_target_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `saved` runs `src::helper` and
+        // `::dst::helper` is gone. Here the export lives in another document.
+        let src = analyse("namespace eval src {proc helper {} {}; namespace export helper}\n");
+        let lib = analyse(
+            "namespace eval dst {namespace import ::src::helper}\n\
+             rename ::dst::helper ::saved\n",
+        );
+        let app = analyse("saved\n");
+        let index = WorkspaceIndex::from_documents([
+            ("file:///src.tcl", &src),
+            ("file:///lib.tcl", &lib),
+            ("file:///app.tcl", &app),
+        ]);
+        assert_eq!(index.resolve_command_target("::saved"), "::src::helper");
+        let refs = index.linked_invocations_of("::src::helper", "file:///src.tcl");
+        assert!(refs.iter().any(|r| r.name == "saved"), "{refs:?}");
+    }
+
+    #[test]
+    fn a_later_import_that_installed_nothing_keeps_the_earlier_binding_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `saved` runs `A::helper`; the unexported
+        // `B::helper` import is a no-op.
+        let lib = analyse(
+            "namespace eval A {proc helper {} {}; namespace export helper}\n\
+             namespace eval B {proc helper {} {}}\n\
+             namespace eval dst {namespace import ::A::helper; namespace import ::B::helper}\n\
+             rename ::dst::helper ::saved\n",
+        );
+        let app = analyse("saved\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        assert_eq!(index.resolve_command_target("::saved"), "::A::helper");
     }
 
     #[test]

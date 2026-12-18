@@ -22,6 +22,7 @@
 
 mod base64__decode;
 mod base64__encode;
+mod clay__define;
 mod cmdline__getargv0;
 mod cmdline__getfiles;
 mod cmdline__getknownopt;
@@ -223,6 +224,7 @@ mod textutil__uncap;
 mod textutil__undent;
 mod textutil__untabify;
 mod textutil__untabify2;
+mod tool__define;
 mod uri__canonicalize;
 mod uri__geturl;
 mod uri__isrelative;
@@ -283,11 +285,11 @@ use tcl_dialect::model::SpecSurface;
 #[must_use]
 pub fn tcllib_command_specs() -> Vec<CommandSpec> {
     let mut specs = Vec::new();
-    specs.extend(base64_cmdline_control_csv_dns_specs());
+    specs.extend(base64_clay_cmdline_control_csv_dns_specs());
     specs.extend(fileutil_html_ip_json_specs());
     specs.extend(logger_math_specs());
     specs.extend(md5_mime_snit_struct_specs());
-    specs.extend(textutil_uri_yaml_specs());
+    specs.extend(textutil_tool_uri_yaml_specs());
     specs.extend(crypto_encoding_specs());
     // Every tcllib command is gated on its providing package.
     // Derive `required_package` from the command's namespace so
@@ -315,11 +317,12 @@ pub fn tcllib_command_specs() -> Vec<CommandSpec> {
     specs
 }
 
-/// `base64::*`, `cmdline::*`, `control::*`, `csv::*`, and `dns::*`.
-fn base64_cmdline_control_csv_dns_specs() -> Vec<CommandSpec> {
+/// `base64::*`, `clay::*`, `cmdline::*`, `control::*`, `csv::*`, and `dns::*`.
+fn base64_clay_cmdline_control_csv_dns_specs() -> Vec<CommandSpec> {
     vec![
         base64__decode::spec(),
         base64__encode::spec(),
+        clay__define::spec(),
         cmdline__getargv0::spec(),
         cmdline__getfiles::spec(),
         cmdline__getknownopt::spec(),
@@ -519,8 +522,8 @@ fn md5_mime_snit_struct_specs() -> Vec<CommandSpec> {
     ]
 }
 
-/// `textutil::*`, `uri::*`, `uuid`, and `yaml::*`.
-fn textutil_uri_yaml_specs() -> Vec<CommandSpec> {
+/// `textutil::*`, `tool::*`, `uri::*`, `uuid`, and `yaml::*`.
+fn textutil_tool_uri_yaml_specs() -> Vec<CommandSpec> {
     vec![
         textutil__adjust::spec(),
         textutil__blank::spec(),
@@ -545,6 +548,7 @@ fn textutil_uri_yaml_specs() -> Vec<CommandSpec> {
         textutil__undent::spec(),
         textutil__untabify::spec(),
         textutil__untabify2::spec(),
+        tool__define::spec(),
         uri__canonicalize::spec(),
         uri__geturl::spec(),
         uri__isrelative::spec(),
