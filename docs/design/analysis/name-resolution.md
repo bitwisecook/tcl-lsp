@@ -292,6 +292,27 @@ abstains. `tailcall` (arg 0) and `coroutine` (arg 1) are declared
 `-subcommands` names are recorded as references resolved in the ensemble's
 namespace, with dynamic elements skipped.
 
+For W001, the ensemble configure handler also records literal keys contributed
+by a registry-resolved dictionary replacement during a straight-line load
+script. The analyser reads these keys at each subsequent dispatch. Reading
+the map leaves the evidence in force. A later assignment that can execute
+expires it, so a saved map restoration falls back to the release-specific
+registry signature. Setters in command substitutions use the same execution
+facts, including the reachability of expression substitutions. A bare
+receiver can reach the global builtin through
+normal namespace command lookup. An explicit subcommand list can restrict
+access to mapped keys, and leading parameters can shift the subcommand away
+from the first argument. W001 uses the added keys when neither condition
+applies. The configure walk resolves option prefixes through Tcl's shared
+ensemble option table. Empty expansions contribute no words, so expanding
+an empty list in a query leaves the recorded keys in force. An opaque
+expansion can expire the keys and change the dispatch options.
+A reachable map write invalidates the default registry dispatch, even when
+its value is opaque. A direct call to the registry-resolved backing command
+can still supply replacement keys. For an ensemble call, the resolved
+backing command must retain its binding and an abbreviated spelling
+requires prefix matching to be in force.
+
 ### 3.5 Nested definitions and body namespaces
 
 `Analyser::command_resolution_namespace`, built on the shared

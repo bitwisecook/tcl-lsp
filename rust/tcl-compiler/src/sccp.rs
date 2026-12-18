@@ -3284,6 +3284,22 @@ fn statement_clobber(
     clobber
 }
 
+/// Whether an intervening statement can change the known existence of a
+/// place without an ordinary SSA definition for it.
+pub(crate) fn may_clobber_existence(
+    statement: &Statement,
+    (ssa, cfg): (&SsaFunction, &CfgFunction),
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    (name, fact): (&str, Existence),
+) -> bool {
+    let clobber = statement_clobber(statement, ssa, cfg, registry, config);
+    clobber.applied(fact) != fact
+        || ssa
+            .var_symbol(name)
+            .is_some_and(|symbol| clobber.touched.contains(&symbol))
+}
+
 /// The clobber a block's terminator performs: the computed-name facts its
 /// condition or returned word raise, and the places a script body nested
 /// in one of its command substitutions may define or destroy.

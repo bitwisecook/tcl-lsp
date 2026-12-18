@@ -73,7 +73,7 @@ pub use switch_to_dict::switch_to_dict;
 
 use tcl_compiler::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 use tcl_lexer::{LexerConfig, LineIndex, Token, TokenType};
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::{ArgRole, CommandRegistry, FRAME_REACH_TRAITS, Traits};
 use tcl_syntax::switch_body::parse_braced_pairs;
 
 use crate::definition::LspRange;
@@ -504,6 +504,39 @@ impl FrameWalk {
             push(self.frame_shifted_regions(source, inner));
         }
     }
+}
+
+/// Whether `command` reaches the frame it runs in, so moving it across a
+/// `proc` boundary changes what it does.
+///
+/// The command's own frame-sensitive traits, unioned with the registry's
+/// [`FRAME_REACH_TRAITS`] resolved through the subcommand: `info level`
+/// carries its frame introspection on the subcommand, not on `info`.
+pub(crate) fn reaches_frame(command: &SegmentedCommand, registry: &CommandRegistry) -> bool {
+    let head = command.name();
+    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+    registry.is_frame_sensitive(head)
+        || registry
+            .invocation_traits(head, &args, None)
+            .intersects(FRAME_REACH_TRAITS)
+}
+
+/// Whether `command` joins several words into one expression that may
+/// substitute a command.
+///
+/// The joined text is what runs, so a bracket split across words, or held
+/// in a later word, is invisible to the same-frame walk, which reads each
+/// expression word on its own.
+pub(crate) fn joins_substituting_expression(
+    command: &SegmentedCommand,
+    registry: &CommandRegistry,
+) -> bool {
+    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+    args.len() > 1
+        && args.iter().any(|word| word.contains('['))
+        && registry
+            .call_traits(command.name(), &args)
+            .contains(Traits::EXPR_CONCATENATES_ARGS)
 }
 
 fn byte_len(source: &str) -> u32 {

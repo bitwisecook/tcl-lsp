@@ -38,6 +38,12 @@ the verdict, and anchors the diagnostics: W210 once per variable at its
 earliest statement read, else at its first `return` read; W213 at each
 destroying read.
 
+A literal callee with an unenumerated global effect can supply an entry
+binding to a later read in the global frame. A retained procedure whose
+definer may have been computed can reach its caller's frame. The CFG
+records these effects for direct invocations at the dispatch point, after the eager words.
+W210 consults the sites when the call precedes the read on every path.
+
 ## Caller-frame scripts
 
 The registry can select an ordered script sequence for a resolved
@@ -51,9 +57,17 @@ It follows eager words before the scripts, the body after normal setup
 completion, and cleanup from the states that reach it. Each reported read
 carries its source span. The emitter includes these reads in the same W210
 selection as CFG reads, replacing the collapsed uses at the projected call.
-The host can skip a test, so writes inside the scripts do not become
-definite writes in the surrounding CFG. Dynamic script text widens the
-script's existence state. The clause grammar supplies handler-local bindings.
+Eager reads use the caller state before synthetic effects that may change
+the place. A may-bound fact alone does not report when the reaching binding
+has no undefined origin and no intervening clobber. A direct, trusted
+condition can also use the registry's guarantee about outputs written on
+a truthy result. Only the selected branch uses that guarantee.
+The host can skip a test, so its writes are possible bindings for a later
+selected call in the same block. An intervening write or clobber can
+invalidate that evidence. An explicitly constrained test supplies no
+bindings to later calls. The walk uses the registry's ordered output stores
+for literal invocations and its clause grammar for local bindings. Dynamic
+script text widens the script's existence state.
 Conditional bindings and unresolved aliases widen the affected place.
 An opaque write widens the frame after its eager words have been read.
 An immediate caller-frame body without an execution plan also widens the

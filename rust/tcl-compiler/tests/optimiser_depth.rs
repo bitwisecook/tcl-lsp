@@ -234,6 +234,87 @@ fn elimination_trace_variable_suppresses_dead_store() {
     );
 }
 
+/// #3010 C141: an iRules value written in one event and read only in a later
+/// event's `if` condition is live; neither write may be removed. The same
+/// program reading `$mode` in a `log` statement is the control.
+#[test]
+fn elimination_keeps_a_store_read_in_a_later_event_condition() {
+    let condition = "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    if {$mode == 1} { log local0. \"one\" }\n    set mode 2\n}\n";
+    let statement = "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    log local0. \"mode $mode\"\n    set mode 2\n}\n";
+    for src in [condition, statement] {
+        assert!(
+            !opt_fires(src, IR, "O126") && !opt_fires(src, IR, "O109"),
+            "{src}: {:?}",
+            opt_codes(src, IR)
+        );
+        let out = optimised(src, IR);
+        assert!(
+            out.contains("set mode 1") && out.contains("set mode 2"),
+            "{out}"
+        );
+    }
+}
+
+/// #3010 C149: O124 must not comment out a proc reached by `call` inside a
+/// command substitution in an event's command argument. The `set v [call …]`
+/// form is the control.
+#[test]
+fn unused_procs_keeps_a_proc_called_inside_an_argument_substitution() {
+    let argument = "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [call echo [HTTP::uri]]\n}\n";
+    let assigned = "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    set v [call echo [HTTP::uri]]\n    log local0. $v\n}\n";
+    for src in [argument, assigned] {
+        assert!(
+            !opt_fires(src, IR, "O124"),
+            "{src}: {:?}",
+            opt_codes(src, IR)
+        );
+    }
+    // Control: with no call at all the proc is still reported.
+    let uncalled =
+        "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [HTTP::uri]\n}\n";
+    assert!(opt_fires(uncalled, IR, "O124"));
+}
+
+/// #2996: a read the SSA does not record (`$name` in a quoted `if` script) is
+/// kept alive by the textual harvest, which must end a bare name where the
+/// lexer does. tclsh 8.4.20-9.1.0 print `3` for each original. Before the fix
+/// the harvest read `$a:::b` as `a::`, and `$متغير` under 8.4 (whose name test
+/// reads the decoded low byte, so `م` continues and `ت` ends it) as no name,
+/// so O126 deleted the store and the optimised proc raised `can't read`.
+#[test]
+fn elimination_textual_reads_end_a_bare_name_where_the_lexer_does() {
+    let every = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"];
+    let cases: [(&str, &str, &[&str]); 2] = [
+        (
+            "namespace eval a {}\nproc p {} {set a:::b 3; if 1 \"puts \\$a:::b\"}\np\n",
+            "set a:::b 3",
+            &every,
+        ),
+        (
+            "proc p {} {set \u{645} 3; if 1 \"puts \\$\u{645}\u{62a}\"}\np\n",
+            "set \u{645} 3",
+            &["tcl8.4"],
+        ),
+    ];
+    for (src, store, dialects) in cases {
+        for dialect in dialects {
+            assert!(
+                !opt_fires(src, dialect, "O126") && !opt_fires(src, dialect, "O109"),
+                "{dialect}: the store is read: {:?}",
+                opt_codes(src, dialect)
+            );
+            assert!(
+                optimised(src, dialect).contains(store),
+                "{dialect}: `{store}` must survive"
+            );
+        }
+    }
+    // Control: from 8.5 `$متغير` names nothing (`$` is text), so the store is
+    // unused there and still goes.
+    let arabic = "proc p {} {set \u{645} 3; if 1 \"puts \\$\u{645}\u{62a}\"}\np\n";
+    assert!(opt_fires(arabic, TCL, "O126"));
+}
+
 #[test]
 fn elimination_namespace_upvar_and_variable_alias_suppress() {
     // `namespace upvar ns caller local` binds `local` to another scope — a write

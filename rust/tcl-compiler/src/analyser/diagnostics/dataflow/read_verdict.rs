@@ -88,6 +88,8 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub unseen: UnseenView<'a>,
     /// The function has a procedure behind it (a `proc`, method or lambda).
     pub in_procedure: bool,
+    /// Whole-module mutations that can invalidate a result-dependent write.
+    pub command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
     /// Whole-module dispatch and trace facts for the exact alias replay.
     pub ordered_alias_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
 }
@@ -172,6 +174,13 @@ struct StartupReadFacts {
     lazy_read: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum OrderedEntry {
+    Invocation,
+    BeforePrelude,
+    SelectedScript,
+}
+
 impl Analyser {
     /// The caller's place fact before one invocation's eager words run.
     /// A name used only by a projected script may have no SSA symbol.
@@ -194,6 +203,7 @@ impl Analyser {
             || frame.scope_aliases.contains(name)
             || frame.supp.suppresses(name)
             || frame.unseen.ran_before_must(&fu.ssa, block, index)
+            || frame.unseen.callee_may_write_before(&fu.ssa, block, index)
         {
             return Existence::Pending;
         }
@@ -201,6 +211,102 @@ impl Analyser {
             FactView::Domain(DomainFact::Existence(fact)) => fact,
             FactView::Pending if fu.ssa.var_symbol(name).is_none() => Existence::Unbound,
             _ => Existence::Pending,
+        }
+    }
+
+    /// Reconcile the sparse entry fact with the reaching binding before
+    /// replaying the invocation's own effects. Only a selected caller
+    /// script needs to recover facts for places missing from the host's uses.
+    pub(super) fn ordered_entry_existence(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        block: BlockId,
+        index: i32,
+        name: &str,
+        entry: OrderedEntry,
+    ) -> Existence {
+        let fact = self.script_entry_existence(fu, frame, block, index, name);
+        if entry == OrderedEntry::Invocation && fact != Existence::MayBound {
+            return fact;
+        }
+        let (Some(symbol), Some(body), Ok(index)) = (
+            fu.ssa.var_symbol(name),
+            fu.ssa.blocks.get(&block),
+            usize::try_from(index),
+        ) else {
+            return fact;
+        };
+        let defining = body.statements[..index]
+            .iter()
+            .enumerate()
+            .rev()
+            .find_map(|(at, statement)| statement.defs.get(&symbol).map(|version| (at, *version)));
+        let version = defining
+            .map(|(_, version)| version)
+            .or_else(|| body.entry_versions.get(&symbol).copied())
+            .unwrap_or_default();
+        let binding = fu.ssa.binding_version(symbol, version);
+        let key = (name.to_owned(), binding);
+        let Some(registry) = self.registry.as_deref() else {
+            return fact;
+        };
+        let projected = match fact {
+            Existence::MayBound
+                if binding != 0
+                    && !frame.supp.can_undef.contains(&key)
+                    && !frame.supp.killed.contains(&key)
+                    && !frame.supp.may_defs.contains_key(&key)
+                    && (entry == OrderedEntry::SelectedScript
+                        || defining.is_none_or(|(at, _)| {
+                            !truthy_output_writer(&body.statements[at].statement, registry)
+                        })) =>
+            {
+                Existence::Bound(tcl_registry::value_transfer::BindingKind::Either)
+            }
+            Existence::Pending if frame.supp.killed.contains(&key) => Existence::Unbound,
+            Existence::Pending
+                if version == 0
+                    && !name.contains("::")
+                    && !frame.scope_aliases.contains(name)
+                    && !frame.supp.suppresses(name)
+                    && (entry == OrderedEntry::SelectedScript
+                        || !frame.unseen.callee_may_write_before(
+                            &fu.ssa,
+                            block,
+                            i32::try_from(index).expect("projection index"),
+                        ))
+                    && !frame.unseen.ran_before_must(
+                        &fu.ssa,
+                        block,
+                        i32::try_from(index).expect("projection index"),
+                    ) =>
+            {
+                fu.sccp
+                    .existence_at(block, (symbol, version))
+                    .unwrap_or(fact)
+            }
+            _ => fact,
+        };
+        let start = defining.map_or(0, |(at, _)| at + 1);
+        if projected != fact
+            && body.statements[start..index].iter().all(|statement| {
+                !crate::sccp::may_clobber_existence(
+                    &statement.statement,
+                    (&fu.ssa, &fu.cfg),
+                    registry,
+                    self.lexer_config(),
+                    (name, projected),
+                )
+            })
+        {
+            if entry != OrderedEntry::SelectedScript && fact == Existence::MayBound {
+                Existence::Pending
+            } else {
+                projected
+            }
+        } else {
+            fact
         }
     }
 
@@ -545,9 +651,12 @@ fn read_path_writes(
         || (facts.kill.is_none()
             && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
         || (unseen_may_supply_entry(fu, frame, facts, read)
-            && frame
+            && (frame
                 .unseen
-                .ran_before_must(&fu.ssa, read.block, read.index))
+                .ran_before_must(&fu.ssa, read.block, read.index)
+                || frame
+                    .unseen
+                    .callee_may_write_before(&fu.ssa, read.block, read.index)))
 }
 
 /// Code that runs after a merge can supply its missing entry binding. A
@@ -618,6 +727,24 @@ fn destroy_verdict(
 /// ([`crate::compilation_unit::FunctionUnit::existence`]).
 fn place_fact(fu: &FunctionUnit, read: &Read<'_>) -> FactView {
     place_fact_at(fu, read.block, read.index, read.name)
+}
+
+fn truthy_output_writer(statement: &Statement, registry: &tcl_registry::CommandRegistry) -> bool {
+    let Statement::Call { args, .. } = statement else {
+        return false;
+    };
+    let args: Vec<_> = args.iter().map(String::as_str).collect();
+    registry
+        .resolve_invocation(
+            statement.canonical_command_or_source(),
+            &args,
+            registry.own_surface_query(),
+        )
+        .is_some_and(|call| {
+            call.semantics.value.semantics().is_some_and(
+                tcl_registry::value_transfer::CommandSemantics::truthy_result_writes_outputs,
+            )
+        })
 }
 
 fn place_fact_at(fu: &FunctionUnit, block: BlockId, index: i32, name: &str) -> FactView {

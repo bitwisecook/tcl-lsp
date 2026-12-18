@@ -54,6 +54,19 @@ respect the ordering — a level may only ever be *widened*:
    `uplevel_param_writes`, `args_tail_upvar`). The call site widens exactly
    those names (merged into the call's `defs`, so SCCP/O102 see a fresh
    definition).
+   A `GlobalWriteInfo` name is spelled the way the callee's body spelled it
+   (`variable n` gives `n`), so in a procedure caller a plain name defines
+   the caller's local of that spelling only when a scope alias anywhere in
+   the caller's body may link it (`linked_locals`, the same flow-insensitive
+   scan the summary makes of the callee); a qualified name always counts, as
+   does every name at the top level or when a runtime-chosen local name is
+   linked. `ns::inc` doing `variable n; incr n` therefore leaves a caller's
+   own `n` foldable (#3001 C52). The scan sees only the caller's own text,
+   so it holds only when every command the caller runs reaches a module
+   procedure or a registry command with no command-prefix argument
+   (`runs_only_known_bodies`); a computed head, an object, an ensemble or a
+   forward can run `uplevel 1 {global n}`, and then every name counts
+   (#3168).
 2. **Opaque frame** — the effect is real but no name is enumerable
    (`has_unresolvable_caller_target`, `caller_frame_opaque_writes/reads`,
    `GlobalWriteInfo::opaque_global_frame`). The call site widens with a
