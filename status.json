@@ -2619,9 +2619,9 @@
     "owner": "unassigned"
   },
   "3168": {
-    "status": "reproduced",
+    "status": "PR open",
     "owner": "2.2.8 chunk 03",
-    "note": "Regression from #3149 (#3001), found by its independent validation (C331). 2026-12-18: (2.2.8) by the maintainer; offered to chunk 03."
+    "note": "Regression from #3149 (#3001), found by its independent validation (C331). 2026-12-18: (2.2.8) by the maintainer; offered to chunk 03. 2026-12-18T10:24Z: chunk 03 opened PR #3183 (e82ab3bf); all 12 N1 fixtures match, #3149 1,400-cell replay unchanged."
   },
   "3169": {
     "status": "reproduced",
@@ -2687,5 +2687,10 @@
     "status": "reproduced",
     "owner": "chunk 17 (gated until after 2.2.8)",
     "note": "From chunk 17's #3174 Phase 1 measurements; out of #3174 scope by the maintainer's decision (Q17.1). Chunk 17 to add paired benchmarks."
+  },
+  "3184": {
+    "status": "reproduced",
+    "owner": "unassigned (chunk 03 offered after #3168)",
+    "note": "Filed from board Q03.5; older than #3149 (b1051336 folds the same way). (2.2.8) question to the maintainer."
   }
 }

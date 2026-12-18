@@ -182,3 +182,4 @@
 3179	LSP runs several full analyses per document open before diagnostics settle
 3180	Registry surface admission costs about 15% of analysis CPU
 3181	TclOO and Clay class-body analysis cost: per-method-unit CU, CFG/SSA and command analysis
+3184	Miscompile: if-condition call through a computed upvar 1 target folds the caller read

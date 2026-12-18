@@ -2843,5 +2843,12 @@
     "status": "reproduced",
     "title": "TclOO/Clay class-body per-method-unit analysis cost",
     "evidence": "Chunk 17 #3174 Phase 1 (board ### 17, 2026-12-18T09:51Z); out of #3174 scope by Q17.1"
+  },
+  {
+    "key": "C345",
+    "github_issue": 3184,
+    "status": "reproduced",
+    "title": "if-condition call through computed upvar 1 target folds caller read",
+    "evidence": "Board Q03.5 (chunk 03, 2026-12-18T10:24Z); fixtures e_compup__cond/e_compup__dead in notes/release-2.2.8/validation/chunk-03-3001/"
   }
 ]
