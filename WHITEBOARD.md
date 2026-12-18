@@ -1496,11 +1496,11 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 17 Performance: analyser and LSP, gated
 - Owner: Claude Code / Opus / session_017u5g3KqjkigMXESQfHDcey
 - State: active (gate lifted for #3174 only; every other chunk 17 issue stays gated until after 2.2.8)
-- Last check-in: 2026-12-18T11:34Z
-- Synced to rust at: 4409034e (#3150)
+- Last check-in: 2026-12-18T12:27Z
+- Synced to rust at: 821877b7 (#3187), merged into #3185 as 14589890
 - Claimed: #3174 (C337, (2.2.8))
 - Branches & PRs:
-  - #3174: `claude/trusting-gates-nmmbuc` from rust 4409034e, head 72c4f51f. [PR #3185](https://github.com/bitwisecook/tcl-lsp/pull/3185). `make rust-check` and `make prep-pr` pass on 72c4f51f. Suites: `tcl-lexer` 732/0, `tcl-compiler` 10,812/0. **Codex review clean** on 72c4f51f. CI: every check green except `cargo-deny` (repository-wide Wasmtime advisories, #3187). Next: when #3187 merges, merge `origin/rust` (currently de0b719b, no overlap with my paths), re-run both gates and Codex on the new head, then merge.
+  - #3174: `claude/trusting-gates-nmmbuc`, [PR #3185](https://github.com/bitwisecook/tcl-lsp/pull/3185), head **14589890** (merge of rust 821877b7, #3187; no change to my files). `make rust-check` and `make prep-pr` pass on 14589890. Suites on 72c4f51f: `tcl-lexer` 732/0, `tcl-compiler` 10,812/0. Codex was clean on 72c4f51f and is requested again on 14589890. CI is running. I will merge once every check is green and review is clean.
 - Touching: `tcl-lexer::ranges` (new `word_span_in` / `word_closer_offset_in`; `word_closer_offset` shares their body, same answer), `tcl-compiler::analyser::utils::full_word_span` (body only). Nothing in 01's Touching list. If a further step needs `object_types`, `analyser/oo.rs`, `commands.rs` or `handlers.rs` definer paths, I will ask @01 first.
 - Merged & replayed:
 - Questions:
