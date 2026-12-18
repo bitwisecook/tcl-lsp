@@ -348,6 +348,54 @@ fn opt_keeps_a_local_that_an_unresolved_call_may_link() {
     }
 }
 
+/// #3184: a callee that links a caller variable through a computed name
+/// (`upvar 1 $v x`) can read and write any caller local, wherever its call
+/// sits: an `if` condition defines the caller's `n`, and a store ahead of a
+/// call that reads it stays live.
+#[test]
+fn opt_keeps_a_local_a_computed_upvar_callee_reaches() {
+    let callees = "proc ginc {} {set v n; upvar 1 $v x; incr x}\n\
+                   proc gread {} {set v n; upvar 1 $v x; return $x}\n";
+    let programs = [
+        (
+            "proc q {} {set n 1; if {[ginc]} {}; return $n}\nputs [q]\n",
+            "2\n",
+        ),
+        (
+            "proc q {} {set n 1; if {[ginc] > 0} {} else {}; return $n}\nputs [q]\n",
+            "2\n",
+        ),
+        (
+            "proc q {} {set n 1; if {0} {} elseif {[ginc]} {}; return $n}\nputs [q]\n",
+            "2\n",
+        ),
+        (
+            "proc q {} {set n 1; ginc; set n 2; return $n}\nputs [q]\n",
+            "2\n",
+        ),
+        (
+            "proc q {} {set n 5; set r [gread]; set n 2; return $r}\nputs [q]\n",
+            "5\n",
+        ),
+        ("proc q {} {set n 5; puts [gread]; set n 2}\nq\n", "5\n"),
+        (
+            "proc q {} {set n 5; if {[gread] == 5} {puts yes}; set n 2}\nq\n",
+            "yes\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (program, printed) in programs {
+            let source = format!("{callees}{program}");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {program}"
+            );
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
 /// #2307: a procedure that falls off the end of its body returns its final
 /// command's result, so no store in that command is dead, even in a nested
 /// arm. A store before the final command that nothing reads still goes.
