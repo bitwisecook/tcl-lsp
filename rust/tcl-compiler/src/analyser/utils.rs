@@ -1985,6 +1985,31 @@ mod tests {
     use super::*;
     use tcl_lexer::Span;
 
+    /// The arity and relation checks resolve one span per word of every
+    /// command, so the cost of one span must not grow with the document
+    /// (#3174). Rebuilding a whole-document line index per word took minutes
+    /// here; the bound leaves room for a slow debug build.
+    #[test]
+    fn full_word_span_cost_does_not_grow_with_the_document() {
+        let line = "set v [list {a b} \"c\" $d]\n";
+        let source = line.repeat((1 << 20) / line.len());
+        let tokens = tcl_lexer::Lexer::new(line).tokenise_all().unwrap();
+        let start = std::time::Instant::now();
+        for _ in 0..20_000 / tokens.len() + 1 {
+            for &token in &tokens {
+                assert_eq!(
+                    full_word_span(token, &source),
+                    tcl_lexer::word_span(&SourceMap::new(line), token),
+                );
+            }
+        }
+        let elapsed = start.elapsed();
+        assert!(
+            elapsed < std::time::Duration::from_secs(2),
+            "20,000 word spans in a 1 MiB document took {elapsed:?}"
+        );
+    }
+
     #[test]
     fn sidecar_stubs_load_nearest_dialect_bundle() {
         let root = std::env::temp_dir().join(format!(

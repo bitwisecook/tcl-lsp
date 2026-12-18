@@ -1849,6 +1849,35 @@ mod tests {
     }
 
     #[test]
+    fn map_free_word_span_agrees_with_word_span_on_every_token() {
+        for src in [
+            "puts {} [] \"\" {a\\}} {$x eq {}} [x [y]] \"a\\\"b\" plain\n",
+            "set ${x} ${a{b}} ${} $y(k) \"pre$z[q]post\" \\\n  {multi\nline}\n",
+            "if {$x} {\n  set y [list a {b c} \"d\"]\n} else {}\n",
+            "{*}$args {*}[cmd] {*}{a b}\n",
+            "puts \"unterminated $v\n",
+            "puts {abc",
+            "puts [abc",
+        ] {
+            let sm = SourceMap::new(src);
+            let tokens = Lexer::new(src).tokenise_all().unwrap_or_default();
+            assert!(!tokens.is_empty(), "{src:?}");
+            for tok in tokens {
+                assert_eq!(
+                    word_closer_offset_in(src, tok),
+                    word_closer_offset(&sm, tok),
+                    "closer offset of {tok:?} in {src:?}",
+                );
+                assert_eq!(
+                    word_span_in(src, tok),
+                    word_span(&sm, tok),
+                    "word span of {tok:?} in {src:?}",
+                );
+            }
+        }
+    }
+
+    #[test]
     fn span_word_covers_a_nested_empty_pair() {
         // The span `{$x eq {}` already *ends* in a `}` — the
         // inner empty pair's closer — so a textual "does it end with `}`?"
