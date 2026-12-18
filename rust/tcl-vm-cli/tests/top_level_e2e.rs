@@ -458,6 +458,67 @@ puts b
     );
 }
 
+#[test]
+fn expanded_list_load_errors_name_the_inner_command() {
+    let releases = ["8.5", "8.6", "9.0", "9.1"];
+    assert_releases(
+        &releases,
+        "set r [list {*}$a {*}$b]\n",
+        false,
+        (
+            "",
+            r#"can't read "a": no such variable
+    while executing
+"list {*}$a {*}$b"
+    invoked from within
+"set r [list {*}$a {*}$b]"
+    (file "script.tcl" line 1)
+"#,
+            1,
+        ),
+    );
+    assert_releases(
+        &releases,
+        "proc run {} {\n  set a {x y}\n  set r [list {*}$a {*}$b]\n}\nrun\n",
+        false,
+        (
+            "",
+            r#"can't read "b": no such variable
+    while executing
+"list {*}$a {*}$b"
+    (procedure "run" line 3)
+    invoked from within
+"run"
+    (file "script.tcl" line 5)
+"#,
+            1,
+        ),
+    );
+}
+
+#[test]
+fn expanded_list_checks_its_operands_in_release_order() {
+    let script = r"proc run {} {
+    set a [format %c 123]
+    set r [list {*}$a {*}$b]
+}
+catch run result
+puts $result
+";
+    assert_releases(
+        &["8.5"],
+        script,
+        false,
+        ("unmatched open brace in list\n", "", 0),
+    );
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("can't read \"b\": no such variable\n", "", 0),
+    );
+}
+
 /// A `return -code error` reaching the file is settled at top level and
 /// logs the `return` command.
 #[test]
