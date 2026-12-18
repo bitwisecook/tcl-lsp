@@ -1,0 +1,11 @@
+rust baseline 4409034e74b0dbdefd570af08274db4dac97320e
+assertion `left == right` failed: variable_reference_words on V8_4 from File
+  left: "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\ncan't read \"a(z)\": no such variable\n    while executing\n\"list $a(z) ${a(z)} $a($k)\"\n    invoked from within\n\"puts [list $a(z) ${a(z)} $a($k)]\"\n    (file \"parity.tcl\" line 13)\n"
+ right: "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.23s
+
+PR #3061 head 8707c4e46fefc92734c18ea0819676167bbb2be6
+assertion `left == right` failed: variable_reference_words on V8_4 from File
+  left: "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\ncan't read \"a(z)\": no such variable\n    while executing\n\"list $a(z) ${a(z)} $a($k)\"\n    invoked from within\n\"puts [list $a(z) ${a(z)} $a($k)]\"\n    (file \"parity.tcl\" line 13)\n"
+ right: "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.38s

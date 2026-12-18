@@ -243,3 +243,11 @@ LSP agreed on all 17 fixture and profile pairs. Exact-head review completed
 without findings. [Local gates](review/resume-4409034e/local-gates.txt) ·
 [Exact replay](review/resume-4409034e/exact.txt) · [Control replay](review/resume-4409034e/controls.txt) ·
 [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50268205575) · [Review](https://github.com/bitwisecook/tcl-lsp/pull/3061#issuecomment-7780647681)
+
+Required CI exposed a standalone runtime mismatch from the shared C176
+parity vector added by #3150. The bignum-enabled `tclsh_parity` integration
+suite fails identically on current `rust` `4409034e` and the C242 candidate
+`8707c4e46`. In Tcl 8.4 file mode the runtime stops at `${a(z)}` on line 13;
+the native reference prints `1 1 1` for the whole line. The successful
+`rust` push's runtime job skipped the parity suite because that path gate
+was false. [Candidate CI failure](https://github.com/bitwisecook/tcl-lsp/actions/runs/50268205575/job/155043668941) · [Matched local baseline and candidate failure](review/resume-4409034e/runtime-parity-baseline.txt)
