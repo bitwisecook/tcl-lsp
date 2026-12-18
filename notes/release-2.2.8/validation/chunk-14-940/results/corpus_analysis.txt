@@ -1,0 +1,19 @@
+set	files_compared/planned	base S100/S101/S102	fixed S100/S101/S102
+tcl9.1.0	12/12	0/2/2	0/2/2
+tcl9.0.5	11/11	1/2/2	0/2/2
+tcl8.6.18	8/8	1/0/0	0/0/0
+tcl8.5.19	9/9	1/0/0	0/0/0
+tcl8.4.20	10/10	5/0/1	2/0/1
+tk8.6.18	18/18	0/0/0	0/0/0
+tcllib-2.0-smallest40	40/40	3/7/2	1/7/2
+TOTAL files compared: 108 of 108
+NEW (in fixed, not base): 0
+LOST (in base, not fixed): 8 Counter({'S100': 8})
+  LOST tcl9.0.5 tcl9.0.5/library/opt/optparse.tcl 769:7 S100 'def' merges string and boolean at control-flow join
+  LOST tcllib-2.0-smallest40 tcllib-2.0/modules/virtchannel_core/transformcore.tcl 44:2 S100 'supported' merges string and list at control-flow join
+  LOST tcllib-2.0-smallest40 tcllib-2.0/modules/virtchannel_core/core.tcl 47:2 S100 'supported' merges string and list at control-flow join
+  LOST tcl8.6.18 tcl8.6.18/library/opt/optparse.tcl 777:21 S100 'def' merges string and boolean at control-flow join
+  LOST tcl8.5.19 tcl8.5.19/library/opt/optparse.tcl 777:21 S100 'def' merges string and boolean at control-flow join
+  LOST tcl8.4.20 tcl8.4.20/library/package.tcl 817:5 S100 'cmdList' merges string and list at control-flow join
+  LOST tcl8.4.20 tcl8.4.20/library/package.tcl 818:5 S100 'lazyFileList' merges string and list at control-flow join
+  LOST tcl8.4.20 tcl8.4.20/library/package.tcl 840:2 S100 'cmdList' merges string and list at control-flow join

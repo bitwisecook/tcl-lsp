@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**427 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 379 findings.
+**427 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 380 findings.
 
 0 issues have no individual review yet. 87 issues assigned here were open at the latest GitHub check.
 
@@ -419,6 +419,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C315 W210 false negative: reads next to an array-element by-name writer (lost since #3092/#3130). [Issue #3152](https://github.com/bitwisecook/tcl-lsp/issues/3152). Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). Loop `puts [incr a($k)]; set k 1`: e8bf0787 and 504254ba W210 k 3:22; ed81f841 silent; tclsh cannot read k.
 - [reproduced] C316 W210 false positive: regexp-bound while variable when the file has interp alias, trace or ensemble create (#3092/#3130). [Issue #3153](https://github.com/bitwisecook/tcl-lsp/issues/3153). Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). `while {[regexp {(a)} $s m g1]} {puts $g1; break}` plus `interp alias`: ed81f841 W210 g1 3:14; e8bf0787 and 504254ba clean; with `trace add variable` 504254ba also warns; tclsh prints a.
 - [reproduced] C317 W210 false positive: foreach ... break binders after regexp -indices in a while condition (new with #3092). [Issue #3154](https://github.com/bitwisecook/tcl-lsp/issues/3154). Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). `foreach {subStart subEnd} $submatch break` in a regexp while body: 504254ba and ed81f841 W210 5:20/5:30; e8bf0787 clean; tclsh prints 1 1. tcllib textutil/split.tcl:76-77.
+- [reproduced] C318 S100/S102 still fire for non-empty literal, copied and dict accumulators (#940 neighbours) (older). [Issue #3155](https://github.com/bitwisecook/tcl-lsp/issues/3155). Found by the independent validation of #3119 (notes/release-2.2.8/validation/chunk-14-940/). `set ys {a b}` plus conditional lappend in foreach: S100 1:1 and S102 3:18 on 504254ba and 20e45ead; tclsh prints 5; `[list a b]` clean.
 
 ## Added since the initial inventory (146)
 

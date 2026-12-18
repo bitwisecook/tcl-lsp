@@ -1,0 +1,49 @@
+failed runs: 0
+positions: LSP 0-based line0:col0; CLI 1-based line1:col1 -> LSP == CLI-1 on both axes expected
+CHANGED A-001-brace-lappend-if-foreach-top tcl8.6: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED A-001-brace-lappend-if-foreach-top tcl9.0: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED A-003-brace-lappend-ifelif-for-proc tcl8.6: base(0-based) [(1, 4, 'S100')] -> fixed []
+CHANGED A-003-brace-lappend-ifelif-for-proc tcl9.0: base(0-based) [(1, 4, 'S100')] -> fixed []
+CHANGED A-009-brace-linsert-if-nested2-proc tcl8.6: base(0-based) [(1, 4, 'S100')] -> fixed []
+CHANGED A-009-brace-linsert-if-nested2-proc tcl9.0: base(0-based) [(1, 4, 'S100')] -> fixed []
+CHANGED A-018-brace-concat-ifelse-for-proc tcl8.6: base(0-based) [(1, 4, 'S100')] -> fixed []
+CHANGED A-018-brace-concat-ifelse-for-proc tcl9.0: base(0-based) [(1, 4, 'S100')] -> fixed []
+CHANGED A-021-brace-concat-catch-foreach-proc tcl8.6: base(0-based) [(1, 4, 'S100')] -> fixed []
+CHANGED A-021-brace-concat-catch-foreach-proc tcl9.0: base(0-based) [(1, 4, 'S100')] -> fixed []
+CHANGED A-138-brace-dictlappend-ifelse-for tcl8.6: base(0-based) [(0, 0, 'S100'), (4, 8, 'S102')] -> fixed [(4, 8, 'S102')]
+CHANGED A-138-brace-dictlappend-ifelse-for tcl9.0: base(0-based) [(0, 0, 'S100'), (4, 8, 'S102')] -> fixed [(4, 8, 'S102')]
+CHANGED B-001-foreach-top-if tcl8.6: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED B-001-foreach-top-if tcl9.0: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED B-021-nested4-top-if tcl8.6: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED B-021-nested4-top-if tcl9.0: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED B-023-nested4-proc-if tcl8.6: base(0-based) [(1, 4, 'S100')] -> fixed []
+CHANGED B-023-nested4-proc-if tcl9.0: base(0-based) [(1, 4, 'S100')] -> fixed []
+CHANGED C-001-llength-if tcl8.6: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED C-001-llength-if tcl9.0: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED C-031-strlen-top tcl8.6: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED C-031-strlen-top tcl9.0: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED D-004-complementary-arms tcl8.6: base(0-based) [(0, 0, 'S100'), (0, 11, 'S100'), (2, 38, 'S102')] -> fixed [(0, 11, 'S100'), (2, 38, 'S102')]
+CHANGED D-004-complementary-arms tcl9.0: base(0-based) [(0, 0, 'S100'), (0, 11, 'S100'), (2, 38, 'S102')] -> fixed [(0, 11, 'S100'), (2, 38, 'S102')]
+CHANGED D-022-two-sequential-loops tcl8.6: base(0-based) [(0, 0, 'S100'), (0, 0, 'S100'), (5, 17, 'S102')] -> fixed [(5, 17, 'S102')]
+CHANGED D-022-two-sequential-loops tcl9.0: base(0-based) [(0, 0, 'S100'), (0, 0, 'S100'), (5, 17, 'S102')] -> fixed [(5, 17, 'S102')]
+CHANGED E-029-strlen-after-loop-with-append-sibling tcl8.6: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED E-029-strlen-after-loop-with-append-sibling tcl9.0: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED H-012-empty-or-int-strlen tcl8.6: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED H-012-empty-or-int-strlen tcl9.0: base(0-based) [(0, 0, 'S100')] -> fixed []
+CHANGED d-accum-cond tcl8.6: base(0-based) [(0, 0, 'S100'), (1, 0, 'S100')] -> fixed []
+CHANGED d-accum-cond tcl9.0: base(0-based) [(0, 0, 'S100'), (1, 0, 'S100')] -> fixed []
+CHANGED m tcl8.6: base(0-based) [(1, 4, 'S100')] -> fixed []
+CHANGED m tcl9.0: base(0-based) [(1, 4, 'S100')] -> fixed []
+cli/lsp mismatches: 0
+('base', 'tcl8.6', 'S100') 32
+('base', 'tcl8.6', 'S101') 6
+('base', 'tcl8.6', 'S102') 8
+('base', 'tcl9.0', 'S100') 32
+('base', 'tcl9.0', 'S101') 6
+('base', 'tcl9.0', 'S102') 8
+('fixed', 'tcl8.6', 'S100') 12
+('fixed', 'tcl8.6', 'S101') 6
+('fixed', 'tcl8.6', 'S102') 8
+('fixed', 'tcl9.0', 'S100') 12
+('fixed', 'tcl9.0', 'S101') 6
+('fixed', 'tcl9.0', 'S102') 8

@@ -2552,5 +2552,10 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed by the steward from the independent validation of #3130. C317. Regression vs 2.2.7 (false positive); maintainer asked."
+  },
+  "3155": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3119 (#940). C318. Predates #3119."
   }
 }

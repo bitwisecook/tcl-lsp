@@ -157,3 +157,4 @@
 3152	W210 false negative: reads next to an array-element by-name writer (lost since #3092/#3130)
 3153	W210 false positive: regexp-bound while variable when the file has interp alias, trace or ensemble create (#3092/#3130)
 3154	W210 false positive: foreach ... break binders after regexp -indices in a while condition (new with #3092)
+3155	S100/S102 still fire for non-empty literal, copied and dict accumulators (#940 neighbours)

@@ -1,0 +1,18 @@
+fixture-level, tcl8.6 CLI: expect x (base warns/fixed warns)
+clear fixtures 431 base_warns 388 fixed_warns 72
+warn fixtures 51 base_warns 84 fixed_warns 40
+judg fixtures 35 base_warns 36 fixed_warns 2
+cat A expect-clear n=156 base_warns=64 fixed_warns=36
+cat B expect-clear n=28 base_warns=12 fixed_warns=0
+cat C expect-clear n=30 base_warns=10 fixed_warns=0
+cat D expect-clear n=40 base_warns=24 fixed_warns=4
+cat F expect-clear n=60 base_warns=32 fixed_warns=5
+cat G expect-clear n=76 base_warns=30 fixed_warns=24
+cat H expect-clear n=41 base_warns=22 fixed_warns=3
+cells where S101/S102 differ base vs fixed: 0 of 2585
+cells where any non-S10x diagnostic differs: 0
+
+CORRECTED fixture-level (tcl8.6 CLI): expect, n, base_warn, fixed_warn
+clear 431 194 72
+warn 51 42 40
+judg 35 18 2

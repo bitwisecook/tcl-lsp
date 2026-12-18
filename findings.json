@@ -2654,5 +2654,12 @@
     "status": "reproduced",
     "title": "W210 false positive: foreach ... break binders after regexp -indices in a while condition (new with #3092)",
     "evidence": "Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). `foreach {subStart subEnd} $submatch break` in a regexp while body: 504254ba and ed81f841 W210 5:20/5:30; e8bf0787 clean; tclsh prints 1 1. tcllib textutil/split.tcl:76-77."
+  },
+  {
+    "key": "C318",
+    "github_issue": 3155,
+    "status": "reproduced",
+    "title": "S100/S102 still fire for non-empty literal, copied and dict accumulators (#940 neighbours) (older)",
+    "evidence": "Found by the independent validation of #3119 (notes/release-2.2.8/validation/chunk-14-940/). `set ys {a b}` plus conditional lappend in foreach: S100 1:1 and S102 3:18 on 504254ba and 20e45ead; tclsh prints 5; `[list a b]` clean."
   }
 ]
