@@ -28,15 +28,15 @@
 //! Every conversion lands on the one code space, [`DiagCode`]: that is what
 //! makes the disabled set, the severity overrides, the tag table and the
 //! overlap table one mechanism each. A producer that carries its code as a
-//! string (`tcl_bigip::validator::ConfigDiagnostic`) converts fallibly, so an
+//! string (`bigip_conf::validator::ConfigDiagnostic`) converts fallibly, so an
 //! uncatalogued code is a conversion failure rather than a value that
 //! silently skips every table.
 
 use core::str::FromStr;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+use bigip_conf::validator::{ConfigDiagnostic, DiagSeverity};
 use serde_json::Value;
-use tcl_bigip::validator::{ConfigDiagnostic, DiagSeverity};
 use tcl_compiler::analyser::utils::{
     parse_file_suppression, parse_noqa_line_suppressions_for_dialect,
 };
@@ -80,7 +80,7 @@ pub enum Producer {
     SslicTcl,
     /// The F5 Distributed Cloud translatability walk (`f5_xc`).
     Xc,
-    /// The BIG-IP configuration and iApp model validators (`tcl_bigip`).
+    /// The BIG-IP configuration and iApp model validators (`bigip_conf`).
     BigipModel,
 }
 
@@ -1793,8 +1793,8 @@ mod tests {
             code: "BIGIP6002".to_owned(),
             message: "pool missing".to_owned(),
             severity: DiagSeverity::Warning,
-            subject: tcl_bigip::validator::ConfigDiagnosticSubject::IRule,
-            range: tcl_bigip::Range::from_offsets(
+            subject: bigip_conf::validator::ConfigDiagnosticSubject::IRule,
+            range: bigip_conf::Range::from_offsets(
                 "pool my_pool\n",
                 &LineIndex::new("pool my_pool\n"),
                 5,

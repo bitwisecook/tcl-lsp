@@ -58,7 +58,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=../../scripts/dev/wasm-cc-env.sh
 . "$here/../../scripts/dev/wasm-cc-env.sh"
 web="$here/../tcl-spec-studio/web"
-assets="$here/../bigip-report-gen/assets"
+logos="$here/../../docs"
 lspdist="$here/../tcl-lsp-server-wasm/dist"
 dist="$here/dist"
 out="$(mktemp -d)"
@@ -171,7 +171,7 @@ echo "==> assembling dist/index.html"
 python3 - \
     "$web/studio.html" "$web/src/studio.css" "$web/dist/studio.js" \
     "$out/tcl_spec_studio_wasm.js" "$out/tcl_spec_studio_wasm_bg.wasm" \
-    "$dist/index.html" "$assets" "$dist/assets/monaco-host.js" \
+    "$dist/index.html" "$logos" "$dist/assets/monaco-host.js" \
     "$dist/assets/monaco-host.css" "$dist/assets/native-editor-host.js" \
     "$dist/assets/tcl.tmLanguage.json" \
     "$dist/assets/onig.wasm" "$dist/lsp/worker.js" \
@@ -179,7 +179,7 @@ python3 - \
     "$here/../web-shared/site-update.js" "$version" <<'PY'
 import base64, hashlib, json, os, sys
 (
-    tmpl_path, css_path, js_path, glue_path, wasm_path, out_path, assets_dir,
+    tmpl_path, css_path, js_path, glue_path, wasm_path, out_path, logos_dir,
     editor_js_path, editor_css_path, native_editor_js_path, grammar_path, oniguruma_path,
     lsp_worker_path, lsp_glue_path, lsp_wasm_path, site_update_path, version,
 ) = sys.argv[1:18]
@@ -219,14 +219,13 @@ payload = (
     '<script id="studio-wasm" type="application/octet-stream">' + b64 + "</script>\n"
     "<script>" + glue + "</script>"
 )
-# The project mark, inlined as <svg> — the same asset files the BIG-IP report
-# builder embeds, so the two tools carry an identical logo.
+# The project mark, inlined as <svg> from the canonical files in docs/.
 LOGOS = {
-    "__LOGO_TCL_LSP__": "logo-tcl-lsp.svg",
-    "__LOGO_TCL_LSP_DARK__": "logo-tcl-lsp-dark.svg",
+    "__LOGO_TCL_LSP__": "tcl-lsp-logo.svg",
+    "__LOGO_TCL_LSP_DARK__": "tcl-lsp-logo-dark.svg",
 }
 logo_bytes = {
-    token: read_bytes(os.path.join(assets_dir, name)) for token, name in LOGOS.items()
+    token: read_bytes(os.path.join(logos_dir, name)) for token, name in LOGOS.items()
 }
 build_info = {
     "version": version,

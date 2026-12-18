@@ -81,6 +81,30 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
+name = "bigip-conf"
+version = "0.1.0"
+dependencies = [
+ "bigip-conf-tree",
+ "etherparse",
+ "fluent-uri",
+ "indexmap",
+ "ipnet",
+ "pcap-parser",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-irules",
+ "tcl-lexer",
+ "tcl-registry",
+ "tcl-sslictcl",
+ "tcl-syntax",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "bigip-conf-tree"
 version = "0.1.0"
 dependencies = [
@@ -1246,30 +1270,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-bigip"
-version = "0.1.0"
-dependencies = [
- "bigip-conf-tree",
- "etherparse",
- "fluent-uri",
- "indexmap",
- "ipnet",
- "pcap-parser",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-irules",
- "tcl-lexer",
- "tcl-registry",
- "tcl-sslictcl",
- "tcl-syntax",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "tcl-bytecode"
 version = "0.1.0"
 dependencies = [
@@ -1423,6 +1423,7 @@ dependencies = [
 name = "tcl-lsp-core"
 version = "0.1.0"
 dependencies = [
+ "bigip-conf",
  "postcard",
  "redb",
  "regex",
@@ -1430,7 +1431,6 @@ dependencies = [
  "serde",
  "serde-reflection",
  "serde_json",
- "tcl-bigip",
  "tcl-cache",
  "tcl-cmd-core",
  "tcl-compiler",

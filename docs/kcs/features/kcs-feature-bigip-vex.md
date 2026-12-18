@@ -13,7 +13,7 @@ tcl-lsp-cli, analyser
 
 ## How to use
 
-Open **Security → CVE applicability (VEX)** in the BIG-IP report to see each advisory, its state, and the configuration evidence. The bundled rules cover CVE-2024-25560. Choose **Advisory rules JSON** on the report generator page or pass `--vex-rules FILE` to replace the bundled rules with a reviewed file.
+Open **Security → CVE applicability (VEX)** in the BIG-IP report to see each advisory, its state, and the configuration evidence. The bundled rules cover CVE-2024-25560. Choose **Advisory rules JSON** on the [report generator](https://bitwisecook.github.io/bigip-report/bigip-report-generator/) page or pass `--vex-rules FILE` to `bigip-report-gen` from [bigip-report](https://github.com/bitwisecook/bigip-report) to replace the bundled rules with a reviewed file.
 
 ```sh
 bigip-report-gen device.ucs --vex -o device.vex.cdx.json

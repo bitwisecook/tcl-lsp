@@ -62,7 +62,7 @@ fn category_for_kinds(kinds: &[&str]) -> IrulesObjectReferenceCategory {
 /// bodies / `[…]` command substitutions.
 ///
 /// This crate is reachable from a WASM host with no stack-size guarantee
-/// (via `bigip-query-wasm`, transitively through `tcl-bigip`), so, like
+/// (via `bigip-query-wasm`, transitively through `bigip-conf`), so, like
 /// `tcl_lsp_core::formatting::engine::MAX_FORMAT_DEPTH` /
 /// `tcl_lsp_core::minify::MAX_MINIFY_DEPTH`, this must be safe on a small
 /// ambient stack, not just a generously-sized one — same value and

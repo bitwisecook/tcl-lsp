@@ -18,16 +18,16 @@
 
 //! SCF topology bridge — generate orchestrator setup Tcl from a BIG-IP config.
 //!
-//! Parses a bigip.conf / SCF source via [`tcl_bigip`] and emits the `::orch::`
+//! Parses a bigip.conf / SCF source via [`bigip_conf`] and emits the `::orch::`
 //! commands that configure the iRule-test orchestrator for a given virtual
 //! server: profiles, the VIP address/port, pools + members, data-groups, and
 //! the attached iRules.
 
 use std::fmt::Write as _;
 
-use tcl_bigip::model::ModelObject;
-use tcl_bigip::parser::{BigipConfig, parse_bigip_conf};
-use tcl_bigip::value::ListItemValue;
+use bigip_conf::model::ModelObject;
+use bigip_conf::parser::{BigipConfig, parse_bigip_conf};
+use bigip_conf::value::ListItemValue;
 use tcl_syntax::list::{join_list, list_element};
 
 /// Errors raised when generating a topology setup.
@@ -245,8 +245,8 @@ impl Topology {
     /// name, in the same spirit as `_resolve_name` in `scf_loader.tcl` over the
     /// `virtual_servers` table: an exact full-path match wins outright, else
     /// the first object matching by short name or `/Common/` prefix.
-    fn resolve_virtual(&self, name: &str) -> Option<&tcl_bigip::model::BigipVirtualServer> {
-        let mut by_short: Option<&tcl_bigip::model::BigipVirtualServer> = None;
+    fn resolve_virtual(&self, name: &str) -> Option<&bigip_conf::model::BigipVirtualServer> {
+        let mut by_short: Option<&bigip_conf::model::BigipVirtualServer> = None;
         for placed in &self.config.objects {
             if placed.table_name != "virtual_servers" {
                 continue;
@@ -273,7 +273,7 @@ impl Topology {
     /// `ProfileType`. Kept as a method on `self` since a config-aware lookup
     /// would need it.
     #[allow(clippy::unused_self)]
-    fn resolve_profile_types(&self, vs: &tcl_bigip::model::BigipVirtualServer) -> Vec<String> {
+    fn resolve_profile_types(&self, vs: &bigip_conf::model::BigipVirtualServer) -> Vec<String> {
         let mut types: Vec<String> = Vec::new();
         for pref in vs_profile_refs(vs) {
             if let Some(t) = infer_profile_type(&pref)
@@ -314,7 +314,7 @@ fn short_name(path: &str) -> &str {
 }
 
 /// Member names of a pool (the `node:port` strings the orchestrator expects).
-fn pool_member_names(pool: &tcl_bigip::model::BigipPool) -> Vec<String> {
+fn pool_member_names(pool: &bigip_conf::model::BigipPool) -> Vec<String> {
     pool.members
         .items
         .iter()
@@ -326,12 +326,12 @@ fn pool_member_names(pool: &tcl_bigip::model::BigipPool) -> Vec<String> {
 }
 
 /// iRule references attached to a VS, as their path strings.
-fn vs_rule_refs(vs: &tcl_bigip::model::BigipVirtualServer) -> Vec<String> {
+fn vs_rule_refs(vs: &bigip_conf::model::BigipVirtualServer) -> Vec<String> {
     vs.rules.paths()
 }
 
 /// Profile references on a VS, as their path strings.
-fn vs_profile_refs(vs: &tcl_bigip::model::BigipVirtualServer) -> Vec<String> {
+fn vs_profile_refs(vs: &bigip_conf::model::BigipVirtualServer) -> Vec<String> {
     vs.profiles.paths()
 }
 

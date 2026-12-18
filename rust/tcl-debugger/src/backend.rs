@@ -170,7 +170,7 @@ impl VmBackend {
         // provide. Run it on a dedicated big-stack thread rather than
         // whatever `launch` was called on (this CLI's main thread, or a
         // DAP request-handling thread), matching the fix applied to
-        // `tcl-lsp-server`/`tcl-mcp`/`tcl-cli`/`f5-cli`.
+        // `tcl-lsp-server`/`tcl-mcp`/`tcl-cli`/`f5q-cli`.
         let source = source.to_owned();
         std::thread::Builder::new()
             .stack_size(RECORD_STACK_SIZE)

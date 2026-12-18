@@ -145,6 +145,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
+name = "bigip-conf"
+version = "0.1.0"
+dependencies = [
+ "bigip-conf-tree",
+ "cyclonedx-bom",
+ "etherparse",
+ "fluent-uri",
+ "indexmap",
+ "ipnet",
+ "pcap-parser",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-irules",
+ "tcl-lexer",
+ "tcl-registry",
+ "tcl-sslictcl",
+ "tcl-syntax",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
 name = "bigip-conf-tree"
 version = "0.1.0"
 dependencies = [
@@ -563,6 +589,25 @@ dependencies = [
  "tcl-dialect",
  "tcl-lexer",
  "tcl-lsp-core",
+ "tcl-registry",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "f5q-query"
+version = "2.2.7"
+dependencies = [
+ "base64 0.23.1",
+ "bigip-conf",
+ "csv",
+ "indexmap",
+ "ipnet",
+ "jiff",
+ "libm",
+ "regex",
+ "serde_json",
+ "tcl-core-types",
+ "tcl-lexer",
  "tcl-registry",
  "tcl-syntax",
 ]
@@ -1767,51 +1812,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-bigip"
-version = "0.1.0"
-dependencies = [
- "bigip-conf-tree",
- "cyclonedx-bom",
- "etherparse",
- "fluent-uri",
- "indexmap",
- "ipnet",
- "pcap-parser",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-irules",
- "tcl-lexer",
- "tcl-registry",
- "tcl-sslictcl",
- "tcl-syntax",
- "thiserror 2.0.21",
- "uuid",
-]
-
-[[package]]
-name = "tcl-bigip-query"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "csv",
- "indexmap",
- "ipnet",
- "jiff",
- "libm",
- "regex",
- "serde_json",
- "tcl-bigip",
- "tcl-core-types",
- "tcl-lexer",
- "tcl-registry",
- "tcl-syntax",
-]
-
-[[package]]
 name = "tcl-bytecode"
 version = "0.1.0"
 dependencies = [
@@ -1967,6 +1967,7 @@ dependencies = [
 name = "tcl-lsp-core"
 version = "0.1.0"
 dependencies = [
+ "bigip-conf",
  "postcard",
  "redb",
  "regex",
@@ -1974,7 +1975,6 @@ dependencies = [
  "serde",
  "serde-reflection",
  "serde_json",
- "tcl-bigip",
  "tcl-cache",
  "tcl-cmd-core",
  "tcl-compiler",
@@ -2006,7 +2006,9 @@ dependencies = [
 name = "tcl-lsp-server"
 version = "0.1.0"
 dependencies = [
+ "bigip-conf",
  "f5-xc",
+ "f5q-query",
  "futures-util",
  "gloo-timers",
  "js-sys",
@@ -2014,8 +2016,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "tcl-bigip",
- "tcl-bigip-query",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-diagram",

@@ -68,7 +68,7 @@ material, and non-administrative shell access — and lists each as a
 stable-id, severity-ranked finding with remediation guidance. Detection never
 authenticates to a device or makes a network request, and no password, hash,
 salt, or other secret value ever appears in a finding. See
-[kcs-feature-bigip-report-security-tab.md](docs/kcs/features/kcs-feature-bigip-report-security-tab.md).
+the [Security tab guide](https://github.com/bitwisecook/bigip-report/blob/main/docs/security-tab.md).
 
 ```
 # BIG-IP config file (bigip.conf)
@@ -96,8 +96,15 @@ the `tcl` CLI. Verbs:
 | `irule` | iRules-specific analysis (events, commands, references) |
 | `extract` / `convert` | Read UCS/SCF archives, including passphrase-protected ones |
 
-Install it with the [one-line installer](INSTALL-cli.md), or build it from
-source with `make rust-f5`.
+`f5` is released from [F5Q](https://github.com/bitwisecook/f5q-rs/releases).
+Install it with the F5Q installer, or pick `f5` in the tcl-lsp installer, which
+fetches the same verified release:
+
+```sh
+curl -fsSL https://github.com/bitwisecook/f5q-rs/releases/latest/download/install.sh | sh
+```
+
+To build it yourself, follow the [F5Q source build instructions](https://github.com/bitwisecook/f5q-rs/blob/main/README.md#build-from-source).
 
 ### The verbs in detail
 
@@ -267,7 +274,7 @@ Verb notes:
 
 - [KCS: feature — `f5 query` plugins](docs/kcs/features/kcs-feature-f5-query-renderers.md)
   — built-in plugin catalogue and CLI flag reference.
-- [Design — `f5 query` plugin contract](docs/design/f5/f5-query-renderer-contract.md)
+- [Design — `f5 query` plugin contract](https://github.com/bitwisecook/f5q-rs/blob/main/docs/design/f5/f5-query-renderer-contract.md)
   — formal contracts, registration lifecycle, error mapping.
 
 In VS Code, run the command palette entry **Tcl: Generate BIG-IP
@@ -281,8 +288,8 @@ for the full options reference.
 `f5 query` is a jq-flavoured DSL over the BIG-IP object model: filter, project,
 join, and transform objects, and write the result back as tmsh. It is
 deliberately jq-shaped so jq idioms transfer; the divergences are documented in
-[docs/references/f5_query/dsl.md](docs/references/f5_query/dsl.md) and
-[builtins.md](docs/references/f5_query/builtins.md).
+[docs/references/f5_query/dsl.md](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md) and
+[builtins.md](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/builtins.md).
 
 Worked how-tos, each a KCS note:
 
@@ -303,9 +310,10 @@ Worked how-tos, each a KCS note:
 
 ## Scripting the query engine from Python
 
-The query engine is also importable. The package is `f5report` under
-`rust/bigip-report-gen/python`, backed by the native `_engine` extension, so
-the Python surface and the `f5` binary share one implementation:
+The query engine is also importable. The package is `f5report` in
+[bigip-report](https://github.com/bitwisecook/bigip-report/tree/main/bindings/python),
+backed by the native `_engine` extension, so the Python surface and the `f5`
+binary share one implementation:
 
 ```python
 import f5report
@@ -320,23 +328,23 @@ The renderers are the same set the CLI exposes — see
 ## BIG-IP report generator
 
 Point it at a UCS or SCF and it produces a single standalone HTML report — no
-server, no network. There is a
-[browser build](https://bitwisecook.github.io/tcl-lsp/bigip-report-generator/)
+server, no network. It is maintained in
+[bigip-report](https://github.com/bitwisecook/bigip-report). There is a
+[browser build](https://bitwisecook.github.io/bigip-report/bigip-report-generator/)
 that runs the whole generator in WASM (your config never leaves the page), and
-an [example report](https://bitwisecook.github.io/tcl-lsp/bigip-report-demo/).
+an [example report](https://bitwisecook.github.io/bigip-report/bigip-report-demo/).
 
 Per-tab notes:
 
-- [Security tab](docs/kcs/features/kcs-feature-bigip-report-security-tab.md) — offline, high-confidence findings
+- [Security tab](https://github.com/bitwisecook/bigip-report/blob/main/docs/security-tab.md) — offline, high-confidence findings
 - [CVE applicability (VEX)](docs/kcs/features/kcs-feature-bigip-vex.md) — configuration evidence, in-report statement editing, and CycloneDX import and export
-- [APM tab](docs/kcs/features/kcs-feature-bigip-report-apm-tab.md) — access policy objects
-- [Profile defaults](docs/kcs/features/kcs-feature-bigip-report-profile-defaults.md) — versioned `profile_base.conf` resolution
+- [APM tab](https://github.com/bitwisecook/bigip-report/blob/main/docs/apm-tab.md) — access policy objects
+- [Profile defaults](https://github.com/bitwisecook/bigip-report/blob/main/docs/profile-defaults.md) — versioned `profile_base.conf` resolution
 - [BIG-IP registry](docs/kcs/features/kcs-feature-bigip-registry.md) — the object model behind all of it
 
-Build a self-contained `.pyz` with `make build-report-pyz`, or the in-browser
-build with `make report-wasm`.
-
-Export CycloneDX VEX with `bigip-report-gen device.ucs --vex -o device.vex.cdx.json`.
+bigip-report's README covers the native CLI, the self-contained `.pyz`, and the
+in-browser build. Export CycloneDX VEX with
+`bigip-report-gen device.ucs --vex -o device.vex.cdx.json`.
 The [Security panel screenshot](docs/screenshots/bigip-report-vex.png) shows how the report presents a finding.
 
 ## Secret handling
@@ -564,5 +572,5 @@ agent. See [AI tooling](README.md#ai-tooling) for the shared setup.
 
 - [Main README](README.md) — the language server, editors, and everything dialect-agnostic
 - [Feature index](docs/kcs/features/README.md) — every feature, one note each
-- [f5-query DSL reference](docs/references/f5_query/dsl.md)
-- [F5 examples](docs/f5-query-examples.md)
+- [f5-query DSL reference](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md)
+- [F5 examples](https://github.com/bitwisecook/f5q-rs/blob/main/docs/f5-query-examples.md)
