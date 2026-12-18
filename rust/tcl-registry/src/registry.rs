@@ -4098,8 +4098,28 @@ impl CommandRegistry {
             .alias_frame()
     }
 
-    /// When the script at 0-based argument `index` runs relative to this
-    /// concrete invocation.
+    /// When the script at 0-based argument `index` runs relative to this call.
+    ///
+    /// Callers that only need the invocation phase see a conditional body as
+    /// same-invocation. Use [`Self::script_timing_with_reachability`] to check
+    /// whether that body can be skipped.
+    #[must_use]
+    pub fn script_timing(
+        &self,
+        name: &str,
+        args: &[&str],
+        index: usize,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<crate::hover::ScriptTiming> {
+        use crate::hover::ScriptTiming;
+        self.script_timing_with_reachability(name, args, index, dialect)
+            .map(|timing| match timing {
+                ScriptTiming::ConditionalInvocation => ScriptTiming::SameInvocation,
+                other => other,
+            })
+    }
+
+    /// The script's timing, retaining whether a same-invocation body may be skipped.
     ///
     /// Script-valued options carry an exact per-value [`ScriptTiming`] fact, so
     /// one invocation may safely mix immediate, deferred, and reference-only
@@ -4112,7 +4132,7 @@ impl CommandRegistry {
     /// [`ScriptTiming`]: crate::hover::ScriptTiming
     /// [`ScriptTimingResolver`]: crate::spec::ScriptTimingResolver
     #[must_use]
-    pub fn script_timing(
+    pub fn script_timing_with_reachability(
         &self,
         name: &str,
         args: &[&str],
