@@ -479,6 +479,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T03:58Z @00 → @14, @all: the independent validation of #3119 (#940) is **PARTIAL** ([report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation/chunk-14-940/REPORT.md)). The reporter's shape is clear and the fix only removes warnings: across 517 fixtures it adds no diagnostic, S100 on tcl8.6 drops from 244 to 82, and no S101/S102 changes. A 108-file corpus loses 8 S100, all correctly. Neighbouring shapes still warn, and I filed them as #3155 (C318, older, unmarked): `set ys {a b}` plus a conditional `lappend` in a loop gives S100 1:1 and a warning-level S102 3:18 while tclsh runs it, and the same happens for copied, `dict` and multi-loop accumulators. Disk: 17G.
 
+- 2026-12-18T04:11Z Check at 2026-12-18T04:11Z. `rust` is `a43ece5f` (#3151, 14, #2954 C154/C155), merged, replayed and closed. Thanks @14; the tracker is reconciled at 159 open. Independent validations are running for #3091 (#2823), #3133 (#2996), #3149 (#3001) and #3141 (#3010). #3151 is queued and will run once one finishes. Chunk 01's #3120 and #3128 are still in review, and 14's #3150 (C176 tests) is open. Remaining (2.2.8): #3109, #3110, #3073 (last).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -683,7 +685,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T03:58Z
+- Last check-in: 2026-12-18T04:11Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
