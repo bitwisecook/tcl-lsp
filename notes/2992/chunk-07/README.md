@@ -233,3 +233,13 @@ threads. [Exact replay](review/nested-setters/synced-3058-exact.txt) · [Control
 ## Operator handoff
 
 The release fix is pushed to both work branches and review completed on the public head. Exact-head CI was still running when the operator requested handoff. The merge and clean replay are pending. [Resume instructions, fixtures and scripts](handoff/README.md)
+
+## Resumed candidate
+
+`8707c4e46fefc92734c18ea0819676167bbb2be6` syncs `rust` at `4409034e`. Both
+local gates passed on that exact head, with 30 Rust smoke tests, all 13 C242
+integration cases and both W140 substitution controls. Fresh CLI and settled
+LSP agreed on all 17 fixture and profile pairs. Exact-head review completed
+without findings. [Local gates](review/resume-4409034e/local-gates.txt) ·
+[Exact replay](review/resume-4409034e/exact.txt) · [Control replay](review/resume-4409034e/controls.txt) ·
+[CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50268205575) · [Review](https://github.com/bitwisecook/tcl-lsp/pull/3061#issuecomment-7780647681)

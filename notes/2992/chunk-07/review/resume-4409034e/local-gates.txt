@@ -1,0 +1,7 @@
+Candidate 8707c4e46fefc92734c18ea0819676167bbb2be6
+Base 4409034e74b0dbdefd570af08274db4dac97320e
+w140.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1905 filtered out; finished in 1.34s
+e2e.log:test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1894 filtered out; finished in 6.20s
+registry-axes: OK (7828 vocabulary word(s), 25 file(s) clean, 77 site(s) waived, 832 site(s) pinned across 140 ratcheted file(s))
+ok: every xtask gate is reachable from xtask-check
+Rust smoke tests passed: 30
