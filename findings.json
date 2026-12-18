@@ -2434,14 +2434,14 @@
   {
     "key": "C286",
     "github_issue": 3109,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Navigation lost at a live call to a qualified import that is renamed or deleted later (new with #3056)",
     "evidence": "Found by the independent validation of #3056 (notes/release-2.2.8/validation/chunk-01-973/). `namespace eval dst {namespace import ::src::p}; dst::p; rename dst::p {}`: settled LSP definition/hover/references at the live `dst::p` are empty on eb43eccf and 67b9a2b7; 5327196f gives proc ::src::p. tclsh runs it. Verified by hand by the steward (settled LSP, both builds)."
   },
   {
     "key": "C287",
     "github_issue": 3110,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "A rename that fails inside catch retires the name in the LSP: false W123 and lost navigation (new with #3056)",
     "evidence": "Found by the independent validation of #3056 (notes/release-2.2.8/validation/chunk-01-973/). `proc a {}; catch {rename a a}; a`: settled LSP W123 at a and empty definition on eb43eccf and 67b9a2b7; none on 5327196f. CLI W123 on both (older). tclsh runs a. Verified by hand by the steward (settled LSP, both builds)."
   },
@@ -2798,9 +2798,9 @@
   {
     "key": "C338",
     "github_issue": 3175,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "False W120 on option in tool::define body (since #3078)",
-    "evidence": "notes/release-2.2.8/validation/chunk-01-1956/REPORT.md B"
+    "evidence": "notes/release-2.2.8/validation/chunk-01-1956/REPORT.md B. Fix in [PR #3189](https://github.com/bitwisecook/tcl-lsp/pull/3189): tool `option` member; the 7 affected files lose only the false W120, and the other 504 CLI files and all LSP symbols are unchanged."
   },
   {
     "key": "C339",
