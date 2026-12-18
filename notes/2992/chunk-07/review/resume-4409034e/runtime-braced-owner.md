@@ -16,7 +16,8 @@ already reproduced the failure on both commits. [Parity output](runtime-parity-b
 
 The operator authorised a separate prerequisite PR. The new trace regression
 failed at `4cecca7a4`, then passed at `a44f50baa`. The latter also passed all
-1,064 libtommath-enabled runtime tests, including the shared parity suite.
+1,064 libtommath-enabled runtime tests, including the shared parity suite,
+and all 872 tests without libtommath.
 The regression covers a whole-word read, a mixed word, `subst`, a read nested
 in another index, and the callback's literal element name. All eight native
 pins agreed. [Trace fixture](runtime-braced-trace.tcl) ·
