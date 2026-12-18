@@ -134,10 +134,11 @@ namespace is judged, since any other namespace may have gone with a `namespace
 delete` the walk does not model, and a relative `NEW` only from there. After an
 `interp hide` in the main interpreter, or a `namespace import` into the global
 namespace (a later `namespace forget` or `namespace delete` may free the name),
-nothing is judged. Nor is a destination that some earlier word names other
-than as a command head (`interp create NEW`, `coroutine NEW`, `oo::class create
-NEW`, an alias or import of it), because the command made there may have
-replaced the destination and then gone away (#3110).
+nothing is judged. Nor is a destination when an earlier word other than a
+command head has `NEW` as its value (`interp create NEW`, `coroutine NEW`,
+`oo::class create NEW`, an alias or import of it), or has a value the walk
+cannot resolve, because the command made there may have replaced the
+destination and then gone away (#3110).
 
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every

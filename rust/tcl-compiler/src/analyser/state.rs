@@ -886,6 +886,11 @@ pub struct Analyser {
     /// straight-line body (`control_flow_body_depth == 0`), which run
     /// whenever their script does (#3110).
     pub(crate) straight_line_definitions: HashSet<u32>,
+    /// Offsets of every post-head word, keyed by the command-name tail its
+    /// value spells, and the first word whose value is unknown: a word that
+    /// names a command as data may have made or removed it (#3110).
+    pub(crate) data_word_offsets: HashMap<String, Vec<u32>>,
+    pub(crate) first_unresolved_data_word: Option<u32>,
     /// Byte offset of the `rename` command token that established each
     /// [`Self::renamed_commands`] entry (keyed by `new_qname`) — the
     /// same order-gating role as [`Self::alias_offsets`], kept parallel
@@ -1938,6 +1943,8 @@ impl Analyser {
             alias_offsets: HashMap::new(),
             command_establishments: HashMap::new(),
             straight_line_definitions: HashSet::new(),
+            data_word_offsets: HashMap::new(),
+            first_unresolved_data_word: None,
             rename_offsets: HashMap::new(),
             deleted_commands: HashMap::new(),
             reachable_call_offsets: HashMap::new(),

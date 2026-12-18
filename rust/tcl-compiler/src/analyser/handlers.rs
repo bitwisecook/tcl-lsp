@@ -5744,8 +5744,15 @@ impl Analyser {
         // `coroutine NEW`, `oo::class create NEW`, an alias or import) may
         // have replaced the command and since taken it away.
         let tail = absolute.trim_start_matches("::");
-        let prefix = self.source.get(..offset as usize).unwrap_or_default();
-        let named_as_data = |except: Option<u32>| names_word_as_argument(prefix, tail, except);
+        let named_as_data = |except: Option<u32>| {
+            tail.contains(char::is_whitespace)
+                || self
+                    .first_unresolved_data_word
+                    .is_some_and(|at| at < offset)
+                || self.data_word_offsets.get(tail).is_some_and(|offsets| {
+                    offsets.iter().any(|&at| at < offset && Some(at) != except)
+                })
+        };
         let declared = |def_off: u32| def_off < offset;
         let defined = self
             .result
@@ -10946,42 +10953,6 @@ impl Analyser {
             _ => None,
         }
     }
-}
-
-/// Whether `text` holds a word naming the command `name` (bare or qualified)
-/// anywhere but at a command's head or at offset `except`.
-fn names_word_as_argument(text: &str, name: &str, except: Option<u32>) -> bool {
-    let is_delimiter =
-        |c: char| c.is_whitespace() || matches!(c, ';' | '[' | ']' | '{' | '}' | '"');
-    let qualified = format!("::{name}");
-    let mut start = None;
-    for (at, c) in text
-        .char_indices()
-        .chain(std::iter::once((text.len(), ' ')))
-    {
-        if !is_delimiter(c) {
-            start.get_or_insert(at);
-            continue;
-        }
-        let Some(word_start) = start.take() else {
-            continue;
-        };
-        let word = &text[word_start..at];
-        if (word != name && !word.ends_with(&qualified)) || u32::try_from(word_start).ok() == except
-        {
-            continue;
-        }
-        let before = text[..word_start].trim_end_matches([' ', '\t']);
-        let at_head = match before.chars().next_back() {
-            None | Some(';' | '[') => true,
-            Some('\n') => !before[..before.len() - 1].ends_with('\\'),
-            Some(_) => false,
-        };
-        if !at_head {
-            return true;
-        }
-    }
-    false
 }
 
 #[cfg(test)]

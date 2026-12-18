@@ -3548,7 +3548,7 @@ fn e003_static_rename_onto_builtin_name_suppresses_arity() {
 fn e003_fires_after_a_failed_rename_onto_a_live_builtin_issue_3110() {
     // tclsh 8.4.20 to 9.1.0: `can't rename to "close": command already
     // exists`, so `close 1 2 3` still reaches the builtin: wrong # args.
-    let src = "proc myimpl {a b c} { return $a }\ncatch {rename myimpl close}\nclose 1 2 3\n";
+    let src = "proc myimpl {a b c} { return 1 }\ncatch {rename myimpl close}\nclose 1 2 3\n";
     let mut a = Analyser::new();
     let r = a.analyse(src, "tcl8.6");
     assert!(
@@ -17483,12 +17483,27 @@ fn w123_fires_after_a_rename_onto_a_name_an_interpreter_took_issue_3110() {
 }
 
 #[test]
+fn w123_fires_after_a_rename_onto_a_name_spelled_with_an_escape_issue_3110() {
+    // tclsh 8.6.18 to 9.1.0: the coroutine `cl\ose` replaces `close` and
+    // finishes at once, freeing the name; a name the walk cannot resolve may
+    // have done the same.
+    for word in ["cl\\ose", "$n"] {
+        let src = format!(
+            "proc a {{}} {{return 1}}\ncoroutine {word} apply {{{{}} {{}}}}\n\
+             rename a close\nputs [catch {{a}}]\n"
+        );
+        assert_eq!(w123_codes(&src), vec!["W123".to_owned()], "{word}");
+    }
+}
+
+#[test]
 fn w123_spares_a_failed_rename_onto_a_command_called_earlier_issue_3110() {
     // Calling the destination is no hint that it went away: tclsh 8.4.20 to
-    // 9.1.0 refuse both renames and `a` stays.
+    // 9.1.0 refuse both renames and `a` stays.  A word the walk cannot resolve,
+    // such as `close $f`'s `$f` or `puts [b]`'s `[b]`, would end the proof.
     for src in [
-        "proc a {} {return 1}\nproc b {} {return 2}\nb\nputs [b]\ncatch {rename a b}\na\n",
-        "proc a {} {return 1}\nset f [open /dev/null]\nclose $f\ncatch {rename a close}\na\n",
+        "proc a {} {return 1}\nproc b {} {return 2}\nb\nb\ncatch {rename a b}\na\n",
+        "proc a {} {return 1}\ncatch {close nosuch}\ncatch {rename a close}\na\n",
     ] {
         assert_eq!(w123_codes(src), Vec::<String>::new(), "{src}");
     }

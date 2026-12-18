@@ -1785,6 +1785,59 @@ impl Analyser {
         }
     }
 
+    /// Record each post-head word's value for
+    /// [`Self::rename_destination_exists`], or the first word whose value
+    /// cannot be resolved.
+    fn note_data_words(
+        &mut self,
+        args: &[String],
+        arg_tokens: &[Token],
+        words: WordFacts<'_>,
+        scope_path: &[usize],
+    ) {
+        for (idx, text) in args.iter().enumerate() {
+            let Some(tok) = arg_tokens.get(idx).copied() else {
+                continue;
+            };
+            let at = tok.span.start();
+            let value = if words.expanded.get(idx).copied().unwrap_or(false) {
+                None
+            } else {
+                self.resolve_dynamic_word(
+                    text,
+                    Some(tok),
+                    words.single.get(idx).copied().unwrap_or(false),
+                    scope_path,
+                )
+            };
+            // A braced word is literal; any other reads its escapes.
+            let value = value.map(|value| {
+                if tok.kind != TokenType::Str && value.contains('\\') {
+                    tcl_lexer::backslash_subst(&value).into_owned()
+                } else {
+                    value
+                }
+            });
+            match value {
+                // A script or list is no command name.
+                Some(value) if value.contains(char::is_whitespace) => {}
+                Some(value) => {
+                    let name = crate::naming::normalise_qualified_name(&value);
+                    self.data_word_offsets
+                        .entry(crate::naming::key_tail(&name).to_owned())
+                        .or_default()
+                        .push(at);
+                }
+                None => {
+                    self.first_unresolved_data_word = Some(
+                        self.first_unresolved_data_word
+                            .map_or(at, |first| first.min(at)),
+                    );
+                }
+            }
+        }
+    }
+
     /// The dispatch itself — see [`Self::dispatch_command_handlers`], which
     /// wraps this in IRULE5001's debug-gate bracket.
     fn dispatch_command_handlers_inner(
@@ -1797,6 +1850,7 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         let arg_single = words.single;
+        self.note_data_words(args, arg_tokens, words, scope_path);
         if self.dispatch_analyser_hook(cmd_name, args, arg_tokens, words, cmd_tok, scope_path) {
             return;
         }
