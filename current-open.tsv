@@ -184,5 +184,5 @@
 3186	Standalone runtime: array set on a scalar names the wrong variable in its error
 3188	W001 suppressed when an ensemble map write or -subcommands clear sits in a deferred or loop body (since #3061) (2.2.8)
 3190	Optimiser: a callee's upvar write reached through tailcall is not seen by the caller's O100 fold
-3191	Miscompile: a link made by tailcall (global/upvar/variable) in a known callee folds the caller's read (since #3149)
+3191	Miscompile: a link made by tailcall (global/upvar/variable) in a known callee folds the caller's read (since #3149) (2.2.8)
 3192	tcl symbols output order is nondeterministic for procs defined in a foreach loop
