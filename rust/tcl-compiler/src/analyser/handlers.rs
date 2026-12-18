@@ -8604,6 +8604,14 @@ impl Analyser {
             return false;
         };
         for seg in statements {
+            // A substitution that may not complete stops the body: `eval {set
+            // y [error stop]}`.
+            if self
+                .substitutions_complete_normally("", &seg, depth, &mut Vec::new())
+                .is_none()
+            {
+                return true;
+            }
             if self.static_statement_falls_through(&seg, depth, None) {
                 continue;
             }
