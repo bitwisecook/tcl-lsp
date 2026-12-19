@@ -848,7 +848,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
   - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081),  and in the pool #940 C247, #3059, #3060 and #3073. #3056 (01, #973): exact-head review at 04:31Z raised 2 P2 findings, back with 01; I merge once the review is clean (the maintainer asked me to). Waiting on the maintainer: #3084, #3085 and #3087 (2.2.8?).
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
-- Last check-in: 2026-12-19T11:40Z
+- Last check-in: 2026-12-19T11:57Z
 
 - Last check-in: 2026-12-19T11:31Z
 - Owner: Claude Code / Opus / session_017u5g3LhbQHL5d7hpiqTdTr
