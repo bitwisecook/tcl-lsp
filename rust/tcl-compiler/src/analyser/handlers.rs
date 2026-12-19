@@ -8440,6 +8440,28 @@ impl Analyser {
         self.static_control_arms_fall_through(caller, controls.arms, is_control, depth, selection)
     }
 
+    /// Whether a collection loop's body falls through. The body may run no
+    /// times, so what it defines is not defined after the loop.
+    fn bounded_loop_body_falls_through(
+        &mut self,
+        caller: &str,
+        arm: &ControlArm,
+        depth: u32,
+    ) -> bool {
+        let BodyCaller::Known(arm_caller) = self.body_arm_caller(caller, arm) else {
+            return false;
+        };
+        let before = self.prefix_walk_commands.clone();
+        let falls_through = self.static_prefix_falls_through(
+            &arm_caller,
+            arm.body_span,
+            arm.body_span.end(),
+            depth + 1,
+        );
+        self.prefix_walk_commands = before;
+        falls_through
+    }
+
     fn static_control_arms_fall_through(
         &mut self,
         caller: &str,
@@ -8538,20 +8560,7 @@ impl Analyser {
                 // provenance walk still clears every fact the iteration
                 // variables or the body could write.
                 tcl_registry::registry::ControlArmSemantics::BoundedIteration => {
-                    let BodyCaller::Known(arm_caller) = self.body_arm_caller(caller, &arm) else {
-                        return false;
-                    };
-                    // The body may run no times, so what it defines is not
-                    // defined after it.
-                    let before = self.prefix_walk_commands.clone();
-                    let falls_through = self.static_prefix_falls_through(
-                        &arm_caller,
-                        arm.body_span,
-                        arm.body_span.end(),
-                        depth + 1,
-                    );
-                    self.prefix_walk_commands = before;
-                    if !falls_through {
+                    if !self.bounded_loop_body_falls_through(caller, &arm, depth) {
                         return false;
                     }
                 }
