@@ -1520,7 +1520,7 @@ The definition-body grammars the registry ships and a pack may name: `TclOO`'s c
 | `tcloo` | the shipped TclOo grammar (20 members) |
 | `tcloo-configurable` | the shipped TclOo grammar (20 members) |
 | `tcloo-dialect` | the shipped TclOo grammar (20 members) |
-| `tool` | the shipped TclOo grammar (20 members) |
+| `tool` | the shipped TclOo grammar (21 members) |
 | `snit` | the shipped Snit grammar (15 members) |
 | `snit-widget` | the shipped Snit grammar (15 members) |
 | `itcl` | the shipped Itcl grammar (10 members) |
