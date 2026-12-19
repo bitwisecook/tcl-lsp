@@ -8503,7 +8503,17 @@ impl Analyser {
                         BodyCaller::RuntimeSelected => caller.to_owned(),
                         BodyCaller::Unproven => return false,
                     };
-                    if self.untyped_body_provably_blocks(&arm_caller, arm.body_span, depth + 1) {
+                    // A definition body (`oo::class create C {superclass …}`)
+                    // resolves its commands in its definer's grammar, not as
+                    // procedures, so only an ordinary script's calls can be
+                    // undefined.
+                    let script = self.definition_grammar(arm.controller.name()).is_none();
+                    if self.untyped_body_provably_blocks(
+                        &arm_caller,
+                        arm.body_span,
+                        script,
+                        depth + 1,
+                    ) {
                         return false;
                     }
                 }
@@ -9105,7 +9115,13 @@ impl Analyser {
     /// [`InvocationCompletion::Terminates`]: tcl_registry::registry::InvocationCompletion::Terminates
     /// [`InvocationCompletion::ReturnsResult`]: tcl_registry::registry::InvocationCompletion::ReturnsResult
     /// [`InvocationCompletion::Unknown`]: tcl_registry::registry::InvocationCompletion::Unknown
-    fn untyped_body_provably_blocks(&mut self, caller: &str, body_span: Span, depth: u32) -> bool {
+    fn untyped_body_provably_blocks(
+        &mut self,
+        caller: &str,
+        body_span: Span,
+        script: bool,
+        depth: u32,
+    ) -> bool {
         if depth >= MAX_UNKNOWN_BODY_DEPTH || self.registry.is_none() {
             return false;
         }
@@ -9124,7 +9140,7 @@ impl Analyser {
             if self.static_statement_falls_through(caller, &seg, depth, None) {
                 continue;
             }
-            if self.prefix_walk_call_is_undefined(caller, &seg) {
+            if script && self.prefix_walk_call_is_undefined(caller, &seg) {
                 return true;
             }
             let Some(registry) = self.registry.as_deref() else {

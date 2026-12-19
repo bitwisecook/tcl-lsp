@@ -7253,7 +7253,9 @@ mod class_factories {
         // `invalid command name`; a rename leaves the old name undefined. A
         // `{*}` argument that expands to nothing leaves a required formal
         // unbound (`wrong # args`). The renamed `::T::moved` completes in Tcl,
-        // but the walk has no body for the new name, so it abstains.
+        // but the walk has no body for the new name, so it abstains. A TclOO
+        // definition body (`superclass oo::class`) completes whatever the
+        // document declares later.
         let mismatches = [
             ("", "apply {{required} {return done}} {*}{}", "", false),
             (
@@ -7308,6 +7310,9 @@ mod class_factories {
                 "",
                 true,
             ),
+            // A definition body resolves `superclass` in its definer's
+            // context, not as the later global procedure.
+            ("", "set q 1", "proc ::superclass {} {}", true),
         ]
         .into_iter()
         .filter(|(before, body, after, reaches_factory)| {
