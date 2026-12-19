@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**430 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 414 findings.
+**430 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 415 findings.
 
 0 issues have no individual review yet. 84 issues assigned here were open at the latest GitHub check.
 
@@ -453,6 +453,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C350 tcl symbols output order nondeterministic for procs defined in a foreach loop (older). [Issue #3192](https://github.com/bitwisecook/tcl-lsp/issues/3192). notes/release-2.2.8/validation/chunk-17-3174/REPORT.md
 - [reproduced] C351 Optimiser: tailcalled command relative uplevel/upvar reaches caller-of-caller; fold still wrong (older). [Issue #3198](https://github.com/bitwisecook/tcl-lsp/issues/3198). notes/release-2.2.8/validation/chunk-03-3191/REPORT.md
 - [verified complete] C352 Rename onto memory/registry/re_quote gives false E001/E002 (since #3120). [Issue #3199](https://github.com/bitwisecook/tcl-lsp/issues/3199). notes/release-2.2.8/validation/chunk-01-3110/REPORT.md Chunk 01: [PR #3201](https://github.com/bitwisecook/tcl-lsp/pull/3201) (branch claude/01-3199 from rust cbc8620c). Registry trait ABSENT_FROM_STOCK_INTERP excluded by declares_command_at; unload surface 8.5+; Tcl 8.6 timerate autoloaded. Regressions fail first on cbc8620c. 2026-12-19: [PR #3201](https://github.com/bitwisecook/tcl-lsp/pull/3201) merged by the steward as fdeecbe7. Fixed by PR #3201. The clean replay of merged rust (fresh build of fdeecbe7 in a separate worktree) matches pinned tclsh 8.4.20/8.5.19/8.6.18/9.0.5/9.1.0 in all 50 combinations: the 9 stock-absent names plus `puts` on tcl8.4-9.1. A rename onto a name tclsh lacks has no E001/E002 and the stale call keeps W123; `unload` (8.5+), `timerate` (9.0+) and `puts` still refuse. The 3 issue_3199 regressions pass (notes/3199/replay-fdeecbe7.txt).
+- [reproduced] C353 Rename onto a namespaced or init.tcl stock command still retires the source. [Issue #3204](https://github.com/bitwisecook/tcl-lsp/issues/3204). notes/release-2.2.8/validation/chunk-01-3199/REPORT.md; hand-verified on fdeecbe7 against tclsh 8.6 (tclLog, ::tcl::mathop::+, ::oo::define)
 
 ## Added since the initial inventory (146)
 
