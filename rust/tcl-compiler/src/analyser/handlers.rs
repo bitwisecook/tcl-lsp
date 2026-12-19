@@ -7653,14 +7653,14 @@ impl Analyser {
         let mut body_span = Span::new(0, u32::try_from(self.source.len()).unwrap_or(u32::MAX));
         let env = std::collections::HashMap::new();
         for arm in &call.control_path {
-            if !self.static_prefix_falls_through(body_span, arm.controller.span.start(), 0)
+            if !self.static_prefix_falls_through("", body_span, arm.controller.span.start(), 0)
                 || self.control_body_is_selected("", arm, &env, 0) != Some(true)
             {
                 return false;
             }
             body_span = arm.body_span;
         }
-        self.static_prefix_falls_through(body_span, call.call_off, 0)
+        self.static_prefix_falls_through("", body_span, call.call_off, 0)
     }
 
     /// Whether the statements of `body_span` before `stop_off` all fall
@@ -7674,7 +7674,16 @@ impl Analyser {
     /// the cap the walk abstains, which is the direction it already takes for
     /// anything it cannot read. Entry points that are not themselves inside a
     /// body pass `0`.
-    fn static_prefix_falls_through(&mut self, body_span: Span, stop_off: u32, depth: u32) -> bool {
+    ///
+    /// `caller` is the enclosing procedure (`""` at the top level): calls in
+    /// the body resolve in its namespace, as they do in Tcl.
+    fn static_prefix_falls_through(
+        &mut self,
+        caller: &str,
+        body_span: Span,
+        stop_off: u32,
+        depth: u32,
+    ) -> bool {
         if self.registry.is_none() {
             return false;
         }
@@ -7688,9 +7697,9 @@ impl Analyser {
             // A word's substitution runs before the command: `set y [error
             // stop]` stops the script.
             if self
-                .substitutions_complete_normally("", &seg, depth, &mut Vec::new())
+                .substitutions_complete_normally(caller, &seg, depth, &mut Vec::new())
                 .is_none()
-                || !self.static_statement_falls_through(&seg, depth, None)
+                || !self.static_statement_falls_through(caller, &seg, depth, None)
             {
                 return false;
             }
@@ -8033,7 +8042,7 @@ impl Analyser {
                         }
                         continue;
                     }
-                    if !self.static_statement_falls_through(&seg, depth + 1, None) {
+                    if !self.static_statement_falls_through(qname, &seg, depth + 1, None) {
                         return None;
                     }
                 }
@@ -8087,7 +8096,8 @@ impl Analyser {
                     InvocationCompletion::FallsThrough => {
                         // `[eval {error stop}]` runs its body before the word
                         // is substituted, so the body must fall through too.
-                        if !self.static_statement_falls_through(&inner_seg, depth + 1, None) {
+                        if !self.static_statement_falls_through(qname, &inner_seg, depth + 1, None)
+                        {
                             return None;
                         }
                         self.substitutions_complete_normally(qname, &inner_seg, depth + 1, stack)?;
@@ -8199,6 +8209,7 @@ impl Analyser {
 
     fn static_statement_falls_through(
         &mut self,
+        caller: &str,
         seg: &SegmentedCommand,
         depth: u32,
         selection: Option<(&str, &std::collections::HashMap<String, String>)>,
@@ -8219,11 +8230,11 @@ impl Analyser {
             tcl_registry::registry::InvocationCompletion::Unknown
                 if registry.get(seg.name()).is_none() =>
             {
-                if self.known_factory_invocation_falls_through("", seg) {
+                if self.known_factory_invocation_falls_through(caller, seg) {
                     return true;
                 }
                 return self
-                    .static_user_proc_completes_normally("", seg, depth + 1, &mut Vec::new())
+                    .static_user_proc_completes_normally(caller, seg, depth + 1, &mut Vec::new())
                     .is_some();
             }
             _ => return false,
@@ -8248,11 +8259,12 @@ impl Analyser {
         if !controls.complete {
             return false;
         }
-        self.static_control_arms_fall_through(controls.arms, is_control, depth, selection)
+        self.static_control_arms_fall_through(caller, controls.arms, is_control, depth, selection)
     }
 
     fn static_control_arms_fall_through(
         &mut self,
+        caller: &str,
         arms: Vec<ControlArm>,
         is_control: bool,
         depth: u32,
@@ -8280,7 +8292,9 @@ impl Analyser {
                 let body_runs_now = self
                     .control_arm_body_index(&arm)
                     .is_none_or(|index| self.body_runs_now(&arm.controller, index));
-                if body_runs_now && self.untyped_body_provably_blocks(arm.body_span, depth + 1) {
+                if body_runs_now
+                    && self.untyped_body_provably_blocks(caller, arm.body_span, depth + 1)
+                {
                     return false;
                 }
                 continue;
@@ -8312,6 +8326,7 @@ impl Analyser {
                 | tcl_registry::registry::ControlArmSemantics::FrameBoundary => {
                     saw_propagating_arm = true;
                     if !self.static_prefix_falls_through(
+                        caller,
                         arm.body_span,
                         arm.body_span.end(),
                         depth + 1,
@@ -8330,6 +8345,7 @@ impl Analyser {
                 // variables or the body could write.
                 tcl_registry::registry::ControlArmSemantics::BoundedIteration => {
                     if !self.static_prefix_falls_through(
+                        caller,
                         arm.body_span,
                         arm.body_span.end(),
                         depth + 1,
@@ -8353,11 +8369,11 @@ impl Analyser {
         let empty_env = std::collections::HashMap::new();
         self.selected_arms_completion(
             &selected,
-            selection.unwrap_or(("", &empty_env)),
+            selection.unwrap_or((caller, &empty_env)),
             depth,
             |analyser, span, depth| {
                 analyser
-                    .static_prefix_falls_through(span, span.end(), depth)
+                    .static_prefix_falls_through(caller, span, span.end(), depth)
                     .then_some(ProcBodyCompletion::FallsThrough)
             },
         )
@@ -8514,7 +8530,7 @@ impl Analyser {
             if seg.span.start() >= stop_off {
                 break;
             }
-            if !self.static_statement_falls_through(&seg, 0, Some((proc_qname, env))) {
+            if !self.static_statement_falls_through(proc_qname, &seg, 0, Some((proc_qname, env))) {
                 return None;
             }
             self.apply_static_provenance_statement(proc_qname, &seg, env, 0)?;
@@ -8803,7 +8819,7 @@ impl Analyser {
     /// [`InvocationCompletion::Terminates`]: tcl_registry::registry::InvocationCompletion::Terminates
     /// [`InvocationCompletion::ReturnsResult`]: tcl_registry::registry::InvocationCompletion::ReturnsResult
     /// [`InvocationCompletion::Unknown`]: tcl_registry::registry::InvocationCompletion::Unknown
-    fn untyped_body_provably_blocks(&mut self, body_span: Span, depth: u32) -> bool {
+    fn untyped_body_provably_blocks(&mut self, caller: &str, body_span: Span, depth: u32) -> bool {
         if depth >= MAX_UNKNOWN_BODY_DEPTH || self.registry.is_none() {
             return false;
         }
@@ -8814,12 +8830,12 @@ impl Analyser {
             // A substitution that may not complete stops the body: `eval {set
             // y [error stop]}`.
             if self
-                .substitutions_complete_normally("", &seg, depth, &mut Vec::new())
+                .substitutions_complete_normally(caller, &seg, depth, &mut Vec::new())
                 .is_none()
             {
                 return true;
             }
-            if self.static_statement_falls_through(&seg, depth, None) {
+            if self.static_statement_falls_through(caller, &seg, depth, None) {
                 continue;
             }
             let Some(registry) = self.registry.as_deref() else {

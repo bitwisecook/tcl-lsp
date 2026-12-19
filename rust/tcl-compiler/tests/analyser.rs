@@ -7173,6 +7173,34 @@ mod class_factories {
     }
 
     #[test]
+    fn clay_prefix_resolves_loop_body_calls_in_the_procedure_namespace() {
+        // tclsh 8.4.20, 8.6.18 and 9.1.0: `helper` inside `::T::prefix`'s
+        // loop and `eval` bodies resolves to `::T::helper` and completes.
+        for (body, reaches_factory) in [
+            ("foreach x {1} {set y [helper]}", true),
+            ("eval {set y [helper]}", true),
+            ("foreach x {1} {helper}", true),
+            ("foreach x {1} {set y [stopper]}", false),
+        ] {
+            let prefix = format!(
+                "proc ::T::helper {{}} {{return done}}\n\
+                 proc ::T::stopper {{}} {{error stop}}\n\
+                 proc ::T::prefix {{}} {{{body}}}\n\
+                 ::T::prefix\n\
+                 ::T::mkdialect ::T::D\n"
+            );
+            let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix);
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{body}"
+            );
+        }
+    }
+
+    #[test]
     fn clay_prefix_uses_the_default_to_select_the_dialect_branch() {
         let source = COMPUTED_METACLASS
             .replace(
