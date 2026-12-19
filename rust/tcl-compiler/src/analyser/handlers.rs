@@ -8281,6 +8281,13 @@ impl Analyser {
             crate::alias::subject_word(subject, args)
                 .filter(|word| !tcl_syntax::naming::is_dynamic_word(word))
         };
+        // `Some(true)`: this interpreter; `Some(false)`: a named child;
+        // `None`: a path only the run time knows.
+        let interpreter_here = |subject: &tcl_registry::TransitionSubject| {
+            subject
+                .literal()
+                .map(|_| crate::alias::is_current_interpreter(subject))
+        };
         let defined_name = |word: &str| {
             if word.starts_with("::") {
                 crate::naming::qualify("", word)
@@ -8290,8 +8297,7 @@ impl Analyser {
         };
         for transition in command_table_transitions(registry, seg.name(), args).command_bindings() {
             match transition {
-                tcl_registry::CommandBindingTransition::Define { name, .. }
-                | tcl_registry::CommandBindingTransition::Alias { alias: name, .. } => {
+                tcl_registry::CommandBindingTransition::Define { name, .. } => {
                     match literal(name) {
                         Some(word) => {
                             walk.defined.insert(defined_name(word), seg.span);
@@ -8299,6 +8305,19 @@ impl Analyser {
                         None => walk.opaque = true,
                     }
                 }
+                // A child interpreter's alias (`interp alias child NAME …`)
+                // changes nothing here; a dynamic path may be this one.
+                tcl_registry::CommandBindingTransition::Alias {
+                    source_interpreter,
+                    alias: name,
+                    ..
+                } => match (interpreter_here(source_interpreter), literal(name)) {
+                    (Some(false), _) => {}
+                    (Some(true), Some(word)) => {
+                        walk.defined.insert(defined_name(word), seg.span);
+                    }
+                    _ => walk.opaque = true,
+                },
                 tcl_registry::CommandBindingTransition::Move { from, to } => {
                     match literal(from) {
                         Some(word) => {
@@ -8317,15 +8336,19 @@ impl Analyser {
                         None => walk.opaque = true,
                     }
                 }
-                tcl_registry::CommandBindingTransition::Delete { name, .. } => {
-                    match literal(name) {
-                        Some(word) => {
+                tcl_registry::CommandBindingTransition::Delete { interpreter, name } => {
+                    match (
+                        interpreter.as_ref().map_or(Some(true), interpreter_here),
+                        literal(name),
+                    ) {
+                        (Some(false), _) => {}
+                        (Some(true), Some(word)) => {
                             let local = defined_name(word);
                             if walk.defined.remove(&local).is_none() {
                                 walk.defined.remove(&crate::naming::qualify("", word));
                             }
                         }
-                        None => walk.opaque = true,
+                        _ => walk.opaque = true,
                     }
                 }
                 tcl_registry::CommandBindingTransition::Unknown { .. } => walk.opaque = true,

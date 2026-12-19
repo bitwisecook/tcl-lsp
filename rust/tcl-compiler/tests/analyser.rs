@@ -7321,6 +7321,33 @@ mod class_factories {
                 "proc ::T::helper {} {return done}",
                 true,
             ),
+            // An alias made or deleted in a child interpreter leaves this
+            // interpreter's `::T::helper` the procedure; one made here
+            // replaces it, and the walk has no body for the alias.
+            (
+                "proc ::T::helper {} {return done}\n\
+                 interp create child\n\
+                 interp alias child ::T::helper {} list",
+                "foreach x {1} {helper}",
+                "",
+                true,
+            ),
+            (
+                "proc ::T::helper {} {return done}\n\
+                 interp create child\n\
+                 interp alias child ::T::helper {} list\n\
+                 interp alias child ::T::helper {}",
+                "foreach x {1} {helper}",
+                "",
+                true,
+            ),
+            (
+                "proc ::T::helper {} {return done}\n\
+                 interp alias {} ::T::helper {} list",
+                "foreach x {1} {helper}",
+                "",
+                false,
+            ),
         ]
         .into_iter()
         .filter(|(before, body, after, reaches_factory)| {
