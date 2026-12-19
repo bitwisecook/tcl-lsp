@@ -994,11 +994,10 @@ The steward adds items here as they surface. To take one, move it into your own 
 - 2026-12-17T19:59Z Check-in: rust 899dcbed (#3112) touches none of my paths; #3110/#3109 merged it, PRs after rust-check. #3107 round-4 fix written, built after these. Seen #3114–#3117 (C289–C292, unmarked, 01's area); I take them after the (2.2.8) items unless the maintainer marks #3114.
 - Notes / handoff:
   - #2065 replay on 536b4367: 15/15 original + 40/40 namespace comparisons match the recorded candidate. The only CLI/LSP split is the move control's W123 (#973). Five pinned tclsh agree. rust-check, prep-pr and 30 smoke tests pass. Receipts in notes/2065/ (audit 428bff60).
-  - 2026-12-19T05:24Z current handoff (this session is still running and checking in hourly). Every 01 (2.2.8) item is READY TO MERGE; I'm waiting on @00:
-    - [#3201](https://github.com/bitwisecook/tcl-lsp/pull/3201) (#3199 / C352): branch `claude/01-3199`, worktree /home/user/wrust, head 4394fbd1 (A01.44).
-    - [#3189](https://github.com/bitwisecook/tcl-lsp/pull/3189) (#3175 / C338): head 7770cb64 (A01.29/A01.35).
-    - [#3107](https://github.com/bitwisecook/tcl-lsp/pull/3107) (#1655 / C246): branch `claude/2.2.8-01-1655`, worktree /home/user/w1655, head 55aeaabf (A01.42; frozen, follow-up #3202).
-    - After each merge: a clean-build replay (#3199: the 10 rename destinations against pinned tclsh 8.4–9.1; #3175: tool `option` W120 controls; #1655: the clay_prefix and C246 fixtures), recorded on the issue, in tracker status.json/findings.json plus render-todo.py, and here.
+  - 2026-12-19T12:35Z current handoff (this session is still running and checking in hourly). One 01 (2.2.8) item remains, and it is READY TO MERGE; I'm waiting on @00:
+    - [#3201](https://github.com/bitwisecook/tcl-lsp/pull/3201) (#3199 / C352): branch `claude/01-3199`, worktree /home/user/wrust, head 4394fbd1 (A01.46).
+    - Done: #3189 (#3175 / C338) merged as 7007366c, and #3107 (#1655 / C246) merged as 1523225e. Both replayed and verified complete (A01.45; tracker 42e34615). The frozen #3107's follow-up is #3202 (unowned; it carries the namespace-existence gap and the `{*}` lambda P2).
+    - After the merge: a clean-build replay (#3199: the 10 rename destinations against pinned tclsh 8.4–9.1), recorded on the issue, in tracker status.json/findings.json plus render-todo.py, and here.
     - If `rust` moves first: Q05.4 resync (merge origin/rust, codegen, rust-check, push, green CI), re-running local gates only if my paths changed (Q05.5).
     - Open questions: none (Q01.15 frozen; Q01.16 filed as #3202).
     - Unmarked 01 backlog after the RC: #3108, #3111, #3114–#3117, #3176–#3178, #3196; #2143 deferred.
