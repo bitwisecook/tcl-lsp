@@ -605,11 +605,11 @@ pub(crate) fn static_bool(expr_text: &str) -> Option<bool> {
 /// current one. They coincide only when the current frame is the
 /// global frame, which static analysis cannot assume.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct UplevelLevel {
+pub(crate) struct UplevelLevel {
     /// The level number as written, without the `#`.
-    shift: i32,
+    pub(crate) shift: i32,
     /// `true` for the `#N` absolute form, `false` for the relative form.
-    absolute: bool,
+    pub(crate) absolute: bool,
 }
 
 /// Parse the level argument of an `uplevel` call. Accepts the
@@ -621,7 +621,7 @@ struct UplevelLevel {
 /// `absolute` — `uplevel #0 {…}` runs the body in the global frame
 /// while `uplevel 0 {…}` runs it in the current one
 /// (tclsh8.6/9.0-confirmed).
-fn parse_uplevel_level(text: &str) -> Option<UplevelLevel> {
+pub(crate) fn parse_uplevel_level(text: &str) -> Option<UplevelLevel> {
     if let Some(rest) = text.strip_prefix('#') {
         return rest.parse::<i32>().ok().map(|shift| UplevelLevel {
             shift,

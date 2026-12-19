@@ -218,6 +218,30 @@ enum NamespaceEnsembleOperation {
     Configure,
 }
 
+/// Where a control arm's body resolves its relative command names.
+enum BodyCaller {
+    /// Under this caller.
+    Known(String),
+    /// In a namespace chosen at run time, such as a caller's frame.
+    RuntimeSelected,
+    /// In a namespace nothing shows to exist, which the command may refuse.
+    Unproven,
+}
+
+/// The namespace a caller's relative names resolve in (`""` for `::`).
+fn caller_namespace(caller: &str) -> &str {
+    caller.rsplit_once("::").map_or("", |(ns, _)| ns)
+}
+
+/// A caller whose relative names resolve in `namespace`.
+fn namespace_caller(namespace: &str) -> String {
+    if namespace == "::" {
+        String::new()
+    } else {
+        format!("{namespace}::")
+    }
+}
+
 /// One literal operand whose character positions still match the source.
 fn literal_ensemble_operand(segment: &SegmentedCommand, index: usize) -> Option<(&str, Token)> {
     let text = segment.args().get(index)?;
@@ -7651,16 +7675,21 @@ impl Analyser {
 
     fn load_time_call_is_reachable(&mut self, call: &LoadTimeCall) -> bool {
         let mut body_span = Span::new(0, u32::try_from(self.source.len()).unwrap_or(u32::MAX));
+        let mut caller = String::new();
         let env = std::collections::HashMap::new();
         for arm in &call.control_path {
-            if !self.static_prefix_falls_through("", body_span, arm.controller.span.start(), 0)
+            if !self.static_prefix_falls_through(&caller, body_span, arm.controller.span.start(), 0)
                 || self.control_body_is_selected("", arm, &env, 0) != Some(true)
             {
                 return false;
             }
+            let BodyCaller::Known(arm_caller) = self.body_arm_caller(&caller, arm) else {
+                return false;
+            };
+            caller = arm_caller;
             body_span = arm.body_span;
         }
-        self.static_prefix_falls_through("", body_span, call.call_off, 0)
+        self.static_prefix_falls_through(&caller, body_span, call.call_off, 0)
     }
 
     /// Whether the statements of `body_span` before `stop_off` all fall
@@ -8292,10 +8321,20 @@ impl Analyser {
                 let body_runs_now = self
                     .control_arm_body_index(&arm)
                     .is_none_or(|index| self.body_runs_now(&arm.controller, index));
-                if body_runs_now
-                    && self.untyped_body_provably_blocks(caller, arm.body_span, depth + 1)
-                {
-                    return false;
+                if body_runs_now {
+                    // An untyped body is walked past unless it proves it
+                    // blocks, so a namespace chosen at run time (`uplevel 1`)
+                    // can only add a blocking verdict through the enclosing
+                    // one. A namespace the command needs but nothing proves
+                    // exists may raise an error first.
+                    let arm_caller = match self.body_arm_caller(caller, &arm) {
+                        BodyCaller::Known(arm_caller) => arm_caller,
+                        BodyCaller::RuntimeSelected => caller.to_owned(),
+                        BodyCaller::Unproven => return false,
+                    };
+                    if self.untyped_body_provably_blocks(&arm_caller, arm.body_span, depth + 1) {
+                        return false;
+                    }
                 }
                 continue;
             };
@@ -8308,7 +8347,8 @@ impl Analyser {
                     if self.arm_is_a_lambda_body(&arm) =>
                 {
                     saw_propagating_arm = true;
-                    let Some(lambda_caller) = self.lambda_arm_caller(&arm) else {
+                    let BodyCaller::Known(lambda_caller) = self.body_arm_caller(caller, &arm)
+                    else {
                         return false;
                     };
                     if self
@@ -8327,8 +8367,11 @@ impl Analyser {
                 tcl_registry::registry::ControlArmSemantics::Always
                 | tcl_registry::registry::ControlArmSemantics::FrameBoundary => {
                     saw_propagating_arm = true;
+                    let BodyCaller::Known(arm_caller) = self.body_arm_caller(caller, &arm) else {
+                        return false;
+                    };
                     if !self.static_prefix_falls_through(
-                        caller,
+                        &arm_caller,
                         arm.body_span,
                         arm.body_span.end(),
                         depth + 1,
@@ -8346,8 +8389,11 @@ impl Analyser {
                 // provenance walk still clears every fact the iteration
                 // variables or the body could write.
                 tcl_registry::registry::ControlArmSemantics::BoundedIteration => {
+                    let BodyCaller::Known(arm_caller) = self.body_arm_caller(caller, &arm) else {
+                        return false;
+                    };
                     if !self.static_prefix_falls_through(
-                        caller,
+                        &arm_caller,
                         arm.body_span,
                         arm.body_span.end(),
                         depth + 1,
@@ -8624,18 +8670,81 @@ impl Analyser {
             .namespace
             .as_deref()
             .map_or_else(|| "::".to_owned(), |ns| crate::naming::qualify("", ns));
-        if namespace == "::" {
-            return Some(String::new());
+        (namespace == "::" || self.namespace_holds_a_procedure(&namespace))
+            .then(|| namespace_caller(&namespace))
+    }
+
+    /// The caller a control arm's body resolves its calls under. A lambda
+    /// runs in its namespace element; a body beside a namespace-name word runs
+    /// in that namespace, relative to the caller's, which the command must
+    /// declare or a procedure must already prove; `uplevel #0` runs in `::`
+    /// and `uplevel 0` in place. Any other body inherits `caller`.
+    fn body_arm_caller(&self, caller: &str, arm: &ControlArm) -> BodyCaller {
+        if self.arm_is_a_lambda_body(arm) {
+            return self
+                .lambda_arm_caller(arm)
+                .map_or(BodyCaller::Unproven, BodyCaller::Known);
         }
-        self.result
-            .all_procs
-            .keys()
-            .any(|qname| {
-                qname
-                    .rsplit_once("::")
-                    .is_some_and(|(ns, _)| ns == namespace)
-            })
-            .then(|| format!("{namespace}::apply"))
+        let Some(registry) = self.registry.as_deref() else {
+            return BodyCaller::Unproven;
+        };
+        let seg = &arm.controller;
+        let Some(index) = self.control_arm_body_index(arm) else {
+            return BodyCaller::Unproven;
+        };
+        let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+        let context = self.analysis_context();
+        let dialect = Some(context.context().authoring_query());
+        if let Some(&target) = registry
+            .arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::NamespaceName)
+            .iter()
+            .find(|&&target| target < index)
+        {
+            let declared = registry
+                .invocation_traits(seg.name(), &args, dialect)
+                .contains(tcl_registry::Traits::DECLARES_NAMESPACE);
+            let Some((text, _)) = literal_ensemble_operand(seg, target) else {
+                return if declared {
+                    BodyCaller::RuntimeSelected
+                } else {
+                    BodyCaller::Unproven
+                };
+            };
+            let namespace = crate::naming::qualify(caller_namespace(caller), text);
+            return if declared || self.namespace_holds_a_procedure(&namespace) {
+                BodyCaller::Known(namespace_caller(&namespace))
+            } else {
+                BodyCaller::Unproven
+            };
+        }
+        let is_uplevel = registry
+            .resolve_call(seg.name(), &args, dialect)
+            .is_some_and(|spec| {
+                spec.lowering_hook == Some(tcl_registry::hooks::LoweringHookId::Uplevel)
+            });
+        if !is_uplevel {
+            return BodyCaller::Known(caller.to_owned());
+        }
+        // `uplevel SCRIPT` selects level 1, the caller's caller.
+        let level = (index == 1)
+            .then(|| literal_ensemble_operand(seg, 0))
+            .flatten()
+            .and_then(|_| crate::lowering::parse_uplevel_level(args[0]));
+        match level.map(|level| (level.absolute, level.shift)) {
+            Some((true, 0)) => BodyCaller::Known(String::new()),
+            Some((false, 0)) => BodyCaller::Known(caller.to_owned()),
+            _ => BodyCaller::RuntimeSelected,
+        }
+    }
+
+    /// Whether a declared procedure proves `namespace` exists: `proc` needs
+    /// its namespace, as `apply` and `namespace inscope` do.
+    fn namespace_holds_a_procedure(&self, namespace: &str) -> bool {
+        self.result.all_procs.keys().any(|qname| {
+            qname
+                .rsplit_once("::")
+                .is_some_and(|(ns, _)| ns == namespace)
+        })
     }
 
     fn arm_is_a_lambda_body(&self, arm: &ControlArm) -> bool {
@@ -9558,8 +9667,7 @@ impl Analyser {
         let absolute = if head.starts_with("::") {
             crate::naming::qualify("", head)
         } else {
-            let ns = caller.rsplit_once("::").map_or("", |(ns, _)| ns);
-            crate::naming::qualify(ns, head)
+            crate::naming::qualify(caller_namespace(caller), head)
         };
         if self.result.all_procs.contains_key(&absolute) {
             return Some(absolute);

@@ -7178,24 +7178,40 @@ mod class_factories {
         // loop and `eval` bodies resolves to `::T::helper` and completes.
         // tclsh 8.5.19 to 9.1.0: a lambda runs in its namespace element,
         // relative to `::`, or `::` without one; a missing namespace, or a
-        // parameter list `apply` rejects, raises an error.
-        for (body, reaches_factory) in [
-            ("foreach x {1} {set y [helper]}", true),
-            ("eval {set y [helper]}", true),
-            ("foreach x {1} {helper}", true),
-            ("foreach x {1} {set y [stopper]}", false),
-            ("apply {{x y} {set q 1}} 1 2", true),
-            ("apply {{{x y z}} {set q 1}} 1", false),
-            ("apply {{} {set q [helper]} ::T}", true),
-            ("apply {{} {set q [helper]} T}", true),
-            ("apply {{} {set q [helper]}}", false),
-            ("apply {{} {set q 1} ::Nope}", false),
+        // parameter list `apply` rejects, raises an error. tclsh 8.4.20 to
+        // 9.1.0: a `namespace eval` or `namespace inscope` body resolves in
+        // its target namespace (relative to the caller's, `::` as fallback),
+        // `inscope` needs that namespace to exist, and `uplevel #0` resolves
+        // in `::`.
+        for (prefix_name, body, reaches_factory) in [
+            ("::T::prefix", "foreach x {1} {set y [helper]}", true),
+            ("::T::prefix", "eval {set y [helper]}", true),
+            ("::T::prefix", "foreach x {1} {helper}", true),
+            ("::T::prefix", "foreach x {1} {set y [stopper]}", false),
+            ("::T::prefix", "apply {{x y} {set q 1}} 1 2", true),
+            ("::T::prefix", "apply {{{x y z}} {set q 1}} 1", false),
+            ("::T::prefix", "apply {{} {set q [helper]} ::T}", true),
+            ("::T::prefix", "apply {{} {set q [helper]} T}", true),
+            ("::T::prefix", "apply {{} {set q [helper]}}", false),
+            ("::T::prefix", "apply {{} {set q 1} ::Nope}", false),
+            ("::prefix", "namespace eval ::T {set q [helper]}", true),
+            ("::prefix", "namespace eval T {set q [helper]}", true),
+            ("::T::prefix", "namespace eval ::U {set q [helper]}", false),
+            (
+                "::T::prefix",
+                "namespace inscope ::T {set q [helper]}",
+                true,
+            ),
+            ("::prefix", "namespace inscope ::Nope {set q 1}", false),
+            ("::T::prefix", "uplevel #0 {set q [helper2]}", true),
+            ("::T::prefix", "uplevel #0 {set q [helper]}", false),
         ] {
             let prefix = format!(
                 "proc ::T::helper {{}} {{return done}}\n\
+                 proc ::helper2 {{}} {{return done}}\n\
                  proc ::T::stopper {{}} {{error stop}}\n\
-                 proc ::T::prefix {{}} {{{body}}}\n\
-                 ::T::prefix\n\
+                 proc {prefix_name} {{}} {{{body}}}\n\
+                 {prefix_name}\n\
                  ::T::mkdialect ::T::D\n"
             );
             let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix);
@@ -7204,7 +7220,7 @@ mod class_factories {
                     .class_factories()
                     .contains_key("::T::D::class"),
                 reaches_factory,
-                "{body}"
+                "{prefix_name}: {body}"
             );
         }
     }
