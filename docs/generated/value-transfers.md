@@ -1162,18 +1162,18 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 | Dialect | Rows |
 |---|---|
 | bpf | 2637 |
-| cadence-eda-tcl | 1126 |
+| cadence-eda-tcl | 1125 |
 | expect | 2456 |
-| f5-iapps | 952 |
+| f5-iapps | 951 |
 | f5-irules | 1047 |
-| f5-tmsh | 933 |
+| f5-tmsh | 932 |
 | intel-quartus-eda-tcl | 2503 |
 | mentor-eda-tcl | 2753 |
 | microchip-libero-eda-tcl | 2684 |
 | spectcl | 2730 |
 | sslictcl | 2675 |
 | synopsys-eda-tcl | 2658 |
-| tcl8.4 | 903 |
+| tcl8.4 | 902 |
 | tcl8.5 | 2278 |
 | tcl8.6 | 2442 |
 | tcl9.0 | 2613 |

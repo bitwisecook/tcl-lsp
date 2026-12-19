@@ -2369,6 +2369,11 @@ impl CommandRegistry {
             if !bare.contains("::") && spec.traits.contains(Traits::TCLOO_METHOD_CONTEXT) {
                 return false;
             }
+            // `memory` needs a debug build, `registry` a Windows package, and
+            // `http` or `filename` name a package and a manual page.
+            if spec.traits.contains(Traits::ABSENT_FROM_STOCK_INTERP) {
+                return false;
+            }
             // The namespaced `::tcl::mathop::+` is in a fresh interpreter's
             // command table; the bare `+` it can be imported to is not.
             bare.contains("::") || !spec.traits.contains(Traits::OPERATOR_COMMAND)
@@ -15227,6 +15232,54 @@ mod tests {
                 .declares_command_at("HTTP::uri"),
             "plain Tcl does not",
         );
+    }
+
+    /// A stock tclsh lacks these names, though the registry knows them:
+    /// `info commands NAME` is empty on tclsh 8.4.20 to 9.1.0, and a
+    /// `rename` onto one succeeds.
+    #[test]
+    fn declares_command_at_omits_what_a_stock_interpreter_lacks() {
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            let reg = crate::model::ingress::static_context_for(dialect).commands();
+            for name in [
+                "memory",
+                "registry",
+                "re_quote",
+                "regex_quote",
+                "disabled_in_irules",
+                "filename",
+                "http",
+            ] {
+                assert!(!reg.declares_command_at(name), "{name} on {dialect}");
+            }
+        }
+    }
+
+    /// Per release: tclsh 8.4.20 has no `unload` and 8.5.19 has. Tcl 8.6.18
+    /// autoloads `timerate` from `tclIndex` on first use, and 9.0.5 installs
+    /// it at startup.
+    #[test]
+    fn declares_command_at_follows_the_release_a_command_arrived_in() {
+        let declares = |dialect: &str, name: &str| {
+            let context = crate::model::ingress::static_context_for(dialect);
+            context.commands().declares_command_at(name)
+                && context
+                    .context()
+                    .resolve_spec(context.commands(), name)
+                    .is_some()
+        };
+        let autoloads = |dialect: &str, name: &str| {
+            crate::model::ingress::static_context_for(dialect)
+                .commands()
+                .effective_semantics()
+                .autoloaded_library_commands()
+                .contains(name)
+        };
+        assert!(!declares("tcl8.4", "unload"));
+        assert!(declares("tcl8.5", "unload"));
+        assert!(autoloads("tcl8.6", "::timerate"));
+        assert!(!autoloads("tcl9.0", "::timerate"));
+        assert!(declares("tcl9.0", "timerate"));
     }
 
     #[test]

@@ -438,6 +438,7 @@ fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
         throw_::spec(),
         time::spec(),
         timer::spec(),
+        timerate::spec_tcl86(),
         timerate::spec(),
         trace::spec(),
         try_::spec(),

@@ -104,6 +104,7 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "registry",
         surface: Some(SpecSurface::ALL_TCL),
+        traits: Traits::ABSENT_FROM_STOCK_INTERP,
         arity: Arity::new(2, 5),
         return_type: Some(TclType::String),
         side_effects: &[SideEffect {
