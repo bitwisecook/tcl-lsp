@@ -7181,8 +7181,8 @@ mod class_factories {
         // parameter list `apply` rejects, raises an error. tclsh 8.4.20 to
         // 9.1.0: a `namespace eval` or `namespace inscope` body resolves in
         // its target namespace (relative to the caller's, `::` as fallback),
-        // `inscope` needs that namespace to exist, and `uplevel #0` resolves
-        // in `::`.
+        // `inscope` needs that namespace to exist (a declared empty one
+        // does), and `uplevel #0` resolves in `::`.
         for (prefix_name, body, reaches_factory) in [
             ("::T::prefix", "foreach x {1} {set y [helper]}", true),
             ("::T::prefix", "eval {set y [helper]}", true),
@@ -7205,9 +7205,12 @@ mod class_factories {
             ("::prefix", "namespace inscope ::Nope {set q 1}", false),
             ("::T::prefix", "uplevel #0 {set q [helper2]}", true),
             ("::T::prefix", "uplevel #0 {set q [helper]}", false),
+            ("::T::prefix", "apply {{} {set q 1} ::Empty}", true),
+            ("::T::prefix", "namespace inscope ::Empty {set q 1}", true),
         ] {
             let prefix = format!(
-                "proc ::T::helper {{}} {{return done}}\n\
+                "namespace eval ::Empty {{}}\n\
+                 proc ::T::helper {{}} {{return done}}\n\
                  proc ::helper2 {{}} {{return done}}\n\
                  proc ::T::stopper {{}} {{error stop}}\n\
                  proc {prefix_name} {{}} {{{body}}}\n\

@@ -8670,14 +8670,14 @@ impl Analyser {
             .namespace
             .as_deref()
             .map_or_else(|| "::".to_owned(), |ns| crate::naming::qualify("", ns));
-        (namespace == "::" || self.namespace_holds_a_procedure(&namespace))
+        (namespace == "::" || self.namespace_is_declared(&namespace))
             .then(|| namespace_caller(&namespace))
     }
 
     /// The caller a control arm's body resolves its calls under. A lambda
     /// runs in its namespace element; a body beside a namespace-name word runs
-    /// in that namespace, relative to the caller's, which the command must
-    /// declare or a procedure must already prove; `uplevel #0` runs in `::`
+    /// in that namespace, relative to the caller's, which must be declared
+    /// ([`Self::namespace_is_declared`]) unless the command declares it; `uplevel #0` runs in `::`
     /// and `uplevel 0` in place. Any other body inherits `caller`.
     fn body_arm_caller(&self, caller: &str, arm: &ControlArm) -> BodyCaller {
         if self.arm_is_a_lambda_body(arm) {
@@ -8711,7 +8711,7 @@ impl Analyser {
                 };
             };
             let namespace = crate::naming::qualify(caller_namespace(caller), text);
-            return if declared || self.namespace_holds_a_procedure(&namespace) {
+            return if declared || self.namespace_is_declared(&namespace) {
                 BodyCaller::Known(namespace_caller(&namespace))
             } else {
                 BodyCaller::Unproven
@@ -8737,14 +8737,20 @@ impl Analyser {
         }
     }
 
-    /// Whether a declared procedure proves `namespace` exists: `proc` needs
-    /// its namespace, as `apply` and `namespace inscope` do.
-    fn namespace_holds_a_procedure(&self, namespace: &str) -> bool {
-        self.result.all_procs.keys().any(|qname| {
-            qname
-                .rsplit_once("::")
-                .is_some_and(|(ns, _)| ns == namespace)
-        })
+    /// Whether `namespace` is shown to exist: a command declares it
+    /// (`namespace eval`), or a procedure is declared in it, as `proc` needs
+    /// its namespace. `apply` and `namespace inscope` refuse one that is
+    /// missing.
+    fn namespace_is_declared(&self, namespace: &str) -> bool {
+        self.result
+            .namespace_refs
+            .iter()
+            .any(|reference| reference.declares && reference.qualified_name == namespace)
+            || self.result.all_procs.keys().any(|qname| {
+                qname
+                    .rsplit_once("::")
+                    .is_some_and(|(ns, _)| ns == namespace)
+            })
     }
 
     fn arm_is_a_lambda_body(&self, arm: &ControlArm) -> bool {
