@@ -2800,10 +2800,15 @@ pub const TCLOO_DIALECT_GRAMMAR: DefinitionBodyGrammar = DefinitionBodyGrammar {
     ..TCLOO_GRAMMAR
 };
 
-const fn tool_members() -> [MemberSpec; TCLOO_MEMBERS.len()] {
-    let mut members = [TCLOO_MEMBERS[0]; TCLOO_MEMBERS.len()];
+const fn tool_members() -> [MemberSpec; TCLOO_MEMBERS.len() + 1] {
+    let mut members = [TCLOO_MEMBERS[0]; TCLOO_MEMBERS.len() + 1];
+    // tcllib tool's `::tool::define::option {name args}` declares a
+    // configuration option: in a definition body `option` is this member,
+    // never Tk's `option` (#3175).
+    members[TCLOO_MEMBERS.len()] =
+        MemberSpec::flat("option", &[], MemberEffect::Configuration).words(Arity::at_least(1));
     let mut index = 0;
-    while index < members.len() {
+    while index < TCLOO_MEMBERS.len() {
         let member = TCLOO_MEMBERS[index];
         members[index] = match member.keyword.as_bytes() {
             b"property" => MemberSpec::flat("property", &[], MemberEffect::Configuration)
