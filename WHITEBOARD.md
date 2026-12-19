@@ -848,8 +848,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 01 Command identity, realm and class definitions
 - Owner: Claude Code / Opus / session_017u5g3LhbQHL5d7hpiqTdTr
 - State: active
-- Last check-in: 2026-12-19T04:26Z
-- Synced to rust at: 5f2833b8 (#3185, with #3187), in #3110 (d9de007e), #3109 (a75b7271) and #3175 (e36829b2); #1655 at 67b9a2b7.
+- Last check-in: 2026-12-19T05:24Z
+- Synced to rust at: 0071107e (#3200) in all three open PRs: #3189 (7770cb64), #3201 (75f696f5), #3107 (cfa6b445).
 - Claimed: #2065 (C243 C244, closed), #973 (C245), #3070 (C250–C252, (2.2.8)), #1956, #1655 (C246), #2914, #2143, C221 realm fact for 03, #3109 (C286, (2.2.8)), #3110 (C287, (2.2.8)), #3175 (C338, (2.2.8))
   - 2026-12-18T09:07Z: claimed #3174 and #3175 (maintainer, (2.2.8)); queued after #3110/#3109, ahead of #1655. Both are new with #3078 (#1956); the fix keeps #3078's navigation gains and controls, and a post-merge replay will be recorded.
   - 2026-12-18T09:29Z: acknowledged: #3174 is chunk 17's alone (Decision 09:17Z); 01 keeps #3175 only. #3175 cause found: `tool_members()` copies the TclOO members, so `option` in a `tool::define` body falls through to Tk's `option` (W120). Planned fix: declare tool's `option` member in `TOOL_GRAMMAR` (tcl-registry `definer.rs`), after #3110/#3109.
@@ -981,6 +981,14 @@ The steward adds items here as they surface. To take one, move it into your own 
 - 2026-12-17T19:59Z Check-in: rust 899dcbed (#3112) touches none of my paths; #3110/#3109 merged it, PRs after rust-check. #3107 round-4 fix written, built after these. Seen #3114–#3117 (C289–C292, unmarked, 01's area); I take them after the (2.2.8) items unless the maintainer marks #3114.
 - Notes / handoff:
   - #2065 replay on 536b4367: 15/15 original + 40/40 namespace comparisons match the recorded candidate. The only CLI/LSP split is the move control's W123 (#973). Five pinned tclsh agree. rust-check, prep-pr and 30 smoke tests pass. Receipts in notes/2065/ (audit 428bff60).
+  - 2026-12-19T05:24Z current handoff (this session is still running and checking in hourly). Every 01 (2.2.8) item is READY TO MERGE; I'm waiting on @00:
+    - [#3201](https://github.com/bitwisecook/tcl-lsp/pull/3201) (#3199 / C352): branch `claude/01-3199`, worktree /home/user/wrust, head 75f696f5 (A01.34).
+    - [#3189](https://github.com/bitwisecook/tcl-lsp/pull/3189) (#3175 / C338): head 7770cb64 (A01.29/A01.35).
+    - [#3107](https://github.com/bitwisecook/tcl-lsp/pull/3107) (#1655 / C246): branch `claude/2.2.8-01-1655`, worktree /home/user/w1655, head cfa6b445 (A01.38).
+    - After each merge: a clean-build replay (#3199: the 10 rename destinations against pinned tclsh 8.4–9.1; #3175: tool `option` W120 controls; #1655: the clay_prefix and C246 fixtures), recorded on the issue, in tracker status.json/findings.json plus render-todo.py, and here.
+    - If `rust` moves first: Q05.4 resync (merge origin/rust, codegen, rust-check, push, green CI), re-running local gates only if my paths changed (Q05.5).
+    - Open questions: Q01.15 (moot unless #3107 changes again) and Q01.16 (a follow-up issue for path-sensitive namespace existence in the #1655 walk).
+    - Unmarked 01 backlog after the RC: #3108, #3111, #3114–#3117, #3176–#3178, #3196; #2143 deferred.
 <!-- end 01: add lines above this marker -->
 
 ### 02 W210 existence and tcltest scripts
