@@ -7373,6 +7373,23 @@ mod class_factories {
             "foreach x {1} {::T::helper}",
             "",
             true,
+        ), // A loop that may define `::T::helper` leaves it a possible shadow of
+        // `::helper`, so the call abstains: here Tcl raises `stop`.
+        (
+            "proc ::helper {} {return done}\n\
+             foreach x {1} {proc ::T::helper {} {error stop}}",
+            "helper",
+            "",
+            false,
+        ),
+        // Likewise a loop that may rename the procedure away: here Tcl
+        // raises `invalid command name`.
+        (
+            "proc ::T::helper {} {return done}\n\
+             foreach x {1} {rename ::T::helper {}}",
+            "foreach y {1} {::T::helper}",
+            "",
+            false,
         ),
     ];
 

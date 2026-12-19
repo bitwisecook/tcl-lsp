@@ -49,6 +49,32 @@ pub(super) struct PrefixWalkCommands {
     /// How many bodies the walk is inside whose frame is chosen at run
     /// time (`uplevel 1`), where a relative name's namespace is unknown.
     pub(super) unknown_frames: u32,
+    /// Names a body that may not have run defined, redefined or removed:
+    /// each may or may not be bound, so neither it nor a fallback past it
+    /// resolves.
+    pub(super) maybe: std::collections::HashSet<String>,
+}
+
+impl PrefixWalkCommands {
+    /// Restore the walk to `self`, its state before a body that may not have
+    /// run, keeping what that body may have changed as possible bindings.
+    pub(super) fn merge_maybe_run(&mut self, after: Self) {
+        let changed: Vec<String> = after
+            .defined
+            .iter()
+            .filter(|(name, span)| self.defined.get(*name) != Some(span))
+            .map(|(name, _)| name.clone())
+            .chain(
+                self.defined
+                    .keys()
+                    .filter(|name| !after.defined.contains_key(*name))
+                    .cloned(),
+            )
+            .collect();
+        self.maybe.extend(changed);
+        self.maybe.extend(after.maybe);
+        self.opaque |= after.opaque;
+    }
 }
 
 /// A registry subcommand can name an instance only if the factory head

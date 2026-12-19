@@ -708,7 +708,9 @@ body, makes the walk stop claiming calls undefined and record nothing), and a do
 once a statement already run has defined it, through the very declaration
 whose body is read. A `proc` later in the source, one inside a procedure
 nobody calls, or one in a loop body or an arm that may not run proves nothing,
-so the call abstains, and an untyped script body (`eval`, `uplevel 0`)
+so the call abstains. What such a body defines, redefines or removes stays a
+possible binding, so a later call neither resolves past it to `::` nor counts
+as undefined. An untyped script body (`eval`, `uplevel 0`)
 calling such a declared but undefined procedure blocks. A definition body
 (`superclass` in `oo::class create`) and a body whose frame is chosen at run
 time (`uplevel 1`) never block this way, because their names need not resolve

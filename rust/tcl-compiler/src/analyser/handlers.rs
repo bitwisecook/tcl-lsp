@@ -8404,11 +8404,16 @@ impl Analyser {
         } else {
             crate::naming::qualify(caller_namespace(caller), head)
         };
+        // A possible binding at the local name may shadow the global one.
+        if walk.maybe.contains(&local) {
+            return None;
+        }
         let qname = if walk.defined.contains_key(&local) {
             local
         } else {
             let global = crate::naming::qualify("", head);
-            walk.defined.contains_key(&global).then_some(global)?
+            (!walk.maybe.contains(&global) && walk.defined.contains_key(&global))
+                .then_some(global)?
         };
         // The declaration read for its body must be the one that ran.
         let defined_by = walk.defined.get(&qname)?;
@@ -8439,8 +8444,10 @@ impl Analyser {
                 } else {
                     crate::naming::qualify(caller_namespace(caller), head)
                 };
-                !walk.defined.contains_key(&local)
-                    && !walk.defined.contains_key(&crate::naming::qualify("", head))
+                let global = crate::naming::qualify("", head);
+                ![&local, &global]
+                    .iter()
+                    .any(|name| walk.defined.contains_key(*name) || walk.maybe.contains(*name))
             }
     }
 
@@ -8499,6 +8506,15 @@ impl Analyser {
         self.static_control_arms_fall_through(caller, controls.arms, is_control, depth, selection)
     }
 
+    /// Return the prefix walk to `before` after a body that may not have
+    /// run; what it changed stays possible.
+    fn restore_maybe_run(&mut self, before: Option<PrefixWalkCommands>) {
+        let after = std::mem::replace(&mut self.prefix_walk_commands, before);
+        if let (Some(walk), Some(after)) = (self.prefix_walk_commands.as_mut(), after) {
+            walk.merge_maybe_run(after);
+        }
+    }
+
     /// Whether a collection loop's body falls through. The body may run no
     /// times, so what it defines is not defined after the loop.
     fn bounded_loop_body_falls_through(
@@ -8517,7 +8533,7 @@ impl Analyser {
             arm.body_span.end(),
             depth + 1,
         );
-        self.prefix_walk_commands = before;
+        self.restore_maybe_run(before);
         falls_through
     }
 
@@ -8693,7 +8709,7 @@ impl Analyser {
                     // An arm that may not run defines nothing after it.
                     let before = self.prefix_walk_commands.clone();
                     let proved = prove_arm(self, arm.body_span, depth + 1);
-                    self.prefix_walk_commands = before;
+                    self.restore_maybe_run(before);
                     proved?;
                 }
             }
