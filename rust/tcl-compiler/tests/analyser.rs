@@ -7246,6 +7246,89 @@ mod class_factories {
     }
 
     #[test]
+    fn clay_prefix_calls_only_commands_defined_by_then_issue_3202() {
+        // tclsh 8.5.19 to 9.1.0: a command runs only once a statement that
+        // has already run defines it. A `proc` that runs later, inside a
+        // procedure nobody calls, or in a loop over nothing, leaves the call
+        // `invalid command name`; a rename leaves the old name undefined. A
+        // `{*}` argument that expands to nothing leaves a required formal
+        // unbound (`wrong # args`). The renamed `::T::moved` completes in Tcl,
+        // but the walk has no body for the new name, so it abstains.
+        let mismatches = [
+            ("", "apply {{required} {return done}} {*}{}", "", false),
+            (
+                "proc ::T::needs {a} {return}",
+                "::T::needs {*}{}",
+                "",
+                false,
+            ),
+            (
+                "proc ::T::pre {} {proc ::T::helper3 {} {}}",
+                "foreach x {1} {helper3}",
+                "",
+                false,
+            ),
+            (
+                "",
+                "foreach x {1} {late}",
+                "proc ::T::late {} {return done}",
+                false,
+            ),
+            ("", "eval {late}", "proc ::T::late {} {return done}", false),
+            ("", "late", "proc ::T::late {} {return done}", false),
+            (
+                "proc ::T::pre2 {} {proc ::T::made {} {return done}}\n::T::pre2",
+                "foreach x {1} {made}",
+                "",
+                true,
+            ),
+            ("foreach x {} {proc ::T::cond {} {}}", "cond", "", false),
+            (
+                "proc ::T::orig {} {return done}\nrename ::T::orig ::T::moved",
+                "foreach x {1} {orig}",
+                "",
+                false,
+            ),
+            (
+                "proc ::T::orig {} {return done}\nrename ::T::orig ::T::moved",
+                "foreach x {1} {moved}",
+                "",
+                false,
+            ),
+            (
+                "namespace eval ::T {proc inns {} {return done}}",
+                "eval {inns}",
+                "",
+                true,
+            ),
+            ("proc ::gh {} {return done}", "foreach x {1} {gh}", "", true),
+            (
+                "proc ::T::early {} {return done}",
+                "foreach x {1} {early}",
+                "",
+                true,
+            ),
+        ]
+        .into_iter()
+        .filter(|(before, body, after, reaches_factory)| {
+            let prefix = format!(
+                "{before}\n\
+                 proc ::T::prefix {{}} {{{body}}}\n\
+                 ::T::prefix\n\
+                 {after}\n\
+                 ::T::mkdialect ::T::D\n"
+            );
+            let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix);
+            analysis(&source, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class")
+                != *reaches_factory
+        })
+        .collect::<Vec<_>>();
+        assert!(mismatches.is_empty(), "{mismatches:#?}");
+    }
+
+    #[test]
     fn clay_prefix_uses_the_default_to_select_the_dialect_branch() {
         let source = COMPUTED_METACLASS
             .replace(
