@@ -7182,7 +7182,8 @@ mod class_factories {
         // 9.1.0: a `namespace eval` or `namespace inscope` body resolves in
         // its target namespace (relative to the caller's, `::` as fallback),
         // `inscope` needs that namespace to exist (a declared empty one
-        // does), and `uplevel #0` resolves in `::`.
+        // does), and `uplevel #0` resolves in `::`. tclsh 8.5.19 to 9.1.0:
+        // a lambda of four elements is refused before its body runs.
         for (prefix_name, body, reaches_factory) in [
             ("::T::prefix", "foreach x {1} {set y [helper]}", true),
             ("::T::prefix", "eval {set y [helper]}", true),
@@ -7207,6 +7208,8 @@ mod class_factories {
             ("::T::prefix", "uplevel #0 {set q [helper]}", false),
             ("::T::prefix", "apply {{} {set q 1} ::Empty}", true),
             ("::T::prefix", "namespace inscope ::Empty {set q 1}", true),
+            ("::T::prefix", "apply {{} {return done} ::}", true),
+            ("::T::prefix", "apply {{} {return done} :: extra}", false),
         ] {
             let prefix = format!(
                 "namespace eval ::Empty {{}}\n\

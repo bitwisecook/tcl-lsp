@@ -8638,8 +8638,8 @@ impl Analyser {
     }
 
     /// The caller a lambda arm's body resolves its calls under, once `apply`
-    /// is proved to reach the body: the parameter list parses as `apply`
-    /// parses it, the arguments bind to it (no `{*}`), and the namespace
+    /// is proved to reach the body: the lambda is a two- or three-element
+    /// list, the parameter list parses as `apply` parses it, the arguments bind to it (no `{*}`), and the namespace
     /// element (relative to `::`, `::` when absent) is known to exist. A
     /// declared procedure in it proves that, as `proc` needs the namespace.
     fn lambda_arm_caller(&self, arm: &ControlArm) -> Option<String> {
@@ -8654,8 +8654,18 @@ impl Analyser {
         }
         let token = arm.controller.arg_tokens().get(index).copied()?;
         let lambda = crate::lambda_literal::split_lambda_literal_decoded(&self.source, token)?;
-        crate::signature_scan::params::parse_param_list_strict(&lambda.params, self.word_rules())
-            .ok()?;
+        // `apply` refuses a lambda that is not a two- or three-element list
+        // before its body runs.
+        let rules = self.word_rules();
+        let word = arm.controller.args().get(index)?;
+        let elements = rules
+            .split_list(&rules.collapse_braced_word(word))
+            .ok()?
+            .len();
+        if !(2..=3).contains(&elements) {
+            return None;
+        }
+        crate::signature_scan::params::parse_param_list_strict(&lambda.params, rules).ok()?;
         let params = parse_param_list(&lambda.params, self.word_rules());
         let actuals: Vec<Option<String>> = arm
             .controller
