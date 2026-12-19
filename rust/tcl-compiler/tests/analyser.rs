@@ -7176,11 +7176,20 @@ mod class_factories {
     fn clay_prefix_resolves_loop_body_calls_in_the_procedure_namespace() {
         // tclsh 8.4.20, 8.6.18 and 9.1.0: `helper` inside `::T::prefix`'s
         // loop and `eval` bodies resolves to `::T::helper` and completes.
+        // tclsh 8.5.19 to 9.1.0: a lambda runs in its namespace element,
+        // relative to `::`, or `::` without one; a missing namespace, or a
+        // parameter list `apply` rejects, raises an error.
         for (body, reaches_factory) in [
             ("foreach x {1} {set y [helper]}", true),
             ("eval {set y [helper]}", true),
             ("foreach x {1} {helper}", true),
             ("foreach x {1} {set y [stopper]}", false),
+            ("apply {{x y} {set q 1}} 1 2", true),
+            ("apply {{{x y z}} {set q 1}} 1", false),
+            ("apply {{} {set q [helper]} ::T}", true),
+            ("apply {{} {set q [helper]} T}", true),
+            ("apply {{} {set q [helper]}}", false),
+            ("apply {{} {set q 1} ::Nope}", false),
         ] {
             let prefix = format!(
                 "proc ::T::helper {{}} {{return done}}\n\

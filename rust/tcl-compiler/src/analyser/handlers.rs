@@ -8308,16 +8308,18 @@ impl Analyser {
                     if self.arm_is_a_lambda_body(&arm) =>
                 {
                     saw_propagating_arm = true;
-                    if !self.lambda_arm_binds_its_formals(&arm)
-                        || self
-                            .static_proc_body_completion(
-                                "",
-                                arm.body_span,
-                                depth + 1,
-                                &mut Vec::new(),
-                                &mut FormalValues::new(),
-                            )
-                            .is_none()
+                    let Some(lambda_caller) = self.lambda_arm_caller(&arm) else {
+                        return false;
+                    };
+                    if self
+                        .static_proc_body_completion(
+                            &lambda_caller,
+                            arm.body_span,
+                            depth + 1,
+                            &mut Vec::new(),
+                            &mut FormalValues::new(),
+                        )
+                        .is_none()
                     {
                         return false;
                     }
@@ -8589,37 +8591,25 @@ impl Analyser {
         registry.control_arm_semantics(arm.controller.name(), &args, body_index)
     }
 
-    /// Recover the owning argv position for a direct body, a case-list body,
-    /// or a body nested inside a lambda literal.
-    ///
-    /// Timing and control-arm semantics are both per script position, so they
-    /// must share this mapping rather than falling back to an invocation-wide
-    /// trait when a command mixes immediate and deferred scripts.
-    fn lambda_arm_binds_its_formals(&self, arm: &ControlArm) -> bool {
-        let Some(index) = self.control_arm_body_index(arm) else {
-            return false;
-        };
+    /// The caller a lambda arm's body resolves its calls under, once `apply`
+    /// is proved to reach the body: the parameter list parses as `apply`
+    /// parses it, the arguments bind to it (no `{*}`), and the namespace
+    /// element (relative to `::`, `::` when absent) is known to exist. A
+    /// declared procedure in it proves that, as `proc` needs the namespace.
+    fn lambda_arm_caller(&self, arm: &ControlArm) -> Option<String> {
+        let index = self.control_arm_body_index(arm)?;
         if arm
             .controller
             .arg_tokens()
             .iter()
             .any(|tok| tok.kind == TokenType::Expand)
         {
-            return false;
+            return None;
         }
-        let Some(token) = arm.controller.arg_tokens().get(index).copied() else {
-            return false;
-        };
-        let Some(lambda) = crate::lambda_literal::split_lambda_literal_decoded(&self.source, token)
-        else {
-            return false;
-        };
-        if !crate::signature_scan::params::param_word_text_is_literal(
-            &lambda.params,
-            self.lexer_config(),
-        ) {
-            return false;
-        }
+        let token = arm.controller.arg_tokens().get(index).copied()?;
+        let lambda = crate::lambda_literal::split_lambda_literal_decoded(&self.source, token)?;
+        crate::signature_scan::params::parse_param_list_strict(&lambda.params, self.word_rules())
+            .ok()?;
         let params = parse_param_list(&lambda.params, self.word_rules());
         let actuals: Vec<Option<String>> = arm
             .controller
@@ -8629,7 +8619,23 @@ impl Analyser {
             .cloned()
             .map(Some)
             .collect();
-        bind_proc_formals(&params, &actuals, self.word_rules()).is_some()
+        bind_proc_formals(&params, &actuals, self.word_rules())?;
+        let namespace = lambda
+            .namespace
+            .as_deref()
+            .map_or_else(|| "::".to_owned(), |ns| crate::naming::qualify("", ns));
+        if namespace == "::" {
+            return Some(String::new());
+        }
+        self.result
+            .all_procs
+            .keys()
+            .any(|qname| {
+                qname
+                    .rsplit_once("::")
+                    .is_some_and(|(ns, _)| ns == namespace)
+            })
+            .then(|| format!("{namespace}::apply"))
     }
 
     fn arm_is_a_lambda_body(&self, arm: &ControlArm) -> bool {
@@ -8648,6 +8654,12 @@ impl Analyser {
         })
     }
 
+    /// Recover the owning argv position for a direct body, a case-list body,
+    /// or a body nested inside a lambda literal.
+    ///
+    /// Timing and control-arm semantics are both per script position, so they
+    /// must share this mapping rather than falling back to an invocation-wide
+    /// trait when a command mixes immediate and deferred scripts.
     fn control_arm_body_index(&self, arm: &ControlArm) -> Option<usize> {
         let registry = self.registry.as_deref()?;
         let args: Vec<&str> = arm.controller.args().iter().map(String::as_str).collect();
