@@ -1715,6 +1715,7 @@ The registry's behavioural vocabulary — one flag per fact a consumer might nee
 | `DEFAULT_WHITESPACE_TRIM` | trims boundary whitespace with no explicit character set |
 | `READS_HTTP_HEADER_VALUE` | reads a single named HTTP header value |
 | `AUTOLOADED_LIBRARY_PROC` | loads through the unresolved-command handler on first use |
+| `ABSENT_FROM_STOCK_INTERP` | absent from a stock interpreter's command table |
 
 ### Transform conditions
 
