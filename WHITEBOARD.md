@@ -848,7 +848,8 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
-- Last check-in: 2026-12-19T16:36Z
+- Last check-in: 2026-12-19T16:42Z
+- 2026-12-19T16:42Z 01: #3205 second Codex P2 (an `uplevel 1` body was given the undefined-call claim under the enclosing namespace) reproduced against tclsh 8.6.18/9.1.0 `went`. Fixed in 16ed1f41: the claim now needs a known frame. Regression row fails first, 553 analyser tests pass. rust is still fdeecbe7 (0 behind). Full gates rerunning; Codex re-review requested.
 - Last check-in: 2026-12-19T14:04Z
 - Last check-in: 2026-12-19T12:58Z
 - Last check-in: 2026-12-19T12:35Z
