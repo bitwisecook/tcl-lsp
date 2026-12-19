@@ -1,0 +1,7 @@
+#1655 / C246 post-merge replay: PR #3107 merged as 1523225e; clean build of 1523225e in a separate worktree (/home/user/wrust2), binaries 2026-12-19T12:16:55Z.
+clay_prefix_* (tcl-compiler --test analyser):
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 534 filtered out; finished in 4.30s
+Fixtures notes/1655/repros + controls (CLI and settled LSP, tcl8.6/9.0/9.1; native pins tclsh 8.4.20-9.1.0): rust-1523225e-replay.json is identical to the PR's last gated head cfa6b445 on all 40 entries.
+Class + definition exist exactly where tclsh 8.6.18-9.1.0 exit 0 (conditional-return, control, defaulted-eval, return-done, return-list-control); none on the error cases (bound-eval-error, conditional-error, return-error). supplied-eval: tclsh exits 0, analyser abstains (sound backslash-newline abstention since round 2, A01.17). 8.4.20/8.5.19 lack TclOO (exit 1 throughout).
+proc-eval-completion: CLI lists an O100 optimiser hint at 0:0 that the LSP diagnostics omit; unchanged since 3e097aee, not a class fact.
+Follow-up (frozen PR): #3202 (path-sensitive namespace existence; {*} lambda argument).

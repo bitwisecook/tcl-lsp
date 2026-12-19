@@ -1,0 +1,28 @@
+#3175 / C338 post-merge replay: PR #3189 merged as 7007366c; replayed on a clean build of rust 1523225e (contains it) in a separate worktree (/home/user/wrust2).
+Binaries: target/debug/tcl and tcl-lsp-server built 2026-12-19T12:16:55Z. Oracle: tclsh 8.6.18 / 9.0.5 with TCLLIBPATH=tmp/tcllib-2.0/modules user=root: repro.tcl prints 'red' on both.
+W120 per file (1-based line, column), CLI tcl diag --json:
+== tcl8.6 notes/3175/repro.tcl W120: []
+== tcl9.0 notes/3175/repro.tcl W120: []
+== tcl8.6 fixtures/p2/g10-tool-body-option/f.tcl W120: []
+== tcl9.0 fixtures/p2/g10-tool-body-option/f.tcl W120: []
+== tcl8.6 fixtures/p2/g10-tool-nopkg-body-option/f.tcl W120: [('W120', 2, 1)]
+== tcl9.0 fixtures/p2/g10-tool-nopkg-body-option/f.tcl W120: [('W120', 2, 1)]
+== tcl8.6 fixtures/p2/g11-tool-bad-config/f.tcl W120: []
+== tcl9.0 fixtures/p2/g11-tool-bad-config/f.tcl W120: []
+== tcl8.6 fixtures/p2/g11-tool-option-config-call/f.tcl W120: []
+== tcl9.0 fixtures/p2/g11-tool-option-config-call/f.tcl W120: []
+== tcl8.6 fixtures/p2/g4-tool-my-cget/f.tcl W120: []
+== tcl9.0 fixtures/p2/g4-tool-my-cget/f.tcl W120: []
+== tcl8.6 fixtures/p2/g4-tool-option-forms/f.tcl W120: []
+== tcl9.0 fixtures/p2/g4-tool-option-forms/f.tcl W120: []
+== tcl8.6 repros/r2/tool-option.tcl W120: []
+== tcl9.0 repros/r2/tool-option.tcl W120: []
+== tcl8.6 notes/3175/ctl-tk.tcl W120: []
+== tcl9.0 notes/3175/ctl-tk.tcl W120: []
+== tcl8.6 notes/3175/ctl-notk.tcl W120: [('W120', 1, 1)]
+== tcl9.0 notes/3175/ctl-notk.tcl W120: [('W120', 1, 1)]
+test analyser::diagnostics::tests::tool_option_member_needs_no_tk_issue_3175 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7246 filtered out; finished in 0.15s
+
+g10-tool-nopkg-body-option keeps only the true W120 "tool::define" requires 'package require tool' (no package require in that fixture); cfa6b445 (before #3189) also had the false 3:5 "option" requires Tk W120, now gone.
+ctl-notk.tcl (top-level Tk option without package require Tk) keeps its true W120; ctl-tk.tcl (with package require Tk) has none.

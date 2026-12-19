@@ -2153,9 +2153,9 @@
   {
     "key": "C246",
     "github_issue": "1655",
-    "status": "fixing",
+    "status": "verified complete",
     "title": "The factory prefix walk assumes return operands complete normally",
-    "evidence": "Fresh dedicated b8534832a settled LSP exposes the computed class after return [error stop] on all three TclOO profiles. All nine diagnostic pairs agree. The literal and successful substitution controls still navigate to the class. The focused regression failed at the aborting operand, and all six TclOO pins stop with the expected error. [Repros and interpreter results](notes/1655/README.md#c246-completion-of-a-return-operand-in-a-factory-prefix). Fix in [PR #3107](https://github.com/bitwisecook/tcl-lsp/pull/3107): at bbbfbf91, `return-error` has no class and 0 definitions on all three TclOO profiles, matching tclsh; the controls keep theirs."
+    "evidence": "Fresh dedicated b8534832a settled LSP exposes the computed class after return [error stop] on all three TclOO profiles. All nine diagnostic pairs agree. The literal and successful substitution controls still navigate to the class. The focused regression failed at the aborting operand, and all six TclOO pins stop with the expected error. [Repros and interpreter results](notes/1655/README.md#c246-completion-of-a-return-operand-in-a-factory-prefix). Fix in [PR #3107](https://github.com/bitwisecook/tcl-lsp/pull/3107): at bbbfbf91, `return-error` has no class and 0 definitions on all three TclOO profiles, matching tclsh; the controls keep theirs. 2026-12-19: #3107 merged by the steward as 1523225e (frozen; P2s and the namespace-existence gap in #3202). Fixed by PR #3107. The clean replay of merged rust (fresh build of 1523225e in a separate worktree): 18 clay_prefix tests pass; the notes/1655 repros and controls (CLI and settled LSP, tcl8.6/9.0/9.1) are identical to cfa6b445 on all 40 entries, and the class and its definition exist exactly where tclsh 8.6.18-9.1.0 exits 0 (supplied-eval is the known sound abstention) (notes/1655/replay-1523225e.txt)."
   },
   {
     "key": "C247",
@@ -2798,9 +2798,9 @@
   {
     "key": "C338",
     "github_issue": 3175,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "False W120 on option in tool::define body (since #3078)",
-    "evidence": "notes/release-2.2.8/validation/chunk-01-1956/REPORT.md B. Fix in [PR #3189](https://github.com/bitwisecook/tcl-lsp/pull/3189): tool `option` member; the 7 affected files lose only the false W120, and the other 504 CLI files and all LSP symbols are unchanged."
+    "evidence": "notes/release-2.2.8/validation/chunk-01-1956/REPORT.md B. Fix in [PR #3189](https://github.com/bitwisecook/tcl-lsp/pull/3189): tool `option` member; the 7 affected files lose only the false W120, and the other 504 CLI files and all LSP symbols are unchanged. 2026-12-19: #3189 merged by the steward as 7007366c. Fixed by PR #3189. The clean replay of merged rust (fresh build of 1523225e in a separate worktree) matches tclsh 8.6.18/9.0.5 with Tcllib 2.0: the issue repro and the 7 affected validation files have no `option` W120 on tcl8.6/tcl9.0; g10-tool-nopkg-body-option keeps its true `tool::define` W120; a top-level Tk `option` without `package require Tk` keeps its W120 (notes/3175/replay-1523225e.txt)."
   },
   {
     "key": "C339",
