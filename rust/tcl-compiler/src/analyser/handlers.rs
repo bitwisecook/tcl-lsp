@@ -8288,20 +8288,22 @@ impl Analyser {
             saw_typed_arm = true;
             match semantics {
                 // A lambda is a procedure body: its `return` ends only the
-                // `apply`, which then completes normally.
+                // `apply`, which then completes normally. `apply` raises
+                // `wrong # args` before the body when its formals do not bind.
                 tcl_registry::registry::ControlArmSemantics::FrameBoundary
                     if self.arm_is_a_lambda_body(&arm) =>
                 {
                     saw_propagating_arm = true;
-                    if self
-                        .static_proc_body_completion(
-                            "",
-                            arm.body_span,
-                            depth + 1,
-                            &mut Vec::new(),
-                            &mut FormalValues::new(),
-                        )
-                        .is_none()
+                    if !self.lambda_arm_binds_its_formals(&arm)
+                        || self
+                            .static_proc_body_completion(
+                                "",
+                                arm.body_span,
+                                depth + 1,
+                                &mut Vec::new(),
+                                &mut FormalValues::new(),
+                            )
+                            .is_none()
                     {
                         return false;
                     }
@@ -8577,6 +8579,43 @@ impl Analyser {
     /// Timing and control-arm semantics are both per script position, so they
     /// must share this mapping rather than falling back to an invocation-wide
     /// trait when a command mixes immediate and deferred scripts.
+    fn lambda_arm_binds_its_formals(&self, arm: &ControlArm) -> bool {
+        let Some(index) = self.control_arm_body_index(arm) else {
+            return false;
+        };
+        if arm
+            .controller
+            .arg_tokens()
+            .iter()
+            .any(|tok| tok.kind == TokenType::Expand)
+        {
+            return false;
+        }
+        let Some(token) = arm.controller.arg_tokens().get(index).copied() else {
+            return false;
+        };
+        let Some(lambda) = crate::lambda_literal::split_lambda_literal_decoded(&self.source, token)
+        else {
+            return false;
+        };
+        if !crate::signature_scan::params::param_word_text_is_literal(
+            &lambda.params,
+            self.lexer_config(),
+        ) {
+            return false;
+        }
+        let params = parse_param_list(&lambda.params, self.word_rules());
+        let actuals: Vec<Option<String>> = arm
+            .controller
+            .args()
+            .iter()
+            .skip(index + 1)
+            .cloned()
+            .map(Some)
+            .collect();
+        bind_proc_formals(&params, &actuals, self.word_rules()).is_some()
+    }
+
     fn arm_is_a_lambda_body(&self, arm: &ControlArm) -> bool {
         let Some(registry) = self.registry.as_deref() else {
             return false;
