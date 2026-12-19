@@ -1,0 +1,60 @@
+#3199 / C352 post-merge replay: PR #3201 merged as fdeecbe7; clean build of fdeecbe7 in a separate worktree (/home/user/wrust2), tcl binary 2026-12-19T12:50:19Z.
+Regressions (tcl-compiler --lib issue_3199):
+test analyser::diagnostics::tests::a_rename_onto_a_command_of_this_release_still_fails_issue_3199 ... ok
+test analyser::diagnostics::tests::a_rename_onto_a_name_a_stock_tclsh_lacks_succeeds_issue_3199 ... ok
+test analyser::diagnostics::tests::w123_fires_after_a_rename_onto_a_name_a_stock_tclsh_lacks_issue_3199 ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 7247 filtered out; finished in 0.47s
+
+Probe (replay.py, run from the audit root): for each name, a_NAME.tcl = proc myx; rename myx NAME; puts [NAME]; w_NAME.tcl = proc src; rename src NAME; src.
+MATCH means: where pinned tclsh renames (no 'already exists'), a_ has no E-code and w_ has W123; where tclsh refuses, w_ has no W123.
+memory              tcl8.4: tclsh 8.4.20 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+memory              tcl8.5: tclsh 8.5.19 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+memory              tcl8.6: tclsh 8.6.18 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+memory              tcl9.0: tclsh 9.0.5 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+memory              tcl9.1: tclsh 9.1.0 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+registry            tcl8.4: tclsh 8.4.20 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+registry            tcl8.5: tclsh 8.5.19 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+registry            tcl8.6: tclsh 8.6.18 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+registry            tcl9.0: tclsh 9.0.5 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+registry            tcl9.1: tclsh 9.1.0 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+re_quote            tcl8.4: tclsh 8.4.20 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+re_quote            tcl8.5: tclsh 8.5.19 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+re_quote            tcl8.6: tclsh 8.6.18 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+re_quote            tcl9.0: tclsh 9.0.5 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+re_quote            tcl9.1: tclsh 9.1.0 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+regex_quote         tcl8.4: tclsh 8.4.20 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+regex_quote         tcl8.5: tclsh 8.5.19 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+regex_quote         tcl8.6: tclsh 8.6.18 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+regex_quote         tcl9.0: tclsh 9.0.5 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+regex_quote         tcl9.1: tclsh 9.1.0 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+disabled_in_irules  tcl8.4: tclsh 8.4.20 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+disabled_in_irules  tcl8.5: tclsh 8.5.19 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+disabled_in_irules  tcl8.6: tclsh 8.6.18 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+disabled_in_irules  tcl9.0: tclsh 9.0.5 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+disabled_in_irules  tcl9.1: tclsh 9.1.0 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+filename            tcl8.4: tclsh 8.4.20 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+filename            tcl8.5: tclsh 8.5.19 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+filename            tcl8.6: tclsh 8.6.18 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+filename            tcl9.0: tclsh 9.0.5 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+filename            tcl9.1: tclsh 9.1.0 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+http                tcl8.4: tclsh 8.4.20 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+http                tcl8.5: tclsh 8.5.19 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+http                tcl8.6: tclsh 8.6.18 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+http                tcl9.0: tclsh 9.0.5 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+http                tcl9.1: tclsh 9.1.0 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+unload              tcl8.4: tclsh 8.4.20 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+unload              tcl8.5: tclsh 8.5.19 exists (can't rename to "unload": command alread) | a-E [('E002', 3, 7)] | w ['W128'] | MATCH
+unload              tcl8.6: tclsh 8.6.18 exists (can't rename to "unload": command alread) | a-E [('E002', 3, 7)] | w ['W128'] | MATCH
+unload              tcl9.0: tclsh 9.0.5 exists (can't rename to "unload": command alread) | a-E [('E002', 3, 7)] | w ['W128'] | MATCH
+unload              tcl9.1: tclsh 9.1.0 exists (can't rename to "unload": command alread) | a-E [('E002', 3, 7)] | w ['W128'] | MATCH
+timerate            tcl8.4: tclsh 8.4.20 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+timerate            tcl8.5: tclsh 8.5.19 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+timerate            tcl8.6: tclsh 8.6.18 renamed (ok) | a-E [] | w ['W123', 'W128'] | MATCH
+timerate            tcl9.0: tclsh 9.0.5 exists (can't rename to "timerate": command alre) | a-E [('E002', 3, 7)] | w ['W128'] | MATCH
+timerate            tcl9.1: tclsh 9.1.0 exists (can't rename to "timerate": command alre) | a-E [('E002', 3, 7)] | w ['W128'] | MATCH
+puts                tcl8.4: tclsh 8.4.20 exists (can't rename to "puts": command already ) | a-E [('E002', 3, 7)] | w ['W128'] | MATCH
+puts                tcl8.5: tclsh 8.5.19 exists (can't rename to "puts": command already ) | a-E [('E002', 3, 7)] | w ['W128'] | MATCH
+puts                tcl8.6: tclsh 8.6.18 exists (can't rename to "puts": command already ) | a-E [('E002', 3, 7)] | w ['W128'] | MATCH
+puts                tcl9.0: tclsh 9.0.5 exists (can't rename to "puts": command already ) | a-E [('E002', 3, 7)] | w ['W128'] | MATCH
+puts                tcl9.1: tclsh 9.1.0 exists (can't rename to "puts": command already ) | a-E [('E002', 3, 7)] | w ['W128'] | MATCH
+mismatches 0

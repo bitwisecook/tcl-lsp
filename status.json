@@ -2729,8 +2729,8 @@
     "note": "C351. Filed from the #3195 validation; older (base and b1051336 fold it too). Natural owner 03. 2026-12-18: (2.2.8) by the maintainer, owner chunk 03."
   },
   "3199": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 01",
-    "note": "C352. Filed from the #3120 validation; regression from #3120 (residual of final-review F2). (2.2.8) question to the maintainer. 2026-12-18: (2.2.8) by the maintainer, owner chunk 01."
+    "note": "C352. Filed from the #3120 validation; regression from #3120 (residual of final-review F2). (2.2.8) question to the maintainer. 2026-12-18: (2.2.8) by the maintainer, owner chunk 01. 2026-12-19: [PR #3201](https://github.com/bitwisecook/tcl-lsp/pull/3201) merged by the steward as fdeecbe7. Fixed by PR #3201. The clean replay of merged rust (fresh build of fdeecbe7 in a separate worktree) matches pinned tclsh 8.4.20/8.5.19/8.6.18/9.0.5/9.1.0 in all 50 combinations: the 9 stock-absent names plus `puts` on tcl8.4-9.1. A rename onto a name tclsh lacks has no E001/E002 and the stale call keeps W123; `unload` (8.5+), `timerate` (9.0+) and `puts` still refuse. The 3 issue_3199 regressions pass (notes/3199/replay-fdeecbe7.txt). Chunk replay recorded (A01.48), closed."
   }
 }
