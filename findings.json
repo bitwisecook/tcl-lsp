@@ -2896,8 +2896,8 @@
   {
     "key": "C352",
     "github_issue": 3199,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Rename onto memory/registry/re_quote gives false E001/E002 (since #3120)",
-    "evidence": "notes/release-2.2.8/validation/chunk-01-3110/REPORT.md"
+    "evidence": "notes/release-2.2.8/validation/chunk-01-3110/REPORT.md Chunk 01: [PR #3201](https://github.com/bitwisecook/tcl-lsp/pull/3201) (branch claude/01-3199 from rust cbc8620c). Registry trait ABSENT_FROM_STOCK_INTERP excluded by declares_command_at; unload surface 8.5+; Tcl 8.6 timerate autoloaded. Regressions fail first on cbc8620c."
   }
 ]
