@@ -644,6 +644,6 @@ issue	github_state	state_reason	labels	audit_status
 3192	open			reproduced
 3196	open			reported
 3198	open			reproduced
-3199	open			reproduced
+3199	closed	completed		verified complete
 3202	open			reproduced
 3203	open			untriaged
