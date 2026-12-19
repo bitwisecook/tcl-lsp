@@ -134,8 +134,9 @@ existing class. The regular command walk, substitutions and literal loop
 iterations use the same descriptor to select the definition handler.
 The callback-prefix resolver uses those class and method facts in sources
 such as Tcllib's `httpd.tcl`. The dialect grammars account for methods
-installed by the packages at runtime. Tool also provides its own property
-and variable declarations.
+installed by the packages at runtime. Tool also provides its own property,
+variable and option declarations: in a `tool::define` body, `option` is
+`::tool::define::option {name args}`, not Tk's `option` (#3175).
 
 ### LSP analysis layer (`rust/tcl-compiler/src/analyser/`)
 
