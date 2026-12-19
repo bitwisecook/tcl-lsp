@@ -28,7 +28,7 @@ mod rewrite;
 use common::{
     RELEASES, absent_config_home, diagnostics_at, run_tcl, run_tclsh, run_tclsh_file, tclshs_from,
 };
-use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
+use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under, statements_of};
 use std::path::Path;
 
 #[test]
@@ -438,6 +438,67 @@ fn opt_keeps_a_local_a_tailcalling_callee_reaches() {
                 "tclsh{series}: {program}"
             );
             rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
+/// #3134: a relatively qualified name (`a::b`, `c::d` inside `a`) names a
+/// namespace variable that outlives the procedure, as a rooted `::a::b`
+/// does, so O126, the manager's const-dead-store coupling and O108
+/// (`aggressive`, after the read is folded) keep the store. tclsh 8.4 to 9.1 print the stored value
+/// where the rewrite had deleted it. A local array whose index holds `::`
+/// is still a local, and its unused store still goes.
+#[test]
+fn opt_keeps_a_store_to_a_relatively_qualified_variable() {
+    let programs = [
+        (
+            "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+            "3\n",
+        ),
+        (
+            "namespace eval a {variable b 0}\nproc p {} {set x 1; set a::b $x; set x 2; return}\n\
+             p\nputs $a::b\n",
+            "1\n",
+        ),
+        (
+            "namespace eval a::c {variable d 0}\nproc p {} {set a::c::d 3; return}\np\n\
+             puts $a::c::d\n",
+            "3\n",
+        ),
+        (
+            "namespace eval a {namespace eval c {variable d 0}; proc p {} {set c::d 3; return}}\n\
+             a::p\nputs $a::c::d\n",
+            "3\n",
+        ),
+        (
+            "namespace eval a {variable b 0}\nproc p {} {set a::b 3; set y $a::b; return $y}\n\
+             puts [p]\nputs $a::b\n",
+            "3\n3\n",
+        ),
+        (
+            "namespace eval a {variable b 0}\nproc p {} {set a::b 3; puts $a::b; return}\n\
+             p\nputs $a::b\n",
+            "3\n3\n",
+        ),
+    ];
+    let control = "proc p {} {set y(a::b) 3; return 5}\nputs [p]\n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, printed) in programs {
+            assert_eq!(
+                run_tclsh(&tclsh, source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {source}"
+            );
+            for profile in ["full", "aggressive"] {
+                rewrite_behaves_alike_under(source, series, &tclsh, profile);
+            }
+        }
+        for profile in ["full", "aggressive"] {
+            let optimised = rewrite_behaves_alike_under(control, series, &tclsh, profile);
+            assert!(
+                !optimised.contains("set y(a::b) 3"),
+                "tclsh{series} {profile}:\n{optimised}"
+            );
         }
     }
 }

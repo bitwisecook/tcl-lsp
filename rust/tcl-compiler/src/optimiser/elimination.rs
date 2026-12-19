@@ -1217,13 +1217,7 @@ fn emit_dead_stores_and_unused(
         if module_traced.is_some_and(|t| t.contains(var_base.trim_start_matches("::"))) {
             continue;
         }
-        // Skip `::`-qualified globals: a direct write to a
-        // fully-qualified global (`set ::counter 42`) inside a proc is
-        // visible to every other scope, so it is never a dead/unused
-        // store. The SCCP side and the manager's
-        // `couple_propagated_const_dead_stores` already guard `::`; this
-        // pass omitted it and so deleted cross-proc global writes.
-        if var.starts_with("::") {
+        if names_namespace_variable(var) {
             continue;
         }
         // Skip cross-event vars (iRules scope; also TclOO instance state —
@@ -1408,6 +1402,14 @@ fn emit_dse_entries(
     removed
 }
 
+/// Whether a store to `var` writes a namespace variable: a rooted
+/// (`::counter`) or relative (`a::b`) qualified name, which every other scope
+/// can see, so the store is never dead or unused. An array index is not part
+/// of the name (`y(a::b)` is the local `y`).
+pub(super) fn names_namespace_variable(var: &str) -> bool {
+    crate::naming::is_qualified(crate::naming::normalise_var_name(var).as_bytes())
+}
+
 /// Emit **O108** (transitively dead code) — the ADCE fixpoint.
 fn emit_adce(
     ctx: &mut PassContext<'_>,
@@ -1522,6 +1524,7 @@ fn run_adce_fixpoint(
             let key = &chain.key;
             if removed.contains(key)
                 || keep_forever.contains(key)
+                || names_namespace_variable(&key.0)
                 || raise_proof
                     .deferred_reads
                     .is_some_and(|reads| reads.may_read(&key.0))
