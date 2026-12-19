@@ -8639,9 +8639,9 @@ impl Analyser {
 
     /// The caller a lambda arm's body resolves its calls under, once `apply`
     /// is proved to reach the body: the lambda is a two- or three-element
-    /// list, the parameter list parses as `apply` parses it, the arguments bind to it (no `{*}`), and the namespace
-    /// element (relative to `::`, `::` when absent) is known to exist. A
-    /// declared procedure in it proves that, as `proc` needs the namespace.
+    /// list, the parameter list parses as `apply` parses it, the arguments
+    /// bind to it (no `{*}`), and the namespace element (relative to `::`)
+    /// is `::` or absent; see [`Self::body_arm_caller`].
     fn lambda_arm_caller(&self, arm: &ControlArm) -> Option<String> {
         let index = self.control_arm_body_index(arm)?;
         if arm
@@ -8680,15 +8680,16 @@ impl Analyser {
             .namespace
             .as_deref()
             .map_or_else(|| "::".to_owned(), |ns| crate::naming::qualify("", ns));
-        (namespace == "::" || self.namespace_is_declared(&namespace))
-            .then(|| namespace_caller(&namespace))
+        (namespace == "::").then(String::new)
     }
 
     /// The caller a control arm's body resolves its calls under. A lambda
     /// runs in its namespace element; a body beside a namespace-name word runs
-    /// in that namespace, relative to the caller's, which must be declared
-    /// ([`Self::namespace_is_declared`]) unless the command declares it; `uplevel #0` runs in `::`
-    /// and `uplevel 0` in place. Any other body inherits `caller`.
+    /// in that namespace, relative to the caller's; `uplevel #0` runs in `::`
+    /// and `uplevel 0` in place. Any other body inherits `caller`. `apply` and
+    /// `namespace inscope` refuse a missing namespace, and this walk has no
+    /// path-sensitive existence fact, so only `::` or a namespace the command
+    /// itself creates (`DECLARES_NAMESPACE`) is known.
     fn body_arm_caller(&self, caller: &str, arm: &ControlArm) -> BodyCaller {
         if self.arm_is_a_lambda_body(arm) {
             return self
@@ -8721,7 +8722,7 @@ impl Analyser {
                 };
             };
             let namespace = crate::naming::qualify(caller_namespace(caller), text);
-            return if declared || self.namespace_is_declared(&namespace) {
+            return if declared || namespace == "::" {
                 BodyCaller::Known(namespace_caller(&namespace))
             } else {
                 BodyCaller::Unproven
@@ -8745,22 +8746,6 @@ impl Analyser {
             Some((false, 0)) => BodyCaller::Known(caller.to_owned()),
             _ => BodyCaller::RuntimeSelected,
         }
-    }
-
-    /// Whether `namespace` is shown to exist: a command declares it
-    /// (`namespace eval`), or a procedure is declared in it, as `proc` needs
-    /// its namespace. `apply` and `namespace inscope` refuse one that is
-    /// missing.
-    fn namespace_is_declared(&self, namespace: &str) -> bool {
-        self.result
-            .namespace_refs
-            .iter()
-            .any(|reference| reference.declares && reference.qualified_name == namespace)
-            || self.result.all_procs.keys().any(|qname| {
-                qname
-                    .rsplit_once("::")
-                    .is_some_and(|(ns, _)| ns == namespace)
-            })
     }
 
     fn arm_is_a_lambda_body(&self, arm: &ControlArm) -> bool {

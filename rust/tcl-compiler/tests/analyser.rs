@@ -7181,18 +7181,26 @@ mod class_factories {
         // parameter list `apply` rejects, raises an error. tclsh 8.4.20 to
         // 9.1.0: a `namespace eval` or `namespace inscope` body resolves in
         // its target namespace (relative to the caller's, `::` as fallback),
-        // `inscope` needs that namespace to exist (a declared empty one
-        // does), and `uplevel #0` resolves in `::`. tclsh 8.5.19 to 9.1.0:
-        // a lambda of four elements is refused before its body runs.
+        // `inscope` needs that namespace to exist, and `uplevel #0` resolves
+        // in `::`. tclsh 8.5.19 to 9.1.0: a lambda of four elements is
+        // refused before its body runs.
+        //
+        // `apply` and `inscope` refuse a missing namespace, and a declaration
+        // elsewhere in the document is no proof it exists here (tclsh 8.5.19
+        // and 9.1.0: `::Missing`, declared only in the never-called `setup`,
+        // is `not found`). This walk has no path-sensitive namespace-existence
+        // fact, so a namespace other than `::` that the command does not
+        // itself create abstains, even where Tcl completes (`::T`, `::Empty`).
         for (prefix_name, body, reaches_factory) in [
+            ("::T::prefix", "apply {{} {return done} ::Missing}", false),
             ("::T::prefix", "foreach x {1} {set y [helper]}", true),
             ("::T::prefix", "eval {set y [helper]}", true),
             ("::T::prefix", "foreach x {1} {helper}", true),
             ("::T::prefix", "foreach x {1} {set y [stopper]}", false),
             ("::T::prefix", "apply {{x y} {set q 1}} 1 2", true),
             ("::T::prefix", "apply {{{x y z}} {set q 1}} 1", false),
-            ("::T::prefix", "apply {{} {set q [helper]} ::T}", true),
-            ("::T::prefix", "apply {{} {set q [helper]} T}", true),
+            ("::T::prefix", "apply {{} {set q [helper]} ::T}", false),
+            ("::T::prefix", "apply {{} {set q [helper]} T}", false),
             ("::T::prefix", "apply {{} {set q [helper]}}", false),
             ("::T::prefix", "apply {{} {set q 1} ::Nope}", false),
             ("::prefix", "namespace eval ::T {set q [helper]}", true),
@@ -7201,18 +7209,24 @@ mod class_factories {
             (
                 "::T::prefix",
                 "namespace inscope ::T {set q [helper]}",
-                true,
+                false,
             ),
             ("::prefix", "namespace inscope ::Nope {set q 1}", false),
             ("::T::prefix", "uplevel #0 {set q [helper2]}", true),
             ("::T::prefix", "uplevel #0 {set q [helper]}", false),
-            ("::T::prefix", "apply {{} {set q 1} ::Empty}", true),
-            ("::T::prefix", "namespace inscope ::Empty {set q 1}", true),
+            ("::T::prefix", "apply {{} {set q 1} ::Empty}", false),
+            ("::T::prefix", "namespace inscope ::Empty {set q 1}", false),
+            (
+                "::T::prefix",
+                "namespace inscope :: {set q [helper2]}",
+                true,
+            ),
             ("::T::prefix", "apply {{} {return done} ::}", true),
             ("::T::prefix", "apply {{} {return done} :: extra}", false),
         ] {
             let prefix = format!(
                 "namespace eval ::Empty {{}}\n\
+                 proc ::setup {{}} {{namespace eval ::Missing {{}}}}\n\
                  proc ::T::helper {{}} {{return done}}\n\
                  proc ::helper2 {{}} {{return done}}\n\
                  proc ::T::stopper {{}} {{error stop}}\n\
