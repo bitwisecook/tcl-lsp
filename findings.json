@@ -2539,9 +2539,9 @@
   {
     "key": "C301",
     "github_issue": 3134,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: O126 deletes a store to a relatively qualified namespace variable in a proc (older)",
-    "evidence": "Reported by chunk 14 (#2996 review), reproduced by the steward on 504254ba. `namespace eval a {}; proc p {} {set a::b 3; return}; p; puts $a::b`: tclsh 3; after tcl opt, can't read \"a::b\" (8.4, 8.6, 9.1)."
+    "evidence": "Verified complete on merged `rust` `0071107e` (PRs #3197 at c02f417f, and #3200, a fix-forward). O126, O108 and the manager's const-dead-store coupling now share `elimination::names_namespace_variable`, so a store to a rooted or relative qualified name (`a::b`, or `c::d` inside a namespace) is never dead or unused; a `y(a::b)` local store still goes. The first post-merge replay (c02f417f) was partial, because under `aggressive` O108 still deleted the store after propagation folded its read; #3200 closed that. New CLI regression with 6 forms plus a control under `full` and `aggressive`, red first for each part. Post-merge replay from a clean build: 20 probes give 200/200 on 8.4\u20139.1 under both profiles; over all 1,135 steward fixtures `full` gives 5,670 match / 5 mismatch (only E1, #3169); #3149's 1,400-cell replay is identical. [Receipts](notes/release-2.2.8/3134/merged-0071107e/README.md). Originally reported by chunk 14 (#2996 review) and reproduced by the steward on 504254ba."
   },
   {
     "key": "C302",
