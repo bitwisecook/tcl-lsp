@@ -7313,6 +7313,14 @@ mod class_factories {
             // A definition body resolves `superclass` in its definer's
             // context, not as the later global procedure.
             ("", "set q 1", "proc ::superclass {} {}", true),
+            // `uplevel 1` runs in the caller's frame, here `::X`, so the
+            // later `::T::helper` says nothing about what `helper` names.
+            (
+                "proc ::T::up {} {uplevel 1 {helper}}",
+                "namespace eval ::X {proc helper {} {return done}; ::T::up}",
+                "proc ::T::helper {} {return done}",
+                true,
+            ),
         ]
         .into_iter()
         .filter(|(before, body, after, reaches_factory)| {

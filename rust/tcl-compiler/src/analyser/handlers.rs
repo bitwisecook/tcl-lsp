@@ -8498,16 +8498,18 @@ impl Analyser {
                     // can only add a blocking verdict through the enclosing
                     // one. A namespace the command needs but nothing proves
                     // exists may raise an error first.
-                    let arm_caller = match self.body_arm_caller(caller, &arm) {
-                        BodyCaller::Known(arm_caller) => arm_caller,
-                        BodyCaller::RuntimeSelected => caller.to_owned(),
+                    let (arm_caller, frame_known) = match self.body_arm_caller(caller, &arm) {
+                        BodyCaller::Known(arm_caller) => (arm_caller, true),
+                        BodyCaller::RuntimeSelected => (caller.to_owned(), false),
                         BodyCaller::Unproven => return false,
                     };
                     // A definition body (`oo::class create C {superclass …}`)
                     // resolves its commands in its definer's grammar, not as
                     // procedures, so only an ordinary script's calls can be
-                    // undefined.
-                    let script = self.definition_grammar(arm.controller.name()).is_none();
+                    // undefined, and only in a frame the walk knows: `uplevel
+                    // 1 {helper}` may find `::X::helper` from its caller.
+                    let script =
+                        frame_known && self.definition_grammar(arm.controller.name()).is_none();
                     if self.untyped_body_provably_blocks(
                         &arm_caller,
                         arm.body_span,

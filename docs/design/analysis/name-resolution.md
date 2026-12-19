@@ -705,8 +705,11 @@ registry's command-table transitions, and a document procedure is called only
 once a statement already run has defined it, through the very declaration
 whose body is read. A `proc` later in the source, one inside a procedure
 nobody calls, or one in a loop body or an arm that may not run proves nothing,
-so the call abstains, and an untyped body (`eval`, `uplevel`) calling such a
-declared but undefined procedure blocks. Any `{*}` word makes the binding of
+so the call abstains, and an untyped script body (`eval`, `uplevel 0`)
+calling such a declared but undefined procedure blocks. A definition body
+(`superclass` in `oo::class create`) and a body whose frame is chosen at run
+time (`uplevel 1`) never block this way, because their names need not resolve
+as procedures in the walked namespace. Any `{*}` word makes the binding of
 formals, for a procedure or an `apply` lambda, abstain.
 
 `DefinitionBodyGrammar::manufacturers` and command-level
