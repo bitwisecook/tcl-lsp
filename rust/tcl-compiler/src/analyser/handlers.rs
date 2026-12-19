@@ -218,6 +218,30 @@ enum NamespaceEnsembleOperation {
     Configure,
 }
 
+/// Where a control arm's body resolves its relative command names.
+enum BodyCaller {
+    /// Under this caller.
+    Known(String),
+    /// In a namespace chosen at run time, such as a caller's frame.
+    RuntimeSelected,
+    /// In a namespace nothing shows to exist, which the command may refuse.
+    Unproven,
+}
+
+/// The namespace a caller's relative names resolve in (`""` for `::`).
+fn caller_namespace(caller: &str) -> &str {
+    caller.rsplit_once("::").map_or("", |(ns, _)| ns)
+}
+
+/// A caller whose relative names resolve in `namespace`.
+fn namespace_caller(namespace: &str) -> String {
+    if namespace == "::" {
+        String::new()
+    } else {
+        format!("{namespace}::")
+    }
+}
+
 /// One literal operand whose character positions still match the source.
 fn literal_ensemble_operand(segment: &SegmentedCommand, index: usize) -> Option<(&str, Token)> {
     let text = segment.args().get(index)?;
@@ -402,6 +426,22 @@ enum StaticScriptOutcome {
     FallsThrough(String),
     Returns(String),
 }
+
+enum ProcBodyCompletion {
+    FallsThrough,
+    ReturnsNormally,
+}
+
+/// A procedure formal's value while a static completion proof walks the
+/// body: its text, and the source span of the call word that supplied it,
+/// when one word spells it. A formal the body may have written is `None`.
+#[derive(Clone)]
+struct FormalValue {
+    text: String,
+    span: Option<Span>,
+}
+
+type FormalValues = std::collections::HashMap<String, Option<FormalValue>>;
 
 /// `word` with each `$name` / `${name}` reading one of `params` replaced by
 /// the call site's argument at that parameter's position.
@@ -7635,16 +7675,21 @@ impl Analyser {
 
     fn load_time_call_is_reachable(&mut self, call: &LoadTimeCall) -> bool {
         let mut body_span = Span::new(0, u32::try_from(self.source.len()).unwrap_or(u32::MAX));
+        let mut caller = String::new();
         let env = std::collections::HashMap::new();
         for arm in &call.control_path {
-            if !self.static_prefix_falls_through(body_span, arm.controller.span.start(), 0)
+            if !self.static_prefix_falls_through(&caller, body_span, arm.controller.span.start(), 0)
                 || self.control_body_is_selected("", arm, &env, 0) != Some(true)
             {
                 return false;
             }
+            let BodyCaller::Known(arm_caller) = self.body_arm_caller(&caller, arm) else {
+                return false;
+            };
+            caller = arm_caller;
             body_span = arm.body_span;
         }
-        self.static_prefix_falls_through(body_span, call.call_off, 0)
+        self.static_prefix_falls_through(&caller, body_span, call.call_off, 0)
     }
 
     /// Whether the statements of `body_span` before `stop_off` all fall
@@ -7658,7 +7703,16 @@ impl Analyser {
     /// the cap the walk abstains, which is the direction it already takes for
     /// anything it cannot read. Entry points that are not themselves inside a
     /// body pass `0`.
-    fn static_prefix_falls_through(&mut self, body_span: Span, stop_off: u32, depth: u32) -> bool {
+    ///
+    /// `caller` is the enclosing procedure (`""` at the top level): calls in
+    /// the body resolve in its namespace, as they do in Tcl.
+    fn static_prefix_falls_through(
+        &mut self,
+        caller: &str,
+        body_span: Span,
+        stop_off: u32,
+        depth: u32,
+    ) -> bool {
         if self.registry.is_none() {
             return false;
         }
@@ -7669,7 +7723,13 @@ impl Analyser {
             .into_iter()
             .take_while(|seg| seg.span.start() < stop_off)
         {
-            if !self.static_statement_falls_through(&seg, depth) {
+            // A word's substitution runs before the command: `set y [error
+            // stop]` stops the script.
+            if self
+                .substitutions_complete_normally(caller, &seg, depth, &mut Vec::new())
+                .is_none()
+                || !self.static_statement_falls_through(caller, &seg, depth, None)
+            {
                 return false;
             }
         }
@@ -7682,13 +7742,13 @@ impl Analyser {
     /// abstain. Calls through a recorded class-factory oracle are ordinary
     /// fallthrough statements when their exported manufacturer layout is
     /// valid; no factory command spelling is known here.
-    fn static_user_proc_call_falls_through(
+    fn static_user_proc_completes_normally(
         &mut self,
         caller: &str,
         seg: &SegmentedCommand,
         depth: u32,
         stack: &mut Vec<String>,
-    ) -> Option<bool> {
+    ) -> Option<()> {
         if depth >= MAX_UNKNOWN_BODY_DEPTH {
             return None;
         }
@@ -7701,52 +7761,452 @@ impl Analyser {
             return None;
         }
         let actuals: Vec<Option<String>> = seg.args().iter().cloned().map(Some).collect();
-        bind_proc_formals(&proc_def.params, &actuals, self.word_rules())?;
+        let bound = bind_proc_formals(&proc_def.params, &actuals, self.word_rules())?;
+        let fixed = proc_def.params.len()
+            - usize::from(crate::signature_scan::arity::is_variadic(&proc_def.params));
+        let mut formals: FormalValues = bound
+            .into_iter()
+            .enumerate()
+            .map(|(index, (name, value))| {
+                let token = (index < fixed)
+                    .then(|| seg.arg_tokens().get(index))
+                    .flatten()
+                    .filter(|tok| matches!(tok.kind, TokenType::Str | TokenType::Esc));
+                // The source is walked in place of the value only where Tcl
+                // reads it verbatim. A backslash is decoded even inside
+                // braces (backslash-newline), so `"set x 1\;error\ stop"`
+                // is a different script from the one written and abstains.
+                let span = token
+                    .filter(|tok| {
+                        value.as_deref().is_some_and(|text| {
+                            self.source
+                                .get(tok.span.start() as usize..tok.span.end() as usize)
+                                .is_some_and(|written| {
+                                    // The span holds the opening delimiter
+                                    // but not always the closing one.
+                                    let inner = written.strip_prefix(['{', '"']).unwrap_or(written);
+                                    !written.contains('\\')
+                                        && (inner == text
+                                            || inner.strip_suffix(['}', '"']) == Some(text))
+                                })
+                        })
+                    })
+                    .map(|tok| tok.span);
+                (name, value.map(|text| FormalValue { text, span }))
+            })
+            .collect();
         stack.push(qname.clone());
-        let result = self.static_proc_body_falls_through(&qname, proc_def.body_span, depth, stack);
+        let completion = self.static_proc_body_completion(
+            &qname,
+            proc_def.body_span,
+            depth,
+            stack,
+            &mut formals,
+        );
         stack.pop();
-        result
+        completion.map(|_| ())
     }
 
-    fn static_proc_body_falls_through(
+    /// The formal `seg` evaluates as a script in the procedure's own frame
+    /// (`eval $ninja`), when its one argument is exactly that formal's value.
+    fn evaluated_formal(&self, seg: &SegmentedCommand) -> Option<String> {
+        use tcl_registry::frame_effect::FrameArgLayout;
+
+        let registry = self.registry.as_ref()?;
+        let layout = registry.frame_effect(seg.name())?.layout;
+        if layout != FrameArgLayout::ScriptInCurrentFrame {
+            return None;
+        }
+        let ([word], [tok]) = (seg.args(), seg.arg_tokens()) else {
+            return None;
+        };
+        if tok.kind != TokenType::Var || !seg.arg_single_token().first().copied()? {
+            return None;
+        }
+        let name = word.strip_prefix('$')?;
+        let name = name
+            .strip_prefix('{')
+            .and_then(|inner| inner.strip_suffix('}'))
+            .unwrap_or(name);
+        (!name.is_empty() && !name.contains(['(', '$', '[', '\\'])).then(|| name.to_owned())
+    }
+
+    /// Forget every formal `seg` may write before the proof reads it again:
+    /// the cells the registry projects as written, all of them when a write
+    /// cannot be named, a frame-reaching command (`upvar`, `uplevel`) runs, or
+    /// a procedure is called, and any formal the words name literally.
+    fn forget_written_formals(&self, seg: &SegmentedCommand, formals: &mut FormalValues) {
+        self.forget_formals_written_at(seg, formals, 0);
+    }
+
+    /// Forget the formals written by each command `seg`'s words substitute.
+    fn forget_formals_written_in_substitutions(
+        &self,
+        seg: &SegmentedCommand,
+        formals: &mut FormalValues,
+        depth: u32,
+    ) {
+        let sm = Self::source_map(
+            &self.source,
+            &self.cached_line_index,
+            self.cached_line_index_source_len,
+        );
+        for group in seg
+            .all_tokens
+            .iter()
+            .filter(|tok| tok.kind == TokenType::Cmd)
+        {
+            let descended = descend_token(&sm, *group, self.lexer_config());
+            for inner in segments_from_tree(descended.tree(), &sm) {
+                self.forget_formals_written_at(&inner, formals, depth + 1);
+            }
+        }
+    }
+
+    /// [`Self::forget_written_formals`] for `seg` and every command its words
+    /// substitute, the substitutions in its braced expression words included:
+    /// `set x [set ninja {error stop}]` writes `ninja`.
+    fn forget_formals_written_at(
+        &self,
+        seg: &SegmentedCommand,
+        formals: &mut FormalValues,
+        depth: u32,
+    ) {
+        let forget_all = |formals: &mut FormalValues| formals.values_mut().for_each(|v| *v = None);
+        if depth >= MAX_UNKNOWN_BODY_DEPTH {
+            forget_all(formals);
+            return;
+        }
+        self.forget_formals_written_in_substitutions(seg, formals, depth);
+        if let Some(registry) = self.registry.as_ref() {
+            let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+            for index in
+                registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Expr)
+            {
+                let (Some(tok), Some(text)) = (seg.arg_tokens().get(index), seg.args().get(index))
+                else {
+                    continue;
+                };
+                if tok.kind != TokenType::Str || !text.contains('[') {
+                    continue;
+                }
+                let words = crate::segmenter::segment_commands_with_offset_and_config(
+                    text,
+                    tok.span.start().saturating_add(1),
+                    self.lexer_config(),
+                );
+                // An expression is not a script: only its `[…]` groups run.
+                for words in words {
+                    self.forget_formals_written_in_substitutions(&words, formals, depth);
+                }
+            }
+            // A script argument that runs now may write too, even one whose
+            // error is caught: `catch {set ninja {error stop}}`. A stored one
+            // (`proc`'s body) runs later.
+            for index in
+                registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Body)
+            {
+                let (Some(tok), Some(text)) = (seg.arg_tokens().get(index), seg.args().get(index))
+                else {
+                    continue;
+                };
+                if !self.body_runs_now(seg, index) {
+                    continue;
+                }
+                // Only a literal script can be read: a braced word, or one bare
+                // word with nothing to substitute (`if {…} return`).
+                let single = seg
+                    .single_token_word
+                    .get(index + 1)
+                    .copied()
+                    .unwrap_or(false);
+                let start = match tok.kind {
+                    TokenType::Str if single => tok.span.start().saturating_add(1),
+                    TokenType::Esc if single && !text.contains('\\') => tok.span.start(),
+                    _ => {
+                        forget_all(formals);
+                        return;
+                    }
+                };
+                let commands = crate::segmenter::segment_commands_with_offset_and_config(
+                    text,
+                    start,
+                    self.lexer_config(),
+                );
+                for inner in commands {
+                    self.forget_formals_written_at(&inner, formals, depth + 1);
+                }
+            }
+        }
+        let Some(registry) = self.registry.as_ref() else {
+            forget_all(formals);
+            return;
+        };
+        if registry.get(seg.name()).is_none()
+            || registry.frame_effect(seg.name()).is_some()
+            || seg
+                .arg_tokens()
+                .iter()
+                .any(|tok| tok.kind == TokenType::Expand)
+        {
+            forget_all(formals);
+            return;
+        }
+        let call = self.source_call(seg.name(), seg.args(), seg.arg_tokens(), &[]);
+        let writes = call.variable_writes();
+        // `unset` destroys the cells it names: a substituted name may be any
+        // formal.
+        let destroyed = call.variable_destructions().unwrap_or_default();
+        if writes.opaque_variable_frame || destroyed.opaque_variable_frame {
+            forget_all(formals);
+            return;
+        }
+        for (name, value) in formals.iter_mut() {
+            if writes.literal_names.iter().any(|written| written == name)
+                || destroyed.literal_names.iter().any(|gone| gone == name)
+                || seg.args().iter().any(|word| word == name)
+            {
+                *value = None;
+            }
+        }
+    }
+
+    /// The completion of `eval $formal` in the procedure's frame: an empty
+    /// script falls through, a script the call spelled is walked as part of
+    /// the body (a `return` in it returns the procedure), and anything else,
+    /// including a script Tcl cannot parse, abstains.
+    fn evaluated_formal_completion(
+        &mut self,
+        qname: &str,
+        value: &FormalValue,
+        depth: u32,
+        stack: &mut Vec<String>,
+        formals: &mut FormalValues,
+    ) -> Option<ProcBodyCompletion> {
+        if crate::lowering::first_fatal_parse_error_with_config(&value.text, self.lexer_config())
+            .is_some()
+        {
+            return None;
+        }
+        if value.text.trim().is_empty() {
+            return Some(ProcBodyCompletion::FallsThrough);
+        }
+        self.static_proc_body_completion(qname, value.span?, depth + 1, stack, formals)
+    }
+
+    fn static_proc_body_completion(
         &mut self,
         qname: &str,
         body_span: Span,
         depth: u32,
         stack: &mut Vec<String>,
-    ) -> Option<bool> {
+        formals: &mut FormalValues,
+    ) -> Option<ProcBodyCompletion> {
+        use tcl_registry::hooks::LoweringHookId::{If, Switch};
+        use tcl_registry::registry::InvocationCompletion;
+
+        if depth >= MAX_UNKNOWN_BODY_DEPTH {
+            return None;
+        }
         let registry = self.registry.clone()?;
+        let context = self.analysis_context();
+        let dialect = Some(context.context().authoring_query());
         for seg in self.direct_statements_in_span(body_span)? {
-            let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
-            match registry.invocation_completion(
-                seg.name(),
-                &args,
-                Some(self.analysis_context().context().authoring_query()),
-            ) {
-                tcl_registry::registry::InvocationCompletion::ReturnsResult(_) => {
-                    return Some(true);
+            if let Some(name) = self.evaluated_formal(&seg) {
+                let value = formals.get(&name).cloned().flatten()?;
+                let completion =
+                    self.evaluated_formal_completion(qname, &value, depth, stack, formals)?;
+                if matches!(completion, ProcBodyCompletion::ReturnsNormally) {
+                    return Some(completion);
                 }
-                tcl_registry::registry::InvocationCompletion::Terminates => return Some(false),
-                tcl_registry::registry::InvocationCompletion::Unknown => {
+                continue;
+            }
+            self.forget_written_formals(&seg, formals);
+            let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+            // Every statement's words are substituted before it runs:
+            // `set x [error stop]` never completes.
+            self.substitutions_complete_normally(qname, &seg, depth, stack)?;
+            match registry.invocation_completion(seg.name(), &args, dialect) {
+                // The operands were substituted above: `return [error stop]`
+                // never returns (C246).
+                InvocationCompletion::ReturnsResult(_) => {
+                    return Some(ProcBodyCompletion::ReturnsNormally);
+                }
+                InvocationCompletion::Terminates => return None,
+                InvocationCompletion::Unknown => {
                     if registry.get(seg.name()).is_some() {
                         return None;
                     }
-                    if self.known_factory_invocation_falls_through(qname, &seg) {
-                        continue;
+                    if !self.known_factory_invocation_falls_through(qname, &seg) {
+                        self.static_user_proc_completes_normally(qname, &seg, depth + 1, stack)?;
                     }
-                    if self.static_user_proc_call_falls_through(qname, &seg, depth + 1, stack)? {
-                        continue;
-                    }
-                    return Some(false);
                 }
-                tcl_registry::registry::InvocationCompletion::FallsThrough => {
-                    if !self.static_statement_falls_through(&seg, depth + 1) {
+                InvocationCompletion::FallsThrough => {
+                    if matches!(
+                        registry
+                            .resolve_call(seg.name(), &args, dialect)?
+                            .lowering_hook,
+                        Some(If | Switch)
+                    ) {
+                        if registry.control_invocation_valid(seg.name(), &args, dialect)
+                            != Some(true)
+                        {
+                            return None;
+                        }
+                        let controls = self.control_arms_for_segment(&seg);
+                        if !controls.complete {
+                            return None;
+                        }
+                        let completion = self.selected_arms_completion(
+                            &controls.arms,
+                            (qname, &std::collections::HashMap::new()),
+                            depth,
+                            |analyser, span, depth| {
+                                analyser
+                                    .static_proc_body_completion(qname, span, depth, stack, formals)
+                            },
+                        )?;
+                        if matches!(completion, ProcBodyCompletion::ReturnsNormally) {
+                            return Some(completion);
+                        }
+                        continue;
+                    }
+                    if !self.static_statement_falls_through(qname, &seg, depth + 1, None) {
                         return None;
                     }
                 }
             }
         }
-        Some(true)
+        Some(ProcBodyCompletion::FallsThrough)
+    }
+
+    /// Prove that every command substitution in `seg`'s words completes
+    /// normally, so the command itself runs. A substituted script that
+    /// terminates or returns, or that the registry cannot place, abstains.
+    fn substitutions_complete_normally(
+        &mut self,
+        qname: &str,
+        seg: &SegmentedCommand,
+        depth: u32,
+        stack: &mut Vec<String>,
+    ) -> Option<()> {
+        use tcl_registry::registry::InvocationCompletion;
+
+        if depth >= MAX_UNKNOWN_BODY_DEPTH {
+            return None;
+        }
+        // An expression word runs its own substitutions: `expr {[error stop]}`.
+        self.expr_words_complete_normally(qname, seg, depth, stack)?;
+        let groups: Vec<Token> = seg
+            .all_tokens
+            .iter()
+            .filter(|tok| tok.kind == TokenType::Cmd)
+            .copied()
+            .collect();
+        if groups.is_empty() {
+            return Some(());
+        }
+        let registry = self.registry.clone()?;
+        let context = self.analysis_context();
+        let dialect = Some(context.context().authoring_query());
+        for group in groups {
+            let inner = {
+                let sm = Self::source_map(
+                    &self.source,
+                    &self.cached_line_index,
+                    self.cached_line_index_source_len,
+                );
+                let descended = descend_token(&sm, group, self.lexer_config());
+                segments_from_tree(descended.tree(), &sm)
+            };
+            for inner_seg in inner {
+                let args: Vec<&str> = inner_seg.args().iter().map(String::as_str).collect();
+                match registry.invocation_completion(inner_seg.name(), &args, dialect) {
+                    InvocationCompletion::FallsThrough => {
+                        // `[eval {error stop}]` runs its body before the word
+                        // is substituted, so the body must fall through too.
+                        if !self.static_statement_falls_through(qname, &inner_seg, depth + 1, None)
+                        {
+                            return None;
+                        }
+                        self.substitutions_complete_normally(qname, &inner_seg, depth + 1, stack)?;
+                    }
+                    InvocationCompletion::Unknown if registry.get(inner_seg.name()).is_none() => {
+                        // Its own words are substituted before it is called.
+                        self.substitutions_complete_normally(qname, &inner_seg, depth + 1, stack)?;
+                        self.static_user_proc_completes_normally(
+                            qname,
+                            &inner_seg,
+                            depth + 1,
+                            stack,
+                        )?;
+                    }
+                    _ => return None,
+                }
+            }
+        }
+        Some(())
+    }
+
+    /// Prove that the command substitutions inside `seg`'s braced
+    /// expression words complete normally, for the substitutions that can
+    /// run. Conditions are read in order and stop at one that is constant
+    /// true, since no later condition runs. Inside a condition, the operand
+    /// that `&&`, `||` or `?:` skips under a constant guard is not read. A
+    /// word this cannot place abstains.
+    fn expr_words_complete_normally(
+        &mut self,
+        qname: &str,
+        seg: &SegmentedCommand,
+        depth: u32,
+        stack: &mut Vec<String>,
+    ) -> Option<()> {
+        let registry = self.registry.clone()?;
+        let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+        let no_bindings = std::collections::HashMap::new();
+        let context = self.analysis_context();
+        let dialect = Some(context.context().authoring_query());
+        // Only `if` stops at a constant-true condition; its later arms never run.
+        let stops_at_true = registry
+            .resolve_call(seg.name(), &args, dialect)
+            .is_some_and(|call| {
+                matches!(
+                    call.lowering_hook,
+                    Some(tcl_registry::hooks::LoweringHookId::If)
+                )
+            });
+        for index in registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Expr) {
+            let (tok, text) = (seg.arg_tokens().get(index)?, seg.args().get(index)?);
+            if tok.kind == TokenType::Str && text.contains('[') {
+                let base = tok.span.start().checked_add(1)?;
+                let start = base as usize;
+                if text.contains('#')
+                    || self.source.get(start..start + text.len()) != Some(text.as_str())
+                {
+                    return None;
+                }
+                let tree = crate::parse_expr_for_profile(text, Some(self.profile));
+                let mut commands = Vec::new();
+                reachable_expr_commands(&tree, &mut commands)?;
+                for (from, to) in commands {
+                    let words = crate::segmenter::segment_commands_with_offset_and_config(
+                        text.get(from as usize..to as usize)?,
+                        base.checked_add(from)?,
+                        self.lexer_config(),
+                    );
+                    for words in words {
+                        self.substitutions_complete_normally(qname, &words, depth + 1, stack)?;
+                    }
+                }
+            }
+            if stops_at_true
+                && self.static_expr_value(text, qname, &no_bindings, &mut Vec::new(), depth)
+                    == Some(true)
+            {
+                break;
+            }
+        }
+        Some(())
     }
 
     fn known_factory_invocation_falls_through(&self, caller: &str, seg: &SegmentedCommand) -> bool {
@@ -7776,7 +8236,13 @@ impl Analyser {
             .is_some_and(|layout| layout.name_arg < seg.args().len())
     }
 
-    fn static_statement_falls_through(&mut self, seg: &SegmentedCommand, depth: u32) -> bool {
+    fn static_statement_falls_through(
+        &mut self,
+        caller: &str,
+        seg: &SegmentedCommand,
+        depth: u32,
+        selection: Option<(&str, &std::collections::HashMap<String, String>)>,
+    ) -> bool {
         if depth >= MAX_UNKNOWN_BODY_DEPTH {
             return false;
         }
@@ -7793,12 +8259,12 @@ impl Analyser {
             tcl_registry::registry::InvocationCompletion::Unknown
                 if registry.get(seg.name()).is_none() =>
             {
-                if self.known_factory_invocation_falls_through("", seg) {
+                if self.known_factory_invocation_falls_through(caller, seg) {
                     return true;
                 }
                 return self
-                    .static_user_proc_call_falls_through("", seg, depth + 1, &mut Vec::new())
-                    .unwrap_or(false);
+                    .static_user_proc_completes_normally(caller, seg, depth + 1, &mut Vec::new())
+                    .is_some();
             }
             _ => return false,
         }
@@ -7822,7 +8288,17 @@ impl Analyser {
         if !controls.complete {
             return false;
         }
-        let arms = controls.arms;
+        self.static_control_arms_fall_through(caller, controls.arms, is_control, depth, selection)
+    }
+
+    fn static_control_arms_fall_through(
+        &mut self,
+        caller: &str,
+        arms: Vec<ControlArm>,
+        is_control: bool,
+        depth: u32,
+        selection: Option<(&str, &std::collections::HashMap<String, String>)>,
+    ) -> bool {
         if arms.is_empty() {
             return true;
         }
@@ -7845,17 +8321,57 @@ impl Analyser {
                 let body_runs_now = self
                     .control_arm_body_index(&arm)
                     .is_none_or(|index| self.body_runs_now(&arm.controller, index));
-                if body_runs_now && self.untyped_body_provably_blocks(arm.body_span, depth + 1) {
-                    return false;
+                if body_runs_now {
+                    // An untyped body is walked past unless it proves it
+                    // blocks, so a namespace chosen at run time (`uplevel 1`)
+                    // can only add a blocking verdict through the enclosing
+                    // one. A namespace the command needs but nothing proves
+                    // exists may raise an error first.
+                    let arm_caller = match self.body_arm_caller(caller, &arm) {
+                        BodyCaller::Known(arm_caller) => arm_caller,
+                        BodyCaller::RuntimeSelected => caller.to_owned(),
+                        BodyCaller::Unproven => return false,
+                    };
+                    if self.untyped_body_provably_blocks(&arm_caller, arm.body_span, depth + 1) {
+                        return false;
+                    }
                 }
                 continue;
             };
             saw_typed_arm = true;
             match semantics {
+                // A lambda is a procedure body: its `return` ends only the
+                // `apply`, which then completes normally. `apply` raises
+                // `wrong # args` before the body when its formals do not bind.
+                tcl_registry::registry::ControlArmSemantics::FrameBoundary
+                    if self.arm_is_a_lambda_body(&arm) =>
+                {
+                    saw_propagating_arm = true;
+                    let BodyCaller::Known(lambda_caller) = self.body_arm_caller(caller, &arm)
+                    else {
+                        return false;
+                    };
+                    if self
+                        .static_proc_body_completion(
+                            &lambda_caller,
+                            arm.body_span,
+                            depth + 1,
+                            &mut Vec::new(),
+                            &mut FormalValues::new(),
+                        )
+                        .is_none()
+                    {
+                        return false;
+                    }
+                }
                 tcl_registry::registry::ControlArmSemantics::Always
                 | tcl_registry::registry::ControlArmSemantics::FrameBoundary => {
                     saw_propagating_arm = true;
+                    let BodyCaller::Known(arm_caller) = self.body_arm_caller(caller, &arm) else {
+                        return false;
+                    };
                     if !self.static_prefix_falls_through(
+                        &arm_caller,
                         arm.body_span,
                         arm.body_span.end(),
                         depth + 1,
@@ -7873,7 +8389,11 @@ impl Analyser {
                 // provenance walk still clears every fact the iteration
                 // variables or the body could write.
                 tcl_registry::registry::ControlArmSemantics::BoundedIteration => {
+                    let BodyCaller::Known(arm_caller) = self.body_arm_caller(caller, &arm) else {
+                        return false;
+                    };
                     if !self.static_prefix_falls_through(
+                        &arm_caller,
                         arm.body_span,
                         arm.body_span.end(),
                         depth + 1,
@@ -7894,42 +8414,48 @@ impl Analyser {
             return false;
         }
 
-        self.selected_arms_fall_through(&selected, depth)
+        let empty_env = std::collections::HashMap::new();
+        self.selected_arms_completion(
+            &selected,
+            selection.unwrap_or((caller, &empty_env)),
+            depth,
+            |analyser, span, depth| {
+                analyser
+                    .static_prefix_falls_through(caller, span, span.end(), depth)
+                    .then_some(ProcBodyCompletion::FallsThrough)
+            },
+        )
+        .is_some()
     }
 
-    /// The `Selected`-arm half of [`Self::static_statement_falls_through`]:
-    /// at most one arm of an `if` / `switch` runs, so control reaches the
-    /// next statement when *that* arm does. An arm whose selection cannot be
-    /// decided is treated as one that may run, which is the same requirement
-    /// a [`ControlArmSemantics::BoundedIteration`] body carries.
-    ///
-    /// [`ControlArmSemantics::BoundedIteration`]: tcl_registry::registry::ControlArmSemantics::BoundedIteration
-    fn selected_arms_fall_through(&mut self, selected: &[ControlArm], depth: u32) -> bool {
-        let env = std::collections::HashMap::new();
+    /// Prove the possible selected arms. With an unknown selection, the
+    /// enclosing script may still reach the next statement.
+    fn selected_arms_completion(
+        &mut self,
+        selected: &[ControlArm],
+        (proc_qname, env): (&str, &std::collections::HashMap<String, String>),
+        depth: u32,
+        mut prove_arm: impl FnMut(&mut Self, Span, u32) -> Option<ProcBodyCompletion>,
+    ) -> Option<ProcBodyCompletion> {
         let mut selected_body = None;
         let mut selection_unknown = false;
         for arm in selected {
-            match self.control_body_is_selected("", arm, &env, depth + 1) {
+            match self.control_body_is_selected(proc_qname, arm, env, depth + 1) {
                 Some(true) if selected_body.is_none() => selected_body = Some(arm.body_span),
-                Some(true) => return false,
+                Some(true) => return None,
                 Some(false) => {}
                 None => {
                     selection_unknown = true;
-                    if !self.static_prefix_falls_through(
-                        arm.body_span,
-                        arm.body_span.end(),
-                        depth + 1,
-                    ) {
-                        return false;
-                    }
+                    prove_arm(self, arm.body_span, depth + 1)?;
                 }
             }
         }
         if selection_unknown {
-            return true;
+            return Some(ProcBodyCompletion::FallsThrough);
         }
-        selected_body
-            .is_none_or(|span| self.static_prefix_falls_through(span, span.end(), depth + 1))
+        selected_body.map_or(Some(ProcBodyCompletion::FallsThrough), |span| {
+            prove_arm(self, span, depth + 1)
+        })
     }
 
     /// The placeholder record made by the ordinary walk for `candidate`.
@@ -8052,7 +8578,7 @@ impl Analyser {
             if seg.span.start() >= stop_off {
                 break;
             }
-            if !self.static_statement_falls_through(&seg, 0) {
+            if !self.static_statement_falls_through(proc_qname, &seg, 0, Some((proc_qname, env))) {
                 return None;
             }
             self.apply_static_provenance_statement(proc_qname, &seg, env, 0)?;
@@ -8109,6 +8635,133 @@ impl Analyser {
         let args: Vec<&str> = arm.controller.args().iter().map(String::as_str).collect();
         let body_index = self.control_arm_body_index(arm)?;
         registry.control_arm_semantics(arm.controller.name(), &args, body_index)
+    }
+
+    /// The caller a lambda arm's body resolves its calls under, once `apply`
+    /// is proved to reach the body: the lambda is a two- or three-element
+    /// list, the parameter list parses as `apply` parses it, the arguments
+    /// bind to it (no `{*}`), and the namespace element (relative to `::`)
+    /// is `::` or absent; see [`Self::body_arm_caller`].
+    fn lambda_arm_caller(&self, arm: &ControlArm) -> Option<String> {
+        let index = self.control_arm_body_index(arm)?;
+        if arm
+            .controller
+            .arg_tokens()
+            .iter()
+            .any(|tok| tok.kind == TokenType::Expand)
+        {
+            return None;
+        }
+        let token = arm.controller.arg_tokens().get(index).copied()?;
+        let lambda = crate::lambda_literal::split_lambda_literal_decoded(&self.source, token)?;
+        // `apply` refuses a lambda that is not a two- or three-element list
+        // before its body runs.
+        let rules = self.word_rules();
+        let word = arm.controller.args().get(index)?;
+        let elements = rules
+            .split_list(&rules.collapse_braced_word(word))
+            .ok()?
+            .len();
+        if !(2..=3).contains(&elements) {
+            return None;
+        }
+        crate::signature_scan::params::parse_param_list_strict(&lambda.params, rules).ok()?;
+        let params = parse_param_list(&lambda.params, self.word_rules());
+        let actuals: Vec<Option<String>> = arm
+            .controller
+            .args()
+            .iter()
+            .skip(index + 1)
+            .cloned()
+            .map(Some)
+            .collect();
+        bind_proc_formals(&params, &actuals, self.word_rules())?;
+        let namespace = lambda
+            .namespace
+            .as_deref()
+            .map_or_else(|| "::".to_owned(), |ns| crate::naming::qualify("", ns));
+        (namespace == "::").then(String::new)
+    }
+
+    /// The caller a control arm's body resolves its calls under. A lambda
+    /// runs in its namespace element; a body beside a namespace-name word runs
+    /// in that namespace, relative to the caller's; `uplevel #0` runs in `::`
+    /// and `uplevel 0` in place. Any other body inherits `caller`. `apply` and
+    /// `namespace inscope` refuse a missing namespace, and this walk has no
+    /// path-sensitive existence fact, so only `::` or a namespace the command
+    /// itself creates (`DECLARES_NAMESPACE`) is known.
+    fn body_arm_caller(&self, caller: &str, arm: &ControlArm) -> BodyCaller {
+        if self.arm_is_a_lambda_body(arm) {
+            return self
+                .lambda_arm_caller(arm)
+                .map_or(BodyCaller::Unproven, BodyCaller::Known);
+        }
+        let Some(registry) = self.registry.as_deref() else {
+            return BodyCaller::Unproven;
+        };
+        let seg = &arm.controller;
+        let Some(index) = self.control_arm_body_index(arm) else {
+            return BodyCaller::Unproven;
+        };
+        let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+        let context = self.analysis_context();
+        let dialect = Some(context.context().authoring_query());
+        if let Some(&target) = registry
+            .arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::NamespaceName)
+            .iter()
+            .find(|&&target| target < index)
+        {
+            let declared = registry
+                .invocation_traits(seg.name(), &args, dialect)
+                .contains(tcl_registry::Traits::DECLARES_NAMESPACE);
+            let Some((text, _)) = literal_ensemble_operand(seg, target) else {
+                return if declared {
+                    BodyCaller::RuntimeSelected
+                } else {
+                    BodyCaller::Unproven
+                };
+            };
+            let namespace = crate::naming::qualify(caller_namespace(caller), text);
+            return if declared || namespace == "::" {
+                BodyCaller::Known(namespace_caller(&namespace))
+            } else {
+                BodyCaller::Unproven
+            };
+        }
+        let is_uplevel = registry
+            .resolve_call(seg.name(), &args, dialect)
+            .is_some_and(|spec| {
+                spec.lowering_hook == Some(tcl_registry::hooks::LoweringHookId::Uplevel)
+            });
+        if !is_uplevel {
+            return BodyCaller::Known(caller.to_owned());
+        }
+        // `uplevel SCRIPT` selects level 1, the caller's caller.
+        let level = (index == 1)
+            .then(|| literal_ensemble_operand(seg, 0))
+            .flatten()
+            .and_then(|_| crate::lowering::parse_uplevel_level(args[0]));
+        match level.map(|level| (level.absolute, level.shift)) {
+            Some((true, 0)) => BodyCaller::Known(String::new()),
+            Some((false, 0)) => BodyCaller::Known(caller.to_owned()),
+            _ => BodyCaller::RuntimeSelected,
+        }
+    }
+
+    fn arm_is_a_lambda_body(&self, arm: &ControlArm) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let args: Vec<&str> = arm.controller.args().iter().map(String::as_str).collect();
+        self.control_arm_body_index(arm).is_some_and(|index| {
+            registry
+                .arg_indices_for_role(
+                    arm.controller.name(),
+                    &args,
+                    tcl_registry::ArgRole::LambdaLiteral,
+                )
+                .contains(&index)
+        })
     }
 
     /// Recover the owning argv position for a direct body, a case-list body,
@@ -8288,7 +8941,7 @@ impl Analyser {
     /// [`InvocationCompletion::Terminates`]: tcl_registry::registry::InvocationCompletion::Terminates
     /// [`InvocationCompletion::ReturnsResult`]: tcl_registry::registry::InvocationCompletion::ReturnsResult
     /// [`InvocationCompletion::Unknown`]: tcl_registry::registry::InvocationCompletion::Unknown
-    fn untyped_body_provably_blocks(&mut self, body_span: Span, depth: u32) -> bool {
+    fn untyped_body_provably_blocks(&mut self, caller: &str, body_span: Span, depth: u32) -> bool {
         if depth >= MAX_UNKNOWN_BODY_DEPTH || self.registry.is_none() {
             return false;
         }
@@ -8296,7 +8949,15 @@ impl Analyser {
             return false;
         };
         for seg in statements {
-            if self.static_statement_falls_through(&seg, depth) {
+            // A substitution that may not complete stops the body: `eval {set
+            // y [error stop]}`.
+            if self
+                .substitutions_complete_normally(caller, &seg, depth, &mut Vec::new())
+                .is_none()
+            {
+                return true;
+            }
+            if self.static_statement_falls_through(caller, &seg, depth, None) {
                 continue;
             }
             let Some(registry) = self.registry.as_deref() else {
@@ -9007,8 +9668,7 @@ impl Analyser {
         let absolute = if head.starts_with("::") {
             crate::naming::qualify("", head)
         } else {
-            let ns = caller.rsplit_once("::").map_or("", |(ns, _)| ns);
-            crate::naming::qualify(ns, head)
+            crate::naming::qualify(caller_namespace(caller), head)
         };
         if self.result.all_procs.contains_key(&absolute) {
             return Some(absolute);
@@ -11246,6 +11906,70 @@ impl Analyser {
             _ => None,
         }
     }
+}
+
+/// The byte ranges of the command substitutions in `node` that may run:
+/// every one except the operand that `&&`, `||` or `?:` skips under a
+/// constant guard. `None` when a leaf other than a command substitution
+/// holds one, which this cannot place.
+fn reachable_expr_commands(
+    node: &crate::expr_ast::ExprNode,
+    out: &mut Vec<(u32, u32)>,
+) -> Option<()> {
+    use crate::expr_ast::{BinOp, ExprNode};
+
+    let guard = |node: &ExprNode| {
+        crate::tcl_expr_eval::evaluate_expr_with_constants(
+            node,
+            &crate::tcl_expr_eval::Env::new(),
+            crate::tcl_expr_eval::FoldPolicy::default(),
+        )
+        .map(|value| value != 0)
+    };
+    match node {
+        ExprNode::Command { start, end, .. } => out.push((*start, *end)),
+        ExprNode::Binary { op, left, right } => {
+            reachable_expr_commands(left, out)?;
+            let skipped = match op {
+                BinOp::And | BinOp::WordAnd => guard(left) == Some(false),
+                BinOp::Or | BinOp::WordOr => guard(left) == Some(true),
+                _ => false,
+            };
+            if !skipped {
+                reachable_expr_commands(right, out)?;
+            }
+        }
+        ExprNode::Unary { operand, .. } => reachable_expr_commands(operand, out)?,
+        ExprNode::Ternary {
+            condition,
+            true_branch,
+            false_branch,
+        } => {
+            reachable_expr_commands(condition, out)?;
+            let selected = guard(condition);
+            if selected != Some(false) {
+                reachable_expr_commands(true_branch, out)?;
+            }
+            if selected != Some(true) {
+                reachable_expr_commands(false_branch, out)?;
+            }
+        }
+        ExprNode::Call { args, .. } => {
+            for arg in args {
+                reachable_expr_commands(arg, out)?;
+            }
+        }
+        ExprNode::Literal { text, .. }
+        | ExprNode::String { text, .. }
+        | ExprNode::Var { text, .. }
+        | ExprNode::CompiledWord { text, .. }
+        | ExprNode::Raw { text } => {
+            if text.contains('[') {
+                return None;
+            }
+        }
+    }
+    Some(())
 }
 
 #[cfg(test)]
