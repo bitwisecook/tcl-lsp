@@ -1,13 +1,12 @@
-1655	analyser: lift the two remaining abstention limits in clay's factory-prefix walk (2.2.8)
 2129	Script encoding is an unmodelled release axis: the front end decodes UTF-8 where Tcl 8.4–8.6 read the system encoding
 2143	A proc materialised from a `subst -nocommands` factory has no span: its W214 is anchored at line 1, column 1
-2189	tclvm: portable package command validation and discovery differ from Tcl 9 (2.2.8)
-2269	tclvm: `interp alias` with a qualified alias name does not create the namespace, and the two-argument describe form is missing (2.2.8)
-2275	tclvm: child interpreter commands lack alias and aliases subcommands (2.2.8)
+2189	tclvm: portable package command validation and discovery differ from Tcl 9
+2269	tclvm: `interp alias` with a qualified alias name does not create the namespace, and the two-argument describe form is missing
+2275	tclvm: child interpreter commands lack alias and aliases subcommands
 2290	Another W210 false positive
 2299	Security floor does not reach subcommand and command-form hooks: a workspace override can swap `array for`'s lowering hook or drop `string length`'s intrinsic
 2324	A computed command head inside a command substitution is not resolved: `puts [$e configure]` with `$e` a known widget path
-2349	runtime: `regexp` reports a failed match-variable store as `couldn't set match variable`; C Tcl leaves the variable's own error (2.2.8)
+2349	runtime: `regexp` reports a failed match-variable store as `couldn't set match variable`; C Tcl leaves the variable's own error
 2453	A pack command's declared option relations (W147/W152) read only literal option words, not a proven `$o`
 2543	server: memory grows without bound while open documents are re-analysed after pack changes
 2544	Bytecode: the Tcl 9.1 profile dispatches `try` handlers as 9.0 does; tclsh 9.1 uses a `jumpTableNum`
@@ -38,13 +37,13 @@
 2758	Verify Tcl 9.1 macOS paths and Windows command discovery
 2759	Check Tcl/Tk 9.0.5 widget command contracts
 2911	W140 misses `interp eval` inside a command substitution
-2933	[audit S1] Unify release-specific numeric reads (2.2.8)
+2933	[audit S1] Unify release-specific numeric reads
 2940	[audit S11] Complete interpreter profile and pin inheritance
 2948	[audit P21] Avoid materialising all character units for one string index read
 2949	[audit P22] Make Tcl string first and last scale on repeated prefixes
 2950	[audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation
 2951	[audit P58] Reuse a line index when advancing standalone source frames
-2953	[audit C221] Preserve preceding stores when sourced code changes a command binding (2.2.8)
+2953	[audit C221] Preserve preceding stores when sourced code changes a command binding
 2955	[audit C218] Bind formal parameters in loadable SpecTcl procedure bodies
 2956	[audit C219] Resolve qualified TclOO helpers at their actual call site
 2957	[audit] Provide command hover for packs with no authored hover block
@@ -80,9 +79,9 @@
 2989	[audit P63] Reuse branch and join facts during bytecode return emission
 2990	[audit P64] Use retained word parts for interpolation escape checks
 2991	[audit P67] Explain diagnostic build differences after workspace test runs
-2992	[audit C6/C202/C203/C209/C210] Resolve ensemble subcommands across files and load order (2.2.8)
+2992	[audit C6/C202/C203/C209/C210] Resolve ensemble subcommands across files and load order
 2993	[audit C7/C201] Identify the actual TclOO configure override in property diagnostics
-2994	[audit C11/C32/C40/C137/C197/C200] Unify TclOO receiver and target facts for editor navigation (2.2.8)
+2994	[audit C11/C32/C40/C137/C197/C200] Unify TclOO receiver and target facts for editor navigation
 2997	[audit C28/C94/C183/C205/C207] Complete runtime encoding names, source text and channel input parity
 2998	[audit C29/C30] Recheck the remaining upstream TclVM suite failures by release
 2999	[audit C35] Complete release-sensitive binary format behaviour
@@ -105,17 +104,17 @@
 3017	[audit C193/C194] Make namespace-variable rename consistent before and after workspace indexing
 3018	[audit C196] Require whole-unit call evidence for native integer parameter proofs
 3019	[audit C93/C99] Preserve subcommand completion in nested executable and array-index positions
-3040	TclVM cannot configure the built-in dict ensemble (2.2.8)
+3040	TclVM cannot configure the built-in dict ensemble
 3071	TclVM incr parity: 8.4 top-level 32-bit wrap, 8.6 errorCode, 8.4 error wording, literal array-element bytecode
 3073	interp cancel -unwind of an idle child is used up by the first eval; C keeps it in force
 3074	Background error reports: standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child bgerror, non-error after codes
 3076	A failed array element lookup must end active array searches (both runtimes)
 3077	array parity: names/get order, 8.4 bad-option wording, TclVM 9.x subcommand list, unset trace name via eval
-3083	W210 counts info exists as a read when nested inside another command substitution
-3084	False W210 after a caller-binding upvar helper called inside catch (#3075 regression)
-3085	Optimiser forwards a global past a callee that writes it through a forwarded or computed link name
+3083	W210 reports `info exists` as a read when it is nested inside another command substitution
+3084	W210 false positive after a caller-binding `upvar` helper called inside `catch` (#3075 regression)
+3085	Optimiser forwards a global past a call whose callee writes it through a forwarded or computed link name
 3087	O125 sinks a store past a write in the condition or subject of a nested if/switch inside the target arm
-3089	O109 deletes a store before a write in a short-circuited operand of a plain expr command
+3089	O109 deletes a store before a write in a short-circuited operand of a plain `expr` command
 3093	Extend source-mapped Tcltest analysis after 2.2.8
 3094	Analysis lowerer folds `eval $x` across a later write in the same loop body (missed T100)
 3095	T100 same-frame aliases: drop the own value only behind a proven builtin link (follow-up to #2823)
@@ -123,23 +122,22 @@
 3099	W210 false positive: a computed command call inside a proc does not taint its locals
 3100	W123 and navigation: retirement, rename and import shapes deferred from #3056
 3101	Realm and rename navigation: import, namespace-delete and instance shapes deferred from #3081
-3106	W210 treats a user-defined or unimported `test` command as tcltest (older)
+3106	W210 treats a user-defined or unimported `test` command as tcltest
 3108	Factory reachability ignores command-substitution errors at load level and in the factory procedure
-3111	Retired-name navigation gaps: class and alias hover, namespace path, rename into a namespace, cross-document (older)
-3114	W138 missed: namespace delete, forget or rename inside a body is not applied to imports (new with #3081)
-3115	False W138: re-export, imports inside catch/if/proc, namespace path and proc-before-import are not followed (older)
-3116	Hover and definition ignore the realm after import deletion and qualified renames (older)
-3117	W123 ignores namespace visibility: a proc of the same name in any namespace suppresses it (older)
+3111	Retired-name navigation gaps: class and alias hover, namespace path, rename into a namespace, cross-document
+3114	W138 missed: namespace delete, forget or rename inside a body is not applied to imports (#3081)
+3115	False W138: re-export, imports inside catch/if/proc, namespace path and proc-before-import are not followed
+3116	Hover and definition ignore the realm after import deletion and qualified renames
+3117	W123 ignores namespace visibility: a proc of the same name in any namespace suppresses it
 3118	W210 false positive when a previous tcltest script binds a variable in a different CFG block
-3124	W210: the #3096 same-command alias recovery covers only the exact proc-first shape (older)
-3125	W210: rebound builtin setters are not resolved inside procs (older)
-3126	W210 false negative: read-before-write missed for some writers and inside expressions (older)
+3124	W210: the #3096 same-command alias recovery covers only the exact proc-first shape
+3125	W210: rebound builtin setters are not resolved inside procs
+3126	W210 false negative: read-before-write missed for some writers and inside expressions
 3131	Miscompile: O126 deletes a caller store read through upvar 1 inside apply
 3132	Miscompile: O126 deletes a store read by an escaped \[set x\] in a quoted script
-3134	Miscompile: O126 deletes a store to a relatively qualified namespace variable in a proc
 3135	Issue reports still carry external content: hover text from outside definitions, guessable fingerprints
 3136	tcl report --replay fails on unchanged reports with relative or outside-linked library paths
-3137	ttk theme settings scripts are not highlighted properly (external, georgtree)
+3137	ttk theme settings scripts are not highlighted properly
 3138	Tcllib virtchannel classes: wrong subcommand, events constructor args and oo::define method arity no longer checked (new with #3127)
 3139	Instance methods of registry-modelled TclOO classes are not checked (unknown method, arity)
 3140	False E002: tcl::chan::cat with no arguments
@@ -171,7 +169,6 @@
 3171	W230 misses an out-of-range read after an earlier word's write, and in subst (since #3151)
 3172	W230 false positive on a braced return or tailcall argument
 3173	W230 false positive when an earlier word writes the index through eval, if, uplevel, subst, upvar or foreach
-3175	False W120 on option in a tool::define body (since #3078) (2.2.8)
 3176	Replaced or shadowed clay::define inside a proc still declares a class (since #3078)
 3177	False W210 on a method parameter when the class definition is inside catch
 3178	CLI and LSP disagree on W120 for clay::define after package require TclOO
@@ -183,3 +180,5 @@
 3196	Import fallback misses an alias that a later alias on the same slot overwrote
 3198	Optimiser: a tailcalled command's relative uplevel/upvar reaches the caller's caller, whose read is still folded (2.2.8)
 3199	Rename onto memory/registry/re_quote now gives false E001/E002 (since #3120) (2.2.8)
+3202	Class-factory fall-through walk abstains on an existing apply/inscope namespace (follow-up to #1655)
+3203	nix support

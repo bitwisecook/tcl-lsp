@@ -1,7 +1,7 @@
 issue	github_state	state_reason	labels	audit_status
 940	closed	completed	bug,compiler	verified complete
 973	closed	completed	bug,compiler	verified complete
-1655	open		enhancement,compiler	investigating
+1655	closed	completed	enhancement,compiler	verified complete
 1710	closed	completed	enhancement,compiler	verified complete
 1796	closed	completed	bug,compiler,tclvm	verified complete
 1956	closed	completed	bug,compiler	verified complete
@@ -592,7 +592,7 @@ issue	github_state	state_reason	labels	audit_status
 3126	open		bug	reproduced
 3131	open		bug	reproduced
 3132	open		bug	reproduced
-3134	open		bug	reproduced
+3134	closed	completed	bug	verified complete
 3135	open		bug	reproduced
 3136	open		bug	reproduced
 3138	open		bug	reproduced
@@ -629,7 +629,7 @@ issue	github_state	state_reason	labels	audit_status
 3172	open			reproduced
 3173	open			reproduced
 3174	closed	completed	bug	verified complete
-3175	open			reproduced
+3175	closed	completed		verified complete
 3176	open			reproduced
 3177	open			reproduced
 3178	open			reproduced
@@ -645,3 +645,5 @@ issue	github_state	state_reason	labels	audit_status
 3196	open			reported
 3198	open			reproduced
 3199	open			reproduced
+3202	open			reproduced
+3203	open			untriaged
