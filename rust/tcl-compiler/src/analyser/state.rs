@@ -35,6 +35,19 @@ use super::types::AnalysisResult;
 /// [`Analyser::record_instance_creation`] by the post-graft replay.
 pub(super) type PendingInstanceCreation = (String, Vec<String>, String, u32);
 
+/// The commands a class-factory prefix walk has seen defined, in the order
+/// its statements run. A command counts only once a statement the walk has
+/// already passed defines it.
+#[derive(Debug, Clone, Default)]
+pub(super) struct PrefixWalkCommands {
+    /// Each defined command's fully-qualified name, mapped to the span of
+    /// the statement that defined it.
+    pub(super) defined: HashMap<String, Span>,
+    /// Some walked statement changed the command table in a way this walk
+    /// cannot name, so an undefined name may yet exist.
+    pub(super) opaque: bool,
+}
+
 /// A registry subcommand can name an instance only if the factory head
 /// still resolves to that registry command at the creation site.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -555,6 +568,8 @@ fn shift_span(span: Span, delta: u32) -> Span {
 pub struct Analyser {
     pub(super) capture_event_substitutions: bool,
     pub(super) original_event_bodies: Vec<tcl_lexer::Span>,
+    /// Set while a class-factory prefix walk runs: see [`PrefixWalkCommands`].
+    pub(super) prefix_walk_commands: Option<PrefixWalkCommands>,
     /// Set once the run's substitution capture is withdrawn (an iRules
     /// runtime eval, an unknown binding in an unfinished event): nothing
     /// further is captured for the rest of the run.
@@ -1909,6 +1924,7 @@ impl Analyser {
             result: AnalysisResult::default(),
             capture_event_substitutions: false,
             original_event_bodies: Vec::new(),
+            prefix_walk_commands: None,
             event_capture_revoked: false,
             event_control_owner: None,
             event_control_body: None,

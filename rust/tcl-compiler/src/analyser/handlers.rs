@@ -53,7 +53,7 @@ use crate::signature_scan::types::ParamDef;
 use crate::signature_scan::types::SignatureCommandAlias;
 use crate::value_transfer::{WordForm, literal_selection};
 
-use super::state::{Analyser, InterpPresence, InterpreterExecution};
+use super::state::{Analyser, InterpPresence, InterpreterExecution, PrefixWalkCommands};
 use super::types::{
     ClassDef, ClassFactory, DefinedSymbol, FactoryMember, FactoryWord, MetaclassProvenance, ProcDef,
 };
@@ -7674,6 +7674,15 @@ impl Analyser {
     }
 
     fn load_time_call_is_reachable(&mut self, call: &LoadTimeCall) -> bool {
+        let outer = self
+            .prefix_walk_commands
+            .replace(PrefixWalkCommands::default());
+        let reachable = self.load_time_prefix_falls_through(call);
+        self.prefix_walk_commands = outer;
+        reachable
+    }
+
+    fn load_time_prefix_falls_through(&mut self, call: &LoadTimeCall) -> bool {
         let mut body_span = Span::new(0, u32::try_from(self.source.len()).unwrap_or(u32::MAX));
         let mut caller = String::new();
         let env = std::collections::HashMap::new();
@@ -7752,7 +7761,12 @@ impl Analyser {
         if depth >= MAX_UNKNOWN_BODY_DEPTH {
             return None;
         }
-        let qname = self.resolve_static_proc_name(caller, seg.name())?;
+        // `{*}` changes how many actuals there are, so the formals cannot be
+        // bound from the written words.
+        if seg.expand_word.is_some() {
+            return None;
+        }
+        let qname = self.prefix_walk_callee(caller, seg.name())?;
         if stack.iter().any(|active| active == &qname) {
             return None;
         }
@@ -8243,6 +8257,141 @@ impl Analyser {
         depth: u32,
         selection: Option<(&str, &std::collections::HashMap<String, String>)>,
     ) -> bool {
+        let falls_through = self.static_statement_completes(caller, seg, depth, selection);
+        if falls_through {
+            self.record_prefix_walk_definitions(caller, seg);
+        }
+        falls_through
+    }
+
+    /// Record the command-table changes of a statement the prefix walk has
+    /// just run, from the registry's transitions for it. A name relative to
+    /// `caller`'s namespace is defined there; a rename or deletion of one
+    /// resolves it as Tcl does, in that namespace first and then in `::`.
+    fn record_prefix_walk_definitions(&mut self, caller: &str, seg: &SegmentedCommand) {
+        let Some(registry) = self.registry.as_deref() else {
+            return;
+        };
+        let Some(walk) = self.prefix_walk_commands.as_mut() else {
+            return;
+        };
+        let args = seg.args();
+        let namespace = caller_namespace(caller);
+        let literal = |subject| {
+            crate::alias::subject_word(subject, args)
+                .filter(|word| !tcl_syntax::naming::is_dynamic_word(word))
+        };
+        let defined_name = |word: &str| {
+            if word.starts_with("::") {
+                crate::naming::qualify("", word)
+            } else {
+                crate::naming::qualify(namespace, word)
+            }
+        };
+        for transition in command_table_transitions(registry, seg.name(), args).command_bindings() {
+            match transition {
+                tcl_registry::CommandBindingTransition::Define { name, .. }
+                | tcl_registry::CommandBindingTransition::Alias { alias: name, .. } => {
+                    match literal(name) {
+                        Some(word) => {
+                            walk.defined.insert(defined_name(word), seg.span);
+                        }
+                        None => walk.opaque = true,
+                    }
+                }
+                tcl_registry::CommandBindingTransition::Move { from, to } => {
+                    match literal(from) {
+                        Some(word) => {
+                            let local = defined_name(word);
+                            if walk.defined.remove(&local).is_none() {
+                                walk.defined.remove(&crate::naming::qualify("", word));
+                            }
+                        }
+                        None => walk.opaque = true,
+                    }
+                    match literal(to) {
+                        Some("") => {}
+                        Some(word) => {
+                            walk.defined.insert(defined_name(word), seg.span);
+                        }
+                        None => walk.opaque = true,
+                    }
+                }
+                tcl_registry::CommandBindingTransition::Delete { name, .. } => {
+                    match literal(name) {
+                        Some(word) => {
+                            let local = defined_name(word);
+                            if walk.defined.remove(&local).is_none() {
+                                walk.defined.remove(&crate::naming::qualify("", word));
+                            }
+                        }
+                        None => walk.opaque = true,
+                    }
+                }
+                tcl_registry::CommandBindingTransition::Unknown { .. } => walk.opaque = true,
+            }
+        }
+    }
+
+    /// The procedure a call in the prefix walk runs, once a statement the
+    /// walk has passed defines it: the name in `caller`'s namespace, then in
+    /// `::`. Outside the walk, any declaration in the document.
+    fn prefix_walk_callee(&self, caller: &str, head: &str) -> Option<String> {
+        let Some(walk) = self.prefix_walk_commands.as_ref() else {
+            return self.resolve_static_proc_name(caller, head);
+        };
+        let local = if head.starts_with("::") {
+            crate::naming::qualify("", head)
+        } else {
+            crate::naming::qualify(caller_namespace(caller), head)
+        };
+        let qname = if walk.defined.contains_key(&local) {
+            local
+        } else {
+            let global = crate::naming::qualify("", head);
+            walk.defined.contains_key(&global).then_some(global)?
+        };
+        // The declaration read for its body must be the one that ran.
+        let defined_by = walk.defined.get(&qname)?;
+        let proc_def = self.result.all_procs.get(&qname)?;
+        (defined_by.start() <= proc_def.name_span.start()
+            && proc_def.name_span.end() <= defined_by.end())
+        .then_some(qname)
+    }
+
+    /// A call in the prefix walk to a procedure the document declares but no
+    /// statement the walk has passed defines: Tcl raises `invalid command
+    /// name` there.
+    fn prefix_walk_call_is_undefined(&self, caller: &str, seg: &SegmentedCommand) -> bool {
+        let Some(walk) = self.prefix_walk_commands.as_ref() else {
+            return false;
+        };
+        let head = seg.name();
+        !walk.opaque
+            && !tcl_syntax::naming::is_dynamic_word(head)
+            && self
+                .registry
+                .as_deref()
+                .is_some_and(|r| r.get(head).is_none())
+            && self.resolve_static_proc_name(caller, head).is_some()
+            && {
+                let local = if head.starts_with("::") {
+                    crate::naming::qualify("", head)
+                } else {
+                    crate::naming::qualify(caller_namespace(caller), head)
+                };
+                !walk.defined.contains_key(&local)
+                    && !walk.defined.contains_key(&crate::naming::qualify("", head))
+            }
+    }
+
+    fn static_statement_completes(
+        &mut self,
+        caller: &str,
+        seg: &SegmentedCommand,
+        depth: u32,
+        selection: Option<(&str, &std::collections::HashMap<String, String>)>,
+    ) -> bool {
         if depth >= MAX_UNKNOWN_BODY_DEPTH {
             return false;
         }
@@ -8392,12 +8541,17 @@ impl Analyser {
                     let BodyCaller::Known(arm_caller) = self.body_arm_caller(caller, &arm) else {
                         return false;
                     };
-                    if !self.static_prefix_falls_through(
+                    // The body may run no times, so what it defines is not
+                    // defined after it.
+                    let before = self.prefix_walk_commands.clone();
+                    let falls_through = self.static_prefix_falls_through(
                         &arm_caller,
                         arm.body_span,
                         arm.body_span.end(),
                         depth + 1,
-                    ) {
+                    );
+                    self.prefix_walk_commands = before;
+                    if !falls_through {
                         return false;
                     }
                 }
@@ -8446,7 +8600,11 @@ impl Analyser {
                 Some(false) => {}
                 None => {
                     selection_unknown = true;
-                    prove_arm(self, arm.body_span, depth + 1)?;
+                    // An arm that may not run defines nothing after it.
+                    let before = self.prefix_walk_commands.clone();
+                    let proved = prove_arm(self, arm.body_span, depth + 1);
+                    self.prefix_walk_commands = before;
+                    proved?;
                 }
             }
         }
@@ -8644,12 +8802,9 @@ impl Analyser {
     /// is `::` or absent; see [`Self::body_arm_caller`].
     fn lambda_arm_caller(&self, arm: &ControlArm) -> Option<String> {
         let index = self.control_arm_body_index(arm)?;
-        if arm
-            .controller
-            .arg_tokens()
-            .iter()
-            .any(|tok| tok.kind == TokenType::Expand)
-        {
+        // The segment records `{*}` per word; a representative argument token
+        // never carries the marker.
+        if arm.controller.expand_word.is_some() {
             return None;
         }
         let token = arm.controller.arg_tokens().get(index).copied()?;
@@ -8959,6 +9114,9 @@ impl Analyser {
             }
             if self.static_statement_falls_through(caller, &seg, depth, None) {
                 continue;
+            }
+            if self.prefix_walk_call_is_undefined(caller, &seg) {
+                return true;
             }
             let Some(registry) = self.registry.as_deref() else {
                 return false;
