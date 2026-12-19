@@ -46,6 +46,9 @@ pub(super) struct PrefixWalkCommands {
     /// Some walked statement changed the command table in a way this walk
     /// cannot name, so an undefined name may yet exist.
     pub(super) opaque: bool,
+    /// How many bodies the walk is inside whose frame is chosen at run
+    /// time (`uplevel 1`), where a relative name's namespace is unknown.
+    pub(super) unknown_frames: u32,
 }
 
 /// A registry subcommand can name an instance only if the factory head

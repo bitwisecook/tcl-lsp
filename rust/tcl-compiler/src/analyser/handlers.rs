@@ -228,6 +228,26 @@ enum BodyCaller {
     Unproven,
 }
 
+/// The command a walked statement names with `word` relative to `namespace`
+/// (`""` for `::`), or `None` when the frame is chosen at run time and the
+/// walk cannot place a relative name.
+fn prefix_walk_name(word: &str, namespace: &str, unknown_frame: bool) -> Option<String> {
+    if word.starts_with("::") || namespace.is_empty() {
+        Some(crate::naming::qualify("", word))
+    } else {
+        (!unknown_frame).then(|| crate::naming::qualify(namespace, word))
+    }
+}
+
+/// The namespace an `interp alias` name is relative to (`""` for `::`): an
+/// unqualified one is global, whatever namespace creates it.
+fn interp_alias_namespace<'ns>(namespace: &'ns str, word: &str) -> &'ns str {
+    match crate::realm::alias_namespace(namespace, word) {
+        "::" => "",
+        namespace => namespace,
+    }
+}
+
 /// The namespace a caller's relative names resolve in (`""` for `::`).
 fn caller_namespace(caller: &str) -> &str {
     caller.rsplit_once("::").map_or("", |(ns, _)| ns)
@@ -8288,21 +8308,29 @@ impl Analyser {
                 .literal()
                 .map(|_| crate::alias::is_current_interpreter(subject))
         };
-        let defined_name = |word: &str| {
-            if word.starts_with("::") {
-                crate::naming::qualify("", word)
-            } else {
-                crate::naming::qualify(namespace, word)
-            }
-        };
+        let unknown_frame = walk.unknown_frames > 0;
+        let place = |word: &str, namespace: &str| prefix_walk_name(word, namespace, unknown_frame);
+        // Tcl's own lookup for a rename or deletion: the namespace, then `::`.
+        let retire =
+            |defined: &mut std::collections::HashMap<String, Span>, word: &str, namespace: &str| {
+                let Some(local) = place(word, namespace) else {
+                    return false;
+                };
+                if defined.remove(&local).is_none() {
+                    defined.remove(&crate::naming::qualify("", word));
+                }
+                true
+            };
+        let alias_namespace = |word: &str| interp_alias_namespace(namespace, word);
+        let mut opaque = false;
         for transition in command_table_transitions(registry, seg.name(), args).command_bindings() {
             match transition {
                 tcl_registry::CommandBindingTransition::Define { name, .. } => {
-                    match literal(name) {
-                        Some(word) => {
-                            walk.defined.insert(defined_name(word), seg.span);
+                    match literal(name).and_then(|word| place(word, namespace)) {
+                        Some(qname) => {
+                            walk.defined.insert(qname, seg.span);
                         }
-                        None => walk.opaque = true,
+                        None => opaque = true,
                     }
                 }
                 // A child interpreter's alias (`interp alias child NAME …`)
@@ -8313,27 +8341,28 @@ impl Analyser {
                     ..
                 } => match (interpreter_here(source_interpreter), literal(name)) {
                     (Some(false), _) => {}
-                    (Some(true), Some(word)) => {
-                        walk.defined.insert(defined_name(word), seg.span);
-                    }
-                    _ => walk.opaque = true,
+                    (Some(true), Some(word)) => match place(word, alias_namespace(word)) {
+                        Some(qname) => {
+                            walk.defined.insert(qname, seg.span);
+                        }
+                        None => opaque = true,
+                    },
+                    _ => opaque = true,
                 },
                 tcl_registry::CommandBindingTransition::Move { from, to } => {
-                    match literal(from) {
-                        Some(word) => {
-                            let local = defined_name(word);
-                            if walk.defined.remove(&local).is_none() {
-                                walk.defined.remove(&crate::naming::qualify("", word));
-                            }
-                        }
-                        None => walk.opaque = true,
+                    if !literal(from).is_some_and(|word| retire(&mut walk.defined, word, namespace))
+                    {
+                        opaque = true;
                     }
                     match literal(to) {
                         Some("") => {}
-                        Some(word) => {
-                            walk.defined.insert(defined_name(word), seg.span);
-                        }
-                        None => walk.opaque = true,
+                        Some(word) => match place(word, namespace) {
+                            Some(qname) => {
+                                walk.defined.insert(qname, seg.span);
+                            }
+                            None => opaque = true,
+                        },
+                        None => opaque = true,
                     }
                 }
                 tcl_registry::CommandBindingTransition::Delete { interpreter, name } => {
@@ -8343,17 +8372,24 @@ impl Analyser {
                     ) {
                         (Some(false), _) => {}
                         (Some(true), Some(word)) => {
-                            let local = defined_name(word);
-                            if walk.defined.remove(&local).is_none() {
-                                walk.defined.remove(&crate::naming::qualify("", word));
+                            // `interp alias {} NAME {}` deletes as an alias
+                            // name; `rename NAME {}` as a command name.
+                            let namespace = if interpreter.is_some() {
+                                alias_namespace(word)
+                            } else {
+                                namespace
+                            };
+                            if !retire(&mut walk.defined, word, namespace) {
+                                opaque = true;
                             }
                         }
-                        _ => walk.opaque = true,
+                        _ => opaque = true,
                     }
                 }
-                tcl_registry::CommandBindingTransition::Unknown { .. } => walk.opaque = true,
+                tcl_registry::CommandBindingTransition::Unknown { .. } => opaque = true,
             }
         }
+        walk.opaque |= opaque;
     }
 
     /// The procedure a call in the prefix walk runs, once a statement the
@@ -8485,6 +8521,43 @@ impl Analyser {
         falls_through
     }
 
+    /// An untyped arm's body, run now, may stop the walk: its namespace may
+    /// not exist, or a statement in it provably blocks. A body the command
+    /// stores (`DEFERS_BODY`) does not run here.
+    fn untyped_arm_may_block(&mut self, caller: &str, arm: &ControlArm, depth: u32) -> bool {
+        let body_runs_now = self
+            .control_arm_body_index(arm)
+            .is_none_or(|index| self.body_runs_now(&arm.controller, index));
+        if !body_runs_now {
+            return false;
+        }
+        // An untyped body is walked past unless it proves it blocks, so a
+        // namespace chosen at run time (`uplevel 1`) can only add a blocking
+        // verdict through the enclosing one. A namespace the command needs but
+        // nothing proves exists may raise an error first.
+        let (arm_caller, frame_known) = match self.body_arm_caller(caller, arm) {
+            BodyCaller::Known(arm_caller) => (arm_caller, true),
+            BodyCaller::RuntimeSelected => (caller.to_owned(), false),
+            BodyCaller::Unproven => return true,
+        };
+        // A definition body (`oo::class create C {superclass …}`) resolves its
+        // commands in its definer's grammar, not as procedures, so only an
+        // ordinary script's calls can be undefined, and only in a frame the
+        // walk knows: `uplevel 1 {helper}` may find `::X::helper` from its
+        // caller. Its command-table changes are relative to that frame too.
+        let script = frame_known && self.definition_grammar(arm.controller.name()).is_none();
+        let unknown = u32::from(!frame_known);
+        if let Some(walk) = self.prefix_walk_commands.as_mut() {
+            walk.unknown_frames += unknown;
+        }
+        let blocks =
+            self.untyped_body_provably_blocks(&arm_caller, arm.body_span, script, depth + 1);
+        if let Some(walk) = self.prefix_walk_commands.as_mut() {
+            walk.unknown_frames = walk.unknown_frames.saturating_sub(unknown);
+        }
+        blocks
+    }
+
     fn static_control_arms_fall_through(
         &mut self,
         caller: &str,
@@ -8512,35 +8585,8 @@ impl Analyser {
                 // here — so `uplevel 1 {error stop}`, `eval {error stop}` and
                 // `oo::define C {error stop}` cannot be walked past on the
                 // strength of having no descriptor.
-                let body_runs_now = self
-                    .control_arm_body_index(&arm)
-                    .is_none_or(|index| self.body_runs_now(&arm.controller, index));
-                if body_runs_now {
-                    // An untyped body is walked past unless it proves it
-                    // blocks, so a namespace chosen at run time (`uplevel 1`)
-                    // can only add a blocking verdict through the enclosing
-                    // one. A namespace the command needs but nothing proves
-                    // exists may raise an error first.
-                    let (arm_caller, frame_known) = match self.body_arm_caller(caller, &arm) {
-                        BodyCaller::Known(arm_caller) => (arm_caller, true),
-                        BodyCaller::RuntimeSelected => (caller.to_owned(), false),
-                        BodyCaller::Unproven => return false,
-                    };
-                    // A definition body (`oo::class create C {superclass …}`)
-                    // resolves its commands in its definer's grammar, not as
-                    // procedures, so only an ordinary script's calls can be
-                    // undefined, and only in a frame the walk knows: `uplevel
-                    // 1 {helper}` may find `::X::helper` from its caller.
-                    let script =
-                        frame_known && self.definition_grammar(arm.controller.name()).is_none();
-                    if self.untyped_body_provably_blocks(
-                        &arm_caller,
-                        arm.body_span,
-                        script,
-                        depth + 1,
-                    ) {
-                        return false;
-                    }
+                if self.untyped_arm_may_block(caller, &arm, depth) {
+                    return false;
                 }
                 continue;
             };

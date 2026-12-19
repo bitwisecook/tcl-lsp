@@ -702,8 +702,9 @@ factory is proved through `::clay::PROC`'s guarded `eval $ninja` (#1655).
 A called command must already exist when the call runs (#3202). The walk
 records what each statement it runs defines, renames or deletes in this
 interpreter, from the registry's command-table transitions (a child
-interpreter's `interp alias` changes nothing here; a dynamic interpreter path
-makes the walk stop claiming calls undefined), and a document procedure is called only
+interpreter's `interp alias` changes nothing here, an unqualified alias name
+is global, and a dynamic interpreter path, or a relative name in an `uplevel 1`
+body, makes the walk stop claiming calls undefined and record nothing), and a document procedure is called only
 once a statement already run has defined it, through the very declaration
 whose body is read. A `proc` later in the source, one inside a procedure
 nobody calls, or one in a loop body or an arm that may not run proves nothing,

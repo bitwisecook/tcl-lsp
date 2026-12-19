@@ -7348,6 +7348,33 @@ mod class_factories {
                 "",
                 false,
             ),
+            // An unqualified interpreter alias, and its deletion, name the
+            // global `::helper` from any namespace.
+            (
+                "proc ::T::helper {} {return done}\n\
+                 namespace eval ::T {interp alias {} helper {} list}",
+                "foreach x {1} {helper}",
+                "",
+                true,
+            ),
+            (
+                "proc ::T::helper {} {return done}\n\
+                 namespace eval ::T {interp alias {} helper {} list}\n\
+                 namespace eval ::T {interp alias {} helper {}}",
+                "foreach x {1} {helper}",
+                "",
+                true,
+            ),
+            // `uplevel 1` renames the caller's `::X::helper`, a frame the walk
+            // does not know, so it cannot retire `::T::helper`.
+            (
+                "proc ::T::helper {} {return done}\n\
+                 proc ::T::up {} {uplevel 1 {rename helper moved}}\n\
+                 namespace eval ::X {proc helper {} {}; ::T::up}",
+                "foreach x {1} {::T::helper}",
+                "",
+                true,
+            ),
         ]
         .into_iter()
         .filter(|(before, body, after, reaches_factory)| {
