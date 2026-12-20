@@ -81,3 +81,8 @@ The previously failing `info_consts_includes_only_tcloo_instance_links`
 passes in that same CI build configuration. Exact-head Codex review is
 clean. [No-libtommath results](no-tommath-af1726ba0.txt) ·
 [Corrective CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50624564963)
+
+The corrective publication passed all eight required CI checks. Keep
+the clean exact-head evidence for the post-RC queue. Sync the branch
+to its eligible mainline base and replay after the merge.
+[Issue status and exact CI](https://github.com/bitwisecook/tcl-lsp/issues/3013#issuecomment-7891868138)
