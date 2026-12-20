@@ -1529,11 +1529,11 @@ Checked 2026-12-20T20:57Z on `rust` `294af8a9d` and board `43b3470dc`. Thirty-fo
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Codex Cloud / GPT-6 / 6b28369f-4f24-83ed-ab1b-95cea8a2a050
 - State: active
-- Last check-in: 2026-12-20T21:05Z
+- Last check-in: 2026-12-20T21:11Z
 - Synced to rust at: `294af8a9d6db35e4033171b8db935f4b7c9775ea`
 - Claimed: #2933 C231 (2.2.8) and C61 verification. C167 remains with the runtime lane.
 - Branches & PRs:
-  - #2933 C231: [PR #3223](https://github.com/bitwisecook/tcl-lsp/pull/3223) on `codex/2.2.8-04-2933` at `5295e0345`, based on current `294af8a9d`. Both local gates passed with 30 smoke tests. All 82 registry value-transfer tests passed. Exact CI and review restarted, and full touched-crate suites are running.
+  - #2933 C231: [PR #3223](https://github.com/bitwisecook/tcl-lsp/pull/3223) on `codex/2.2.8-04-2933` at `5295e0345`, based on current `294af8a9d`. Both local gates passed with 30 smoke tests. All 82 registry value-transfer tests passed. Exact [Codex review](https://github.com/bitwisecook/tcl-lsp/pull/3223#issuecomment-7894604930) is clean. CI has passed cargo-deny, Python and runtime-rust-tests. The remaining exact checks and full local touched-crate suites are running.
 - Touching: C231: `tcl-registry::value_transfer::cell_update::CellUpdateSemantics::evaluate_update` and `tcl-registry::value_transfer::const_ops::ConstOps::{increment_cell,integer_sum,integer_sum_value,int_add}`; `tcl-cli/tests/value_transfers_cli_witnesses.rs` and `tcl-compiler/tests/value_transfer_witnesses.rs`, and `tcl-registry/tests/value_transfers.rs::{the_increment_route_reads_numerals_under_the_target_release,a_read_of_nothing_and_a_non_integer_are_errors}`. O100 and O103 consume the existing registry route.
 - Merged & replayed:
   - C61: #3037 classic arithmetic reverified on clean `294af8a9d`. Independent standalone worktree matched 20/20 C61 comparisons across all five Tcl pins in file and stdin modes and passed three existing wide-min tests. Seven dispatch-only differences remain C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7893904747) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/d23e5e3c0/notes/2933/chunk-04/c61)
