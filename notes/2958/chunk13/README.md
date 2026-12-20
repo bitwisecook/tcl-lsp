@@ -180,5 +180,4 @@ comparisons, and all five diagnostic freshness probes passed.
 
 Both review threads are resolved and the
 [exact-head code review](https://github.com/bitwisecook/tcl-lsp/pull/3212#issuecomment-7885775400)
-is clean. [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50635568279)
-is queued. The clean merged replay awaits the release order.
+is clean. All eight [exact-head CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50635568279) passed. The merge and clean merged replay await the release order.
