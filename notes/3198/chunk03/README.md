@@ -19,3 +19,5 @@ Pass the worktree's freshly built CLI and the manifest Tcl bin directory to the 
 ```bash
 python3 notes/3198/chunk03/replay.py "$TCL_BIN" "$TCL_LSP_TCL_BIN_DIR" --batch notes/3198/chunk03/repros/*.tcl
 ```
+
+The exact head `ff00c2ad7` passed the focused CLI test (10 Tcl programs × three releases supporting `tailcall` × two profiles). The independent static review found no blockers on the exact commit. The CLI diagnostic probe verified the matching build on all five dialects. The 8.6.18 selected-frame checks also matched `5`, `2` separately for the absolute, global-relative and namespace-local alias fixtures.
