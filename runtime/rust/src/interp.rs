@@ -296,7 +296,7 @@ struct CmdFrame {
 /// A TIP 280 literal-argument location (C's `lineLABCPtr` entry).
 struct ArgLoc {
     obj: *mut TclObj,
-    file: Rc<[u8]>,
+    file: Option<Rc<[u8]>>,
     line: u32,
     /// The original argument vector's end also identifies slices passed on to
     /// definition subcommands.
@@ -1120,14 +1120,10 @@ pub struct InterpState {
     /// reports file-relative `info frame` lines). Set per command just before
     /// dispatch; consumers must read it before re-entering the eval loop.
     arg_lines: RefCell<Vec<u32>>,
-    /// TIP 280 literal-argument locations (C's `lineLABCPtr`): a stack of
-    /// `(objPtr, file, line)` for each literal word of every command executing in
-    /// a *sourced* context. When such a literal is later evaluated as a script
-    /// (`eval`/`uplevel $bodyVar`), the eval reports `type source` at the
-    /// literal's original file+line instead of `type eval` — the test-body case
-    /// (tcltest's `uplevel 1 $script`). Entries are pushed before a command
-    /// dispatches and truncated after it returns (dynamic scope), so the obj
-    /// pointers stay valid for the lookup.
+    /// TIP 280 literal-argument locations (C's `lineLABCPtr`). Sourced
+    /// literals can supply file and line to `eval` and `uplevel`. A
+    /// procedure with no source file still records the lines of literal
+    /// inline control bodies. Entries live for the dispatch of their command.
     arg_locs: RefCell<Vec<ArgLoc>>,
     /// How the emulated release evaluates the commands of the script now
     /// running: compiled, as it does a body, an `eval` or `uplevel` script, a
@@ -8225,15 +8221,15 @@ impl Interp {
     /// pushes a cmdframe — `info frame` reports `line 3` for the body's 3rd line,
     /// not the enclosing command's line).
     pub(crate) fn eval_control_body(&mut self, body: *mut TclObj) -> Code {
-        let inline = self
-            .compiled_control_body
-            .take()
-            .unwrap_or_else(|| self.in_proc());
+        let compiled = self.compiled_control_body.take();
+        let inline = compiled.unwrap_or_else(|| self.in_proc());
         if crate::list::is_pure_list(body) {
             let frame = self.unlocated_frame();
             return self.dispatch_list_obj(body, frame);
         }
-        if let Some((file, line)) = self.arg_loc(body) {
+        // A compiled literal can advance its enclosing frame even when it
+        // has only a procedure-relative line, as on stdin.
+        if let Some((file, line)) = self.literal_arg_loc(body, compiled == Some(true)) {
             // A command the release compiles inline (inside a proc where its
             // caller cannot say) runs its literal body in the **same** `info
             // frame` level — no new frame, the shared frame's line just
@@ -8325,7 +8321,7 @@ impl Interp {
                         None => argv.last() == Some(&loc.obj),
                     }
             })
-            .map(|loc| (loc.file.clone(), loc.line))
+            .and_then(|loc| loc.file.clone().map(|file| (file, loc.line)))
     }
 
     /// Point the current shared frame's `line_base` at `line` (a condition word's
@@ -8731,14 +8727,24 @@ impl Interp {
             return Code::Ok;
         }
 
-        // TIP 280 LABC: record each literal argument's obj → (file, line) so a
-        // later `eval`/`uplevel`/`proc`-body of that obj reports `type source`.
+        // TIP 280 LABC: keep the word's line and any source file for a command
+        // that evaluates the argument as a script.
         // Popped after dispatch (dynamic scope; the objs live until then).
-        let pushed = labc.len();
-        if let Some(file) = file.filter(|_| pushed > 0) {
+        if !compiled || literals.first() != Some(&0) {
+            literals.clear();
+        }
+        let located = if file.is_some() {
+            labc.as_slice()
+        } else if self.compiles_locals() {
+            literals.as_slice()
+        } else {
+            &[]
+        };
+        let pushed = located.len();
+        if pushed > 0 {
             let mut locs = self.arg_locs.borrow_mut();
             let argv_end = argv.as_ptr_range().end;
-            for &idx in &labc {
+            for &idx in located {
                 locs.push(ArgLoc {
                     obj: argv[idx],
                     file: file.clone(),
@@ -8749,9 +8755,6 @@ impl Interp {
             }
         }
         *self.arg_lines.borrow_mut() = arg_lines;
-        if !compiled || literals.first() != Some(&0) {
-            literals.clear();
-        }
         let compiled_pushed = literals.len();
         if compiled_pushed > 0 {
             let base = argv.as_ptr() as usize;
@@ -8982,12 +8985,20 @@ impl Interp {
     /// The recorded TIP 280 source location of a script obj (C's `lineLABCPtr`
     /// lookup), or `None` for a dynamic/computed script. Scans newest-first.
     fn arg_loc(&self, obj: *mut TclObj) -> Option<(Option<Rc<[u8]>>, u32)> {
+        self.literal_arg_loc(obj, false)
+    }
+
+    fn literal_arg_loc(
+        &self,
+        obj: *mut TclObj,
+        include_fileless: bool,
+    ) -> Option<(Option<Rc<[u8]>>, u32)> {
         self.arg_locs
             .borrow()
             .iter()
             .rev()
-            .find(|loc| loc.obj == obj)
-            .map(|loc| (Some(loc.file.clone()), loc.line))
+            .find(|loc| loc.obj == obj && (include_fileless || loc.file.is_some()))
+            .map(|loc| (loc.file.clone(), loc.line))
     }
 
     /// Look up `argv[0]` and invoke it; on a miss, fall to the `unknown` handler
