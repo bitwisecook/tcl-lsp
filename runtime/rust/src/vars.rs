@@ -42,7 +42,7 @@
 //! [`make_upvar`]). The coordinator borrows both the frame stack and the
 //! namespace tree (the two var-table owners) from the interp.
 
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use tcl_runtime_api::{FrameLinkOrigin, VarId};
 use tcl_syntax::naming::{is_qualified, split_element_ref_bytes};
@@ -529,6 +529,7 @@ pub(crate) struct TraceHome {
     /// direct access — an explicit `a(k)` spelling is split by the caller and
     /// never appears here.
     pub(crate) link_elem: Option<Vec<u8>>,
+    pub(crate) detached: Option<Weak<ElementAlias>>,
 }
 
 pub(crate) fn trace_home(
@@ -537,27 +538,29 @@ pub(crate) fn trace_home(
     current_ns: NsId,
     name: &[u8],
 ) -> TraceHome {
-    match resolve(frames, ns, current_ns, name) {
-        Resolved::Place(p) => {
-            let (home_ns, level) = match p.home {
-                VarHome::Namespace(id) => (Some(id), None),
-                VarHome::Frame(level) => (None, Some(level)),
-            };
-            TraceHome {
-                ns: home_ns,
-                level,
-                base: p.name,
-                link_elem: p.elem,
-            }
-        }
-        // Unresolvable (a qualified name into a missing namespace): keep the
-        // caller's spelling so `trace info` still round-trips it.
-        Resolved::NoNamespace | Resolved::DetachedElement => TraceHome {
+    let Resolved::Place(place) = classify(frames, ns, current_ns, name) else {
+        return TraceHome {
             ns: None,
             level: None,
             base: name.to_vec(),
             link_elem: None,
-        },
+            detached: None,
+        };
+    };
+    let resolved = follow_links(frames, ns, place);
+    let (home_ns, level) = match resolved.place.home {
+        VarHome::Namespace(id) => (Some(id), None),
+        VarHome::Frame(level) => (None, Some(level)),
+    };
+    TraceHome {
+        ns: home_ns,
+        level,
+        base: resolved.place.name,
+        link_elem: resolved.place.elem,
+        detached: resolved
+            .alias
+            .filter(|alias| alias.is_detached())
+            .map(Rc::downgrade),
     }
 }
 
@@ -654,7 +657,7 @@ pub(crate) fn set_elem(
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) => p,
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
-        Resolved::DetachedElement => return Err(VarError::DetachedElement),
+        Resolved::DetachedElement => return Err(VarError::IsScalar),
     };
     if place.elem.is_some() {
         // `a(b)(c)` — the resolved place is already an element.
@@ -695,7 +698,8 @@ pub(crate) fn read_or_miss(
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(place) => place,
         Resolved::NoNamespace => return Err(VarMiss::ParentNamespace),
-        Resolved::DetachedElement => return Err(VarMiss::DetachedElement),
+        Resolved::DetachedElement if key.is_some() => return Err(VarMiss::NotArray),
+        Resolved::DetachedElement => return Err(VarMiss::Undefined),
     };
     let vars = table(frames, ns, place.home).ok_or(VarMiss::NoSuchVariable)?;
     if place.elem.is_some() && key.is_some() {
@@ -786,7 +790,7 @@ pub(crate) fn set_elem_at(
         Resolved::Place(p) if p.elem.is_none() => p,
         Resolved::Place(_) => return Err(VarError::IsScalar),
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
-        Resolved::DetachedElement => return Err(VarError::DetachedElement),
+        Resolved::DetachedElement => return Err(VarError::IsScalar),
     };
     table_mut(frames, ns, place.home).store_elem(&place.name, key, obj)
 }
@@ -805,7 +809,9 @@ pub(crate) fn unset_at(
     };
     let t = table_mut(frames, ns, place.home);
     match place.elem {
-        Some(elem) => t.remove_elem(&place.name, &elem, recover_linked_array),
+        Some(elem) => t
+            .remove_elem(&place.name, &elem, recover_linked_array)
+            .is_ok(),
         None => t.remove(&place.name),
     }
 }
@@ -820,9 +826,9 @@ pub(crate) fn unset_elem_at(
     level: usize,
 ) -> bool {
     match resolve_at(frames, ns, name, level) {
-        Resolved::Place(p) if p.elem.is_none() => {
-            table_mut(frames, ns, p.home).remove_elem(&p.name, key, true)
-        }
+        Resolved::Place(p) if p.elem.is_none() => table_mut(frames, ns, p.home)
+            .remove_elem(&p.name, key, true)
+            .is_ok(),
         _ => false,
     }
 }
@@ -910,7 +916,7 @@ pub(crate) fn ensure_traced_array_element(
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) => p,
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
-        Resolved::DetachedElement => return Err(VarError::DetachedElement),
+        Resolved::DetachedElement => return Ok(()),
     };
     let table = table_mut(frames, ns, place.home);
     if let Some(element) = place.elem {
@@ -1003,24 +1009,47 @@ pub(crate) fn unset(
     };
     let t = table_mut(frames, ns, place.home);
     match place.elem {
-        Some(elem) => t.remove_elem(&place.name, &elem, recover_linked_array),
+        Some(elem) => t
+            .remove_elem(&place.name, &elem, recover_linked_array)
+            .is_ok(),
         None => t.remove(&place.name),
     }
 }
 
-/// `unset name(key)` — remove one array element. Returns whether it existed.
+/// Remove one explicitly named array element and preserve Tcl's failure stage.
 pub(crate) fn unset_elem(
     frames: &mut FrameStack,
     ns: &mut Namespaces,
     current_ns: NsId,
     name: &[u8],
     key: &[u8],
-) -> bool {
-    let place = match resolve(frames, ns, current_ns, name) {
-        Resolved::Place(p) if p.elem.is_none() => p,
-        _ => return false,
+) -> Result<(), tcl_cmd_core::VarMiss> {
+    use tcl_cmd_core::var::{classify_miss, VarShape};
+    use tcl_cmd_core::VarOp;
+    match resolve(frames, ns, current_ns, name) {
+        Resolved::Place(p) if p.elem.is_none() => {
+            table_mut(frames, ns, p.home).remove_elem(&p.name, key, true)
+        }
+        Resolved::NoNamespace => Err(classify_miss(VarOp::Unset, VarShape::Missing, Some(false))),
+        Resolved::Place(_) | Resolved::DetachedElement => {
+            Err(classify_miss(VarOp::Unset, VarShape::Scalar, Some(false)))
+        }
+    }
+}
+
+pub(crate) fn physical_array_names(
+    frames: &FrameStack,
+    ns: &Namespaces,
+    current_ns: NsId,
+    name: &[u8],
+) -> Option<Vec<Vec<u8>>> {
+    let Resolved::Place(p) = resolve(frames, ns, current_ns, name) else {
+        return None;
     };
-    table_mut(frames, ns, place.home).remove_elem(&place.name, key, true)
+    if p.elem.is_some() {
+        return None;
+    }
+    table(frames, ns, p.home)?.physical_array_names(&p.name)
 }
 
 /// Flag the scalar `name` (following links to its home) `const` — the `const`
@@ -1220,6 +1249,8 @@ fn hold_target(
         }
         return hold;
     }
+    target.home = resolved.place.home;
+    target.name = resolved.place.name;
     match target.home {
         VarHome::Namespace(id) => Some(ns.var_table_mut(id).hold(&target.name)),
         VarHome::Frame(_) => None,
@@ -1356,7 +1387,11 @@ fn install_upvar(
     )
     .place;
     if resolved.home == home && resolved.name == local && resolved.elem.is_none() {
+        table_mut(frames, ns, home).ensure_undefined(local, home, true);
         return false;
+    }
+    if target.home == home && target.name == local && target.elem.is_none() {
+        return true;
     }
     let hold = hold_target(frames, ns, &mut target);
     table_mut(frames, ns, home).insert_link_with_origin(

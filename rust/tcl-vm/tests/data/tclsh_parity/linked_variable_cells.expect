@@ -17,6 +17,7 @@ H:1:can't upvar from variable to itself
 K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
 L:1:can't upvar from variable to itself
 existing-alias: G
 listing: ::tt::declared
@@ -41,6 +42,8 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
 unset-events: {direct whole}
@@ -67,6 +70,7 @@ H:1:can't upvar from variable to itself
 K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
 L:1:can't upvar from variable to itself
 existing-alias: G
 listing: ::tt::declared
@@ -91,6 +95,8 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
 unset-events: {direct whole}
@@ -117,6 +123,7 @@ H:1:can't upvar from variable to itself
 K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
 L:1:can't upvar from variable to itself
 existing-alias: G
 listing: ::tt::declared
@@ -141,6 +148,8 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
 unset-events: {direct whole}
@@ -167,6 +176,7 @@ H:1:can't upvar from variable to itself
 K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
 L:1:can't upvar from variable to itself
 existing-alias: G
 listing: ::tt::declared
@@ -191,6 +201,8 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
 unset-events: {direct whole}
@@ -217,6 +229,7 @@ H:1:can't upvar from variable to itself
 K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
 L:1:can't upvar from variable to itself
 existing-alias: G
 listing: ::tt::declared
@@ -241,6 +254,8 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
 unset-events: {direct whole}
@@ -267,6 +282,7 @@ H:1:can't upvar from variable to itself
 K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
 L:1:can't upvar from variable to itself
 existing-alias: G
 listing: ::tt::declared
@@ -291,6 +307,8 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
 unset-events: {direct whole}
@@ -317,6 +335,7 @@ H:1:can't upvar from variable to itself
 K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
 L:1:can't upvar from variable to itself
 existing-alias: G
 listing: ::tt::declared
@@ -341,6 +360,8 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
 unset-events: {direct whole}
@@ -367,6 +388,7 @@ H:1:can't upvar from variable to itself
 K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
 L:1:can't upvar from variable to itself
 existing-alias: G
 listing: ::tt::declared
@@ -391,6 +413,8 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
 unset-events: {direct whole}
@@ -417,6 +441,7 @@ H:1:can't upvar from variable to itself
 K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
 L:1:can't upvar from variable to itself
 existing-alias: G
 listing: ::tt::declared
@@ -441,6 +466,8 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
 unset-events: {direct whole}
@@ -467,6 +494,7 @@ H:1:can't upvar from variable to itself
 K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
 L:1:can't upvar from variable to itself
 existing-alias: G
 listing: ::tt::declared
@@ -491,6 +519,8 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
 unset-events: {direct whole}

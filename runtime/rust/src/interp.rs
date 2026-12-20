@@ -4611,6 +4611,7 @@ impl Interp {
                 level: Some(level),
                 base: name.clone(),
                 link_elem: None,
+                detached: None,
             };
             victims.extend(self.cell_unset_traces(&home, None, &name, b""));
             let elements = self
@@ -4791,7 +4792,13 @@ impl Interp {
         // (tclVar.c). The elements have to be read while the array is still
         // there.
         let elements = if !self.traces.borrow().traces.is_empty() && elem.is_none() {
-            self.array_names(&base).unwrap_or_default()
+            crate::vars::physical_array_names(
+                &self.frames.borrow(),
+                &self.namespaces.borrow(),
+                self.current_ns.get(),
+                &base,
+            )
+            .unwrap_or_default()
         } else {
             Vec::new()
         };
@@ -4811,7 +4818,7 @@ impl Interp {
         if existed && unsets_env {
             self.disarm_env_trace();
         }
-        if let (true, Some(home)) = (existed, key) {
+        if let Some(home) = key.filter(|home| existed || home.detached.is_some()) {
             let access = self.trace_access(name, &base, elem.as_deref(), &home, true);
             self.fire_var_trace_resolved(&home, &access, b"unset");
             // Then, for a whole-array unset, each element cell in turn.
@@ -4830,12 +4837,11 @@ impl Interp {
             let before = t.traces.len();
             match access.match_elem.as_deref() {
                 Some(e) => t.traces.retain(|v| {
-                    !(crate::cmd_trace::same_variable(v, &home.base, home.ns, home.level)
-                        && v.elem.as_deref() == Some(e))
+                    !(crate::cmd_trace::same_trace_home(v, &home) && v.elem.as_deref() == Some(e))
                 }),
-                None => t.traces.retain(|v| {
-                    !crate::cmd_trace::same_variable(v, &home.base, home.ns, home.level)
-                }),
+                None => t
+                    .traces
+                    .retain(|v| !crate::cmd_trace::same_trace_home(v, &home)),
             }
             let removed = t.traces.len() != before;
             drop(t);
@@ -4848,7 +4854,7 @@ impl Interp {
 
     /// `unset name(key)` — returns whether it existed.
     pub(crate) fn var_unset_elem(&mut self, name: &[u8], key: &[u8]) -> bool {
-        self.var_unset_elem_reported(name, None, key)
+        self.var_unset_elem_result(name, None, key).is_ok()
     }
 
     /// [`Self::var_unset_elem`], with `reported` (when given) as the name the
@@ -4861,18 +4867,29 @@ impl Interp {
         reported: Option<&[u8]>,
         key: &[u8],
     ) -> bool {
+        self.var_unset_elem_result(name, reported, key).is_ok()
+    }
+
+    pub(crate) fn var_unset_elem_result(
+        &mut self,
+        name: &[u8],
+        reported: Option<&[u8]>,
+        key: &[u8],
+    ) -> Result<(), tcl_cmd_core::VarMiss> {
         // Resolved before the removal — see [`Self::var_unset`].
         let trace_key = self
             .traces_may_observe(name)
             .then(|| self.trace_identity(name));
-        let existed = crate::vars::unset_elem(
+        let result = crate::vars::unset_elem(
             &mut self.frames.borrow_mut(),
             &mut self.namespaces.borrow_mut(),
             self.current_ns.get(),
             name,
             key,
         );
-        if let (true, Some(home)) = (existed, trace_key) {
+        if let (Ok(()) | Err(tcl_cmd_core::VarMiss::UndefinedElement), Some(home)) =
+            (result, trace_key)
+        {
             let access = if let Some(reported) = reported {
                 self.trace_access(reported, reported, Some(key), &home, true)
             } else {
@@ -4887,8 +4904,7 @@ impl Interp {
             let mut t = self.traces.borrow_mut();
             let before = t.traces.len();
             t.traces.retain(|v| {
-                !(crate::cmd_trace::same_variable(v, &home.base, home.ns, home.level)
-                    && v.elem.as_deref() == Some(key))
+                !(crate::cmd_trace::same_trace_home(v, &home) && v.elem.as_deref() == Some(key))
             });
             let removed = t.traces.len() != before;
             drop(t);
@@ -4896,7 +4912,7 @@ impl Interp {
                 self.invalidate_guard_domain(GuardDomain::VariableTrace);
             }
         }
-        existed
+        result
     }
 
     /// Invoke every variable trace matching `(base, elem, op)`, as
@@ -4957,7 +4973,7 @@ impl Interp {
                 match_elem: Some(k.to_vec()),
                 report_elem: recover.then(|| k.to_vec()),
                 spelling_elem: None,
-                whole_array: recover,
+                whole_array: recover && home.detached.is_none(),
             },
             (None, None) => TraceAccess {
                 reported: base.to_vec(),
@@ -4978,12 +4994,11 @@ impl Interp {
         access: &TraceAccess,
         op: &[u8],
     ) -> bool {
-        let (access_ns, access_frame_level, base) = (home.ns, home.level, home.base.as_slice());
         let elem = access.match_elem.as_deref();
         let reported = access.reported.as_slice();
         // The cell this access reaches, and the array cell containing it — C's
         // `varPtr` and `arrayPtr`, each with its own `VAR_TRACE_ACTIVE`.
-        let cell = crate::cmd_trace::VarTraceScope::cell(base, elem, access_ns, access_frame_level);
+        let cell = crate::cmd_trace::VarTraceScope::cell(home, elem);
         let traces = self.traces.borrow();
         // "If there are already similar trace functions active for the
         // variable, don't call them again" — C's early return on
@@ -5001,7 +5016,7 @@ impl Interp {
         let whole_array = access.whole_array && !array_active;
         let any = traces.traces.iter().any(|trace| {
             (trace.elem.is_some() || whole_array)
-                && crate::cmd_trace::matches(trace, base, elem, op, access_ns, access_frame_level)
+                && crate::cmd_trace::matches(trace, home, elem, op)
         });
         drop(traces);
         if !(any || (whole_array && self.env_trace_reaches(home))) {
@@ -5036,9 +5051,7 @@ impl Interp {
                 .iter()
                 .rev()
                 .filter(|trace| trace.elem.is_none() == whole_array_group)
-                .filter(|trace| {
-                    crate::cmd_trace::matches(trace, base, elem, op, access_ns, access_frame_level)
-                })
+                .filter(|trace| crate::cmd_trace::matches(trace, home, elem, op))
                 .map(|trace| trace.id)
                 .collect();
             for id in order {
@@ -7390,7 +7403,7 @@ impl Interp {
             .borrow()
             .traces
             .iter()
-            .any(|t| crate::cmd_trace::matches(t, &home.base, None, b"write", home.ns, home.level))
+            .any(|t| crate::cmd_trace::matches(t, &home, None, b"write"))
     }
 
     /// Append the `(procedure "NAME" line N)` / `(lambda term "..." line N)`

@@ -177,6 +177,10 @@ pub(crate) struct ElementAlias {
 }
 
 impl ElementAlias {
+    pub(crate) fn id(&self) -> VarId {
+        self.id
+    }
+
     pub(crate) fn is_detached(&self) -> bool {
         self.released.strong_count() == 0
     }
@@ -898,22 +902,30 @@ impl VarTable {
         }
     }
 
-    /// Remove one array element `name(key)`; returns whether it existed.
+    /// Remove one array element `name(key)`; distinguishes an undefined cell from a missing one.
     pub(crate) fn remove_elem(
         &mut self,
         name: &[u8],
         key: &[u8],
         invalidate_searches: bool,
-    ) -> bool {
+    ) -> Result<(), tcl_cmd_core::VarMiss> {
+        use tcl_cmd_core::var::{classify_miss, VarShape};
+        use tcl_cmd_core::{VarMiss, VarOp};
         let Some(slot) = self.slots.get(name).copied() else {
-            return false;
+            return Err(classify_miss(VarOp::Unset, VarShape::Missing, Some(false)));
         };
         let cell = &mut self.cells[slot];
         let (Some(Var::Array(map)), Some(array)) = (&mut cell.var, &mut cell.array) else {
-            return false;
+            let shape = if matches!(cell.var, Some(Var::Scalar(_))) {
+                VarShape::Scalar
+            } else {
+                VarShape::Undefined
+            };
+            return Err(classify_miss(VarOp::Unset, shape, Some(false)));
         };
         let array = array.get_mut();
         array.collect_released(map);
+        let present = array.elements.contains_key(key);
         if let Some(binding) = array.elements.get_mut(key) {
             binding.traced = false;
             if binding.is_retained() {
@@ -926,11 +938,11 @@ impl VarTable {
             }
         }
         let Some(old) = map.remove(key) else {
-            return false;
+            return Err(classify_miss(VarOp::Unset, VarShape::Array, Some(present)));
         };
         // SAFETY: the array element owned a +1; releasing balances it.
         unsafe { obj::decr_ref_count(old) };
-        true
+        Ok(())
     }
 
     /// Install `link` under `name`, releasing any cell it replaces.
@@ -1004,6 +1016,17 @@ impl VarTable {
             Some(Var::Array(map)) => Some(map.keys().map(|k| k.as_slice()).collect()),
             _ => None,
         }
+    }
+
+    /// Attached array entries, including entries held by a trace without a value.
+    pub(crate) fn physical_array_names(&self, name: &[u8]) -> Option<Vec<Vec<u8>>> {
+        let cell = &self.cells[*self.slots.get(name)?];
+        let (Some(Var::Array(values)), Some(array)) = (&cell.var, &cell.array) else {
+            return None;
+        };
+        let mut array = array.borrow_mut();
+        array.collect_released(values);
+        Some(array.elements.keys().cloned().collect())
     }
 
     pub(crate) fn with_array_state<T>(

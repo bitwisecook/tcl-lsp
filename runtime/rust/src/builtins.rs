@@ -704,11 +704,17 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             msg.extend_from_slice(b"\": variable is a constant");
             return interp.set_error(&msg);
         }
-        let existed = match &elem {
-            Some(k) => interp.var_unset_elem(&base, k),
-            None => interp.var_unset(&base),
-        };
-        if !existed && !nocomplain {
+        if let Some(key) = elem.as_deref() {
+            let result = interp.var_unset_elem_result(&base, None, key);
+            if let (Err(miss), false) = (result, nocomplain) {
+                return interp.report_variable_miss(
+                    tcl_cmd_core::VarOp::Unset,
+                    &base,
+                    Some(key),
+                    miss,
+                );
+            }
+        } else if !interp.var_unset(&base) && !nocomplain {
             let mut msg = b"can't unset \"".to_vec();
             msg.extend_from_slice(&name);
             msg.extend_from_slice(b"\": no such variable");

@@ -36,6 +36,7 @@ proc pu {} {upvar 1 gx gx}
 puts K:[catch pu m]:$m
 puts Q:[catch {upvar 0 gx ::gx} m]:$m
 puts U:[catch {upvar 0 selfMissing selfMissing} m]:$m
+puts "self-missing: [list [namespace which -variable selfMissing] [info vars selfMissing]]"
 upvar #0 gx gxalias
 puts L:[catch {upvar #0 gxalias gx} m]:$m
 upvar 0 gxalias gxalias
@@ -107,6 +108,11 @@ array set old_array {k replacement}
 show detached-read {set old_link}
 show detached-index-read {set old_link(other)}
 show detached-index-write {set old_link(other) value}
+upvar 0 old_link old_link_copy
+trace add variable old_link write list
+puts "detached-traces: [list [trace info variable old_link_copy] [trace info variable old_array(k)]]"
+trace remove variable old_link_copy write list
+puts "detached-untraced: [list [trace info variable old_link]]"
 
 # Unsetting an undefined element still destroys its old trace.
 proc record_unset {label args} {lappend ::unset_events $label}

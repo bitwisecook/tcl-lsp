@@ -43,13 +43,16 @@
 //! dropped them, so the option word is resolved against the option set the
 //! registry declares for the emulated release rather than a fixed list.
 
+use std::rc::Weak;
+
 use tcl_cmd_core::trace as core_trace;
 use tcl_dialect::model::surface_admits;
 
-use crate::frame::{split_array_ref, VarError};
+use crate::frame::{split_array_ref, ElementAlias, VarError};
 use crate::interp::{new_string, obj_bytes, Code, Interp};
 use crate::namespace::NsId;
 use crate::obj::TclObj;
+use crate::vars::TraceHome;
 
 /// One registered variable trace.
 pub struct VarTrace {
@@ -92,6 +95,7 @@ pub struct VarTrace {
     /// part of the `trace remove` / `trace vdelete` match, exactly as C masks
     /// the flag out there.
     pub old_style: bool,
+    detached: Option<Weak<ElementAlias>>,
 }
 
 /// The operations a command/execution trace fires on, as a bitset (mirrors C's
@@ -183,21 +187,22 @@ pub struct VarTraceScope {
     elem: Option<Vec<u8>>,
     frame_level: Option<usize>,
     ns: Option<NsId>,
+    detached: Option<tcl_runtime_api::VarId>,
 }
 
 impl VarTraceScope {
     /// The cell an access to `(base, elem)` at this home reaches.
-    pub(crate) fn cell(
-        base: &[u8],
-        elem: Option<&[u8]>,
-        ns: Option<NsId>,
-        frame_level: Option<usize>,
-    ) -> Self {
+    pub(crate) fn cell(home: &TraceHome, elem: Option<&[u8]>) -> Self {
         Self {
-            base: base.to_vec(),
+            base: home.base.clone(),
             elem: elem.map(<[u8]>::to_vec),
-            frame_level,
-            ns,
+            frame_level: home.level,
+            ns: home.ns,
+            detached: home
+                .detached
+                .as_ref()
+                .and_then(Weak::upgrade)
+                .map(|alias| alias.id()),
         }
     }
 
@@ -314,23 +319,26 @@ pub fn same_variable(
     access_ns: Option<NsId>,
     access_frame_level: Option<usize>,
 ) -> bool {
-    t.base == base && t.ns == access_ns && t.frame_level == access_frame_level
+    t.detached.is_none()
+        && t.base == base
+        && t.ns == access_ns
+        && t.frame_level == access_frame_level
 }
 
-/// Whether `t` fires for a `(base, elem)` access doing operation `op`.
-pub fn matches(
-    t: &VarTrace,
-    base: &[u8],
-    elem: Option<&[u8]>,
-    op: &[u8],
-    access_ns: Option<NsId>,
-    access_frame_level: Option<usize>,
-) -> bool {
-    if !same_variable(t, base, access_ns, access_frame_level) {
+pub(crate) fn same_trace_home(trace: &VarTrace, home: &TraceHome) -> bool {
+    match (&trace.detached, &home.detached) {
+        (Some(left), Some(right)) => left.ptr_eq(right),
+        (_, None) => same_variable(trace, &home.base, home.ns, home.level),
+        (None, Some(_)) => false,
+    }
+}
+
+/// Whether `t` fires for an access doing operation `op`.
+pub(crate) fn matches(t: &VarTrace, home: &TraceHome, elem: Option<&[u8]>, op: &[u8]) -> bool {
+    if !same_trace_home(t, home) {
         return false;
     }
     if let Some(te) = &t.elem {
-        // Element-specific trace: only that element.
         if elem != Some(te.as_slice()) {
             return false;
         }
@@ -657,16 +665,14 @@ fn trace_var_add_remove(interp: &mut Interp, argv: &[*mut TclObj], is_add: bool)
 /// sees the same traces. Matching the registration spelling textually instead
 /// makes `trace info variable alias` report nothing for a trace the very next
 /// `set alias` fires.
-fn var_trace_query(
-    interp: &Interp,
-    name: &[u8],
-) -> (Option<NsId>, Option<usize>, Vec<u8>, Option<Vec<u8>>) {
+fn var_trace_query(interp: &Interp, name: &[u8]) -> (TraceHome, Option<Vec<u8>>) {
     let (base, elem) = split_array_ref(name);
     let home = interp.trace_identity(&base);
     // An alias for an array *element* (`upvar #0 a(k) e`) shows no parentheses,
     // so the element it names comes from the resolution: in C the alias and
     // `a(k)` are the same `Var` and therefore carry the same trace list.
-    (home.ns, home.level, home.base, elem.or(home.link_elem))
+    let elem = elem.or_else(|| home.link_elem.clone());
+    (home, elem)
 }
 
 /// Install or remove one variable trace, shared by `trace add|remove variable`
@@ -725,6 +731,12 @@ fn var_trace_apply(
         let mut table = interp.traces.borrow_mut();
         let id = table.next_var_trace_id;
         table.next_var_trace_id += 1;
+        table.traces.retain(|trace| {
+            trace
+                .detached
+                .as_ref()
+                .is_none_or(|alias| alias.strong_count() != 0)
+        });
         table.traces.push(VarTrace {
             id,
             name,
@@ -735,11 +747,12 @@ fn var_trace_apply(
             frame_level: home.level,
             ns: home.ns,
             old_style,
+            detached: home.detached,
         });
         drop(table);
         interp.invalidate_guard_domain(tcl_runtime_api::guard::GuardDomain::VariableTrace);
     } else {
-        let (q_ns, q_level, q_base, q_elem) = var_trace_query(interp, &name);
+        let (home, q_elem) = var_trace_query(interp, &name);
         let pos = interp
             .traces
             .borrow()
@@ -751,7 +764,7 @@ fn var_trace_apply(
             // absent from the match, as C masks `TCL_TRACE_OLD_STYLE` out
             // here.
             .rposition(|t| {
-                same_variable(t, &q_base, q_ns, q_level)
+                same_trace_home(t, &home)
                     && t.elem == q_elem
                     && t.ops == ops
                     && t.command == command
@@ -760,9 +773,10 @@ fn var_trace_apply(
             let last_trace = {
                 let mut table = interp.traces.borrow_mut();
                 table.traces.remove(i);
-                !table.traces.iter().any(|trace| {
-                    trace.elem == q_elem && same_variable(trace, &q_base, q_ns, q_level)
-                })
+                !table
+                    .traces
+                    .iter()
+                    .any(|trace| trace.elem == q_elem && same_trace_home(trace, &home))
             };
             if last_trace {
                 interp.discard_trace_binding(&name);
@@ -781,10 +795,10 @@ fn trace_var_info(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"trace info variable name");
     }
     let name = obj_bytes(argv[3]);
-    let (q_ns, q_level, q_base, q_elem) = var_trace_query(interp, &name);
+    let (home, q_elem) = var_trace_query(interp, &name);
     let mut entries: Vec<*mut TclObj> = Vec::new();
     for t in interp.traces.borrow().traces.iter().rev() {
-        if !same_variable(t, &q_base, q_ns, q_level) || t.elem != q_elem {
+        if !same_trace_home(t, &home) || t.elem != q_elem {
             continue;
         }
         let op_objs: Vec<*mut TclObj> = t.ops.iter().map(|o| new_string(o)).collect();
@@ -833,10 +847,10 @@ fn legacy_var_info(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"trace vinfo name");
     }
     let name = obj_bytes(argv[2]);
-    let (q_ns, q_level, q_base, q_elem) = var_trace_query(interp, &name);
+    let (home, q_elem) = var_trace_query(interp, &name);
     let mut entries: Vec<*mut TclObj> = Vec::new();
     for t in interp.traces.borrow().traces.iter().rev() {
-        if !same_variable(t, &q_base, q_ns, q_level) || t.elem != q_elem {
+        if !same_trace_home(t, &home) || t.elem != q_elem {
             continue;
         }
         let letters = new_string(core_trace::legacy_ops_letters(&t.ops).as_bytes());
