@@ -52,7 +52,7 @@ serde_json = { version = "1", features = ["preserve_order"] }
 regex = "1"
 indexmap = "2"
 # Use the published managed appliance and verified SSH carrier.
-bigip-control = { path = "../.deps/bigip-control-rs/crates/bigip-control", features = ["ssh"] }
+bigip-control = { path = "../.deps/bigip-control-rs/crates/control", features = ["ssh"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
 rpassword = "7"
 # `encrypt-secrets` / `decrypt-secrets`: F5 master-key (`f5mku`) AES-ECB crypto,
