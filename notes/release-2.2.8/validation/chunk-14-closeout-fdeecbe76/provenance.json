@@ -1,0 +1,7 @@
+{
+  "head": "fdeecbe762a4981629f829de5ce46744e757602c",
+  "binaries": {
+    "/workspace/steward-rust/target/debug/tcl": "d0f200c44ae22a0b90cfc6fb30601b310bbefe1a6ae12dcd65c64e3e57efa019",
+    "/workspace/steward-rust/target/debug/tcl-lsp-server": "c37059ee72a49c709a8a72d245d2fa5472040a5c887370d9485c18636bd5a513"
+  }
+}

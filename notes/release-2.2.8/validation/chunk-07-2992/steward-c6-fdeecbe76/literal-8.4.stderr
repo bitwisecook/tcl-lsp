@@ -1,0 +1,11 @@
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+    while executing
+"namespace ensemble create"
+    (in namespace eval "::tool" script line 4)
+    invoked from within
+"namespace eval tool {
+    proc work {args} { return 1 }
+    namespace export work
+    namespace ensemble create
+}"
+    (file "/workspace/steward-c6-replay/input/literal/input.tcl" line 1)

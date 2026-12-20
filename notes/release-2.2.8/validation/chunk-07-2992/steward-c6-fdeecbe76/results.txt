@@ -1,0 +1,8 @@
+tcl8.5 glob worker: 2 edits; (0, b'1\n', b'')
+tcl8.5 literal job: 3 edits; (0, b'1\n', b'')
+tcl8.6 glob worker: 2 edits; (0, b'1\n', b'')
+tcl8.6 literal job: 3 edits; (0, b'1\n', b'')
+tcl9.0 glob worker: 2 edits; (0, b'1\n', b'')
+tcl9.0 literal job: 3 edits; (0, b'1\n', b'')
+tcl9.1 glob worker: 2 edits; (0, b'1\n', b'')
+tcl9.1 literal job: 3 edits; (0, b'1\n', b'')
