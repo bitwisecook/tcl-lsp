@@ -42,6 +42,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::Hash;
 use std::sync::Arc;
 
+mod source_proof;
+
 use crate::alias::is_current_interpreter;
 use crate::cfg::BlockId;
 use crate::cfg::Function as CfgFunction;
@@ -152,7 +154,7 @@ struct BindingBaseline {
     /// do to the frame that calls them.
     declared: Arc<crate::ir::DeclaredFrameEffects>,
     execution_trace: AssignmentTrace,
-    source_binding_files: Arc<SourceBindingFiles>,
+    proven_sources: Arc<source_proof::ProvenSources>,
 }
 
 impl PartialEq for BindingBaseline {
@@ -164,7 +166,7 @@ impl PartialEq for BindingBaseline {
                 == other.semantics.autoloaded_library_commands()
             && self.declared == other.declared
             && self.execution_trace == other.execution_trace
-            && self.source_binding_files == other.source_binding_files
+            && self.proven_sources == other.proven_sources
     }
 }
 
@@ -176,7 +178,7 @@ impl BindingBaseline {
             semantics: registry.effective_semantics(),
             declared: Arc::new(module.declared_frame_effects.clone()),
             execution_trace: AssignmentTrace::scan(module),
-            source_binding_files: Arc::clone(&module.source_binding_files),
+            proven_sources: Arc::new(source_proof::certify(module, registry)),
         }
     }
 
@@ -209,7 +211,7 @@ impl Hash for BindingBaseline {
         self.semantics.binding_fingerprint().hash(state);
         self.declared.hash(state);
         self.execution_trace.hash(state);
-        self.source_binding_files.hash(state);
+        self.proven_sources.hash(state);
     }
 }
 
@@ -605,25 +607,22 @@ impl ModuleCommandBindings {
         if !std::path::Path::new(path).is_absolute() {
             return false;
         }
-        let Some(text) = self.baseline.source_binding_files.get(path) else {
+        let Some(definitions) = self.baseline.proven_sources.get(path).cloned() else {
             return false;
         };
-        let Some(definitions) = source_procedure_declarations(text, registry) else {
-            return false;
-        };
-        if definitions.iter().any(|(head, _)| {
+        if definitions.iter().any(|definition| {
             !matches!(
-                self.resolve_head(HeadSpelling::Literal(head), namespace, registry),
-                HeadVerdict::Builtin(key) if key == nqn(head)
+                self.resolve_head(HeadSpelling::Literal(&definition.head), namespace, registry),
+                HeadVerdict::Builtin(key) if key == nqn(&definition.head)
             )
         }) {
             return false;
         }
 
-        // The library's command bodies are not in this compilation unit.
-        // Publish their affected slots without claiming a procedure summary
-        // or that calling one is effect-free.
-        for (_, key) in definitions {
+        // The bodies are not in this compilation unit. Publish the affected
+        // slots without claiming a procedure summary or local-variable effects.
+        for definition in definitions {
+            let key = definition.name;
             self.rebound_names.insert(key.clone());
             self.proc_rebound_names.insert(key.clone());
             self.replace(key, BTreeSet::from([MayBinding::Unknown]));
@@ -3130,72 +3129,6 @@ fn collect_binding_states(
         observed: observed.unwrap_or_else(|| current.clone()),
         post: current,
     }
-}
-
-/// Certify a declaration-only Tcl source file. The segmenter proves the
-/// words are literal, the registry identifies the declaration operation,
-/// and the shared formal parser rejects signatures Tcl would refuse.
-/// Everything else, including nested loads and computed installation, stays
-/// opaque. The ASCII subset also avoids guessing the file's encoding.
-fn source_procedure_declarations(
-    text: &str,
-    registry: &CommandRegistry,
-) -> Option<Vec<(String, String)>> {
-    use tcl_lexer::TokenType;
-    use tcl_registry::hooks::LoweringHookId;
-
-    if !text
-        .bytes()
-        .all(|byte| matches!(byte, b'\t' | b'\r' | b'\n' | 0x20..=0x7e))
-    {
-        return None;
-    }
-    let text = tcl_lexer::normalise_lone_cr(text);
-    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    if crate::lowering::first_fatal_parse_error_with_config(&text, config).is_some() {
-        return None;
-    }
-    crate::segmenter::segment_commands_with_offset_and_config(&text, 0, config)
-        .into_iter()
-        .map(|command| {
-            let [name, formals, _] = command.args() else {
-                return None;
-            };
-            let [head_token, name_token, formals_token, body_token] = command.argv.as_slice()
-            else {
-                return None;
-            };
-            if command.is_partial
-                || command.expand_word.is_some()
-                || !command.single_token_word.iter().all(|single| *single)
-                || head_token.kind != TokenType::Esc
-                || name_token.kind != TokenType::Esc
-                || formals_token.kind != TokenType::Str
-                || body_token.kind != TokenType::Str
-                || command.name().contains('\\')
-                || name.is_empty()
-                || !name
-                    .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-                || registry.get(name).is_some()
-            {
-                return None;
-            }
-            let args: Vec<_> = command.args().iter().map(String::as_str).collect();
-            let resolved =
-                registry.resolve_call(command.name(), &args, registry.own_surface_query())?;
-            if resolved.lowering_hook != Some(LoweringHookId::Proc)
-                || !resolved
-                    .spec
-                    .traits
-                    .contains(tcl_registry::Traits::DEFERS_BODY)
-            {
-                return None;
-            }
-            tcl_syntax::formal_params::parse_formal_parameters(formals).ok()?;
-            Some((command.name().to_owned(), nqn(name)))
-        })
-        .collect()
 }
 
 /// Whether the named bindings at this site can differ from the builtin the
@@ -6379,6 +6312,7 @@ mod tests {
                 2,
             ),
             ("# comment\rrename ::set {}\n", 2),
+            ("proc peek {} {rename ::set {}; puts changed}", 2),
         ] {
             let files = SourceBindingFiles::from([(filename.clone(), child.to_owned())]);
             let unit = CompilationUnit::build_with_options(

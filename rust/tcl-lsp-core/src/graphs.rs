@@ -466,7 +466,6 @@ fn document_unit(
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
             external_call_sites: None,
-            source_binding_files: None,
             declared_commands: Some(&declared),
             source_binding_files: None,
         },
