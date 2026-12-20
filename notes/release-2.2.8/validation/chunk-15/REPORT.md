@@ -37,3 +37,9 @@ Binaries: /home/user/rc/target/debug/{tcl,tcl-lsp-server}, checkout HEAD 3cc1251
 - `grep -n "$S/outside" r1.md` (the position run) lists the leaking URIs.
 - `cd /home/user/rc && source scripts/dev/agent-build-env.sh && cargo test -p tcl-cli --test report`
 - `git -C /home/user/rc show 80e36c3f --stat`; `git diff 80e36c3f^1 80e36c3f -- editors/vscode/src/test/`
+
+### Steward follow-up on 20 December
+
+The C189 owner receipt records native VS Code 1.151.0 export on exact `30bba44ddb299a19d4887effff04ade3d47dd602` CLI and server. The fresh merge build at `80e36c3f8cf1fddb5890fe23d616850776141999` repeated the native export and passed all 14 native multi-folder tests. The owner checked the private export path and content, caller configuration bytes and optimiser output, and absence of writes to caller cache, index and state. All five pinned Tcl releases agreed on the source and optimised results. The issue closed after the merged product replay. [Owner exact and merged receipts](../../../2995/chunk15/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2995#issuecomment-7776043607)
+
+Exact CI independently passed both native extension hosts and exact review found no issues or unresolved review threads. The shared launch path isolates user data and the Tcl config, cache, index and state directories. The audit contains the owner's ambient before-and-after assertions. Raw filesystem transcripts were unavailable and this workspace had no VS Code or Electron executable for an independent fresh GUI replay. Prior separate independent records cover the SpecTcl and CLI child-cache controls. [Export CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49825825408/job/153529624381) · [Multi-folder CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49825825408/job/153529624329) · [Exact review](https://github.com/bitwisecook/tcl-lsp/pull/3052#issuecomment-7774985459)
