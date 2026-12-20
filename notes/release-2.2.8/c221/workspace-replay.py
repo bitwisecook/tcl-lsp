@@ -93,7 +93,10 @@ def verify_products(root, cases, repo, cli, server, outdir):
         dialect = f"tcl{version}"
         script = root / case / "main.tcl"
         if product == "CLI":
-            args = ["diag", script, "--tcl-bin", cli, "--dialect", dialect, "--show-suppressed"]
+            inputs = [script]
+            if case in INCOMING:
+                inputs.append(script.with_name("driver.tcl"))
+            args = ["diag", *inputs, "--tcl-bin", cli, "--dialect", dialect, "--show-suppressed"]
         else:
             args = ["lsp", "diagnostics", script, "--server-bin", server, "--language-id", dialect, "--settle"]
         result = subprocess.run(
@@ -101,17 +104,28 @@ def verify_products(root, cases, repo, cli, server, outdir):
             cwd=repo,
             capture_output=True,
             check=True,
-            timeout=90,
+            timeout=120,
         )
         if outdir:
             (outdir / f"{dialect}-{case}-{product}.json").write_bytes(result.stdout)
-        count = count_w220(json.loads(result.stdout))
+        payload = json.loads(result.stdout)
+        if product == "CLI":
+            count = sum(
+                diag["code"] == "W220" and Path(diag["file"]).name == "main.tcl"
+                for diag in payload["diagnostics"]
+            )
+        else:
+            count = count_w220(payload)
         expected = 0 if case in INCOMING else cases[case][3]
         print(version, case, product, count, sep="\t", flush=True)
         return (row, count, expected) if count != expected else None
 
-    rows = [(version, case, product) for version in VERSIONS for case in cases for product in ("CLI", "LSP")]
-    rows.extend((version, case, "LSP") for version in VERSIONS for case in INCOMING)
+    rows = [
+        (version, case, product)
+        for version in VERSIONS
+        for case in (*cases, *INCOMING)
+        for product in ("CLI", "LSP")
+    ]
     with ThreadPoolExecutor(max_workers=3) as pool:
         mismatches = [result for result in pool.map(replay, rows) if result is not None]
     if mismatches:
