@@ -13,3 +13,7 @@ The registry cell update is shared by the lattice and the loop simulator. Tcl 8.
 On `480040a73`, all 70 matching-profile and generic comparisons passed. The full matrix matched 192/210. The other 18 comparisons run a release-specific rewrite under a different Tcl release. The Tcl 8.5 and 8.6 local-procedure controls still fold to the positive bignum. The default Tcl 9 local-procedure control keeps the invocation. The in-range control still folds to `41`.
 
 Both focused regressions passed, including `the_three_incr_models_agree`. The CLI regression at `40822da84` batches the same cases into one program per profile to keep the test fast. An independent source review found no blocking issue in the registry change.
+
+Fresh CLI and settled LSP on `40822da84` agree on all 35 fixture and profile pairs in `candidate-probes.jsonl`. All 15 emitted CLI diagnostics also match the baseline after accounting for the replay's dialect directive. `probe.py` invokes both surfaces with `--require-fresh` and includes suppressed rows from the CLI.
+
+The array element and dictionary increment controls independently preserve `9223372036854775808` under Tcl 8.5.19, 8.6.18, 9.0.5 and 9.1.0. All eight original and rewritten comparisons agree in stdout, empty stderr and successful exit.
