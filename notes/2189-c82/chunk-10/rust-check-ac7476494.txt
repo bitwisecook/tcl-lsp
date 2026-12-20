@@ -1,0 +1,6 @@
+==> SKIP_TCLSH=1 — skipping tclsh
+==> Checking WASM command backing coverage is in sync (cargo xtask)
+OK: all 393 core registry commands declare a backing the WASM runtime bears out.
+ok: every xtask gate is reachable from xtask-check
+
+Exit status 0. Exact rust head fdeecbe762a4981629f829de5ce46744e757602c.
