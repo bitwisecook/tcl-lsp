@@ -1,0 +1,9 @@
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/runtime/rust)
+    Finished `test` profile [unoptimized] target(s) in 12.15s
+     Running tests/tclsh_parity.rs (target/debug/build/tcl-runtime/69751097f64b6295/out/tclsh_parity-69751097f64b6295)
+
+running 1 test
+test the_runtime_reads_each_script_as_each_tclsh_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.64s
+
