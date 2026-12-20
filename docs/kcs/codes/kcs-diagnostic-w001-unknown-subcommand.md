@@ -19,6 +19,8 @@ Why do I see a warning on a subcommand that the analyser does not recognise?
 
 An unrecognised subcommand usually means a typo or a version mismatch. At runtime, Tcl will raise an error because the ensemble or command does not support that subcommand.
 
+W001 accepts literal keys installed by a load-time `namespace ensemble configure … -map` using `dict replace`. A body that runs later or may never run cannot establish those keys or prove that a restriction was cleared. A possible map replacement can invalidate earlier proof.
+
 W001 does not fire when the command name itself resolves to something other than the built-in ensemble — a same-file `proc`, an `oo::class`/snit/itcl class, an `interp alias`, or a `namespace ensemble create -command` all take priority over a built-in of the same name, exactly as Tcl resolves them at the call site. For example, a script that defines its own `proc string {op args} {...}` is never flagged for `string reverse $x`, because that call never reaches the built-in `string` ensemble at all.
 
 W001 also fires on a **Tk/ttk widget's own instance command** — `.t bogus`, `$w bogus` — when the analyser can trace the receiver back to the widget that created it (`ttk::treeview .t`, or `set w [listbox .l]`). `configure` and `cget` are never flagged even though no widget spec lists them: every Tk widget accepts both universally.

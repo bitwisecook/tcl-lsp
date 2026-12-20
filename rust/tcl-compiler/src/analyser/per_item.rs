@@ -1161,6 +1161,12 @@ impl Analyser {
         self.alias_offsets.extend(frag.walk_alias_offsets);
         self.rename_offsets.extend(frag.walk_rename_offsets);
         self.deleted_commands.extend(frag.walk_deleted);
+        for (name, offsets) in frag.walk_establishments {
+            self.command_establishments
+                .entry(name)
+                .or_default()
+                .extend(offsets);
+        }
         self.pending_const_dispatches.extend(frag.const_dispatches);
         self.pending_instance_class_sites
             .extend(frag.instance_class_sites);
@@ -1385,6 +1391,10 @@ pub struct BodyFragment {
     walk_alias_offsets: std::collections::HashMap<String, u32>,
     walk_rename_offsets: std::collections::HashMap<String, u32>,
     walk_deleted: std::collections::HashMap<String, u32>,
+    /// Every offset at which the body established a command by alias, rename
+    /// or class, so W123 reads the establishment in effect at a call the same
+    /// way on both paths (#973).
+    walk_establishments: std::collections::HashMap<String, Vec<u32>>,
     /// `$cmd`-head dispatch sites pending settlement in the CFG/SSA
     /// phase — the settlement runs on the shell against the whole-file
     /// compilation unit, so an isolated body's sites are re-queued there
@@ -1594,6 +1604,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         walk_alias_offsets: a.alias_offsets,
         walk_rename_offsets: a.rename_offsets,
         walk_deleted: a.deleted_commands,
+        walk_establishments: a.command_establishments,
         const_dispatches: a.pending_const_dispatches,
         instance_class_sites: a.pending_instance_class_sites,
         widget_sites: a.widget_dispatch_sites,
@@ -2199,6 +2210,7 @@ fn rebase_pending_names(frag: &mut BodyFragment, fix: &impl Fn(&mut String)) {
     fix_string_keys(&mut frag.walk_alias_offsets, fix);
     fix_string_keys(&mut frag.walk_rename_offsets, fix);
     fix_string_keys(&mut frag.walk_deleted, fix);
+    fix_string_keys(&mut frag.walk_establishments, fix);
 }
 
 /// The [`rebase_fragment`] half that shifts the fragment's own *pending*
@@ -2293,6 +2305,9 @@ fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
         *off += d;
     }
     for off in frag.walk_deleted.values_mut() {
+        *off += d;
+    }
+    for off in frag.walk_establishments.values_mut().flatten() {
         *off += d;
     }
 }

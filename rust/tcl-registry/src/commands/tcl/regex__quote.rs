@@ -63,7 +63,7 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "regex::quote",
         surface: Some(SpecSurface::ALL_TCL),
-        traits: Traits::PURE,
+        traits: Traits::PURE | Traits::ABSENT_FROM_STOCK_INTERP,
         arity: Arity::exact(1),
         return_type: Some(TclType::String),
         hover: Some(HoverSnippet {

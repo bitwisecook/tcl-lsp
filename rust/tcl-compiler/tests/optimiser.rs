@@ -1579,10 +1579,16 @@ fn code_sinking_o125_positive() {
     let codes = opt_codes(basic, TCL);
     assert!(codes.iter().any(|c| c == "O125" || c == "O100"));
 
-    // Sink preserves indentation when a nested redefine blocks O100 folding.
-    // The sunk `set b foo` lands at the outer-if body indent (4 spaces).
-    let indent = "set b foo\nif {$a} {\n    if {$c} {\n        set b bar\n    }\n    if {$d} {\n        puts $b\n    }\n}";
+    // Sink preserves indentation into a nested decision. The sunk
+    // `set b foo` lands in the inner body, past a sibling arm that writes
+    // another variable.
+    let indent = "set b foo\nif {$a} {\n    if {$c} {\n        set z bar\n    }\n    if {$d} {\n        puts $b\n    }\n}";
     assert!(opt_fires(indent, TCL, "O125"));
+    // A sibling arm that writes `b` itself blocks the sink (#2327): with `a`,
+    // `c` and `d` true, tclsh 9.1 prints `bar`, and the store placed before
+    // `if {$d}` printed `foo`.
+    let sibling_write = "set b foo\nif {$a} {\n    if {$c} {\n        set b bar\n    }\n    if {$d} {\n        puts $b\n    }\n}";
+    assert!(!opt_fires(sibling_write, TCL, "O125"));
     let io = optimised(indent, TCL);
     let sunk: Vec<&str> = io
         .lines()

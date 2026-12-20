@@ -207,6 +207,95 @@ fn class_symbol_emitted() {
 }
 
 #[test]
+fn clay_define_emits_a_class_and_its_methods() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        "# tcl-dialect: tcl8.6\n\
+         package require clay\n\
+         namespace eval ::httpd {}\n\
+         clay::define ::httpd::mime {\n\
+             method content {} { return text/plain }\n\
+         }\n",
+    );
+    let symbols = top(&mut lsp, &uri);
+    let class = symbols
+        .iter()
+        .find(|symbol| kind(symbol) == CLASS && name(symbol) == "mime")
+        .expect("expected the Clay class symbol");
+    assert!(
+        children(class)
+            .iter()
+            .any(|symbol| kind(symbol) == METHOD && name(symbol) == "content"),
+        "expected the Clay class method: {class:?}"
+    );
+}
+
+#[test]
+fn clay_define_respects_document_command_bindings() {
+    let mut lsp = Lsp::tcl();
+    for (expected, source) in [
+        (
+            "Real",
+            "# tcl-dialect: tcl9.0\n\
+             package require clay\n\
+             namespace eval ::audit {\n\
+                 namespace eval clay {proc define args {return local}}\n\
+                 set shadow [clay::define Ghost {method ping {} {return impossible}}]\n\
+                 ::clay::define Real {method ping {} {return real}}\n\
+                 puts [list $shadow [info object isa class Ghost] [[Real new] ping]]\n\
+             }\n",
+        ),
+        (
+            "Existing",
+            "# tcl-dialect: tcl9.0\n\
+             package require clay\n\
+             ::clay::define Existing {method ping {} {return real}}\n\
+             proc ::clay::define args {return replacement}\n\
+             set shadow [::clay::define Ghost {method ping {} {return impossible}}]\n\
+             puts [list $shadow [info object isa class Ghost] [[Existing new] ping]]\n",
+        ),
+    ] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let mut symbols = top(&mut lsp, &uri);
+        let mut classes = Vec::new();
+        while let Some(symbol) = symbols.pop() {
+            if kind(&symbol) == CLASS {
+                classes.push(name(&symbol).to_owned());
+            }
+            symbols.extend(children(&symbol));
+        }
+        assert_eq!(classes, [expected], "class symbols for {source}");
+    }
+}
+
+/// A definer reached through a proven alias builds the class it names
+/// (tclsh 8.6.18, 9.0.5 and 9.1.0 with Tcllib 2.0 print `ok`).
+#[test]
+fn clay_define_through_an_alias_builds_the_class() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        "# tcl-dialect: tcl9.0\n\
+         package require clay\n\
+         interp alias {} makeClass {} ::clay::define\n\
+         makeClass C {method ping {} {return ok}}\n\
+         puts [[C new] ping]\n",
+    );
+    let symbols = top(&mut lsp, &uri);
+    let class = symbols
+        .iter()
+        .find(|symbol| kind(symbol) == CLASS && name(symbol) == "C")
+        .unwrap_or_else(|| panic!("expected class C: {symbols:?}"));
+    let members = children(class);
+    let methods: Vec<&str> = members.iter().map(name).collect();
+    assert_eq!(methods, ["ping"], "methods of C: {class:?}");
+}
+
+#[test]
 fn methods_nested_under_class() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");

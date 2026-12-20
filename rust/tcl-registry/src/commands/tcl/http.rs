@@ -44,6 +44,7 @@ pub fn spec() -> CommandSpec {
         // `IRULES` mask, rather than relying on a disable list. iRules
         // availability is fully explicit per spec.
         surface: Some(SpecSurface::ALL_TCL),
+        traits: Traits::ABSENT_FROM_STOCK_INTERP,
         // Never actually invoked as a command (see the module doc
         // comment) — left unconstrained rather than modelling an
         // invocation shape that doesn't exist.

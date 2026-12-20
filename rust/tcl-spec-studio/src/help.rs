@@ -195,10 +195,10 @@ say). Code, carried by reference — describe the rule in the issue notes.",
         "The dynamic sibling of per-option `script_timing`: use it when the \
 same executable position runs now in one invocation shape but is stored in \
 another, as with `send -async`. It emits an exact index plus \
-`SameInvocation`, `Deferred`, or `ReferenceOnly`; the index must already be a `Body`, \
+`SameInvocation`, `ConditionalInvocation`, `Deferred`, or `ReferenceOnly`; the index must already be a `Body`, \
 `LambdaLiteral`, or `CommandPrefix`. Silence leaves the option timing or \
 command-level compatibility fallback in force. In SpecTcl the body calls \
-`timing IDX SameInvocation|Deferred|ReferenceOnly`.",
+`timing IDX SameInvocation|ConditionalInvocation|Deferred|ReferenceOnly`.",
     ),
     (
         "callback_taint_inputs",
@@ -1151,6 +1151,14 @@ pattern language.",
         "TclOO fine print: keyword words whose value is fixed by the \
 enclosing method frame (`self`, the defining class), letting the \
 optimiser fold them. Leave unset outside the TclOO core.",
+    ),
+    (
+        "ordered_caller_scripts",
+        "A native resolver identifies which source arguments a command evaluates \
+as setup, body and cleanup in its caller's frame. For tcltest the option \
+positions may vary and the whole test may be skipped. The caller evaluates \
+ordinary arguments before running the selected scripts. This field is \
+available in a Rust command spec.",
     ),
     (
         "expected_completion",

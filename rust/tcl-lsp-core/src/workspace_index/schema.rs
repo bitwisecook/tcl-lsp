@@ -778,7 +778,9 @@ row!(StoredCommandLink for WorkspaceCommandLink {
     target_qname: String,
     target_span: Option<Span>,
     nested: bool,
+    at: u32,
     import_gate: Option<WorkspaceImportGate>,
+    lives_with: Option<String>,
 } uri = (),);
 
 row!(StoredImportGate for WorkspaceImportGate {

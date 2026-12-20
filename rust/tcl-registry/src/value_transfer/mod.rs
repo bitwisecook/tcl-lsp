@@ -163,6 +163,12 @@ pub trait CommandSemantics: Sync + Send {
         targets
     }
 
+    /// Whether a truthy normal result guarantees a scalar write to every
+    /// resolved output operand of this invocation.
+    fn truthy_result_writes_outputs(&self) -> bool {
+        false
+    }
+
     /// The variables this invocation's evaluation reads by name, through
     /// [`AnalysisInputs::variable`] rather than through an operand: the
     /// `$name` operands an expression reads itself. The lift counts their
