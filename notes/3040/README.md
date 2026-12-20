@@ -109,3 +109,5 @@ The release-gated control at `1cb653227` verifies the mapped procedure's own arg
 The original procedure-arity scope control was re-run with the `1cb653227` products. Both runtimes match Tcl for a procedure mapped by built-in `dict`, including arity and a valid supplied argument. In the ordinary user ensemble using that same procedure, TclVM still shows the existing procedure tail where C and standalone show the ensemble prefix. Q10.7 records this separate ordinary-ensemble behaviour. [Current scope control](review/invocation-scope/procedure-scope-1cb653227.log)
 
 Focused Clippy passed for TclVM, the shared owner and standalone with the engine feature using the repository's lint flags on `1cb653227`. The full release gate run follows the focused checks. [Clippy receipt](review/live-configuration/dict-reconfig-project-clippy-1cb653227.txt)
+
+The exact workspace `make rust-check` at `1cb653227` passed, including the TclVM and standalone agreement for 393 registry command backings. The exact `prep-pr` is running. [Rust gate](review/live-configuration/rust-check-1cb653227.txt)
