@@ -1,0 +1,8 @@
+8.5 file: native preserves direct alias and ordinary ensemble prefixes; TclVM reports target usage with identical status and error code
+8.5 stdin: native preserves direct alias and ordinary ensemble prefixes; TclVM reports target usage with identical status and error code
+8.6 file: native preserves direct alias and ordinary ensemble prefixes; TclVM reports target usage with identical status and error code
+8.6 stdin: native preserves direct alias and ordinary ensemble prefixes; TclVM reports target usage with identical status and error code
+9.0 file: native preserves direct alias and ordinary ensemble prefixes; TclVM reports target usage with identical status and error code
+9.0 stdin: native preserves direct alias and ordinary ensemble prefixes; TclVM reports target usage with identical status and error code
+9.1 file: native preserves direct alias and ordinary ensemble prefixes; TclVM reports target usage with identical status and error code
+9.1 stdin: native preserves direct alias and ordinary ensemble prefixes; TclVM reports target usage with identical status and error code

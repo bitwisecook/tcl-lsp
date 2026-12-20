@@ -1,0 +1,230 @@
+[
+  {
+    "release": "8.4",
+    "entry": "file",
+    "C": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "8.4",
+    "entry": "stdin",
+    "C": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "8.5",
+    "entry": "file",
+    "C": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set varName key ?key ...? value\"} NONE\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key key ...?\"} NONE\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set varName key ?key ...? value\"} NONE\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key key ...?\"} NONE\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "8.5",
+    "entry": "stdin",
+    "C": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set varName key ?key ...? value\"} NONE\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key key ...?\"} NONE\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set varName key ?key ...? value\"} NONE\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key key ...?\"} NONE\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "8.6",
+    "entry": "file",
+    "C": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "8.6",
+    "entry": "stdin",
+    "C": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "9.0",
+    "entry": "file",
+    "C": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "9.0",
+    "entry": "stdin",
+    "C": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "9.1",
+    "entry": "file",
+    "C": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "9.1",
+    "entry": "stdin",
+    "C": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "9.0.4",
+    "entry": "file",
+    "C": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "9.0.4",
+    "entry": "stdin",
+    "C": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+      "stderr": "",
+      "status": 0
+    }
+  }
+]

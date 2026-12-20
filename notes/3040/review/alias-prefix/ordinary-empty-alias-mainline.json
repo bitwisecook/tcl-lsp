@@ -1,0 +1,142 @@
+[
+  {
+    "pin": "8.4",
+    "entry": "file",
+    "C": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.4",
+    "entry": "stdin",
+    "C": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.5",
+    "entry": "file",
+    "C": {
+      "stdout": "direct 1 {wrong # args: should be \"::plain_dict_target varName key ?key ...? value\"} NONE\nordinary 1 {wrong # args: should be \"::probe::ordinary mapped varName key ?key ...? value\"} NONE\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "direct 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} NONE\nordinary 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} NONE\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.5",
+    "entry": "stdin",
+    "C": {
+      "stdout": "direct 1 {wrong # args: should be \"::plain_dict_target varName key ?key ...? value\"} NONE\nordinary 1 {wrong # args: should be \"::probe::ordinary mapped varName key ?key ...? value\"} NONE\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "direct 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} NONE\nordinary 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} NONE\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.6",
+    "entry": "file",
+    "C": {
+      "stdout": "direct 1 {wrong # args: should be \"::plain_dict_target dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nordinary 1 {wrong # args: should be \"::probe::ordinary mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "direct 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nordinary 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.6",
+    "entry": "stdin",
+    "C": {
+      "stdout": "direct 1 {wrong # args: should be \"::plain_dict_target dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nordinary 1 {wrong # args: should be \"::probe::ordinary mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "direct 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nordinary 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "9.0",
+    "entry": "file",
+    "C": {
+      "stdout": "direct 1 {wrong # args: should be \"::plain_dict_target dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nordinary 1 {wrong # args: should be \"::probe::ordinary mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "direct 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nordinary 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "9.0",
+    "entry": "stdin",
+    "C": {
+      "stdout": "direct 1 {wrong # args: should be \"::plain_dict_target dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nordinary 1 {wrong # args: should be \"::probe::ordinary mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "direct 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nordinary 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "9.1",
+    "entry": "file",
+    "C": {
+      "stdout": "direct 1 {wrong # args: should be \"::plain_dict_target dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nordinary 1 {wrong # args: should be \"::probe::ordinary mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "direct 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nordinary 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "9.1",
+    "entry": "stdin",
+    "C": {
+      "stdout": "direct 1 {wrong # args: should be \"::plain_dict_target dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nordinary 1 {wrong # args: should be \"::probe::ordinary mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "direct 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nordinary 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+      "stderr": "",
+      "status": 0
+    }
+  }
+]

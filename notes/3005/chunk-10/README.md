@@ -22,3 +22,5 @@ Check the whiteboard for the latest interp and namespace owners before taking th
 [TclVM per-member compiler binding for configured ensembles](dict-ensemble-compiler-binding.md) tracks the additional compiled-callback precision control under the steward's Q10.8 split. Changed-map runtime dispatch and no-op/restored callback parity stay with C241.
 
 [TclVM procedure usage for ordinary namespace ensembles](ordinary-ensemble-procedure-arity.md) tracks the ordinary user-ensemble wording under the steward's Q10.7 decision. The paired control verifies the built-in dict target and leaves the ordinary baseline for post-RC.
+
+[TclVM usage wording through aliases](alias-usage-wording.md) tracks the Q10.11 direct and ordinary alias naming and its newly observable built-in mapped case. The clean mainline and candidate receipts retain functional set/get and exact error code controls.
