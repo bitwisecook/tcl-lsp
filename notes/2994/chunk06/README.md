@@ -108,3 +108,20 @@ passed 7,251 tests with two ignored. The Tcl 9.1 Tk control stayed clear
 of W123 in both fresh products. [Tk replay](tk-control-c6a75431c.json)
 [PR #3225](https://github.com/bitwisecook/tcl-lsp/pull/3225)
 [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50683985884)
+
+## Class command replacement from PR review
+
+Exact `c6a75431c` misses both W123 rows when a procedure takes over the
+original or relocated class command. Pinned Tcl 8.6.18, 9.0.5 and 9.1.0
+reject both calls after the replacement. They dispatch the controls before
+replacement and keep the relocated class live after a procedure reuses its
+old spelling. [Fail-first CLI and native receipt](class-replacement-red-c6a75431c.json)
+[Review finding](https://github.com/bitwisecook/tcl-lsp/pull/3225#discussion_r4995172073)
+
+The review checkpoint `e2502f523` records established procedure and alias
+replacements for the receiver lifetime proof and checks each class move's
+captured slot. The expanded fixture covers an uncalled and skipped proc
+replacement, invalid formals, an error during argument substitution, and
+replacing the moved class before moving the new procedure again. It also
+covers replacing a class with an alias. [Fixture](replay/class-replacement/class-replacement.tcl)
+[Fresh replay driver](replay/run-replacement-control.py)
