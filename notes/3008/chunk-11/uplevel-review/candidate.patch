@@ -1,0 +1,106 @@
+From c02cbfe667f072d8561d7af9c7d29b12929f16c1 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 12:39:30 +0000
+Subject: [PATCH 1/2] Pin literal uplevel frame locations in direct source
+ evaluation
+
+---
+ rust/tcl-vm-cli/tests/top_level_e2e.rs | 35 ++++++++++++++++++++++++++
+ 1 file changed, 35 insertions(+)
+
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+index d86c7adc8..45d0daee2 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -203,6 +203,41 @@ puts [list arity $message]
+     );
+ }
+
++#[test]
++fn literal_uplevel_reports_its_body_location_only_in_a_direct_file() {
++    let script = r"proc frame_summary {frame} {
++    set file {}
++    if {[dict exists $frame file]} {set file [file tail [dict get $frame file]]}
++    return [list [dict get $frame type] [dict get $frame line] $file]
++}
++puts [frame_summary [uplevel 0 {info frame 0}]]
++puts [frame_summary [uplevel 0 {
++    info frame 0
++}]]
++set body {info frame 0}
++puts [frame_summary [uplevel 0 $body]]
++proc compiled {} {uplevel #0 {info frame 0}}
++puts [frame_summary [compiled]]
++";
++    let releases = &["8.5", "8.6", "9.0", "9.1"];
++    assert_releases(
++        releases,
++        script,
++        false,
++        (
++            "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
++            "",
++            0,
++        ),
++    );
++    assert_releases(
++        releases,
++        script,
++        true,
++        ("eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n", "", 0),
++    );
++}
++
+ #[test]
+ fn info_frame_tracks_source_methods_and_the_current_coroutine_caller() {
+     let script = r#"proc describe {frame} {
+
+From 892883201e7eeca0078ddbc5f70623d0d7ae8795 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 12:43:22 +0000
+Subject: [PATCH 2/2] Preserve literal uplevel source frame locations
+
+---
+ rust/tcl-vm/src/cmd_frames.rs | 5 +++--
+ rust/tcl-vm/src/command.rs    | 5 ++++-
+ 2 files changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/rust/tcl-vm/src/cmd_frames.rs b/rust/tcl-vm/src/cmd_frames.rs
+index 4f89f0b08..e710c940a 100644
+--- a/rust/tcl-vm/src/cmd_frames.rs
++++ b/rust/tcl-vm/src/cmd_frames.rs
+@@ -64,7 +64,7 @@ pub(crate) enum ScriptFrame {
+         origin: Option<FrameOrigin>,
+         owner: FrameOwner,
+     },
+-    Uplevel,
++    Uplevel(Option<FrameOrigin>),
+     Transparent,
+     Substitution {
+         first_line: Option<u32>,
+@@ -98,7 +98,8 @@ impl ScriptFrame {
+                 context.owner = Some(owner.clone());
+                 context.procedure_body = true;
+             }
+-            Self::Uplevel => {
++            Self::Uplevel(origin) => {
++                context.origin = origin.clone().unwrap_or_default();
+                 context.owner = inherited.and_then(|parent| parent.owner.clone());
+                 context.scope = inherited.and_then(|parent| parent.scope);
+             }
+diff --git a/rust/tcl-vm/src/command.rs b/rust/tcl-vm/src/command.rs
+index e422475cc..ae6952be4 100644
+--- a/rust/tcl-vm/src/command.rs
++++ b/rust/tcl-vm/src/command.rs
+@@ -2753,7 +2753,10 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+                     cleanup_proc: None,
+                     fatal_tail: prepared.fatal_tail,
+                     level: (target != cur).then_some(target),
+-                    location: crate::cmd_frames::ScriptFrame::Uplevel,
++                    location: crate::cmd_frames::ScriptFrame::Uplevel(match rest {
++                        [body] if vm.direct_source_frame_active() => vm.literal_body_location(body),
++                        _ => None,
++                    }),
+                 });
+                 ok(Value::empty())
+             }
