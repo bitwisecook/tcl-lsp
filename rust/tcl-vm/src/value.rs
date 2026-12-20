@@ -120,6 +120,8 @@ const UNMEASURED: u64 = u64::MAX;
 enum IntRep {
     /// No typed rep: the value *is* its string (string is always `Some`).
     Str,
+    /// A normalised path whose original spelling is cached separately.
+    Path(Rc<[u8]>),
     /// A wide integer.
     Int(i64),
     /// A double.
@@ -251,6 +253,7 @@ impl Value {
         }
         let (generated, past_cap) = match &*self.0.intrep.borrow() {
             IntRep::Str => (TclText::from(""), false),
+            IntRep::Path(path) => (TclText::from_bytes(path), false),
             IntRep::Int(n) => (TclText::utf8(number::print_wide(*n)), false),
             IntRep::Double(f) => (TclText::utf8(number::print_double(*f)), false),
             IntRep::Bool(b) => (TclText::from(if *b { "1" } else { "0" }), false),
@@ -322,7 +325,11 @@ impl Value {
             IntRep::Int(n) => return Ok(*n),
             IntRep::Bool(b) => return Ok(i64::from(*b)),
             IntRep::Double(_) => true,
-            IntRep::Str | IntRep::List(_) | IntRep::ParsedList(_) | IntRep::Dict(_) => false,
+            IntRep::Str
+            | IntRep::Path(_)
+            | IntRep::List(_)
+            | IntRep::ParsedList(_)
+            | IntRep::Dict(_) => false,
         };
         let s = self.to_str();
         match number::parse_whole(&s) {
@@ -478,7 +485,11 @@ impl Value {
             IntRep::Bool(b) => return Ok(*b),
             IntRep::Int(n) => return Ok(*n != 0),
             IntRep::Double(f) => return Ok(*f != 0.0),
-            IntRep::Str | IntRep::List(_) | IntRep::ParsedList(_) | IntRep::Dict(_) => {}
+            IntRep::Str
+            | IntRep::Path(_)
+            | IntRep::List(_)
+            | IntRep::ParsedList(_)
+            | IntRep::Dict(_) => {}
         }
         let s = self.to_str();
         if let Some(num) = number::parse_whole(&s) {
@@ -746,7 +757,7 @@ impl Value {
             return cached;
         }
         let total = match &*self.0.intrep.borrow() {
-            IntRep::Str => return 0,
+            IntRep::Str | IntRep::Path(_) => return 0,
             IntRep::Bool(_) => return 1,
             IntRep::Int(i64::MIN) => number::print_wide(i64::MIN).len() as u64,
             IntRep::Int(n) => {
@@ -776,6 +787,19 @@ impl Value {
         Rc::ptr_eq(&self.0, &other.0)
     }
 
+    pub(crate) fn normalised_path(&self) -> Option<Rc<[u8]>> {
+        match &*self.0.intrep.borrow() {
+            IntRep::Path(path) => Some(Rc::clone(path)),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn set_normalised_path(&self, path: Rc<[u8]>) {
+        self.to_text();
+        *self.0.intrep.borrow_mut() = IntRep::Path(path);
+        self.0.string_typed.set(false);
+    }
+
     /// `tcl::unsupported::representation` of this value under `release`: its
     /// rep as C names the type, its handle count and its address. A boolean
     /// read from a word (`yes`) is C's `boolean` (`booleanString` before 9.0);
@@ -786,6 +810,10 @@ impl Value {
         let address = |p: *const ()| p as usize;
         let (type_name, internal) = match &*self.0.intrep.borrow() {
             IntRep::Str => (None, Internal::None),
+            IntRep::Path(path) => (
+                Some("path"),
+                Internal::Words(address(Rc::as_ptr(path).cast()), 0),
+            ),
             IntRep::Int(n) => (Some("int"), Internal::Bits(n.cast_unsigned())),
             IntRep::Double(x) => (Some("double"), Internal::Double(*x)),
             IntRep::Bool(b) => {

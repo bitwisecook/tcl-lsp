@@ -110,7 +110,11 @@ type NormalisedPath = std::rc::Rc<[u8]>;
 
 extern "C" fn path_free(obj: *mut TclObj) {
     // SAFETY: this object owns the boxed path handed to change_type.
-    unsafe { drop(Box::from_raw(internal_rep(obj) as usize as *mut NormalisedPath)) }
+    unsafe {
+        drop(Box::from_raw(
+            internal_rep(obj) as usize as *mut NormalisedPath
+        ))
+    }
 }
 
 extern "C" fn path_dup(src: *mut TclObj, dst: *mut TclObj) {
@@ -120,7 +124,8 @@ extern "C" fn path_dup(src: *mut TclObj, dst: *mut TclObj) {
 
 extern "C" fn path_update_string(obj: *mut TclObj) {
     let path = normalised_path(obj).expect("path string update uses a path object");
-    set_string_rep(obj, &path);
+    // SAFETY: the update callback has a live object of this type.
+    unsafe { set_string_rep(obj, &path) };
 }
 
 pub(crate) fn normalised_path(obj: *mut TclObj) -> Option<NormalisedPath> {
@@ -134,7 +139,11 @@ pub(crate) fn normalised_path(obj: *mut TclObj) -> Option<NormalisedPath> {
 
 /// Cache the normalised path without replacing the object's original spelling.
 pub(crate) fn set_normalised_path(obj: *mut TclObj, path: NormalisedPath) {
-    change_type(obj, &TCL_PATH_TYPE, Box::into_raw(Box::new(path)) as usize as u64);
+    change_type(
+        obj,
+        &TCL_PATH_TYPE,
+        Box::into_raw(Box::new(path)) as usize as u64,
+    );
 }
 
 extern "C" fn int_update_string(obj: *mut TclObj) {

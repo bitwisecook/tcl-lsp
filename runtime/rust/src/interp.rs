@@ -3741,14 +3741,21 @@ impl Interp {
     }
 
     pub(crate) fn eval_sourced_obj(&mut self, script: &[u8], name: *mut TclObj) -> Code {
-        self.eval_sourced_input(ScriptSource::Bytes(script), crate::expr::Owned::retain(name))
+        self.eval_sourced_input(
+            ScriptSource::Bytes(script),
+            crate::expr::Owned::retain(name),
+        )
     }
 
     pub(crate) fn eval_sourced_utf8(&mut self, script: &str, name: *mut TclObj) -> Code {
         self.eval_sourced_input(ScriptSource::Utf8(script), crate::expr::Owned::retain(name))
     }
 
-    fn eval_sourced_input(&mut self, script: ScriptSource<'_>, filename: crate::expr::Owned) -> Code {
+    fn eval_sourced_input(
+        &mut self,
+        script: ScriptSource<'_>,
+        filename: crate::expr::Owned,
+    ) -> Code {
         let evaluation = if tcl_registry::release_compilation::evaluates_script_directly(
             self.runtime_version(),
             "source",
@@ -3827,7 +3834,10 @@ impl Interp {
 
     /// The retained filename object for `info script`.
     pub(crate) fn current_script(&self) -> Option<*mut TclObj> {
-        self.script_filename.borrow().as_ref().map(crate::expr::Owned::as_ptr)
+        self.script_filename
+            .borrow()
+            .as_ref()
+            .map(crate::expr::Owned::as_ptr)
     }
 
     /// Normalise the retained filename for a directly evaluated file frame.
@@ -3846,7 +3856,8 @@ impl Interp {
             self.runtime_version(),
             host.env(),
             host.filesystem(),
-        ).ok()?;
+        )
+        .ok()?;
         let path: Rc<[u8]> = path.into();
         obj::set_normalised_path(filename, Rc::clone(&path));
         Some(path)
@@ -3854,7 +3865,8 @@ impl Interp {
 
     /// Replace the object returned by `info script`.
     pub(crate) fn set_current_script(&self, name: *mut TclObj) {
-        self.script_filename.replace(Some(crate::expr::Owned::retain(name)));
+        self.script_filename
+            .replace(Some(crate::expr::Owned::retain(name)));
     }
 
     /// The command frame's physical source file for a definition body.
@@ -8418,8 +8430,16 @@ impl Interp {
     fn eval_command_subst(&mut self, src: &[u8], script: &[u8]) -> Code {
         let offset = (script.as_ptr() as usize).wrapping_sub(src.as_ptr() as usize);
         let source = self.evaluation.get() == CommandEvaluation::Direct
-            && self.cmd_frames.borrow().last().is_some_and(|frame| frame.kind == FrameKind::Source);
-        let file = if source { self.normalised_script_filename() } else { None };
+            && self
+                .cmd_frames
+                .borrow()
+                .last()
+                .is_some_and(|frame| frame.kind == FrameKind::Source);
+        let file = if source {
+            self.normalised_script_filename()
+        } else {
+            None
+        };
         let saved = {
             let mut frames = self.cmd_frames.borrow_mut();
             match frames.last_mut() {
@@ -9311,12 +9331,12 @@ impl Interp {
         if let Some(handler) = ns_handler {
             if let Ok(prefix) = crate::parse::split_list(&handler) {
                 if !prefix.first().is_some_and(|head| {
-                    self.resolve_dispatchable(self.current_ns.get(), head).is_some()
+                    self.resolve_dispatchable(self.current_ns.get(), head)
+                        .is_some()
                 }) {
                     return self.invalid_command(&name);
                 }
-                let mut new_argv: Vec<*mut TclObj> =
-                    Vec::with_capacity(prefix.len() + argv.len());
+                let mut new_argv: Vec<*mut TclObj> = Vec::with_capacity(prefix.len() + argv.len());
                 for w in &prefix {
                     let o = new_string(w);
                     unsafe { obj::incr_ref_count(o) };

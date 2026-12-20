@@ -11219,6 +11219,28 @@ impl Vm {
         self.script_filename.clone().unwrap_or_else(Value::empty)
     }
 
+    /// Normalise the same filename object returned by `info script`.
+    pub(crate) fn normalised_script_filename(&self) -> Option<Rc<[u8]>> {
+        let filename = self.script_filename.as_ref()?;
+        if let Some(path) = filename.normalised_path() {
+            return Some(path);
+        }
+        let name = filename.to_text();
+        if name.as_bytes().is_empty() {
+            return None;
+        }
+        let path = tcl_cmd_core::path::normalize(
+            name.as_bytes(),
+            self.runtime_version,
+            self.host().env(),
+            self.host().filesystem(),
+        )
+        .ok()?;
+        let path: Rc<[u8]> = path.into();
+        filename.set_normalised_path(Rc::clone(&path));
+        Some(path)
+    }
+
     /// Replace the filename reported by `info script`.
     pub(crate) fn set_current_script(&mut self, name: Value) {
         self.script_filename = Some(name);
@@ -14101,7 +14123,13 @@ impl Vm {
         src: &str,
         bytes: &[u8],
     ) -> Completion<Value> {
-        self.eval_file_with_input(path, filename, src, false, Some(FileCompileInput { path, bytes }))
+        self.eval_file_with_input(
+            path,
+            filename,
+            src,
+            false,
+            Some(FileCompileInput { path, bytes }),
+        )
     }
 
     fn eval_file_with_input(
@@ -14134,6 +14162,9 @@ impl Vm {
             )
         };
         let previous_filename = self.script_filename.replace(filename);
+        if evaluation == CommandEvaluation::Direct {
+            self.normalised_script_filename();
+        }
         let mut c = self
             .eval_source_in_role(src, evaluation, role, file)
             .unwrap_or_else(|e| err(e.message));

@@ -602,7 +602,10 @@ mod tests {
                     list $wasList [info script]";
                 assert_eq!(run(i, source), b"1 {word 123}", "{release:?}");
                 assert_eq!(
-                    i.eval_sourced(b"list [info script] [info script transient]", b"physical.tcl"),
+                    i.eval_sourced(
+                        b"list [info script] [info script transient]",
+                        b"physical.tcl"
+                    ),
                     Code::Ok
                 );
                 assert_eq!(i.result_bytes(), b"physical.tcl transient");
@@ -682,7 +685,10 @@ mod tests {
                 i.set_runtime_version(release);
                 let completion = i.eval_script_file_completion(SOURCE, b"physical.tcl");
                 assert_eq!(completion.code, tcl_runtime_api::Code::Ok, "{release:?}");
-                assert_eq!(completion.result, b"1 1 1 {word 123} {word 123}", "{release:?}");
+                assert_eq!(
+                    completion.result, b"1 1 1 {word 123} {word 123}",
+                    "{release:?}"
+                );
             });
         }
     }
