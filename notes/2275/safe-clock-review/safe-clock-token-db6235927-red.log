@@ -1,0 +1,22 @@
+C 8.4
+clock {0 0} {{} {}} {1 {alias "clock" in path "c" not found}} {1 {alias "clock" not found}} clock
+standalone 8.4
+clock {0 0} {{} {}} {1 {alias "clock" in path "c" not found}} {1 {alias "clock" not found}} clock
+C 8.5
+clock {1 1} {clock clock} {0 {}} {0 {}} {}
+standalone 8.5
+clock {0 0} {{} {}} {1 {alias "clock" in path "c" not found}} {1 {alias "clock" not found}} clock
+C 8.6
+clock {1 1} {clock clock} {0 {}} {0 {}} {}
+standalone 8.6
+clock {0 0} {{} {}} {1 {alias "clock" in path "c" not found}} {1 {alias "clock" not found}} clock
+C 9.0
+clock {1 1} {clock clock} {0 {}} {0 {}} {}
+standalone 9.0
+clock {0 0} {{} {}} {1 {alias "clock" in path "c" not found}} {1 {alias "clock" not found}} clock
+C 9.1
+clock {1 1} {clock clock} {0 {}} {0 {}} {}
+standalone 9.1
+clock {0 0} {{} {}} {1 {alias "clock" in path "c" not found}} {1 {alias "clock" not found}} clock
+C 9.0.4
+clock {1 1} {clock clock} {0 {}} {0 {}} {}
