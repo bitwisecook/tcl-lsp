@@ -15,9 +15,19 @@ if {[llength [info commands dict]] == 0} {
 
     proc mapped_proc {} {::tcl::dict::get}
     proc mapped_fixed {value} {::tcl::dict::get}
+    proc mapped_size {dictionary} {return replaced}
+    proc collect_exact {} {
+        dict for {k v} {a 1 b 2} {lappend result $k $v}
+        return $result
+    }
+    proc collect_prefix {} {
+        dict fo {k v} {a 1 b 2} {lappend result $k $v}
+        return $result
+    }
     set saved [namespace ensemble configure ::dict -map]
     namespace ensemble configure ::dict -map [dict replace $saved \
-        mapped ::mapped_proc fixed {::mapped_fixed value}]
+        mapped ::mapped_proc fixed {::mapped_fixed value} size ::mapped_size]
+    puts [list changed_map [dict size {a 1}] [collect_exact] [collect_prefix]]
     foreach member {mapped fixed} {
         set code [catch [list dict $member] message options]
         puts [list $member $code $message [dict get $options -errorcode]]
