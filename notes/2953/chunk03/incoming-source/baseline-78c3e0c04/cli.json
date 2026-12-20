@@ -1,0 +1,1079 @@
+{
+  "absolute-ordinary": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T14:48:25Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding.rs",
+      "newest_source_mtime": "2026-12-20T14:38:54Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [
+        "W220"
+      ],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      }
+    ],
+    "summary": [
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/absolute-ordinary/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "incoming-alias": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T14:48:25Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding.rs",
+      "newest_source_mtime": "2026-12-20T14:38:54Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [
+        "W220"
+      ],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      }
+    ],
+    "summary": [
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/driver.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-alias/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "incoming-direct": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T14:48:25Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding.rs",
+      "newest_source_mtime": "2026-12-20T14:38:54Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [
+        "W220"
+      ],
+      "severities": []
+    },
+    "diagnostics": [],
+    "summary": [
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-direct/driver.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-direct/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      }
+    ],
+    "oracle": []
+  },
+  "incoming-eval": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T14:48:25Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding.rs",
+      "newest_source_mtime": "2026-12-20T14:38:54Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl",
+        "exit_code": 1,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl",
+        "exit_code": 1,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl",
+        "exit_code": 1,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl",
+        "exit_code": 1,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl",
+        "exit_code": 1,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [
+        "W220"
+      ],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      }
+    ],
+    "summary": [
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 1,
+        "diagnostics": 2,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 1,
+        "diagnostics": 2,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 1,
+        "diagnostics": 2,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 1,
+        "diagnostics": 2,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/driver.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 1,
+        "diagnostics": 2,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 1,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 1,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 1,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 1,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-eval/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 1,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "incoming-procedure": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T14:48:25Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding.rs",
+      "newest_source_mtime": "2026-12-20T14:38:54Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [
+        "W220"
+      ],
+      "severities": []
+    },
+    "diagnostics": [],
+    "summary": [
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/driver.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-procedure/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      }
+    ],
+    "oracle": []
+  },
+  "incoming-substitution": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T14:48:25Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding.rs",
+      "newest_source_mtime": "2026-12-20T14:38:54Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl /workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl",
+          "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [
+        "W220"
+      ],
+      "severities": []
+    },
+    "diagnostics": [],
+    "summary": [
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/driver.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      },
+      {
+        "file": "/workspace/tcl-2953-closed-entry-probes/incoming-substitution/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 0
+      }
+    ],
+    "oracle": []
+  }
+}
