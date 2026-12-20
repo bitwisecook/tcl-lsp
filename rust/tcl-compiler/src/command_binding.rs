@@ -228,6 +228,7 @@ struct NonBindingObservationStamp {
     opaque_except_computed_heads: bool,
     dynamic_proc_binding: bool,
     unnameable_rebinding_subject: bool,
+    external_file_may_rebind: bool,
     namespace_changed: bool,
     namespace_dynamic: bool,
     namespace_rebound_count: usize,
@@ -333,6 +334,10 @@ pub struct ModuleCommandBindings {
     /// which moves a binding. Only this dimension may withdraw the claim that
     /// an untouched name still denotes its builtin (#2168).
     unnameable_rebinding_subject: bool,
+    /// A Tcl source file or native initializer may have replaced a builtin
+    /// outside the analysed command table. Unlike general opacity after a
+    /// package load, this also invalidates typed command-binding sites.
+    external_file_may_rebind: bool,
     /// Namespace resolution transitions selected after alias-prefix and
     /// command-binding resolution. This is historical rather than final-state
     /// data: restoring a path/import later cannot make an earlier fold sound.
@@ -387,6 +392,7 @@ impl PartialEq for ModuleCommandBindings {
             && self.opaque_except_computed_heads == other.opaque_except_computed_heads
             && self.dynamic_proc_binding == other.dynamic_proc_binding
             && self.unnameable_rebinding_subject == other.unnameable_rebinding_subject
+            && self.external_file_may_rebind == other.external_file_may_rebind
             && self.namespace_resolution == other.namespace_resolution
             && self.procedure_bodies == other.procedure_bodies
             && self.rebound_names == other.rebound_names
@@ -551,6 +557,16 @@ impl ModuleCommandBindings {
         Arc::new(effects)
     }
 
+    fn apply_external_unit_effect(&mut self, traits: tcl_registry::Traits) {
+        use tcl_registry::Traits;
+
+        if traits.contains(Traits::LOADS_EXTERNAL_UNIT) {
+            self.mark_opaque_binding_mutation();
+        }
+        self.external_file_may_rebind |=
+            traits.intersects(Traits::SOURCES_FILE.union(Traits::LOADS_NATIVE_EXTENSION));
+    }
+
     /// Apply the closed module effects after a retained user call.
     ///
     /// The effects' namespace set is the meet of every observed state, so
@@ -641,6 +657,7 @@ impl ModuleCommandBindings {
             && self.opaque_except_computed_heads == other.opaque_except_computed_heads
             && self.dynamic_proc_binding == other.dynamic_proc_binding
             && self.unnameable_rebinding_subject == other.unnameable_rebinding_subject
+            && self.external_file_may_rebind == other.external_file_may_rebind
             && self.namespace_resolution == other.namespace_resolution
             && (Arc::ptr_eq(&self.procedure_bodies, &other.procedure_bodies)
                 || self.procedure_bodies == other.procedure_bodies)
@@ -658,6 +675,7 @@ impl ModuleCommandBindings {
             opaque_except_computed_heads: self.opaque_except_computed_heads,
             dynamic_proc_binding: self.dynamic_proc_binding,
             unnameable_rebinding_subject: self.unnameable_rebinding_subject,
+            external_file_may_rebind: self.external_file_may_rebind,
             namespace_changed: self.namespace_resolution.changed,
             namespace_dynamic: self.namespace_resolution.dynamic,
             namespace_rebound_count: self.namespace_resolution.rebound_names.len(),
@@ -684,6 +702,7 @@ impl std::hash::Hash for ModuleCommandBindings {
         self.opaque_except_computed_heads.hash(state);
         self.dynamic_proc_binding.hash(state);
         self.unnameable_rebinding_subject.hash(state);
+        self.external_file_may_rebind.hash(state);
         self.namespace_resolution.hash(state);
         self.procedure_bodies.hash(state);
         self.rebound_names.hash(state);
@@ -1165,6 +1184,7 @@ impl ModuleCommandBindings {
             initial.opaque_except_computed_heads = false;
             initial.dynamic_proc_binding = false;
             initial.unnameable_rebinding_subject = false;
+            initial.external_file_may_rebind = false;
             initial.namespace_resolution = NamespaceResolutionProjection::default();
             initial.rebound_names.clear();
             initial.proc_rebound_names.clear();
@@ -2118,6 +2138,10 @@ impl ModuleCommandBindings {
             self.unnameable_rebinding_subject = true;
             changed = true;
         }
+        if other.external_file_may_rebind && !self.external_file_may_rebind {
+            self.external_file_may_rebind = true;
+            changed = true;
+        }
         changed |= self.namespace_resolution.join(&other.namespace_resolution);
         if !Arc::ptr_eq(&self.procedure_bodies, &other.procedure_bodies)
             && self.procedure_bodies != other.procedure_bodies
@@ -3034,17 +3058,20 @@ fn collect_binding_states(
 
 /// Whether the named bindings at this site can differ from the builtin the
 /// lowering consumed. Store observation already handles unseen code, so
-/// command-domain opacity alone does not make a store live before that code.
+/// command-domain opacity alone does not make an earlier store live. A
+/// sourced file or native initializer can also change which command a later
+/// typed store actually invokes, even if the call spelling is unchanged.
 pub(crate) fn command_binding_site_may_be_rebound(
     site: &crate::ir::CommandBindingSite,
     bindings: &ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
     registry: &CommandRegistry,
 ) -> bool {
-    !matches!(
-        command_binding_site_target(site, bindings, namespace, registry, false),
-        SiteTarget::TheBuiltin
-    )
+    bindings.external_file_may_rebind
+        || !matches!(
+            command_binding_site_target(site, bindings, namespace, registry, false),
+            SiteTarget::TheBuiltin
+        )
 }
 
 /// What the head of a command typed lowering consumed denotes where the
@@ -3308,16 +3335,13 @@ fn apply_may_invocation_transitions(
                 execution_namespace,
                 context,
             );
+        alternative.apply_external_unit_effect(invocation.facts.traits);
         if invocation
             .facts
             .traits
-            .contains(tcl_registry::Traits::LOADS_EXTERNAL_UNIT)
-            || (invocation
-                .facts
-                .traits
-                .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
-                && ((!body_shape_is_selected && body_selection_is_indeterminate)
-                    || (body_shape_is_selected && !readable_body_was_applied)))
+            .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
+            && ((!body_shape_is_selected && body_selection_is_indeterminate)
+                || (body_shape_is_selected && !readable_body_was_applied))
         {
             alternative.mark_opaque_binding_mutation();
         }
@@ -3409,15 +3433,13 @@ fn apply_resolved_may_transitions(
     let mut joined: Option<ModuleCommandBindings> = source_may_be_unknown.then(|| bindings.clone());
     for facts in invocations {
         let mut alternative = bindings.clone();
-        if facts
-            .traits
-            .contains(tcl_registry::Traits::LOADS_EXTERNAL_UNIT)
-            || (dynamic_body_is_opaque
-                && facts
-                    .traits
-                    .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
-                && (invocation_selects_evaluated_body(&facts)
-                    || invocation_may_select_evaluated_body(&facts)))
+        alternative.apply_external_unit_effect(facts.traits);
+        if dynamic_body_is_opaque
+            && facts
+                .traits
+                .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
+            && (invocation_selects_evaluated_body(&facts)
+                || invocation_may_select_evaluated_body(&facts))
         {
             alternative.mark_opaque_binding_mutation();
         }
@@ -6169,6 +6191,31 @@ mod tests {
         let reg = CommandRegistry::build_default();
         let cu = CompilationUnit::build_for(src, &reg, false);
         (cu, reg)
+    }
+
+    #[test]
+    fn external_file_execution_changes_the_binding_at_procedure_entry() {
+        for (boundary, may_rebind) in [
+            ("source lib.tcl", true),
+            ("load libexample.so", true),
+            ("list [source lib.tcl]", true),
+            ("interp alias {} include {} source; include lib.tcl", true),
+            ("proc source {args} {}; source lib.tcl", false),
+            ("package require example", false),
+            ("", false),
+        ] {
+            let src = format!("proc p {{}} {{ set s 1; set s 2 }}\n{boundary}\np\n");
+            let (unit, registry) = analyse(&src);
+            let cfg =
+                crate::cfg_builder::build_cfg_with_registry(&unit.ir_module, false, &registry);
+            let proc = &cfg.procedures["::p"];
+            assert_eq!(proc.command_binding_sites.len(), 2, "{boundary}");
+            assert_eq!(
+                proc.rebound_command_bindings.len(),
+                if may_rebind { 2 } else { 0 },
+                "{boundary}"
+            );
+        }
     }
 
     /// `namespace eval a::b` creates `::a` and `::a::b`; `namespace delete
