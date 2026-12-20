@@ -67,3 +67,14 @@ profiles and no freshness warnings. The earlier smoke link hit the
 workspace disk limit and was repeated from a clean target. Independent
 static review found no new issue in the scoped array command registration,
 release gating or error-code correction. [GitHub review requested](https://github.com/bitwisecook/tcl-lsp/pull/3218#issuecomment-7887405120) · [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50630206653)
+
+Fresh TclVM and standalone executables from the published head matched
+all 32 scoped dispatch comparisons and all 16 TclVM locals comparisons.
+The full array fixture matches TclVM on all 16 rows. Eight broad
+standalone Tcl 9 rows still reproduce the recorded storage and trace
+differences. [Published array replay](array-published-40eac01c0.json) ·
+[Published local-order replay](locals-published-40eac01c0.json)
+
+[The element-alias review](element-default-review/README.md) verifies
+that Tcl 9 permits the reported promotion of an undefined linked element
+and records additional storage differences observed after promotion.

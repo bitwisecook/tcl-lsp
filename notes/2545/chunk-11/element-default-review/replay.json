@@ -1,0 +1,341 @@
+{
+  "product": "40eac01c0fa2c73f9cf46e50d7eb21d0b78650c0",
+  "comparisons": [
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "undefined-alias-set 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nundefined-alias-default 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "undefined-alias-set 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nundefined-alias-default 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "undefined-alias-set 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}\nundefined-alias-default 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "undefined-alias-set 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}\nundefined-alias-default 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 1 {}\npublished-scalar-write 1 {can't set \"a(k)\": variable is array} {TCL WRITE VARNAME}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {can't array default set \"x\": variable isn't array} NONE\nundefined-alias-default 1 {\"x\" isn't an array} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 1 {}\npublished-scalar-write 1 {can't set \"a(k)\": variable is array} {TCL WRITE VARNAME}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {can't array default set \"x\": variable isn't array} NONE\nundefined-alias-default 1 {\"x\" isn't an array} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 1 {}\npublished-scalar-write 1 {can't set \"a(k)\": variable is array} {TCL WRITE VARNAME}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {can't array default set \"x\": variable isn't array} NONE\nundefined-alias-default 1 {\"x\" isn't an array} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 1 {}\npublished-scalar-write 1 {can't set \"a(k)\": variable is array} {TCL WRITE VARNAME}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {can't array default set \"x\": variable isn't array} NONE\nundefined-alias-default 1 {\"x\" isn't an array} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nundefined-alias-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 1 {}\npublished-scalar-write 1 {can't set \"a(k)\": variable is array} {TCL WRITE VARNAME}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {can't array default set \"x\": variable isn't array} NONE\nundefined-alias-default 1 {\"x\" isn't an array} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 1 {}\npublished-scalar-write 1 {can't set \"a(k)\": variable is array} {TCL WRITE VARNAME}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {can't array default set \"x\": variable isn't array} NONE\nundefined-alias-default 1 {\"x\" isn't an array} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 1 {}\npublished-scalar-write 1 {can't set \"a(k)\": variable is array} {TCL WRITE VARNAME}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {can't array default set \"x\": variable isn't array} NONE\nundefined-alias-default 1 {\"x\" isn't an array} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "element-default-alias.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 1 {}\npublished-scalar-write 1 {can't set \"a(k)\": variable is array} {TCL WRITE VARNAME}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "undefined-alias-set 0 {} {}\nundefined-alias-default 0 {1 fallback} {}\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} {TCL WRITE ARRAY}\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "undefined-alias-set 1 {can't array default set \"x\": variable isn't array} NONE\nundefined-alias-default 1 {\"x\" isn't an array} NONE\nparent-array-size 0 0 {}\npublished-scalar-write 0 defined {}\ndefined-alias-set 1 {can't array default set \"y\": variable isn't array} NONE\ndefined-alias-state 0 {0 1 defined} {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    }
+  ]
+}
