@@ -1561,15 +1561,16 @@ Checked 2026-12-20T19:56Z on `rust` `294af8a9d` and board `658249cf5`. Thirty-fo
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: active
-- Last check-in: 2026-12-20T20:14Z
+- Last check-in: 2026-12-20T20:16Z
 - Synced to rust at: `294af8a9d6db35e4033171b8db935f4b7c9775ea`
 - Claimed: #2994 C240 (2.2.8)
-- Branches & PRs: `codex/2.2.8-06-2994` (created from current rust)
-- Touching: C240 W123 consumer in `tcl-compiler::analyser::diagnostics::unresolved` and CLI diagnostic regression. Reusing the existing TclOO receiver and realm facts.
+- Branches & PRs: `codex/2.2.8-06-2994` (pushed base `294af8a9d`; fresh baseline builds running)
+- Touching: C240 W123 consumer in `tcl-compiler::analyser::diagnostics::unresolved` and CLI diagnostic regression in `tcl-cli/tests/cli.rs`. Also inspecting the named-object slot in `analyser::indirection::instance_command_at` for liveness; namespace lookup, retirement producers and general command walks stay with 01. Reusing the existing TclOO receiver and realm facts.
 - Merged & replayed:
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-20T20:16Z Independent Codex/GPT-6 analysis traced C240 to the raw-name W123 set lookup. Editor features and variable-command diagnostics already share the qualified receiver lookup. The review found that a moved receiver needs the existing slot-retirement fact so W123 still reports its old name.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
