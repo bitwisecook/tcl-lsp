@@ -525,15 +525,59 @@ proc tracedRead args {
     }
 }
 trace add variable ::q read tracedRead
-proc p {} {lindex [set ::q] [llength {}]}
+proc p {} {lindex [set ::q] INDEX}
 puts [p]
 puts reads=$::reads
 ";
+    for index in ["[llength {}]", r#""[llength {}]""#] {
+        assert_releases(
+            &["8.4", "8.5", "8.6", "9.0", "9.1"],
+            &script.replace("INDEX", index),
+            false,
+            ("first\nreads=1\n", "", 0),
+        );
+    }
+}
+
+#[test]
+fn compiled_lindex_replays_nested_expressions_in_each_word_form() {
+    let script = r"set ::q {first second}
+set ::reads 0
+proc tracedRead args {
+    if {[incr ::reads] == 1} {
+        rename ::expr ::originalExpr
+        proc ::expr args {return 0}
+    }
+}
+trace add variable ::q read tracedRead
+BODY
+puts reads=$::reads
+";
+    for index in ["[expr {1+0}]", r#""[expr {1+0}]""#, "+[expr {1+0}]"] {
+        let body = format!("proc p {{}} {{puts start; lindex [set ::q] {index}}}\nputs [p]");
+        let script = script.replace("BODY", &body);
+        assert_releases(
+            &["8.4"],
+            &script,
+            false,
+            ("start\nsecond\nreads=1\n", "", 0),
+        );
+        assert_releases(
+            &["8.5", "8.6", "9.0", "9.1"],
+            &script,
+            false,
+            ("start\nfirst\nreads=1\n", "", 0),
+        );
+    }
+    let eval = script.replace(
+        "BODY",
+        "puts [eval {puts start; lindex [set ::q] [expr {1+0}]}]",
+    );
     assert_releases(
         &["8.4", "8.5", "8.6", "9.0", "9.1"],
-        script,
+        &eval,
         false,
-        ("first\nreads=1\n", "", 0),
+        ("start\nfirst\nreads=1\n", "", 0),
     );
 }
 
