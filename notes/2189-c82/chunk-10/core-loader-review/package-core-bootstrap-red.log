@@ -1,0 +1,24 @@
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-vm)
+    Finished `test` profile [unoptimized] target(s) in 20.83s
+     Running unittests src/lib.rs (target/debug/build/tcl-vm/a960d92b5b955d7e/out/tcl_vm-a960d92b5b955d7e)
+
+running 1 test
+test cmd_package::tests::core_provides_follow_the_pinned_release ... FAILED
+
+failures:
+
+---- cmd_package::tests::core_provides_follow_the_pinned_release stdout ----
+
+thread 'cmd_package::tests::core_provides_follow_the_pinned_release' (397693) panicked at rust/tcl-vm/src/cmd_package.rs:896:17:
+assertion `left == right` failed: V8_6 registers TclOO
+  left: None
+ right: Some("# Already present, OK?")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cmd_package::tests::core_provides_follow_the_pinned_release
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 120 filtered out; finished in 0.96s
+
+error: test failed, to rerun pass `-p tcl-vm --lib`

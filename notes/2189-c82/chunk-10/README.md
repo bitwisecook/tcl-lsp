@@ -35,3 +35,7 @@ On resumed `ac7476494` with `rust` `fdeecbe76`, all 439 platform, dialect and sh
 The exact Rust gate passed on `ac7476494` with all 393 core backings in agreement. Prep-pr is running, followed by owner suites and fresh product comparison on this head. [Gate receipt](rust-check-ac7476494.txt)
 
 Both exact local gates passed on `ac7476494` with all 30 smoke tests. The full touched-crate suites and the fresh package replay with the three C88 controls are running before the PR. [Prep-pr receipt](prep-pr-ac7476494.txt)
+
+## Core package bootstrap loaders
+
+The exact workspace suite at `ac7476494` failed TclOO’s package-version test at `package versions tcl::oo`. Pinned C Tcl shows that TclOO is provided and carries the built-in loader script where the release includes it. Merely provided packages such as Tcl report no loader versions. Standalone already follows that core descriptor. The new shared shell rows and TclVM unit assertion at `70f5f7a83` reproduce the missing TclVM stub. [Workspace failure](core-loader-review/tcloo-owner-red-ac7476494.txt) [Focused fail-first](core-loader-review/package-core-bootstrap-red.log) [Native control](core-loader-review/core-loader-pinned.log)

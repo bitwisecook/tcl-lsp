@@ -1,0 +1,13 @@
+1338:---- tcl_oo_package_and_version_vars stdout ----
+1339-
+1340-thread 'tcl_oo_package_and_version_vars' (349264) panicked at rust/tcl-vm/tests/cmd_oo_e2e.rs:340:5:
+1341-assertion `left == right` failed
+1342-  left: ""
+1343- right: "1.3.1"
+1344-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+1345-
+1346-
+1347-failures:
+1348-    tcl_oo_package_and_version_vars
+1349-
+1350-test result: FAILED. 73 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.60s
