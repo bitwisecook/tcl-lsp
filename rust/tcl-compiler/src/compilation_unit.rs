@@ -195,8 +195,11 @@ pub struct UnitBuildOptions<'a> {
     /// `Some(&empty)` — is the host asserting it enumerated the project, so
     /// the merged evidence is the whole picture.
     pub external_call_sites: Option<&'a crate::unit_scope::CallSiteEvidence>,
-    /// Files whose source bytes this workspace has read at a stable absolute
-    /// path. Standalone optimisation and compilation leave this empty.
+    /// Exact bytes of a closed workspace entry's sole source dependency.
+    /// The host checks project membership and the dependency's absolute
+    /// filename. Compilation proves the effects of both scripts before
+    /// trusting their command bindings. Standalone optimisation and
+    /// compilation leave this empty.
     pub source_binding_files: Option<&'a crate::command_binding::SourceBindingFiles>,
     /// The document's own command declarations — its inline `# tcl-lsp:
     /// stub` block and the nearest `<dialect>.tcl.stubs` sidecar, ingested

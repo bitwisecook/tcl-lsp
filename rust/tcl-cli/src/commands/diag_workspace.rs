@@ -33,7 +33,7 @@ use std::path::{Path, PathBuf};
 use tcl_cli_support::InputDocument;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::auto_path_eval::PathConstantWrite;
-use tcl_compiler::command_binding::SourceBindingFiles;
+use tcl_compiler::command_binding::{SourceBindingFiles, closed_source_entry_peer};
 use tcl_dialect::DialectProfile;
 use tcl_lsp_core::bigip::is_bigip_dialect;
 use tcl_lsp_core::cross_file_calls::WorkspaceView;
@@ -48,8 +48,7 @@ const MAX_SOURCED_FILES: usize = 4096;
 pub struct DiagWorkspace {
     index: WorkspaceIndex,
     keys: Vec<Option<String>>,
-    source_binding_files: SourceBindingFiles,
-    sourced_inputs: HashSet<String>,
+    source_binding_files: HashMap<String, SourceBindingFiles>,
 }
 
 impl DiagWorkspace {
@@ -78,17 +77,15 @@ impl DiagWorkspace {
         }
         follow_sources(&mut index, &mut dialects);
         (dialects.len() > 1).then(|| {
-            let source_binding_files = source_binding_files(&index, &dialects);
-            let sourced_inputs = if source_binding_files.is_empty() {
-                HashSet::new()
+            let source_binding_files = if keys.iter().all(Option::is_some) {
+                source_binding_files(&index, &dialects)
             } else {
-                sourced_inputs(&index, &keys)
+                HashMap::new()
             };
             Self {
                 index,
                 keys,
                 source_binding_files,
-                sourced_inputs,
             }
         })
     }
@@ -98,71 +95,33 @@ impl DiagWorkspace {
         self.keys.get(i)?.as_deref().map(|uri| WorkspaceView {
             index: &self.index,
             uri,
-            source_binding_files: (!self.source_binding_files.is_empty()
-                && !self.sourced_inputs.contains(uri))
-            .then_some(&self.source_binding_files),
+            source_binding_files: self.source_binding_files.get(uri),
         })
     }
 }
 
-/// A file sourced by another workspace script can inherit that caller's
-/// binding table, even when its own first command is a literal source.
-fn sourced_inputs(index: &WorkspaceIndex, inputs: &[Option<String>]) -> HashSet<String> {
-    let mut absolute = HashSet::new();
-    let mut relative_names = HashSet::new();
-    for source in index.sources() {
-        if !source.is_literal || source.raw_path.contains('\\') {
-            return inputs.iter().flatten().cloned().collect();
-        }
-        let path = Path::new(&source.raw_path);
-        if path.is_absolute() {
-            if path
-                .components()
-                .any(|part| part == std::path::Component::ParentDir)
-            {
-                return inputs.iter().flatten().cloned().collect();
-            }
-            absolute.insert(existing_path(path));
-        } else if let Some(tail) = path.file_name() {
-            relative_names.insert(tail.to_ascii_lowercase());
-        }
-    }
-    inputs
-        .iter()
-        .flatten()
-        .filter(|key| {
-            let path = Path::new(key);
-            absolute.contains(&existing_path(path))
-                || path
-                    .file_name()
-                    .is_some_and(|tail| relative_names.contains(&tail.to_ascii_lowercase()))
-        })
-        .cloned()
-        .collect()
-}
-
-/// Read only source targets admitted to this workspace. Unlike discovery,
-/// command-binding evidence cannot substitute the parent's directory for Tcl's
-/// working directory or lexically simplify an absolute path across symlinks.
+/// Read an exact absolute dependency of a closed workspace entry. Unlike
+/// discovery, this proof cannot replace Tcl's runtime working directory
+/// with the parent's directory or simplify a spelling across symlinks.
 fn source_binding_files(
     index: &WorkspaceIndex,
     dialects: &HashMap<String, &'static DialectProfile>,
-) -> SourceBindingFiles {
-    let paths: HashSet<&str> = index
+) -> HashMap<String, SourceBindingFiles> {
+    index
         .sources()
         .filter(|source| source.is_literal)
-        .map(|source| source.raw_path.as_str())
-        .filter(|path| Path::new(path).is_absolute())
-        .collect();
-    paths
-        .into_iter()
-        .filter_map(|written| {
-            let path = std::fs::canonicalize(written).ok()?;
-            if !dialects.contains_key(path.to_str()?) || !path.is_file() {
+        .filter_map(|source| {
+            let dependency =
+                closed_source_entry_peer(source.uri.as_str(), dialects.keys().map(String::as_str))?;
+            let path = Path::new(dependency);
+            if source.raw_path != dependency || !path.is_absolute() || !path.is_file() {
                 return None;
             }
             let text = std::fs::read_to_string(path).ok()?;
-            Some((written.to_owned(), text))
+            Some((
+                source.uri.clone(),
+                SourceBindingFiles::from([(dependency.to_owned(), text)]),
+            ))
         })
         .collect()
 }

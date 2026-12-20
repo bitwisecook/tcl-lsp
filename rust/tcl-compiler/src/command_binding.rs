@@ -136,6 +136,27 @@ enum UnresolvedDispatch {
 /// invocation before it can use any of these bytes as evidence.
 pub type SourceBindingFiles = BTreeMap<String, String>;
 
+/// The only other admitted source in an entry's workspace.
+///
+/// The compiler still has to prove what the entry and its dependency execute.
+/// A third source could enter the first file through an alias or a computed
+/// script. The absence of an indexed edge cannot rule out those calls.
+pub fn closed_source_entry_peer<T: PartialEq>(
+    entry: T,
+    workspace: impl IntoIterator<Item = T>,
+) -> Option<T> {
+    let mut files = workspace.into_iter();
+    let first = files.next()?;
+    let second = files.next()?;
+    if files.next().is_some() || first == second {
+        return None;
+    }
+    if first == entry {
+        return Some(second);
+    }
+    (second == entry).then_some(first)
+}
+
 /// Immutable registry facts shared by every may-state in one analysis.
 ///
 /// A command-binding walk forks and joins at every structured statement. The

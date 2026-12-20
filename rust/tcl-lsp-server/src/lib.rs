@@ -5440,8 +5440,6 @@ async fn sync_cross_file_evidence(handles: &EvidenceHandles) -> CrossFileEvidenc
     let pending = crate::rt::spawn_blocking(move || {
         salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
             let covered = files_with_covered_load_targets(&snapshot, &files, &members);
-            let admitted = tcl_lsp_db::project_files_by_path(&*snapshot, project);
-            let mut disk_reads = HashMap::new();
             files
                 .into_iter()
                 .filter_map(|(uri, file)| {
@@ -5452,16 +5450,7 @@ async fn sync_cross_file_evidence(handles: &EvidenceHandles) -> CrossFileEvidenc
                         })
                         .flatten();
                     let source_bindings = is_member
-                        .then(|| {
-                            wanted_source_bindings(
-                                &snapshot,
-                                file,
-                                project,
-                                &admitted,
-                                store.as_ref(),
-                                &mut disk_reads,
-                            )
-                        })
+                        .then(|| wanted_source_bindings(&snapshot, file, project, store.as_ref()))
                         .flatten();
                     let have = file.external_call_sites(&*snapshot).as_ref();
                     let requires_self_refresh =
@@ -5903,42 +5892,24 @@ fn wanted_source_bindings(
     db: &tcl_lsp_db::TclDatabase,
     file: tcl_lsp_db::SourceFile,
     project: tcl_lsp_db::Project,
-    admitted: &std::collections::BTreeMap<String, tcl_lsp_db::SourceFile>,
     store: &dyn vfs::SourceStore,
-    disk_reads: &mut HashMap<String, Option<String>>,
 ) -> Option<tcl_lsp_db::SourceBindingSnapshot> {
-    let targets = tcl_lsp_db::file_source_targets(db, file);
-    let mut disk_epochs = std::collections::BTreeMap::new();
-    let files: tcl_compiler::command_binding::SourceBindingFiles = targets
+    let source = tcl_lsp_db::source_binding_dependency(db, file, project)?;
+    let path = source.path(db).as_deref()?;
+    if !tcl_lsp_db::file_source_targets(db, file)
         .iter()
-        .filter_map(|target| {
-            let path = Path::new(&target.raw_path);
-            if !target.is_literal || !path.is_absolute() {
-                return None;
-            }
-            let &source = admitted.get(&target.raw_path)?;
-            if source == file || tcl_lsp_db::project_source_entry_files(db, project).contains(&file)
-            {
-                return None;
-            }
-            let text = disk_reads
-                .entry(target.raw_path.clone())
-                .or_insert_with(|| store.read_to_string(path).ok())
-                .as_ref()?;
-            if source.text(db) != text {
-                return None;
-            }
-            disk_epochs.insert(
-                target.raw_path.clone(),
-                source.source_binding_disk_epoch(db),
-            );
-            Some((target.raw_path.clone(), text.clone()))
-        })
-        .collect();
-    (!files.is_empty()).then(|| tcl_lsp_db::SourceBindingSnapshot {
+        .any(|target| target.is_literal && target.raw_path == path)
+    {
+        return None;
+    }
+    let text = store.read_to_string(Path::new(path)).ok()?;
+    (source.text(db) == &text).then(|| tcl_lsp_db::SourceBindingSnapshot {
         project,
-        files: Arc::new(files),
-        disk_epochs,
+        files: Arc::new(tcl_compiler::command_binding::SourceBindingFiles::from([(
+            path.to_owned(),
+            text,
+        )])),
+        disk_epoch: source.source_binding_disk_epoch(db),
     })
 }
 

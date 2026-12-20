@@ -994,28 +994,25 @@ pub struct SourceBindingSnapshot {
     pub project: Project,
     /// The absolute Tcl word value and its strict UTF-8 disk contents.
     pub files: Arc<tcl_compiler::command_binding::SourceBindingFiles>,
-    /// Watched disk revisions at the time the files were read.
-    pub disk_epochs: BTreeMap<String, u64>,
+    /// Watched disk revision at the time the dependency was read.
+    pub disk_epoch: u64,
 }
 
-/// The active project files by exact path. Do not collapse aliases or
-/// reinterpret a relative Tcl path using the editor's source-graph convention.
-#[salsa::tracked(returns(clone))]
-pub fn project_files_by_path(
+/// The potential dependency of a closed workspace source entry. A later
+/// addition to the project invalidates the entry proof before diagnostics use
+/// the old snapshot.
+pub fn source_binding_dependency(
     db: &dyn TclDb,
+    entry: SourceFile,
     project: Project,
-) -> Arc<BTreeMap<String, SourceFile>> {
-    let mut exact = BTreeMap::new();
-    let mut ambiguous = HashSet::new();
-    for &file in project.files(db) {
-        if let Some(path) = file.path(db)
-            && exact.insert(path.clone(), file).is_some()
-        {
-            ambiguous.insert(path.clone());
-        }
-    }
-    exact.retain(|path, _| !ambiguous.contains(path));
-    Arc::new(exact)
+) -> Option<SourceFile> {
+    let dependency = tcl_compiler::command_binding::closed_source_entry_peer(
+        entry,
+        project.files(db).iter().copied(),
+    )?;
+    let path = dependency.path(db).as_deref()?;
+    let entry_path = entry.path(db).as_deref()?;
+    (entry_path != path && std::path::Path::new(path).is_absolute()).then_some(dependency)
 }
 
 /// Discard a disk proof as soon as an admitted file changes or leaves the
@@ -1026,33 +1023,10 @@ pub fn active_source_binding_files(
     file: SourceFile,
 ) -> Option<Arc<tcl_compiler::command_binding::SourceBindingFiles>> {
     let snapshot = file.source_binding_snapshot(db).as_ref()?;
-    let admitted = project_files_by_path(db, snapshot.project);
-    let path = file.path(db).as_deref()?;
-    if admitted.get(path) != Some(&file)
-        || project_source_entry_files(db, snapshot.project).contains(&file)
-    {
-        return None;
-    }
-    let current = |path: &str, text: &str| {
-        admitted.get(path).is_some_and(|target| {
-            target.text(db).as_str() == text
-                && snapshot.disk_epochs.get(path) == Some(&target.source_binding_disk_epoch(db))
-        })
-    };
-    if snapshot
-        .files
-        .iter()
-        .all(|(path, text)| current(path, text))
-    {
-        return Some(Arc::clone(&snapshot.files));
-    }
-    let files: tcl_compiler::command_binding::SourceBindingFiles = snapshot
-        .files
-        .iter()
-        .filter(|(path, text)| current(path, text))
-        .map(|(path, text)| (path.clone(), text.clone()))
-        .collect();
-    (!files.is_empty()).then(|| Arc::new(files))
+    let dependency = source_binding_dependency(db, file, snapshot.project)?;
+    let text = snapshot.files.get(dependency.path(db).as_deref()?)?;
+    (dependency.text(db) == text && snapshot.disk_epoch == dependency.source_binding_disk_epoch(db))
+        .then(|| Arc::clone(&snapshot.files))
 }
 
 /// The project-wide set of declared `proc` qualified names — the cross-file
@@ -1207,84 +1181,6 @@ pub fn file_link_targets(db: &dyn TclDb, file: SourceFile) -> Arc<BTreeSet<Strin
                 tcl_lsp_core::source_graph::resolve_source_target(parent, &target.raw_path)
                     .to_string_lossy()
                     .into_owned()
-            })
-            .collect(),
-    )
-}
-
-/// Inherited-entry evidence includes executable code inside deferred
-/// definitions. The signature walk only harvests fast index facts there.
-#[salsa::tracked(returns(clone))]
-fn file_incoming_source_targets(db: &dyn TclDb, file: SourceFile) -> Arc<Vec<FileSourceTarget>> {
-    let source = file.text(db);
-    let analysis = Analyser::new()
-        .with_file_path(file.path(db).clone())
-        .analyse_source_walk(source, file.dialect(db));
-    Arc::new(
-        analysis
-            .source_targets
-            .into_iter()
-            .map(|target| FileSourceTarget {
-                raw_path: target.raw_path,
-                // The index may fold a computed path. The entry proof needs
-                // a literal operand in the original script.
-                is_literal: target.is_literal
-                    && source
-                        .get(target.range.as_range())
-                        .is_some_and(|written| !written.contains(['$', '[', '\\'])),
-            })
-            .collect(),
-    )
-}
-
-/// Files that may run in another admitted file's interpreter. Reading this
-/// before granting a source-binding proof prevents a workspace driver from
-/// rebinding a command before it enters an otherwise clean sourcing file.
-///
-/// The normal project source graph contributes literal edges. Relative
-/// spellings may also match files with the same final component elsewhere
-/// because Tcl uses its runtime working directory. Computed paths and
-/// absolute paths without an exact admitted identity can enter any file.
-/// Parent traversal through a symlink can differ from lexical normalisation.
-#[salsa::tracked(returns(clone))]
-pub fn project_source_entry_files(db: &dyn TclDb, project: Project) -> Arc<HashSet<SourceFile>> {
-    use std::path::{Component, Path};
-
-    let files = project.files(db);
-    let admitted = project_files_by_path(db, project);
-    let mut paths = HashSet::new();
-    let mut relative_names = HashSet::new();
-    for &driver in files {
-        for target in file_incoming_source_targets(db, driver).iter() {
-            if !target.is_literal || target.raw_path.contains('\\') {
-                return Arc::new(files.iter().copied().collect());
-            }
-            let path = Path::new(&target.raw_path);
-            if path.is_absolute() {
-                if path.components().any(|part| part == Component::ParentDir)
-                    || !admitted.contains_key(&target.raw_path)
-                {
-                    return Arc::new(files.iter().copied().collect());
-                }
-                paths.insert(target.raw_path.clone());
-            } else if let Some(name) = path.file_name() {
-                relative_names.insert(name.to_owned());
-            }
-        }
-        paths.extend(file_link_targets(db, driver).iter().cloned());
-    }
-
-    Arc::new(
-        files
-            .iter()
-            .copied()
-            .filter(|file| {
-                file.path(db).as_deref().is_some_and(|path| {
-                    paths.contains(path)
-                        || Path::new(path)
-                            .file_name()
-                            .is_some_and(|name| relative_names.contains(name))
-                })
             })
             .collect(),
     )
