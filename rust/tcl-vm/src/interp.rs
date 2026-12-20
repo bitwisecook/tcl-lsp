@@ -11386,6 +11386,27 @@ impl Vm {
     /// local alias, `info locals` does not).
     pub(crate) fn frame_var_names(&self, include_links: bool) -> Vec<String> {
         self.frames.last().map_or_else(Vec::new, |f| {
+            if !include_links && let Some(body) = &f.compiled_body {
+                let lvt = &body.lvt;
+                let compiled = lvt
+                    .entries()
+                    .iter()
+                    .filter(|name| lvt.is_source_local(name));
+                let dynamic = f.locals.keys().filter(|name| !lvt.is_source_local(name));
+                return compiled
+                    .chain(dynamic)
+                    .filter(|name| {
+                        matches!(
+                            f.locals
+                                .get(*name)
+                                .and_then(|id| self.var_arena.get(*id))
+                                .map(crate::vars::VarCell::state),
+                            Some(Local::Scalar(_) | Local::Array(_))
+                        )
+                    })
+                    .cloned()
+                    .collect();
+            }
             f.locals
                 .iter()
                 .filter(|(_, id)| {
