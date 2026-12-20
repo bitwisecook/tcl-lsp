@@ -1,0 +1,9 @@
+git clone --no-hardlinks --shared /workspace/steward-rust /workspace/chunk12-validation-rust
+cd /workspace/chunk12-validation-rust
+git switch --detach fdeecbe762a4981629f829de5ce46744e757602c
+source /workspace/.toolchains/activate.sh
+source scripts/dev/agent-build-env.sh
+make ensure-bigip-control-rs
+cargo build --locked -p tcl-vm-cli -p tcl-cli
+TCL_TOMMATH_DIR=/workspace/steward-rust/tmp/tcl9.0.5/libtommath cargo build --locked --manifest-path runtime/rust/Cargo.toml --example run_script
+python3 /workspace/chunk12-validation-evidence/replay.py > /workspace/chunk12-validation-evidence/results.jsonl
