@@ -1,0 +1,86 @@
+    Finished `dev` profile [unoptimized] target(s) in 8m 18s
+    Finished `dev` profile [unoptimized] target(s) in 1m 14s
+    Finished `test` profile [unoptimized] target(s) in 1m 48s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Finished `dev` profile [unoptimized] target(s) in 33.49s
+ok: check-host-lockfiles controls pass
+ok: 12 tracked Cargo.lock file(s) match their manifests
+    Finished `test` profile [unoptimized] target(s) in 0.38s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Finished `dev` profile [unoptimized] target(s) in 3m 05s
+    Finished `dev` profile [unoptimized] target(s) in 0.30s
+    Finished `dev` profile [unoptimized] target(s) in 0.25s
+    Finished `dev` profile [unoptimized] target(s) in 0.28s
+OK: all 4242 checked code file(s) carry a licence header.
+    Finished `dev` profile [unoptimized] target(s) in 0.38s
+OK: all generated code tables are in sync with DiagCode::ALL.
+    Finished `dev` profile [unoptimized] target(s) in 0.35s
+    Finished `dev` profile [unoptimized] target(s) in 0.22s
+OK: all generated editor catalogs are in sync with the registry.
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+OK: rust/tcl-dialect/src/model/bundled_environments.rs matches the bundled packs' environment blocks.
+    Finished `dev` profile [unoptimized] target(s) in 0.28s
+OK: editor dialect projections match the selectable environments.
+    Finished `dev` profile [unoptimized] target(s) in 0.26s
+OK: generated iRule-test data is in sync with tcl-registry.
+    Finished `dev` profile [unoptimized] target(s) in 0.54s
+OK: all Zed query files are in sync with the registry.
+    Finished `dev` profile [unoptimized] target(s) in 0.27s
+OK: all TextMate-family grammar keyword lists are in sync with the registry.
+    Finished `dev` profile [unoptimized] target(s) in 0.27s
+OK: editors/vscode/src/generated/diagnosticCatalog.ts is in sync with the DiagCode catalogue.
+    Finished `dev` profile [unoptimized] target(s) in 0.28s
+OK: editors/vscode/package.json and editors/vscode/src/generated/featureDefaults.ts are in sync with the registries.
+    Finished `dev` profile [unoptimized] target(s) in 0.30s
+OK: JetBrains generated files are in sync with the DiagCode catalogue.
+    Finished `dev` profile [unoptimized] target(s) in 0.35s
+OK: MCP/AI diagnostic catalogues, prompt files and the MCP KCS tool table are in sync.
+    Finished `dev` profile [unoptimized] target(s) in 0.22s
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+    Finished `dev` profile [unoptimized] target(s) in 0.54s
+    Finished `dev` profile [unoptimized] target(s) in 0.35s
+    Finished `dev` profile [unoptimized] target(s) in 0.33s
+    Finished `dev` profile [unoptimized] target(s) in 0.36s
+    Finished `dev` profile [unoptimized] target(s) in 0.32s
+    Finished `dev` profile [unoptimized] target(s) in 0.33s
+OK: all 393 core registry commands declare a backing the WASM runtime bears out.
+    Finished `dev` profile [unoptimized] target(s) in 0.32s
+    Finished `dev` profile [unoptimized] target(s) in 0.30s
+    Finished `dev` profile [unoptimized] target(s) in 0.29s
+    Finished `dev` profile [unoptimized] target(s) in 0.39s
+    Finished `dev` profile [unoptimized] target(s) in 0.26s
+    Finished `dev` profile [unoptimized] target(s) in 0.22s
+OK: editor configuration regions match the environment registry.
+    Finished `dev` profile [unoptimized] target(s) in 0.21s
+OK: environment documentation and the prompt manifest match the registry.
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+OK: docs/references/f5_query/builtins.md documents exactly the 267 builtins the registry dispatches.
+    Finished `dev` profile [unoptimized] target(s) in 0.21s
+OK: rust/tcl-registry/src/bigip/data is internally consistent (798 kinds, 79 known reference gaps).
+ok: _self_test_finds_a_plain_export
+ok: _self_test_finds_an_unsafe_export
+ok: _self_test_finds_an_export_behind_an_intervening_attribute
+ok: _self_test_finds_an_export_behind_several_intervening_attributes
+ok: _self_test_does_not_attach_no_mangle_across_real_code
+ok: _self_test_classifies_a_prefixless_real_api_name_as_api
+ok: _self_test_doc_rows_handle_a_combined_heading_cell
+ok: _self_test_doc_rows_ignore_tables_before_subsystems
+ok: _self_test_tcl_source_stays_unconfigured_when_trees_are_present
+ok: _self_test_tcl_source_env_var_opts_in_explicitly
+ok: _self_test_tcl_source_explicit_flag_wins_over_env_var
+OK: 35 C-API export(s) in capi.rs each have an ownership row.
+ok: _self_test_a_leg_declares_the_shared_part_and_its_own
+ok: _self_test_a_major_version_selects_the_eight_dot_x_branch
+ok: _self_test_neither_host_takes_the_else_branch
+ok: _self_test_the_directives_the_header_could_use_are_read
+ok: _self_test_an_expression_the_header_does_not_write_is_an_error
+ok: _self_test_an_unbalanced_conditional_is_an_error
+ok: _self_test_compare_names_both_directions_of_drift
+ok: _self_test_shim_exports_are_the_export_names
+ok: _self_test_the_shipped_header_has_the_two_legs_it_documents
+OK: the header's WASM leg declares 33 function(s), each exported by the runtime, and its native leg 36, each exported by the shim; wasm32 compiles passed
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+ok: every xtask gate is reachable from xtask-check
