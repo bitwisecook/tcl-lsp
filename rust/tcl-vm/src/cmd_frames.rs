@@ -59,6 +59,7 @@ pub(crate) enum ScriptFrame {
     #[default]
     Eval,
     Source(FrameOrigin),
+    DirectSource(FrameOrigin),
     Procedure {
         origin: Option<FrameOrigin>,
         owner: FrameOwner,
@@ -88,6 +89,10 @@ impl ScriptFrame {
         match self {
             Self::Eval => {}
             Self::Source(origin) => context.origin = origin.clone(),
+            Self::DirectSource(origin) => {
+                context.origin = origin.clone();
+                context.direct_source = true;
+            }
             Self::Procedure { origin, owner } => {
                 context.origin = origin.clone().unwrap_or_default();
                 context.owner = Some(owner.clone());
@@ -140,6 +145,7 @@ pub(crate) struct FrameContext {
     pub(crate) owner: Option<FrameOwner>,
     pub(crate) scope: Option<u64>,
     pub(crate) procedure_body: bool,
+    pub(crate) direct_source: bool,
     /// A command substitution or inlined body replaces the preceding
     /// command's location at the same logical depth.
     pub(crate) shared: bool,
@@ -148,10 +154,22 @@ pub(crate) struct FrameContext {
 pub(crate) struct CommandFrame {
     asm: Rc<FunctionAsm>,
     pc: Cell<usize>,
+    substitution_paths: RefCell<Vec<Option<Rc<[u8]>>>>,
     // Each activation owns its own location. A long unwind can release one
     // location at a time without recursively dropping the caller chain.
     caller: RefCell<Weak<Self>>,
     pub(crate) context: FrameContext,
+}
+
+fn direct_substitutions(instruction: &Instruction) -> impl Iterator<Item = (&str, u32)> {
+    let enclosing = instruction.error_info_enclosing();
+    enclosing
+        .iter()
+        .rev()
+        .skip(1)
+        .map(|(text, line)| (text.as_str(), *line))
+        .chain(std::iter::once(instruction.error_info_text()))
+        .take(enclosing.len())
 }
 
 impl CommandFrame {
@@ -159,13 +177,49 @@ impl CommandFrame {
         Self {
             asm,
             pc: Cell::new(0),
+            substitution_paths: RefCell::new(Vec::new()),
             caller: RefCell::new(Weak::new()),
             context,
         }
     }
 
-    pub(crate) fn set_pc(&self, pc: usize) {
-        self.pc.set(pc);
+    pub(crate) fn set_pc(&self, pc: usize, normalise: impl Fn() -> Option<Rc<[u8]>>) {
+        let previous = self.pc.replace(pc);
+        if !self.context.direct_source {
+            return;
+        }
+        let Some(instruction) = self.instruction() else {
+            return;
+        };
+        let mut paths = self.substitution_paths.borrow_mut();
+        // Direct substitutions are emitted inline. The existing enclosing
+        // command metadata identifies their logical nesting and exit points.
+        let common = self.asm.instructions.get(previous).map_or(0, |prior| {
+            if pc <= previous || instruction.source_span != prior.source_span {
+                return 0;
+            }
+            let prior_chain = prior.error_info_enclosing();
+            let current_chain = instruction.error_info_enclosing();
+            if prior_chain.last() != current_chain.last() {
+                return 0;
+            }
+            direct_substitutions(prior)
+                .zip(direct_substitutions(instruction))
+                .take_while(|(old, current)| old == current)
+                .count()
+        });
+        paths.truncate(common);
+        paths.resize_with(instruction.error_info_enclosing().len(), normalise);
+    }
+
+    fn effective_file(&self) -> Option<Rc<[u8]>> {
+        self.substitution_paths
+            .borrow()
+            .last()
+            .cloned()
+            .flatten()
+            .or_else(|| self.context.display_file.clone())
+            .or_else(|| self.context.origin.file.clone())
     }
 
     pub(crate) fn attach(&self, caller: Option<&Rc<Self>>) {
@@ -205,7 +259,7 @@ impl CommandFrame {
     }
 
     pub(crate) fn definition_location(&self) -> Option<FrameOrigin> {
-        let file = Rc::clone(self.context.origin.file.as_ref()?);
+        let file = self.effective_file()?;
         let (_, line) = self.position();
         Some(FrameOrigin {
             file: Some(file),
@@ -222,7 +276,7 @@ impl CommandFrame {
         from_end: usize,
         value: &Value,
     ) -> Option<FrameOrigin> {
-        let file = Rc::clone(self.context.origin.file.as_ref()?);
+        let file = self.effective_file()?;
         let (command, line) = self.position();
         let tokens = Lexer::with_config(command, config).tokenise_all().ok()?;
         let grouped = group_commands(&tokens, command, config);
@@ -255,12 +309,8 @@ impl CommandFrame {
 
     fn value(&self, vm: &Vm) -> Value {
         let (command, line) = self.position();
-        let file = self
-            .context
-            .display_file
-            .as_ref()
-            .or(self.context.origin.file.as_ref());
-        let kind = match (file, self.context.procedure_body) {
+        let file = self.effective_file();
+        let kind = match (file.as_ref(), self.context.procedure_body) {
             (Some(_), _) => "source",
             (None, true) => "proc",
             (None, false) => "eval",

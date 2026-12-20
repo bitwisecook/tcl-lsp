@@ -481,3 +481,20 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod script_filename_tests {
+    use super::*;
+    use tcl_syntax::text::TclText;
+
+    #[test]
+    fn script_filename_round_trips_the_original_surrogate() {
+        let mut vm = Vm::new();
+        let filename = Value::text(TclText::from_bytes(vec![0xed, 0xa0, 0x80]));
+        let set = vm.invoke_command("info", &[Value::string("script"), filename]);
+        assert!(set.code.is_ok());
+        let read = vm.invoke_command("info", &[Value::string("script")]);
+        assert!(read.code.is_ok());
+        assert_eq!(read.result.to_text().as_bytes(), [0xed, 0xa0, 0x80]);
+    }
+}

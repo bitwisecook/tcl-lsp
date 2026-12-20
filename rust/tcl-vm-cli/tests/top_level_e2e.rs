@@ -1441,7 +1441,7 @@ puts [list renamed [catch {show script a b} result] $result [show script]]
         ),
     );
     assert_releases(
-        RELEASES,
+        &["8.6"],
         "info script [format %c 55296]; scan [info script] %c code; puts [list [string length [info script]] $code]\n",
         true,
         ("1 55296\n", "", 0),

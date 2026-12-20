@@ -1846,7 +1846,7 @@ impl Vm {
             top.command_location = Some(frame);
         }
         if let Some(frame) = &top.command_location {
-            frame.set_pc(top.pc);
+            frame.set_pc(top.pc, || self.normalised_script_filename());
         }
         let active = top.command_location.as_ref().or(parent);
         if self.command_frame.as_ref().map(Rc::as_ptr) != active.map(Rc::as_ptr) {

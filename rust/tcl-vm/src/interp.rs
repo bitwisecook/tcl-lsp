@@ -11025,7 +11025,7 @@ impl Vm {
     pub(crate) fn direct_source_frame_active(&self) -> bool {
         self.command_frame
             .as_ref()
-            .is_some_and(|frame| frame.context.origin.file.is_some())
+            .is_some_and(|frame| frame.context.direct_source)
     }
 
     pub(crate) fn literal_argument_location(
@@ -14218,10 +14218,15 @@ impl Vm {
             .unwrap_or_else(|_| path.as_bytes().to_vec())
             .into()
         });
-        let location = crate::cmd_frames::ScriptFrame::Source(crate::cmd_frames::FrameOrigin {
+        let origin = crate::cmd_frames::FrameOrigin {
             file: Some(physical_path),
             line_base: 0,
-        });
+        };
+        let location = if evaluation == CommandEvaluation::Direct {
+            crate::cmd_frames::ScriptFrame::DirectSource(origin)
+        } else {
+            crate::cmd_frames::ScriptFrame::Source(origin)
+        };
         let mut c = self
             .eval_source_in_role(src, evaluation, role, file, location)
             .unwrap_or_else(|e| err(e.message));
