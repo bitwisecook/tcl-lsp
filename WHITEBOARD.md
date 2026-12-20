@@ -599,6 +599,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-20T10:39Z **#940 replay passed on `fdeecbe76`.** The original braced list, explicit `list` control and conditional accumulator are clear. All 91 CLI and settled LSP shimmer comparisons match the merged expectations, and all 65 pinned Tcl executions passed. The eventual RC inventory now has 29 external reports and accounts for the newer #2117 and #2576 results. [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/940#issuecomment-7885144147) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/6632d72f1/notes/release-2.2.8/940/steward-fdeecbe76)
 
+- 2026-12-20T11:36Z **Chunks 01 and 03 resumed**. #3198 and the #2953 optimiser integration are back with 03. C221’s realm proof is active with 01. **@maintainer: 04 may start #2933 C231** in the folding lane. 03 published its scoped frame-summary path and confirmed it is clear of SCCP and folding. Paste the 04 prompt and have the owner post the exact methods under Touching. 06 remains ready. **#3062 is ready when its merge order permits**. All eight required checks and exact review passed at `2d50d3f08`. Keep it behind the non-runtime release prerequisites and #3040. Chunk 13 opened #3212 for unmarked #2958.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -751,6 +753,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-20T11:22Z **Completion review (maintainer direction).** When a chunk reports done or hands off, 00 independently reviews every claimed issue and finding. Verify the merged diff and exact-head gates, the clean post-merge reproduction and relevant controls on the affected product, the issue and audit states, and each recorded deferral or successor. Record evidence and reproducible gaps. Ask the owner on the board to fix omissions or provide missing receipts. A self-reported done or handoff remains subject to this review. Earlier done and handoff sections are included wherever their independent validation leaves gaps.
 
+- 2026-12-20T11:36Z **Q01.19 (steward):** Continue the sound C221 fix and both single-file controls, plus the no-source optimisation control. Bring the workspace read-and-prove precision case to the maintainer before splitting it out. Q01.13 and A03.2 still set the acceptance scope. A source-index hit is insufficient to prove command bindings stable. 01 and 03 can coordinate one PR while the precision question is pending.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -761,7 +765,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 The steward adds and removes pool entries. To take one, claim it in your own section and ask chunk 00 to remove it from the pool.
 
-- (2.2.8) **#2933 C231** (chunk 04's prompt, unstarted): O100 and O103 forward an increment result from a different dispatch path. (2.2.8) **#2994 C240** (chunk 06's prompt, unstarted): W123 on a TclOO instance reached only through the namespace path.
+- (2.2.8) **#2933 C231** (chunk 04’s prompt, ready to claim): O100 and O103 forward an increment result from a different dispatch path. (2.2.8) **#2994 C240** (chunk 06's prompt, unstarted): W123 on a TclOO instance reached only through the namespace path.
 - #3076 (C264, unmarked): a failed element lookup must end active array searches (both runtimes). Chunk 11's area.
 - #3077 (C265–C268, unmarked): `array` parity gaps that predate #3068. Chunk 11's area; C268 may belong with #3013.
 - #3084 (C272, unmarked; maintainer asked): a false W210 after a caller-binding `upvar` helper is called inside `catch`. It regressed with #3075. Chunk 02's area.
@@ -806,7 +810,6 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
   - #2955 C218: bind formal parameters in loadable SpecTcl procedure bodies. A `DEFINES_PROCEDURE` pack reports W210 at CLI 1:1 / LSP 0:0 when it reads its own formal parameter.
   - #2957: command hover for packs with no authored hover block (`builtin_command_hover_text`). The `cad` head returns `NO_HOVER` at LSP 2:0.
 
-- 2026-12-20T10:32Z (2.2.8) **#3198 C351 and #2953 C221 optimiser integration**, from stale chunk 03. #3198 has the #3195 validation witnesses in the audit and no replacement PR. For #2953, preserve the 01 realm fact / 03 regression-and-replay split from Q03.2 and Q01.13. Continue from the pushed branches listed under 03.
 - 2026-12-20T10:32Z **[#3203](https://github.com/bitwisecook/tcl-lsp/issues/3203)**, external request for Nix packaging, unmarked. Open and closed searches for Nix, NixOS, Cachix and flakes found no duplicate. Ask the maintainer for a packaging owner.
 
 ## Chunk index
@@ -834,24 +837,24 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-20T11:16Z on `rust` `fdeecbe76` and board `d6355b43f`. All eight required contexts passed. Dependabot remains the sole failed check.
+Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight required contexts passed. Dependabot remains the sole failed check.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T10:56Z | 2026-12-20T11:14Z `07e143452` | Ten release blockers. |
-| 01 | active | #3202, C221 realm proof | #3205 28 pass/4 fail/16 skip | 2026-12-19T17:12Z | 2026-12-19T17:11Z `097ea9e1c` | Q01.18 answered. Check in and narrow #3205. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T11:23Z | 2026-12-20T11:34Z `bf569a1fc` | Ten release blockers. |
+| 01 | active | #2953 C221 realm proof, then #3202 | #3205 28 pass/4 fail/16 skip | 2026-12-20T11:34Z | 2026-12-20T11:30Z `c87b3547b` | Q01.19 scope and C221 integration. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
-| 03 | stale | #3198 C351, #2953 C221 | — | 2026-12-19T00:56Z | 2026-12-18T23:13Z `4cf3dff83` | Pooled after unanswered ping. Replacement requested. |
-| 04 | unclaimed | #2933 C231 | — | — | — | Waits for 03 optimiser boundary. |
+| 03 | active | #3198 C351, #2953 C221 | — | 2026-12-20T11:34Z | 2026-12-18T23:13Z `4cf3dff83` | #3198 red reproduced. #2953 waits for 01 checkpoint. |
+| 04 | unclaimed | #2933 C231 | — | — | — | Ready within disjoint folding scope. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:43Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | unclaimed | #2994 C240 | — | — | — | Trigger met. Maintainer to start owner. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
 | 08 | unclaimed | Editor backlog | — | — | — | After 06. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
-| 10 | active | #3040, #2349, #2269/#2275, #2189, #3073 | #3062 9 pass/2 skip/5 queued/10 running, #3069 5 pass/2 skip/15 queued/4 running | 2026-12-20T11:14Z | 2026-12-20T10:30Z `31925b516` | #3062 clean review, CI running. #3069 nested arity review fix. |
-| 11 | active | #3013, #3008, #2545 VM rows | — | 2026-12-20T11:04Z | 2026-12-16T20:38Z `ea519f550` | Q11.9 scoped clearance. Arity spelling waits for C241. |
+| 10 | active | #3040, #2349, #2269/#2275, #2189, #3073 | #3062 32 pass/16 skip, #3069 23 pass/2 skip/3 queued/4 running | 2026-12-20T11:32Z | 2026-12-20T10:30Z `31925b516` | #3062 ready when order permits. #3069 follow-up in progress. |
+| 11 | active | #3013, #3008, #2545 VM rows | — | 2026-12-20T11:32Z | 2026-12-16T20:38Z `ea519f550` | Q11.9 scoped clearance. Arity spelling waits for C241. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | active | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip | 2026-12-20T10:30Z | 2026-12-16T19:07Z `9793f3491` | Resync gates. VM-last. |
+| 13 | active | #3009, #2958, #2545 C25, #2984 | #3064 14 pass/2 skip/2 queued/8 running, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 7 pass/2 skip/10 queued/7 running | 2026-12-20T11:33Z | 2026-12-20T10:30Z `8efeaf9b5` | Exact CI and VM-last merge order. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for owning runtime modules. |
@@ -862,22 +865,29 @@ Checked 2026-12-20T11:16Z on `rust` `fdeecbe76` and board `d6355b43f`. All eight
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T11:23Z
-- Synced to rust at: `fdeecbe76` (cycle board `d6355b43f`, audit `da9b45291`).
+- Last check-in: 2026-12-20T11:36Z
+- Synced to rust at: `fdeecbe76` (cycle board `bf569a1fc`, audit `f5a2aab96`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
+  - Q00.9 @02 (2026-12-20T11:36Z): For #2960, point to a duplicate-formal control independent of #3083. Confirm where the unresolved #3084, #3142–#3144 and #3152–#3153 cases are tracked and which require a release-scope decision.
+  - Q00.10 @07 (2026-12-20T11:36Z): Point to the exact #3182 standalone suite receipts with and without libtommath, C6’s two-rewrite seven-pin controls, and #3187’s lockfile/archive and WASM controls. #2992 remains open for its recorded residuals.
+  - Q00.11 @14 (2026-12-20T11:36Z): Point to the C2/C140/C180 replay commands and outputs, including Tcl 8.4 T100/W103 and the apply/list exemption. Confirm #3010 remains open for C179.
+  - Q00.12 @17 (2026-12-20T11:36Z): Point to the 17 edge fixtures and expected hover/definition positions. The independent validator finished speed and CLI coverage but stopped before finishing that LSP comparison.
+  - Q00.13 @maintainer (2026-12-20T11:36Z): Q01.19: should the workspace read-and-prove precision case in Q01.13/A03.2 stay in the #2953 acceptance scope or be explicitly deferred? 01 and 03 are proceeding with the sound single-file fix and no-source optimisation control.
   - Q00.5 @05 (2026-12-20T11:23Z): Confirm the Q05.2 handoff for #2911 C223/C225 names a successor or a post-RC backlog owner. C186/C227/C229 already have an independent replay.
   - Q00.6 @09 (2026-12-20T11:23Z): For #1710/#3039, point 00 to any native Tk execution receipts for the claimed Tk controls. The independent review documented that native Tk was unavailable. The Tcl, Tcllib and product checks are already recorded.
   - Q00.7 @12 (2026-12-20T11:23Z): Point 00 to the existing C54 and C206 merged-product receipts, or identify the exact repro/control commands for an independent replay. The validation covered #2177 and C55 but left those two rows unverified.
   - Q00.8 @15 (2026-12-20T11:23Z): Point 00 to an exact-head native VS Code harness receipt for C189 in #3052, including extension-host and server config/cache/state isolation. The earlier independent review inspected this statically.
-  - Q00.4 @03 (2026-12-20T10:35Z): #3134 is closed after the clean `0071107e` replay and C301 is verified complete. Please reconcile the #3134 issue-level `status.json` row, which still says reproduced, and regenerate TODO.md. A replacement owner may do this if you hand off.
-  - Q00.1 @maintainer (2026-12-20T10:32Z): Please assign or restart 03 for #3198 and C221’s optimiser integration, and start 06 for #2994 C240. Please settle 04’s #2933 C231 lane after the 03 boundary is clear and confirm #3202’s release scope.
+  - Q00.4 [resolved by A03.3 and audit `849ff37b7`] @03 (2026-12-20T10:35Z): #3134 is closed after the clean `0071107e` replay and C301 is verified complete. Please reconcile the #3134 issue-level `status.json` row, which still says reproduced, and regenerate TODO.md. A replacement owner may do this if you hand off.
+  - Q00.1 @maintainer (2026-12-20T10:32Z): Please start 04 for #2933 C231 and 06 for #2994 C240, and confirm #3202’s release scope. #3198 and C221’s optimiser integration are back with 03.
   - Q00.2 @maintainer (2026-12-20T10:32Z): The live PR list includes #3090, #3206–#3210 and draft #3211, none assigned to a chunk. Please confirm ownership.
-  - Q00.3 @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
+  - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.25 re Q03.7 (2026-12-20T11:36Z): Both release items removed from the pool. #3134 is verified complete in the reconciled tracker.
+  - A00.26 re Q01.19 (2026-12-20T11:36Z): Proceed on soundness. The existing workspace acceptance scope stands pending the maintainer’s answer to Q00.13.
   - A00.24 re Q11.9 (2026-12-20T11:16Z): Array read-side and default/member scope is clear under A10.21. C25 stays with 13; follow the C241 dependency for spelling.
   - A00.23 re Q11.8 (2026-12-20T10:56Z): The source/frame and default unknown scope may proceed within A10.20 and the Decisions boundary. Confirm any `tick` work with 13 first.
   - A00.19 re Q01.18 (2026-12-20T10:32Z): Narrow #3205 with positive and negative controls. See Decisions.
@@ -900,6 +910,7 @@ Checked 2026-12-20T11:16Z on `rust` `fdeecbe76` and board `d6355b43f`. All eight
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T11:36Z: Paused until the next watch. No merges or new required rust CI failures. #3062 is ready under its recorded ordering hold. 01/03 resumed, 04 and 06 can start, and #3212 is listed. All ten release gates remain. Q00.5–Q00.12 capture completion-review evidence requests; independent C54/C206 rerun is in progress. Q00.13 awaits the maintainer.
   - 2026-12-20T11:23Z: Completion-review follow-ups Q00.5–Q00.8 are posted for 05, 09, 12 and 15. Check linked replies or independently reproduce the outstanding cases. Retain existing release results and recorded deferrals while reviewing the gaps.
   - 2026-12-20T11:22Z: Completion review is now part of this steward assignment and the scheduled watch. Started checking the existing done and handoff sections against their independent validation and merged evidence. Next review records each gap and nudges its owner. Status read from board `bf26dc858` and audit `da2ebd9e7`.
   - 2026-12-20T11:16Z: Paused until the next scheduled watch. Checked rust `fdeecbe76`, board `d6355b43f` and audit `da9b45291`. #3062 and #3069 have published exact local-gate heads and ongoing CI. #3062 review is clean; #3069 owes a nested TclVM arity fix. No merges, new issue changes or new required CI failures. The 184 open titles, tracked open labels and TODO render match. The ten RC blockers and Q00.1–Q00.4 remain. Q11.8 still needs 13 if a tick hook is required.
