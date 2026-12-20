@@ -6,6 +6,8 @@ legacy
 read 1 {wrong # args: should be "dict get dictionary ?key key ...?"} NONE
 write 1 {wrong # args: should be "dict incr varName key ?increment?"} NONE
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+same_member 1 {wrong # args: should be "::tcl::dict::for {keyVar valueVar} dictionary script"} NONE
+usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
 filter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
 enter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
@@ -16,6 +18,8 @@ outer 1 {wrong # args: should be "dict for {keyVar valueVar} dictionary script"}
 read 1 {wrong # args: should be "dict get dictionary ?key key ...?"} NONE
 write 1 {wrong # args: should be "dict incr varName key ?increment?"} NONE
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+same_member 1 {wrong # args: should be "::tcl::dict::for {keyVar valueVar} dictionary script"} NONE
+usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
 filter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
 enter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
@@ -26,6 +30,8 @@ outer 1 {wrong # args: should be "dict for {keyVar valueVar} dictionary script"}
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
 write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+same_member 1 {wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script"} {TCL WRONGARGS}
+usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
 filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
@@ -36,6 +42,8 @@ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary 
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
 write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+same_member 1 {wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script"} {TCL WRONGARGS}
+usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
 filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
@@ -46,6 +54,8 @@ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary 
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
 write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+same_member 1 {wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script"} {TCL WRONGARGS}
+usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
 filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
@@ -56,6 +66,8 @@ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary 
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
 write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+same_member 1 {wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script"} {TCL WRONGARGS}
+usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
 filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
@@ -66,6 +78,8 @@ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary 
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
 write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+same_member 1 {wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script"} {TCL WRONGARGS}
+usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
 filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
@@ -76,6 +90,8 @@ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary 
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
 write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+same_member 1 {wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script"} {TCL WRONGARGS}
+usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
 filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}

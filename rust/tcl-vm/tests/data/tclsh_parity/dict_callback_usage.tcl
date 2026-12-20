@@ -5,6 +5,8 @@ if {[llength [info commands dict]] == 0} {
         read {dict get}
         write {dict incr entry}
         qualified {::tcl::dict::get}
+        same_member {::tcl::dict::for}
+        usage_text {error {wrong # args: should be "::tcl::dict::for custom text"} {} CUSTOM}
     } {
         set code [catch {dict for {key value} {a 1} $body} message options]
         puts [list $label $code $message [dict get $options -errorcode]]
