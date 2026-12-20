@@ -18,8 +18,11 @@
 
 //! CLI connection options for the shared iControl REST client.
 
-use bigip_control::api::Error;
-use bigip_control::managed::{BasicConnection, NativeAppliance};
+use std::time::Duration;
+
+use bigip_control::api::{Api, Error};
+use bigip_control::managed::NativeAppliance;
+use bigip_control::transport::{Authentication, Client, Options};
 
 use super::auth::Credentials;
 
@@ -28,12 +31,34 @@ pub(in crate::commands) fn appliance(
     insecure: bool,
     timeout: f64,
 ) -> Result<NativeAppliance, Error> {
-    NativeAppliance::basic(&BasicConnection {
-        host: &credentials.host,
-        port: credentials.port,
-        username: &credentials.user,
-        password: &credentials.password,
-        verify_tls: !insecure,
-        timeout_seconds: timeout,
-    })
+    let host = &credentials.host;
+    let port = credentials.port;
+    let authority = if host.contains(':') && !host.starts_with('[') {
+        format!("[{host}]:{port}")
+    } else {
+        format!("{host}:{port}")
+    };
+    let timeout = if timeout > 0.0 {
+        Some(Duration::try_from_secs_f64(timeout).map_err(|error| Error::Response(error.into()))?)
+    } else {
+        None
+    };
+    let defaults = Options::default();
+    let client = Client::new(
+        &authority,
+        Authentication::Basic {
+            user: &credentials.user,
+            password: &credentials.password,
+        },
+        &Options {
+            verify_tls: !insecure,
+            timeout,
+            connect_timeout: timeout.map_or(defaults.connect_timeout, |value| {
+                value.min(defaults.connect_timeout)
+            }),
+            response_limit: 256 * 1024 * 1024,
+            ..defaults
+        },
+    )?;
+    Ok(NativeAppliance::new(Api::new(client)))
 }
