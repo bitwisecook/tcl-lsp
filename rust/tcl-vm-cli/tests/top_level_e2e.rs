@@ -1446,3 +1446,21 @@ fn info_script_override_does_not_rename_the_error_frame() {
         ),
     );
 }
+
+#[test]
+fn direct_source_substitution_normalises_the_shared_filename_object() {
+    let script = r"set item word
+set spelling [list $item 123]
+set setterList [string match {value is a list *} [::tcl::unsupported::representation [info script $spelling]]]
+set getterPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
+set inputPath [string match {value is a path *} [::tcl::unsupported::representation $spelling]]
+set frame [info frame 0]
+puts [list $setterList $getterPath $inputPath [info script] [file tail [dict get $frame file]]]
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("1 1 1 {word 123} {word 123}\n", "", 0),
+    );
+}
