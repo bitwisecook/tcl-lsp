@@ -5481,7 +5481,20 @@ impl Analyser {
             use tcl_registry::hooks::AnalyserHookId as Hook;
             match hook {
                 Some(Hook::Proc) => {
-                    self.handle_proc_command(&cmd_name, args, arg_tokens, arg_single, scope_path);
+                    let enclosing = self.interpreter_execution;
+                    self.interpreter_execution = execution.within(enclosing);
+                    self.handle_proc_command_with_completion_owner(
+                        &cmd_name,
+                        args,
+                        arg_tokens,
+                        WordFacts {
+                            single: arg_single,
+                            expanded: arg_expand.get(1..).unwrap_or_default(),
+                        },
+                        scope_path,
+                        None,
+                    );
+                    self.interpreter_execution = enclosing;
                 }
                 Some(Hook::OptProc) => {
                     self.handle_opt_proc_command(args, arg_tokens, arg_single, scope_path);
