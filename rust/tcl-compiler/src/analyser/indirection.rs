@@ -425,7 +425,9 @@ fn class_command_survives(
 ) -> bool {
     let established = class_command_declaration(result, class)
         .filter(|definition| definition.name_span.start() < created)
-        .map_or(created, |definition| definition.name_span.start());
+        // A later declaration under the same name can hide the original
+        // definition. In that case any earlier retirement is relevant.
+        .map_or(0, |definition| definition.name_span.start());
     let removes_class_slot = |at| {
         slot_emptied_after(result, class, established, at)
             || namespace_was_removed(

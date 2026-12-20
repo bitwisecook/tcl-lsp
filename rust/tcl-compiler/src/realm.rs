@@ -973,8 +973,6 @@ fn record_segment_bindings(
                 namespace: NamespaceTransitionTarget::Named(name),
             } = transition
                 && let Some(written) = static_subject(name)
-                // Aliases can change the namespace used for relative names.
-                && (!rewritten || written.starts_with("::"))
                 && let Some(deleted) = qualify_namespace(namespace, written)
                 && deleted != "::"
             {

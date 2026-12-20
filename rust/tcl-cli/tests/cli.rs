@@ -2804,7 +2804,7 @@ fn diag_tcloo_path_observes_namespace_teardown_through_an_alias() {
          K create ::shim::obj\n\
          namespace eval app {namespace path ::shim; obj alpha}\n\
          interp alias {} ns {} namespace\n\
-         ns delete ::shim\n\
+         ns delete shim\n\
          namespace eval app {obj alpha}\n",
     );
     let unknown_lines: Vec<_> = rows
@@ -2832,6 +2832,25 @@ fn diag_tcloo_path_observes_teardown_of_a_moved_class() {
         .filter_map(|(code, line)| (code == "W123").then_some(*line))
         .collect();
     assert_eq!(unknown_lines, [8], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_retirement_after_a_class_name_is_reused() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-reused-class-name",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         rename K Old\n\
+         Old create ::shim::obj\n\
+         oo::class create K {method alpha {} {return other}}\n\
+         rename Old {}\n\
+         namespace eval app {namespace path ::shim; obj alpha}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [7], "{rows:?}");
 }
 
 /// `::tcl::dict::with` reads its dictionary as `dict with` does; only the
