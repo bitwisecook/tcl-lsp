@@ -8639,7 +8639,7 @@ impl Analyser {
         let blocks = self.untyped_body_blocks(&arm_caller, arm.body_span, script, depth + 1);
         if let Some(walk) = self.prefix_walk_commands.as_mut() {
             walk.unknown_frames = walk.unknown_frames.saturating_sub(unknown);
-            if blocks.is_none() && (script || !frame_known) {
+            if blocks.is_none() {
                 // The script may run past the point where its proof stopped.
                 walk.opaque = true;
             }
