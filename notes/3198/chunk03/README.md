@@ -21,3 +21,5 @@ python3 notes/3198/chunk03/replay.py "$TCL_BIN" "$TCL_LSP_TCL_BIN_DIR" --batch n
 ```
 
 The exact head `ff00c2ad7` passed the focused CLI test (10 Tcl programs × three releases supporting `tailcall` × two profiles). The independent static review found no blockers on the exact commit. The CLI diagnostic probe verified the matching build on all five dialects. The 8.6.18 selected-frame checks also matched `5`, `2` separately for the absolute, global-relative and namespace-local alias fixtures.
+
+The exact-head batch replay matched **675/675** comparisons (12 C351 fixtures and controls, 8 archived C348/C349 tailcall fixtures, and 7 archived #3001 fixtures × five pinned Tcl versions × five profiles). The same script path was used for the native runs, and the runner compared stdout, stderr, exit status and Tcl completion code/result.
