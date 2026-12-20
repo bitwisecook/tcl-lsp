@@ -195,7 +195,7 @@
 //! The full contract is written up in
 //! `docs/design/rust/salsa-interned-gc.md`.
 
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use tcl_compiler::cfg_builder::build_cfg_procedure_with_upvars_and_config;
@@ -671,6 +671,14 @@ pub struct SourceFile {
     /// — untouched.
     #[returns(ref)]
     pub external_call_sites: Option<Arc<CallSiteEvidence>>,
+    /// Disk contents verified for this document's literal absolute source
+    /// targets. A tracked read rechecks the admitted revision before use.
+    #[returns(ref)]
+    pub source_binding_snapshot: Option<SourceBindingSnapshot>,
+    /// Disk change notifications also invalidate evidence for an open
+    /// document whose editor buffer has not changed.
+    #[returns(copy)]
+    pub source_binding_disk_epoch: u64,
     /// The workspace's user-defined `TclOO` **class factories** (metaclasses),
     /// keyed by qualified name — the oracle that lets this file's walk
     /// classify `::tk::Megawidget create IconList …` when `::tk::Megawidget`
@@ -732,7 +740,7 @@ impl SourceFile {
         dialect: String,
         path: Option<String>,
     ) -> Self {
-        Self::with_call_site_evidence(db, text, dialect, path, None, None, None, None, 0)
+        Self::with_call_site_evidence(db, text, dialect, path, None, None, 0, None, None, None, 0)
     }
 }
 
@@ -977,6 +985,74 @@ pub struct Project {
     pub files: Vec<SourceFile>,
 }
 
+/// Exact bytes read by the host for literal absolute `source` targets.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SourceBindingSnapshot {
+    /// The admitted sources against which the disk read was checked.
+    pub project: Project,
+    /// The absolute Tcl word value and its strict UTF-8 disk contents.
+    pub files: Arc<tcl_compiler::command_binding::SourceBindingFiles>,
+    /// Watched disk revisions at the time the files were read.
+    pub disk_epochs: BTreeMap<String, u64>,
+}
+
+/// The active project files by exact path. Do not collapse aliases or
+/// reinterpret a relative Tcl path using the editor's source-graph convention.
+#[salsa::tracked(returns(clone))]
+pub fn project_files_by_path(
+    db: &dyn TclDb,
+    project: Project,
+) -> Arc<BTreeMap<String, SourceFile>> {
+    let mut exact = BTreeMap::new();
+    let mut ambiguous = HashSet::new();
+    for &file in project.files(db) {
+        if let Some(path) = file.path(db)
+            && exact.insert(path.clone(), file).is_some()
+        {
+            ambiguous.insert(path.clone());
+        }
+    }
+    exact.retain(|path, _| !ambiguous.contains(path));
+    Arc::new(exact)
+}
+
+/// Discard a disk proof as soon as an admitted file changes or leaves the
+/// project, even before the server has refreshed its published snapshot.
+#[salsa::tracked(returns(clone))]
+pub fn active_source_binding_files(
+    db: &dyn TclDb,
+    file: SourceFile,
+) -> Option<Arc<tcl_compiler::command_binding::SourceBindingFiles>> {
+    let snapshot = file.source_binding_snapshot(db).as_ref()?;
+    let admitted = project_files_by_path(db, snapshot.project);
+    let path = file.path(db).as_deref()?;
+    if admitted.get(path) != Some(&file)
+        || project_source_entry_files(db, snapshot.project).contains(&file)
+    {
+        return None;
+    }
+    let current = |path: &str, text: &str| {
+        admitted.get(path).is_some_and(|target| {
+            target.text(db).as_str() == text
+                && snapshot.disk_epochs.get(path) == Some(&target.source_binding_disk_epoch(db))
+        })
+    };
+    if snapshot
+        .files
+        .iter()
+        .all(|(path, text)| current(path, text))
+    {
+        return Some(Arc::clone(&snapshot.files));
+    }
+    let files: tcl_compiler::command_binding::SourceBindingFiles = snapshot
+        .files
+        .iter()
+        .filter(|(path, text)| current(path, text))
+        .map(|(path, text)| (path.clone(), text.clone()))
+        .collect();
+    (!files.is_empty()).then(|| Arc::new(files))
+}
+
 /// The project-wide set of declared `proc` qualified names — the cross-file
 /// command-resolution domain (e.g. W123 unresolved-command suppression against
 /// the workspace's procs).  The salsa-native replacement for `WorkspaceIndex`'s
@@ -1129,6 +1205,59 @@ pub fn file_link_targets(db: &dyn TclDb, file: SourceFile) -> Arc<BTreeSet<Strin
                 tcl_lsp_core::source_graph::resolve_source_target(parent, &target.raw_path)
                     .to_string_lossy()
                     .into_owned()
+            })
+            .collect(),
+    )
+}
+
+/// Files that may run in another admitted file's interpreter. Reading this
+/// before granting a source-binding proof prevents a workspace driver from
+/// rebinding a command before it enters an otherwise clean sourcing file.
+///
+/// The normal project source graph contributes literal edges. Relative
+/// spellings may also match files with the same final component elsewhere
+/// because Tcl uses its runtime working directory. Computed paths and
+/// absolute paths without an exact admitted identity can enter any file.
+/// Parent traversal through a symlink can differ from lexical normalisation.
+#[salsa::tracked(returns(clone))]
+pub fn project_source_entry_files(db: &dyn TclDb, project: Project) -> Arc<HashSet<SourceFile>> {
+    use std::path::{Component, Path};
+
+    let files = project.files(db);
+    let admitted = project_files_by_path(db, project);
+    let mut paths = HashSet::new();
+    let mut relative_names = HashSet::new();
+    for &driver in files {
+        for target in file_source_targets(db, driver).iter() {
+            if !target.is_literal || target.raw_path.contains('\\') {
+                return Arc::new(files.iter().copied().collect());
+            }
+            let path = Path::new(&target.raw_path);
+            if path.is_absolute() {
+                if path.components().any(|part| part == Component::ParentDir)
+                    || !admitted.contains_key(&target.raw_path)
+                {
+                    return Arc::new(files.iter().copied().collect());
+                }
+                paths.insert(target.raw_path.clone());
+            } else if let Some(name) = path.file_name() {
+                relative_names.insert(name.to_owned());
+            }
+        }
+        paths.extend(file_link_targets(db, driver).iter().cloned());
+    }
+
+    Arc::new(
+        files
+            .iter()
+            .copied()
+            .filter(|file| {
+                file.path(db).as_deref().is_some_and(|path| {
+                    paths.contains(path)
+                        || Path::new(path)
+                            .file_name()
+                            .is_some_and(|name| relative_names.contains(name))
+                })
             })
             .collect(),
     )
@@ -3012,10 +3141,19 @@ pub fn proc_taint_solve<'db>(
     let registry: &CommandRegistry = &registry;
     let external = file.external_call_sites(db).clone();
     let declared = declared_command_surface(db, file);
+    let source_binding_files = active_source_binding_files(db, file);
     let (cu, lattice_keys) = build_unit_with_keys(
         db,
         file.text(db),
-        unit_build_options(db, file, cfg, registry, external.as_deref(), &declared),
+        unit_build_options(
+            db,
+            file,
+            cfg,
+            registry,
+            external.as_deref(),
+            &declared,
+            source_binding_files.as_deref(),
+        ),
     );
     let taints = solve_taints(db, &cu, &lattice_keys, registry, &dialect);
 
@@ -3427,6 +3565,7 @@ pub fn function_optimisations<'db>(
         deferred_writes: tcl_compiler::ir::DeferredWrites::default(),
         reference_bodies: tcl_compiler::ir::ReferenceBodies::default(),
         declared_frame_effects: std::collections::BTreeMap::new(),
+        source_binding_files: Arc::default(),
     };
     let empty_cfg = tcl_compiler::cfg::Function::new("::", "entry");
     let top_fu = FunctionUnit::build(
@@ -3717,6 +3856,7 @@ fn top_level_only_unit(
             deferred_writes: cu.ir_module.deferred_writes.clone(),
             reference_bodies: cu.ir_module.reference_bodies.clone(),
             declared_frame_effects: cu.ir_module.declared_frame_effects.clone(),
+            source_binding_files: Arc::clone(&cu.ir_module.source_binding_files),
         },
         cfg_module: tcl_compiler::cfg::CfgModule {
             top_level: cu.cfg_module.top_level.clone(),
@@ -3903,6 +4043,7 @@ fn unit_build_options<'a>(
     registry: &'a CommandRegistry,
     external: Option<&'a CallSiteEvidence>,
     declared: &'a DeclaredSurface,
+    source_binding_files: Option<&'a tcl_compiler::command_binding::SourceBindingFiles>,
 ) -> UnitBuildOptions<'a> {
     UnitBuildOptions {
         registry,
@@ -3911,6 +4052,7 @@ fn unit_build_options<'a>(
         dialect: tcl_lsp_core::optional_profile_for_dialect(file.dialect(db)),
         external_call_sites: external,
         declared_commands: Some(declared),
+        source_binding_files,
     }
 }
 
@@ -3974,10 +4116,19 @@ pub fn compilation_unit<'db>(
     };
     let external = file.external_call_sites(db).clone();
     let declared = declared_command_surface(db, file);
+    let source_binding_files = active_source_binding_files(db, file);
     Some(Arc::new(memoised_compilation_unit(
         db,
         file.text(db),
-        unit_build_options(db, file, cfg, &registry, external.as_deref(), &declared),
+        unit_build_options(
+            db,
+            file,
+            cfg,
+            &registry,
+            external.as_deref(),
+            &declared,
+            source_binding_files.as_deref(),
+        ),
     )))
 }
 
@@ -4349,7 +4500,9 @@ pub fn compiler_check_diagnostics(
     #[cfg(not(target_family = "wasm"))]
     let saved = db.call_site_snapshots().and_then(|store| {
         use tcl_lsp_core::workspace_index::persistence::digest;
-        if !store.diagnostics_enabled(overlay) {
+        if !store.diagnostics_enabled(overlay) || active_source_binding_files(db, file).is_some() {
+            // The per-file persistence key has no source-file evidence. The
+            // tracked unit still caches these diagnostics against that evidence.
             return None;
         }
         let path = file.path(db).as_deref()?;
@@ -4455,6 +4608,7 @@ pub fn compiler_check_diagnostics_uncached_with_version(
             dialect: tcl_lsp_core::optional_profile_for_dialect(dialect),
             external_call_sites,
             declared_commands: Some(&declared),
+            source_binding_files: None,
         },
     )
     .with_interprocedural(registry, dialect_opt);

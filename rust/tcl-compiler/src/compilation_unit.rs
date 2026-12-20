@@ -195,6 +195,9 @@ pub struct UnitBuildOptions<'a> {
     /// `Some(&empty)` — is the host asserting it enumerated the project, so
     /// the merged evidence is the whole picture.
     pub external_call_sites: Option<&'a crate::unit_scope::CallSiteEvidence>,
+    /// Files whose source bytes this workspace has read at a stable absolute
+    /// path. Standalone optimisation and compilation leave this empty.
+    pub source_binding_files: Option<&'a crate::command_binding::SourceBindingFiles>,
     /// The document's own command declarations — its inline `# tcl-lsp:
     /// stub` block and the nearest `<dialect>.tcl.stubs` sidecar, ingested
     /// by
@@ -1481,6 +1484,9 @@ fn lower_and_build_cfg(
         Some(bc) => crate::lowering::lower_to_ir_with(lowerer.with_body_cache(bc), source),
         None => crate::lowering::lower_to_ir_with(lowerer, source),
     };
+    if let Some(files) = options.source_binding_files {
+        ir_module.source_binding_files = std::sync::Arc::new(files.clone());
+    }
     // Specialise Option-shape factories before any other
     // module-level passes so the synthesised child procs
     // appear in module.procedures for the inline_uplevel pass
@@ -1937,6 +1943,7 @@ impl CompilationUnit {
                 config,
                 dialect: None,
                 external_call_sites: None,
+                source_binding_files: None,
                 declared_commands: None,
             },
             None,
@@ -1979,6 +1986,7 @@ impl CompilationUnit {
                 config: tcl_lexer::LexerConfig::from_grammar(effective_dialect.grammar),
                 dialect: Some(effective_dialect),
                 external_call_sites: None,
+                source_binding_files: None,
                 declared_commands: None,
             },
             None,
@@ -2013,6 +2021,7 @@ impl CompilationUnit {
                 // `build_for_profile_retains_the_tk_set_only_bit`.
                 dialect: Some(profile),
                 external_call_sites: None,
+                source_binding_files: None,
                 declared_commands: None,
             },
             None,
@@ -2046,6 +2055,7 @@ impl CompilationUnit {
                 config: tcl_lexer::LexerConfig::for_profile(dialect),
                 dialect,
                 external_call_sites: Some(&crate::unit_scope::CallSiteEvidence::default()),
+                source_binding_files: None,
                 declared_commands: None,
             },
         )
@@ -4485,6 +4495,7 @@ apply {{} {set lambdaLocal lambda; return $lambdaLocal} ::oo}
                         config: tcl_lexer::LexerConfig::default(),
                         dialect: None,
                         external_call_sites: Some(evidence),
+                        source_binding_files: None,
                         declared_commands: None,
                     },
                 )

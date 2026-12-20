@@ -42,6 +42,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::Hash;
 use std::sync::Arc;
 
+mod source_proof;
+
 use crate::alias::is_current_interpreter;
 use crate::cfg::BlockId;
 use crate::cfg::Function as CfgFunction;
@@ -129,6 +131,11 @@ enum UnresolvedDispatch {
     Autoloadable,
 }
 
+/// Workspace snapshots keyed by the exact absolute filename Tcl will open.
+/// The binding walk checks each script and the command table at the source
+/// invocation before it can use any of these bytes as evidence.
+pub type SourceBindingFiles = BTreeMap<String, String>;
+
 /// Immutable registry facts shared by every may-state in one analysis.
 ///
 /// A command-binding walk forks and joins at every structured statement. The
@@ -147,6 +154,7 @@ struct BindingBaseline {
     /// do to the frame that calls them.
     declared: Arc<crate::ir::DeclaredFrameEffects>,
     execution_trace: AssignmentTrace,
+    proven_sources: Arc<source_proof::ProvenSources>,
 }
 
 impl PartialEq for BindingBaseline {
@@ -158,6 +166,7 @@ impl PartialEq for BindingBaseline {
                 == other.semantics.autoloaded_library_commands()
             && self.declared == other.declared
             && self.execution_trace == other.execution_trace
+            && self.proven_sources == other.proven_sources
     }
 }
 
@@ -169,6 +178,7 @@ impl BindingBaseline {
             semantics: registry.effective_semantics(),
             declared: Arc::new(module.declared_frame_effects.clone()),
             execution_trace: AssignmentTrace::scan(module),
+            proven_sources: Arc::new(source_proof::certify(module, registry)),
         }
     }
 
@@ -201,6 +211,7 @@ impl Hash for BindingBaseline {
         self.semantics.binding_fingerprint().hash(state);
         self.declared.hash(state);
         self.execution_trace.hash(state);
+        self.proven_sources.hash(state);
     }
 }
 
@@ -565,6 +576,67 @@ impl ModuleCommandBindings {
         }
         self.external_file_may_rebind |=
             traits.intersects(Traits::SOURCES_FILE.union(Traits::LOADS_NATIVE_EXTENSION));
+    }
+
+    /// A workspace source can preserve typed command identities only if
+    /// the file and its load-time effects are both known. Start with direct,
+    /// absolute, single-argument source in the stock top-level entry state.
+    /// An earlier command could change the encoding, install execution
+    /// hooks or rebind the child script's declaration command.
+    fn apply_proven_source_bindings(
+        &mut self,
+        invocation: &ResolvedBindingInvocation,
+        registry: &CommandRegistry,
+        namespace: &crate::ir::ExecutionNamespace,
+    ) -> bool {
+        use crate::realm::{HeadSpelling, HeadVerdict};
+
+        if !invocation
+            .facts
+            .traits
+            .contains(tcl_registry::Traits::SOURCES_FILE)
+            || self.baseline.execution_trace != AssignmentTrace::Absent
+            || !matches!(namespace, crate::ir::ExecutionNamespace::Exact(ns) if ns == "::")
+            || invocation.exact_argument_count != Some(1)
+        {
+            return false;
+        }
+        let [Some(path)] = invocation.literal_arguments.as_slice() else {
+            return false;
+        };
+        let filename = std::path::Path::new(path);
+        // Tcl 8.4 resolves parent traversal lexically across a symlink;
+        // other supported releases follow the link before walking upward.
+        if !filename.is_absolute()
+            || filename
+                .components()
+                .any(|component| component == std::path::Component::ParentDir)
+            || path.contains(['\r', '\n'])
+        {
+            return false;
+        }
+        let Some(definitions) = self.baseline.proven_sources.get(path).cloned() else {
+            return false;
+        };
+        if definitions.iter().any(|definition| {
+            !matches!(
+                self.resolve_head(HeadSpelling::Literal(&definition.head), namespace, registry),
+                HeadVerdict::Builtin(key) if key == nqn(&definition.head)
+            )
+        }) {
+            return false;
+        }
+
+        // The bodies are not in this compilation unit. Publish the affected
+        // slots without claiming a procedure summary or local-variable effects.
+        for definition in definitions {
+            let key = definition.name;
+            self.rebound_names.insert(key.clone());
+            self.proc_rebound_names.insert(key.clone());
+            self.replace(key, BTreeSet::from([MayBinding::Unknown]));
+        }
+        self.mark_opaque_binding_mutation();
+        true
     }
 
     /// Apply the closed module effects after a retained user call.
@@ -1090,6 +1162,7 @@ impl ModuleCommandBindings {
                 retained_roots: &mut retained_roots,
                 timeline: None,
                 retained_procedures: Some(&module.procedures),
+                at_load_entry: module.top_level_kind == crate::ir::TopLevelKind::Script,
                 source_order_mode: false,
                 alias_trace,
             };
@@ -1114,6 +1187,7 @@ impl ModuleCommandBindings {
                         retained_roots: &mut retained_roots,
                         timeline: None,
                         retained_procedures: Some(&module.procedures),
+                        at_load_entry: false,
                         source_order_mode: false,
                         alias_trace,
                     };
@@ -1156,7 +1230,9 @@ impl ModuleCommandBindings {
         let effects = self.source_order_call_boundary();
         let mut initial = effects.as_ref().clone();
         initial.source_order_user_call_effects = Some(effects);
-        Self::source_binding_timeline_from_initial(script, registry, namespace, &initial, None)
+        Self::source_binding_timeline_from_initial(
+            script, registry, namespace, &initial, None, false,
+        )
     }
 
     /// Replay one root in source order for CFG-local registry projections.
@@ -1196,6 +1272,7 @@ impl ModuleCommandBindings {
             namespace,
             &initial,
             Some(retained_procedures),
+            top_level_root,
         )
     }
 
@@ -1210,6 +1287,7 @@ impl ModuleCommandBindings {
         namespace: &crate::ir::ExecutionNamespace,
         initial: &ModuleCommandBindings,
         retained_procedures: Option<&HashMap<String, Procedure>>,
+        at_load_entry: bool,
     ) -> SourceBindingTimeline {
         let mut timeline = SourceBindingTimeline {
             root_namespace: Some(namespace.clone()),
@@ -1221,6 +1299,7 @@ impl ModuleCommandBindings {
             retained_roots: &mut retained_roots,
             timeline: Some(&mut timeline),
             retained_procedures,
+            at_load_entry,
             source_order_mode: true,
             alias_trace: None,
         };
@@ -1658,6 +1737,7 @@ impl ModuleCommandBindings {
                 retained_roots: &mut retained_roots,
                 timeline: None,
                 retained_procedures: None,
+                at_load_entry: false,
                 source_order_mode: false,
                 alias_trace: None,
             };
@@ -2642,6 +2722,7 @@ struct BindingWalkContext<'a> {
     /// retains only whether an installed definition matches one of these.
     retained_procedures: Option<&'a HashMap<String, Procedure>>,
     source_order_mode: bool,
+    at_load_entry: bool,
     alias_trace: Option<&'a Cell<bool>>,
 }
 
@@ -2650,6 +2731,7 @@ struct InvocationBindingContext<'a> {
     retained_roots: &'a mut RetainedBindingRoots,
     retained_procedures: Option<&'a HashMap<String, Procedure>>,
     source_order_mode: bool,
+    first_load_command: bool,
     alias_trace: Option<&'a Cell<bool>>,
 }
 
@@ -2835,7 +2917,7 @@ fn collect_binding_states(
                 .push(site);
         }
         let statement_spans: HashSet<_> = script.statements.iter().map(Statement::span).collect();
-        for stmt in &script.statements {
+        for (index, stmt) in script.statements.iter().enumerate() {
             let source_order_entry = context.source_order_mode.then(|| current.clone());
             if let Some(timeline) = &mut context.timeline {
                 timeline.record_before_substitutions(stmt.span(), current);
@@ -2927,6 +3009,7 @@ fn collect_binding_states(
                         retained_roots: context.retained_roots,
                         retained_procedures: context.retained_procedures,
                         source_order_mode: context.source_order_mode,
+                        first_load_command: context.at_load_entry && depth == 0 && index == 0,
                         alias_trace: context.alias_trace,
                     };
                     let observation_was_updated = apply_may_invocation_transitions(
@@ -3335,7 +3418,11 @@ fn apply_may_invocation_transitions(
                 execution_namespace,
                 context,
             );
-        alternative.apply_external_unit_effect(invocation.facts.traits);
+        if !context.first_load_command
+            || !alternative.apply_proven_source_bindings(&invocation, registry, execution_namespace)
+        {
+            alternative.apply_external_unit_effect(invocation.facts.traits);
+        }
         if invocation
             .facts
             .traits
@@ -3926,6 +4013,7 @@ fn apply_readable_evaluated_body(
                     retained_roots: context.retained_roots,
                     timeline: None,
                     retained_procedures: context.retained_procedures,
+                    at_load_entry: false,
                     source_order_mode: context.source_order_mode,
                     alias_trace: context.alias_trace,
                 };
@@ -3970,6 +4058,7 @@ fn apply_readable_evaluated_body(
                 retained_roots: context.retained_roots,
                 timeline: None,
                 retained_procedures: context.retained_procedures,
+                at_load_entry: false,
                 source_order_mode: context.source_order_mode,
                 alias_trace: context.alias_trace,
             };
@@ -4040,6 +4129,7 @@ fn command_bindings_unchanged_by_script(
                 retained_roots: &mut retained_roots,
                 timeline: None,
                 retained_procedures,
+                at_load_entry: false,
                 source_order_mode: false,
                 alias_trace,
             };
@@ -6214,6 +6304,56 @@ mod tests {
                 proc.rebound_command_bindings.len(),
                 if may_rebind { 2 } else { 0 },
                 "{boundary}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_proven_absolute_source_preserves_unrelated_typed_bindings() {
+        let directory = env!("CARGO_MANIFEST_DIR").replace('\\', "/");
+        let registry = CommandRegistry::build_default();
+        for (suffix, child, expected) in [
+            ("c221-lib.tcl", "proc peek {} {upvar 1 s v; puts $v}", 0),
+            (
+                "alias/../c221-lib.tcl",
+                "proc peek {} {upvar 1 s v; puts $v}",
+                2,
+            ),
+            (
+                "c221-lib.tcl",
+                "rename ::set ::saved; proc ::set args {puts replacement}",
+                2,
+            ),
+            ("c221-lib.tcl", "# comment\rrename ::set {}\n", 2),
+            (
+                "c221-lib.tcl",
+                "proc peek {} {rename ::set {}; puts changed}",
+                2,
+            ),
+        ] {
+            let filename = format!("{directory}/{suffix}");
+            let parent = format!("source {{{filename}}}\nproc p {{}} {{set s 1; set s 2}}\np");
+            let files = SourceBindingFiles::from([(filename.clone(), child.to_owned())]);
+            let unit = CompilationUnit::build_with_options(
+                &parent,
+                crate::compilation_unit::UnitBuildOptions {
+                    registry: &registry,
+                    defer_top_level: false,
+                    config: tcl_lexer::LexerConfig::default(),
+                    dialect: None,
+                    external_call_sites: None,
+                    source_binding_files: Some(&files),
+                    declared_commands: None,
+                },
+            );
+            let cfg =
+                crate::cfg_builder::build_cfg_with_registry(&unit.ir_module, false, &registry);
+            let proc = &cfg.procedures["::p"];
+            assert_eq!(proc.command_binding_sites.len(), 2, "{child}");
+            assert_eq!(
+                proc.rebound_command_bindings.len(),
+                expected,
+                "{suffix}: {child}"
             );
         }
     }

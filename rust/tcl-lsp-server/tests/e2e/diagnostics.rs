@@ -2806,6 +2806,107 @@ fn w220_dead_store_fires() {
     assert!(on_line(&diags, "W220").contains(&1));
 }
 
+#[cfg(unix)]
+#[test]
+fn w220_requires_current_disk_evidence_for_an_absolute_source() {
+    const CONTROL: &str = "proc peek {} {upvar 1 s v; puts $v}\n";
+    const REBOUND: &str = "rename ::set ::original_set\n\
+        proc ::set {name args} {\n\
+            if {[llength $args] == 1} {puts [lindex $args 0]}\n\
+            uplevel 1 [linsert $args 0 ::original_set $name]\n\
+        }\n\
+        proc peek {} {upvar 1 s v; puts $v}\n";
+
+    let root = std::env::temp_dir().join(format!(
+        "tcl-lsp-e2e-c221-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos(),
+    ));
+    std::fs::create_dir_all(&root).expect("create workspace");
+    let root = root.canonicalize().expect("canonical workspace");
+    let library = root.join("lib.tcl");
+    let main = root.join("main.tcl");
+    std::fs::write(&library, CONTROL).expect("write ordinary library");
+    let text = format!(
+        "source {{{}}}\nproc p {{}} {{set s 1; set s 2; peek}}\np\n",
+        library.display()
+    );
+    std::fs::write(&main, &text).expect("write main");
+
+    let mut lsp = Lsp::at_workspace_root(&root);
+    let main_uri = tower_lsp_server::ls_types::Uri::from_file_path(&main).expect("main URI");
+    let lib_uri = tower_lsp_server::ls_types::Uri::from_file_path(&library).expect("library URI");
+    let dead_first_store = |diags: &[Value]| {
+        diags.iter().any(|diagnostic| {
+            diagnostic.get("code").and_then(Value::as_str) == Some("W220")
+                && diagnostic
+                    .pointer("/range/start/line")
+                    .and_then(Value::as_u64)
+                    == Some(1)
+                && diagnostic
+                    .pointer("/range/start/character")
+                    .and_then(Value::as_u64)
+                    == Some(15)
+        })
+    };
+    let timeout = Duration::from_secs(20);
+    lsp.open_document(main_uri.as_str(), &text);
+    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, dead_first_store);
+
+    // A differing unsaved buffer cannot certify the disk source or leave a
+    // proof attached to a stale project revision.
+    lsp.open_document(lib_uri.as_str(), REBOUND);
+    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, |diags| !dead_first_store(diags));
+    lsp.replace_document(lib_uri.as_str(), 2, CONTROL);
+    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, dead_first_store);
+
+    // A disk edit must also revoke proof when the live buffer stays unchanged.
+    std::fs::write(&library, REBOUND).expect("write rebound library");
+    lsp.notify(
+        "workspace/didChangeWatchedFiles",
+        serde_json::json!({ "changes": [{ "uri": lib_uri.as_str(), "type": 2 }] }),
+    );
+    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, |diags| !dead_first_store(diags));
+
+    std::fs::write(&library, CONTROL).expect("restore ordinary library");
+    lsp.notify(
+        "workspace/didChangeWatchedFiles",
+        serde_json::json!({ "changes": [{ "uri": lib_uri.as_str(), "type": 2 }] }),
+    );
+    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, dead_first_store);
+
+    // A workspace driver can make the dead store observable before it
+    // executes the otherwise clean main script in the same interpreter.
+    let driver = root.join("driver.tcl");
+    let driver_uri = tower_lsp_server::ls_types::Uri::from_file_path(&driver).expect("driver URI");
+    std::fs::write(
+        &driver,
+        format!(
+            "proc ::observe {{command operation}} {{puts $command}}\n\
+             trace add execution ::set enter ::observe\nsource {{{}}}\n",
+            main.display()
+        ),
+    )
+    .expect("write driver");
+    lsp.notify(
+        "workspace/didChangeWatchedFiles",
+        serde_json::json!({ "changes": [{ "uri": driver_uri.as_str(), "type": 1 }] }),
+    );
+    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, |diags| !dead_first_store(diags));
+
+    std::fs::remove_file(driver).expect("delete driver");
+    lsp.notify(
+        "workspace/didChangeWatchedFiles",
+        serde_json::json!({ "changes": [{ "uri": driver_uri.as_str(), "type": 3 }] }),
+    );
+    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, dead_first_store);
+    drop(lsp);
+    std::fs::remove_dir_all(root).expect("remove workspace");
+}
+
 #[test]
 fn w220_silent_when_value_is_read_between() {
     let mut lsp = Lsp::tcl();

@@ -163,6 +163,7 @@ pub fn spec() -> CommandSpec {
         // its own "upvar" spec to add or restrict a form.
         surface: Some(SpecSurface::ALL_TCL_AND_IRULES),
         traits: Traits::FRAMELESS_RUNTIME
+            | Traits::PRESERVES_COMMAND_BINDINGS
             | Traits::NOT_PROC_FACTORY
             | Traits::BYTE_COMPILED
             | Traits::LANGUAGE_KEYWORD
