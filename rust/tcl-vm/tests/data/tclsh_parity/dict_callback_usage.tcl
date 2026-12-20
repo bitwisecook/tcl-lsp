@@ -33,16 +33,18 @@ if {[llength [info commands dict]] == 0} {
     set saved [namespace ensemble configure ::dict -map]
     namespace ensemble configure ::dict -map [dict replace $saved \
         fixed {::tcl::dict::set entry} mapped ::tcl::dict::set]
-    set code [catch {dict fixed} message options]
+    # Resolve the Tcl 8.5 catch form after the legacy guard.
+    set catch_command catch
+    set code [$catch_command {dict fixed} message options]
     puts [list fixed_arity $code $message [dict get $options -errorcode]]
     puts [list fixed_value [dict fixed key value]]
-    set code [catch {dict mapped} message options]
+    set code [$catch_command {dict mapped} message options]
     puts [list mapped_arity $code $message [dict get $options -errorcode]]
     namespace ensemble configure ::dict -map $saved
 
     if {[package vcompare [info patchlevel] 8.6] >= 0} {
         namespace ensemble configure ::dict -parameters {varName}
-        set code [catch {dict entry set} message options]
+        set code [$catch_command {dict entry set} message options]
         namespace ensemble configure ::dict -parameters {}
         puts [list parameter_arity $code $message [dict get $options -errorcode]]
     }
