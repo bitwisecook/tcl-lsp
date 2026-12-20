@@ -557,8 +557,14 @@ fn glob_match(pat: &[u8], name: &[u8]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use tcl_platform::{Capabilities, Clock, Env, Filesystem, Host, HostError, StdIo};
+
     use crate::counters;
     use crate::interp::{Code, Interp};
+    use crate::mem_fs::MemFs;
 
     fn leak_free(body: impl FnOnce(&mut Interp)) {
         counters::reset();
@@ -584,6 +590,131 @@ mod tests {
             String::from_utf8_lossy(src)
         );
         i.result_bytes()
+    }
+
+    struct SourceHost {
+        base: Rc<dyn Host>,
+        cwd: RefCell<String>,
+        fs: MemFs,
+    }
+
+    impl Host for SourceHost {
+        fn capabilities(&self) -> Capabilities {
+            Capabilities::FILESYSTEM
+        }
+
+        fn clock(&self) -> &dyn Clock {
+            self.base.clock()
+        }
+
+        fn stdio(&self) -> &dyn StdIo {
+            self.base.stdio()
+        }
+
+        fn env(&self) -> &dyn Env {
+            self
+        }
+
+        fn filesystem(&self) -> Option<&dyn Filesystem> {
+            Some(&self.fs)
+        }
+    }
+
+    impl Env for SourceHost {
+        fn get(&self, key: &str) -> Option<String> {
+            self.base.env().get(key)
+        }
+
+        fn set(&self, key: &str, value: &str) {
+            self.base.env().set(key, value);
+        }
+
+        fn unset(&self, key: &str) {
+            self.base.env().unset(key);
+        }
+
+        fn vars(&self) -> Vec<(String, String)> {
+            self.base.env().vars()
+        }
+
+        fn cwd(&self) -> Result<String, HostError> {
+            Ok(self.cwd.borrow().clone())
+        }
+
+        fn chdir(&self, path: &str) -> Result<(), HostError> {
+            self.cwd.replace(path.to_owned());
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn info_script_paths_follow_the_working_directory_and_keep_empty_names() {
+        let script = br"proc capture {} {
+    set isPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
+    set ::initial [list $isPath [dict get [info frame 0] file] [info script]]
+}
+capture
+set spelling relative.tcl
+info script $spelling
+set before [dict get [info frame 0] file]
+cd /after
+set after [dict get [info frame 0] file]
+set empty {}
+info script $empty
+set emptyFile [dict get [info frame 0] file]
+set emptyIsPath [string match {value is a path *} [::tcl::unsupported::representation $empty]]
+list $::initial $before $after $emptyFile $emptyIsPath $spelling";
+        for release in [
+            tcl_dialect::TclVersion::V8_6,
+            tcl_dialect::TclVersion::V9_0,
+            tcl_dialect::TclVersion::V9_1,
+        ] {
+            let host = SourceHost {
+                base: Interp::new().host(),
+                cwd: RefCell::new("/before".to_owned()),
+                fs: MemFs::new(),
+            };
+            let mut interp = Interp::with_host(Rc::new(host));
+            interp.set_runtime_version(release);
+            let completion = interp.eval_script_file_completion(script, b"main.tcl");
+            assert_eq!(completion.code, Code::Ok, "{release:?}: {completion:?}");
+            assert_eq!(
+                completion.result,
+                b"{1 /before/main.tcl main.tcl} /before/relative.tcl /after/relative.tcl {} 1 relative.tcl",
+                "{release:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn compiled_source_keeps_the_normalised_filename_on_the_caller_object() {
+        let script = br"proc capture {} {
+    set isPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
+    list $isPath [dict get [info frame 0] file] [info script]
+}
+capture";
+        for release in [
+            tcl_dialect::TclVersion::V8_6,
+            tcl_dialect::TclVersion::V9_0,
+            tcl_dialect::TclVersion::V9_1,
+        ] {
+            let host = SourceHost {
+                base: Interp::new().host(),
+                cwd: RefCell::new("/before".to_owned()),
+                fs: MemFs::new(),
+            };
+            host.fs.insert("/compiled.tcl", script.to_vec());
+            let mut interp = Interp::with_host(Rc::new(host));
+            interp.set_runtime_version(release);
+            let result = run(
+                &mut interp,
+                br"set filename [join {/compiled tcl} .]
+set observed [source $filename]
+set callerIsPath [string match {value is a path *} [::tcl::unsupported::representation $filename]]
+list $observed $callerIsPath",
+            );
+            assert_eq!(result, b"{1 /compiled.tcl /compiled.tcl} 1", "{release:?}");
+        }
     }
 
     #[test]

@@ -1506,3 +1506,59 @@ puts [list $setterList $getterPath $inputPath [info script] [file tail [dict get
         ("1 1 1 {word 123} {word 123}\n", "", 0),
     );
 }
+
+#[test]
+fn direct_script_filename_paths_follow_the_working_directory_and_keep_empty_names() {
+    let script = r"proc capture {} {
+    set isPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
+    set isPhysical [string equal [dict get [info frame 0] file] [file join [pwd] script.tcl]]
+    puts [list initial $isPath $isPhysical [info script]]
+}
+capture
+set spelling relative.tcl
+info script $spelling
+puts [list before [string equal [dict get [info frame 0] file] [file join [pwd] relative.tcl]]]
+file mkdir lower
+cd lower
+puts [list after [string equal [dict get [info frame 0] file] [file join [pwd] relative.tcl]] $spelling]
+set empty {}
+info script $empty
+set file [dict get [info frame 0] file]
+puts [list empty $file [string match {value is a path *} [::tcl::unsupported::representation $empty]]]
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            "initial 1 1 script.tcl\nbefore 1\nafter 1 relative.tcl\nempty {} 1\n",
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
+fn compiled_source_keeps_the_normalised_filename_on_the_caller_object() {
+    let script = r"set channel [open compiled.tcl w]
+puts $channel {
+    proc capture {} {
+        set isPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
+        set isPhysical [string equal [dict get [info frame 0] file] [file join [pwd] compiled.tcl]]
+        list $isPath $isPhysical [info script]
+    }
+    capture
+}
+close $channel
+set filename [join {compiled tcl} .]
+set observed [source $filename]
+set callerIsPath [string match {value is a path *} [::tcl::unsupported::representation $filename]]
+puts [list $observed $callerIsPath]
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        true,
+        ("{1 1 compiled.tcl} 1\n", "", 0),
+    );
+}
