@@ -1961,12 +1961,13 @@ fn record_nested_upframe_effects(
         info.caller_frame_opaque_reads = true;
         return;
     }
+    let execution_namespace = ExecutionNamespace::RuntimeSelected;
     for stmt in &script.statements {
         if !stmt.is_executable_invocation() {
             continue;
         }
+        record_selected_frame_substitutions(stmt, registry, bindings, &execution_namespace, info);
         if let Statement::Call { command, .. } | Statement::Barrier { command, .. } = stmt {
-            let execution_namespace = ExecutionNamespace::RuntimeSelected;
             if let Some(bindings) = bindings
                 && let Some(command_namespace) = execution_namespace.for_head(command)
             {
@@ -1976,6 +1977,9 @@ fn record_nested_upframe_effects(
                 // prefix, then compose its selection from the caller frame in
                 // which this enclosing body already executes.
                 for invocation in bindings.resolve_statement(stmt, registry, command_namespace) {
+                    if replaces_frame(registry, &invocation.facts.canonical_command) {
+                        widen_for_frame_replacement(info);
+                    }
                     record_resolved_frame_body(
                         &invocation,
                         FrameLevel::DEFAULT,
@@ -1988,6 +1992,8 @@ fn record_nested_upframe_effects(
                         depth + 1,
                     );
                 }
+            } else if replaces_frame(registry, command) {
+                widen_for_frame_replacement(info);
             }
         }
         match stmt {
@@ -2037,6 +2043,35 @@ fn record_nested_upframe_effects(
                     );
                 }
             }
+        }
+    }
+}
+
+fn record_selected_frame_substitutions(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+    bindings: Option<&ModuleCommandBindings>,
+    namespace: &ExecutionNamespace,
+    info: &mut UpvarInfo,
+) {
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    for words in embedded.all_commands() {
+        let Some(head) = words
+            .first()
+            .and_then(crate::ir_helpers::CommandWord::literal)
+        else {
+            continue;
+        };
+        if let Some(bindings) = bindings
+            && let Some(command_namespace) = namespace.for_head(head)
+        {
+            bindings.for_each_resolved_command_words(words, command_namespace, |target, _| {
+                if target.registry_backed && replaces_frame(registry, &target.command) {
+                    widen_for_frame_replacement(info);
+                }
+            });
+        } else if replaces_frame(registry, head) {
+            widen_for_frame_replacement(info);
         }
     }
 }
