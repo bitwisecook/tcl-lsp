@@ -148,6 +148,99 @@ fn assert_releases(releases: &[&str], script: &str, stdin: bool, expected: (&str
 }
 
 #[test]
+fn info_frame_reports_command_locations_and_levels() {
+    let script = r#"proc location {frame} {
+    if {[dict exists $frame file]} {
+        dict set frame file [file tail [dict get $frame file]]
+    }
+    return $frame
+}
+puts [list root [info frame] [location [info frame 0]]]
+proc inspect {} {
+    puts [list depth [info frame]]
+    puts [list self [location [info frame 0]]]
+    puts [list relative [location [info frame -1]]]
+    puts [list absolute [location [info frame 1]]]
+    eval {puts [list literal [location [info frame 0]]]}
+    set script {puts [list dynamic [location [info frame 0]]]}
+    eval $script
+    uplevel 1 {puts [list redirected [location [info frame 0]]]}
+}
+inspect
+catch {info frame -99} message options
+puts [list bad-level $message [dict get $options -errorcode]]
+catch {info frame 0 1} message
+puts [list arity $message]
+"#;
+    let frames = concat!(
+        "root 1 {type source line 7 file script.tcl cmd {info frame 0} level 0}\n",
+        "depth 2\n",
+        "self {type source line 10 file script.tcl cmd {info frame 0} proc ::inspect level 0}\n",
+        "relative {type source line 18 file script.tcl cmd inspect level 1}\n",
+        "absolute {type source line 18 file script.tcl cmd inspect level 1}\n",
+        "literal {type source line 13 file script.tcl cmd {info frame 0} proc ::inspect level 0}\n",
+        "dynamic {type eval line 1 cmd {info frame 0} proc ::inspect level 0}\n",
+        "redirected {type eval line 1 cmd {info frame 0} proc ::inspect}\n",
+    );
+    let expected = |error_code| {
+        format!(
+            "{frames}bad-level {{bad level \"-99\"}} {error_code}\n\
+             arity {{wrong # args: should be \"info frame ?number?\"}}\n"
+        )
+    };
+    assert_releases(&["8.5"], script, false, (&expected("NONE"), "", 0));
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        (&expected("{TCL LOOKUP LEVEL -99}"), "", 0),
+    );
+    assert_releases(
+        &["8.4"],
+        "puts [catch {info frame}]\n",
+        true,
+        ("1\n", "", 0),
+    );
+}
+
+#[test]
+fn info_frame_tracks_source_methods_and_the_current_coroutine_caller() {
+    let script = r#"proc describe {frame} {
+    set result {}
+    foreach key {type line file cmd method class level} {
+        if {[dict exists $frame $key]} {
+            set value [dict get $frame $key]
+            if {$key eq "file"} {set value [file tail $value]}
+            lappend result $key $value
+        }
+    }
+    return $result
+}
+set channel [open sourced.tcl w]
+puts $channel {puts [list source [info frame] [describe [info frame 0]]]}
+puts $channel {oo::class create C {method where {} {return [info frame 0]}}}
+close $channel
+source sourced.tcl
+set object [C new]
+puts [list method [describe [$object where]]]
+proc pause {} {
+    puts [list first [info frame] [describe [info frame -1]]]
+    yield
+    puts [list resumed [info frame] [describe [info frame -1]]]
+}
+coroutine c pause
+c
+"#;
+    let expected = concat!(
+        "source 2 {type source line 1 file sourced.tcl cmd {info frame 0} level 0}\n",
+        "method {type source line 2 file sourced.tcl cmd {info frame 0} method where class ::C level 0}\n",
+        "first 2 {type source line 24 file script.tcl cmd {coroutine c pause} level 1}\n",
+        "resumed 2 {type source line 25 file script.tcl cmd c level 1}\n",
+    );
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, (expected, "", 0));
+}
+
+#[test]
 fn returned_increment_uses_the_substituted_variable_name() {
     let script = r"proc scalar {name} {
     set n 40
