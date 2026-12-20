@@ -1,0 +1,334 @@
+From ac8cc438bd5628556ed8df99ca03666f08de4064 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sun, 20 Dec 2026 11:12:41 +0000
+Subject: [PATCH 1/3] Reproduce dict rewriting an inner callback error
+
+---
+ .../data/tclsh_parity/dict_callback_usage.expect | 16 ++++++++++++++++
+ .../data/tclsh_parity/dict_callback_usage.tcl    |  2 ++
+ 2 files changed, 18 insertions(+)
+
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.expect b/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.expect
+index aca991a50..206132bd7 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.expect
++++ b/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.expect
+@@ -6,6 +6,8 @@ legacy
+ read 1 {wrong # args: should be "dict get dictionary ?key key ...?"} NONE
+ write 1 {wrong # args: should be "dict incr varName key ?increment?"} NONE
+ qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
++same_member 1 {wrong # args: should be "::tcl::dict::for {keyVar valueVar} dictionary script"} NONE
++usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
+ filter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+ compiled 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+ enter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+@@ -16,6 +18,8 @@ outer 1 {wrong # args: should be "dict for {keyVar valueVar} dictionary script"}
+ read 1 {wrong # args: should be "dict get dictionary ?key key ...?"} NONE
+ write 1 {wrong # args: should be "dict incr varName key ?increment?"} NONE
+ qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
++same_member 1 {wrong # args: should be "::tcl::dict::for {keyVar valueVar} dictionary script"} NONE
++usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
+ filter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+ compiled 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+ enter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+@@ -26,6 +30,8 @@ outer 1 {wrong # args: should be "dict for {keyVar valueVar} dictionary script"}
+ read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+ qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
++same_member 1 {wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script"} {TCL WRONGARGS}
++usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
+ filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+@@ -36,6 +42,8 @@ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary
+ read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+ qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
++same_member 1 {wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script"} {TCL WRONGARGS}
++usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
+ filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+@@ -46,6 +54,8 @@ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary
+ read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+ qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
++same_member 1 {wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script"} {TCL WRONGARGS}
++usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
+ filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+@@ -56,6 +66,8 @@ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary
+ read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+ qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
++same_member 1 {wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script"} {TCL WRONGARGS}
++usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
+ filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+@@ -66,6 +78,8 @@ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary
+ read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+ qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
++same_member 1 {wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script"} {TCL WRONGARGS}
++usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
+ filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+@@ -76,6 +90,8 @@ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary
+ read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+ qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
++same_member 1 {wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script"} {TCL WRONGARGS}
++usage_text 1 {wrong # args: should be "::tcl::dict::for custom text"} CUSTOM
+ filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.tcl b/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.tcl
+index 0b20a9252..4e7683315 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.tcl
++++ b/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.tcl
+@@ -5,6 +5,8 @@ if {[llength [info commands dict]] == 0} {
+         read {dict get}
+         write {dict incr entry}
+         qualified {::tcl::dict::get}
++        same_member {::tcl::dict::for}
++        usage_text {error {wrong # args: should be "::tcl::dict::for custom text"} {} CUSTOM}
+     } {
+         set code [catch {dict for {key value} {a 1} $body} message options]
+         puts [list $label $code $message [dict get $options -errorcode]]
+-- 
+2.52.0
+
+
+From 92323a8101d6f058030cf1200d27d1f7bf721c68 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sun, 20 Dec 2026 11:14:21 +0000
+Subject: [PATCH 2/3] Scope TclVM dict usage to the native invocation
+
+---
+ rust/tcl-vm/src/cmd_dict.rs | 36 +++++++++++++++---------------------
+ rust/tcl-vm/src/exec.rs     | 25 +++++++++++++++++++------
+ rust/tcl-vm/src/interp.rs   | 22 ++++++++++++----------
+ 3 files changed, 46 insertions(+), 37 deletions(-)
+
+diff --git a/rust/tcl-vm/src/cmd_dict.rs b/rust/tcl-vm/src/cmd_dict.rs
+index 5a6ada5f4..24f51b431 100644
+--- a/rust/tcl-vm/src/cmd_dict.rs
++++ b/rust/tcl-vm/src/cmd_dict.rs
+@@ -96,8 +96,12 @@ type DictPathFrame = (StringPairs, String, Option<usize>);
+ /// `rename`, rather than reconstructing `dict <subcommand>`.
+ fn member_op(vm: &mut Vm, sub: &str, args: &[Value]) -> Completion<Value> {
+     let invoked = vm
+-        .invoked_name()
+-        .map_or_else(|| format!("::tcl::dict::{sub}"), str::to_owned);
++        .pending
++        .ensemble_usage
++        .as_ref()
++        .and_then(|usage| usage.prefix(args))
++        .or_else(|| vm.invoked_name().map(str::to_owned))
++        .unwrap_or_else(|| format!("::tcl::dict::{sub}"));
+     dict_op(vm, sub, args, &invoked)
+ }
+ 
+@@ -323,10 +327,10 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
+         "set" => {
+             // dict set dictVarName key ?key ...? value
+             let [varname, keys @ .., value] = rest else {
+-                return mutation_wrong_args(vm, rest, invoked, "key ?key ...? value");
++                return mutation_wrong_args(vm, invoked, "key ?key ...? value");
+             };
+             if keys.is_empty() {
+-                return mutation_wrong_args(vm, rest, invoked, "key ?key ...? value");
++                return mutation_wrong_args(vm, invoked, "key ?key ...? value");
+             }
+             let name = varname.to_str();
+             let cur = vm.get_var(&name).unwrap_or_else(Value::empty);
+@@ -341,10 +345,10 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
+         }
+         "unset" => {
+             let [varname, keys @ ..] = rest else {
+-                return mutation_wrong_args(vm, rest, invoked, "key ?key ...?");
++                return mutation_wrong_args(vm, invoked, "key ?key ...?");
+             };
+             if keys.is_empty() {
+-                return mutation_wrong_args(vm, rest, invoked, "key ?key ...?");
++                return mutation_wrong_args(vm, invoked, "key ?key ...?");
+             }
+             let name = varname.to_str();
+             let cur = vm.get_var(&name).unwrap_or_else(Value::empty);
+@@ -359,7 +363,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
+         }
+         "incr" => {
+             let [varname, key, amt @ ..] = rest else {
+-                return mutation_wrong_args(vm, rest, invoked, "key ?increment?");
++                return mutation_wrong_args(vm, invoked, "key ?increment?");
+             };
+             // The same tower addition `incr` uses (`value_ops::int_add`): a sum
+             // past `i64` promotes to `i128` and past that to an
+@@ -372,7 +376,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
+         }
+         "append" => {
+             let [varname, key, strs @ ..] = rest else {
+-                return mutation_wrong_args(vm, rest, invoked, "key ?value ...?");
++                return mutation_wrong_args(vm, invoked, "key ?value ...?");
+             };
+             dict_update(vm, varname, key, |old| {
+                 let mut s = old.map_or_default(|v| v.to_str().to_string());
+@@ -384,7 +388,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
+         }
+         "lappend" => {
+             let [varname, key, vals @ ..] = rest else {
+-                return mutation_wrong_args(vm, rest, invoked, "key ?value ...?");
++                return mutation_wrong_args(vm, invoked, "key ?value ...?");
+             };
+             dict_update(vm, varname, key, |old| {
+                 let mut items = match old {
+@@ -411,19 +415,9 @@ fn dict_wrong_args(invoked: &str, suffix: &str) -> Completion<Value> {
+     err(format!("wrong # args: should be \"{invoked} {suffix}\""))
+ }
+ 
+-fn mutation_wrong_args(
+-    vm: &Vm,
+-    args: &[Value],
+-    invoked: &str,
+-    operands: &str,
+-) -> Completion<Value> {
+-    let source_prefix = vm
+-        .pending
+-        .ensemble_usage
+-        .as_ref()
+-        .and_then(|usage| usage.prefix(args));
++fn mutation_wrong_args(vm: &Vm, invoked: &str, operands: &str) -> Completion<Value> {
+     let usage = tcl_cmd_core::dict::mutation_usage(vm.runtime_version(), operands);
+-    dict_wrong_args(source_prefix.as_deref().unwrap_or(invoked), &usage)
++    dict_wrong_args(invoked, &usage)
+ }
+ 
+ /// `dict for {keyVar valueVar} dictionary body`.
+diff --git a/rust/tcl-vm/src/exec.rs b/rust/tcl-vm/src/exec.rs
+index f00669e2e..9354ee7e5 100644
+--- a/rust/tcl-vm/src/exec.rs
++++ b/rust/tcl-vm/src/exec.rs
+@@ -5341,13 +5341,9 @@ impl Vm {
+                 let removed = opnd.min(words.len());
+                 rewritten.extend_from_slice(&words[removed..]);
+                 self.pending.release_compiled = None;
+-                let outer_usage = self.pending.ensemble_usage.replace(EnsembleUsage {
+-                    args_address: rewritten[1..].as_ptr() as usize,
+-                    source: words,
+-                    removed,
++                let outcome = self.with_ensemble_usage(&rewritten[1..], words, removed, |vm| {
++                    vm.dispatch_words_in_unit(f, &rewritten, None, None)
+                 });
+-                let outcome = self.dispatch_words_in_unit(f, &rewritten, None, None);
+-                self.pending.ensemble_usage = outer_usage;
+                 match outcome {
+                     Ok(Some(call)) => return call,
+                     Ok(None) => {}
+@@ -6647,6 +6643,23 @@ impl Vm {
+         }
+     }
+ 
++    pub(crate) fn with_ensemble_usage<T>(
++        &mut self,
++        args: &[Value],
++        source: Vec<Value>,
++        removed: usize,
++        invoke: impl FnOnce(&mut Self) -> T,
++    ) -> T {
++        let saved = self.pending.ensemble_usage.replace(EnsembleUsage {
++            args_address: args.as_ptr() as usize,
++            source,
++            removed,
++        });
++        let result = invoke(self);
++        self.pending.ensemble_usage = saved;
++        result
++    }
++
+     /// Dispatch a fully-resolved command by `name` + `argv` to a completion —
+     /// the `Commands::dispatch` engine. Unlike [`dispatch_words`](Self::dispatch_words)
+     /// (bytecode-frame-coupled: it pushes the result onto `f.stack` and defers a
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 1e25674fa..6a73bd23a 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -5992,7 +5992,18 @@ impl Vm {
+                     && self
+                         .resolve_command_fqn(self.current_ns(), &target)
+                         .is_none();
+-                let mut completion = self.invoke_command(&target, &full[1..]);
++                let args = &full[1..];
++                let mut completion = if token.shipped_name().is_some() {
++                    let mut source = Vec::with_capacity(2 + params.len());
++                    source.push(Value::string(ens_name));
++                    source.extend_from_slice(params);
++                    source.push(Value::string(resolved.as_str()));
++                    self.with_ensemble_usage(args, source, 2 + params.len(), |vm| {
++                        vm.invoke_command(&target, args)
++                    })
++                } else {
++                    self.invoke_command(&target, args)
++                };
+                 if target_was_missing && completion.code == Code::Error {
+                     // The default target's fully-qualified spelling is an
+                     // ensemble implementation detail. C rewrites only the
+@@ -6003,15 +6014,6 @@ impl Vm {
+                     completion.result =
+                         Value::string(format!("invalid command name \"{resolved}\""));
+                 }
+-                if token.shipped_name().is_some() && completion.code == Code::Error {
+-                    let result = completion.result.to_str();
+-                    let usage = format!("wrong # args: should be \"{target} ");
+-                    if let Some(suffix) = result.strip_prefix(&usage) {
+-                        completion.result = Value::string(format!(
+-                            "wrong # args: should be \"{ens_name} {resolved} {suffix}"
+-                        ));
+-                    }
+-                }
+                 return completion;
+             }
+             if let Some(handler) = &e.unknown
+-- 
+2.52.0
+
+
+From 3b502d754bdd6b508f050fba7e2d5ef646601df2 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sun, 20 Dec 2026 11:18:53 +0000
+Subject: [PATCH 3/3] Distinguish rewritten operands from ensemble argv
+
+---
+ rust/tcl-vm/src/interp.rs | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 6a73bd23a..fb544adbd 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -5992,17 +5992,17 @@ impl Vm {
+                     && self
+                         .resolve_command_fqn(self.current_ns(), &target)
+                         .is_none();
+-                let args = &full[1..];
++                let target_args = &full[1..];
+                 let mut completion = if token.shipped_name().is_some() {
+                     let mut source = Vec::with_capacity(2 + params.len());
+                     source.push(Value::string(ens_name));
+                     source.extend_from_slice(params);
+                     source.push(Value::string(resolved.as_str()));
+-                    self.with_ensemble_usage(args, source, 2 + params.len(), |vm| {
+-                        vm.invoke_command(&target, args)
++                    self.with_ensemble_usage(target_args, source, 2 + params.len(), |vm| {
++                        vm.invoke_command(&target, target_args)
+                     })
+                 } else {
+-                    self.invoke_command(&target, args)
++                    self.invoke_command(&target, target_args)
+                 };
+                 if target_was_missing && completion.code == Code::Error {
+                     // The default target's fully-qualified spelling is an
+-- 
+2.52.0
+
