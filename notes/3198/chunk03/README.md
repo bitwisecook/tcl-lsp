@@ -4,6 +4,8 @@ The regression-only head `b6adc39d3` was built over `rust` `fdeecbe76` in an iso
 
 Independent review found a selected-frame case that still failed on the first candidate: the direct `::tailcall` inside `uplevel 1` printed `9` before optimisation and `1` afterwards. See `fail-first-selected-frame.log`. There is also a selected-frame alias in a substitution that reads an earlier store.
 
+On `f39b27fc8`, the relative alias still loses the store through O109, both with a global `::tc` and with `::room::tc` selected by the caller’s namespace. Tcl 8.6.18 printed `5` then `2` for both originals; the `full` rewrite removed `set n 5`.
+
 The fixtures also cover a tailcalled user procedure, a link through `upvar`, a deeper relative level, a read that keeps an earlier store live, and a procedure call with no external frame effects.
 
 ```bash
