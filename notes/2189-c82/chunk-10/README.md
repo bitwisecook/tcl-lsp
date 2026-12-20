@@ -45,3 +45,5 @@ At `5339f1b2a`, both runtimes read the stub script from the core package descrip
 Fresh products built at `5339f1b2a` match all 72 comparisons on Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4, 9.0.5 and 9.1.0. This includes the child interpreter package bootstrap, release-pinned loader identity, unknown and ifneeded ordering, and three archived C88 retry controls. The `tcl_probe.py --require-fresh` diagnostic probe exits zero with no diagnostics. The refreshed local release gates and full touched-crate tests follow. [Pinned transcripts](core-loader-review/replay-pinned.json) [Fresh CLI](core-loader-review/replay-cli-diagnostics.log) [Product hashes](core-loader-review/replay-products.sha256)
 
 The corrected `5339f1b2a` passes exact `make rust-check`, including agreement across 393 command backings. Its exact `prep-pr` and complete owner suites are running. [Rust gate](rust-check-5339f1b2a.txt)
+
+Exact `prep-pr` also passed on `5339f1b2a`, with all 30 smoke tests. Full touched-workspace and standalone suites are active on the same SHA. [Prep-pr](prep-pr-5339f1b2a.txt)
