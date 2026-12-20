@@ -24,3 +24,19 @@ open for that work and the other corpus owners, including C25 in #3065.
 projections are current, and the explicit command-backing check passed
 for all 393 core commands. The clean prep gate and fresh raw candidate
 replay remain in progress.
+
+The exact raw replay on `48dfcd8ad` matched all 16 TclVM array pairs and
+all 16 ordered-locals pairs against five manifest pins and three archived
+shells. The standalone array replay matched 8.4 and 8.5 in both entry
+modes. On 8.6 and newer it reproduced missing qualified members and the
+missing `TCL LOOKUP SUBCOMMAND n` code. `a1caea1ee` adds the narrow oracle
+regression. The pinned Tcl 9.0.5 shell returns its expected tuple and the
+old standalone build fails at `::tcl::array::set`.
+
+`196f4e1d1` routes the existing standalone member implementations through
+the qualified entry point and reports the typed miss from the existing
+Tcl array ensemble release boundary. Retests and refreshed gates remain
+pending. The broader standalone default read through a missing element
+alias, pre-trace identity, array-element default setters and their
+structured errors are recorded in the raw receipt for follow-up. The
+qualified and compiler-generated argument spelling still waits for C241.

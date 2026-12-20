@@ -1,7 +1,7 @@
 From 2762e0422e287269985e608957d4d361ca71d5b4 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:06:15 +0000
-Subject: [PATCH 1/6] Pin info locals enumeration in compiled slot order
+Subject: [PATCH 1/8] Pin info locals enumeration in compiled slot order
 
 ---
  rust/tcl-vm-cli/tests/top_level_e2e.rs | 28 ++++++++++++++++++++++++++
@@ -43,14 +43,11 @@ index 5836fc4f3..e6a5eddeb 100644
 +        );
 +    }
 +}
--- 
-2.52.0
-
 
 From e22a8b6ab9af4277bf19f43cb2867df42d8b2dbd Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:09:14 +0000
-Subject: [PATCH 2/6] =?UTF-8?q?List=20local=20variables=20in=20the=20proce?=
+Subject: [PATCH 2/8] =?UTF-8?q?List=20local=20variables=20in=20the=20proce?=
  =?UTF-8?q?dure=E2=80=99s=20compiled=20slot=20order?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -80,7 +77,7 @@ index e893a7958..202fa37a3 100644
 +    }
      build_name_list(ops, names)
  }
- 
+
 diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
 index 9e61b3613..84275b00b 100644
 --- a/rust/tcl-vm/src/interp.rs
@@ -113,14 +110,11 @@ index 9e61b3613..84275b00b 100644
              f.locals
                  .iter()
                  .filter(|(_, id)| {
--- 
-2.52.0
-
 
 From b4207a14727da3a1af032dde39fabfb39d5dbdb8 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:12:38 +0000
-Subject: [PATCH 3/6] Pin array ensemble visibility and defaults across Tcl
+Subject: [PATCH 3/8] Pin array ensemble visibility and defaults across Tcl
  releases
 
 ---
@@ -374,14 +368,11 @@ index 000000000..283e6aeb4
 +    array set a {}
 +    row recreated-no-default {array default exists a}
 +}
--- 
-2.52.0
-
 
 From 6903287134014424beff01657504493d82379c26 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:23:46 +0000
-Subject: [PATCH 4/6] Implement Tcl array defaults and gate private array
+Subject: [PATCH 4/8] Implement Tcl array defaults and gate private array
  members
 
 ---
@@ -482,7 +473,7 @@ index e63fbb1ac..b36c8fd36 100644
 @@ -118,18 +118,8 @@ fn array_for_variables(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<[Vec
      })
  }
- 
+
 -fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'static [u8], Code> {
 -    // TIP 508's own option table (`tclVar.c`), resolved with
 -    // `Tcl_GetIndexFromObj(…, "option", 0)` in C table order.
@@ -499,7 +490,7 @@ index e63fbb1ac..b36c8fd36 100644
 +    tcl_cmd_core::array::default_option(&obj_bytes(argv[2]))
          .map_err(|error| interp.report_cmd_error(error))
  }
- 
+
 @@ -224,7 +214,7 @@ fn array_cmd_after_trace(
      argv: &[*mut TclObj],
      sub: &[u8],
@@ -570,7 +561,7 @@ index f37011f67..3b47b4afb 100644
 @@ -345,6 +345,17 @@ fn validation_precedes_array_traces_at_the_same_boundaries_as_tcl() {
      }
  }
- 
+
 +#[test]
 +fn array_default_set_returns_empty() {
 +    let sheet =
@@ -590,9 +581,9 @@ index af1f342ba..e18f8913e 100644
 --- a/rust/tcl-cmd-core/src/array.rs
 +++ b/rust/tcl-cmd-core/src/array.rs
 @@ -47,6 +47,20 @@ use crate::error::{CmdError, VarLookup, VarMiss, VarOp};
- 
+
  pub mod search;
- 
+
 +/// Resolve TIP 508's inner option, whose order in diagnostics is set by
 +/// `ArrayDefaultCmd` in Tcl's variable implementation.
 +///
@@ -617,7 +608,7 @@ index 42e1371fb..096e03537 100644
 @@ -106,7 +106,7 @@ const NAMES_MODE_VALUES: &[ArgValue] = &[
      },
  ];
- 
+
 -static SUBCOMMANDS: &[SubCommand] = &[
 +pub(super) static SUBCOMMANDS: &[SubCommand] = &[
      SubCommand {
@@ -659,7 +650,7 @@ index fdf8987e5..bfb6ce0a6 100644
 @@ -23,7 +23,7 @@
  //! `array unset a` (no pattern) that iterates and unsets elements would leave
  //! an empty array instead of removing the whole array.
- 
+
 -use tcl_cmd_core::array::search;
 +use tcl_cmd_core::{CmdError, VarMiss, array::search};
  use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
@@ -693,7 +684,7 @@ index fdf8987e5..bfb6ce0a6 100644
          vm.runtime_version(),
 @@ -110,6 +111,9 @@ fn cmd_array(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
  }
- 
+
  fn array_op(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
 +    if sub == "default" {
 +        return array_default(vm, rest);
@@ -704,7 +695,7 @@ index fdf8987e5..bfb6ce0a6 100644
 @@ -130,6 +134,65 @@ fn array_op(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
      array_op_after_trace(vm, sub, rest, None)
  }
- 
+
 +/// TIP 508 validates the outer arity and option before `LocateArray`, then
 +/// checks the option's own arity after any array trace has run.
 +fn array_default(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
@@ -810,7 +801,7 @@ index 84275b00b..3c59256c7 100644
 -        }
 +        self.get_var_from(self.current_level(), name)
      }
- 
+
      /// Write a scalar with no trace firing (frame argument binding, rollback).
 @@ -12548,10 +12543,7 @@ impl Vm {
      /// Frame-addressed scalar read (the storage half of [`get_var`](Self::get_var)).
@@ -822,7 +813,7 @@ index 84275b00b..3c59256c7 100644
 -        }
 +        self.read_cell_value(id)
      }
- 
+
      /// Frame-addressed scalar write (the storage half of
 @@ -12776,7 +12768,7 @@ impl Vm {
      /// element — the `info exists` / `existStk` semantic.
@@ -836,7 +827,7 @@ index 84275b00b..3c59256c7 100644
 @@ -12853,6 +12845,18 @@ impl Vm {
          }
      }
- 
+
 +    /// A Tcl read of an undefined element, including through an alias, can
 +    /// return the enclosing array's default without defining the element.
 +    fn read_cell_value(&self, id: VarId) -> Option<Value> {
@@ -853,9 +844,9 @@ index 84275b00b..3c59256c7 100644
      /// already-resolved array cell — the tail of
      /// [`get_array_elem`](Self::get_array_elem).
 @@ -13042,17 +13046,87 @@ impl Vm {
- 
+
      // Arrays (link-aware via `locate`)
- 
+
 +    pub(crate) fn array_default_at(&self, target: &ArrayTarget) -> Result<Option<Value>, VarMiss> {
 +        let cell = target.cell_id().and_then(|id| self.var_arena.get(id));
 +        match cell.map(crate::vars::VarCell::state) {
@@ -926,7 +917,7 @@ index 84275b00b..3c59256c7 100644
      pub(crate) fn get_array_elem(&self, name: &str, key: &str) -> Option<Value> {
          self.get_array_elem_from(self.current_level(), name, key)
      }
- 
+
      fn get_array_elem_from(&self, start: usize, name: &str, key: &str) -> Option<Value> {
          let base_id = self.resolve_var_from(name, start)?.base_id?;
 -        let Local::Array(elements) = self.var_arena.get(base_id)?.state() else {
@@ -943,19 +934,19 @@ index 84275b00b..3c59256c7 100644
 +            .and_then(|resolved| resolved.base_id)
 +            .is_some_and(|id| self.array_elem_exists_at_id(id, key))
      }
- 
+
      /// Write an array element with no trace firing.
 @@ -14634,7 +14708,7 @@ impl VarStore for Vm {
      }
- 
+
      fn exists_elem(&self, frame: FrameId, name: &str, key: &str) -> bool {
 -        self.get_elem(frame, name, key).is_some()
 +        self.array_elem_exists_from(frame.0, name, key)
      }
- 
+
      fn array_keys(&self, frame: FrameId, name: &str) -> Option<Vec<String>> {
 @@ -14666,10 +14740,7 @@ impl VarStore for Vm {
- 
+
      fn array_elem_exists_at(&self, target: &ArrayTarget, key: &str) -> bool {
          target.cell_id().map_or_else(
 -            || {
@@ -978,10 +969,10 @@ index 9a26a9d7f..7fc2bbbd0 100644
 +    array_state: Option<Box<ArrayMetadata>>,
      link_origin: FrameLinkOrigin,
  }
- 
+
 @@ -68,17 +68,27 @@ impl VarCell {
      }
- 
+
      pub(crate) fn array_state(&self) -> Option<&ArrayState> {
 -        self.array_state.as_deref()
 +        self.array_state.as_ref().map(|array| &array.search)
@@ -997,7 +988,7 @@ index 9a26a9d7f..7fc2bbbd0 100644
 +    search: ArrayState,
 +    default: Option<Value>,
  }
- 
+
 -fn array_state(state: &VarState) -> Option<Box<ArrayState>> {
 +fn array_state(state: &VarState) -> Option<Box<ArrayMetadata>> {
      let VarState::Array(elements) = state else {
@@ -1056,7 +1047,7 @@ index 9a26a9d7f..7fc2bbbd0 100644
 +            array.default = value;
          }
      }
- 
+
 diff --git a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect
 index daa1a8fd1..02bec7056 100644
 --- a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect
@@ -1163,7 +1154,7 @@ index 283e6aeb4..57c36db54 100644
 +    return [list $status $pair]
  }
  puts [list compiled-array-for [array_loop]]
- 
+
 @@ -70,9 +72,25 @@ if {[package vcompare $release 9.0] >= 0} {
      row scalar-get {array default get scalar}
      row scalar-set {array default set scalar value}
@@ -1171,7 +1162,7 @@ index 283e6aeb4..57c36db54 100644
 +    row missing-array-element-set {array default set newArray(k) value}
 +    row rejected-element-storage {list [array exists newArray] [array size newArray]}
      row missing-parent {array default set noSuchNamespace::a value}
- 
+
      unset a
      array set a {}
      row recreated-no-default {array default exists a}
@@ -1190,14 +1181,11 @@ index 283e6aeb4..57c36db54 100644
 +    trace remove variable primary array retarget
 +    row after-retarget {list [array default exists primary] [array default get secondary]}
  }
--- 
-2.52.0
-
 
 From 9ff5334d192df07a907370b29b36aeb913431448 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:26:04 +0000
-Subject: [PATCH 5/6] Keep Tcl 8.4 and 8.5 inline array calls on the public
+Subject: [PATCH 5/8] Keep Tcl 8.4 and 8.5 inline array calls on the public
  command
 
 ---
@@ -1210,7 +1198,7 @@ index f233e4897..6b76ab4ba 100644
 +++ b/rust/tcl-compiler/src/codegen/cmd_subst.rs
 @@ -2719,6 +2719,11 @@ impl CodegenCtx<'_> {
      }
- 
+
      fn emit_inline_array(&mut self, args: &[(String, bool)]) {
 +        if !self.vm_release().has_array_ensemble() {
 +            self.used_inline_cmd_subst = false;
@@ -1220,14 +1208,11 @@ index f233e4897..6b76ab4ba 100644
          let sub = &args[0].0;
          let rest = &args[1..];
          if sub == "exists" && rest.len() == 1 && self.compiles_locals() && !is_qualified(&rest[0].0)
--- 
-2.52.0
-
 
 From 48dfcd8ad191359d0f8df6ffafa54ed9872a7a66 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:27:40 +0000
-Subject: [PATCH 6/6] Keep array defaults available to a traced element read
+Subject: [PATCH 6/8] Keep array defaults available to a traced element read
 
 ---
  rust/tcl-vm/src/interp.rs                     | 22 ++++++++++++++++---
@@ -1278,7 +1263,7 @@ index 3c59256c7..b03c6d545 100644
 @@ -12857,6 +12865,14 @@ impl Vm {
          })
      }
- 
+
 +    /// An explicit element read keeps the parent it located before running
 +    /// traces. If a callback unsets the element, that same array can still
 +    /// supply a default.
@@ -1350,6 +1335,138 @@ index 57c36db54..eec42f999 100644
 +    trace add variable traced(k) read remove-element
 +    row retired-array-get {array get traced}
  }
--- 
-2.52.0
 
+From a1caea1eebef7655e4c3dfb42c1a24ee97f9d65d Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 12:16:43 +0000
+Subject: [PATCH 7/8] Pin standalone qualified array dispatch and ambiguous
+ errors
+
+---
+ runtime/rust/tests/array_trace_oracle.rs | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/runtime/rust/tests/array_trace_oracle.rs b/runtime/rust/tests/array_trace_oracle.rs
+index 3b47b4afb..cdcd4c5e1 100644
+--- a/runtime/rust/tests/array_trace_oracle.rs
++++ b/runtime/rust/tests/array_trace_oracle.rs
+@@ -377,3 +377,23 @@ fn validation_errors_preserve_tcl_9_structured_codes() {
+         assert_eq!(oracle, expected);
+     }
+ }
++
++#[test]
++fn qualified_array_members_and_ambiguous_prefix_match_the_ensemble() {
++    let sheet = r#"
++::tcl::array::set probe {k value}
++::tcl::array::default set probe fallback
++set status [catch {array n probe}]
++set code $::errorCode
++set before [list [::tcl::array::exists probe] [::tcl::array::get probe] \
++    [::tcl::array::names probe] [::tcl::array::size probe] \
++    [::tcl::array::default get probe]]
++::tcl::array::unset probe
++set ::out [list $status $code $before [array exists probe]]
++"#;
++    let expected = "1 {TCL LOOKUP SUBCOMMAND n} {1 {k value} k 1 fallback} 0";
++    assert_eq!(runtime_result(sheet), expected);
++    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, sheet)) {
++        assert_eq!(oracle, expected);
++    }
++}
+
+From 196f4e1d17c2f5deeab64970557f40e8c5d951b3 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 12:17:07 +0000
+Subject: [PATCH 8/8] Register qualified standalone array members and report
+ ensemble misses
+
+---
+ runtime/rust/src/cmd_array.rs | 45 +++++++++++++++++++++++++----------
+ 1 file changed, 32 insertions(+), 13 deletions(-)
+
+diff --git a/runtime/rust/src/cmd_array.rs b/runtime/rust/src/cmd_array.rs
+index b36c8fd36..49021a92f 100644
+--- a/runtime/rust/src/cmd_array.rs
++++ b/runtime/rust/src/cmd_array.rs
+@@ -23,7 +23,7 @@
+ use tcl_cmd_core::array::search;
+ use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
+
+-use crate::interp::{new_string, obj_bytes, Code, Interp};
++use crate::interp::{error_code_list, new_string, obj_bytes, Code, Interp};
+ use crate::obj::TclObj;
+
+ /// Register `array`.
+@@ -31,19 +31,36 @@ pub fn install(interp: &mut Interp) {
+     interp.register_builtin(b"array", array_cmd);
+     interp.register_builtin(b"::tcl::array::for", qualified_array_for);
+     interp.register_builtin(b"::tcl::array::anymore", |i, a| {
+-        qualified_search(i, a, b"anymore")
++        qualified_member(i, a, b"anymore")
++    });
++    interp.register_builtin(b"::tcl::array::default", |i, a| {
++        qualified_member(i, a, b"default")
+     });
+     interp.register_builtin(b"::tcl::array::donesearch", |i, a| {
+-        qualified_search(i, a, b"donesearch")
++        qualified_member(i, a, b"donesearch")
++    });
++    interp.register_builtin(b"::tcl::array::exists", |i, a| {
++        qualified_member(i, a, b"exists")
++    });
++    interp.register_builtin(b"::tcl::array::get", |i, a| qualified_member(i, a, b"get"));
++    interp.register_builtin(b"::tcl::array::names", |i, a| {
++        qualified_member(i, a, b"names")
+     });
+     interp.register_builtin(b"::tcl::array::nextelement", |i, a| {
+-        qualified_search(i, a, b"nextelement")
++        qualified_member(i, a, b"nextelement")
++    });
++    interp.register_builtin(b"::tcl::array::set", |i, a| qualified_member(i, a, b"set"));
++    interp.register_builtin(b"::tcl::array::size", |i, a| {
++        qualified_member(i, a, b"size")
+     });
+     interp.register_builtin(b"::tcl::array::startsearch", |i, a| {
+-        qualified_search(i, a, b"startsearch")
++        qualified_member(i, a, b"startsearch")
+     });
+     interp.register_builtin(b"::tcl::array::statistics", |i, a| {
+-        qualified_search(i, a, b"statistics")
++        qualified_member(i, a, b"statistics")
++    });
++    interp.register_builtin(b"::tcl::array::unset", |i, a| {
++        qualified_member(i, a, b"unset")
+     });
+ }
+
+@@ -125,12 +142,14 @@ fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'s
+
+ fn unknown_subcommand(interp: &mut Interp, sub: &[u8]) -> Code {
+     let names = subcommand_names(interp);
+-    interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
+-        names,
+-        sub,
+-        true,
+-        b"::tcl::array",
+-    ))
++    let message =
++        tcl_cmd_core::ensemble::unknown_subcommand_message(names, sub, true, b"::tcl::array");
++    if interp.runtime_version().has_array_ensemble() {
++        let code = error_code_list(&[b"TCL", b"LOOKUP", b"SUBCOMMAND", sub]);
++        interp.error_with_code(&message, &code)
++    } else {
++        interp.set_error(&message)
++    }
+ }
+
+ fn array_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+@@ -164,7 +183,7 @@ fn qualified_array_for(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+     array_member(interp, &[head, head, variables, array, body], b"for")
+ }
+
+-fn qualified_search(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
++fn qualified_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
+     let mut args = Vec::with_capacity(argv.len() + 1);
+     args.push(argv[0]);
+     args.extend_from_slice(argv);
