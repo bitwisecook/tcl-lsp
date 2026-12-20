@@ -817,10 +817,10 @@ The steward adds items here as they surface. To take one, move it into your own 
 ## Chunks
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
-- Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
+- Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: active
-- Last check-in: 2026-12-19T14:05Z
-- Synced to rust at: 504254ba (rc at 899dcbed)
+- Last check-in: 2026-12-20T10:29Z
+- Synced to rust at: `fdeecbe76` (startup board `19a273815`, audit `3b189f105`; prior RC at `899dcbed`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -843,6 +843,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T10:29Z: Operator reassigned the steward session. Resuming the watch, tracker reconciliation and release-readiness check from the pushed board and audit heads.
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
   - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081),  and in the pool #940 C247, #3059, #3060 and #3073. #3056 (01, #973): exact-head review at 04:31Z raised 2 P2 findings, back with 01; I merge once the review is clean (the maintainer asked me to). Waiting on the maintainer: #3084, #3085 and #3087 (2.2.8?).
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
