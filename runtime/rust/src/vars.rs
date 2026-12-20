@@ -1450,7 +1450,7 @@ mod tests {
             set(f, ns, GLOBAL, b"x", sobj(b"world")).unwrap(); // overwrite releases
             assert_eq!(as_str(get(f, ns, GLOBAL, b"x")), Some(b"world".to_vec()));
             assert!(get(f, ns, GLOBAL, b"x").is_some());
-            assert!(unset(f, ns, GLOBAL, b"x", false));
+            assert!(unset(f, ns, GLOBAL, b"x", false).is_ok());
             assert_eq!(get(f, ns, GLOBAL, b"x"), None);
         });
     }
@@ -1463,7 +1463,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::pinged")), Some(b"1".to_vec()));
             set(f, ns, GLOBAL, b"::pinged", sobj(b"2")).unwrap();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"pinged")), Some(b"2".to_vec()));
-            unset(f, ns, GLOBAL, b"pinged", false);
+            let _ = unset(f, ns, GLOBAL, b"pinged", false);
         });
     }
 
@@ -1475,7 +1475,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::x")), Some(b"5".to_vec()));
             // and it reads as the unqualified `x` *inside* ::a.
             assert_eq!(as_str(get(f, ns, a, b"x")), Some(b"5".to_vec()));
-            unset(f, ns, GLOBAL, b"::a::x", false);
+            let _ = unset(f, ns, GLOBAL, b"::a::x", false);
         });
     }
 
@@ -1507,7 +1507,7 @@ mod tests {
                 Some(b"v".to_vec())
             );
             assert!(is_array(f, ns, GLOBAL, b"::a::arr"));
-            unset(f, ns, GLOBAL, b"::a::arr", false);
+            let _ = unset(f, ns, GLOBAL, b"::a::arr", false);
         });
     }
 
@@ -1533,7 +1533,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::x")), Some(b"99".to_vec()));
             // `unset y` follows the link and unsets the *target* (C Tcl); the link
             // cell remains but now points at an unset var.
-            unset(f, ns, GLOBAL, b"y", false);
+            let _ = unset(f, ns, GLOBAL, b"y", false);
             assert_eq!(get(f, ns, GLOBAL, b"::a::x"), None);
             assert_eq!(get(f, ns, GLOBAL, b"y"), None);
             // the residual link cell owns nothing and is released on table drop.
@@ -1554,7 +1554,7 @@ mod tests {
             set(f, ns, GLOBAL, b"g", sobj(b"updated")).unwrap(); // through the link
             f.pop();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"g")), Some(b"updated".to_vec()));
-            unset(f, ns, GLOBAL, b"g", false);
+            let _ = unset(f, ns, GLOBAL, b"g", false);
         });
     }
 
@@ -1569,7 +1569,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, a, b"v")), Some(b"99".to_vec())); // the local
             f.pop();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::v")), Some(b"10".to_vec())); // untouched
-            unset(f, ns, GLOBAL, b"::a::v", false);
+            let _ = unset(f, ns, GLOBAL, b"::a::v", false);
         });
     }
 
@@ -1582,7 +1582,7 @@ mod tests {
             set(f, ns, a, b"v", sobj(b"7")).unwrap(); // writes through to ::a::v
             f.pop();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::v")), Some(b"7".to_vec()));
-            unset(f, ns, GLOBAL, b"::a::v", false);
+            let _ = unset(f, ns, GLOBAL, b"::a::v", false);
         });
     }
 
@@ -1594,7 +1594,7 @@ mod tests {
             assert_eq!(get(f, ns, GLOBAL, b"g"), None); // still unset, no link installed
             set(f, ns, GLOBAL, b"g", sobj(b"1")).unwrap();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"g")), Some(b"1".to_vec()));
-            unset(f, ns, GLOBAL, b"g", false);
+            let _ = unset(f, ns, GLOBAL, b"g", false);
         });
     }
 }
