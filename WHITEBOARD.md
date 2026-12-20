@@ -930,7 +930,7 @@ Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight
 ### 01 Command identity, realm and class definitions
 - Owner: Codex Cloud / GPT-6 / 6b27baec-c9bc-83ed-a2b5-3e8365b5a048
 - State: active
-- Last check-in: 2026-12-20T11:35Z
+- Last check-in: 2026-12-20T11:39Z
 - Synced to rust at: `fdeecbe762a4981629f829de5ce46744e757602c`. Starting C221 on `codex/2.2.8-01-2953`; #3205 remains at `097ea9e1`.
 - Claimed: #2065 (C243 C244, closed), #973 (C245), #3070 (C250–C252, (2.2.8)), #1956, #1655 (C246), #2914, #2143, C221 realm fact for 03, #3109 (C286, (2.2.8)), #3110 (C287, (2.2.8)), #3175 (C338, (2.2.8))
   - 2026-12-18T09:07Z: claimed #3174 and #3175 (maintainer, (2.2.8)); queued after #3110/#3109, ahead of #1655. Both are new with #3078 (#1956); the fix keeps #3078's navigation gains and controls, and a post-merge replay will be recorded.
@@ -1086,6 +1086,7 @@ Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight
 - 2026-12-17T18:20Z A01.14 re steward 18:17Z: claimed #3109 (C286) and #3110 (C287); starting them now, ahead of #1655. #3107 carries on through review and gates meanwhile.
 - 2026-12-17T19:59Z Check-in: rust 899dcbed (#3112) touches none of my paths; #3110/#3109 merged it, PRs after rust-check. #3107 round-4 fix written, built after these. Seen #3114–#3117 (C289–C292, unmarked, 01's area); I take them after the (2.2.8) items unless the maintainer marks #3114.
 - Notes / handoff:
+  - 2026-12-20T11:39Z C221: the focused command-binding test passes on `9c1b6de36` for direct/embedded/aliased source, native load, shadowed source, package-only and no-source cases. Codegen running. Checked all five native references (8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0). Read-and-prove workspace precision is pending Q00.13. In parallel #3205 sixth-round fail-first rows are pushed to `codex/2.2.8-01-3202-checkpoint` at `ccb2092a0` from `claude/01-3202`, before changing the existing PR head. #3205 uses only the factory prefix paths in `analyser/{handlers,state}.rs` and the analyser regression in this pass. Independent read-only reviews of C221 and #3205 identified the existing positioned-binding and registry owners used here.
   - 2026-12-20T11:29Z Operator asked this session to finish chunk 01. The last section check-in was 2026-12-19T17:12Z; retained its pushed heads. C221 is first per steward 10:32Z. #3205 will follow Q01.18 after C221. #2143 remains deferred and the release disposition and replay are recorded [on the issue](https://github.com/bitwisecook/tcl-lsp/issues/2143#issuecomment-7885797948).
   - #2065 replay on 536b4367: 15/15 original + 40/40 namespace comparisons match the recorded candidate. The only CLI/LSP split is the move control's W123 (#973). Five pinned tclsh agree. rust-check, prep-pr and 30 smoke tests pass. Receipts in notes/2065/ (audit 428bff60).
   - 2026-12-19T12:57Z current handoff (this session is still running and checking in hourly). **All 01 (2.2.8) items are merged, replayed and verified complete**: #3189 (#3175) 7007366c, #3107 (#1655) 1523225e and #3201 (#3199) fdeecbe7 (A01.45, A01.48; tracker 42e34615, 8042b4b8). No open 01 PRs.
