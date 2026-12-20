@@ -1459,22 +1459,25 @@ fn diag_workspace_requires_an_entry_for_source_binding_evidence() {
         &format!("{source}\nproc p {{}} {{set s 1; set s 2; peek}}\np\n"),
     );
     let load_main = tcl_syntax::list::join_list(["source", main.to_str().expect("UTF-8 path")]);
-    scratch.write(
-        "driver.tcl",
-        &format!(
-            "proc observe {{command op}} {{if {{[lindex $command 1] eq \"s\"}} {{puts [lindex $command 2]}}}}\n\
-             trace add execution set enter observe\n{load_main}\n"
-        ),
-    );
-    assert!(
-        diag_rows_in_with(
-            &scratch,
-            &["--dialect", "tcl8.6"],
-            &["driver.tcl", "main.tcl"]
-        )
-        .into_iter()
-        .all(|(path, code, _, _)| path != "main.tcl" || code != "W220")
-    );
+    for invocation in [&load_main, &format!("list [{load_main}]")] {
+        scratch.write(
+            "driver.tcl",
+            &format!(
+                "proc observe {{command op}} {{if {{[lindex $command 1] eq \"s\"}} {{puts [lindex $command 2]}}}}\n\
+                 trace add execution set enter observe\n{invocation}\n"
+            ),
+        );
+        assert!(
+            diag_rows_in_with(
+                &scratch,
+                &["--dialect", "tcl8.6"],
+                &["driver.tcl", "main.tcl"]
+            )
+            .into_iter()
+            .all(|(path, code, _, _)| path != "main.tcl" || code != "W220"),
+            "{invocation}"
+        );
+    }
 }
 
 #[cfg(unix)]

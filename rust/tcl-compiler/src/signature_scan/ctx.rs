@@ -95,6 +95,8 @@ pub(super) struct ProcBodyInfo {
 pub(super) struct ScanCtx<'r> {
     /// Public result accumulator.
     pub(super) result: SignatureScanResult,
+    /// Nesting of substitution scripts scanned for source targets.
+    pub(super) source_substitution_depth: u32,
     /// Factory-call candidates collected during pass 1.
     pub(super) candidates: Vec<FactoryCandidate>,
     /// Proc-body records collected during pass 1, used to identify

@@ -5587,6 +5587,12 @@ impl Analyser {
             self.resolve_analyser_hook(resolved, site.args)
         };
         match hook {
+            Some(Hook::Source) => self.handle_source_command(
+                site.args,
+                site.arg_tokens,
+                site.arg_single,
+                site.scope_path,
+            ),
             Some(Hook::NamespaceEnsemble) => self.record_load_time_ensemble_configuration(
                 site.args,
                 site.arg_tokens,
