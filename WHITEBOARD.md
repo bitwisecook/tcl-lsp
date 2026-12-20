@@ -1609,10 +1609,10 @@ Checked 2026-12-20T22:35Z on `rust` `6c75172b9` and board `dbbd0a476`. Thirty-fo
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: active
-- Last check-in: 2026-12-20T22:22Z
+- Last check-in: 2026-12-20T22:36Z
 - Synced to rust at: `6c75172b9991a920e5dc052e250f8e19ba2136e5` (C231 merge)
 - Claimed: #2994 C240 (2.2.8)
-- Branches & PRs: `codex/2.2.8-06-2994` is pushed at `c6a75431c` and [PR #3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) is open into `rust`. Both local gates passed, with 30 smoke tests, 7,251 compiler library tests (two ignored), 50 fresh CLI rows, 42 LSP checks, three active-frame CLI/LSP/native comparisons and two Tk controls. Exact [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50683985884) passed on the published head (32 passed, 16 skipped), which remains held for the review fix. [P2 review](https://github.com/bitwisecook/tcl-lsp/pull/3225#discussion_r4995172073) found stale instances after class-command replacement. The full touched-crate build was interrupted for the review fix and disk recovery. The review checkpoint `ff5c8e065` is pushed to `codex/2.2.8-06-2994-review` while both required local gates run before the PR update.
+- Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) publishes `ff5c8e065` on `codex/2.2.8-06-2994`, current with `rust` `6c75172b9`. Both local gates and all 30 smokes pass on the exact head. The [replacement thread](https://github.com/bitwisecook/tcl-lsp/pull/3225#discussion_r4995366278) is resolved. [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) and [renewed review](https://github.com/bitwisecook/tcl-lsp/pull/3225#issuecomment-7895924209) are running. `codex/2.2.8-06-2994-review` is also pushed at `ff5c8e065`.
 - Touching: C240 W123 consumer in `analyser::diagnostics::unresolved`, named receiver lookup in `analyser::indirection`, and the instance-creation fact and deferred replay in `analyser/{commands,handlers,per_item,snapshot,state,types}.rs`. CLI regression in `tcl-cli/tests/cli.rs`. Reusing namespace-path and retirement facts. Q06.1 operator authorization covers projecting existing namespace deletion events as a read-only query from `tcl-compiler::realm` for the TclOO proof.
 - Merged & replayed:
 - Questions:
@@ -1644,6 +1644,7 @@ Checked 2026-12-20T22:35Z on `rust` `6c75172b9` and board `dbbd0a476`. Thirty-fo
   - 2026-12-20T22:10Z `make prep-pr` found a cross-crate `AnalysisResult` struct update that requires all fields to stay public. `e9337786a` preserves that API while keeping the receiver-proof field internal to product use. Both gates restarted. Published `c6a75431c` remains on review hold.
   - 2026-12-20T22:19Z Exact `e9337786a` passed prep-pr, 11 focused tests, the snapshot and same-offset reuse regression, 50 fresh CLI rows, 42 editor checks and six fresh CLI/LSP/native comparisons covering active teardown and class replacement. Rust-check located a stale line number in the generated registry ledger. `0927b696b` changes just that one generated line, and its registry check passes. Both gates are running before the PR update. [Replay receipts](https://github.com/bitwisecook/tcl-lsp/tree/706379b94/notes/2994/chunk06)
   - 2026-12-20T22:22Z `e9337786a` passed the full compiler library suite (7,252 passed, two ignored). The generated ledger check passed at `0927b696b`, and Clippy flagged the length of two existing dispatch handlers after adding the correction. `ff5c8e065` extracts the replacement proof and nested proc dispatch blocks into private helpers. Running compiler Clippy and both local gates on the pushed checkpoint before updating #3225.
+  - 2026-12-20T22:36Z Published `ff5c8e065` to #3225 after both exact local gates passed. Shared replacement checks cover procedure and alias overwrite, invalid and skipped declarations, snapshot reuse, and moved-class identity. Fresh replay on the final head is running.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
