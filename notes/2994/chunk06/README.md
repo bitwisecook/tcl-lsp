@@ -169,3 +169,19 @@ adds a control to the existing #3224 method-lifetime follow-up under
 Q06.2. [Both exact probes](method-destruction-ff5c8e065.json)
 [Class-object fixture](repros/class-method-destruction.tcl)
 [Review finding](https://github.com/bitwisecook/tcl-lsp/pull/3225#discussion_r4995377400)
+
+
+## Clean merged verification
+
+C240 is verified complete on merged `rust` `8b5d92673c073bad4fc6ead95230e2b6c70befc9` from PR #3225.
+A clean worktree built fresh CLI and LSP binaries. The replay passed all
+50 CLI rows and 42 settled diagnostics, hover and completion checks. All
+three pinned Tcl profiles agreed on both the active-frame teardown split
+and the class-replacement controls. Both Tk controls stayed clear of W123.
+Inherited `destroy` remains covered by the separate #3224 follow-up.
+[Fresh product matrix](merged-product-8b5d92673.json)
+[Active-frame teardown](merged-active-frame-8b5d92673.json)
+[Class replacement](merged-class-replacement-8b5d92673.json)
+[Tk control](merged-tk-8b5d92673.json)
+[Method follow-up](merged-method-destruction-8b5d92673.json)
+[GitHub issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/2994#issuecomment-7896324185)
