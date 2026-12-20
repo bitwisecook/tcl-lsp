@@ -526,6 +526,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
             ),
             dialect: tcl_lsp_core::optional_profile_for_dialect(dialect),
             external_call_sites: None,
+            source_binding_files: None,
             declared_commands: Some(&declared),
         },
     ));
@@ -548,6 +549,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
             ),
             dialect: tcl_lsp_core::optional_profile_for_dialect(dialect),
             external_call_sites: None,
+            source_binding_files: None,
             declared_commands: Some(&declared),
         },
     )

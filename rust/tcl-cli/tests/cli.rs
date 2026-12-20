@@ -1404,6 +1404,126 @@ fn diag_shares_procs_across_inputs_and_sourced_files() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn diag_uses_the_current_absolute_source_for_dead_store_checks() {
+    let scratch = Scratch::new("issue2953-source-bindings");
+    let library = scratch
+        .write("lib.tcl", "proc peek {} {upvar 1 s v; puts $v}\n")
+        .canonicalize()
+        .expect("canonical library path");
+    let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
+    scratch.write(
+        "main.tcl",
+        &format!("{source}\nproc p {{}} {{set s 1; set s 2; peek}}\np\n"),
+    );
+    let dead_stores = || {
+        diag_rows_in_with(&scratch, &["--dialect", "tcl8.6"], &["main.tcl"])
+            .into_iter()
+            .filter(|(_, code, _, _)| code == "W220")
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(dead_stores(), [row("main.tcl", "W220", 2, 16)]);
+
+    // The source path and the caller stay identical, but the first store
+    // now prints its value through the replacement, so it is observable.
+    scratch.write(
+        "lib.tcl",
+        "rename ::set ::original_set\n\
+         proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}\n\
+         proc peek {} {upvar 1 s v; puts $v}\n",
+    );
+    assert!(dead_stores().is_empty());
+
+    // Invoking a declaration loaded from disk can also replace the builtin.
+    scratch.write(
+        "lib.tcl",
+        "proc setup {} {rename ::set ::original_set; \
+         proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}}\n",
+    );
+    scratch.write(
+        "main.tcl",
+        &format!("{source}\nproc p {{}} {{set s 1; set s 2; puts $s}}\nsetup\np\n"),
+    );
+    assert!(dead_stores().is_empty());
+
+    std::fs::remove_file(library).expect("remove sourced file");
+    assert!(dead_stores().is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn diag_workspace_requires_an_entry_for_source_binding_evidence() {
+    let scratch = Scratch::new("issue2953-nested-source");
+    let library = scratch
+        .write("lib.tcl", "proc peek {} {upvar 1 s v; puts $v}\n")
+        .canonicalize()
+        .expect("canonical library path");
+    let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
+    let main = scratch.write(
+        "main.tcl",
+        &format!("{source}\nproc p {{}} {{set s 1; set s 2; peek}}\np\n"),
+    );
+    let load_main = tcl_syntax::list::join_list(["source", main.to_str().expect("UTF-8 path")]);
+    for invocation in [
+        &load_main,
+        &format!("list [{load_main}]"),
+        &format!("if {{(\"x {{[{load_main}]}}\") ne \"\"}} {{}}"),
+        &format!("proc run {{}} {{{load_main}}}; run"),
+        &format!(
+            "interp alias {{}} enter {{}} source; enter {{{}}}",
+            main.display()
+        ),
+        &format!("set script {{{load_main}}}; eval $script"),
+    ] {
+        scratch.write(
+            "driver.tcl",
+            &format!(
+                "proc observe {{command op}} {{if {{[lindex $command 1] eq \"s\"}} {{puts [lindex $command 2]}}}}\n\
+                 trace add execution set enter observe\n{invocation}\n"
+            ),
+        );
+        assert!(
+            diag_rows_in_with(
+                &scratch,
+                &["--dialect", "tcl8.6"],
+                &["driver.tcl", "main.tcl"]
+            )
+            .into_iter()
+            .all(|(path, code, _, _)| path != "main.tcl" || code != "W220"),
+            "{invocation}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn diag_workspace_keeps_a_trailing_namespace_separator_distinct() {
+    let scratch = Scratch::new("issue2953-trailing-command-separator");
+    let library = scratch
+        .write("lib.tcl", "proc hello {} {}\n")
+        .canonicalize()
+        .expect("canonical library path");
+    let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
+    scratch.write(
+        "main.tcl",
+        &format!(
+            "{source}\nproc p {{}} {{set s 1; set s 2; puts $s}}\n\
+             set auto_index(hello::) {{\n\
+                 rename ::set ::original_set\n\
+                 proc ::set {{name value}} {{puts $value; uplevel 1 ::original_set $name $value}}\n\
+                 namespace eval hello {{}}\n\
+                 proc hello:: {{}} {{}}\n\
+             }}\nhello::\np\n"
+        ),
+    );
+    assert!(
+        diag_rows_in_with(&scratch, &["--dialect", "tcl8.6"], &["main.tcl"])
+            .into_iter()
+            .all(|(path, code, _, _)| path != "main.tcl" || code != "W220")
+    );
+}
+
 /// A command the active dialect lacks is no W002 when another input defines
 /// the proc the call resolves to: Jim's test files call
 /// `::tcltest::cleanupTests`, which the `tcltest.tcl` they source defines, and
