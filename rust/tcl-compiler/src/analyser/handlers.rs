@@ -9292,10 +9292,10 @@ impl Analyser {
     ///   `eval {return}`, `uplevel 1 {return}`: likewise, the completion
     ///   propagates out of the body rather than ending at it.
     ///
-    /// An incomplete scan returns `None` when statements or a command
-    /// body may still run. The caller can then retire the incomplete table
-    /// for an ordinary or runtime-selected Tcl script. A terminal plain
-    /// call keeps the untyped walk's conservative completion fallback.
+    /// An incomplete scan returns `None` when a later statement or nested
+    /// body may still run. Definition scripts can also change ordinary
+    /// command slots. A terminal plain call keeps the untyped walk's
+    /// completion fallback.
     ///
     /// [`InvocationCompletion::Terminates`]: tcl_registry::registry::InvocationCompletion::Terminates
     /// [`InvocationCompletion::ReturnsResult`]: tcl_registry::registry::InvocationCompletion::ReturnsResult
