@@ -8772,13 +8772,18 @@ impl Analyser {
             }
             return;
         };
-        let _ = self.static_prefix_falls_through(
+        let complete = self.static_prefix_falls_through(
             &arm_caller,
             arm.body_span,
             arm.body_span.end(),
             depth + 1,
         );
         self.restore_maybe_run(Some(before));
+        if !complete && let Some(walk) = &mut self.prefix_walk_commands {
+            // A failed proof may stop before the script actually stops.
+            // Its unchecked suffix could still change any command slot.
+            walk.opaque = true;
+        }
     }
 
     /// Prove the possible selected arms. With an unknown selection, the
