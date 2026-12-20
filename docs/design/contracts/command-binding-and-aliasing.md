@@ -178,6 +178,13 @@ to a command that neither the registry nor this document declares. Packages
 loaded by `package require` are assumed not to delete global commands. A
 self-rename is judged only once both names resolve from `::` (#3110).
 
+The compiler's typed command-binding sites also track whether `source` or a
+native extension initializer may execute code outside the analysed module
+before the site runs. The positioned state carries this fact into later
+procedure entries. A store whose original command may have been replaced
+cannot be removed as a builtin assignment (#2953). A package load retains
+its existing, more general command-domain opacity.
+
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
 dispatch, anchored at the global namespace**, and prepends the frozen prefix
