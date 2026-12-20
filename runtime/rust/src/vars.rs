@@ -1198,23 +1198,6 @@ pub(crate) fn resolve_var_bytes(
 
 // link installation (global / variable / upvar)
 
-fn link_local_with_origin(
-    frames: &mut FrameStack,
-    ns: &mut Namespaces,
-    current_ns: NsId,
-    local: &[u8],
-    target: Link,
-    origin: FrameLinkOrigin,
-) {
-    let here = current_home(frames, current_ns);
-    if target.home == here && target.elem.is_none() && target.name == local {
-        return; // already the same variable — `global`/`variable` is a no-op
-    }
-    let mut target = target;
-    let hold = hold_target(frames, ns, &mut target);
-    table_mut(frames, ns, here).insert_link_with_origin(local, target, origin, hold);
-}
-
 /// Keep an alias's element entry alive in either type of variable table.
 /// Scalar frame variables already have stable slots.
 fn hold_target(
@@ -1323,27 +1306,28 @@ fn make_variable_mapped_with_origin(
     target: &[u8],
     origin: FrameLinkOrigin,
 ) {
-    // C's `variable` (`TclLookupSimpleVar` with create) materialises the
-    // namespace variable itself as an *undefined Var* before any value is
-    // set.  The self-link cell is our stand-in: persistent in the namespace
-    // table, it reads / `info exists` as missing, a write replaces it — and,
-    // under the 8.x semantics, it blocks the namespace-scope global
-    // fallback exactly as C's undefined Var does.  An existing value is
-    // never clobbered.
+    // A declaration materialises the namespace variable before it has a
+    // value. On Tcl 8.x this also blocks the global alternate lookup.
+    let target_home = VarHome::Namespace(target_ns);
     ns.var_table_mut(target_ns)
-        .ensure_undefined(target, VarHome::Namespace(target_ns), false);
-    link_local_with_origin(
-        frames,
-        ns,
-        current_ns,
-        local,
-        Link {
-            home: VarHome::Namespace(target_ns),
-            name: target.to_vec(),
-            elem: None,
-        },
-        origin,
-    );
+        .ensure_undefined(target, target_home, false);
+    let here = current_home(frames, current_ns);
+    if target_home == here && target == local {
+        return;
+    }
+    let mut link = Link {
+        home: target_home,
+        name: target.to_vec(),
+        elem: None,
+    };
+    let hold = if origin == FrameLinkOrigin::TclOoInstance {
+        // The instance projection names the object namespace's direct cell.
+        // `info consts` must distinguish that cell from an ordinary upvar.
+        Some(ns.var_table_mut(target_ns).hold(target))
+    } else {
+        hold_target(frames, ns, &mut link)
+    };
+    table_mut(frames, ns, here).insert_link_with_origin(local, link, origin, hold);
 }
 
 /// Install an upvar in the local context. False means the destination is the
