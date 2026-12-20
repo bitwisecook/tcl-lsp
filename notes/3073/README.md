@@ -11,3 +11,7 @@ The candidate moves flag cleanup into the shared completion of an evaluation tha
 Fresh TclVM and standalone at `d391c2652` match all 30 idle controls against the five pinned Tcl releases. They also match all 24 original supporting-release executions, 60 prior review controls, ten interpreter-tree event controls and six active-unwind recovery executions. All 20 legacy refusals retain the product output recorded by independent validation. `042642628` documents the active and idle distinction in the child-interpreter contract. The release gates and full touched suites remain pending. [Comparison summary](candidate/candidate-all-controls.log) [Idle matrix](candidate/c258-idle.json) [Product hashes](candidate/candidate-products.sha256)
 
 The exact Rust gate passed on `31925b516`, synced to `fdeecbe76`. All 393 core command backings agree. Prep-pr and the refreshed owner and product suites follow. C258 remains last in the runtime merge sequence. [Gate receipt](candidate/rust-check-31925b516.txt)
+
+## Refreshed runtime replay on `31925b516`
+
+Fresh TclVM and standalone builds match 130 stdout, stderr and process-status comparisons, comprising the 30 new cases, all 24 original supported-release cases, six active-unwind recovery cases and 70 cancellation and interpreter-tree review cases. All 20 recorded Tcl 8.4 and 8.5 refusals are preserved. The Rust gate already passed on this head. Prep-pr, full owner suites and the fresh CLI probe remain before publication. [Exact product receipt](candidate/31925b516)
