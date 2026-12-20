@@ -1,0 +1,15 @@
+warning: tcl-runtime@0.1.0: libtommath source not found; bignum backend disabled
+error[E0433]: cannot find `expr` in the crate root
+error[E0433]: cannot find `expr` in the crate root
+error[E0433]: cannot find `expr` in the crate root
+error[E0433]: cannot find `expr` in the crate root
+error[E0433]: cannot find `expr` in the crate root
+error[E0433]: cannot find `expr` in the crate root
+error[E0433]: cannot find `expr` in the crate root
+error[E0433]: cannot find `expr` in the crate root
+error[E0433]: cannot find `expr` in the crate root
+error[E0433]: cannot find `expr` in the crate root
+warning: tcl-runtime@0.1.0: libtommath source not found; bignum backend disabled
+error: could not compile `tcl-runtime` (lib) due to 10 previous errors
+warning: tcl-runtime@0.1.0: libtommath source not found; bignum backend disabled
+error: could not compile `tcl-runtime` (lib test) due to 10 previous errors

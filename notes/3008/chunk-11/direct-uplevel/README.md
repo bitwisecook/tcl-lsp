@@ -5,3 +5,22 @@ Independent review found that expanding the level word dropped the trailing lite
 The regressions are staged at `c54069de4` and `fd2025f1d`. [Fail-first test](fail-first.txt) and [native comparison](red-replay.json) preserve the two newly observed discrepancies. The raw replay uses the test-only `fd2025f1d` tree and the product executable built immediately before that second fixture edit, with identical runtime sources. The raw results use the four applicable primary Tcl pins over file, stdin and explicit-source entry.
 
 The older PR head `36255ab63` also failed the no-libtommath runtime test and Rust doctest build. Standalone retained the filename using an owning reference declared in the optional expression module. The failing compiler annotations name the unconditional interpreter storage and call sites. [Runtime CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50625710282/job/156213474592) · [Doctest CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50625710282/job/156213474560)
+
+Local `make runtime-rust-test-no-tommath` reproduced the ten E0433
+failures. The correction moves the retained object reference into the
+unconditional object module and preserves the expression-facing API.
+The two frame witnesses use `switch` so they can run in the fallback
+build. Both complete standalone suites at `99638f204` then passed, with
+881 tests without libtommath and 1,049 with it. Standalone Clippy and a
+separate static review of object lifetime and API compatibility passed.
+[Fail-first build](fallback-red.txt) · [Fallback suite](fallback-tests.txt)
+· [Normal suite](standalone-tests.txt)
+
+Two additional frame corners are recorded in [this separate probe](additional.tcl).
+An expansion after the literal body can contribute zero words, preserving
+the native location. This path needs expansion-origin transport rather
+than matching expanded strings. With `interp debug {} -frame 1`, pinned
+8.5, 8.6 and 9.0 preserve a compiled literal argument’s location. Tcl 9.1
+and TclVM both omit that location for the probe. The [raw outputs](additional)
+record the TclVM behavior on all four applicable profiles. They are
+further C106 controls beyond the direct-file corrections.

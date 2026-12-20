@@ -1,0 +1,133 @@
+diff --git a/rust/tcl-vm/src/cmd_frames.rs b/rust/tcl-vm/src/cmd_frames.rs
+index e710c940a..91bc913b8 100644
+--- a/rust/tcl-vm/src/cmd_frames.rs
++++ b/rust/tcl-vm/src/cmd_frames.rs
+@@ -20,7 +20,7 @@
+ use std::cell::{Cell, RefCell};
+ use std::rc::{Rc, Weak};
+
+-use tcl_bytecode::{FunctionAsm, Instruction};
++use tcl_bytecode::{ErrorRegion, ErrorRegionFrame, FunctionAsm, Instruction};
+ use tcl_lexer::{Lexer, SourceMap, TokenType, group_commands};
+ use tcl_runtime_api::Completion;
+ use tcl_syntax::text::TclText;
+@@ -162,6 +162,22 @@ pub(crate) struct CommandFrame {
+     pub(crate) context: FrameContext,
+ }
+
++/// Inlined literal `eval` may still be a separate evaluation in C Tcl.
++pub(crate) fn inlined_eval_region<'asm>(
++    asm: &'asm FunctionAsm,
++    instruction: &Instruction,
++) -> Option<&'asm ErrorRegion> {
++    let span = instruction.source_span?;
++    asm.error_regions
++        .iter()
++        .filter(|region| {
++            matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
++                && region.start <= span.start()
++                && span.end() <= region.end
++        })
++        .max_by_key(|region| region.start)
++}
++
+ fn direct_substitutions(instruction: &Instruction) -> impl Iterator<Item = (&str, u32)> {
+     let enclosing = instruction.error_info_enclosing();
+     enclosing
+@@ -243,6 +259,12 @@ impl CommandFrame {
+         self.asm.instructions.get(self.pc.get())
+     }
+
++    pub(crate) fn in_inlined_eval(&self) -> bool {
++        self.instruction()
++            .and_then(|instruction| inlined_eval_region(&self.asm, instruction))
++            .is_some()
++    }
++
+     fn position(&self) -> (&str, u32) {
+         let (command, line) = self
+             .instruction()
+@@ -284,10 +306,12 @@ impl CommandFrame {
+         let [entry] = grouped.as_slice() else {
+             return None;
+         };
+-        if !entry.expand_markers.is_empty() {
++        let first = entry.words.len().checked_sub(from_end + 1)?;
++        let words = &entry.words[first..];
++        if words.iter().any(|word| word.expand) {
+             return None;
+         }
+-        let word = entry.words.iter().rev().nth(from_end)?;
++        let word = &words[0];
+         let [token] = tokens.get(word.tokens.clone())? else {
+             return None;
+         };
+diff --git a/rust/tcl-vm/src/command.rs b/rust/tcl-vm/src/command.rs
+index ae6952be4..18a0048a4 100644
+--- a/rust/tcl-vm/src/command.rs
++++ b/rust/tcl-vm/src/command.rs
+@@ -29,7 +29,7 @@ use tcl_cmd_core::CmdError;
+ use tcl_dialect::TclVersion;
+ use tcl_runtime_api::completion_options::{self as shared_options, ErrorOptions, OptionValue};
+ use tcl_runtime_api::error_stack::{ErrorStackValueError, validate_error_stack};
+-use tcl_runtime_api::{Code, Completion, NsId, OoId};
++use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
+ use tcl_syntax::formal_params::{has_trailing_args, parse_formal_parameters};
+
+ use crate::error::TclError;
+@@ -414,7 +414,15 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+                     location: match args {
+                         [body] => vm.literal_body_location(body).map_or(
+                             crate::cmd_frames::ScriptFrame::Eval,
+-                            crate::cmd_frames::ScriptFrame::Source,
++                            |origin| {
++                                if evaluation == CommandEvaluation::Direct
++                                    && vm.direct_source_frame_active()
++                                {
++                                    crate::cmd_frames::ScriptFrame::DirectSource(origin)
++                                } else {
++                                    crate::cmd_frames::ScriptFrame::Source(origin)
++                                }
++                            },
+                         ),
+                         _ => crate::cmd_frames::ScriptFrame::Eval,
+                     },
+@@ -2754,7 +2762,7 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+                     fatal_tail: prepared.fatal_tail,
+                     level: (target != cur).then_some(target),
+                     location: crate::cmd_frames::ScriptFrame::Uplevel(match rest {
+-                        [body] if vm.direct_source_frame_active() => vm.literal_body_location(body),
++                        [body] => vm.direct_literal_body_location(body),
+                         _ => None,
+                     }),
+                 });
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 01134f6fa..2a659a68f 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -11028,6 +11028,25 @@ impl Vm {
+             .is_some_and(|frame| frame.context.direct_source)
+     }
+
++    pub(crate) fn direct_literal_body_location(
++        &self,
++        body: &Value,
++    ) -> Option<crate::cmd_frames::FrameOrigin> {
++        let frame = self.command_frame.as_ref()?;
++        if !frame.context.direct_source {
++            return None;
++        }
++        let eval_runs_directly = tcl_registry::release_compilation::evaluates_script_directly(
++            self.runtime_version,
++            "eval",
++            1,
++        );
++        if !eval_runs_directly && frame.in_inlined_eval() {
++            return None;
++        }
++        frame.literal_argument(self.lexer_config(), 0, body)
++    }
++
+     pub(crate) fn literal_argument_location(
+         &self,
+         from_end: usize,
