@@ -912,16 +912,22 @@ impl CodegenCtx<'_> {
                 && (self.inline_cmd_subst_hook(&inner_parts[0].0, &inner_parts[1..])
                     != Some(InlineCodegenHookId::Expr)
                     || (inner_parts.len() == 2 && !lone_spelled_expression(&inner_parts[1..])));
-            let end = needs_sc.then(|| {
-                let sc_end = self.fresh_label("cmd_end");
-                self.emit_comment(
-                    Op::START_CMD,
-                    vec![Operand::Label(sc_end.clone()), Operand::Imm(1)],
-                    "",
-                );
-                self.cmd_index += 1;
-                sc_end
-            });
+            let end = if needs_sc && source.is_some() && site.is_some() {
+                // Replaying the bracketed command must keep the values
+                // already evaluated for the enclosing command.
+                self.begin_nested_compiled_command(arg)
+            } else {
+                needs_sc.then(|| {
+                    let sc_end = self.fresh_label("cmd_end");
+                    self.emit_comment(
+                        Op::START_CMD,
+                        vec![Operand::Label(sc_end.clone()), Operand::Imm(1)],
+                        "",
+                    );
+                    self.cmd_index += 1;
+                    sc_end
+                })
+            };
             let tokens = self.nested_command_tokens(source);
             self.emit_inline_cmd_subst_with_tokens(arg, tokens.as_ref(), site);
             if let Some(end) = end {
