@@ -91,3 +91,15 @@ pinned file and stdin comparisons. The branch includes mainline
 `db753102c` and is rerunning publication gates. [Rust shard](https://github.com/bitwisecook/tcl-lsp/actions/runs/50630206653/job/156227838245)
 · [Standalone CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50630206653/job/156227837944)
 · [Pinned outputs](corrected-native-fixtures.json)
+
+PR #3218 now publishes `cc02bb57b14ae02105e5d277ba9f0ed4d4a1e9ef`.
+Both local gates, 30 smokes, 393 backings, five fresh CLI profiles and
+both affected runtime suites passed on `26be92717`. Mainline
+`294af8a9d` changed disjoint paths, and the Q05.5 merge preserves the
+[candidate patch ID](publication-patch-id.txt). Exact review is clean
+with the former element-alias thread resolved. Fresh published products
+matched all 32 scoped shared cases, eight TclVM storage cases and
+16 TclVM ordered-locals cases. The storage and arity residuals remain
+open. [Exact published replay](published-replay-cc02bb57b.json) ·
+[CLI probe](cli-probe-26be92717.json) · [Exact review](https://github.com/bitwisecook/tcl-lsp/pull/3218#issuecomment-7887405531)
+· [Replacement CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50664037019)
