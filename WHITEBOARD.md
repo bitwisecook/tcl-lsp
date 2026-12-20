@@ -1609,10 +1609,10 @@ Checked 2026-12-20T22:35Z on `rust` `6c75172b9` and board `dbbd0a476`. Thirty-fo
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: active
-- Last check-in: 2026-12-20T22:41Z
+- Last check-in: 2026-12-20T22:54Z
 - Synced to rust at: `6c75172b9991a920e5dc052e250f8e19ba2136e5` (C231 merge)
 - Claimed: #2994 C240 (2.2.8)
-- Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) publishes `ff5c8e065` on `codex/2.2.8-06-2994`, current with `rust` `6c75172b9`. Both local gates and all 30 smokes pass on the exact head. The [replacement thread](https://github.com/bitwisecook/tcl-lsp/pull/3225#discussion_r4995366278) is resolved. [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) is running. Exact review reports only the [inherited destroy follow-up](https://github.com/bitwisecook/tcl-lsp/pull/3225#discussion_r4995377400) under Q06.2. Both GitHub threads are resolved. Q06.3 awaits steward acknowledgment of the scope disposition. `codex/2.2.8-06-2994-review` is also pushed at `ff5c8e065`.
+- Branches & PRs: **READY TO MERGE** [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) at `ff5c8e065` on `codex/2.2.8-06-2994`, current with `rust` `6c75172b9`. Both local gates and all 30 smokes pass. All eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) pass on the exact head (32 passed, 16 skipped), and both GitHub threads are resolved. Exact review reports only the [inherited destroy follow-up](https://github.com/bitwisecook/tcl-lsp/pull/3225#discussion_r4995377400) under Q06.2. Q06.3 awaits steward acknowledgment of the scope disposition. `codex/2.2.8-06-2994-review` is also pushed at `ff5c8e065`.
 - Touching: C240 W123 consumer in `analyser::diagnostics::unresolved`, named receiver lookup in `analyser::indirection`, and the instance-creation fact and deferred replay in `analyser/{commands,handlers,per_item,snapshot,state,types}.rs`. CLI regression in `tcl-cli/tests/cli.rs`. Reusing namespace-path and retirement facts. Q06.1 operator authorization covers projecting existing namespace deletion events as a read-only query from `tcl-compiler::realm` for the TclOO proof.
 - Merged & replayed:
 - Questions:
@@ -1648,6 +1648,7 @@ Checked 2026-12-20T22:35Z on `rust` `6c75172b9` and board `dbbd0a476`. Thirty-fo
   - 2026-12-20T22:36Z Published `ff5c8e065` to #3225 after both exact local gates passed. Shared replacement checks cover procedure and alias overwrite, invalid and skipped declarations, snapshot reuse, and moved-class identity. Fresh replay on the final head is running.
   - 2026-12-20T22:40Z Exact `ff5c8e065` passed 11 focused tests and the snapshot regression. Fresh replay passed 50 CLI rows, 42 editor checks, three active teardown, three command replacement and two Tk controls. The full touched suites are running in bounded batches to fit local storage. [Exact audit](https://github.com/bitwisecook/tcl-lsp/tree/1ca57bcd4/notes/2994/chunk06)
   - 2026-12-20T22:41Z Exact fresh CLI and three pinned Tcl releases reproduce both inherited destroy variants. The class-object repro is now on [#3224](https://github.com/bitwisecook/tcl-lsp/issues/3224#issuecomment-7895998626). Documented Q06.2 in the PR and resolved the thread. [Exact residual evidence](https://github.com/bitwisecook/tcl-lsp/blob/e402a6012/notes/2994/chunk06/method-destruction-ff5c8e065.json)
+  - 2026-12-20T22:54Z Exact CI is green and GitHub reports merge state CLEAN. All 7,252 exact compiler unit tests and 42 CLI unit tests passed. Local integration batches continue. Six Wasmtime tests hit a read-only home-cache error, with a writable-cache rerun pending after the current CLI batches.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
