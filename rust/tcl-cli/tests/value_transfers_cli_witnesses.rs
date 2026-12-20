@@ -36,29 +36,60 @@ use std::process::Command;
 /// #2933: a command can store a different value from the inline opcode.
 #[test]
 fn an_increment_whose_result_depends_on_dispatch_is_not_forwarded() {
-    let programs = [
-        "set n 2147483647\nexpr {$n+1}\nincr n\nputs $n\n",
-        "set n -2147483648\nexpr {$n-1}\nincr n -1\nputs $n\n",
-        "proc p {} {\n    set n 9223372036854775807\n    incr n\n    return $n\n}\nputs [p]\n",
-        "proc p {} {\n    set n 9223372036854775807\n    incr n 1\n    return $n\n}\nputs [p]\n",
-        "proc p {} {\n    set n -9223372036854775808\n    incr n -1\n    return $n\n}\nputs [p]\n",
-        "set n 9223372036854775807\nexpr {$n+1}\nincr n\nputs $n\n",
-    ];
-    let in_range = "proc p {} {\n    set n 40\n    incr n\n    return $n\n}\nputs [p]\n";
+    let program = r"
+set n 2147483647
+expr {$n+1}
+incr n
+puts $n
+set n -2147483648
+expr {$n-1}
+incr n -1
+puts $n
+proc implicit_step {} {
+    set n 9223372036854775807
+    incr n
+    return $n
+}
+proc explicit_step {} {
+    set n 9223372036854775807
+    incr n 1
+    return $n
+}
+proc negative_step {} {
+    set n -9223372036854775808
+    incr n -1
+    return $n
+}
+proc in_range {} {
+    set n 40
+    incr n
+    return $n
+}
+puts [implicit_step]
+puts [explicit_step]
+puts [negative_step]
+puts [in_range]
+set n 9223372036854775807
+expr {$n+1}
+incr n
+puts $n
+";
     for (series, tclsh) in tclshs_from("8.4") {
-        for program in programs.into_iter().chain([in_range]) {
-            let original = run_tclsh_file(Path::new(&tclsh), program).expect("reference run");
-            for dialect in [series, ""] {
-                let optimised = statements_of(&opt_under(program, dialect));
-                assert_eq!(
-                    run_tclsh_file(Path::new(&tclsh), &optimised),
-                    Some(original.clone()),
-                    "profile tcl{dialect}, Tcl {series}:\n{program}\n---\n{optimised}"
-                );
-            }
+        let tclsh = Path::new(&tclsh);
+        let original = run_tclsh_file(tclsh, program).expect("reference run");
+        for dialect in [series, ""] {
+            let optimised = statements_of(&opt_under(program, dialect));
+            let actual = run_tclsh_file(tclsh, &optimised);
+            assert_eq!(
+                actual.as_ref(),
+                Some(&original),
+                "profile tcl{dialect}, Tcl {series}:\n{optimised}"
+            );
+            assert!(
+                optimised.lines().any(|line| line == "puts 41"),
+                "{optimised}"
+            );
         }
-        let rewritten = rewrite_behaves_alike(in_range, series, &tclsh);
-        assert!(rewritten.contains("puts 41"), "{series}: {rewritten}");
     }
 }
 
