@@ -26,7 +26,12 @@ produce zero settled LSP diagnostics for the first store and pass the
 batch CLI check. The relative, immediate-rebinding and delayed-rebinding
 single-input controls continue to suppress W220.
 
-The two new reporter regressions, exact integration gates and clean merge
-replay are tracked separately. Chunk 03 owns the integration PR and merge.
+Both focused reporter regressions pass. The CLI test uses the freshly
+rebuilt test and CLI binaries. The LSP harness is unchanged from the
+fail-first commit and is pointed at the fresh `108c135e8` server through
+its nextest binary-path interface. It verifies the library's unsaved and
+watched disk changes, plus the admission and removal of the incoming
+drivers. Exact integration gates and the clean merged replay still follow.
+Chunk 03 owns the integration PR and merge.
 
 [Portable results](workspace.tsv) · [CLI batch results](cli-batch.tsv)
