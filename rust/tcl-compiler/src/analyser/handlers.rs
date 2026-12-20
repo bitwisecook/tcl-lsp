@@ -2246,22 +2246,7 @@ impl Analyser {
         // name. The full qualified name is still on
         // ``ProcDef.qualified_name`` for callers that need it.
         self.register_proc_definition(&qualified, &proc, name_span);
-        if self.in_straight_line_script()
-            && args.len() == last + 1
-            && words.statics.is_none()
-            && word_facts.are_literal(arg_tokens)
-            && crate::signature_scan::params::parse_param_list_strict(
-                &args[words.params],
-                self.word_rules(),
-            )
-            .is_ok()
-        {
-            self.result
-                .command_replacements
-                .entry(qualified.clone())
-                .or_default()
-                .push(name_span.start());
-        }
+        self.record_proc_replacement(&proc, args, arg_tokens, word_facts, words);
         self.record_two_word_proc_member(&resolved_name, &proc, scope_path);
         let simple_key = proc.name.clone();
         let path = scope_path.to_vec();
@@ -2360,6 +2345,33 @@ impl Analyser {
                     tcl_registry::events::IrulesTopLevelDeclaration::Procedure { .. }
                 )
             })
+    }
+
+    fn record_proc_replacement(
+        &mut self,
+        proc: &ProcDef,
+        args: &[String],
+        arg_tokens: &[Token],
+        word_facts: WordFacts<'_>,
+        words: tcl_registry::ProcedureWords,
+    ) {
+        let last = words.name.max(words.params).max(words.body);
+        if self.in_straight_line_script()
+            && args.len() == last + 1
+            && words.statics.is_none()
+            && word_facts.are_literal(arg_tokens)
+            && crate::signature_scan::params::parse_param_list_strict(
+                &args[words.params],
+                self.word_rules(),
+            )
+            .is_ok()
+        {
+            self.result
+                .command_replacements
+                .entry(proc.qualified_name.clone())
+                .or_default()
+                .push(proc.name_span.start());
+        }
     }
 
     /// Record one `proc` declaration into the whole-document tables —

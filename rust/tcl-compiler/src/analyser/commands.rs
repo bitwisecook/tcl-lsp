@@ -5481,20 +5481,7 @@ impl Analyser {
             use tcl_registry::hooks::AnalyserHookId as Hook;
             match hook {
                 Some(Hook::Proc) => {
-                    let enclosing = self.interpreter_execution;
-                    self.interpreter_execution = execution.within(enclosing);
-                    self.handle_proc_command_with_completion_owner(
-                        &cmd_name,
-                        args,
-                        arg_tokens,
-                        WordFacts {
-                            single: arg_single,
-                            expanded: arg_expand.get(1..).unwrap_or_default(),
-                        },
-                        scope_path,
-                        None,
-                    );
-                    self.interpreter_execution = enclosing;
+                    self.dispatch_nested_proc(&site, *execution);
                 }
                 Some(Hook::OptProc) => {
                     self.handle_opt_proc_command(args, arg_tokens, arg_single, scope_path);
@@ -5538,6 +5525,23 @@ impl Analyser {
                 Some(_) => {}
             }
         }
+    }
+
+    fn dispatch_nested_proc(&mut self, site: &DispatchSite<'_>, execution: InterpreterExecution) {
+        let enclosing = self.interpreter_execution;
+        self.interpreter_execution = execution.within(enclosing);
+        self.handle_proc_command_with_completion_owner(
+            site.cmd_name,
+            site.args,
+            site.arg_tokens,
+            WordFacts {
+                single: site.arg_single,
+                expanded: site.arg_expand_in.get(1..).unwrap_or_default(),
+            },
+            site.scope_path,
+            None,
+        );
+        self.interpreter_execution = enclosing;
     }
 
     /// Record package declarations and catch bindings inside a substitution.
