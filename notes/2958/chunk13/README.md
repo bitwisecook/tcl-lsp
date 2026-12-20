@@ -73,3 +73,7 @@ passed at pushed head `d563839bca70b4026f49745e39e8c13fe543b031`.
 Both refreshed gates passed on `d563839bca70b4026f49745e39e8c13fe543b031`. That `prep-pr` run completed at 19:29Z with 30 passing smoke tests. Current `rust` `c9321c731` changes shared `exec.rs`, and the merge preview is clean. Merge current `rust`, refresh both gates on the incoming paths and open a PR with `Refs #2958`.
 
 [Gate logs and additional receipts](handoff-evidence/)
+
+## 20 December resync
+
+[PR #3212](https://github.com/bitwisecook/tcl-lsp/pull/3212) is at `8efeaf9b` with `rust` `fdeecbe762` merged. Both local gates passed, including 30 smoke tests. Fresh TclVM matched all 27 pinned comparisons on Tcl 8.4.20–9.1.0, and the CLI probe had no freshness warnings on the five profiles. [Exact gate and replay receipts](resume-8efeaf9b/)

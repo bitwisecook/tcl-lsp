@@ -89,3 +89,7 @@ replay are pending.
 On `8a9e33a1c6d6038eac4c3288dc61e08d116cb9b2`, `rust-check` passed and `prep-pr` failed while linking the smoke build with `ld` signal 7. The workspace filled during the concurrent builds. The failed generated target was cleared. The published #3064 head `45d5b5afe` has all eight required CI checks green. Current `rust` `c9321c731` changes shared `exec.rs`, and the merge preview is clean. Merge current `rust` into the sync branch, run both gates in a clean target, then fast-forward the existing PR branch.
 
 [Gate logs and additional receipts](handoff-evidence/)
+
+## 20 December resync
+
+[PR #3064](https://github.com/bitwisecook/tcl-lsp/pull/3064) is at `49c04866` with `rust` `fdeecbe762` merged. Both local gates passed, including 30 smoke tests. Fresh TclVM matched all 65 pinned comparisons on Tcl 8.4.20–9.1.0, and the CLI probe had no freshness warnings on the five profiles. [Exact gate and replay receipts](resume-49c04866/)
