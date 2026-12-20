@@ -45,6 +45,13 @@ trace add variable ::tt::traced write {apply {args {}}}
 namespace eval ::tt {variable declared}
 puts "listing: [lsort [info vars ::tt::*]]"
 puts "exists: [info exists ::tt::traced] [info exists ::tt::declared]"
+puts "trace-lookup: [list [namespace which -variable ::tt::traced]]"
+trace remove variable ::tt::traced write {apply {args {}}}
+puts "trace-released: [list [namespace which -variable ::tt::traced]]"
+trace add variable ::tt::promoted write {apply {args {}}}
+namespace eval ::tt {variable promoted}
+trace remove variable ::tt::promoted write {apply {args {}}}
+puts "trace-promoted: [lsort [info vars ::tt::*]]"
 
 # Element aliases keep the original element cell across array changes.
 proc show {label script} {

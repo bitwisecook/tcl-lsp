@@ -20,6 +20,9 @@ U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
 listing: ::tt::declared
 exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
 elem-read: 0 global
 elem-which: 0 {}
 elem-exists: 0 0
@@ -60,6 +63,9 @@ U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
 listing: ::tt::declared
 exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
 elem-read: 0 global
 elem-which: 0 {}
 elem-exists: 0 0
@@ -100,6 +106,9 @@ U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
 listing: ::tt::declared
 exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
 elem-read: 0 global
 elem-which: 0 {}
 elem-exists: 0 0
@@ -140,6 +149,9 @@ U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
 listing: ::tt::declared
 exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
 elem-read: 0 global
 elem-which: 0 {}
 elem-exists: 0 0
@@ -180,6 +192,9 @@ U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
 listing: ::tt::declared
 exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
 elem-read: 0 global
 elem-which: 0 {}
 elem-exists: 0 0
@@ -220,6 +235,9 @@ U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
 listing: ::tt::declared
 exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
 elem-read: 0 global
 elem-which: 0 {}
 elem-exists: 0 0
@@ -260,6 +278,9 @@ U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
 listing: ::tt::declared
 exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
 elem-read: 1 {can't read "a(k)": no such variable}
 elem-which: 0 {}
 elem-exists: 0 0
@@ -300,6 +321,9 @@ U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
 listing: ::tt::declared
 exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
 elem-read: 1 {can't read "a(k)": no such variable}
 elem-which: 0 {}
 elem-exists: 0 0
@@ -340,6 +364,9 @@ U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
 listing: ::tt::declared
 exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
 elem-read: 1 {can't read "a(k)": no such variable}
 elem-which: 0 {}
 elem-exists: 0 0
@@ -380,6 +407,9 @@ U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
 listing: ::tt::declared
 exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
 elem-read: 1 {can't read "a(k)": no such variable}
 elem-which: 0 {}
 elem-exists: 0 0
