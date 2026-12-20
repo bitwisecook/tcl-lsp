@@ -7,3 +7,16 @@ Fresh TclVM and standalone builds at `fdeecbe762a4981629f829de5ce46744e757602c` 
 - Both runtimes create a missing array for an element alias, as native Tcl does. #3026 supplied that part of the C190 behavior.
 
 The fail-first shared fixture is committed at `ed2ac0c5e` on `codex/2.2.8-11-3013`.
+
+The candidate at `e49e7d93f` matches both runtimes against eight C Tcl
+patchlevels in file and stdin mode, for 32 comparisons. The five manifest
+pinned shells are 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. The archived
+additional references are 8.6.16, 9.0.4 and 9.1b0. Use `replay.py` from this
+directory for the exact stdout, stderr and process-status comparison.
+The diagnostic witness uses `tcl_probe.py diag --require-fresh
+--show-suppressed --oracle --json` in all five dialects.
+
+The final controls also cover retaining an existing scalar alias through a
+redundant upvar, detached element trace identity, and unset callbacks for
+undefined cells, including replacement registration. C268 tracks Tcl 9's
+callback name spelling and is separate in #3077.
