@@ -354,12 +354,13 @@ pub(crate) struct EnsembleUsage {
 
 impl EnsembleUsage {
     /// A nested dispatch has a different argument vector and its own usage.
+    fn words(&self, args: &[Value]) -> Option<&[Value]> {
+        (self.args_address == args.as_ptr() as usize).then(|| &self.source[..self.removed])
+    }
+
     pub(crate) fn prefix(&self, args: &[Value]) -> Option<String> {
-        (self.args_address == args.as_ptr() as usize).then(|| {
-            Value::list(self.source[..self.removed].to_vec())
-                .to_str()
-                .to_string()
-        })
+        self.words(args)
+            .map(|words| Value::list(words.to_vec()).to_str().to_string())
     }
 }
 
@@ -1428,7 +1429,7 @@ fn irule(f: &mut Frame, op: BinOp) -> Result<(), Completion<Value>> {
 }
 
 /// The Tcl `wrong # args` usage message for a proc.
-fn proc_usage(proc: &ProcDef) -> String {
+fn proc_usage(proc: &ProcDef, rewritten: Option<&EnsembleUsage>, argv: &[Value]) -> String {
     // `proc.name` is the VM's unrooted key: construction-inverse tail —
     // an `rsplit` would misread a lone-colon name.
     let simple = proc.usage_name.as_deref().map_or_else(
@@ -1443,11 +1444,16 @@ fn proc_usage(proc: &ProcDef) -> String {
     // A multi-word `usage_name` (`apply lambdaExpr`, a method's `<obj> <method>`)
     // is already several leading words, not one name — split it so each is its
     // own (unbraced) list element rather than one `{apply lambdaExpr}` blob.
-    let mut elems: Vec<Value> = if proc.usage_name.is_some() {
-        simple.split(' ').map(Value::string).collect()
-    } else {
-        vec![Value::string(simple)]
-    };
+    let mut elems: Vec<Value> = rewritten.and_then(|usage| usage.words(argv)).map_or_else(
+        || {
+            if proc.usage_name.is_some() {
+                simple.split(' ').map(Value::string).collect()
+            } else {
+                vec![Value::string(simple)]
+            }
+        },
+        <[Value]>::to_vec,
+    );
     let mut suffix = "";
     for p in &proc.params {
         if p.name == "args" {
@@ -3043,12 +3049,20 @@ impl Vm {
                 self.set_local(&p.name, d.clone());
             } else {
                 self.pop_call_frame();
-                return Err(err(proc_usage(proc)));
+                return Err(err(proc_usage(
+                    proc,
+                    self.pending.ensemble_usage.as_ref(),
+                    argv,
+                )));
             }
         }
         if i < argv.len() {
             self.pop_call_frame();
-            return Err(err(proc_usage(proc)));
+            return Err(err(proc_usage(
+                proc,
+                self.pending.ensemble_usage.as_ref(),
+                argv,
+            )));
         }
         // The body resolves names in the proc's defining namespace — the exact
         // token it was bound in, not whatever currently answers to that name.
