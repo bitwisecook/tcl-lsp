@@ -28,12 +28,14 @@ if {[llength [info commands dict]] == 0} {
     namespace ensemble configure ::dict -map [dict replace $saved \
         mapped ::mapped_proc fixed {::mapped_fixed value} size ::mapped_size]
     puts [list changed_map [dict size {a 1}] [collect_exact] [collect_prefix]]
-    foreach member {mapped fixed} {
-        set code [catch [list dict $member] message options]
-        puts [list $member $code $message [dict get $options -errorcode]]
+    foreach {label call} {
+        mapped {dict mapped}
+        fixed {dict fixed}
+        target_arity {dict mapped unexpected}
+    } {
+        set code [catch $call message options]
+        puts [list $label $code $message [dict get $options -errorcode]]
     }
-    set code [catch {dict mapped unexpected} message options]
-    puts [list target_arity $code $message [dict get $options -errorcode]]
     namespace ensemble configure ::dict -map $saved
     report_callback restored
 }
