@@ -26553,16 +26553,17 @@ impl LanguageServer for Backend {
                 revived_while_open.push(uri);
             }
         }
+        // Apply the orphan marks before any re-analysis is scheduled, so the
+        // publish path (which consults the flag under the `documents` lock)
+        // cannot re-add a just-retired path. Publish those marks before
+        // waiting on the database lock to invalidate source proof.
+        let (revived_publications, deleted_revisions) = self
+            .update_watched_open_paths(&deleted_while_open, &revived_while_open)
+            .await;
         self.invalidate_source_binding_disk_files(
             deleted.iter().chain(&changed).chain(&revived_while_open),
         )
         .await;
-        // Apply the orphan marks before any re-analysis is scheduled, so the
-        // publish path (which consults the flag under the `documents` lock)
-        // cannot re-add a just-retired path.
-        let (revived_publications, deleted_revisions) = self
-            .update_watched_open_paths(&deleted_while_open, &revived_while_open)
-            .await;
         if !sidecar_dirs.is_empty() {
             changed.extend(
                 self.closed_sidecar_dependants(&sidecar_dirs, &deleted)
