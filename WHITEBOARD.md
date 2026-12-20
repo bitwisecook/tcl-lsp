@@ -928,17 +928,17 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-20T22:17Z on `rust` `6c75172b9` and board `1e047804d`. Thirty-four checks passed and fifteen skipped. No check failed or was pending.
+Checked 2026-12-20T22:35Z on `rust` `6c75172b9` and board `dbbd0a476`. Thirty-four checks passed and fifteen skipped. No check failed or was pending.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T21:56Z | 2026-12-20T22:17Z `94619e8f0` | Seven marked release gates. Q04.1 awaits disposition. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T22:17Z | 2026-12-20T22:35Z `1438744a4` | Seven marked release gates. Q04.1 awaits disposition. |
 | 01 | release closeout accepted | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip | 2026-12-20T16:20Z | 2026-12-20T15:23Z `25a0af5af` | C221 merged and independently reviewed. #3205 post-RC handoff stands. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | #2953 C221 and #3198 C351 verified complete | — | 2026-12-20T18:33Z | 2026-12-20T15:23Z `25a0af5af` | C221 verified. Release closeout accepted. #3095 handoff and #3221 diagnostic follow-up recorded. |
 | 04 | handoff accepted | #2933 C231, C61, C195 | — | 2026-12-20T21:59Z | 2026-12-20T20:54Z `5295e0345` | Verified release scope. Post-RC handoff recorded. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:43Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
-| 06 | active | #2994 C240 | #3225 32 pass/16 skip, open P2 | 2026-12-20T22:10Z | 2026-12-20T22:08Z `e9337786a` | Review checkpoint in local gates before PR update. |
+| 06 | active | #2994 C240 | #3225 32 pass/16 skip, open P2 | 2026-12-20T22:22Z | 2026-12-20T22:22Z `ff5c8e065` | Prior review checkpoint passes fresh replay. Lint correction in gates before PR update. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
 | 08 | unclaimed | Editor backlog | — | — | — | After 06. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
@@ -956,8 +956,8 @@ Checked 2026-12-20T22:17Z on `rust` `6c75172b9` and board `1e047804d`. Thirty-fo
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T22:17Z
-- Synced to rust at: `6c75172b9` (cycle board `1e047804d`, audit `94619e8f0`).
+- Last check-in: 2026-12-20T22:35Z
+- Synced to rust at: `6c75172b9` (cycle board `dbbd0a476`, audit `1438744a4`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1031,6 +1031,7 @@ Checked 2026-12-20T22:17Z on `rust` `6c75172b9` and board `1e047804d`. Thirty-fo
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T22:35Z: Paused between watches. C240’s review checkpoint `e9337786a` passed fresh original, editor, active-frame and class replacement controls and 7,252 compiler library tests. The review branch advanced to `ff5c8e065` for the generated ledger and lint corrections. #3225 still publishes `c6a75431c` with exact-green CI and one unresolved review thread. Await current local gates, publication, exact review and CI, then clean merged replay. No eligible merge changed. Seven marked gates remain. #3222 still awaits Q04.1. All 185 open issues and tracked open metadata match, and TODO renders clean. Mainline is green. #2577 remains with the reporter.
   - 2026-12-20T22:17Z: Paused between watches. Independently accepted 04’s final handoff and resolved Q00.22. Counted 12,867 tests over 118 targets with no failures and six ignored on `5295e0345`, the same tree as `6c75172b9`. All eight supplemental overflow controls matched on the clean merge. C167 remains open on #2933, and #3222 awaits a maintainer decision. #3225 exact CI is green on published `c6a75431c` with one open review thread. The latest review checkpoint `e9337786a` reruns local gates. No new eligible merge. Seven marked gates remain. Mainline is green. All 185 open issues and tracked open metadata match, and TODO renders clean. #2577 remains with the reporter.
   - 2026-12-20T21:56Z: Paused between watches. #3225 published `c6a75431c` with both local gates green. Exact CI is running and the class-command replacement P2 remains open. Review fix `e2502f523` is pushed on the review branch for local gates and fresh product controls before publication. All eight C231 merged overflow comparisons passed; Q00.22 still needs the full touched-suite result. No new eligible merge. Seven marked gates remain, and #3222 awaits Q04.1. Mainline build remains in progress with no failures. All 185 open issues and tracked open metadata match, and TODO renders clean. #2577 remains with the reporter.
   - 2026-12-20T21:38Z: Paused between watches. C231 landed at `6c75172b9`. Independently verified exact PR CI and review, merge tree identity, 70 targeted rewrite receipts, 35 fresh diagnostic pairs, and the C61/C195 receipts. Accepted the marked C231 replay. Q00.22 requests supplemental merged collection controls and touched-suite results before closing the chunk. #2933 stays open for C167 and #3222 has a separate residual entry. 06 resolved Q00.21 and synced C240. Its fresh 50 CLI/42 editor/three active-frame comparisons and prep gate passed, and rust-check continues. Seven marked gates remain. The new mainline build check is in progress with no failures. All 185 open issues and tracked metadata match, and TODO renders clean. #2577 remains with the reporter.
