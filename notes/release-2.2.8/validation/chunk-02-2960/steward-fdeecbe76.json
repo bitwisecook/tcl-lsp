@@ -1,0 +1,174 @@
+{
+  "rust": "fdeecbe762a4981629f829de5ce46744e757602c",
+  "binary_sha256": {
+    "tcl": "d0f200c44ae22a0b90cfc6fb30601b310bbefe1a6ae12dcd65c64e3e57efa019",
+    "tcl-lsp-server": "c37059ee72a49c709a8a72d245d2fa5472040a5c887370d9485c18636bd5a513"
+  },
+  "rows": [
+    {
+      "profile": "8.4",
+      "fixture": "g06_dup_formal_read_second.tcl",
+      "cli_W210": [
+        [
+          4,
+          12,
+          false
+        ]
+      ],
+      "lsp_W210": [
+        [
+          3,
+          11
+        ]
+      ],
+      "tclsh": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "can't read \"second\": no such variable\n    while executing\n\"return $second \"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"g06_dup_formal_read_second.tcl\" line 6)\n"
+      }
+    },
+    {
+      "profile": "8.4",
+      "fixture": "g07_dup_formal_read_first.tcl",
+      "cli_W210": [],
+      "lsp_W210": [],
+      "tclsh": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "profile": "8.5",
+      "fixture": "g06_dup_formal_read_second.tcl",
+      "cli_W210": [
+        [
+          4,
+          12,
+          false
+        ]
+      ],
+      "lsp_W210": [
+        [
+          3,
+          11
+        ]
+      ],
+      "tclsh": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "can't read \"second\": no such variable\n    while executing\n\"return $second \"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"g06_dup_formal_read_second.tcl\" line 6)\n"
+      }
+    },
+    {
+      "profile": "8.5",
+      "fixture": "g07_dup_formal_read_first.tcl",
+      "cli_W210": [],
+      "lsp_W210": [],
+      "tclsh": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "profile": "8.6",
+      "fixture": "g06_dup_formal_read_second.tcl",
+      "cli_W210": [
+        [
+          4,
+          12,
+          false
+        ]
+      ],
+      "lsp_W210": [
+        [
+          3,
+          11
+        ]
+      ],
+      "tclsh": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "can't read \"second\": no such variable\n    while executing\n\"return $second \"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"g06_dup_formal_read_second.tcl\" line 6)\n"
+      }
+    },
+    {
+      "profile": "8.6",
+      "fixture": "g07_dup_formal_read_first.tcl",
+      "cli_W210": [],
+      "lsp_W210": [],
+      "tclsh": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "profile": "9.0",
+      "fixture": "g06_dup_formal_read_second.tcl",
+      "cli_W210": [
+        [
+          4,
+          12,
+          false
+        ]
+      ],
+      "lsp_W210": [
+        [
+          3,
+          11
+        ]
+      ],
+      "tclsh": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "can't read \"second\": no such variable\n    while executing\n\"return $second \"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"g06_dup_formal_read_second.tcl\" line 6)\n"
+      }
+    },
+    {
+      "profile": "9.0",
+      "fixture": "g07_dup_formal_read_first.tcl",
+      "cli_W210": [],
+      "lsp_W210": [],
+      "tclsh": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "profile": "9.1",
+      "fixture": "g06_dup_formal_read_second.tcl",
+      "cli_W210": [
+        [
+          4,
+          12,
+          false
+        ]
+      ],
+      "lsp_W210": [
+        [
+          3,
+          11
+        ]
+      ],
+      "tclsh": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "can't read \"second\": no such variable\n    while executing\n\"return $second \"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"g06_dup_formal_read_second.tcl\" line 6)\n"
+      }
+    },
+    {
+      "profile": "9.1",
+      "fixture": "g07_dup_formal_read_first.tcl",
+      "cli_W210": [],
+      "lsp_W210": [],
+      "tclsh": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    }
+  ]
+}
