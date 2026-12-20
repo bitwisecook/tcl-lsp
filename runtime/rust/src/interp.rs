@@ -293,9 +293,16 @@ struct CmdFrame {
     lambda: Option<Vec<u8>>,
 }
 
-/// A TIP 280 literal-argument location: `(objPtr, file, line)` (C's `lineLABCPtr`
-/// entry) — see [`Interp::arg_locs`].
-type ArgLoc = (*mut TclObj, Option<Rc<[u8]>>, u32);
+/// A TIP 280 literal-argument location (C's `lineLABCPtr` entry).
+struct ArgLoc {
+    obj: *mut TclObj,
+    file: Rc<[u8]>,
+    line: u32,
+    /// The original argument vector's end also identifies slices passed on to
+    /// definition subcommands.
+    argv_end: *const *mut TclObj,
+    index: usize,
+}
 
 /// One variable-trace callback collected during namespace teardown: the
 /// variable's reported name (including any `(element)`), the trace's command
@@ -8270,6 +8277,29 @@ impl Interp {
         self.arg_loc(obj)
     }
 
+    /// Locate a literal word by its index in the original call (or its last
+    /// word when `index` is `None`). Definition subcommands may receive a
+    /// tail of that call's argument vector.
+    pub(crate) fn original_arg_location(
+        &self,
+        argv: &[*mut TclObj],
+        index: Option<usize>,
+    ) -> Option<(Rc<[u8]>, u32)> {
+        let argv_end = argv.as_ptr_range().end;
+        self.arg_locs
+            .borrow()
+            .iter()
+            .rev()
+            .find(|loc| {
+                loc.argv_end == argv_end
+                    && match index {
+                        Some(index) => loc.index == index,
+                        None => argv.last() == Some(&loc.obj),
+                    }
+            })
+            .map(|loc| (loc.file.clone(), loc.line))
+    }
+
     /// Point the current shared frame's `line_base` at `line` (a condition word's
     /// source line) so command substitutions inside an `if`/`while`/`for`
     /// expression report their file-absolute line (TIP 280). Returns the previous
@@ -8588,7 +8618,7 @@ impl Interp {
 
         for w in words {
             let word_line = cmd_line + count_newlines(&src[w0..w.start.min(src.len())]);
-            let is_literal = matches!(w.body, parse::WordBody::Literal(_));
+            let is_literal = w.is_literal();
             let obj = match self.substitute_word(src, &w.body) {
                 Ok(o) => o, // owned (+1)
                 Err(code) => {
@@ -8657,10 +8687,17 @@ impl Interp {
         // later `eval`/`uplevel`/`proc`-body of that obj reports `type source`.
         // Popped after dispatch (dynamic scope; the objs live until then).
         let pushed = labc.len();
-        if pushed > 0 {
+        if let Some(file) = file.filter(|_| pushed > 0) {
             let mut locs = self.arg_locs.borrow_mut();
+            let argv_end = argv.as_ptr_range().end;
             for &idx in &labc {
-                locs.push((argv[idx], file.clone(), arg_lines[idx]));
+                locs.push(ArgLoc {
+                    obj: argv[idx],
+                    file: file.clone(),
+                    line: arg_lines[idx],
+                    argv_end,
+                    index: idx,
+                });
             }
         }
         *self.arg_lines.borrow_mut() = arg_lines;
@@ -8901,8 +8938,8 @@ impl Interp {
             .borrow()
             .iter()
             .rev()
-            .find(|(o, _, _)| *o == obj)
-            .map(|(_, f, l)| (f.clone(), *l))
+            .find(|loc| loc.obj == obj)
+            .map(|loc| (Some(loc.file.clone()), loc.line))
     }
 
     /// Look up `argv[0]` and invoke it; on a miss, fall to the `unknown` handler

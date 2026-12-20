@@ -1995,9 +1995,12 @@ fn def_method(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Err(e) => return err(interp, &e),
     };
     let vis = flag_vis.unwrap_or_else(|| default_vis(interp, &name));
-    // Source provenance for `info frame` (TIP 280): the body word is the last
-    // argument; its file-absolute line (minus one) is the body's line base.
-    let src = method_body_src(interp, argv.len() - 1);
+    // Tcl 8.6 reads word 3 of the original call even when oo::define has
+    // dispatched a shorter argv. Tcl 9 reads the last word, the method body.
+    let source_index = (interp.runtime_version() < tcl_dialect::TclVersion::V9_0).then_some(3);
+    let src = interp
+        .original_arg_location(argv, source_index)
+        .map(|(file, line)| (file, line.saturating_sub(1)));
     install_method_vis(
         interp,
         name,
@@ -4275,7 +4278,9 @@ impl Interp {
             let body = obj_bytes(argv[2]);
             // The body word is argv[2]; capture its source provenance (TIP 280)
             // now, while the argument lines are still those of this command.
-            let body_src = method_body_src(self, 2);
+            let body_src = self
+                .original_arg_location(argv, Some(2))
+                .map(|(file, line)| (file, line.saturating_sub(1)));
             return self.oo_define_body(target, &body, body_src);
         }
         // Single-command form: a subcommand's `wrong # args` names the whole
