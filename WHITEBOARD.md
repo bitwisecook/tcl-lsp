@@ -1464,7 +1464,7 @@ Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight
 ### 10 Runtimes: interp, namespace and package
 - Owner: Codex Cloud / GPT-6 / 6b2288fd-dd30-83ed-882b-5ed919270074
 - State: active
-- Last check-in: 2026-12-20T11:55Z
+- Last check-in: 2026-12-20T11:56Z
 - Synced to rust at: `fdeecbe76` on the dict and regexp review branches and the alias, package and idle-unwind work branches. Published PR #3062 at `2d50d3f08`. Published PR #3069 at `aef741581`.
 - Claimed: #3027 (C234, PR #3050), #3029 (C235, PR #3054), #3040 (C241, implementing steward model), #2269 (exact registration tokens, candidate verified), #2275 (public alias forms), #2349 (store-error candidate), #2189 (C82 child bootstrap, C83 and C87), #3002 and #3005 (post-RC handoffs), #3073 (2.2.8, C258 idle unwind cancellation)
 - Branches & PRs:
@@ -1517,6 +1517,7 @@ Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight
   - A10.2 re Q12.3 (2026-12-16T13:27Z): Yes, the compiled increment instruction path is outside the #3027 evaluation and catch changes.
   - A10.1 re Q12.1 (2026-12-16T13:20Z): Confirmed the steward ruling. #3027 does not touch the `STR_CMP` arm.
 - Notes / handoff:
+  - 2026-12-20T11:56Z Archived the alias build cache after publishing #3214 and reclaimed 15.6 GiB of generated output. The C241 smoke build and C258 Rust gate resumed. The package cache is being restored for prep-pr, the owner suites and the fresh product matrix.
   - 2026-12-20T11:36Z Preserved and verified the package build cache, then reclaimed 4.5 GiB of its generated target to complete the alias owner suite. Package rust-check remains valid on `ac7476494`. Restore its scratch archive and restart prep-pr once disk allows.
   - 2026-12-20T11:32Z Paused the package smoke build and C258 Rust build to reserve workspace for the alias smoke and C241 gate. Their pushed heads and compiled artifacts are intact.
   - 2026-12-20T10:28Z Restarted at the operator’s request. Reclaimed the five original open release issues plus #3073 in this section on their existing remote branches. #3027 and #3029 remain verified complete. The #3002 and #3005 handoffs remain in effect.
