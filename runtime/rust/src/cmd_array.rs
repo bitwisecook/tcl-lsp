@@ -23,7 +23,7 @@
 use tcl_cmd_core::array::search;
 use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 
-use crate::interp::{new_string, obj_bytes, Code, Interp};
+use crate::interp::{error_code_list, new_string, obj_bytes, Code, Interp};
 use crate::obj::TclObj;
 
 /// Register `array`.
@@ -31,19 +31,36 @@ pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"array", array_cmd);
     interp.register_builtin(b"::tcl::array::for", qualified_array_for);
     interp.register_builtin(b"::tcl::array::anymore", |i, a| {
-        qualified_search(i, a, b"anymore")
+        qualified_member(i, a, b"anymore")
+    });
+    interp.register_builtin(b"::tcl::array::default", |i, a| {
+        qualified_member(i, a, b"default")
     });
     interp.register_builtin(b"::tcl::array::donesearch", |i, a| {
-        qualified_search(i, a, b"donesearch")
+        qualified_member(i, a, b"donesearch")
+    });
+    interp.register_builtin(b"::tcl::array::exists", |i, a| {
+        qualified_member(i, a, b"exists")
+    });
+    interp.register_builtin(b"::tcl::array::get", |i, a| qualified_member(i, a, b"get"));
+    interp.register_builtin(b"::tcl::array::names", |i, a| {
+        qualified_member(i, a, b"names")
     });
     interp.register_builtin(b"::tcl::array::nextelement", |i, a| {
-        qualified_search(i, a, b"nextelement")
+        qualified_member(i, a, b"nextelement")
+    });
+    interp.register_builtin(b"::tcl::array::set", |i, a| qualified_member(i, a, b"set"));
+    interp.register_builtin(b"::tcl::array::size", |i, a| {
+        qualified_member(i, a, b"size")
     });
     interp.register_builtin(b"::tcl::array::startsearch", |i, a| {
-        qualified_search(i, a, b"startsearch")
+        qualified_member(i, a, b"startsearch")
     });
     interp.register_builtin(b"::tcl::array::statistics", |i, a| {
-        qualified_search(i, a, b"statistics")
+        qualified_member(i, a, b"statistics")
+    });
+    interp.register_builtin(b"::tcl::array::unset", |i, a| {
+        qualified_member(i, a, b"unset")
     });
 }
 
@@ -125,12 +142,14 @@ fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'s
 
 fn unknown_subcommand(interp: &mut Interp, sub: &[u8]) -> Code {
     let names = subcommand_names(interp);
-    interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-        names,
-        sub,
-        true,
-        b"::tcl::array",
-    ))
+    let message =
+        tcl_cmd_core::ensemble::unknown_subcommand_message(names, sub, true, b"::tcl::array");
+    if interp.runtime_version().has_array_ensemble() {
+        let code = error_code_list(&[b"TCL", b"LOOKUP", b"SUBCOMMAND", sub]);
+        interp.error_with_code(&message, &code)
+    } else {
+        interp.set_error(&message)
+    }
 }
 
 fn array_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -164,7 +183,7 @@ fn qualified_array_for(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     array_member(interp, &[head, head, variables, array, body], b"for")
 }
 
-fn qualified_search(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
+fn qualified_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
     let mut args = Vec::with_capacity(argv.len() + 1);
     args.push(argv[0]);
     args.extend_from_slice(argv);
