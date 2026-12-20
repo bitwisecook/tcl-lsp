@@ -68,7 +68,8 @@ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(parsed) => parsed,
         Err(error) => return interp.report_cmd_error(error),
     };
-    let path = obj_bytes(words[parsed.file]);
+    let filename = words[parsed.file];
+    let path = obj_bytes(filename);
     let path_text = as_str(&path);
     let read = interp
         .host()
@@ -89,11 +90,11 @@ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 name.as_deref(),
             ) {
                 Ok(tcl_cmd_core::channel::SourceText::Borrowed(text)) => {
-                    interp.eval_sourced_utf8(text, &path)
+                    interp.eval_sourced_utf8(text, filename)
                 }
                 Ok(tcl_cmd_core::channel::SourceText::Converted(text)) => match text.as_utf8() {
-                    Some(text) => interp.eval_sourced_utf8(text, &path),
-                    None => interp.eval_sourced(text.as_bytes(), &path),
+                    Some(text) => interp.eval_sourced_utf8(text, filename),
+                    None => interp.eval_sourced_obj(text.as_bytes(), filename),
                 },
                 Err(error) => interp.report_cmd_error(error),
             }

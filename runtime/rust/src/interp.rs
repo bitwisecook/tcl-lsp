@@ -501,7 +501,6 @@ pub(crate) struct CoroContext {
     cmd_frames: Vec<CmdFrame>,
     current_ns: NsId,
     recursion_depth: usize,
-    script_stack: Vec<Vec<u8>>,
     return_code: Code,
     return_level: usize,
     return_options: Vec<(Vec<u8>, Vec<u8>)>,
@@ -525,7 +524,6 @@ impl CoroContext {
             cmd_frames: Vec::new(),
             current_ns: ns,
             recursion_depth: 0,
-            script_stack: Vec::new(),
             return_code: Code::Ok,
             return_level: 1,
             return_options: Vec::new(),
@@ -1040,8 +1038,8 @@ pub struct InterpState {
     skip_inline_handlers: Cell<bool>,
     /// The package database (`package provide`/`require`/`ifneeded`/`unknown`).
     pub(crate) packages: RefCell<crate::cmd_package::PackageState>,
-    /// The `source` script stack (`info script` — the file being sourced).
-    script_stack: RefCell<Vec<Vec<u8>>>,
+    /// The retained filename object returned by `info script`.
+    script_filename: RefCell<Option<crate::expr::Owned>>,
     /// Open channels (`open`/`read`/`gets`/`puts`/`close`).
     pub(crate) channels: RefCell<crate::cmd_chan::ChannelTable>,
     /// Pending `return -code`/`-level` state (`TclUpdateReturnInfo`): the code to
@@ -1549,7 +1547,7 @@ impl Interp {
             packages: RefCell::new(crate::cmd_package::PackageState::with_core(
                 DEFAULT_RUNTIME_VERSION,
             )),
-            script_stack: RefCell::new(Vec::new()),
+            script_filename: RefCell::new(None),
             channels: RefCell::new(crate::cmd_chan::ChannelTable::new(
                 DEFAULT_RUNTIME_VERSION,
                 system_encoding,
@@ -3696,28 +3694,29 @@ impl Interp {
     fn eval_sourced_boundary<T>(
         &mut self,
         script: ScriptSource<'_>,
-        name: &[u8],
+        filename: crate::expr::Owned,
         evaluation: CommandEvaluation,
         project: impl FnOnce(&mut Self, Code) -> T,
     ) -> T {
         self.clear_return_options();
-        self.script_stack.borrow_mut().push(name.to_vec());
+        let name = obj_bytes(filename.as_ptr());
+        let previous_filename = self.script_filename.replace(Some(filename));
         // A `source`d file is its own `info frame` level: `type source` + the
         // file path, inheriting the enclosing proc/level. Its commands are
         // numbered by the file's own lines (base 0, the file *is* the script).
         let mut frame = self.inherited_cmd_frame();
         frame.kind = FrameKind::Source;
-        frame.file = Some(Rc::from(name));
+        frame.file = Some(Rc::from(name.as_slice()));
         frame.line_base = 0;
         self.next_evaluation.set(Some(evaluation));
         let code = self.eval_framed_unpublished(script, frame);
-        self.script_stack.borrow_mut().pop();
+        self.script_filename.replace(previous_filename);
         // An error a `return` settles to names no file, as C's `else if`.
         let raised = code == Code::Error;
         let code = self.settle_return(code);
         if raised {
             self.append_frame_line(&tcl_cmd_core::error::file_frame_text(
-                name,
+                &name,
                 self.runtime_version(),
             ));
             self.clear_error_logged();
@@ -3727,22 +3726,29 @@ impl Interp {
         projected
     }
 
-    /// `source`: evaluate `script` as a sourced file named `name`, tracking it on
-    /// the script stack (`info script`). A top-level `return` ends the file (the
+    /// `source`: evaluate `script` as a sourced file named `name` (`info script`).
+    /// A top-level `return` ends the file (the
     /// return boundary maps `return` → Ok); other codes propagate.
     ///
     /// Each command is compiled, as the `source` command's script is, but
     /// where the release evaluates a sourced file directly (8.4's
     /// `Tcl_EvalFile`).
     pub fn eval_sourced(&mut self, script: &[u8], name: &[u8]) -> Code {
-        self.eval_sourced_input(ScriptSource::Bytes(script), name)
+        self.eval_sourced_input(
+            ScriptSource::Bytes(script),
+            crate::expr::Owned::fresh(new_string(name)),
+        )
     }
 
-    pub(crate) fn eval_sourced_utf8(&mut self, script: &str, name: &[u8]) -> Code {
-        self.eval_sourced_input(ScriptSource::Utf8(script), name)
+    pub(crate) fn eval_sourced_obj(&mut self, script: &[u8], name: *mut TclObj) -> Code {
+        self.eval_sourced_input(ScriptSource::Bytes(script), crate::expr::Owned::retain(name))
     }
 
-    fn eval_sourced_input(&mut self, script: ScriptSource<'_>, name: &[u8]) -> Code {
+    pub(crate) fn eval_sourced_utf8(&mut self, script: &str, name: *mut TclObj) -> Code {
+        self.eval_sourced_input(ScriptSource::Utf8(script), crate::expr::Owned::retain(name))
+    }
+
+    fn eval_sourced_input(&mut self, script: ScriptSource<'_>, filename: crate::expr::Owned) -> Code {
         let evaluation = if tcl_registry::release_compilation::evaluates_script_directly(
             self.runtime_version(),
             "source",
@@ -3752,7 +3758,7 @@ impl Interp {
         } else {
             CommandEvaluation::Compiled
         };
-        self.eval_sourced_boundary(script, name, evaluation, |_, code| code)
+        self.eval_sourced_boundary(script, filename, evaluation, |_, code| code)
     }
 
     /// Run `f`, whose script loop evaluates the script the command `command`
@@ -3793,7 +3799,7 @@ impl Interp {
         self.next_top_level_file.set(true);
         self.eval_sourced_boundary(
             ScriptSource::Bytes(script),
-            name,
+            crate::expr::Owned::fresh(new_string(name)),
             CommandEvaluation::Direct,
             crate::completion::capture_bytes,
         )
@@ -3813,39 +3819,28 @@ impl Interp {
     ) -> tcl_runtime_api::ScriptCompletion {
         self.eval_sourced_boundary(
             ScriptSource::Bytes(script),
-            name,
+            crate::expr::Owned::fresh(new_string(name)),
             CommandEvaluation::Direct,
             crate::completion::capture_bytes,
         )
     }
 
-    /// `info script` — the file currently being sourced (empty at top level).
-    pub(crate) fn current_script(&self) -> Vec<u8> {
-        self.script_stack
-            .borrow()
-            .last()
-            .cloned()
-            .unwrap_or_default()
+    /// The retained filename object for `info script`.
+    pub(crate) fn current_script(&self) -> Option<*mut TclObj> {
+        self.script_filename.borrow().as_ref().map(crate::expr::Owned::as_ptr)
     }
 
-    /// `info script filename` — set the current script name (C's
-    /// `iPtr->scriptFile`), replacing the innermost entry (or seeding one at the
-    /// top level).
-    pub(crate) fn set_current_script(&self, name: &[u8]) {
-        let mut s = self.script_stack.borrow_mut();
-        match s.last_mut() {
-            Some(last) => *last = name.to_vec(),
-            None => s.push(name.to_vec()),
-        }
+    /// Replace the object returned by `info script`.
+    pub(crate) fn set_current_script(&self, name: *mut TclObj) {
+        self.script_filename.replace(Some(crate::expr::Owned::retain(name)));
     }
 
-    /// The file currently being sourced, as a shared handle (`None` at the top
-    /// level) — for stamping a definition/method body's source provenance.
+    /// The command frame's physical source file for a definition body.
     pub(crate) fn current_source_file(&self) -> Option<Rc<[u8]>> {
-        self.script_stack
+        self.cmd_frames
             .borrow()
             .last()
-            .map(|f| Rc::from(f.as_slice()))
+            .and_then(|frame| frame.file.clone())
     }
 
     /// Evaluate a TclOO definition body. With `src = Some((file, line_base))`
@@ -7059,14 +7054,13 @@ impl Interp {
     /// coroutine handoff installs the resuming side's context: a single swap is
     /// its own inverse, so resume (caller→coro) and yield (coro→caller) each
     /// call it once. The shared *definitions* (namespaces, commands, classes,
-    /// channels, the result object) are not swapped — coroutines share them.
+    /// channels, the result object, and the script filename) are shared.
     pub(crate) fn swap_coro_ctx(&self, ctx: &mut CoroContext) {
         {
             let mut f = self.frames.borrow_mut();
             std::mem::swap(&mut *f, &mut ctx.frames);
         }
         std::mem::swap(&mut *self.cmd_frames.borrow_mut(), &mut ctx.cmd_frames);
-        std::mem::swap(&mut *self.script_stack.borrow_mut(), &mut ctx.script_stack);
         std::mem::swap(&mut *self.arg_lines.borrow_mut(), &mut ctx.arg_lines);
         std::mem::swap(&mut *self.exc.borrow_mut(), &mut ctx.exc);
         std::mem::swap(&mut *self.error_stack.borrow_mut(), &mut ctx.error_stack);

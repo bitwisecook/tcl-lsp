@@ -231,15 +231,17 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         b"script" => {
             if argv.len() > 3 {
-                return interp.wrong_args(b"info script ?filename?");
+                let mut usage = obj_bytes(argv[0]);
+                usage.extend_from_slice(b" script ?filename?");
+                return interp.wrong_args(&usage);
             }
             if argv.len() == 3 {
-                // Set the current script name and return it (C's `info script F`).
-                let name = obj_bytes(argv[2]);
-                interp.set_current_script(&name);
-                interp.set_result_bytes(&name);
+                interp.set_current_script(argv[2]);
+            }
+            if let Some(filename) = interp.current_script() {
+                interp.set_result(filename);
             } else {
-                interp.set_result_bytes(&interp.current_script());
+                interp.set_result_bytes(b"");
             }
             Code::Ok
         }
