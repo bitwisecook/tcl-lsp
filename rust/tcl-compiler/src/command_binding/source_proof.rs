@@ -63,8 +63,7 @@ pub(super) fn certify(module: &Module, registry: &CommandRegistry) -> ProvenSour
         return BTreeMap::new();
     };
     prove_declarations(rest, text, registry)
-        .map(|declarations| BTreeMap::from([(path.clone(), declarations)]))
-        .unwrap_or_default()
+        .map_or_default(|declarations| BTreeMap::from([(path.clone(), declarations)]))
 }
 
 fn prove_declarations(
