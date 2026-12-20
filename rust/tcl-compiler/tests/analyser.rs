@@ -7259,6 +7259,18 @@ mod class_factories {
         (
             "proc ::helper {} {return done}\n\
              oo::class create ::T::Other {\n\
+                 forward echo list\n\
+                 export sample\n\
+                 self method sample {} {return sample}\n\
+                 method sample {} {return sample}\n\
+             }",
+            "helper",
+            "proc ::T::helper {} {error stop}",
+            true,
+        ),
+        (
+            "proc ::helper {} {return done}\n\
+             oo::class create ::T::Other {\n\
                  superclass oo::class\n\
                  method sample {} {return sample}\n\
              }",
