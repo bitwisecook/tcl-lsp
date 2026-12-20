@@ -1,0 +1,123 @@
+"""Replay C221's workspace controls from a clean product build."""
+
+from argparse import ArgumentParser
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+
+VERSIONS = ("8.4", "8.5", "8.6", "9.0", "9.1")
+ORDINARY = "proc peek {} {upvar 1 s v; puts $v}\n"
+STORES = "proc p {} {set s 1; set s 2; peek}\n"
+SETUP = """
+proc setup {} {
+    rename ::set ::original_set
+    proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}
+}
+"""
+
+
+def fixtures(root):
+    rebound = Path(__file__).with_name("repros") / "rebound" / "lib.tcl"
+    cases = {
+        "absolute-ordinary": (ORDINARY, True, STORES + "p\n", 1, b"2\n"),
+        "absolute-rebound": (rebound.read_text(), True, STORES + "p\n", 0, b"1\n2\n2\n"),
+        "absolute-delayed": (ORDINARY + SETUP, True, STORES + "setup\np\n", 0, b"1\n2\n2\n"),
+        "relative-ordinary": (ORDINARY, False, STORES + "p\n", 0, b"1\n2\n2\n"),
+    }
+    for case, (contents, absolute, caller, _, _) in cases.items():
+        directory = root / case
+        directory.mkdir()
+        library = directory / "lib.tcl"
+        library.write_text(contents)
+        word = "{" + str(library) + "}" if absolute else "lib.tcl"
+        (directory / "main.tcl").write_text(f"source {word}\n" + caller)
+    ordinary = root / "absolute-ordinary" / "main.tcl"
+    (root / "driver.tcl").write_text(
+        'proc observe {command op} {if {[lindex $command 1] eq "s"} {puts [lindex $command 2]}}\n'
+        "trace add execution set enter observe\n"
+        f"source {{{ordinary}}}\n"
+    )
+    return cases
+
+
+def verify_native(root, cases, tcl_bin_dir):
+    for version in VERSIONS:
+        scripts = [(case, root / case / "main.tcl", row[4]) for case, row in cases.items()]
+        scripts.append(("incoming-driver", root / "driver.tcl", b"1\n2\n2\n"))
+        for name, script, expected_stdout in scripts:
+            result = subprocess.run(
+                [tcl_bin_dir / f"tclsh{version}", script],
+                cwd=root / "absolute-rebound",
+                capture_output=True,
+                check=True,
+                timeout=20,
+            )
+            assert (result.stdout, result.stderr) == (expected_stdout, b""), (name, result)
+            print(version, name, "native", expected_stdout.decode().strip().replace("\n", ","), sep="\t")
+
+
+def count_w220(value):
+    if isinstance(value, dict):
+        return int(value.get("code") == "W220") + sum(map(count_w220, value.values()))
+    if isinstance(value, list):
+        return sum(map(count_w220, value))
+    return 0
+
+
+def verify_products(root, cases, repo, cli, server, outdir):
+    probe = repo / ".claude/skills/tcl-probe/tcl_probe.py"
+
+    def replay(row):
+        version, case, product = row
+        dialect = f"tcl{version}"
+        script = root / case / "main.tcl"
+        if product == "CLI":
+            args = ["diag", script, "--tcl-bin", cli, "--dialect", dialect, "--show-suppressed"]
+        else:
+            args = ["lsp", "diagnostics", script, "--server-bin", server, "--language-id", dialect, "--settle"]
+        result = subprocess.run(
+            [sys.executable, probe, *args, "--require-fresh", "--json"],
+            cwd=repo,
+            capture_output=True,
+            check=True,
+            timeout=90,
+        )
+        if outdir:
+            (outdir / f"{dialect}-{case}-{product}.json").write_bytes(result.stdout)
+        count = count_w220(json.loads(result.stdout))
+        assert count == cases[case][3], (row, count)
+        print(version, case, product, count, sep="\t", flush=True)
+
+    rows = [(version, case, product) for version in VERSIONS for case in cases for product in ("CLI", "LSP")]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(replay, rows))
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", type=Path, required=True)
+    parser.add_argument("--tcl-bin-dir", type=Path, required=True)
+    parser.add_argument("--cli", type=Path)
+    parser.add_argument("--server", type=Path)
+    parser.add_argument("--outdir", type=Path)
+    parser.add_argument("--native-only", action="store_true")
+    args = parser.parse_args()
+    repo = args.repo.resolve()
+    cli = (args.cli or repo / "target/debug/tcl").resolve()
+    server = (args.server or repo / "target/debug/tcl-lsp-server").resolve()
+    if args.outdir:
+        args.outdir.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix="c221-workspace-") as directory:
+        root = Path(directory).resolve()
+        cases = fixtures(root)
+        verify_native(root, cases, args.tcl_bin_dir.resolve())
+        if not args.native_only:
+            verify_products(root, cases, repo, cli, server, args.outdir)
+
+
+if __name__ == "__main__":
+    main()
