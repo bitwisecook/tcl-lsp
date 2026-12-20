@@ -613,6 +613,42 @@
       "notes": ""
     },
     {
+      "id": "tcl/oo-define/dynamic-timing",
+      "family": "tcl",
+      "owner": "oo::define",
+      "location": "dynamic-script-timing",
+      "kind": "dynamic",
+      "timing": "dynamic",
+      "appended_arity": null,
+      "dialects": [
+        "tcl8.6",
+        "tcl9.0",
+        "tcl9.1"
+      ],
+      "source": "Tcl oo::define(n), class definition and method creation",
+      "oracle": "Tcl 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0",
+      "imprecision": null,
+      "notes": "A definition script runs immediately. Inline constructor, destructor and method bodies are stored."
+    },
+    {
+      "id": "tcl/oo-objdefine/dynamic-timing",
+      "family": "tcl",
+      "owner": "oo::objdefine",
+      "location": "dynamic-script-timing",
+      "kind": "dynamic",
+      "timing": "dynamic",
+      "appended_arity": null,
+      "dialects": [
+        "tcl8.6",
+        "tcl9.0",
+        "tcl9.1"
+      ],
+      "source": "Tcl oo::define(n), per-object definition and method creation",
+      "oracle": "Tcl 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0",
+      "imprecision": null,
+      "notes": "A definition script runs immediately. An inline method body is stored."
+    },
+    {
       "id": "tcl/package-ifneeded/script",
       "family": "tcl",
       "owner": "package ifneeded",
@@ -734,6 +770,26 @@
       "notes": ""
     },
     {
+      "id": "tcl/time/dynamic-timing",
+      "family": "tcl",
+      "owner": "time",
+      "location": "dynamic-script-timing",
+      "kind": "dynamic",
+      "timing": "dynamic",
+      "appended_arity": null,
+      "dialects": [
+        "tcl8.4",
+        "tcl8.5",
+        "tcl8.6",
+        "tcl9.0",
+        "tcl9.1"
+      ],
+      "source": "Tcl time(n), count argument",
+      "oracle": "Tcl 8.4.20, 8.5.19, 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0",
+      "imprecision": null,
+      "notes": "The body executes in the caller with a positive count or no count. Zero and negative counts skip it. The resolver abstains from proving execution for unknown or release-dependent counts."
+    },
+    {
       "id": "tcl/trace-add/dynamic",
       "family": "tcl",
       "owner": "trace add",
@@ -839,6 +895,24 @@
       "oracle": null,
       "imprecision": null,
       "notes": "Mode-sensitive control: the resolver must stay a `dynamic` row rather than collapsing to whichever mode the static option default names."
+    },
+    {
+      "id": "tcllib/clay-define/dynamic-timing",
+      "family": "tcllib",
+      "owner": "clay::define",
+      "location": "dynamic-script-timing",
+      "kind": "dynamic",
+      "timing": "dynamic",
+      "appended_arity": null,
+      "dialects": [
+        "tcl8.6",
+        "tcl9.0",
+        "tcl9.1"
+      ],
+      "source": "Tcllib 2.0 modules/clay/clay.tcl, ::clay::define",
+      "oracle": "Tcl 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0",
+      "imprecision": null,
+      "notes": "A definition script runs immediately in its definition scope. Inline constructor, destructor and method bodies are stored."
     },
     {
       "id": "tcllib/comm-send/-command",
@@ -1094,6 +1168,24 @@
       "oracle": null,
       "imprecision": null,
       "notes": ""
+    },
+    {
+      "id": "tcllib/tool-define/dynamic-timing",
+      "family": "tcllib",
+      "owner": "tool::define",
+      "location": "dynamic-script-timing",
+      "kind": "dynamic",
+      "timing": "dynamic",
+      "appended_arity": null,
+      "dialects": [
+        "tcl8.6",
+        "tcl9.0",
+        "tcl9.1"
+      ],
+      "source": "Tcllib 2.0 modules/tool/tool.tcl, ::tool::define",
+      "oracle": "Tcl 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0",
+      "imprecision": null,
+      "notes": "A definition script runs immediately in its definition scope. Inline constructor, destructor and method bodies are stored."
     },
     {
       "id": "tcllib/uevent-bind/prefix",

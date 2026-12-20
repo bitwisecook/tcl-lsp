@@ -3263,11 +3263,8 @@ fn statement_clobber(
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
 ) -> Clobber {
-    let mut clobber = Clobber::of_names(crate::dynamic_names::statement_barrier(
-        statement,
-        registry,
-        &cfg.declared_frame_effects,
-        config,
+    let mut clobber = Clobber::of_names(crate::dynamic_names::statement_barrier_in_cfg(
+        statement, cfg, registry, config,
     ));
     if matches!(
         statement,
@@ -3285,6 +3282,22 @@ fn statement_clobber(
     clobber.all |= touch.all;
     clobber.touched = touched_symbols(&touch.names, ssa);
     clobber
+}
+
+/// Whether an intervening statement can change the known existence of a
+/// place without an ordinary SSA definition for it.
+pub(crate) fn may_clobber_existence(
+    statement: &Statement,
+    (ssa, cfg): (&SsaFunction, &CfgFunction),
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    (name, fact): (&str, Existence),
+) -> bool {
+    let clobber = statement_clobber(statement, ssa, cfg, registry, config);
+    clobber.applied(fact) != fact
+        || ssa
+            .var_symbol(name)
+            .is_some_and(|symbol| clobber.touched.contains(&symbol))
 }
 
 /// The clobber a block's terminator performs: the computed-name facts its

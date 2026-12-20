@@ -567,6 +567,7 @@ pub fn children<O: ValueOps + Namespaces>(
 pub struct TclStringHashOrder {
     buckets: Vec<Vec<Vec<u8>>>,
     entries: usize,
+    tcl_text_keys: bool,
 }
 
 impl Default for TclStringHashOrder {
@@ -574,12 +575,27 @@ impl Default for TclStringHashOrder {
         Self {
             buckets: vec![Vec::new(); 4],
             entries: 0,
+            tcl_text_keys: false,
         }
     }
 }
 
 impl TclStringHashOrder {
-    fn hash(bytes: &[u8]) -> usize {
+    pub(crate) fn for_tcl_text_keys() -> Self {
+        Self {
+            tcl_text_keys: true,
+            ..Self::default()
+        }
+    }
+
+    fn hash(&self, bytes: &[u8]) -> usize {
+        let stored;
+        let bytes = if self.tcl_text_keys {
+            stored = tcl_syntax::utf::stored_form(bytes);
+            stored.as_ref()
+        } else {
+            bytes
+        };
         let mut iter = bytes.iter().copied();
         let mut result = usize::from(iter.next().unwrap_or(0));
         for byte in iter {
@@ -592,7 +608,7 @@ impl TclStringHashOrder {
 
     /// Insert `key`, returning `false` when it already exists.
     pub fn insert(&mut self, key: &[u8]) -> bool {
-        let bucket = Self::hash(key) & (self.buckets.len() - 1);
+        let bucket = self.hash(key) & (self.buckets.len() - 1);
         if self.buckets[bucket].iter().any(|entry| entry == key) {
             return false;
         }
@@ -644,7 +660,7 @@ impl TclStringHashOrder {
 
     /// Delete `key` without shrinking or rebuilding the bucket array.
     pub fn remove(&mut self, key: &[u8]) -> bool {
-        let bucket = Self::hash(key) & (self.buckets.len() - 1);
+        let bucket = self.hash(key) & (self.buckets.len() - 1);
         let Some(index) = self.buckets[bucket].iter().position(|entry| entry == key) else {
             return false;
         };
@@ -655,7 +671,10 @@ impl TclStringHashOrder {
 
     /// Reset a deleted namespace's table to Tcl's four static buckets.
     pub fn clear(&mut self) {
-        *self = Self::default();
+        *self = Self {
+            tcl_text_keys: self.tcl_text_keys,
+            ..Self::default()
+        };
     }
 
     /// Live keys in `Tcl_FirstHashEntry`/`Tcl_NextHashEntry` order.
@@ -675,6 +694,10 @@ impl TclStringHashOrder {
     /// table layout or formatting in its runtime adapter.
     #[must_use]
     pub fn statistics(&self) -> String {
+        self.statistics_with_empty_average("0.0")
+    }
+
+    pub(crate) fn statistics_with_empty_average(&self, empty_average: &str) -> String {
         use std::fmt::Write as _;
 
         const COUNTERS: usize = 10;
@@ -722,7 +745,12 @@ impl TclStringHashOrder {
             "number of buckets with {COUNTERS} or more entries: {overflow}"
         )
         .expect("writing to a String cannot fail");
-        write!(result, "average search distance for entry: {average:.1}")
+        let average = if self.entries == 0 {
+            empty_average.to_owned()
+        } else {
+            format!("{average:.1}")
+        };
+        write!(result, "average search distance for entry: {average}")
             .expect("writing to a String cannot fail");
         result
     }
@@ -732,7 +760,7 @@ impl TclStringHashOrder {
         self.buckets = vec![Vec::new(); old.len() * 4];
         for chain in old {
             for key in chain {
-                let bucket = Self::hash(&key) & (self.buckets.len() - 1);
+                let bucket = self.hash(&key) & (self.buckets.len() - 1);
                 self.buckets[bucket].insert(0, key);
             }
         }

@@ -220,6 +220,15 @@ const LEGACY_TRACE_EFFECT_COVERAGE: &[TransitionEffectCoverage] = &[
     },
 ];
 
+const TRACE_DISPATCH_TRANSITIONS: StateTransitionDescriptor = StateTransitionDescriptor {
+    argument_shape: StateTransitionArgumentShape::Positional,
+    dynamic_widening: &[StateTransitionWideningRule {
+        operands: StateTransitionOperandLayout::Indices(&[0]),
+        domains: TRACE_ADD_TRANSITION_DOMAINS,
+    }],
+    ..StateTransitionDescriptor::EMPTY
+};
+
 const TRACE_ADD_TRANSITIONS: StateTransitionDescriptor = StateTransitionDescriptor {
     composition: StateTransitionComposition::Extend,
     resolver: Some(trace_add_state_transitions),
@@ -1332,6 +1341,7 @@ pub fn spec() -> CommandSpec {
         }),
         forms: FORMS,
         side_effects: SIDE_EFFECTS,
+        state_transitions: Some(TRACE_DISPATCH_TRANSITIONS),
         dispatch_dependencies: Some(DispatchDependencyDescriptor::replace(
             DispatchDependencies::NONE,
         )),

@@ -204,6 +204,7 @@ pub fn spec() -> CommandSpec {
         // evidence (and no available mechanism) to model that here
         // per-dialect, so this stays available across every real-Tcl surface.
         surface: Some(SpecSurface::ALL_TCL),
+        traits: Traits::ABSENT_FROM_STOCK_INTERP,
         arity: Arity::at_least(1),
         subcommands: SUBCOMMANDS,
         return_type: Some(TclType::String),

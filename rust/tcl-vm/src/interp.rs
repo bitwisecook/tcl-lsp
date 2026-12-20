@@ -12094,6 +12094,12 @@ impl Vm {
         };
         let existed = matches!(state, Local::Scalar(_) | Local::Array(_));
         self.drop_array_descendant_traces(id);
+        let recover_linked_array = self.runtime_version.traces_recover_linked_array_element();
+        self.var_arena.invalidate_searches_for_unset(
+            id,
+            resolved.base_id.filter(|_| resolved.elem.is_some()),
+            recover_linked_array,
+        );
         if matches!(
             self.var_arena.get(id).map(crate::vars::VarCell::state),
             Some(Local::Array(_))
@@ -12514,6 +12520,12 @@ impl Vm {
         let raw_is_link = matches!(
             self.var_arena.get(raw).map(crate::vars::VarCell::state),
             Some(Local::Link(_))
+        );
+        let recover_linked_array = self.runtime_version.traces_recover_linked_array_element();
+        self.var_arena.invalidate_searches_for_unset(
+            id,
+            resolved.base_id.filter(|_| resolved.elem.is_some()),
+            recover_linked_array,
         );
         let old = self.var_arena.unset_state(id)?;
         let existed = matches!(old, Local::Scalar(_) | Local::Array(_));
@@ -13309,6 +13321,7 @@ impl Vm {
         };
         let existed = matches!(state, Local::Scalar(_) | Local::Array(_));
         self.drop_array_descendant_traces(id);
+        self.var_arena.invalidate_array_searches(base_id);
         let _ = self.var_arena.unset_state(id);
         if matches!(
             self.var_arena.get(raw).map(crate::vars::VarCell::state),
@@ -14817,6 +14830,20 @@ impl VarStore for Vm {
                 ArrayElementRead::Missing(miss)
             }
         }
+    }
+}
+
+impl tcl_cmd_core::array::search::ArraySearchStore for Vm {
+    fn with_array_state<T>(
+        &self,
+        target: &ArrayTarget,
+        operation: impl FnOnce(&tcl_cmd_core::array::search::ArrayState, &dyn Fn(&[u8]) -> bool) -> T,
+    ) -> Option<T> {
+        let id = target.cell_id()?;
+        let state = self.var_arena.get(id)?.array_state()?;
+        Some(operation(state, &|key| {
+            std::str::from_utf8(key).is_ok_and(|key| self.array_elem_exists_at_id(id, key))
+        }))
     }
 }
 
