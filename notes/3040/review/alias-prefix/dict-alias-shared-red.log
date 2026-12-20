@@ -1,0 +1,9 @@
+8.5 file alias_fixed, alias_forwarded, alias_wrapper
+8.5 stdin alias_fixed, alias_forwarded, alias_wrapper
+8.6 file alias_fixed, alias_forwarded, alias_wrapper
+8.6 stdin alias_fixed, alias_forwarded, alias_wrapper
+9.0 file alias_fixed, alias_forwarded, alias_wrapper
+9.0 stdin alias_fixed, alias_forwarded, alias_wrapper
+9.1 file alias_fixed, alias_forwarded, alias_wrapper
+9.1 stdin alias_fixed, alias_forwarded, alias_wrapper
+TclVM matches all ten native rows. Standalone reproduces all three fixed-prefix differences on all eight supporting-release rows.

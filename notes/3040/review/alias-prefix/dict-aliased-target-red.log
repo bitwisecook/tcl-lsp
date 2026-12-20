@@ -1,0 +1,131 @@
+Tcl 8.4
+C
+legacy
+TclVM
+legacy
+standalone
+legacy
+Tcl 8.5
+C
+fixed 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+plain 1 {wrong # args: should be "dict plain varName key ?key ...? value"} NONE
+forwarded 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+wrapper 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+reading 1 {wrong # args: should be "dict reading dictionary ?key key ...?"} NONE
+evaluating 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+passed 0 {key value}
+direct 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+direct_plain 1 {wrong # args: should be "::plain_target varName key ?key ...? value"} NONE
+TclVM
+fixed 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+plain 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+forwarded 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+wrapper 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+reading 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+evaluating 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+passed 0 {key value}
+direct 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+direct_plain 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+standalone
+fixed 1 {wrong # args: should be "dict fixed varName key ?key ...? value"} NONE
+plain 1 {wrong # args: should be "dict plain varName key ?key ...? value"} NONE
+forwarded 1 {wrong # args: should be "dict forwarded varName key ?key ...? value"} NONE
+wrapper 1 {wrong # args: should be "dict wrapper varName key ?key ...? value"} NONE
+reading 1 {wrong # args: should be "dict reading dictionary ?key key ...?"} NONE
+evaluating 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+passed 0 {key value}
+direct 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+direct_plain 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+Tcl 8.6
+C
+fixed 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+plain 1 {wrong # args: should be "dict plain dictVarName key ?key ...? value"} {TCL WRONGARGS}
+forwarded 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+wrapper 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+reading 1 {wrong # args: should be "dict reading dictionary ?key ...?"} {TCL WRONGARGS}
+evaluating 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+passed 0 {key value}
+direct 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+direct_plain 1 {wrong # args: should be "::plain_target dictVarName key ?key ...? value"} {TCL WRONGARGS}
+TclVM
+fixed 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+plain 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+forwarded 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+wrapper 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+reading 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+evaluating 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+passed 0 {key value}
+direct 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+direct_plain 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+standalone
+fixed 1 {wrong # args: should be "dict fixed dictVarName key ?key ...? value"} {TCL WRONGARGS}
+plain 1 {wrong # args: should be "dict plain dictVarName key ?key ...? value"} {TCL WRONGARGS}
+forwarded 1 {wrong # args: should be "dict forwarded dictVarName key ?key ...? value"} {TCL WRONGARGS}
+wrapper 1 {wrong # args: should be "dict wrapper dictVarName key ?key ...? value"} {TCL WRONGARGS}
+reading 1 {wrong # args: should be "dict reading dictionary ?key ...?"} {TCL WRONGARGS}
+evaluating 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+passed 0 {key value}
+direct 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+direct_plain 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+Tcl 9.0
+C
+fixed 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+plain 1 {wrong # args: should be "dict plain dictVarName key ?key ...? value"} {TCL WRONGARGS}
+forwarded 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+wrapper 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+reading 1 {wrong # args: should be "dict reading dictionary ?key ...?"} {TCL WRONGARGS}
+evaluating 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+passed 0 {key value}
+direct 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+direct_plain 1 {wrong # args: should be "::plain_target dictVarName key ?key ...? value"} {TCL WRONGARGS}
+TclVM
+fixed 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+plain 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+forwarded 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+wrapper 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+reading 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+evaluating 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+passed 0 {key value}
+direct 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+direct_plain 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+standalone
+fixed 1 {wrong # args: should be "dict fixed dictVarName key ?key ...? value"} {TCL WRONGARGS}
+plain 1 {wrong # args: should be "dict plain dictVarName key ?key ...? value"} {TCL WRONGARGS}
+forwarded 1 {wrong # args: should be "dict forwarded dictVarName key ?key ...? value"} {TCL WRONGARGS}
+wrapper 1 {wrong # args: should be "dict wrapper dictVarName key ?key ...? value"} {TCL WRONGARGS}
+reading 1 {wrong # args: should be "dict reading dictionary ?key ...?"} {TCL WRONGARGS}
+evaluating 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+passed 0 {key value}
+direct 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+direct_plain 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+Tcl 9.1
+C
+fixed 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+plain 1 {wrong # args: should be "dict plain dictVarName key ?key ...? value"} {TCL WRONGARGS}
+forwarded 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+wrapper 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+reading 1 {wrong # args: should be "dict reading dictionary ?key ...?"} {TCL WRONGARGS}
+evaluating 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+passed 0 {key value}
+direct 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+direct_plain 1 {wrong # args: should be "::plain_target dictVarName key ?key ...? value"} {TCL WRONGARGS}
+TclVM
+fixed 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+plain 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+forwarded 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+wrapper 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+reading 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+evaluating 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+passed 0 {key value}
+direct 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+direct_plain 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+standalone
+fixed 1 {wrong # args: should be "dict fixed dictVarName key ?key ...? value"} {TCL WRONGARGS}
+plain 1 {wrong # args: should be "dict plain dictVarName key ?key ...? value"} {TCL WRONGARGS}
+forwarded 1 {wrong # args: should be "dict forwarded dictVarName key ?key ...? value"} {TCL WRONGARGS}
+wrapper 1 {wrong # args: should be "dict wrapper dictVarName key ?key ...? value"} {TCL WRONGARGS}
+reading 1 {wrong # args: should be "dict reading dictionary ?key ...?"} {TCL WRONGARGS}
+evaluating 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+passed 0 {key value}
+direct 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+direct_plain 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
