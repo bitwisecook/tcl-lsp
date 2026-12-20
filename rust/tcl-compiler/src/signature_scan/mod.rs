@@ -174,32 +174,6 @@ mod tests {
     }
 
     #[test]
-    fn source_targets_include_command_substitutions() {
-        let source = "list é [source /a.tcl] \"prefix-[list [source /b.tcl]]\" {[source /not.tcl]}\n\
-             list $arr([source /c.tcl])\n\
-             if {[source $file]} {}\n\
-             if {(\"x {[source /quoted.tcl]}\") ne \"\"} {}\n\
-             if {1=={[source /literal.tcl]}} {}";
-        let r = run(source);
-        let targets: Vec<_> = r
-            .source_targets
-            .iter()
-            .map(|target| (target.raw_path.as_str(), target.is_literal))
-            .collect();
-        assert_eq!(
-            targets,
-            [
-                ("/a.tcl", true),
-                ("/b.tcl", true),
-                ("/c.tcl", true),
-                ("${file}", false),
-                ("/quoted.tcl", true)
-            ]
-        );
-        assert_eq!(&source[r.source_targets[0].range.as_range()], "/a.tcl");
-    }
-
-    #[test]
     fn interp_alias_local_recorded() {
         let r = run("interp alias {} myalias {} puts hello");
         assert!(r.command_aliases.contains_key("::myalias"));

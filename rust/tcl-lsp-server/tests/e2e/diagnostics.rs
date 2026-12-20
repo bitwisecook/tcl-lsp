@@ -2887,6 +2887,7 @@ fn w220_requires_current_disk_evidence_for_an_absolute_source() {
         &source,
         &format!("list [{source}]"),
         &format!("if {{(\"x {{[{source}]}}\") ne \"\"}} {{}}"),
+        &format!("proc run {{}} {{{source}}}; run"),
     ] {
         std::fs::write(
             &driver,

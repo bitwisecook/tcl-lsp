@@ -44,7 +44,7 @@
 
 use std::collections::HashSet;
 
-use tcl_lexer::{Span, Token, TokenType};
+use tcl_lexer::{Token, TokenType};
 use tcl_registry::Traits;
 use tcl_registry::arg_role::ArgRole;
 use tcl_registry::definer::DefinerFamily;
@@ -54,7 +54,7 @@ use tcl_registry::{ClausePlan, CommandSpec, SubCommand};
 use super::command_prefix::command_prefix_invocations;
 use super::ctx::ScanCtx;
 use super::handlers;
-use super::types::{SignatureCommandInvocation, SignatureSource};
+use super::types::SignatureCommandInvocation;
 use crate::segmenter::{
     SegmentedCommand, segment_commands_with_offset_and_config,
     segment_commands_with_recovery_and_config,
@@ -78,16 +78,17 @@ pub(super) fn scan(
     known_commands: &HashSet<&str>,
     ctx: &mut ScanCtx,
 ) {
-    let source_base = body_token.map_or(0, |tok| tok.span.start() + u32::from(tok.content_offset));
     let commands = match body_token {
         None => segment_commands_with_recovery_and_config(source, known_commands, ctx.config),
-        Some(_) => segment_commands_with_offset_and_config(source, source_base, ctx.config),
+        Some(tok) => {
+            let base = tok.span.start() + u32::from(tok.content_offset);
+            segment_commands_with_offset_and_config(source, base, ctx.config)
+        }
     };
     for cmd in commands {
         if cmd.is_partial || cmd.argv.is_empty() {
             continue;
         }
-        scan_source_substitutions(source, source_base, &cmd.all_tokens, ns_prefix, ctx);
         let head = cmd.name();
         if head.is_empty() {
             continue;
@@ -136,7 +137,6 @@ pub(super) fn scan(
         let texts = &cmd.texts;
         let argv = &cmd.argv;
         let handled = resolve_scan_dispatch(ctx.registry, head, texts).is_some_and(|dispatch| {
-            scan_source_expression_words(&cmd, ns_prefix, ctx);
             dispatch_signature_handler(
                 dispatch,
                 texts,
@@ -151,122 +151,6 @@ pub(super) fn scan(
         {
             handlers::maybe_handle_import_wrapper(head, texts, argv, ns_prefix, &mut ctx.result);
             handlers::maybe_record_factory_candidate(head, texts, argv, ns_prefix, ctx);
-        }
-    }
-}
-
-/// Only publish source edges from substitution scripts. This keeps their
-/// declarations and command references out of the background signature walk.
-fn scan_source_substitutions(
-    source: &str,
-    base: u32,
-    tokens: &[Token],
-    ns_prefix: &str,
-    ctx: &mut ScanCtx<'_>,
-) {
-    for token in tokens {
-        if !matches!(token.kind, TokenType::Cmd | TokenType::Var) {
-            continue;
-        }
-        let Some(start) = token.span.start().checked_sub(base) else {
-            continue;
-        };
-        let Some(text) = source.get(start as usize..(token.span.end() - base) as usize) else {
-            continue;
-        };
-        if token.kind == TokenType::Cmd {
-            if source.as_bytes().get((token.span.end() - base) as usize) == Some(&b']') {
-                scan_source_substitution(text, *token, ns_prefix, ctx);
-            }
-        } else if token.content_offset == 1 && text.contains('[') {
-            let config = ctx.config;
-            let open = tcl_lexer::bare_var_name_end(text.as_bytes(), 1, config.var_syntax);
-            let mut interiors = Vec::new();
-            let scan = tcl_lexer::scan_array_index_observed(
-                text.as_bytes(),
-                open,
-                config.array_index,
-                config.braced_var,
-                config.var_syntax,
-                |start, end| interiors.push((start, end - 1)),
-            );
-            if scan.end == tcl_lexer::ArrayIndexEnd::Closed(text.len()) && scan.invalid.is_none() {
-                for (start, end) in interiors {
-                    let offset = |idx| token.span.start() + u32::try_from(idx).expect("token size");
-                    let cmd = Token::with_content_offset(
-                        TokenType::Cmd,
-                        Span::new(offset(start), offset(end)),
-                        1,
-                    );
-                    scan_source_substitution(&text[start..end], cmd, ns_prefix, ctx);
-                }
-            }
-        }
-    }
-}
-
-fn scan_source_substitution(text: &str, token: Token, ns_prefix: &str, ctx: &mut ScanCtx<'_>) {
-    let Some(inner) = text.get(usize::from(token.content_offset)..) else {
-        return;
-    };
-    if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(ctx.source_substitution_depth) {
-        ctx.result.source_targets.push(SignatureSource {
-            raw_path: String::new(),
-            range: token.span,
-            is_literal: false,
-            site_namespace: format!("::{ns_prefix}"),
-        });
-        return;
-    }
-    let mut nested = ScanCtx {
-        registry: ctx.registry,
-        rules: ctx.rules,
-        config: ctx.config,
-        source_substitution_depth: ctx.source_substitution_depth + 1,
-        ..ScanCtx::default()
-    };
-    scan(
-        inner,
-        Some(token),
-        ns_prefix,
-        true,
-        &HashSet::new(),
-        &mut nested,
-    );
-    ctx.result
-        .source_targets
-        .extend(nested.result.source_targets);
-}
-
-fn scan_source_expression_words(cmd: &SegmentedCommand, ns_prefix: &str, ctx: &mut ScanCtx<'_>) {
-    let Some(registry) = ctx.registry else {
-        return;
-    };
-    if !cmd
-        .argv
-        .iter()
-        .zip(&cmd.texts)
-        .skip(1)
-        .any(|(token, arg)| token.kind == TokenType::Str && arg.contains('['))
-    {
-        return;
-    }
-    let args: Vec<_> = cmd.texts.iter().skip(1).map(String::as_str).collect();
-    let surface = tcl_registry::model::DocumentCommandSurface::new(registry, None);
-    let indices = crate::ir_helpers::in_frame_expression_arg_indices(cmd.name(), &args, &surface);
-    for index in indices {
-        let token = cmd.argv[index + 1];
-        let expression = args[index];
-        if token.kind == TokenType::Str && expression.contains('[') {
-            let base = token.span.start() + u32::from(token.content_offset);
-            if let Some(tokens) = crate::ir_helpers::expression_substitution_tokens(
-                expression,
-                base,
-                Some(registry),
-                ctx.config,
-            ) {
-                scan_source_substitutions(expression, base, &tokens, ns_prefix, ctx);
-            }
         }
     }
 }

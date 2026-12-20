@@ -1212,6 +1212,31 @@ pub fn file_link_targets(db: &dyn TclDb, file: SourceFile) -> Arc<BTreeSet<Strin
     )
 }
 
+/// Inherited-entry evidence includes executable code inside deferred
+/// definitions. The signature walk only harvests fast index facts there.
+#[salsa::tracked(returns(clone))]
+fn file_incoming_source_targets(db: &dyn TclDb, file: SourceFile) -> Arc<Vec<FileSourceTarget>> {
+    let source = file.text(db);
+    let analysis = Analyser::new()
+        .with_file_path(file.path(db).clone())
+        .analyse_source_walk(source, file.dialect(db));
+    Arc::new(
+        analysis
+            .source_targets
+            .into_iter()
+            .map(|target| FileSourceTarget {
+                raw_path: target.raw_path,
+                // The index may fold a computed path. The entry proof needs
+                // a literal operand in the original script.
+                is_literal: target.is_literal
+                    && source
+                        .get(target.range.as_range())
+                        .is_some_and(|written| !written.contains(['$', '[', '\\'])),
+            })
+            .collect(),
+    )
+}
+
 /// Files that may run in another admitted file's interpreter. Reading this
 /// before granting a source-binding proof prevents a workspace driver from
 /// rebinding a command before it enters an otherwise clean sourcing file.
@@ -1230,7 +1255,7 @@ pub fn project_source_entry_files(db: &dyn TclDb, project: Project) -> Arc<HashS
     let mut paths = HashSet::new();
     let mut relative_names = HashSet::new();
     for &driver in files {
-        for target in file_source_targets(db, driver).iter() {
+        for target in file_incoming_source_targets(db, driver).iter() {
             if !target.is_literal || target.raw_path.contains('\\') {
                 return Arc::new(files.iter().copied().collect());
             }
