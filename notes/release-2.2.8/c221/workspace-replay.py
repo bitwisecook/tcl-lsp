@@ -27,6 +27,7 @@ INCOMING = {
     "incoming-substitution": "list [source {target}]\n",
     "incoming-procedure": "proc run {{}} {{source {target}}}\nrun\n",
     "incoming-alias": "interp alias {{}} enter {{}} source\nenter {target}\n",
+    "incoming-eval": "set script {{source {target}}}\neval $script\n",
 }
 
 
@@ -106,13 +107,17 @@ def verify_products(root, cases, repo, cli, server, outdir):
             (outdir / f"{dialect}-{case}-{product}.json").write_bytes(result.stdout)
         count = count_w220(json.loads(result.stdout))
         expected = 0 if case in INCOMING else cases[case][3]
-        assert count == expected, (row, count)
         print(version, case, product, count, sep="\t", flush=True)
+        return (row, count, expected) if count != expected else None
 
     rows = [(version, case, product) for version in VERSIONS for case in cases for product in ("CLI", "LSP")]
     rows.extend((version, case, "LSP") for version in VERSIONS for case in INCOMING)
     with ThreadPoolExecutor(max_workers=3) as pool:
-        list(pool.map(replay, rows))
+        mismatches = [result for result in pool.map(replay, rows) if result is not None]
+    if mismatches:
+        for row, count, expected in mismatches:
+            print(f"{' '.join(row)} had {count} W220, expected {expected}", file=sys.stderr)
+        raise SystemExit(1)
 
 
 def main():
