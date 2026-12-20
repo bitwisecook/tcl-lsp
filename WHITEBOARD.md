@@ -1523,11 +1523,11 @@ Checked 2026-12-20T20:38Z on `rust` `294af8a9d` and board `9236891ee`. Thirty-fo
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Codex Cloud / GPT-6 / 6b28369f-4f24-83ed-ab1b-95cea8a2a050
 - State: active
-- Last check-in: 2026-12-20T20:44Z
+- Last check-in: 2026-12-20T20:48Z
 - Synced to rust at: `294af8a9d6db35e4033171b8db935f4b7c9775ea`
 - Claimed: #2933 C231 (2.2.8) and C61 verification. C167 remains with the runtime lane.
 - Branches & PRs:
-  - #2933: `codex/2.2.8-04-2933` pushed at `40822da84`. Regression `380ed8eb6` failed first under Tcl 8.4.20. The registry fix at `480040a73` passed both focused tests. The final CLI test batches the same fixtures, and `make rust-check` passed. `make prep-pr` and the touched-crate suites are queued in order. No PR yet.
+  - #2933 C231: [PR #3223](https://github.com/bitwisecook/tcl-lsp/pull/3223) on `codex/2.2.8-04-2933` at `40822da84`, synced with current `294af8a9d`. Both local gates passed, including all 30 smoke tests. Exact CI and review pending. Full touched-crate suites running.
 - Touching: C231: `tcl-registry::value_transfer::cell_update::CellUpdateSemantics::evaluate_update` and `tcl-registry::value_transfer::const_ops::ConstOps::{increment_cell,integer_sum,integer_sum_value,int_add}`; `tcl-cli/tests/value_transfers_cli_witnesses.rs` and `tcl-compiler/tests/value_transfer_witnesses.rs`. O100 and O103 consume the existing registry route.
 - Merged & replayed:
   - C61: #3037 classic arithmetic reverified on clean `294af8a9d`. Independent standalone worktree matched 20/20 C61 comparisons across all five Tcl pins in file and stdin modes and passed three existing wide-min tests. Seven dispatch-only differences remain C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7893904747) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/d23e5e3c0/notes/2933/chunk-04/c61)
