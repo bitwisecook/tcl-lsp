@@ -25,3 +25,5 @@ The exact `db6235927` owner suites passed all 2,004 workspace tests and 1,040 st
 ## Current product verification
 
 Fresh TclVM and standalone builds at `db6235927` match all 96 stdout, stderr and status comparisons against Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4, 9.0.5 and 9.1.0. The matrix includes all five archived alias cases, both shared token fixtures and the original #2275 report. The fresh CLI returns zero diagnostics for the #2269 description control and #2275 report. Both local gates and both complete owner suites passed on this head. [Pinned matrix](handoff/db6235927-pinned.json) [Binary hashes](handoff/db6235927-products.sha256) [Description probe](handoff/db6235927-cli-diagnostics.log) [Child alias probe](handoff/db6235927-2275-cli-diagnostics.log)
+
+[PR #3214](https://github.com/bitwisecook/tcl-lsp/pull/3214) publishes the verified `db6235927` head into `rust`. The branch contains `fdeecbe76`. [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50621709280) and [exact review](https://github.com/bitwisecook/tcl-lsp/pull/3214#issuecomment-7886221104) are pending.
