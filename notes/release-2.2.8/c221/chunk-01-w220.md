@@ -90,3 +90,38 @@ A separate path-identity test put `outer/alias` through a symbolic link to
 loads `outer/lib.tcl`, while Tcl 8.5.19 through 9.1.0 and the host filesystem
 resolve `dest/lib.tcl`. A stable source proof must decline parent traversal
 in the operand rather than assume the host's interpretation.
+
+
+## Workspace candidate at `326248d21`
+
+The fail-first compiler control at `3e1df4d30` marked both stores as
+possibly rebound even when the absolute library was ordinary. The candidate
+preserves both builtin identities in that control. It remains conservative
+when the library rebinds immediately or through a later call, and when the
+absolute operand traverses a parent directory.
+
+All four focused tests pass on the candidate:
+
+- Compiler `a_proven_absolute_source_preserves_unrelated_typed_bindings`.
+- CLI `diag_uses_the_current_absolute_source_for_dead_store_checks`.
+- CLI `diag_workspace_requires_an_entry_for_source_binding_evidence`.
+- Settled editor `w220_requires_current_disk_evidence_for_an_absolute_source`.
+  This covers an unsaved buffer, a later disk change under the open buffer,
+  and addition and removal of a workspace trace driver.
+
+[The portable replay](workspace-replay.py) reproduced 25 native outcomes and
+40 fresh CLI and settled-editor checks. The 10 absolute ordinary product
+rows restore exactly one W220 for the overwritten first store. The 30
+immediate-rebind, delayed-rebind and relative-cwd rows report zero W220.
+[Raw matrix](workspace-candidate-326248d21.tsv)
+
+Run the portable replay from the audit worktree after building the candidate
+or merged `rust` products in a separate worktree.
+
+```sh
+python3 notes/release-2.2.8/c221/workspace-replay.py \
+  --repo /path/to/product-worktree --tcl-bin-dir /path/to/pinned-tcl-bin
+```
+
+The combined integration and clean merged replay are tracked in
+[chunk 03’s #2953 receipt](../../2953/chunk03/README.md).

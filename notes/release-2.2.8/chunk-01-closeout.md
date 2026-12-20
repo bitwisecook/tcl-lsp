@@ -43,8 +43,8 @@ because Tcl's runtime working directory selects the file. The workspace
 candidate covers a literal absolute source at a project entry and checks
 the command effects of the entry and the sourced library. The ordinary,
 immediate rebind, delayed rebind, inherited trace and relative-cwd controls
-agree with all five pinned Tcl interpreters. Product gates and replay are
-still pending.
+agree with all five pinned Tcl interpreters. The four focused tests and all 40 fresh workspace diagnostics pass at
+`326248d21`. Combined PR gates and the clean merged replay are pending.
 [Candidate receipt](c221/chunk-01-w220.md)
 
 ## Deferred and post-RC checkpoints
@@ -55,7 +55,7 @@ and lifetime records. The source checkpoint is the [archived draft and
 owner notes](../2143/group8/), with the release replay at
 [2143/README.md](2143/README.md).
 
-The successor lane for the unmarked rows is post-RC chunk 01 under Q01.20.
+The steward confirmed post-RC chunk 01 as the successor for the unmarked rows under Q01.21.
 A branch is listed where a candidate exists. The issue and audit references
 are the checkpoints for work without a candidate.
 
