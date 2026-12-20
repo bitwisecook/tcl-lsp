@@ -1,0 +1,4 @@
+source {@LIBRARY@}
+proc p {} {set s 1; set s 2; puts $s}
+setup
+p

@@ -1,0 +1,10 @@
+source @LIBRARY@
+proc p {} {set s 1; set s 2; puts $s}
+set auto_index(hello::) {
+    rename ::set ::original_set
+    proc ::set {name value} {puts $value; uplevel 1 ::original_set $name $value}
+    namespace eval hello {}
+    proc hello:: {} {}
+}
+hello::
+p
