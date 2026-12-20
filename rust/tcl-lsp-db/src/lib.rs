@@ -1001,6 +1001,7 @@ pub struct SourceBindingSnapshot {
 /// The potential dependency of a closed workspace source entry. A later
 /// addition to the project invalidates the entry proof before diagnostics use
 /// the old snapshot.
+#[must_use]
 pub fn source_binding_dependency(
     db: &dyn TclDb,
     entry: SourceFile,

@@ -141,7 +141,8 @@ pub type SourceBindingFiles = BTreeMap<String, String>;
 /// The compiler still has to prove what the entry and its dependency execute.
 /// A third source could enter the first file through an alias or a computed
 /// script. The absence of an indexed edge cannot rule out those calls.
-pub fn closed_source_entry_peer<T: PartialEq>(
+#[must_use]
+pub fn closed_source_entry_peer<T: Copy + PartialEq>(
     entry: T,
     workspace: impl IntoIterator<Item = T>,
 ) -> Option<T> {
