@@ -59,3 +59,12 @@ Tcl 9.0.5, Tcl 9.1.0 and TclVM. The published standalone candidate returned
 `af1726ba0` keeps the automatic projection’s direct object cell. The
 corrected standalone suite passed all 1,064 tests. Its exact publication
 gates are running.
+
+Both corrected products at `af1726ba0` also matched all 32 file/stdin
+comparisons across eight C Tcl releases. The standalone TclOO alias
+control matches `{} 1 9` on 9.0.5 and 9.1.0. The corresponding VM test
+passes. The published predecessor’s standalone CI job reproduced the
+same `info consts` failure caught during the local run.
+
+[Corrected runtime replay](corrected-replay.json) ·
+[Prior CI failure](https://github.com/bitwisecook/tcl-lsp/actions/runs/50620064179/job/156195577438)
