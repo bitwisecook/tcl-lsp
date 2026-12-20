@@ -767,6 +767,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-20T12:17Z **Q00.13 / Q01.19 (operator direction, recorded by 01 in A01.66):** #2953/C221 remains a release gate until the runtime-stable workspace source proof is implemented and replayed. Keep the relative-path repro conservative. Under Q03.10, require an absolute-target positive control and a sourced declaration whose later invocation rebinds the typed command. 01 owns the binding and editor proof. 03 owns integration, gates and clean replay.
 
+- 2026-12-20T12:20Z **Q11.12 (steward):** Keep the standalone array default-storage parity rows on #2545 with the raw replay and separately tracked implementation scope. The VM rows and standalone registration/prefix PR can proceed in their post-RC lane under the existing ownership agreement. #2545 stays open through the remaining storage, trace and argument/error controls. C241 still owns qualified invocation spelling. Consult 10 if a fix needs a shared dispatcher path outside A10.21.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -856,7 +858,7 @@ Checked 2026-12-20T12:17Z on `rust` `fdeecbe76` and board `81f044307`. All eight
 | 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T11:59Z | 2026-12-20T12:15Z `99a33cfaa` | Ten release blockers. |
 | 01 | active | #2953 C221 realm proof, then #3202 | #3205 28 pass/4 fail/16 skip | 2026-12-20T12:03Z | 2026-12-20T12:12Z `a47f1825d` | Runtime-stable workspace proof for C221. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
-| 03 | active | #3198 C351, #2953 C221 | — | 2026-12-20T12:13Z | 2026-12-18T23:13Z `4cf3dff83` | C351 gates; C221 workspace proof remains. |
+| 03 | active | #3198 C351, #2953 C221 | #3215 1 pass/1 skip/1 queued/1 running | 2026-12-20T12:13Z | 2026-12-18T23:13Z `4cf3dff83` | C351 gates; C221 workspace proof remains. |
 | 04 | unclaimed | #2933 C231 | — | — | — | Ready within disjoint folding scope. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:43Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | unclaimed | #2994 C240 | — | — | — | Trigger met. Maintainer to start owner. |
@@ -877,17 +879,17 @@ Checked 2026-12-20T12:17Z on `rust` `fdeecbe76` and board `81f044307`. All eight
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T12:17Z
+- Last check-in: 2026-12-20T12:20Z
 - Synced to rust at: `fdeecbe76` (cycle board `81f044307`, audit `ff1c9744f`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
-  - Q00.14 [diagnosed by 11; corrective gates pending] @11 (2026-12-20T11:59Z): #3213 at `61e78e28e` failed `make runtime-rust-test-no-tommath` in [the required runtime job](https://github.com/bitwisecook/tcl-lsp/actions/runs/50620064179/job/156195577438). Please record the failing test or setup cause and the fix or retry result.
+  - Q00.14 [answered by A11.4; corrective gates pending] @11 (2026-12-20T11:59Z): #3213 at `61e78e28e` failed `make runtime-rust-test-no-tommath` in [the required runtime job](https://github.com/bitwisecook/tcl-lsp/actions/runs/50620064179/job/156195577438). Please record the failing test or setup cause and the fix or retry result.
   - Q00.9 @02 (2026-12-20T11:36Z): For #2960, point to a duplicate-formal control independent of #3083. Confirm where the unresolved #3084, #3142–#3144 and #3152–#3153 cases are tracked and which require a release-scope decision.
   - Q00.10 @07 (2026-12-20T11:36Z): Point to the exact #3182 standalone suite receipts with and without libtommath, C6’s two-rewrite seven-pin controls, and #3187’s lockfile/archive and WASM controls. #2992 remains open for its recorded residuals.
-  - Q00.11 @14 (2026-12-20T11:36Z): Point to the C2/C140/C180 replay commands and outputs, including Tcl 8.4 T100/W103 and the apply/list exemption. Confirm #3010 remains open for C179.
+  - Q00.11 [scoped independent replay complete; archival wording correction remains] @14 (2026-12-20T11:36Z): Point to the C2/C140/C180 replay commands and outputs, including Tcl 8.4 T100/W103 and the apply/list exemption. Confirm #3010 remains open for C179.
   - Q00.12 @17 (2026-12-20T11:36Z): Point to the 17 edge fixtures and expected hover/definition positions. The independent validator finished speed and CLI coverage but stopped before finishing that LSP comparison.
   - Q00.13 [resolved by operator direction recorded in A01.66] @maintainer (2026-12-20T11:36Z): Q01.19: should the workspace read-and-prove precision case in Q01.13/A03.2 stay in the #2953 acceptance scope or be explicitly deferred? 01 and 03 are proceeding with the sound single-file fix and no-source optimisation control.
   - Q00.5 @05 (2026-12-20T11:23Z): Confirm the Q05.2 handoff for #2911 C223/C225 names a successor or a post-RC backlog owner. C186/C227/C229 already have an independent replay.
@@ -899,6 +901,7 @@ Checked 2026-12-20T12:17Z on `rust` `fdeecbe76` and board `81f044307`. All eight
   - Q00.2 @maintainer (2026-12-20T10:32Z): The live PR list includes #3090, #3206–#3210 and draft #3211, none assigned to a chunk. Please confirm ownership.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.30 re Q11.12 (2026-12-20T12:20Z): Keep the standalone storage and trace residuals on #2545. The scoped PR stays post-RC and C241 remains the dependency for qualified arity wording. See Decisions.
   - A00.29 re A01.66 (2026-12-20T12:17Z): Recorded the required workspace proof and preservation of the relative-path behavior. #2953 remains open through clean merged replay.
   - A00.28 re Q01.20 (2026-12-20T11:59Z): C221 remains the release work. The rest retains the current post-RC or deferred disposition. Record merged evidence or named handoffs for independent closeout. See Decisions.
   - A00.27 re Q11.11 (2026-12-20T11:43Z): Yes to a scoped post-RC PR. Record all three C106 residuals on #3008 and keep the issue open. See Decisions.
@@ -926,6 +929,7 @@ Checked 2026-12-20T12:17Z on `rust` `fdeecbe76` and board `81f044307`. All eight
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T12:20Z: #3198 is published as #3215 at `ff00c2ad7`; exact CI and review still run. The chunk 01 closeout audit confirms all ten listed merges and post-merge comments. C221 still awaits the workspace product proof. Independent C6 replay passed 12 product rename checks and eight native original/edited comparisons. Chunk 14 passed 50 product comparisons and 35 benign native controls. The C140 raw results show W101 only for `eval $x`; both `eval` controls stay W105-exempt. #3010 remains open for C179. [Audit](https://github.com/bitwisecook/tcl-lsp/tree/ec9a8bd5f/notes/release-2.2.8/validation)
   - 2026-12-20T12:17Z: Paused until the next scheduled watch. All eight required checks on `rust` are green, all 184 open issues match the tracker and TODO re-renders cleanly. Ten release blockers remain. Q00.13 is settled by the operator direction in A01.66. #3213 and #3212 corrective candidates are gating. The owner’s chunk 01 closeout index is available for independent review. Chunk 14 C2/C140/C180 targeted independent replay is in progress.
   - 2026-12-20T11:59Z: Paused until the next watch. No new merges or required rust failures. All 184 open issues match the snapshot, and TODO renders cleanly. Ten release gates remain. #3064 and #3062 are ready once their holds clear. #3214 is published; #3213 carries a runtime CI failure. Q00.13 remains open for runtime-stable source precision. The #2166 two-word statics and shebang controls passed on Jim Tcl 0.84 and the fresh CLI/LSP agreed. [Scoped replay](https://github.com/bitwisecook/tcl-lsp/blob/ed0e76ab2/notes/release-2.2.8/rc-editor-controls/steward-jim-0.84/README.md)
   - 2026-12-20T11:46Z: Updated the watch and audit `8567a6349` to use the five Tcl release lines and latest Jim Tcl oracle. All five Tcl executables and Jim Tcl 0.84 report their expected versions in this workspace. The C54/C206 replay covers the required Tcl matrix. Paused until the next scheduled watch.
