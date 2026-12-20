@@ -69,3 +69,8 @@ retirement of a moved class after its old name was reused. The candidate
 passed nine focused tests, [50 fresh CLI rows and 42 LSP checks](candidate-f1cada810.json),
 and [six additional pinned native comparisons](relative-alias-reused-native.json).
 The method-triggered destruction follow-up is [#3224](https://github.com/bitwisecook/tcl-lsp/issues/3224).
+
+The Tcl 9.1 Tk attribute-table analogue remains clear of W123 at both
+calls in fresh CLI and settled LSP. See the [fixture](repros/tk-control.tcl)
+and [receipt](tk-control-f1cada810.json). The unmarked issue scopes and
+their archived controls are indexed in the [handoff](HANDOFF.md).
