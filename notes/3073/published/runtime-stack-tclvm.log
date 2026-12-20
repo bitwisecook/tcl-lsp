@@ -1,0 +1,178 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-dialect)
+   Compiling thiserror v2.0.21
+   Compiling typenum v1.20.1
+   Compiling autocfg v1.5.1
+   Compiling num-traits v0.2.19
+   Compiling syn v3.0.10
+   Compiling hybrid-array v0.4.15
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling cfg-if v1.0.5
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling bitflags v2.13.2
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.230
+   Compiling const-oid v0.10.3
+   Compiling tcl-core-types v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-core-types)
+   Compiling libm v0.2.16
+   Compiling digest v0.11.3
+   Compiling num-integer v0.1.47
+   Compiling jiff-core v1.1.0
+   Compiling num-bigint v0.5.1
+   Compiling jiff v1.1.0
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-lexer)
+   Compiling cpufeatures v0.3.1
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-runtime-api)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-syntax)
+   Compiling tinyvec v1.13.3
+   Compiling unicode-normalization v0.1.26
+   Compiling sha2 v0.11.3
+   Compiling tcl-platform v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-platform)
+   Compiling sha1 v0.11.0
+   Compiling md-5 v0.11.0
+   Compiling cfg_aliases v0.2.2
+   Compiling libc v0.2.191
+   Compiling unicode-segmentation v1.13.3 (/workspace/tcl-lsp-chunk-10-3040-base/rust/vendor/unicode-segmentation)
+   Compiling nix v0.32.0
+   Compiling cobs v0.3.0
+   Compiling memchr v2.8.4
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-cmd-core)
+   Compiling postcard v1.2.0
+   Compiling aho-corasick v1.1.5
+   Compiling regex-syntax v0.8.12
+   Compiling smallvec v1.16.6
+   Compiling unicode-general-category v1.1.0
+   Compiling rustc-hash v2.1.4
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-regex)
+   Compiling regex-automata v0.4.19
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-registry)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-bytecode)
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-host-native)
+   Compiling regex v1.13.2
+   Compiling xxhash-rust v0.8.21
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-test-support)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-vm)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-compiler)
+    Finished `test` profile [unoptimized] target(s) in 1m 12s
+     Running tests/cmd_oo_e2e.rs (target/debug/build/tcl-vm/560f6b8ec247b728/out/cmd_oo_e2e-560f6b8ec247b728)
+
+running 74 tests
+test basic_class_and_method ... ok
+test bodyless_forward_needs_no_runtime_procedure_compiler ... ok
+test class_factory_names_in_unknown_error ... ok
+test automatic_instance_variable_link_yields_to_a_formal_local ... ok
+test class_method_bodies_compile_per_object_private_namespace ... ok
+test colon_colliding_object_slots_keep_distinct_identity ... ok
+test constructor_and_instance_variables ... ok
+test constructor_next_chains_to_superclass ... ok
+test create_with_explicit_name ... ok
+test deeply_recursive_method_errors_instead_of_crashing ... ok
+test context_commands_outside_method_are_invalid ... ok
+test destroy_runs_destructor_and_removes_command ... ok
+test destroying_a_hidden_object_unlinks_its_hidden_command_token ... ok
+test destroying_a_class_cascades_to_instances_and_subclasses ... ok
+test destructor_next_chains ... ok
+test empty_constructor_body_ignores_extra_args ... ok
+test diamond_inheritance_linearisation ... ok
+test export_default_is_lowercase_initial ... ok
+test exposing_a_hidden_object_does_not_rename_its_public_identity ... ok
+test forward_delegates_to_prefix ... ok
+test forward_requires_a_target_command ... ok
+test info_class_methods_lists_only_exported ... ok
+test info_class_introspection ... ok
+test info_object_class_and_isa ... ok
+test info_object_isa_category_resolves_like_tcl_get_index_from_obj ... ok
+test info_variables_separates_public_and_private_declarations ... ok
+test instances_have_independent_state ... ok
+test info_object_isa_enforces_the_per_category_arity ... ok
+test mixin_adds_methods ... ok
+test moderately_recursive_method_still_runs ... ok
+test multilevel_next_chain ... ok
+test my_calls_unexported_method ... ok
+test my_variable_links_instance_state ... ok
+test my_variable_and_varname_reach_a_private_slot ... ok
+test namespace_teardown_destroys_tcloo_commands ... ok
+test next_past_end_errors ... ok
+test oo_define_adds_method_later ... ok
+test nextto_resumes_at_named_class ... ok
+test oo_define_change_superclass ... ok
+test oo_objdefine_per_instance_method ... ok
+test private_block_form_declares_privately ... ok
+test private_instance_variable_on_a_class_matches_var_29_3 ... ok
+test private_instance_variable_on_an_object_matches_var_29_6 ... ok
+test realistic_stack_object ... ok
+test relative_qualified_object_publication_uses_the_resolved_slot ... ok
+test renamed_object_destroy_removes_the_destination_command ... ok
+test rename_preserves_object_and_class_identity ... ok
+test replacing_tcloo_commands_runs_their_delete_lifecycle ... ok
+test retained_and_recreated_tcloo_commands_have_distinct_identity ... ok
+test same_named_private_variables_do_not_collide_across_a_hierarchy ... ok
+test self_class_and_method ... ok
+test retained_tcloo_self_destroy_retires_the_exact_command_token ... ok
+test self_class_reports_declaring_class_via_inheritance ... ok
+test self_returns_object_name ... ok
+test single_inheritance_next ... ok
+test tip558_configurable_bad_property ... ok
+test tip558_configurable_configure_get_set_list ... ok
+test tcl_oo_package_and_version_vars ... ok
+test tip558_configurable_custom_get_set ... ok
+test tip558_configurable_define_errorinfo_frame ... ok
+test tip558_configurable_inheritance_and_next ... ok
+test tip558_configurable_kind_readable_and_writable ... ok
+test tip558_configurable_not_on_plain_class ... ok
+test tip558_configurable_option_abbreviation ... ok
+test tip558_configurable_per_object_property ... ok
+test tip558_configurable_property_name_validation ... ok
+test tip558_configurable_property_abbreviates ... ok
+test tip558_core_property_slots ... ok
+test tip558_property_all_walks_superclasses ... ok
+test tip558_property_slot_ops_and_writable ... ok
+test unexport_hides_from_public_dispatch ... ok
+test unknown_method_receives_the_missing_name_and_its_arguments ... ok
+test tip558_property_and_info_options_match_tcl_prefix_diagnostics ... ok
+test variable_declarations_honour_slot_operations ... ok
+
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.52s
+
+     Running tests/embed_api_e2e.rs (target/debug/build/tcl-vm/2487b771081bd289/out/embed_api_e2e-2487b771081bd289)
+
+running 23 tests
+test a_compiled_handle_runs_repeatedly_without_recompiling ... ok
+test a_completion_that_is_not_an_error_publishes_nothing ... ok
+test a_package_the_host_provides_is_refused_as_package_provide_refuses_it ... ok
+test a_package_the_host_provides_satisfies_a_require ... ok
+test a_variable_is_read_written_and_unset_as_set_and_unset_do ... ok
+test an_error_a_host_took_as_its_own_leaves_error_code_and_error_info ... ok
+test an_embedder_command_carries_its_own_state ... ok
+test an_unlimited_vm_still_counts_commands ... ok
+test an_inlined_loop_dispatches_nothing_and_so_is_not_charged ... ok
+test embedder_can_remove_a_builtin_hidden_by_the_current_release ... ok
+test confined_stores_keep_a_taken_error_out_of_the_globals ... ok
+test host_defined_procedure_compiles_parameters_as_proc_locals ... ok
+test host_defined_procedure_uses_canonical_command_and_namespace_keys ... ok
+test info_loaded_lists_the_libraries_a_host_recorded ... ok
+test invoke_command_is_callable_without_a_driver_script ... ok
+test invoke_command_catch_applies_a_fatal_tail_after_its_complete_prefix ... ok
+test native_mathfunc_identity_survives_rename_and_hide_expose_across_profiles ... ok
+test raw_function_execution_is_fallback_only_and_cannot_bypass_module_profile ... ok
+test retain_commands_reduces_the_table_to_a_whitelist ... ok
+test the_command_counter_refills_per_invocation ... ok
+test the_command_limit_is_enforced ... ok
+test the_variable_forms_fire_the_traces_a_script_would ... ok
+test regexp_and_regsub_keep_the_host_store_refusal ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+     Running tests/tclsh_parity_e2e.rs (target/debug/build/tcl-vm/cd60141db64264b9/out/tclsh_parity_e2e-cd60141db64264b9)
+
+running 2 tests
+test the_expectations_match_each_tclsh ... ok
+test the_vm_reads_each_script_as_each_tclsh_does has been running for over 60 seconds
+test the_vm_reads_each_script_as_each_tclsh_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.97s
+
