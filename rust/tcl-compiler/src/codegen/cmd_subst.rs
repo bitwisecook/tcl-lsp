@@ -1681,10 +1681,10 @@ impl CodegenCtx<'_> {
                     && (self.compiles_locals()
                         || self.vm_release().compiles_list_outside_procedure()) =>
             {
-                self.emit_inline_list(&inline_args, tokens, true);
+                self.emit_inline_list(&inline_args, tokens);
             }
             InlineCodegenHookId::Lindex if inline_args.len() >= 2 => {
-                self.emit_inline_lindex(&inline_args, tokens, true);
+                self.emit_inline_lindex(&inline_args, tokens);
             }
             InlineCodegenHookId::InfoExists if inline_args.len() == 2 && local_name.is_some() => {
                 inline_args[1].0 = local_name.expect("guard proved a source local name");
@@ -1936,7 +1936,7 @@ impl CodegenCtx<'_> {
                 }
             }
             Some((InlineCodegenHookId::Lindex, _)) if args.len() >= 2 => {
-                self.emit_inline_lindex(args, None, false);
+                self.emit_inline_lindex(args, None);
             }
             Some((InlineCodegenHookId::Lrange, _)) if args.len() == 3 => {
                 self.emit_inline_lrange(args);
@@ -1960,7 +1960,6 @@ impl CodegenCtx<'_> {
                     tokens.filter(|tokens| {
                         tokens.spells(parts.iter().map(|(word, _)| word.as_str()))
                     }),
-                    false,
                 );
             }
             Some((InlineCodegenHookId::Array, _)) if args.len() >= 2 => {
@@ -2512,31 +2511,21 @@ impl CodegenCtx<'_> {
         );
     }
 
-    fn emit_inline_list(
-        &mut self,
-        args: &[(String, bool)],
-        tokens: Option<&CommandTokens>,
-        statement_position: bool,
-    ) {
-        self.used_inline_cmd_subst = true;
+    fn emit_list_arguments(&mut self, args: &[(String, bool)], tokens: Option<&CommandTokens>) {
         for (index, (word, braced)) in args.iter().enumerate() {
             let source = tokens.and_then(|tokens| tokens.words().get(index + 1));
             let site = source.and_then(WordExpr::command_substitution_site);
-            if statement_position && site.is_some() {
-                self.emit_word_from_source(word, *braced, source);
-            } else {
-                self.emit_cmd_subst_arg_from_word(word, *braced, site, source);
-            }
+            self.emit_cmd_subst_arg_from_word(word, *braced, site, source);
         }
+    }
+
+    fn emit_inline_list(&mut self, args: &[(String, bool)], tokens: Option<&CommandTokens>) {
+        self.used_inline_cmd_subst = true;
+        self.emit_list_arguments(args, tokens);
         self.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(args.len()))]);
     }
 
-    fn emit_inline_lindex(
-        &mut self,
-        args: &[(String, bool)],
-        tokens: Option<&CommandTokens>,
-        statement_position: bool,
-    ) {
+    fn emit_inline_lindex(&mut self, args: &[(String, bool)], tokens: Option<&CommandTokens>) {
         self.used_inline_cmd_subst = true;
         let immediate = match args {
             [_, (word, _)] => self
@@ -2553,14 +2542,7 @@ impl CodegenCtx<'_> {
                 vec![Operand::Imm(bytecode_imm(count))],
             ),
         };
-        for (index, (word, braced)) in args[..words].iter().enumerate() {
-            if statement_position {
-                let source = tokens.and_then(|tokens| tokens.words().get(index + 1));
-                self.emit_word_from_source(word, *braced, source);
-            } else {
-                self.emit_cmd_subst_arg(word, *braced);
-            }
-        }
+        self.emit_list_arguments(&args[..words], tokens);
         self.emit(opcode, operands);
     }
 
