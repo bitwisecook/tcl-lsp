@@ -488,6 +488,18 @@ fn opt_keeps_ancestor_stores_and_reads_across_tailcalls() {
              proc q {} {t}\nproc r {} {q}\nproc s {} {set n 5; r; set n 2; return $n}\nputs [s]\n",
             "5\n2\n",
         ),
+        (
+            "interp alias {} tc {} ::tailcall\n\
+             proc t {} {uplevel 1 {return [tc ::uplevel 1 {puts $n}]}}\n\
+             proc q {} {t}\nproc r {} {q}\nproc s {} {set n 5; r; set n 2; return $n}\nputs [s]\n",
+            "5\n2\n",
+        ),
+        (
+            "namespace eval room {interp alias {} ::room::tc {} ::tailcall; proc q {} {::t}}\n\
+             proc t {} {uplevel 1 {return [tc ::uplevel 1 {puts $n}]}}\n\
+             proc r {} {room::q}\nproc s {} {set n 5; r; set n 2; return $n}\nputs [s]\n",
+            "5\n2\n",
+        ),
     ];
     for (series, tclsh) in tclshs_from("8.6") {
         for (program, printed) in programs {
