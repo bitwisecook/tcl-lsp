@@ -2161,7 +2161,7 @@
   },
   "3008": {
     "status": "investigating",
-    "note": "Tracks C95, C96, C97, C104, C105, C106, C107, C108, C122, C171 and C230. [The standalone continuation comparison](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7699335118) reproduces on all five releases. C171 repeats in the original namespace witnesses on a fresh rust 76e4e124c build. [Current outputs](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7714516961)."
+    "note": "Tracks C95, C96, C97, C104, C105, C106, C107, C108, C122, C171 and C230. [The standalone continuation comparison](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7699335118) reproduces on all five releases. C171 repeats in the original namespace witnesses on a fresh rust 76e4e124c build. [Current outputs](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7714516961). Chunk 11 fresh baseline on `fdeecbe76` verifies the previously merged C95/C122 owners across all 50 comparisons and reproduces the remaining issues. [Replay](notes/3008/chunk-11/README.md)."
   },
   "3009": {
     "status": "partly fixed",
@@ -2182,7 +2182,7 @@
   },
   "3013": {
     "status": "reproduced",
-    "note": "Tracks C150, C151, C169, C190 and C232. Fresh TclVM at e3cdf459a reports a read failure for a bare undefined upvar target after the linking procedure returned, where Tcl reports a lookup failure. See [the lifetime control](notes/2935/repros/undefined-cell-reads.tcl)."
+    "note": "Tracks C150, C151, C169, C190 and C232. Fresh TclVM at e3cdf459a reports a read failure for a bare undefined upvar target after the linking procedure returned, where Tcl reports a lookup failure. See [the lifetime control](notes/2935/repros/undefined-cell-reads.tcl). Chunk 11 candidate on `codex/2.2.8-11-3013` matches all 32 file/stdin comparisons across eight Tcl releases in both runtimes. [Candidate replay](notes/3013/chunk-11/README.md)."
   },
   "3014": {
     "status": "investigating",
