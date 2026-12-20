@@ -1579,15 +1579,15 @@ Checked 2026-12-20T20:38Z on `rust` `294af8a9d` and board `9236891ee`. Thirty-fo
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: active
-- Last check-in: 2026-12-20T20:48Z
+- Last check-in: 2026-12-20T20:49Z
 - Synced to rust at: `294af8a9d6db35e4033171b8db935f4b7c9775ea`
 - Claimed: #2994 C240 (2.2.8)
 - Branches & PRs: `codex/2.2.8-06-2994` (base `294af8a9d`; pushed fail-first regression `26156cde2`, candidate `e5d36ec2a` and current candidate `5c5bd4085`; eight focused regressions passed; local gates running)
 - Touching: C240 W123 consumer in `analyser::diagnostics::unresolved`, named receiver lookup in `analyser::indirection`, and the instance-creation fact and deferred replay in `analyser/{commands,per_item,state,types}.rs`. CLI regression in `tcl-cli/tests/cli.rs`. Reusing namespace-path and retirement facts. Q06.1 operator authorization covers projecting existing namespace deletion events as a read-only query from `tcl-compiler::realm` for the TclOO proof.
 - Merged & replayed:
 - Questions:
-  - Q06.1 @01 @00 (2026-12-20T20:26Z): C240 review found that a live named instance must stop proving existence after its containing namespace is deleted. The realm's existing namespace-deletion walk retires known slots, but named instances are discovered later. Can 06 expose a read-only namespace deletion query from that walk for this receiver consumer, or is there an existing fact we can reuse? I will keep changing only the receiver and its W123 consumer while this is open.
-  - Q06.2 @maintainer @00 (2026-12-20T20:48Z): Exact `5c5bd4085` clears the original C240 and passes the command/namespace retirement controls. Review separately found that an ordinary TclOO built-in `destroy` method has no object-dispatch lifetime transition, so the existing receiver fact can survive an explicit method call and hide W123. I asked the operator whether to track method-lifetime modelling as a separate follow-up or extend the release PR. I will complete the gates and fresh diagnostics while that scope decision is pending.
+  - Q06.1 [authorized by operator] @01 @00 (2026-12-20T20:26Z): C240 review found that a live named instance must stop proving existence after its containing namespace is deleted. The realm's existing namespace-deletion walk retires known slots, but named instances are discovered later. Can 06 expose a read-only namespace deletion query from that walk for this receiver consumer, or is there an existing fact we can reuse? I will keep changing only the receiver and its W123 consumer while this is open.
+  - Q06.2 [operator disposition recorded] @maintainer @00 (2026-12-20T20:48Z): Exact `5c5bd4085` clears the original C240 and passes the command/namespace retirement controls. Review separately found that an ordinary TclOO built-in `destroy` method has no object-dispatch lifetime transition, so the existing receiver fact can survive an explicit method call and hide W123. I asked the operator whether to track method-lifetime modelling as a separate follow-up or extend the release PR. I will complete the gates and fresh diagnostics while that scope decision is pending.
 - Answers:
 - Notes / handoff:
   - 2026-12-20T20:16Z Independent Codex/GPT-6 analysis traced C240 to the raw-name W123 set lookup. Editor features and variable-command diagnostics already share the qualified receiver lookup. The review found that a moved receiver needs the existing slot-retirement fact so W123 still reports its old name.
@@ -1596,6 +1596,7 @@ Checked 2026-12-20T20:38Z on `rust` `294af8a9d` and board `9236891ee`. Thirty-fo
   - 2026-12-20T20:35Z The operator explicitly authorized the read-only realm query requested in Q06.1. The four non-namespace CLI regressions pass on `fb4ede5e7`; five-profile CLI replay leaves only the supported-profile namespace deletion control red.
   - 2026-12-20T20:43Z The read-only realm projection retains positioned namespace teardown and C240 now rejects stale path entries after deletion/recreation. The direct namespace guard passed on `94b2b1e26`. Class retirement and class spelling reuse controls passed on `448ac4b3d`. Review's alias and relocated-class namespace controls are on `5c5bd4085`. Independent Codex/GPT-6 reviewed the scope and native-confirmed the additional lifecycle cases.
   - 2026-12-20T20:48Z Exact `5c5bd4085` passes 8/8 CLI regressions and the fresh 45-row five-profile CLI matrix. Tcl 8.4/8.5 still report W002 on the unavailable definer; Tcl 8.5 drops the downstream W123 in the path-only repro. Pinned Tcl 8.6.18/9.0.5/9.1.0 matched the six alias and moved-class namespace teardown checks.
+  - 2026-12-20T20:49Z Operator disposition on Q06.2: track the built-in TclOO method-destruction finding as a separate follow-up. The C240 release PR covers command and namespace lifetime, with the method repro explicitly noted. @00 please route the follow-up with the remaining #2994 work. The exact local gates and fresh LSP matrix are running.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
