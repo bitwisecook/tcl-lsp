@@ -47,3 +47,11 @@ before seeing all effects. All 19 focused Clay tests and the full
 553-test analyser suite pass. The branch is
 `codex/2.2.8-01-3202-checkpoint`. Normal exact gates still precede the next
 push to the existing PR.
+
+`b535df9ee` now passes `make rust-check` and `make prep-pr`, including
+the 30 smoke tests. It is the exact [PR #3205 head](
+https://github.com/bitwisecook/tcl-lsp/pull/3205#issuecomment-7887328389).
+The [fresh replay](caught-suffix-b535df9ee.tsv) matches the native class
+presence for all six comparisons on pinned Tcl 8.6.18, 9.0.5 and 9.1.0.
+The corrected replay and successful catch complete the candidate evidence.
+Exact CI and review are pending. Q01.21 records the agreed post-RC successor.
