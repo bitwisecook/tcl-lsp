@@ -1,0 +1,110 @@
+# Relative qualified names use the Tcl 8 alternate namespace path.
+namespace eval ::rel {variable q rootrel; variable a; array set a {k ak}}
+namespace eval ::rel::sub {variable q subq}
+namespace eval ::x {proc caller {} {::rootlink}}
+namespace eval ::y {namespace eval rel {}; proc caller {} {::rootlink}}
+proc ::rootlink {} {upvar 1 rel::q alias; return $alias}
+namespace eval ::x {proc rd {} {set rel::q}}
+set out {}
+proc row {label script} {
+    set code [catch {uplevel #0 $script} m]
+    lappend ::out "$label: $code [list $m]"
+}
+row upvar-missing-child {::x::caller}
+row upvar-empty-child {list [::y::caller] [info exists ::y::rel::q]}
+row create-missing-child {namespace eval ::x {set rel::new N}}
+row write-empty-child {namespace eval ::y {set rel::q W}; list $::rel::q [info exists ::y::rel::q]}
+row create-empty-child {namespace eval ::y {set rel::fresh F}; list [info exists ::y::rel::fresh] [info exists ::rel::fresh]}
+row element {namespace eval ::x {set rel::a(k)}}
+row nested {namespace eval ::y {set rel::sub::q}}
+row exists {list [namespace eval ::x {info exists rel::q}] [namespace eval ::y {info exists rel::q}]}
+row proc-read {::x::rd}
+row array {namespace eval ::x {array names rel::a}}
+row upvar-zero {namespace eval ::x {upvar 0 rel::q lq; set lq}}
+row unset {namespace eval ::x {unset rel::q}; info exists ::rel::q}
+set out [join $out \n]
+puts $out
+
+# An upvar to the same cell fails, even if the spellings differ.
+set gx G
+puts F:[catch {upvar 0 gx gx} m]:$m
+namespace eval ::ns {set z nsz}
+puts G:[catch {namespace eval ::ns {upvar 0 z z}} m]:$m
+proc ps {} {set a 1; upvar 0 a a}
+puts H:[catch ps m]:$m
+proc pu {} {upvar 1 gx gx}
+puts K:[catch pu m]:$m
+puts Q:[catch {upvar 0 gx ::gx} m]:$m
+puts U:[catch {upvar 0 selfMissing selfMissing} m]:$m
+upvar #0 gx gxalias
+puts L:[catch {upvar #0 gxalias gx} m]:$m
+
+# Trace registration creates a lookup-visible cell without declaring it.
+namespace eval ::tt {}
+trace add variable ::tt::traced write {apply {args {}}}
+namespace eval ::tt {variable declared}
+puts "listing: [lsort [info vars ::tt::*]]"
+puts "exists: [info exists ::tt::traced] [info exists ::tt::declared]"
+
+# Element aliases keep the original element cell across array changes.
+proc show {label script} {
+    set code [catch {uplevel #0 $script} res]
+    puts "$label: [list $code $res]"
+}
+# Codex's case: element alias, then the whole array is unset.
+array set a {k global}
+namespace eval ::x {variable a; array set a {k local}}
+upvar #0 ::x::a(k) link
+unset ::x::a
+show elem-read {namespace eval ::x {set a(k)}}
+show elem-which {namespace which -variable ::x::a}
+show elem-exists {info exists ::x::a}
+# Element alias, only the element unset.
+array set b {k global}
+namespace eval ::x {variable b; array set b {k local}}
+upvar #0 ::x::b(k) blink
+unset ::x::b(k)
+show elemonly-read {namespace eval ::x {set b(k)}}
+show elemonly-which {namespace which -variable ::x::b}
+# Scalar alias, target unset (the #2311 hold).
+set c global
+namespace eval ::x {variable c local}
+upvar #0 ::x::c clink
+unset ::x::c
+show scalar-read {namespace eval ::x {set c}}
+show scalar-which {namespace which -variable ::x::c}
+# Element alias whose array was never created in ::x.
+array set d {k global}
+upvar #0 ::x::d(k) dlink
+show fresh-read {namespace eval ::x {set d(k)}}
+show fresh-which {namespace which -variable ::x::d}
+# Element alias, array unset, then the alias written again.
+array set e {k global}
+namespace eval ::x {variable e; array set e {k local}}
+upvar #0 ::x::e(k) elink
+unset ::x::e
+show rewrite-set {set elink again}
+show rewrite-read {namespace eval ::x {set e(k)}}
+show rewrite-global {set ::e(k)}
+array set ::x::e {k replacement}
+show rewrite-created {set elink again}
+show replacement {set ::x::e(k)}
+
+# The last scalar alias release removes its undefined namespace binding.
+proc check_missing {label script} {
+    set status [catch {uplevel 1 $script} result]
+    puts [list $label $status $result $::errorCode]
+}
+set released 1
+unset released
+check_missing removed {set released}
+namespace eval ::cells {
+    variable reserved
+    check_missing declared {set reserved}
+}
+proc check_links {} {
+    upvar #0 unseen target
+    check_missing linked {set target}
+}
+check_links
+check_missing held {set unseen}
