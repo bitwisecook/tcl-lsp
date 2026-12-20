@@ -1477,6 +1477,31 @@ fn diag_workspace_requires_an_entry_for_source_binding_evidence() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn diag_workspace_keeps_a_trailing_namespace_separator_distinct() {
+    let scratch = Scratch::new("issue2953-trailing-command-separator");
+    let library = scratch.write("lib.tcl", "proc hello {} {}\n");
+    let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
+    scratch.write(
+        "main.tcl",
+        &format!(
+            "{source}\nproc p {{}} {{set s 1; set s 2; puts $s}}\n\
+             set auto_index(hello::) {{\n\
+                 rename ::set ::original_set\n\
+                 proc ::set {{name value}} {{puts $value; uplevel 1 ::original_set $name $value}}\n\
+                 namespace eval hello {{}}\n\
+                 proc hello:: {{}} {{}}\n\
+             }}\nhello::\np\n"
+        ),
+    );
+    assert!(
+        diag_rows_in_with(&scratch, &["--dialect", "tcl8.6"], &["main.tcl"])
+            .into_iter()
+            .all(|(path, code, _, _)| path != "main.tcl" || code != "W220")
+    );
+}
+
 /// A command the active dialect lacks is no W002 when another input defines
 /// the proc the call resolves to: Jim's test files call
 /// `::tcltest::cleanupTests`, which the `tcltest.tcl` they source defines, and
