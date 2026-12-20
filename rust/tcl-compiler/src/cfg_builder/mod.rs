@@ -366,6 +366,11 @@ pub(crate) struct CfgBuilder<'a> {
     /// an outer-scope read or write, so a module with none skips the per-statement
     /// scan [`Self::record_alias_observed`] makes for them.
     global_observers: bool,
+    /// The locals of the procedure body being built that a scope alias may
+    /// link to another cell ([`global_write_info::linked_locals`]); `None` at
+    /// the top level, or when a runtime-selected local name may be any of
+    /// them. A callee's outer write of a plain spelling reaches only these.
+    linked_locals: Option<std::collections::BTreeSet<String>>,
     /// Closed module command state used to resolve direct and parsed embedded
     /// spellings to effective user-procedure targets, including alias chains.
     command_bindings: ModuleCommandBindings,
@@ -472,6 +477,7 @@ pub(crate) struct CfgBuilder<'a> {
     /// flattened IR script in this function.
     command_binding_sites: Vec<CommandBindingSite>,
     rebound_command_bindings: FxHashSet<Span>,
+    diagnostic_call_frames: FxHashMap<Span, crate::cfg::DiagnosticCallFrame>,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -608,6 +614,7 @@ impl<'a> CfgBuilder<'a> {
             proc_params,
             global_write_procs,
             global_observers,
+            linked_locals: None,
             command_bindings,
             source_binding_timeline: None,
             invocation_namespace: crate::ir::ExecutionNamespace::exact("::"),
@@ -634,6 +641,7 @@ impl<'a> CfgBuilder<'a> {
             inline_body_error_sites: Vec::new(),
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
+            diagnostic_call_frames: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
@@ -703,7 +711,7 @@ impl<'a> CfgBuilder<'a> {
                 ..tcl_registry::VariableWriteProjection::default()
             };
         };
-        self.command_bindings
+        self.bindings_before_call(stmt.span())
             .variable_write_projection(stmt, self.registry, namespace)
     }
 
@@ -862,7 +870,7 @@ impl<'a> CfgBuilder<'a> {
             return;
         };
         let params: &[String] = self.proc_params.get(command).map_or(&[][..], Vec::as_slice);
-        let effects = info.caller_side_effects(words.arguments(), params);
+        let effects = info.caller_side_effects(words.arguments(), params, self.config.escapes);
         combined.opaque_arguments |= effects.opaque;
         combined.opaque_except_computed_heads |= effects.opaque;
         combined.has_unresolvable_target |= info.has_unresolvable_caller_target;
@@ -915,6 +923,50 @@ impl<'a> CfgBuilder<'a> {
             effects.alias_observations.has_opaque_scope_alias;
     }
 
+    fn diagnostic_call_frame(&self, stmt: &Statement) -> Option<crate::cfg::DiagnosticCallFrame> {
+        use crate::cfg::DiagnosticCallFrame;
+        use crate::realm::{HeadSpelling, HeadVerdict};
+
+        let Statement::Call {
+            command, tokens, ..
+        } = stmt
+        else {
+            return None;
+        };
+        if !statement_has_literal_head(stmt)
+            || tokens
+                .as_ref()
+                .is_some_and(|tokens| tokens.synthetic.is_some())
+        {
+            return None;
+        }
+        let bindings = self.bindings_before_call(stmt.span());
+        // Lowering can retain a readable procedure whose computed definer the
+        // binding analysis cannot establish. Its call can reach this frame.
+        if let Some(namespace) = self.invocation_namespace.for_head(command)
+            && bindings.may_dispatch_unresolved(command, namespace)
+            && crate::naming::bareword_resolution_candidates(namespace, command)
+                .iter()
+                .any(|candidate| self.proc_params.contains_key(candidate))
+            && matches!(
+                bindings.resolve_head(
+                    HeadSpelling::Literal(command),
+                    &self.invocation_namespace,
+                    self.registry
+                ),
+                HeadVerdict::Rebound {
+                    resolvable: false,
+                    ..
+                }
+            )
+        {
+            return Some(DiagnosticCallFrame::Caller);
+        }
+        self.direct_global_effects(stmt)
+            .is_some_and(|summary| summary.opaque_global_frame)
+            .then_some(DiagnosticCallFrame::Global)
+    }
+
     /// Augment a statement's effective `defs` with caller-side
     /// variable names that any callee proc will modify via `upvar`.
     /// Returns a list of statements — the original (possibly with
@@ -941,6 +993,9 @@ impl<'a> CfgBuilder<'a> {
     /// depend on call-site arguments, so no params-based mapping is
     /// needed, just the literal name list.
     fn apply_upvar_invalidation(&mut self, stmt: Statement) -> Vec<Statement> {
+        if let Some(frame) = self.diagnostic_call_frame(&stmt) {
+            self.diagnostic_call_frames.insert(stmt.span(), frame);
+        }
         let embedded = self.substitutions_of(&stmt);
         let direct_effects = self.direct_upvar_effects(&stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
@@ -1312,6 +1367,93 @@ impl<'a> CfgBuilder<'a> {
     }
 
     /// The outer-scope effects of the procedure a direct call reaches.
+    /// Whether a callee's write of the outer cell it spells `name` can define
+    /// this frame's variable of that spelling: a qualified spelling names the
+    /// cell itself, a plain one at the top level is the global, and a plain
+    /// one in a procedure is a local unless the body links it
+    /// ([`Self::linked_locals`]). `ns::inc` doing `variable n; incr n` leaves
+    /// a caller's own `n` alone.
+    fn outer_write_reaches(&self, name: &str) -> bool {
+        name.contains("::")
+            || self
+                .linked_locals
+                .as_ref()
+                .is_none_or(|linked| linked.contains(name))
+    }
+
+    /// Whether every command `script` runs reaches a body the module can read:
+    /// a procedure of the module, or a registry command that takes no command
+    /// prefix. Only then can [`global_write_info::linked_locals`] name every
+    /// local the frame links: a computed head, an object, an ensemble or a
+    /// forward can run `uplevel 1 {global n}` with nothing here to show it.
+    fn runs_only_known_bodies(&self, script: &Script) -> bool {
+        let mut known = true;
+        crate::ir::for_each_statement(script, &mut |stmt| {
+            if !known {
+                return;
+            }
+            known = match stmt {
+                Statement::Barrier { .. } => false,
+                Statement::Call { command, args, .. } => {
+                    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+                    statement_has_literal_head(stmt) && self.head_runs_a_known_body(command, &args)
+                }
+                _ => true,
+            };
+            if known {
+                let embedded = self.substitutions_of(stmt);
+                known = !embedded.opaque
+                    && embedded.all_commands().all(|words| {
+                        let Some(head) = words
+                            .first()
+                            .and_then(crate::ir_helpers::CommandWord::literal)
+                        else {
+                            return false;
+                        };
+                        let args: Vec<&str> = words
+                            .iter()
+                            .skip(1)
+                            .map(|word| word.literal().unwrap_or_default())
+                            .collect();
+                        self.head_runs_a_known_body(head, &args)
+                    });
+            }
+        });
+        known
+    }
+
+    fn head_runs_a_known_body(&self, head: &str, args: &[&str]) -> bool {
+        let Some(namespace) = self.invocation_namespace.for_head(head) else {
+            return false;
+        };
+        let bindings = &self.command_bindings;
+        if bindings.target_resolution_may_be_unknown(head, namespace)
+            || bindings.may_dispatch_unresolved(head, namespace)
+        {
+            return false;
+        }
+        let targets = bindings.targets(head, namespace);
+        !targets.is_empty()
+            && targets.iter().all(|target| {
+                if !target.registry_backed {
+                    return true;
+                }
+                let words: Vec<&str> = target
+                    .prepended
+                    .iter()
+                    .map(String::as_str)
+                    .chain(args.iter().copied())
+                    .collect();
+                self.registry
+                    .arg_indices_for_role(
+                        &target.command,
+                        &words,
+                        tcl_registry::arg_role::ArgRole::CommandPrefix,
+                    )
+                    .is_empty()
+            })
+    }
+
     fn direct_global_effects(&self, stmt: &Statement) -> Option<&GlobalWriteInfo> {
         let Statement::Call {
             command,
@@ -1612,6 +1754,7 @@ impl<'a> CfgBuilder<'a> {
             .direct_global_effects(stmt)
             .into_iter()
             .flat_map(|info| &info.names)
+            .filter(|name| self.outer_write_reaches(name))
         {
             if !extras.contains(name) {
                 extras.push(name.clone());
@@ -1658,7 +1801,11 @@ impl<'a> CfgBuilder<'a> {
         let mut embedded_opaque_global = embedded.opaque || upvar.opaque_arguments;
         let global = self.global_effects_from_commands(&embedded.commands);
         embedded_opaque_global |= global.opaque_global_frame;
-        for d in global.names {
+        for d in global
+            .names
+            .into_iter()
+            .filter(|name| self.outer_write_reaches(name))
+        {
             if !embedded_extras.contains(&d) {
                 embedded_extras.push(d);
             }
@@ -1882,6 +2029,17 @@ impl<'a> CfgBuilder<'a> {
             Some(&observe),
         );
         let upvar = self.upvar_effects_from_commands(embedded.all_commands());
+        // A condition's callees reach this frame through the caller-frame
+        // barrier their summaries carry, as a statement's do
+        // ([`Self::apply_upvar_invalidation`]): `if {[ginc]} {}` where `ginc`
+        // runs `upvar 1 $v x; incr x` reaches a caller local no def names.
+        // A computed head is the condition's own opaque barrier below.
+        let summarised = ResolvedUpvarEffects {
+            frame_barrier: upvar.frame_barrier,
+            write_names: upvar.write_names,
+            ..ResolvedUpvarEffects::default()
+        };
+        self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &summarised, false);
         self.record_local_alias_observers(&upvar);
         let opaque_upvar = upvar.opaque_arguments;
         // A callee in the condition can read the cell it aliases before it
@@ -1908,7 +2066,11 @@ impl<'a> CfgBuilder<'a> {
                 defs.push(name);
             }
         }
-        for name in global.names {
+        for name in global
+            .names
+            .into_iter()
+            .filter(|name| self.outer_write_reaches(name))
+        {
             if !defs.contains(&name) {
                 defs.push(name);
             }
@@ -1952,7 +2114,11 @@ impl<'a> CfgBuilder<'a> {
                 self.registry,
             )
         });
-        for name in beside.into_iter().chain(self.protected_writes(&embedded)) {
+        for name in beside
+            .into_iter()
+            .chain(self.protected_writes(&embedded))
+            .chain(self.skippable_condition_writes(condition))
+        {
             if !reads.contains(&name) {
                 reads.push(name);
             }
@@ -1963,6 +2129,31 @@ impl<'a> CfgBuilder<'a> {
             opaque_global,
             unseen: unseen.get(),
         }
+    }
+
+    /// The cells a condition's skippable substitutions write. Tcl may not run
+    /// `[set r 1]` in `$c || [set r 1]`, so the place keeps the value it held:
+    /// the write is observed as a read as well. `proc p {c} {set r 0; if {$c
+    /// || [set r 1]} {puts $r}}` prints `0` for `p 1` on tclsh 8.4–9.1, and
+    /// O109 deleted `set r 0` when the write was taken as certain.
+    fn skippable_condition_writes(&self, condition: &ExprNode) -> Vec<String> {
+        let skipped = crate::ir_helpers::skippable_expression_commands(condition, self.registry);
+        let writes = crate::ir_helpers::variable_write_effects_from_commands(
+            skipped.all_commands(),
+            self.registry,
+        );
+        let mut names = writes.names;
+        names.extend(
+            self.upvar_effects_from_commands(skipped.all_commands())
+                .defs,
+        );
+        names.extend(
+            self.global_effects_from_commands(&skipped.commands)
+                .names
+                .into_iter()
+                .filter(|name| self.outer_write_reaches(name)),
+        );
+        names
     }
 
     /// Push the synthetic condition effects and analysis-only barriers.
@@ -2256,27 +2447,15 @@ impl<'a> CfgBuilder<'a> {
         self.build_function_in_role(crate::cfg::TOP_LEVEL_NAME, script, true)
     }
 
-    fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
-        self.is_proc_body = !top_level || self.top_level_is_proc_body;
-        let entry = self.new_block("entry");
-        let tail = self.lower_script(script, &entry);
-        if let Some(tail) = tail {
-            let exit = self.new_block("exit");
-            self.ensure_goto(&tail, &exit, None);
-        }
-
-        // Seed the function's interner in block-creation order (by `BlockId`),
-        // so the frozen interner's ids match the ones the builder stamped into
-        // every terminator / loop node / exception edge.
-        let mut func = Function::new(name, &entry);
-        func.top_level = top_level;
+    /// Intern the builder's blocks into `func` in creation order, then move
+    /// them in.
+    fn freeze_blocks(&mut self, func: &mut Function) {
         let mut ordered: Vec<(BlockId, &String)> =
             self.block_ids.iter().map(|(n, id)| (*id, n)).collect();
         ordered.sort_by_key(|(id, _)| *id);
         for (_, n) in &ordered {
             func.intern_block((*n).clone());
         }
-
         func.blocks = self
             .blocks
             .drain()
@@ -2294,6 +2473,35 @@ impl<'a> CfgBuilder<'a> {
                 )
             })
             .collect();
+    }
+
+    fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
+        self.is_proc_body = !top_level || self.top_level_is_proc_body;
+        self.linked_locals = (self.is_proc_body && self.global_observers)
+            .then(|| {
+                global_write_info::linked_locals(
+                    script,
+                    self.registry,
+                    &self.command_bindings,
+                    &self.invocation_namespace,
+                )
+            })
+            .flatten()
+            .filter(|_| self.runs_only_known_bodies(script));
+        let entry = self.new_block("entry");
+        let tail = self.lower_script(script, &entry);
+        if let Some(tail) = tail {
+            let exit = self.new_block("exit");
+            self.ensure_goto(&tail, &exit, None);
+        }
+
+        // Seed the function's interner in block-creation order (by `BlockId`),
+        // so the frozen interner's ids match the ones the builder stamped into
+        // every terminator / loop node / exception edge.
+        let mut func = Function::new(name, &entry);
+        func.top_level = top_level;
+        func.variable_namespace = self.invocation_namespace.for_head("").map(str::to_owned);
+        self.freeze_blocks(&mut func);
 
         func.loop_nodes = std::mem::take(&mut self.loop_nodes)
             .into_iter()
@@ -2329,6 +2537,7 @@ impl<'a> CfgBuilder<'a> {
         func.inline_body_error_sites = std::mem::take(&mut self.inline_body_error_sites);
         func.command_binding_sites = std::mem::take(&mut self.command_binding_sites);
         func.rebound_command_bindings = std::mem::take(&mut self.rebound_command_bindings);
+        func.diagnostic_call_frames = std::mem::take(&mut self.diagnostic_call_frames);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
@@ -3402,8 +3611,9 @@ pub fn detect_upvar_procs_with_registry(
     module: &Module,
     registry: &CommandRegistry,
 ) -> HashMap<String, UpvarInfo> {
-    let command_bindings = ModuleCommandBindings::analyse(module, registry);
-    detect_upvar_procs_with_bindings(module, registry, &command_bindings)
+    let (command_bindings, alias_trace) =
+        ModuleCommandBindings::analyse_with_alias_trace(module, registry);
+    detect_upvar_procs_with_bindings(module, registry, &command_bindings, alias_trace)
 }
 
 /// Scan caller-frame effects using the module binding summary already
@@ -3412,6 +3622,7 @@ fn detect_upvar_procs_with_bindings(
     module: &Module,
     registry: &CommandRegistry,
     command_bindings: &ModuleCommandBindings,
+    alias_trace: bool,
 ) -> HashMap<String, UpvarInfo> {
     // Deterministic (qualified-name) iteration order, for the same reason
     // [`prepare_cfg_context`] does it for `proc_params`: the *short* key below is
@@ -3426,7 +3637,14 @@ fn detect_upvar_procs_with_bindings(
     let mut own: Vec<(&String, &crate::ir::Procedure, UpvarInfo)> = Vec::new();
     for (qname, proc) in entries {
         let substitutions = &mut global_write_info::BodySubstitutions::new(registry);
-        let info = collect_procedure_upvars(proc, registry, command_bindings, rules, substitutions);
+        let info = collect_procedure_upvars(
+            proc,
+            registry,
+            command_bindings,
+            rules,
+            substitutions,
+            alias_trace,
+        );
         own.push((qname, proc, info));
     }
     compose_procedure_upvars(module, &own)
@@ -3438,6 +3656,7 @@ fn collect_procedure_upvars(
     bindings: &ModuleCommandBindings,
     rules: tcl_syntax::word_rules::WordValueRules,
     substitutions: &mut global_write_info::BodySubstitutions<'_>,
+    alias_trace: bool,
 ) -> UpvarInfo {
     let mut info = upvar_info::collect_upvar_targets_with_bindings(
         &procedure.body,
@@ -3446,6 +3665,7 @@ fn collect_procedure_upvars(
         bindings,
         &procedure.execution_namespace,
         substitutions,
+        alias_trace,
     );
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
     info
@@ -3595,6 +3815,7 @@ pub type CfgContext = (
 /// The tuple [`CfgContext`] remains the public compatibility boundary.
 pub(crate) struct PreparedCfgContext {
     pub(crate) context: CfgContext,
+    pub(crate) alias_trace: bool,
     command_classes: CfgCommandClasses,
 }
 
@@ -3631,13 +3852,15 @@ pub(crate) fn prepare_cfg_context_bundle(
     module: &Module,
     registry: &CommandRegistry,
 ) -> PreparedCfgContext {
-    let command_bindings = ModuleCommandBindings::analyse(module, registry);
+    let (command_bindings, alias_trace) =
+        ModuleCommandBindings::analyse_with_alias_trace(module, registry);
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
     let mut own_upvars = Vec::new();
     let global_write_procs = global_write_info::detect_global_write_procs_observing_bodies(
         module,
         registry,
         &command_bindings,
+        None,
         |name, procedure, substitutions| {
             let info = collect_procedure_upvars(
                 procedure,
@@ -3645,6 +3868,7 @@ pub(crate) fn prepare_cfg_context_bundle(
                 &command_bindings,
                 rules,
                 substitutions,
+                alias_trace,
             );
             own_upvars.push((name, procedure, info));
         },
@@ -3665,6 +3889,24 @@ pub(crate) fn prepare_cfg_context_bundle(
             proc_params.insert(key, proc.params.clone());
         }
     }
+    // A call that hands a callee a name it writes through `upvar 1` writes
+    // that caller variable, which the caller's own `global`, `upvar #0` or a
+    // `::` spelling may make a global one (#2410). The callee summaries the
+    // first walk composed are what name those writes.
+    let global_write_procs = if upvar_procs.is_empty() {
+        global_write_procs
+    } else {
+        global_write_info::detect_global_write_procs_observing_bodies(
+            module,
+            registry,
+            &command_bindings,
+            Some(global_write_info::CallerLinks {
+                upvar_procs: &upvar_procs,
+                proc_params: &proc_params,
+            }),
+            |_, _, _| {},
+        )
+    };
     PreparedCfgContext {
         context: (
             upvar_procs,
@@ -3672,6 +3914,7 @@ pub(crate) fn prepare_cfg_context_bundle(
             global_write_procs,
             command_bindings,
         ),
+        alias_trace,
         command_classes: CfgCommandClasses::from_registry(registry),
     }
 }
@@ -6349,23 +6592,28 @@ mod tests {
 
     #[test]
     fn late_alias_call_inside_proc_uses_projected_global_write_summary() {
-        let module = lower_module(
-            "proc ::mutate {} { global x; set x 99 }\n\
-             proc ::z::mutate {} {}\n\
-             proc ::outer {} { call_mutate }\n\
-             interp alias {} call_mutate {} mutate",
-        );
-        let cfg = build_cfg(&module, false);
-        let outer = cfg
-            .procedures
-            .get("::outer")
-            .expect("outer proc CFG should exist");
-        let defs =
-            find_call_defs(outer, "call_mutate").expect("late alias call should be in outer CFG");
-        assert!(
-            defs.contains(&"x".to_owned()),
-            "projected alias summary must invalidate x at the inner call: {defs:?}",
-        );
+        // `outer` links its `x` to the global the projected summary writes;
+        // without the link its `x` is a local no callee reaches (#3001).
+        for (link, defined) in [("global x; ", true), ("", false)] {
+            let module = lower_module(&format!(
+                "proc ::mutate {{}} {{ global x; set x 99 }}\n\
+                 proc ::z::mutate {{}} {{}}\n\
+                 proc ::outer {{}} {{ {link}call_mutate }}\n\
+                 interp alias {{}} call_mutate {{}} mutate",
+            ));
+            let cfg = build_cfg(&module, false);
+            let outer = cfg
+                .procedures
+                .get("::outer")
+                .expect("outer proc CFG should exist");
+            let defs = find_call_defs(outer, "call_mutate")
+                .expect("late alias call should be in outer CFG");
+            assert_eq!(
+                defs.contains(&"x".to_owned()),
+                defined,
+                "projected alias summary at the inner call ({link:?}): {defs:?}",
+            );
+        }
     }
 
     #[test]

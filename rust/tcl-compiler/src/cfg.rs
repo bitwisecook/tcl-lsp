@@ -345,6 +345,13 @@ pub struct AliasObservations {
     pub has_opaque_scope_alias: bool,
 }
 
+/// Which frame a literal callee may write without enumerating its places.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum DiagnosticCallFrame {
+    Global,
+    Caller,
+}
+
 /// A complete control-flow graph for a single procedure or top-level script.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Function {
@@ -360,6 +367,10 @@ pub struct Function {
     /// bare `x` and `::x` name one variable: a top-level script in the root
     /// namespace, not a procedure body analysed as one (#2305).
     pub(crate) root_frame: bool,
+    /// The namespace a bare `variable x` in this body names, from the body's
+    /// [`crate::ir::ExecutionNamespace`]; `None` where it is selected at run
+    /// time (a method's object namespace).
+    pub(crate) variable_namespace: Option<String>,
     /// Id of the entry block.
     pub entry: BlockId,
     /// All blocks in the function, keyed by block id.
@@ -401,6 +412,8 @@ pub struct Function {
     pub command_binding_sites: Vec<CommandBindingSite>,
     /// Typed source commands whose known bindings may differ from the lowered builtin.
     pub(crate) rebound_command_bindings: FxHashSet<Span>,
+    /// Post-dispatch effects of literal calls for the read-before-set verdict.
+    pub(crate) diagnostic_call_frames: FxHashMap<Span, DiagnosticCallFrame>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -481,6 +494,7 @@ impl Function {
             name: name.into(),
             top_level: false,
             root_frame: false,
+            variable_namespace: None,
             entry: BlockId(0),
             blocks: HashMap::new(),
             loop_nodes: HashMap::new(),
@@ -491,6 +505,7 @@ impl Function {
             inline_body_error_sites: Vec::new(),
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
+            diagnostic_call_frames: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),

@@ -1631,27 +1631,14 @@ pub fn argv_with_word_spans(argv: Vec<Token>, _all_tokens: &[Token]) -> Vec<Toke
 /// braces, brackets, quotes, empty words, escaped closers, and recovery
 /// tokens without each analyser diagnostic reimplementing byte arithmetic.
 ///
-/// Builds a [`SourceMap`] per call, and [`SourceMap::new`] rescans the whole
-/// document to construct its line index. That is fine for a one-off caller,
-/// but a caller that runs **per command or per word** must hoist the map and
-/// use [`full_word_span_in`] instead — see its doc comment.
+/// Reads the source alone, so it costs no line-index scan and is safe to
+/// call per word (#3174).
 #[must_use]
 pub fn full_word_span(token: Token, source: &str) -> Span {
-    full_word_span_in(&SourceMap::new(source), token)
+    tcl_lexer::word_span_in(source, token)
 }
 
-/// [`full_word_span`] against an already-built [`SourceMap`].
-///
-/// Same answer, without the rebuild. `SourceMap::new` scans the entire
-/// document to populate its line index, so calling [`full_word_span`] once per
-/// *word* makes span resolution `O(document size × word count)` — the same
-/// quadratic that [`crate::analyser::state::Analyser::cached_line_index`] was
-/// introduced to remove for the per-command `SourceMap::new(&self.source)`
-/// call sites. On a ~5k-line file those rebuilds dominate whole-file analysis.
-///
-/// Callers inside the analyser should build the map once with
-/// `Analyser::source_map(&self.source, &self.cached_line_index,
-/// self.cached_line_index_source_len)`, hoisted out of any loop over words.
+/// [`full_word_span`] for a caller that already holds a [`SourceMap`].
 #[must_use]
 pub fn full_word_span_in(source_map: &SourceMap<'_>, token: Token) -> Span {
     tcl_lexer::word_span(source_map, token)
@@ -1997,6 +1984,31 @@ pub fn declared_surface_over(
 mod tests {
     use super::*;
     use tcl_lexer::Span;
+
+    /// The arity and relation checks resolve one span per word of every
+    /// command, so the cost of one span must not grow with the document
+    /// (#3174). Rebuilding a whole-document line index per word took minutes
+    /// here; the bound leaves room for a slow debug build.
+    #[test]
+    fn full_word_span_cost_does_not_grow_with_the_document() {
+        let line = "set v [list {a b} \"c\" $d]\n";
+        let source = line.repeat((1 << 20) / line.len());
+        let tokens = tcl_lexer::Lexer::new(line).tokenise_all().unwrap();
+        let start = std::time::Instant::now();
+        for _ in 0..=20_000 / tokens.len() {
+            for &token in &tokens {
+                assert_eq!(
+                    full_word_span(token, &source),
+                    tcl_lexer::word_span(&SourceMap::new(line), token),
+                );
+            }
+        }
+        let elapsed = start.elapsed();
+        assert!(
+            elapsed < std::time::Duration::from_secs(2),
+            "20,000 word spans in a 1 MiB document took {elapsed:?}"
+        );
+    }
 
     #[test]
     fn sidecar_stubs_load_nearest_dialect_bundle() {

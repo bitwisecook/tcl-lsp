@@ -299,6 +299,79 @@ fn replay_keeps_the_identity_of_an_outside_autoload_target() {
     );
 }
 
+/// Every string the redactor rewrites, with the key that holds it; verbatim
+/// source (`text`, `written`) is skipped.
+fn rewritten_strings<'a>(value: &'a Value, key: &str, out: &mut Vec<&'a str>) {
+    match value {
+        Value::String(text) if !matches!(key, "text" | "written") => out.push(text),
+        Value::Array(items) => items
+            .iter()
+            .for_each(|item| rewritten_strings(item, key, out)),
+        Value::Object(map) => map
+            .iter()
+            .for_each(|(key, item)| rewritten_strings(item, key, out)),
+        _ => {}
+    }
+}
+
+/// A definition and its references in a file outside the workspace and home
+/// keep no absolute path: they are named under the fingerprint of the
+/// directory that holds them, the one their autoload index is named under
+/// (#3059).
+#[test]
+fn outside_definitions_and_references_are_named_by_fingerprint() {
+    let scratch = Scratch::new("outside-definition");
+    let outside = scratch.dir.join("outside");
+    scratch.write(
+        "outside/tclIndex",
+        "# Tcl autoload index file, version 2.0\n\
+         set auto_index(external_probe) [list source [file join $dir external.tcl]]\n",
+    );
+    scratch.write("outside/external.tcl", "proc external_probe {} {}\n");
+    scratch.write(
+        "ws/main.tcl",
+        format!(
+            "lappend auto_path {{{}}}\nexternal_probe\n",
+            outside.display()
+        ),
+    );
+    let (text, bundle) = scratch.report(&["main.tcl:2:1", "--root", "."]);
+    let outside = outside.to_str().expect("UTF-8 fixture path");
+
+    let mut strings = Vec::new();
+    rewritten_strings(&bundle, "", &mut strings);
+    let leaked: Vec<_> = strings
+        .iter()
+        .filter(|s| s.contains(outside) || s.contains("file://"))
+        .collect();
+    assert!(leaked.is_empty(), "{leaked:?}");
+    assert!(!text.contains(&format!("file://{outside}")), "{text}");
+
+    let index = edge(&bundle, "autoLoad", "external_probe")["tclIndex"]
+        .as_str()
+        .expect("autoload index");
+    let basis = index.strip_suffix("/tclIndex").expect("an index label");
+    let expected = format!("{basis}/external.tcl");
+    let outputs = &bundle["outputs"];
+    let definitions = match &outputs["definition"] {
+        Value::Array(items) => items.clone(),
+        single => vec![single.clone()],
+    };
+    assert!(
+        definitions.iter().any(|d| d["uri"] == expected.as_str()),
+        "{expected}: {outputs:#}"
+    );
+    assert!(
+        outputs["references"]
+            .as_array()
+            .expect("references")
+            .iter()
+            .any(|r| r["uri"] == expected.as_str()),
+        "{expected}: {outputs:#}"
+    );
+    scratch.assert_replays();
+}
+
 /// A `source` of an absolute path outside the workspace names the same file
 /// from any replay root.
 #[test]

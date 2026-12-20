@@ -128,11 +128,13 @@ Where C commits the operation around the trace, the runtime must too:
   elements remain observable until their own turn, and an alias to an old
   element becomes dangling rather than retargeting a same-name element in a
   newly created array.
-* In both Tcl runtimes, every implemented and advertised array subcommand runs
-  the array-operation trace after dialect-aware subcommand and outer-arity
-  resolution. `InvocationFacts::sole_argument_index_for_roles` owns the arity
-  gate and projects the one `VarRead`/`VarWrite` operand, so neither adapter has
-  a second per-subcommand target table. `array for`'s two-variable list and
+* In both Tcl runtimes, array subcommands resolve their dialect-aware name
+  before running an array-operation trace.
+  `InvocationFacts::sole_argument_index_for_roles` normally checks the outer
+  arity and projects the one `VarRead`/`VarWrite` operand. Tcl 8.4 and 8.5
+  locate the array argument for the search and statistics members before
+  checking member arity. Their `statistics` member accepts surplus
+  arguments. `array for`'s two-variable list and
   `array default`'s inner option are the two content validations which precede
   `LocateArray`; a selected default option's narrower arity follows it. The
   shared list codec owns `TCL VALUE LIST BRACE|QUOTE|JUNK`, and the portable
@@ -154,6 +156,15 @@ Where C commits the operation around the trace, the runtime must too:
   visible.
   Tcl 9's `array default` is not in the VM adapter surface. Stable operation
   identity in the standalone tree walker is tracked separately.
+* `array startsearch`, `anymore`, `nextelement`, `donesearch`, and
+  `statistics` use the resolved array cell in both runtimes. Search cursors
+  walk physical entries in Tcl hash-table order and check definedness without
+  firing read traces. A new entry or an explicit element unset cancels active
+  searches. Tcl 9 also cancels searches when an unset reaches an element
+  through an alias. Tcl 8.x leaves those searches active. Updating a defined
+  value preserves searches. Statistics count physical entries, including
+  undefined entries held by traces or aliases, and report the bucket capacity
+  retained after deletions.
 * **A trace a callback removes does not fire in the same pass**, whether it is
   older and not yet reached or newer and already run; one a callback adds does
   not fire until the next access. `trace info` reflects both at once. This

@@ -129,6 +129,7 @@ pub struct UnseenEffects {
     unknown: bool,
     global_frame: bool,
     sites: Vec<UnseenSite>,
+    diagnostic_call_sites: Vec<(BlockId, usize, crate::cfg::DiagnosticCallFrame)>,
     /// The blocks some site's block reaches over at least one edge.
     after_any: HashSet<BlockId>,
     /// The same, from the blocks of a site that reaches the frame directly.
@@ -156,9 +157,15 @@ impl UnseenEffects {
         let mut ids: Vec<BlockId> = cfg.blocks.keys().copied().collect();
         ids.sort_unstable();
         let mut sites = Vec::new();
+        let mut diagnostic_call_sites = Vec::new();
         for id in ids {
             let block = &cfg.blocks[&id];
             for (index, stmt) in block.statements.iter().enumerate() {
+                if stmt.synthetic_marker().is_none()
+                    && let Some(&frame) = cfg.diagnostic_call_frames.get(&stmt.span())
+                {
+                    diagnostic_call_sites.push((id, index, frame));
+                }
                 if crate::ssa::is_unseen_call_marker(stmt) {
                     let kind = site_kind(block, stmt.span(), registry);
                     sites.push(UnseenSite {
@@ -185,6 +192,7 @@ impl UnseenEffects {
             after_any: reached(false),
             after_direct: reached(true),
             sites,
+            diagnostic_call_sites,
             by_name,
             spelled_writes_only: by_name.writes && !unspelled_writes,
         }
@@ -358,12 +366,26 @@ impl<'a> UnseenView<'a> {
         index: i32,
     ) -> bool {
         self.effects.unknown
-            || self.sites().any(|site| {
-                if site.block == block {
-                    usize::try_from(index).map_or(true, |index| site.index < index)
-                } else {
-                    crate::loops::dominates(ssa, site.block, block)
-                }
+            || self
+                .sites()
+                .any(|site| site_precedes(ssa, (site.block, site.index), (block, index)))
+    }
+
+    /// Whether a literal callee with an unenumerated effect has already run
+    /// and could have supplied a binding in the frame this view reads.
+    pub(crate) fn callee_may_write_before(
+        self,
+        ssa: &crate::ssa::SsaFunction,
+        block: BlockId,
+        index: i32,
+    ) -> bool {
+        self.effects
+            .diagnostic_call_sites
+            .iter()
+            .any(|&(site, at, frame)| {
+                (self.global_frame || frame == crate::cfg::DiagnosticCallFrame::Caller)
+                    && self.within.is_none_or(|blocks| blocks.contains(&site))
+                    && site_precedes(ssa, (site, at), (block, index))
             })
     }
 
@@ -386,6 +408,18 @@ impl<'a> UnseenView<'a> {
     pub const fn may_write_by_name(self) -> bool {
         self.effects.by_name.writes
             && (matches!(self.policy, Policy::Sound) || !self.effects.spelled_writes_only)
+    }
+}
+
+fn site_precedes(
+    ssa: &crate::ssa::SsaFunction,
+    (site, at): (BlockId, usize),
+    (block, index): (BlockId, i32),
+) -> bool {
+    if site == block {
+        usize::try_from(index).map_or(true, |index| at < index)
+    } else {
+        crate::loops::dominates(ssa, site, block)
     }
 }
 

@@ -2369,6 +2369,11 @@ impl CommandRegistry {
             if !bare.contains("::") && spec.traits.contains(Traits::TCLOO_METHOD_CONTEXT) {
                 return false;
             }
+            // `memory` needs a debug build, `registry` a Windows package, and
+            // `http` or `filename` name a package and a manual page.
+            if spec.traits.contains(Traits::ABSENT_FROM_STOCK_INTERP) {
+                return false;
+            }
             // The namespaced `::tcl::mathop::+` is in a fresh interpreter's
             // command table; the bare `+` it can be imported to is not.
             bare.contains("::") || !spec.traits.contains(Traits::OPERATOR_COMMAND)
@@ -2433,10 +2438,14 @@ impl CommandRegistry {
         if declared || visible.is_some() {
             return visible.is_some();
         }
-        let Some((ensemble, member)) = crate::commands::tcl::release_gated_runtime_member(name)
+        let Some((ensemble, member, member_surface)) =
+            crate::commands::tcl::release_gated_runtime_member(name)
         else {
             return true;
         };
+        if !member_surface.is_empty() && !surface_admits(member_surface, dialect.as_ref()) {
+            return false;
+        }
         self.get_for_surface(ensemble, dialect)
             .and_then(|spec| spec.resolve_subcommand_for_dialect(member, dialect))
             .is_some_and(|sub| sub.name == member)
@@ -4094,8 +4103,28 @@ impl CommandRegistry {
             .alias_frame()
     }
 
-    /// When the script at 0-based argument `index` runs relative to this
-    /// concrete invocation.
+    /// When the script at 0-based argument `index` runs relative to this call.
+    ///
+    /// Callers that only need the invocation phase see a conditional body as
+    /// same-invocation. Use [`Self::script_timing_with_reachability`] to check
+    /// whether that body can be skipped.
+    #[must_use]
+    pub fn script_timing(
+        &self,
+        name: &str,
+        args: &[&str],
+        index: usize,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<crate::hover::ScriptTiming> {
+        use crate::hover::ScriptTiming;
+        self.script_timing_with_reachability(name, args, index, dialect)
+            .map(|timing| match timing {
+                ScriptTiming::ConditionalInvocation => ScriptTiming::SameInvocation,
+                other => other,
+            })
+    }
+
+    /// The script's timing, retaining whether a same-invocation body may be skipped.
     ///
     /// Script-valued options carry an exact per-value [`ScriptTiming`] fact, so
     /// one invocation may safely mix immediate, deferred, and reference-only
@@ -4108,7 +4137,7 @@ impl CommandRegistry {
     /// [`ScriptTiming`]: crate::hover::ScriptTiming
     /// [`ScriptTimingResolver`]: crate::spec::ScriptTimingResolver
     #[must_use]
-    pub fn script_timing(
+    pub fn script_timing_with_reachability(
         &self,
         name: &str,
         args: &[&str],
@@ -4172,9 +4201,9 @@ impl CommandRegistry {
     ///
     /// The positions [`Self::script_timing`] calls
     /// [`Deferred`](crate::hover::ScriptTiming::Deferred), less those of a
-    /// command that stores a definition
-    /// ([`Traits::BODY_RUNS_IN_OWN_FRAME`]): a `proc` body is dormant too, but
-    /// runs in a frame of its own. A command that runs the script now
+    /// command that stores a definition. A `proc` body
+    /// ([`Traits::BODY_RUNS_IN_OWN_FRAME`]) and a structural member body both
+    /// run in frames of their own. A command that runs the script now
     /// ([`SameInvocation`](crate::hover::ScriptTiming::SameInvocation)) or
     /// only names a registration (`trace remove`,
     /// [`ReferenceOnly`](crate::hover::ScriptTiming::ReferenceOnly)) has none.
@@ -4188,9 +4217,15 @@ impl CommandRegistry {
         dialect: Option<SurfaceQuery<'_>>,
     ) -> Vec<usize> {
         // Find executable positions once. Timing resolution is only needed
-        // for positions that have a script role.
+        // for positions that have a script role. A definer's structural
+        // bodies describe the definition and its members.
+        let structural_definition = self.get(name).is_some_and(|spec| {
+            spec.definition_body.is_some() && spec.body_kind == BodyKind::Structural
+        });
         let mut indices: Vec<_> = self
-            .arg_role_assignments(name, args, ArgRole::has_script_timing)
+            .arg_role_assignments(name, args, |role| {
+                role.has_script_timing() && !(structural_definition && role == ArgRole::Body)
+            })
             .into_iter()
             .map(|(index, _)| index)
             .chain(
@@ -4417,9 +4452,8 @@ impl CommandRegistry {
         option_variable_scope_at(options, args, scan_start, index)
     }
 
-    /// Classify one body argument of a typed control-flow invocation.
-    /// Dynamic clause grammar stays here beside the registry hook, so a
-    /// consumer never recognises a command or structural keyword by name.
+    /// Classify one body argument from its invocation's timing and control
+    /// descriptors. Dynamic clause grammar stays beside the registry hook.
     #[must_use]
     pub fn control_arm_semantics(
         &self,
@@ -4429,6 +4463,17 @@ impl CommandRegistry {
     ) -> Option<ControlArmSemantics> {
         use crate::hooks::LoweringHookId;
         let resolved = self.resolve_call(name, args, None)?;
+        if resolved.sub.is_none()
+            && resolved.spec.definition_body.is_some()
+            && resolved.spec.body_kind == crate::BodyKind::Structural
+            && let Some(timing) = resolved.spec.script_timing_resolver
+            && timing(args).into_iter().any(|(index, phase)| {
+                usize::from(index) == body_index
+                    && phase == crate::hover::ScriptTiming::SameInvocation
+            })
+        {
+            return Some(ControlArmSemantics::FrameBoundary);
+        }
         match resolved.lowering_hook? {
             LoweringHookId::If => {
                 if !control_chain_is_well_formed(resolved.spec, args, None)? {
@@ -10027,6 +10072,28 @@ mod tests {
     }
 
     #[test]
+    fn stored_inline_members_are_not_callbacks() {
+        let reg = CommandRegistry::build_default();
+        assert_eq!(
+            reg.callback_script_indices("after", &["idle", "set shared 1"], None),
+            [1]
+        );
+        for definer in [
+            "oo::define",
+            "oo::objdefine",
+            "clay::define",
+            "tool::define",
+        ] {
+            let args = ["Class", "method", "m", "", "set local 1"];
+            let callbacks = reg.callback_script_indices(definer, &args, None);
+            assert!(
+                callbacks.is_empty(),
+                "{definer} registered its stored method at {callbacks:?}"
+            );
+        }
+    }
+
+    #[test]
     fn argument_sensitive_timing_distinguishes_registration_and_send_forms() {
         use crate::hover::ScriptTiming;
 
@@ -12117,6 +12184,40 @@ mod tests {
              them to BODY_RUNS_NOW, with an oracle row). Leaving them out \
              makes the analyser's fall-through walk treat their body as one \
              that can stop control — see issue #1672. Unclassified: {unclassified:?}"
+        );
+    }
+
+    #[test]
+    fn inline_definition_member_bodies_are_stored() {
+        use crate::hover::ScriptTiming::{Deferred, SameInvocation};
+
+        let registry = CommandRegistry::build_default();
+        for definer in ["oo::define", "clay::define", "tool::define"] {
+            assert_eq!(
+                registry.script_timing(definer, &["Class", "error stop"], 1, None),
+                Some(SameInvocation)
+            );
+            for (words, body) in [
+                (&["Class", "constructor", "", "error stop"][..], 3),
+                (&["Class", "destructor", "error stop"][..], 2),
+                (&["Class", "method", "m", "", "error stop"][..], 4),
+                (&["Class", "self", "method", "m", "", "error stop"][..], 5),
+            ] {
+                assert_eq!(
+                    registry.script_timing(definer, words, body, None),
+                    Some(Deferred),
+                    "{definer} {words:?}"
+                );
+            }
+        }
+        assert_eq!(
+            registry.script_timing(
+                "oo::objdefine",
+                &["object", "method", "m", "", "error stop"],
+                4,
+                None,
+            ),
+            Some(Deferred)
         );
     }
 
@@ -15131,6 +15232,54 @@ mod tests {
                 .declares_command_at("HTTP::uri"),
             "plain Tcl does not",
         );
+    }
+
+    /// A stock tclsh lacks these names, though the registry knows them:
+    /// `info commands NAME` is empty on tclsh 8.4.20 to 9.1.0, and a
+    /// `rename` onto one succeeds.
+    #[test]
+    fn declares_command_at_omits_what_a_stock_interpreter_lacks() {
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            let reg = crate::model::ingress::static_context_for(dialect).commands();
+            for name in [
+                "memory",
+                "registry",
+                "re_quote",
+                "regex_quote",
+                "disabled_in_irules",
+                "filename",
+                "http",
+            ] {
+                assert!(!reg.declares_command_at(name), "{name} on {dialect}");
+            }
+        }
+    }
+
+    /// Per release: tclsh 8.4.20 has no `unload` and 8.5.19 has. Tcl 8.6.18
+    /// autoloads `timerate` from `tclIndex` on first use, and 9.0.5 installs
+    /// it at startup.
+    #[test]
+    fn declares_command_at_follows_the_release_a_command_arrived_in() {
+        let declares = |dialect: &str, name: &str| {
+            let context = crate::model::ingress::static_context_for(dialect);
+            context.commands().declares_command_at(name)
+                && context
+                    .context()
+                    .resolve_spec(context.commands(), name)
+                    .is_some()
+        };
+        let autoloads = |dialect: &str, name: &str| {
+            crate::model::ingress::static_context_for(dialect)
+                .commands()
+                .effective_semantics()
+                .autoloaded_library_commands()
+                .contains(name)
+        };
+        assert!(!declares("tcl8.4", "unload"));
+        assert!(declares("tcl8.5", "unload"));
+        assert!(autoloads("tcl8.6", "::timerate"));
+        assert!(!autoloads("tcl9.0", "::timerate"));
+        assert!(declares("tcl9.0", "timerate"));
     }
 
     #[test]

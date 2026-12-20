@@ -479,6 +479,12 @@ pub(crate) struct ErrorSnapshot {
     code_explicit: bool,
 }
 
+pub(crate) struct ErrorResultSnapshot {
+    result: Vec<u8>,
+    exception: ExceptionState,
+    during: Option<Vec<u8>>,
+}
+
 /// A coroutine's saved execution context: the per-flow interpreter state that
 /// is swapped in while the coroutine runs and swapped back out when it yields
 /// (`cmd_coro` / [`Interp::swap_coro_ctx`]). Shared definitions (namespaces,
@@ -1019,6 +1025,12 @@ pub struct InterpState {
     /// [`RECURSION_LIMIT`]. Each child carries its own, so raising a child's
     /// limit does not affect the parent.
     recursion_limit: Cell<usize>,
+    cancellation: RefCell<tcl_cmd_core::interp::Cancellation>,
+    /// The frame whose inline exception range consumes an ordinary cancellation.
+    cancellation_handler_frame: Cell<Option<usize>>,
+    /// A nested compiled range bypassed its handler and is returning through
+    /// the same bytecode unit, even if it consumed the ordinary cancel flag.
+    skip_inline_handlers: Cell<bool>,
     /// The package database (`package provide`/`require`/`ifneeded`/`unknown`).
     pub(crate) packages: RefCell<crate::cmd_package::PackageState>,
     /// The `source` script stack (`info script` — the file being sourced).
@@ -1127,6 +1139,8 @@ pub struct InterpState {
     /// Pushed before the command dispatches and truncated after, as
     /// `arg_locs`, so the argv each names stays live.
     compiled_literals: RefCell<Vec<(usize, usize)>>,
+    /// Argument vector invoked through an execution trace.
+    traced_argv: Cell<Option<usize>>,
     /// Whether the commands now running are compiled as part of a procedure
     /// body, whose compile creates the locals it names (C's
     /// `envPtr->procPtr`): a body and the literal scripts and command
@@ -1522,6 +1536,9 @@ impl Interp {
             current_ns: Cell::new(GLOBAL),
             recursion_depth: Cell::new(0),
             recursion_limit: Cell::new(RECURSION_LIMIT),
+            cancellation: RefCell::default(),
+            cancellation_handler_frame: Cell::new(None),
+            skip_inline_handlers: Cell::new(false),
             packages: RefCell::new(crate::cmd_package::PackageState::with_core(
                 DEFAULT_RUNTIME_VERSION,
             )),
@@ -1552,6 +1569,7 @@ impl Interp {
             evaluation: Cell::new(CommandEvaluation::Direct),
             next_evaluation: Cell::new(None),
             compiled_literals: RefCell::new(Vec::new()),
+            traced_argv: Cell::new(None),
             proc_body: Cell::new(false),
             next_proc_body: Cell::new(false),
             next_top_level_file: Cell::new(false),
@@ -4133,6 +4151,7 @@ impl Interp {
             &mut self.namespaces.borrow_mut(),
             name,
             level,
+            self.runtime_version().traces_recover_linked_array_element(),
         )
     }
 
@@ -4466,6 +4485,29 @@ impl Interp {
         )
     }
 
+    pub(crate) fn ensure_traced_array_element(
+        &self,
+        name: &[u8],
+        key: &[u8],
+    ) -> Result<(), VarError> {
+        crate::vars::ensure_traced_array_element(
+            &mut self.frames.borrow_mut(),
+            &mut self.namespaces.borrow_mut(),
+            self.current_ns.get(),
+            name,
+            key,
+        )
+    }
+
+    pub(crate) fn discard_traced_array_element(&self, name: &[u8]) {
+        crate::vars::discard_traced_array_element(
+            &mut self.frames.borrow_mut(),
+            &mut self.namespaces.borrow_mut(),
+            self.current_ns.get(),
+            name,
+        );
+    }
+
     /// The array's TIP 508 default value (borrowed), or `None`.
     pub(crate) fn array_default(&self, name: &[u8]) -> Option<*mut TclObj> {
         crate::vars::array_default(
@@ -4764,6 +4806,7 @@ impl Interp {
             &mut self.namespaces.borrow_mut(),
             self.current_ns.get(),
             name,
+            self.runtime_version().traces_recover_linked_array_element(),
         );
         if existed && unsets_env {
             self.disarm_env_trace();
@@ -5172,7 +5215,7 @@ impl Interp {
         result
     }
 
-    fn array_operation_target(
+    pub(crate) fn array_operation_target(
         &self,
         target: &tcl_runtime_api::ArrayTarget,
     ) -> Option<crate::vars::ArrayCellTarget> {
@@ -7592,18 +7635,25 @@ impl Interp {
         Some(pairs)
     }
 
-    /// Snapshot the current error/result state (the result bytes + the
-    /// `errorInfo`/`errorCode` accumulator) so a side-effecting cleanup (e.g.
-    /// running a destructor after a failed constructor) can run and then have
-    /// the original error restored.
-    pub(crate) fn error_snapshot(&self) -> (Vec<u8>, ExceptionState) {
-        (self.result_bytes(), self.exc.borrow().clone())
+    /// Capture the error result and exception chain for child evaluation or
+    /// cleanup that must restore the original error.
+    pub(crate) fn error_snapshot(&self) -> ErrorResultSnapshot {
+        ErrorResultSnapshot {
+            result: self.result_bytes(),
+            exception: self.exc.borrow().clone(),
+            during: self.during_opts().map(obj_bytes),
+        }
     }
 
     /// Restore a previously taken [`error_snapshot`](Self::error_snapshot).
-    pub(crate) fn error_restore(&mut self, snap: (Vec<u8>, ExceptionState)) {
-        self.set_result_bytes(&snap.0);
-        *self.exc.borrow_mut() = snap.1;
+    pub(crate) fn error_restore(&mut self, snap: ErrorResultSnapshot) {
+        self.set_result_bytes(&snap.result);
+        *self.exc.borrow_mut() = snap.exception;
+        if let Some(during) = snap.during {
+            self.set_during(new_string(&during));
+        } else {
+            self.clear_during();
+        }
     }
 
     /// The current `errorCode` (for `catch`'s `-errorcode`): the stamped value,
@@ -7986,6 +8036,9 @@ impl Interp {
         } else {
             self.evaluation.get()
         });
+        if let Some(code) = self.poll_cancellation() {
+            return code;
+        }
         // A release that compiles a script whole refuses it before any of it
         // runs; a procedure body is compiled as its procedure is called, and
         // stdin a chunk at a time.
@@ -8040,6 +8093,7 @@ impl Interp {
         if self.eval_depth.get() != 0 {
             return;
         }
+        self.cancellation.borrow_mut().reset();
         // Publish the accumulated trace to the globals so an uncaught error
         // leaves `::errorInfo`/`::errorCode` set, exactly as a `catch` would.
         if code == Code::Error {
@@ -8086,6 +8140,47 @@ impl Interp {
         self.eval_control_body(body)
     }
 
+    /// Evaluate a catch or try body and decide whether its compiled exception
+    /// range must propagate the original completion. An inline literal shares
+    /// that range; a substituted script runs in its own bytecode unit first.
+    pub(crate) fn eval_exception_body(
+        &mut self,
+        body: *mut TclObj,
+        literal_if_compiled: Option<bool>,
+    ) -> (Code, bool) {
+        let depth = self.cmd_frames.borrow().len();
+        let frame = (literal_if_compiled == Some(true)).then(|| {
+            let shares_frame = depth > 0 && self.in_proc() && self.arg_loc(body).is_some();
+            depth + usize::from(!shares_frame)
+        });
+        let enclosing = self.cancellation_handler_frame.replace(frame);
+        let saved_skip = self.skip_inline_handlers.replace(false);
+        let code = self.eval_control_body(body);
+        let nested_skip = self.skip_inline_handlers.replace(saved_skip);
+        self.cancellation_handler_frame.set(enclosing);
+
+        let completion = if literal_if_compiled.is_some() && code != Code::Ok {
+            let loop_cancellation = matches!(code, Code::Break | Code::Continue)
+                .then(|| self.poll_cancellation())
+                .flatten();
+            loop_cancellation.map_or_else(
+                || {
+                    (
+                        code,
+                        nested_skip || self.cancellation.borrow_mut().skip_exception_handler(),
+                    )
+                },
+                |canceled| (canceled, true),
+            )
+        } else {
+            (code, false)
+        };
+        if completion.1 && enclosing == Some(depth) {
+            self.skip_inline_handlers.set(true);
+        }
+        completion
+    }
+
     /// Evaluate an inline **control-command body** (`if`/`while`/`for`/`foreach`/
     /// …). A body that is a located literal (TIP 280) runs as its own
     /// line-advancing source frame at the body's file line, so `info frame`
@@ -8125,7 +8220,16 @@ impl Interp {
         if inline && self.compiles_locals() {
             self.next_proc_body.set(true);
         }
-        self.eval_unlocated_body(&obj_bytes(body))
+        let handler_frame = self.cancellation_handler_frame.get();
+        let depth = self.cmd_frames.borrow().len();
+        if inline && handler_frame == Some(depth) {
+            // This body gets a location frame while remaining in the same
+            // bytecode unit as the enclosing exception range.
+            self.cancellation_handler_frame.set(Some(depth + 1));
+        }
+        let code = self.eval_unlocated_body(&obj_bytes(body));
+        self.cancellation_handler_frame.set(handler_frame);
+        code
     }
 
     /// Evaluate a located-literal control body that is **inlined** into the
@@ -8650,6 +8754,14 @@ impl Interp {
         })
     }
 
+    /// Compiler inputs for an exception command that runs without tracing.
+    pub(crate) fn compiled_exception_words(&self, argv: &[*mut TclObj]) -> Option<Vec<bool>> {
+        if self.traced_argv.get() == Some(argv.as_ptr() as usize) {
+            return None;
+        }
+        self.compiled_words(argv)
+    }
+
     /// Whether the release compiles the structured control command `argv`
     /// where it stands ([`tcl_registry::release_compilation::compiles_control`]):
     /// its bodies then run as code of the script holding it, an error leaving
@@ -8848,6 +8960,9 @@ impl Interp {
         // native ABI. `argv` owns/borrows its objects independently, so dropping
         // the prior result here cannot invalidate an argument.
         self.set_result_bytes(b"");
+        if let Some(code) = self.poll_cancellation() {
+            return code;
+        }
         self.cmd_count.set(self.cmd_count.get() + 1);
         // An embedder's limits are charged here, where every command passes:
         // past one, the command fails instead of running.
@@ -8868,6 +8983,16 @@ impl Interp {
                 Some((_, binding)) => self.invoke(binding.command, argv),
                 None => self.dispatch_inner(argv),
             }
+        };
+        let code = if code == Code::Ok {
+            self.poll_cancellation().unwrap_or(code)
+        } else {
+            if matches!(code, Code::Error | Code::Return | Code::Other(_))
+                && self.cancellation_handler_frame.get() != Some(self.cmd_frames.borrow().len())
+            {
+                self.cancellation.borrow_mut().discard_once();
+            }
+            code
         };
         self.charge_result(code)
     }
@@ -8956,10 +9081,12 @@ impl Interp {
         } else {
             0
         };
+        let outer_traced_argv = self.traced_argv.replace(Some(argv.as_ptr() as usize));
         let code = match prebound_command {
             Some(command) => self.invoke(command, argv),
             None => self.dispatch_inner(argv),
         };
+        self.traced_argv.set(outer_traced_argv);
         // (D) remove the step traces installed above (they are the last pushed).
         if installed > 0 {
             self.remove_installed_step_traces(installed);
@@ -9447,7 +9574,7 @@ impl Interp {
                     return self.child_wrong_args(argv, b" eval arg ?arg ...?");
                 }
                 let script = join_words(&argv[2..]);
-                self.eval_in_child(name, &script)
+                self.eval_in_child(&[name.to_vec()], &script)
             }
             b"set" if matches!(argv.len(), 3 | 4) => {
                 crate::cmd_alias::interp_set(self, &[name.to_vec()], &argv[1..])
@@ -10539,24 +10666,68 @@ impl Interp {
         }
     }
 
-    /// Evaluate `script` in child interpreter `name`, copying its result/code
-    /// back. `None`-returning if the child doesn't exist (caller raises).
+    pub(crate) fn request_cancellation(&self, unwind: bool, message: Vec<u8>) {
+        self.cancellation.borrow_mut().request(unwind, message);
+        self.update_descendant_cancellations(|state| state.cancellation.borrow_mut().mark(unwind));
+    }
+
+    fn update_descendant_cancellations(&self, update: impl Fn(&InterpState)) {
+        let mut pending: Vec<_> = self.children.borrow().values().cloned().collect();
+        while let Some(child) = pending.pop() {
+            update(&child);
+            pending.extend(child.children.borrow().values().cloned());
+        }
+    }
+
+    fn poll_cancellation(&mut self) -> Option<Code> {
+        let (message, code) = self
+            .cancellation
+            .borrow_mut()
+            .error()
+            .map(|(message, code)| (message.to_vec(), code))?;
+        if self.eval_depth.get() == 0 {
+            self.cancellation.borrow_mut().reset();
+        }
+        Some(self.error_with_code(&message, &code))
+    }
+
+    /// Evaluate `script` in the addressed interpreter, copying its completion
+    /// back to the caller.
     ///
     /// Runs through [`with_child`](Self::with_child), so a parent command invoked
     /// *during* this eval — via a child→parent alias — can re-enter the same child
     /// (`interp invokehidden $child …`), which the Safe Base relies on.
-    pub(crate) fn eval_in_child(&mut self, name: &[u8], script: &[u8]) -> Code {
-        match self.with_child(name, |c| (c.eval_str(script), c.result_bytes())) {
-            Some((code, result)) => {
+    pub(crate) fn eval_in_child(&mut self, path: &[Vec<u8>], script: &[u8]) -> Code {
+        let reset_descendants = |target: &Self| {
+            target.update_descendant_cancellations(|state| {
+                if state.eval_depth.get() == 0 {
+                    state.cancellation.borrow_mut().reset();
+                }
+            });
+        };
+        if path.is_empty() {
+            reset_descendants(self);
+            return self.eval_str(script);
+        }
+        match self.with_child_path(path, |target| {
+            reset_descendants(target);
+            target.eval_str_boundary(script, CommandEvaluation::Direct, |target, code| {
+                (
+                    code,
+                    target.result_bytes(),
+                    (code == Code::Error).then(|| target.error_snapshot()),
+                )
+            })
+        }) {
+            Some((code, _, Some(error))) => {
+                self.error_restore(error);
+                code
+            }
+            Some((code, result, None)) => {
                 self.set_result_bytes(&result);
                 code
             }
-            None => {
-                let mut m = b"could not find interpreter \"".to_vec();
-                m.extend_from_slice(name);
-                m.push(b'"');
-                self.error(&m)
-            }
+            None => crate::cmd_alias::not_found_path(self, path),
         }
     }
 
@@ -11425,12 +11596,13 @@ impl Interp {
                                 Some(p) => Some(self.subst_index_value(p)?),
                                 None => None,
                             };
-                            if let Some(c) = self.fire_read_trace(v.name, index.as_deref()) {
+                            let (name, index) = Self::substitution_target(v.name, index.as_deref());
+                            if let Some(c) = self.fire_read_trace(name, index) {
                                 return Err(c);
                             }
-                            let obj = match index.as_deref() {
-                                Some(key) => self.var_get_elem(v.name, key),
-                                None => self.var_get(v.name),
+                            let obj = match index {
+                                Some(key) => self.var_get_elem(name, key),
+                                None => self.var_get(name),
                             };
                             return match obj {
                                 Some(o) => {
@@ -11439,7 +11611,7 @@ impl Interp {
                                     unsafe { obj::incr_ref_count(o) };
                                     Ok(o)
                                 }
-                                None => Err(self.no_such_variable(v.name, index.as_deref())),
+                                None => Err(self.no_such_variable(name, index)),
                             };
                         }
                         WordPart::Command(script) => {
@@ -11468,12 +11640,13 @@ impl Interp {
                                 Some(parts) => Some(self.subst_index_value(parts)?),
                                 None => None,
                             };
-                            if let Some(c) = self.fire_read_trace(v.name, index.as_deref()) {
+                            let (name, index) = Self::substitution_target(v.name, index.as_deref());
+                            if let Some(c) = self.fire_read_trace(name, index) {
                                 return Err(c);
                             }
-                            match self.read_var(v.name, index.as_deref()) {
+                            match self.read_var(name, index) {
                                 Some(bytes) => buf.extend_from_slice(&bytes),
-                                None => return Err(self.no_such_variable(v.name, index.as_deref())),
+                                None => return Err(self.no_such_variable(name, index)),
                             }
                         }
                         WordPart::Command(script) => {
@@ -11571,12 +11744,13 @@ impl Interp {
                     };
                     match idx_code {
                         Code::Ok => {
-                            if let Some(c) = self.fire_read_trace(v.name, index.as_deref()) {
+                            let (name, index) = Self::substitution_target(v.name, index.as_deref());
+                            if let Some(c) = self.fire_read_trace(name, index) {
                                 return Err(c);
                             }
-                            match self.read_var(v.name, index.as_deref()) {
+                            match self.read_var(name, index) {
                                 Some(bytes) => out.extend_from_slice(&bytes),
-                                None => return Err(self.no_such_variable(v.name, index.as_deref())),
+                                None => return Err(self.no_such_variable(name, index)),
                             }
                         }
                         Code::Break => break,
@@ -11636,10 +11810,13 @@ impl Interp {
                         None => (None, Code::Ok),
                     };
                     match idx_code {
-                        Code::Ok => match self.read_var(v.name, idx.as_deref()) {
-                            Some(bytes) => buf.extend_from_slice(&bytes),
-                            None => return Err(self.no_such_variable(v.name, idx.as_deref())),
-                        },
+                        Code::Ok => {
+                            let (name, index) = Self::substitution_target(v.name, idx.as_deref());
+                            match self.read_var(name, index) {
+                                Some(bytes) => buf.extend_from_slice(&bytes),
+                                None => return Err(self.no_such_variable(name, index)),
+                            }
+                        }
                         other => return Ok((buf, other)),
                     }
                 }
@@ -11656,6 +11833,20 @@ impl Interp {
             }
         }
         Ok((buf, Code::Ok))
+    }
+
+    /// Resolve a substitution's name to its lookup and trace target. `${a($k)}`
+    /// carries the literal name `a($k)`, so its element is `$k` without an
+    /// additional substitution. `$a($k)` already supplies its resolved index.
+    fn substitution_target<'a>(
+        name: &'a [u8],
+        index: Option<&'a [u8]>,
+    ) -> (&'a [u8], Option<&'a [u8]>) {
+        if index.is_some() {
+            return (name, index);
+        }
+        tcl_syntax::naming::split_element_ref_bytes(name)
+            .map_or((name, None), |(base, key)| (base, Some(key)))
     }
 
     /// Read a variable's value bytes via the variable resolver.

@@ -326,11 +326,14 @@ fn role_by_name(verb: &str, name: &str) -> Result<ArgRole, EngineError> {
 fn timing_by_name(name: &str) -> Result<ScriptTiming, EngineError> {
     match name {
         "SameInvocation" => Ok(ScriptTiming::SameInvocation),
+        "ConditionalInvocation" => Ok(ScriptTiming::ConditionalInvocation),
         "Deferred" => Ok(ScriptTiming::Deferred),
         "ReferenceOnly" => Ok(ScriptTiming::ReferenceOnly),
         _ => Err(misuse(
             "timing",
-            &format!("expected SameInvocation, Deferred, or ReferenceOnly, got \"{name}\""),
+            &format!(
+                "expected SameInvocation, ConditionalInvocation, Deferred, or ReferenceOnly, got \"{name}\""
+            ),
         )),
     }
 }
@@ -385,7 +388,7 @@ impl Verb {
             }
             "timing" => {
                 let [index, timing] = arguments else {
-                    return Err(misuse(self.name, "expected IDX SameInvocation|Deferred"));
+                    return Err(misuse(self.name, "expected IDX TIMING"));
                 };
                 let index = u8::try_from(index_of(self.name, index)?)
                     .map_err(|_| misuse(self.name, "word index out of range"))?;

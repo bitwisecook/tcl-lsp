@@ -329,6 +329,14 @@ impl<'a> PassContext<'a> {
         tcl_dialect::BracedVarStyle::of_profile(self.dialect)
     }
 
+    /// The bare `$name` rule the document was lexed under, the companion of
+    /// [`Self::braced_var`]: where a name such as `$a:::b`, or `$م…` under Tcl
+    /// 8.4, ends (#2996).
+    #[must_use]
+    pub fn var_syntax(&self) -> tcl_dialect::VarSyntax {
+        tcl_dialect::VarSyntax::of_profile(self.dialect)
+    }
+
     /// Record an optimisation diagnostic.
     pub fn report(&mut self, opt: Optimisation) {
         self.optimisations.push(opt);
