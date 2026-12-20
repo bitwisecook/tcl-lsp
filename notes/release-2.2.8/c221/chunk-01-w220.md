@@ -4,7 +4,7 @@ The chunk 01 branch is `codex/2.2.8-01-2953`. Chunk 03 integrates the product re
 
 - `c87b3547b` failed the command-binding regression on `source lib.tcl`. The two lowered stores were both treated as trusted.
 - `9c1b6de36` passes the same regression. Direct, substituted and aliased `source` and native `load` mark both procedure stores as possibly rebound. A procedure shadowing `source`, a package-only load and no load retain their previous results. The positioned invocation replay carries the new fact into the existing CFG binding-site projection.
-- `b53aca445` failed the W220 regression on the unread source. The CLI/LSP analyser emitted a dead-store hint even though the store's resolved command might itself have side effects.
+- `b53aca445` failed the W220 regression on the unread source. The shared analyser emitted a dead-store hint even though the store's resolved command might itself have side effects.
 - `7659aabf1` passed all 27 W220 unit tests, including the package-only and no-source positive controls. W220 now reads the same `rebound_command_bindings` site fact as O126.
 - `make codegen` and `cargo xtask registry-axes` passed on `9c1b6de36` without generating changes. The SpecTcl reference check passed in regeneration mode. Its one-line trait entry is in `c465226ca`.
 
@@ -29,3 +29,31 @@ tclsh "$PWD/../control/main.tcl"
 ```
 
 With that working directory, even though the entry script is the ordinary-library control, Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 all print `1`, `2`, `2` on separate lines. The workspace precision decision is tracked in Q00.13.
+
+## Fresh product replay
+
+Built the CLI and LSP from `c465226ca` in the isolated chunk 01 worktree. All
+30 diagnostic probes used `tcl_probe.py --require-fresh`, with
+`--show-suppressed` for CLI and `--settle` for LSP, on Tcl profiles 8.4, 8.5,
+8.6, 9.0 and 9.1. Both products show zero W220 diagnostics in both sourced
+fixtures and one W220 in the no-source control.
+
+The no-source control is:
+
+```tcl
+proc p {} {set s 1; set s 2; puts $s}
+p
+```
+
+For each profile, ran `tcl opt --profile full --dialect tcl<release> main.tcl`
+and compared the original and rewrite on the profile's manifest-pinned
+interpreter. Tested both direct execution and a wrapper
+`puts [list [catch {source main.tcl} result] $result]` from the fixture directory,
+reusing the same file name for original and rewrite. All 15 cells matched on
+stdout, stderr, exit status, Tcl completion and result.
+
+| Fixture | stdout | First store in the rewrite |
+| --- | --- | --- |
+| rebound | `1`, `2`, `2`, on separate lines | Retained |
+| ordinary library | `2` | Retained |
+| no source | `2` | Removed |
