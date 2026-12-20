@@ -15,4 +15,6 @@ The [baseline](baseline.json) records stdout, stderr and process status from Tcl
 
 The [child return control](child-bare-return-control.tcl) also shows an independent interpreter-boundary discrepancy. C returns `0 value` on all five releases. Both runtimes return `2 value` on the C234 review baseline, with the same result when cancellation is absent. The runtime child evaluation adapters need the top-level return settlement while preserving options for a genuinely re-entrant evaluation.
 
+The [safe-child clock control](../../2275/safe-clock-review/safe-clock-alias-result.tcl) adds a related C121 checkpoint. The TclVM alias candidate keeps the pre-existing `clock` bridge and still refuses `interp target`. Pinned Tcl 8.5 and later publish `clock` as a removable child alias. Tcl 8.4 keeps a callable bridge with no alias token. The standalone #2275 review correction follows these release rules. Repeat the control with the fresh merged alias products before working on the TclVM option and safe-child bootstrap paths. [Candidate TclVM transcript](../../2275/safe-clock-review/safe-clock-db6235927-red.log)
+
 Check the whiteboard for the latest interp and namespace owners before taking the remaining changes. The stores and exact command identities in #2269/#2275 are the current release alias work. These comparisons leave #3005 open.
