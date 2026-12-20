@@ -3830,6 +3830,28 @@ impl Interp {
         self.script_filename.borrow().as_ref().map(crate::expr::Owned::as_ptr)
     }
 
+    /// Normalise the retained filename for a directly evaluated file frame.
+    fn normalised_script_filename(&self) -> Option<Rc<[u8]>> {
+        let filename = self.current_script()?;
+        if let Some(path) = obj::normalised_path(filename) {
+            return Some(path);
+        }
+        let name = obj_bytes(filename);
+        if name.is_empty() {
+            return None;
+        }
+        let host = self.host();
+        let path = tcl_cmd_core::path::normalize(
+            &name,
+            self.runtime_version(),
+            host.env(),
+            host.filesystem(),
+        ).ok()?;
+        let path: Rc<[u8]> = path.into();
+        obj::set_normalised_path(filename, Rc::clone(&path));
+        Some(path)
+    }
+
     /// Replace the object returned by `info script`.
     pub(crate) fn set_current_script(&self, name: *mut TclObj) {
         self.script_filename.replace(Some(crate::expr::Owned::retain(name)));
@@ -8395,11 +8417,22 @@ impl Interp {
     /// reporting its own line once the substitution returns.
     fn eval_command_subst(&mut self, src: &[u8], script: &[u8]) -> Code {
         let offset = (script.as_ptr() as usize).wrapping_sub(src.as_ptr() as usize);
+        let source = self.evaluation.get() == CommandEvaluation::Direct
+            && self.cmd_frames.borrow().last().is_some_and(|frame| frame.kind == FrameKind::Source);
+        let file = if source { self.normalised_script_filename() } else { None };
         let saved = {
             let mut frames = self.cmd_frames.borrow_mut();
             match frames.last_mut() {
                 Some(top) if offset <= src.len() => {
-                    let saved = (top.line_base, top.line, std::mem::take(&mut top.cmd));
+                    let saved = (
+                        top.line_base,
+                        top.line,
+                        std::mem::take(&mut top.cmd),
+                        top.file.clone(),
+                    );
+                    if let Some(file) = file {
+                        top.file = Some(file);
+                    }
                     // Shift the body-relative base so the inner script's line 1
                     // maps to the bracket's file-absolute line.
                     top.line_base = (top.line_base + line_of(src, offset)).saturating_sub(1);
@@ -8416,11 +8449,12 @@ impl Interp {
         if code == Code::Error && self.evaluation.get() == CommandEvaluation::Direct {
             self.clear_error_logged();
         }
-        if let Some((line_base, line, cmd)) = saved {
+        if let Some((line_base, line, cmd, file)) = saved {
             if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
                 top.line_base = line_base;
                 top.line = line;
                 top.cmd = cmd;
+                top.file = file;
             }
         }
         code
