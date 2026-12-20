@@ -29,6 +29,7 @@ use tcl_registry::hooks::InlineCodegenHookId;
 
 use crate::ir::{CommandTokens, WordExpr};
 use crate::registry_invocation::compiled_local_name_value;
+use crate::word_subst::whole_word_command_site;
 
 use super::emitter::bytecoded::applicable_codegen_binding;
 use super::helpers::{SubstPart, parse_subst_template};
@@ -868,7 +869,7 @@ impl CodegenCtx<'_> {
                     // `push_word_value`, whose fragment rule this is.
                     SubstPart::Lit(text) => self.push_lit_exact(text),
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
-                    SubstPart::Cmd(cmd) => self.emit_inline_cmd_subst(cmd),
+                    SubstPart::Cmd(cmd) => self.emit_cmd_subst_arg(cmd, false),
                     SubstPart::Var(name) => self.load_var(name),
                 }
             }
@@ -900,33 +901,21 @@ impl CodegenCtx<'_> {
             // Fallback: push as literal
             self.push_lit(arg);
         } else if !braced && arg.starts_with('[') && arg.ends_with(']') {
-            // Nested command substitution — compile inline. Everything
-            // except an `expr` body gets a startCommand wrap: `expr`'s
-            // inline emitter (the registry-stamped
-            // `InlineCodegenHookId::Expr`) compiles to pure stack ops
-            // with no command boundary, so tclsh emits no startCommand
-            // for it.
+            // An earlier word can rebind this nested command before it
+            // starts. Releases that revalidate running bytecode need a
+            // continuation for the nested word, including an inline expr.
             let inner_parts = parse_cmd_parts(arg);
-            let needs_sc = self.is_proc
-                && !inner_parts.is_empty()
-                && (self.inline_cmd_subst_hook(&inner_parts[0].0, &inner_parts[1..])
-                    != Some(InlineCodegenHookId::Expr)
-                    || (inner_parts.len() == 2 && !lone_spelled_expression(&inner_parts[1..])));
-            let end = if needs_sc && source.is_some() && site.is_some() {
-                // Replaying the bracketed command must keep the values
-                // already evaluated for the enclosing command.
+            let needs_sc = !inner_parts.is_empty()
+                && (self.vm_release().revalidates_running_bytecode()
+                    || (self.is_proc
+                        && (self.inline_cmd_subst_hook(&inner_parts[0].0, &inner_parts[1..])
+                            != Some(InlineCodegenHookId::Expr)
+                            || (inner_parts.len() == 2
+                                && !lone_spelled_expression(&inner_parts[1..])))));
+            let end = if needs_sc {
                 self.begin_nested_compiled_command(arg)
             } else {
-                needs_sc.then(|| {
-                    let sc_end = self.fresh_label("cmd_end");
-                    self.emit_comment(
-                        Op::START_CMD,
-                        vec![Operand::Label(sc_end.clone()), Operand::Imm(1)],
-                        "",
-                    );
-                    self.cmd_index += 1;
-                    sc_end
-                })
+                None
             };
             let tokens = self.nested_command_tokens(source);
             self.emit_inline_cmd_subst_with_tokens(arg, tokens.as_ref(), site);
@@ -2514,7 +2503,7 @@ impl CodegenCtx<'_> {
     fn emit_list_arguments(&mut self, args: &[(String, bool)], tokens: Option<&CommandTokens>) {
         for (index, (word, braced)) in args.iter().enumerate() {
             let source = tokens.and_then(|tokens| tokens.words().get(index + 1));
-            let site = source.and_then(WordExpr::command_substitution_site);
+            let site = source.and_then(whole_word_command_site);
             self.emit_cmd_subst_arg_from_word(word, *braced, site, source);
         }
     }
