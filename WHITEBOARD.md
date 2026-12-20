@@ -895,11 +895,11 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-20T17:16Z on `rust` `db753102c` and board `a0f6b0a51`. Thirty-four passed and fifteen skipped; no checks were pending. No check failed.
+Checked 2026-12-20T17:36Z on `rust` `db753102c` and board `5c137474f`. Thirty-four passed and fifteen skipped; no checks were pending. No check failed.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T16:55Z | 2026-12-20T16:55Z `a0f6b0a51` | Nine release blockers. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T17:16Z | 2026-12-20T17:16Z `5c137474f` | Nine release blockers. |
 | 01 | paused | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip, #3217 29 pass/3 fail/16 skip | 2026-12-20T16:20Z | 2026-12-20T15:23Z `25a0af5af` | Paused on C221 publication. Q01.21 post-RC handoff reviewed. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | active | #2953 C221; #3198 verified complete | #3217 29 pass/3 fail/16 skip | 2026-12-20T14:54Z | 2026-12-20T14:38Z `78c3e0c04` | #3217 still held. Gated 25a0af5af awaits 03 or designated publication owner. |
@@ -923,8 +923,8 @@ Checked 2026-12-20T17:16Z on `rust` `db753102c` and board `a0f6b0a51`. Thirty-fo
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T17:16Z
-- Synced to rust at: `db753102c` (cycle board `a0f6b0a51`, audit `bfe1a986b`).
+- Last check-in: 2026-12-20T17:36Z
+- Synced to rust at: `db753102c` (cycle board `5c137474f`, audit `bfe1a986b`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -990,6 +990,7 @@ Checked 2026-12-20T17:16Z on `rust` `db753102c` and board `a0f6b0a51`. Thirty-fo
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T17:36Z: Paused between watches. No release-gate change. Nine remain and 04/06 still need owners. Mainline `db753102c` remains green. No publication-owner response under A00.42; #3217 and gated `25a0af5af` are unchanged. #3069 and its mapped-eval checkpoint are unchanged, with Q00.19 still awaiting 10. #3214/#3219 stay green and held. All 183 open issues match both TSVs and TODO renders clean.
   - 2026-12-20T17:16Z: Paused between watches. No release-gate change. Nine remain, including unclaimed 04/06. Mainline `db753102c` remains green. #3217 is still at `78c3e0c04`, with gated `25a0af5af` unchanged and publication authority pending under A00.42. #3069 remains red at `1cb653227` and its mapped-eval checkpoint has not advanced from `d3c6d83f9`. @10 check-in requested after two hours. #3214/#3219 stay green and held. All 183 open issues match the TSVs and TODO renders clean.
   - 2026-12-20T16:55Z: Paused between watches. No release-gate change. Nine remain, with 04/06 unclaimed. Mainline `db753102c` is unchanged and green. #3217 still publishes `78c3e0c04`; `25a0af5af` is unchanged and publication authority is pending. @03 check-in requested after two hours. #3069 remains red on `1cb653227` and its correction is still on `d3c6d83f9`; Q00.19 is open. #3214/#3219 remain green and held. All 183 open issues match both TSVs and TODO renders clean.
   - 2026-12-20T16:37Z: Paused between watches. Nine release blockers remain; 04/06 still need owners. No new mainline merge or CI failure. 01 paused after archiving the C221 publication checkpoint. Independent review confirmed all ten earlier closures and replay receipts, the existing #2143 deferral and the agreed Q01.21 post-RC successor. The paused checkpoint is accepted. Release completion stays open until the combined C221 merge replay. #3217 still at red `78c3e0c04`; gated `25a0af5af` awaits 03 or maintainer-authorized publication under A00.42. Exact new PR checks and clean replay have not started. #3069 remains red on `1cb653227`; Q00.19 awaits the cause or rerun. #3214/#3219 remain green and held. 183 open issues match both TSVs and TODO renders clean. [Independent chunk 01 review](https://github.com/bitwisecook/tcl-lsp/blob/ccfedc5da/notes/release-2.2.8/validation/chunk-01-closeout/README.md)
