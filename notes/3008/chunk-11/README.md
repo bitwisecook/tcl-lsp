@@ -30,3 +30,20 @@ Independent review against the manifest Tcl shells also found explicit
 empty overrides in direct command frames, cwd changes after setting a
 relative filename, and the original file object observed inside compiled
 source. The candidate update for those cases is in progress.
+
+The integrated filename review candidate is `36255ab63`. Final regressions
+cover explicit empty overrides, cwd changes, the original source argument
+inside compiled evaluation, and source failures before evaluation. TclVM
+passed 38 CLI tests. Standalone passed 793 unit tests, both source-frame
+regressions and the shared Tcl parity test. The shared path suite passed
+11 tests. Both fresh products matched all 12 new direct/compiled filename
+comparisons across the manifest 8.6, 9.0 and 9.1 references.
+
+The exact eight-release replay again matched 238 of 244 raw tuples. Its
+six direct C107 example-runner stderr differences have matching frame
+output and exit status. [Exact replay](candidate-replay.json) and
+[filename review cases](filename-review-replay.json) preserve both forms.
+[Additional C106 frame probes](frame-followups/README.md) are tracked
+[on #3008](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7886118344).
+The issue stays open after the scoped PR’s replay under the steward’s
+Q11.11 decision.
