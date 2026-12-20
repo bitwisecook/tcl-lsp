@@ -73,3 +73,5 @@ The correction at `92323a810` supplies the replaced invocation prefix directly t
 A separate control maps a Tcl procedure into an ordinary user ensemble and into dict. The valid call through dict returns the expected value. For a wrong argument count, TclVM displays the procedure tail for both ensembles, while C and standalone display the ensemble prefix. This appears in the ordinary user ensemble as well as the configured dict map on Tcl 8.5–9.1. The current arity correction only changes the native dict member adapter. [Control](review/invocation-scope/ensemble-procedure-arity-control.tcl) [Pinned output](review/invocation-scope/ensemble-procedure-arity-control.log)
 
 The review revision at `3b502d754` is saved as [three commits](review/invocation-scope/review-wip.mbox), based on published `aef741581`. Clippy required a distinct name for the rewritten target arguments. Finish both gates before pushing the review revision to PR #3069.
+
+The exact Rust gate passed on `3b502d754`, with all 393 command backings in agreement. Prep-pr is running before publication of the review revision. [Rust gate](review/invocation-scope/rust-check-3b502d754.txt)
