@@ -2,6 +2,8 @@
 
 The regression-only head `b6adc39d3` was built over `rust` `fdeecbe76` in an isolated worktree. The first `full` witness was red: Tcl 8.6.18 printed `7`, while the optimised procedure became `proc r {} {set n 1; q; return 1}` and printed `1`. `return [tailcall …]` also folded incorrectly on the baseline. The `selected-frame` fixture already kept the read. See `fail-first.log`.
 
+Independent review found a selected-frame case that still failed on the first candidate: the direct `::tailcall` inside `uplevel 1` printed `9` before optimisation and `1` afterwards. See `fail-first-selected-frame.log`. There is also a selected-frame alias in a substitution that reads an earlier store.
+
 The fixtures also cover a tailcalled user procedure, a link through `upvar`, a deeper relative level, a read that keeps an earlier store live, and a procedure call with no external frame effects.
 
 ```bash

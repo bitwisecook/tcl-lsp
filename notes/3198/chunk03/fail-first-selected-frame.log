@@ -1,0 +1,34 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 28s
+     Running tests/value_transfers_cli_opt.rs (target/debug/build/tcl-cli/61e9aaeb846b7010/out/value_transfers_cli_opt-61e9aaeb846b7010)
+
+running 1 test
+
+thread 'opt_keeps_ancestor_stores_and_reads_across_tailcalls' (31395) panicked at rust/tcl-cli/tests/common/rewrite.rs:66:5:
+assertion `left == right` failed: tclsh8.6:
+proc t {} {uplevel 1 {::tailcall ::uplevel 1 {set n 9}}}
+proc q {} {t}
+proc r {} {q}
+proc s {} {set n 1; r; return $n}
+puts [s]
+
+---
+proc t {} {uplevel 1 {::tailcall ::uplevel 1 {set n 9}}}
+proc q {} {t}
+proc r {} {q}
+proc s {} {set n 1; r; return 1}
+puts [s]
+
+
+  left: Some((true, "9\n"))
+ right: Some((true, "1\n"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test opt_keeps_ancestor_stores_and_reads_across_tailcalls ... FAILED
+
+failures:
+
+failures:
+    opt_keeps_ancestor_stores_and_reads_across_tailcalls
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 36.11s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli_opt`
