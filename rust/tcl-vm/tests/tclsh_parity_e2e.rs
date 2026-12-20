@@ -211,6 +211,21 @@ fn the_vm_reads_each_script_as_each_tclsh_does() {
 }
 
 #[test]
+fn array_default_storage_matches_tcl() {
+    let script = include_str!("data/array_default_storage.tcl");
+    let expected = include_str!("data/array_default_storage.expect");
+    for release in [TclVersion::V9_0, TclVersion::V9_1] {
+        for entry in [Entry::File, Entry::Stdin] {
+            assert_eq!(
+                vm_output(script, release, entry),
+                expected,
+                "array default storage on {release:?} from {entry:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn the_expectations_match_each_tclsh() {
     for (name, script) in vectors() {
         for release in RELEASES {

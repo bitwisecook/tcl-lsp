@@ -1,0 +1,38 @@
+missing-exists 0 0 {}
+missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
+missing-unset 0 {} {}
+default-set 0 {} {}
+qualified-get 0 40 {}
+missing-element 0 40 {}
+absent-element 0 0 {}
+empty-inventory 0 {{} 0} {}
+element-alias 0 {40 0} {}
+alias-incr 0 41 {}
+array-alias-set 0 {} {}
+array-alias-get 0 50 {}
+default-set-keeps-search 0 1 {}
+default-unset 0 {} {}
+default-unset-keeps-search 0 1 {}
+no-default-exists 0 0 {}
+no-default-get 1 {array has no default value} {TCL READ ARRAY DEFAULT}
+no-default-read 1 {can't read "a(missing)": no such element in array} {TCL READ VARNAME}
+compiled-default-reads 0 {40 40X {40 X} 41} {}
+bad-default-option 1 {bad option "x": must be get, set, exists, or unset} {TCL LOOKUP INDEX option x}
+bad-default-option-traces 0 {} {}
+traced-default-get 1 {array has no default value} {TCL READ ARRAY DEFAULT}
+get-traces 0 array {}
+scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
+scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
+element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
+missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
+rejected-element-storage 0 {1 0} {}
+missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
+recreated-no-default 0 0 {}
+retained-get 0 one {}
+next-get 0 two {}
+live-set 0 {} {}
+retained-unset 0 {} {}
+after-retarget 0 {0 three} {}
+retired-element-read 0 fallback {}
+retired-element-exists 0 0 {}
+retired-array-get 0 {k fallback} {}
