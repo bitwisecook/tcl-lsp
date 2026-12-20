@@ -77,3 +77,24 @@ Both refreshed gates passed on `d563839bca70b4026f49745e39e8c13fe543b031`. That 
 ## 20 December resync
 
 [PR #3212](https://github.com/bitwisecook/tcl-lsp/pull/3212) is at `8efeaf9b` with `rust` `fdeecbe762` merged. Both local gates passed, including 30 smoke tests. Fresh TclVM matched all 27 pinned comparisons on Tcl 8.4.20–9.1.0, and the CLI probe had no freshness warnings on the five profiles. [Exact gate and replay receipts](resume-8efeaf9b/)
+
+## Exact-head CI follow-up
+
+The `8efeaf9b` CI run caught four compiler failures. Statement-position
+list preserved the two original substituting push lines. The
+value-position path had lost its explicit `EVAL_STK` and generic word
+emission also lost a nested string-length specialisation. The catch and
+lindex assertions still expected generic invokes. Pinned Tcl 8.6 and
+9.1 share a marker between the adjacent catch `set` and its whole-word
+substitution before storing the local slot.
+
+Candidate `7413f3cf` passes each source word and its line to the original
+value-position emitter and keeps the ordinary statement word path.
+The catch emitter shares the adjacent marker and the test checks the
+actual local store, replay text and command count. The lindex test now
+checks a literal immediate operand. Both focused unit regressions and
+all 223 codegen, depth and golden tests passed locally.
+[Failing Rust shard 1](https://github.com/bitwisecook/tcl-lsp/actions/runs/50618774325/job/156191541398) ·
+[Shard 2](https://github.com/bitwisecook/tcl-lsp/actions/runs/50618774325/job/156191541401) ·
+[Shard 4](https://github.com/bitwisecook/tcl-lsp/actions/runs/50618774325/job/156191541337) ·
+[Regression results](resume-7413f3cf/)
