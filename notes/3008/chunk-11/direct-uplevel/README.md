@@ -35,3 +35,17 @@ the three exact failing direct-file rows against the pre-fix binary.
 The staged follow-up reads the same region metadata through shared
 substitutions. [First corrective replay](replay-db999d54c.json) ·
 [Shared-substitution fail-first replay](shared-substitution-red.json)
+
+After 10 and 13 cleared the shared lookup, `1a9a48e39` delegated the
+existing executor query to the common reader. The paired Rust and
+smoke gates, 39 TclVM CLI tests, 12 direct-file/stdin/source comparisons,
+and five fresh CLI profiles passed. The expanded 244-case replay keeps
+six documented standalone example-runner stderr differences with frame
+output and exit status matching all references. [Direct replay](replay-1a9a48e39.json)
+· [Full replay](full-replay-1a9a48e39.json)
+
+The old publication’s shard 2/5 failed because a dispatch fixture still
+listed `frame` as unavailable. The updated fixture checks that the
+implemented member returns the current frame count and retains the
+other unsupported-member checks. The branch includes mainline
+`db753102c` and is rerunning publication gates. [Old CI failure](https://github.com/bitwisecook/tcl-lsp/actions/runs/50625710282/job/156213475005)

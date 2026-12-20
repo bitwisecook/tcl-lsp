@@ -1,0 +1,68 @@
+From 1a9a48e39dad11005859dd52348b9af5c75d0cc0 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 13:38:47 +0000
+Subject: [PATCH] Keep eval provenance across shared substitution frames
+
+---
+ rust/tcl-vm/src/cmd_frames.rs | 20 +++++++++++++++++---
+ rust/tcl-vm/src/exec.rs       | 16 ++--------------
+ 2 files changed, 19 insertions(+), 17 deletions(-)
+
+diff --git a/rust/tcl-vm/src/cmd_frames.rs b/rust/tcl-vm/src/cmd_frames.rs
+index 91bc913b8..e54f0299f 100644
+--- a/rust/tcl-vm/src/cmd_frames.rs
++++ b/rust/tcl-vm/src/cmd_frames.rs
+@@ -260,9 +260,23 @@ impl CommandFrame {
+     }
+
+     pub(crate) fn in_inlined_eval(&self) -> bool {
+-        self.instruction()
+-            .and_then(|instruction| inlined_eval_region(&self.asm, instruction))
+-            .is_some()
++        let in_region = |frame: &Self| {
++            frame
++                .instruction()
++                .and_then(|instruction| inlined_eval_region(&frame.asm, instruction))
++                .is_some()
++        };
++        let shared_caller = |frame: &Self| {
++            frame
++                .context
++                .shared
++                .then(|| frame.caller.borrow().upgrade())
++                .flatten()
++        };
++        // A substitution can use a separate activation inside an inlined eval.
++        in_region(self)
++            || std::iter::successors(shared_caller(self), |frame| shared_caller(frame))
++                .any(|frame| in_region(&frame))
+     }
+
+     fn position(&self) -> (&str, u32) {
+diff --git a/rust/tcl-vm/src/exec.rs b/rust/tcl-vm/src/exec.rs
+index 9a317d30c..6e9c96a76 100644
+--- a/rust/tcl-vm/src/exec.rs
++++ b/rust/tcl-vm/src/exec.rs
+@@ -659,20 +659,8 @@ impl Frame {
+     /// The innermost literal `eval` body at the faulting instruction. The VM
+     /// can inline it while Tcl still compiles it as a separate unit.
+     fn inlined_eval_region(&self) -> Option<&ErrorRegion> {
+-        let span = self
+-            .asm
+-            .instructions
+-            .get(self.pc.wrapping_sub(1))?
+-            .source_span?;
+-        self.asm
+-            .error_regions
+-            .iter()
+-            .filter(|region| {
+-                matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
+-                    && region.start <= span.start()
+-                    && span.end() <= region.end
+-            })
+-            .max_by_key(|region| region.start)
++        let instruction = self.asm.instructions.get(self.pc.wrapping_sub(1))?;
++        crate::cmd_frames::inlined_eval_region(&self.asm, instruction)
+     }
+
+     /// Whether an abnormal return remains in the caller's bytecode unit.

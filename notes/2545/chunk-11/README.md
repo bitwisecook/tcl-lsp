@@ -78,3 +78,16 @@ differences. [Published array replay](array-published-40eac01c0.json) ·
 [The element-alias review](element-default-review/README.md) verifies
 that Tcl 9 permits the reported promotion of an undefined linked element
 and records additional storage differences observed after promotion.
+
+Two CI jobs on `40eac01c0` exposed fixtures that needed updating.
+`array_bad_subcommand` omitted `default` from Tcl 9’s expected member
+inventory. The standalone parity harness also received VM-only storage
+and trace checks through the shared fixtures directory. The correction
+keeps the shared array dispatch and basic default set/get in both
+runtimes and keeps the full storage cases in a TclVM-only test. It
+also retains the accepted undefined-element alias as a TclVM
+regression under A00.34. The revised fixture snapshots matched all 24
+pinned file and stdin comparisons. The branch includes mainline
+`db753102c` and is rerunning publication gates. [Rust shard](https://github.com/bitwisecook/tcl-lsp/actions/runs/50630206653/job/156227838245)
+· [Standalone CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50630206653/job/156227837944)
+· [Pinned outputs](corrected-native-fixtures.json)

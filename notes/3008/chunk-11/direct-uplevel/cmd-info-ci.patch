@@ -1,0 +1,37 @@
+From 431c5282d9238ff7c4770d937e59bd9f5190d5a1 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 18:05:18 +0000
+Subject: [PATCH] Check the implemented info frame member in TclVM dispatch
+
+---
+ rust/tcl-vm/tests/cmd_info_prefix_e2e.rs | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/rust/tcl-vm/tests/cmd_info_prefix_e2e.rs b/rust/tcl-vm/tests/cmd_info_prefix_e2e.rs
+index de5af35c6..e6ff20589 100644
+--- a/rust/tcl-vm/tests/cmd_info_prefix_e2e.rs
++++ b/rust/tcl-vm/tests/cmd_info_prefix_e2e.rs
+@@ -565,13 +565,13 @@ fn info_dispatch_and_abbreviation() {
+     // tclsh (both): unambiguous prefixes resolve.
+     assert_eq!(run("info comm set").1, "set"); // commands
+     assert_eq!(run("set x 1; info ex x").1, "1"); // exists
++    assert_eq!(run("info frame").1, "1");
+ }
+
+ /// Subcommands the VM does not implement (no entry in its dispatch) error with
+ /// "unknown or ambiguous subcommand". In real tclsh these all WORK:
+ ///   info cmdcount   -> an integer
+ ///   info hostname   -> the host name
+-///   info frame      -> a frame count / dict
+ /// UNIMPLEMENTED in the VM (coverage limit, not a correctness bug on supported
+ /// input): asserting the VM's actual error so the gap is pinned and visible.
+ /// The list is exactly the `info` subcommands the VM's dispatch table lacks;
+@@ -584,7 +584,7 @@ fn info_dispatch_and_abbreviation() {
+ /// no implementation.
+ #[test]
+ fn info_unimplemented_subcommands_error() {
+-    for sub in ["cmdcount", "hostname", "frame"] {
++    for sub in ["cmdcount", "hostname"] {
+         let (ok, msg, _) = run(&format!("info {sub}"));
+         assert!(!ok, "VM unexpectedly implemented `info {sub}`: {msg}");
+         assert_eq!(

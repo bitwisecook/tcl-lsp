@@ -1,0 +1,476 @@
+From 2921fe5e0012af0b417ba4ebf8471d286b095445 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 18:06:02 +0000
+Subject: [PATCH] Align shared and TclVM array parity regressions with their
+ scope
+
+---
+ rust/tcl-vm/tests/cmd_collections_e2e.rs      |  13 +-
+ .../tests/data/array_default_storage.expect   |  38 +++++
+ .../tests/data/array_default_storage.tcl      |  85 +++++++++++
+ .../data/tclsh_parity/array_ensemble.expect   | 144 ------------------
+ .../data/tclsh_parity/array_ensemble.tcl      |  76 ---------
+ rust/tcl-vm/tests/tclsh_parity_e2e.rs         |  15 ++
+ 6 files changed, 149 insertions(+), 222 deletions(-)
+ create mode 100644 rust/tcl-vm/tests/data/array_default_storage.expect
+ create mode 100644 rust/tcl-vm/tests/data/array_default_storage.tcl
+
+diff --git a/rust/tcl-vm/tests/cmd_collections_e2e.rs b/rust/tcl-vm/tests/cmd_collections_e2e.rs
+index d7f29adc9..00f551f64 100644
+--- a/rust/tcl-vm/tests/cmd_collections_e2e.rs
++++ b/rust/tcl-vm/tests/cmd_collections_e2e.rs
+@@ -173,13 +173,13 @@ fn array_arity_errors() {
+ /// The sentence and the exact-then-unique-prefix scan are
+ /// `tcl_cmd_core::ensemble`'s, so `array e a` abbreviates as it does in tclsh.
+ ///
+-/// tclsh 9.0.4 (the verdicts, not the shortened list):
++/// tclsh 9.0.4:
+ ///   array e a  -> 1     ;  array ex a -> 1
+ ///   array s a  -> unknown or ambiguous subcommand "s": must be …
+ ///   array {} a -> unknown or ambiguous subcommand "": must be …
+ #[test]
+ fn array_bad_subcommand() {
+-    const MUST: &str = "must be anymore, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset";
++    const MUST: &str = "must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset";
+     let msg = |src: &str| {
+         let (ok, result, _) = run(src);
+         assert!(!ok, "expected an error for {src}, got ok");
+@@ -207,6 +207,15 @@ fn array_bad_subcommand() {
+     assert_eq!(run("set a(x) 1\narray na a").1, "x");
+ }
+
++#[test]
++fn array_default_accepts_an_alias_to_an_undefined_element() {
++    let (ok, result, _) = run("upvar #0 a(k) elem\n\
++         set assigned [array default set elem fallback]\n\
++         list $assigned [array exists elem] [array default get elem]");
++    assert!(ok, "{result}");
++    assert_eq!(result, "{} 1 fallback");
++}
++
+ /// `array for {k v} arrayName body` iterates the element pairs (Tcl 9.0). The
+ /// element set is snapshotted, so a stable walk visits every pair; results are
+ /// sorted because element order is unspecified.
+diff --git a/rust/tcl-vm/tests/data/array_default_storage.expect b/rust/tcl-vm/tests/data/array_default_storage.expect
+new file mode 100644
+index 000000000..35bcc8164
+--- /dev/null
++++ b/rust/tcl-vm/tests/data/array_default_storage.expect
+@@ -0,0 +1,38 @@
++missing-exists 0 0 {}
++missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
++missing-unset 0 {} {}
++default-set 0 {} {}
++qualified-get 0 40 {}
++missing-element 0 40 {}
++absent-element 0 0 {}
++empty-inventory 0 {{} 0} {}
++element-alias 0 {40 0} {}
++alias-incr 0 41 {}
++array-alias-set 0 {} {}
++array-alias-get 0 50 {}
++default-set-keeps-search 0 1 {}
++default-unset 0 {} {}
++default-unset-keeps-search 0 1 {}
++no-default-exists 0 0 {}
++no-default-get 1 {array has no default value} {TCL READ ARRAY DEFAULT}
++no-default-read 1 {can't read "a(missing)": no such element in array} {TCL READ VARNAME}
++compiled-default-reads 0 {40 40X {40 X} 41} {}
++bad-default-option 1 {bad option "x": must be get, set, exists, or unset} {TCL LOOKUP INDEX option x}
++bad-default-option-traces 0 {} {}
++traced-default-get 1 {array has no default value} {TCL READ ARRAY DEFAULT}
++get-traces 0 array {}
++scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
++scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
++element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
++missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
++rejected-element-storage 0 {1 0} {}
++missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
++recreated-no-default 0 0 {}
++retained-get 0 one {}
++next-get 0 two {}
++live-set 0 {} {}
++retained-unset 0 {} {}
++after-retarget 0 {0 three} {}
++retired-element-read 0 fallback {}
++retired-element-exists 0 0 {}
++retired-array-get 0 {k fallback} {}
+diff --git a/rust/tcl-vm/tests/data/array_default_storage.tcl b/rust/tcl-vm/tests/data/array_default_storage.tcl
+new file mode 100644
+index 000000000..216f0460d
+--- /dev/null
++++ b/rust/tcl-vm/tests/data/array_default_storage.tcl
+@@ -0,0 +1,85 @@
++proc row {label script} {
++    set status [catch {uplevel 1 $script} result]
++    set errorCode {}
++    if {$status} {set errorCode $::errorCode}
++    puts [list $label $status $result $errorCode]
++}
++
++row missing-exists {array default exists a}
++row missing-get {array default get a}
++row missing-unset {array default unset a}
++row default-set {array default s a 40}
++row qualified-get {::tcl::array::default get a}
++row missing-element {set a(missing)}
++row absent-element {info exists a(missing)}
++row empty-inventory {list [array get a] [array size a]}
++upvar #0 a(linked) element
++row element-alias {list [set element] [info exists element]}
++row alias-incr {incr element}
++
++array set a {real present}
++set search [array startsearch a]
++upvar #0 a arrayAlias
++row array-alias-set {array default set arrayAlias 50}
++row array-alias-get {array default g a}
++row default-set-keeps-search {array anymore a $search}
++row default-unset {array default u arrayAlias}
++row default-unset-keeps-search {array anymore a $search}
++array donesearch a $search
++row no-default-exists {array default exists a}
++row no-default-get {array default get a}
++row no-default-read {set a(missing)}
++
++proc default_reads {} {
++    array default set local 40
++    set read $local(read)
++    append local(append) X
++    lappend local(lappend) X
++    incr local(incr)
++    return [list $read $local(append) $local(lappend) $local(incr)]
++}
++row compiled-default-reads {default_reads}
++
++proc record args {lappend ::array_events [lindex $args end]}
++set array_events {}
++trace add variable a array record
++row bad-default-option {array default x a}
++row bad-default-option-traces {set array_events}
++row traced-default-get {array default get a}
++row get-traces {set array_events}
++
++set scalar value
++row scalar-get {array default get scalar}
++row scalar-set {array default set scalar value}
++row element-set {array default set a(k) value}
++row missing-array-element-set {array default set newArray(k) value}
++row rejected-element-storage {list [array exists newArray] [array size newArray]}
++row missing-parent {array default set noSuchNamespace::a value}
++
++unset a
++array set a {}
++row recreated-no-default {array default exists a}
++
++array default set primary one
++array default set secondary two
++upvar #0 primary selector
++proc retarget args {upvar #0 secondary ::selector}
++trace add variable primary array retarget
++row retained-get {array default get selector}
++row next-get {array default get selector}
++upvar #0 primary selector
++row live-set {array default set selector three}
++upvar #0 primary selector
++row retained-unset {array default unset selector}
++trace remove variable primary array retarget
++row after-retarget {list [array default exists primary] [array default get secondary]}
++
++proc remove-element {name key operation} {unset ::traced($key)}
++array default set traced fallback
++set traced(k) original
++trace add variable traced(k) read remove-element
++row retired-element-read {set traced(k)}
++row retired-element-exists {info exists traced(k)}
++set traced(k) original
++trace add variable traced(k) read remove-element
++row retired-array-get {array get traced}
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect
+index 6ed2ee887..f3c00d711 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect
++++ b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect
+@@ -25,170 +25,26 @@ qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch
+ ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ compiled-array-for {0 {k v}}
+-missing-exists 0 0 {}
+-missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
+-missing-unset 0 {} {}
+ default-set 0 {} {}
+ qualified-get 0 40 {}
+-missing-element 0 40 {}
+-absent-element 0 0 {}
+-empty-inventory 0 {{} 0} {}
+-element-alias 0 {40 0} {}
+-alias-incr 0 41 {}
+-array-alias-set 0 {} {}
+-array-alias-get 0 50 {}
+-default-set-keeps-search 0 1 {}
+-default-unset 0 {} {}
+-default-unset-keeps-search 0 1 {}
+-no-default-exists 0 0 {}
+-no-default-get 1 {array has no default value} {TCL READ ARRAY DEFAULT}
+-no-default-read 1 {can't read "a(missing)": no such element in array} {TCL READ VARNAME}
+-compiled-default-reads 0 {40 40X {40 X} 41} {}
+-bad-default-option 1 {bad option "x": must be get, set, exists, or unset} {TCL LOOKUP INDEX option x}
+-bad-default-option-traces 0 {} {}
+-traced-default-get 1 {array has no default value} {TCL READ ARRAY DEFAULT}
+-get-traces 0 array {}
+-scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
+-scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
+-element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
+-missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
+-rejected-element-storage 0 {1 0} {}
+-missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
+-recreated-no-default 0 0 {}
+-retained-get 0 one {}
+-next-get 0 two {}
+-live-set 0 {} {}
+-retained-unset 0 {} {}
+-after-retarget 0 {0 three} {}
+-retired-element-read 0 fallback {}
+-retired-element-exists 0 0 {}
+-retired-array-get 0 {k fallback} {}
+ ==== 9.0 stdin ====
+ qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ compiled-array-for {0 {k v}}
+-missing-exists 0 0 {}
+-missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
+-missing-unset 0 {} {}
+ default-set 0 {} {}
+ qualified-get 0 40 {}
+-missing-element 0 40 {}
+-absent-element 0 0 {}
+-empty-inventory 0 {{} 0} {}
+-element-alias 0 {40 0} {}
+-alias-incr 0 41 {}
+-array-alias-set 0 {} {}
+-array-alias-get 0 50 {}
+-default-set-keeps-search 0 1 {}
+-default-unset 0 {} {}
+-default-unset-keeps-search 0 1 {}
+-no-default-exists 0 0 {}
+-no-default-get 1 {array has no default value} {TCL READ ARRAY DEFAULT}
+-no-default-read 1 {can't read "a(missing)": no such element in array} {TCL READ VARNAME}
+-compiled-default-reads 0 {40 40X {40 X} 41} {}
+-bad-default-option 1 {bad option "x": must be get, set, exists, or unset} {TCL LOOKUP INDEX option x}
+-bad-default-option-traces 0 {} {}
+-traced-default-get 1 {array has no default value} {TCL READ ARRAY DEFAULT}
+-get-traces 0 array {}
+-scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
+-scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
+-element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
+-missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
+-rejected-element-storage 0 {1 0} {}
+-missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
+-recreated-no-default 0 0 {}
+-retained-get 0 one {}
+-next-get 0 two {}
+-live-set 0 {} {}
+-retained-unset 0 {} {}
+-after-retarget 0 {0 three} {}
+-retired-element-read 0 fallback {}
+-retired-element-exists 0 0 {}
+-retired-array-get 0 {k fallback} {}
+ ==== 9.1 file ====
+ qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ compiled-array-for {0 {k v}}
+-missing-exists 0 0 {}
+-missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
+-missing-unset 0 {} {}
+ default-set 0 {} {}
+ qualified-get 0 40 {}
+-missing-element 0 40 {}
+-absent-element 0 0 {}
+-empty-inventory 0 {{} 0} {}
+-element-alias 0 {40 0} {}
+-alias-incr 0 41 {}
+-array-alias-set 0 {} {}
+-array-alias-get 0 50 {}
+-default-set-keeps-search 0 1 {}
+-default-unset 0 {} {}
+-default-unset-keeps-search 0 1 {}
+-no-default-exists 0 0 {}
+-no-default-get 1 {array has no default value} {TCL READ ARRAY DEFAULT}
+-no-default-read 1 {can't read "a(missing)": no such element in array} {TCL READ VARNAME}
+-compiled-default-reads 0 {40 40X {40 X} 41} {}
+-bad-default-option 1 {bad option "x": must be get, set, exists, or unset} {TCL LOOKUP INDEX option x}
+-bad-default-option-traces 0 {} {}
+-traced-default-get 1 {array has no default value} {TCL READ ARRAY DEFAULT}
+-get-traces 0 array {}
+-scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
+-scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
+-element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
+-missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
+-rejected-element-storage 0 {1 0} {}
+-missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
+-recreated-no-default 0 0 {}
+-retained-get 0 one {}
+-next-get 0 two {}
+-live-set 0 {} {}
+-retained-unset 0 {} {}
+-after-retarget 0 {0 three} {}
+-retired-element-read 0 fallback {}
+-retired-element-exists 0 0 {}
+-retired-array-get 0 {k fallback} {}
+ ==== 9.1 stdin ====
+ qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ compiled-array-for {0 {k v}}
+-missing-exists 0 0 {}
+-missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
+-missing-unset 0 {} {}
+ default-set 0 {} {}
+ qualified-get 0 40 {}
+-missing-element 0 40 {}
+-absent-element 0 0 {}
+-empty-inventory 0 {{} 0} {}
+-element-alias 0 {40 0} {}
+-alias-incr 0 41 {}
+-array-alias-set 0 {} {}
+-array-alias-get 0 50 {}
+-default-set-keeps-search 0 1 {}
+-default-unset 0 {} {}
+-default-unset-keeps-search 0 1 {}
+-no-default-exists 0 0 {}
+-no-default-get 1 {array has no default value} {TCL READ ARRAY DEFAULT}
+-no-default-read 1 {can't read "a(missing)": no such element in array} {TCL READ VARNAME}
+-compiled-default-reads 0 {40 40X {40 X} 41} {}
+-bad-default-option 1 {bad option "x": must be get, set, exists, or unset} {TCL LOOKUP INDEX option x}
+-bad-default-option-traces 0 {} {}
+-traced-default-get 1 {array has no default value} {TCL READ ARRAY DEFAULT}
+-get-traces 0 array {}
+-scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
+-scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
+-element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
+-missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
+-rejected-element-storage 0 {1 0} {}
+-missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
+-recreated-no-default 0 0 {}
+-retained-get 0 one {}
+-next-get 0 two {}
+-live-set 0 {} {}
+-retained-unset 0 {} {}
+-after-retarget 0 {0 three} {}
+-retired-element-read 0 fallback {}
+-retired-element-exists 0 0 {}
+-retired-array-get 0 {k fallback} {}
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.tcl b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.tcl
+index eec42f999..302f4168c 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.tcl
++++ b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.tcl
+@@ -25,82 +25,6 @@ proc array_loop {} {
+ puts [list compiled-array-for [array_loop]]
+
+ if {[package vcompare $release 9.0] >= 0} {
+-    row missing-exists {array default exists a}
+-    row missing-get {array default get a}
+-    row missing-unset {array default unset a}
+     row default-set {array default s a 40}
+     row qualified-get {::tcl::array::default get a}
+-    row missing-element {set a(missing)}
+-    row absent-element {info exists a(missing)}
+-    row empty-inventory {list [array get a] [array size a]}
+-    upvar #0 a(linked) element
+-    row element-alias {list [set element] [info exists element]}
+-    row alias-incr {incr element}
+-
+-    array set a {real present}
+-    set search [array startsearch a]
+-    upvar #0 a arrayAlias
+-    row array-alias-set {array default set arrayAlias 50}
+-    row array-alias-get {array default g a}
+-    row default-set-keeps-search {array anymore a $search}
+-    row default-unset {array default u arrayAlias}
+-    row default-unset-keeps-search {array anymore a $search}
+-    array donesearch a $search
+-    row no-default-exists {array default exists a}
+-    row no-default-get {array default get a}
+-    row no-default-read {set a(missing)}
+-
+-    proc default_reads {} {
+-        array default set local 40
+-        set read $local(read)
+-        append local(append) X
+-        lappend local(lappend) X
+-        incr local(incr)
+-        return [list $read $local(append) $local(lappend) $local(incr)]
+-    }
+-    row compiled-default-reads {default_reads}
+-
+-    proc record args {lappend ::array_events [lindex $args end]}
+-    set array_events {}
+-    trace add variable a array record
+-    row bad-default-option {array default x a}
+-    row bad-default-option-traces {set array_events}
+-    row traced-default-get {array default get a}
+-    row get-traces {set array_events}
+-
+-    set scalar value
+-    row scalar-get {array default get scalar}
+-    row scalar-set {array default set scalar value}
+-    row element-set {array default set a(k) value}
+-    row missing-array-element-set {array default set newArray(k) value}
+-    row rejected-element-storage {list [array exists newArray] [array size newArray]}
+-    row missing-parent {array default set noSuchNamespace::a value}
+-
+-    unset a
+-    array set a {}
+-    row recreated-no-default {array default exists a}
+-
+-    array default set primary one
+-    array default set secondary two
+-    upvar #0 primary selector
+-    proc retarget args {upvar #0 secondary ::selector}
+-    trace add variable primary array retarget
+-    row retained-get {array default get selector}
+-    row next-get {array default get selector}
+-    upvar #0 primary selector
+-    row live-set {array default set selector three}
+-    upvar #0 primary selector
+-    row retained-unset {array default unset selector}
+-    trace remove variable primary array retarget
+-    row after-retarget {list [array default exists primary] [array default get secondary]}
+-
+-    proc remove-element {name key operation} {unset ::traced($key)}
+-    array default set traced fallback
+-    set traced(k) original
+-    trace add variable traced(k) read remove-element
+-    row retired-element-read {set traced(k)}
+-    row retired-element-exists {info exists traced(k)}
+-    set traced(k) original
+-    trace add variable traced(k) read remove-element
+-    row retired-array-get {array get traced}
+ }
+diff --git a/rust/tcl-vm/tests/tclsh_parity_e2e.rs b/rust/tcl-vm/tests/tclsh_parity_e2e.rs
+index 12226c893..cd9c7c0fa 100644
+--- a/rust/tcl-vm/tests/tclsh_parity_e2e.rs
++++ b/rust/tcl-vm/tests/tclsh_parity_e2e.rs
+@@ -210,6 +210,21 @@ fn the_vm_reads_each_script_as_each_tclsh_does() {
+     }
+ }
+
++#[test]
++fn array_default_storage_matches_tcl() {
++    let script = include_str!("data/array_default_storage.tcl");
++    let expected = include_str!("data/array_default_storage.expect");
++    for release in [TclVersion::V9_0, TclVersion::V9_1] {
++        for entry in [Entry::File, Entry::Stdin] {
++            assert_eq!(
++                vm_output(script, release, entry),
++                expected,
++                "array default storage on {release:?} from {entry:?}"
++            );
++        }
++    }
++}
++
+ #[test]
+ fn the_expectations_match_each_tclsh() {
+     for (name, script) in vectors() {
