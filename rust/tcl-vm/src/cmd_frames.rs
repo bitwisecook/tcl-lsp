@@ -260,9 +260,23 @@ impl CommandFrame {
     }
 
     pub(crate) fn in_inlined_eval(&self) -> bool {
-        self.instruction()
-            .and_then(|instruction| inlined_eval_region(&self.asm, instruction))
-            .is_some()
+        let in_region = |frame: &Self| {
+            frame
+                .instruction()
+                .and_then(|instruction| inlined_eval_region(&frame.asm, instruction))
+                .is_some()
+        };
+        let shared_caller = |frame: &Self| {
+            frame
+                .context
+                .shared
+                .then(|| frame.caller.borrow().upgrade())
+                .flatten()
+        };
+        // A substitution can use a separate activation inside an inlined eval.
+        in_region(self)
+            || std::iter::successors(shared_caller(self), |frame| shared_caller(frame))
+                .any(|frame| in_region(&frame))
     }
 
     fn position(&self) -> (&str, u32) {

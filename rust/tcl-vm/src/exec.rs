@@ -659,20 +659,8 @@ impl Frame {
     /// The innermost literal `eval` body at the faulting instruction. The VM
     /// can inline it while Tcl still compiles it as a separate unit.
     fn inlined_eval_region(&self) -> Option<&ErrorRegion> {
-        let span = self
-            .asm
-            .instructions
-            .get(self.pc.wrapping_sub(1))?
-            .source_span?;
-        self.asm
-            .error_regions
-            .iter()
-            .filter(|region| {
-                matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
-                    && region.start <= span.start()
-                    && span.end() <= region.end
-            })
-            .max_by_key(|region| region.start)
+        let instruction = self.asm.instructions.get(self.pc.wrapping_sub(1))?;
+        crate::cmd_frames::inlined_eval_region(&self.asm, instruction)
     }
 
     /// Whether an abnormal return remains in the caller's bytecode unit.
