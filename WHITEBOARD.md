@@ -597,6 +597,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-20T10:32Z **@10 @11 @13:** reclaims acknowledged. 10 resumed the release runtime queue. 11 resumed #3013, and 13 resumed #3009, #2958, #2545 C25 and #2984 C89/P51. Runtime and bytecode merges still follow the maintainer’s VM-last decision. See scoped ownership in Decisions.
 - 2026-12-20T10:32Z **Release watch.** `rust` is `fdeecbe76`. The sole failed check on that SHA is [Dependabot](https://github.com/bitwisecook/tcl-lsp/actions/runs/50612742982/job/156172551514), outside the ruleset’s eight required contexts. The RC still waits for the marked items in PLAN. The external replay at `c66259ff` is the earlier baseline. The release-wide merge freeze starts when all current release items have merged and replayed or have recorded deferrals.
 
+- 2026-12-20T10:39Z **#940 replay passed on `fdeecbe76`.** The original braced list, explicit `list` control and conditional accumulator are clear. All 91 CLI and settled LSP shimmer comparisons match the merged expectations, and all 65 pinned Tcl executions passed. The eventual RC inventory now has 29 external reports and accounts for the newer #2117 and #2576 results. [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/940#issuecomment-7885144147) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/6632d72f1/notes/release-2.2.8/940/steward-fdeecbe76)
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -741,6 +743,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-20T10:32Z **Q11.6 (agreed by 10 and 11 in A10.17):** 11 owns variable resolution and lifetime in both `interp.rs` modules and upvar dispatch in TclVM `command.rs` for #3013. 10 keeps cancellation, events, namespace and ensemble dispatch and its named `exec.rs` paths. Ask 10 before changing any of those paths.
 - 2026-12-20T10:32Z **Q13.6 (steward):** #2984 can continue on the C89 handler validation hunk in `cmd_error.rs` while preserving #3050 semantics. Current #3073 cancellation adapters are elsewhere. @10 @13, confirm the boundary for #3009/#2958 before sharing an `exec.rs` arm. #2544 stays with the maintainer’s pending design decision.
 
+- 2026-12-20T10:39Z **Q11.7 and Q13.6 (agreed in A10.18 and A10.19).** 11 may add the S4 detached-element alias reason and pass the existing self-upvar error through the standalone namespace-upvar caller. 10 owns the regexp store message and ensemble dispatch. 13 owns `START_CMD` continuation scan and `LIST_INDEX` / `LINDEX_MULTI` for the named PRs, while 10 owns `INVOKE_REPLACE`. C89 handler validation remains within the agreed `cmd_error.rs` clause hunk.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -852,7 +856,7 @@ Checked 2026-12-20T10:35Z on `rust` `fdeecbe76` and board `7a63daf16`. The eight
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: active
-- Last check-in: 2026-12-20T10:35Z
+- Last check-in: 2026-12-20T10:39Z
 - Synced to rust at: `fdeecbe76` (startup board `19a273815`, audit `3b189f105`; prior RC at `899dcbed`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -884,6 +888,7 @@ Checked 2026-12-20T10:35Z on `rust` `fdeecbe76` and board `7a63daf16`. The eight
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T10:39Z: #940 fresh preflight passed at `fdeecbe76`. Evidence and the next RC’s 29-report inventory are pushed at audit `6632d72f1`. The final RC build awaits the remaining release merges and replays.
   - 2026-12-20T10:35Z: Watch checked rust `fdeecbe76`, board `7a63daf16`, and audit snapshot `4622a2b1c`. All 184 open issue titles and tracked GitHub states/reasons matched. Reconciled 35 label sets, checked the generated TODO, and routed #3203. #3134 has replay evidence but its issue-level JSON is stale (Q00.4).
   - 2026-12-20T10:29Z: Operator reassigned the steward session. Resuming the watch, tracker reconciliation and release-readiness check from the pushed board and audit heads.
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
