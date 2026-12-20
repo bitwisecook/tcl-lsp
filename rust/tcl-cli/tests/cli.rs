@@ -1408,7 +1408,10 @@ fn diag_shares_procs_across_inputs_and_sourced_files() {
 #[test]
 fn diag_uses_the_current_absolute_source_for_dead_store_checks() {
     let scratch = Scratch::new("issue2953-source-bindings");
-    let library = scratch.write("lib.tcl", "proc peek {} {upvar 1 s v; puts $v}\n");
+    let library = scratch
+        .write("lib.tcl", "proc peek {} {upvar 1 s v; puts $v}\n")
+        .canonicalize()
+        .expect("canonical library path");
     let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
     scratch.write(
         "main.tcl",
@@ -1452,7 +1455,10 @@ fn diag_uses_the_current_absolute_source_for_dead_store_checks() {
 #[test]
 fn diag_workspace_requires_an_entry_for_source_binding_evidence() {
     let scratch = Scratch::new("issue2953-nested-source");
-    let library = scratch.write("lib.tcl", "proc peek {} {upvar 1 s v; puts $v}\n");
+    let library = scratch
+        .write("lib.tcl", "proc peek {} {upvar 1 s v; puts $v}\n")
+        .canonicalize()
+        .expect("canonical library path");
     let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
     let main = scratch.write(
         "main.tcl",
@@ -1494,7 +1500,10 @@ fn diag_workspace_requires_an_entry_for_source_binding_evidence() {
 #[test]
 fn diag_workspace_keeps_a_trailing_namespace_separator_distinct() {
     let scratch = Scratch::new("issue2953-trailing-command-separator");
-    let library = scratch.write("lib.tcl", "proc hello {} {}\n");
+    let library = scratch
+        .write("lib.tcl", "proc hello {} {}\n")
+        .canonicalize()
+        .expect("canonical library path");
     let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
     scratch.write(
         "main.tcl",
