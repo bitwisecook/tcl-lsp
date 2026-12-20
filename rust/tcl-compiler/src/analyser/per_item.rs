@@ -1155,6 +1155,12 @@ impl Analyser {
         self.alias_offsets.extend(frag.walk_alias_offsets);
         self.rename_offsets.extend(frag.walk_rename_offsets);
         self.deleted_commands.extend(frag.walk_deleted);
+        for (name, offsets) in frag.command_replacements {
+            self.command_replacements
+                .entry(name)
+                .or_default()
+                .extend(offsets.into_iter().map(|offset| offset + delta));
+        }
         for (name, offsets) in frag.walk_establishments {
             self.command_establishments
                 .entry(name)
@@ -1380,6 +1386,8 @@ pub struct BodyFragment {
     walk_alias_offsets: std::collections::HashMap<String, u32>,
     walk_rename_offsets: std::collections::HashMap<String, u32>,
     walk_deleted: std::collections::HashMap<String, u32>,
+    /// Command replacements, with offsets relative to the body start.
+    command_replacements: std::collections::HashMap<String, Vec<u32>>,
     /// Every offset at which the body established a command by alias, rename
     /// or class, so W123 reads the establishment in effect at a call the same
     /// way on both paths (#973).
@@ -1593,6 +1601,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         walk_alias_offsets: a.alias_offsets,
         walk_rename_offsets: a.rename_offsets,
         walk_deleted: a.deleted_commands,
+        command_replacements: a.command_replacements,
         walk_establishments: a.command_establishments,
         const_dispatches: a.pending_const_dispatches,
         instance_class_sites: a.pending_instance_class_sites,
@@ -2200,6 +2209,7 @@ fn rebase_pending_names(frag: &mut BodyFragment, fix: &impl Fn(&mut String)) {
     fix_string_keys(&mut frag.walk_rename_offsets, fix);
     fix_string_keys(&mut frag.walk_deleted, fix);
     fix_string_keys(&mut frag.walk_establishments, fix);
+    fix_string_keys(&mut frag.command_replacements, fix);
 }
 
 /// The [`rebase_fragment`] half that shifts the fragment's own *pending*

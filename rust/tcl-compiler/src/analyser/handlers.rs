@@ -2236,6 +2236,29 @@ impl Analyser {
         // name. The full qualified name is still on
         // ``ProcDef.qualified_name`` for callers that need it.
         self.register_proc_definition(&qualified, &proc, name_span);
+        let literal_word = |index: usize| {
+            crate::signature_scan::params::param_word_is_literal(
+                arg_tokens[index].kind,
+                arg_single.get(index).copied().unwrap_or(false),
+            )
+        };
+        if self.straight_line_definitions.contains(&name_span.start())
+            && args.len() == last + 1
+            && words.statics.is_none()
+            && !params_computed
+            && literal_word(words.name)
+            && literal_word(words.body)
+            && crate::signature_scan::params::parse_param_list_strict(
+                &args[words.params],
+                self.word_rules(),
+            )
+            .is_ok()
+        {
+            self.command_replacements
+                .entry(qualified.clone())
+                .or_default()
+                .push(name_span.start());
+        }
         self.record_two_word_proc_member(&resolved_name, &proc, scope_path);
         let simple_key = proc.name.clone();
         let path = scope_path.to_vec();
@@ -5889,6 +5912,12 @@ impl Analyser {
             .insert(qualified.clone(), (target_cmd.clone(), prepended.clone()));
         self.alias_offsets.insert(qualified.clone(), offset);
         self.record_command_establishment(&qualified, offset);
+        if self.control_flow_body_depth == 0 && self.interpreter_execution.is_definite() {
+            self.command_replacements
+                .entry(qualified.clone())
+                .or_default()
+                .push(offset);
+        }
         self.result.alias_offsets.insert(qualified.clone(), offset);
         self.result.command_aliases.insert(
             qualified.clone(),

@@ -2751,6 +2751,44 @@ fn diag_tcloo_path_keeps_class_retirements_at_the_call_site() {
 }
 
 #[test]
+fn diag_tcloo_path_observes_class_replacement_by_a_procedure() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-class-replacement",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         oo::class create M {method alpha {} {return moved}}\n\
+         oo::class create A {method alpha {} {return alias}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::original\n\
+         rename M Current\n\
+         Current create ::shim::relocated\n\
+         A create ::shim::aliased\n\
+         proc uncalled {} {proc ::K args {}}\n\
+         if {0} {proc K args {}}\n\
+         catch {proc K {{a b c}} {}}\n\
+         catch {proc K {} [error stop]}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             puts [original alpha]\n\
+             proc ::K args {}\n\
+             puts [catch {original alpha} message]; puts $message\n\
+             proc ::M args {}\n\
+             puts [relocated alpha]\n\
+             proc ::Current args {}\n\
+             rename ::Current ::Latest\n\
+             puts [catch {relocated alpha} message]; puts $message\n\
+             puts [aliased alpha]\n\
+             interp alias {} ::A {} list\n\
+             puts [catch {aliased alpha} message]; puts $message\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [17, 22, 25], "{rows:?}");
+}
+
+#[test]
 fn diag_resolves_a_tcloo_path_receiver_after_a_local_shadow_moves() {
     let rows = tcl_diag_rows(
         "tcloo-instance-path-shadow",
