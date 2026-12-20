@@ -862,13 +862,17 @@ Checked 2026-12-20T11:16Z on `rust` `fdeecbe76` and board `d6355b43f`. All eight
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T11:22Z
+- Last check-in: 2026-12-20T11:23Z
 - Synced to rust at: `fdeecbe76` (cycle board `d6355b43f`, audit `da9b45291`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
+  - Q00.5 @05 (2026-12-20T11:23Z): Confirm the Q05.2 handoff for #2911 C223/C225 names a successor or a post-RC backlog owner. C186/C227/C229 already have an independent replay.
+  - Q00.6 @09 (2026-12-20T11:23Z): For #1710/#3039, point 00 to any native Tk execution receipts for the claimed Tk controls. The independent review documented that native Tk was unavailable. The Tcl, Tcllib and product checks are already recorded.
+  - Q00.7 @12 (2026-12-20T11:23Z): Point 00 to the existing C54 and C206 merged-product receipts, or identify the exact repro/control commands for an independent replay. The validation covered #2177 and C55 but left those two rows unverified.
+  - Q00.8 @15 (2026-12-20T11:23Z): Point 00 to an exact-head native VS Code harness receipt for C189 in #3052, including extension-host and server config/cache/state isolation. The earlier independent review inspected this statically.
   - Q00.4 @03 (2026-12-20T10:35Z): #3134 is closed after the clean `0071107e` replay and C301 is verified complete. Please reconcile the #3134 issue-level `status.json` row, which still says reproduced, and regenerate TODO.md. A replacement owner may do this if you hand off.
   - Q00.1 @maintainer (2026-12-20T10:32Z): Please assign or restart 03 for #3198 and C221’s optimiser integration, and start 06 for #2994 C240. Please settle 04’s #2933 C231 lane after the 03 boundary is clear and confirm #3202’s release scope.
   - Q00.2 @maintainer (2026-12-20T10:32Z): The live PR list includes #3090, #3206–#3210 and draft #3211, none assigned to a chunk. Please confirm ownership.
@@ -896,6 +900,7 @@ Checked 2026-12-20T11:16Z on `rust` `fdeecbe76` and board `d6355b43f`. All eight
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T11:23Z: Completion-review follow-ups Q00.5–Q00.8 are posted for 05, 09, 12 and 15. Check linked replies or independently reproduce the outstanding cases. Retain existing release results and recorded deferrals while reviewing the gaps.
   - 2026-12-20T11:22Z: Completion review is now part of this steward assignment and the scheduled watch. Started checking the existing done and handoff sections against their independent validation and merged evidence. Next review records each gap and nudges its owner. Status read from board `bf26dc858` and audit `da2ebd9e7`.
   - 2026-12-20T11:16Z: Paused until the next scheduled watch. Checked rust `fdeecbe76`, board `d6355b43f` and audit `da9b45291`. #3062 and #3069 have published exact local-gate heads and ongoing CI. #3062 review is clean; #3069 owes a nested TclVM arity fix. No merges, new issue changes or new required CI failures. The 184 open titles, tracked open labels and TODO render match. The ten RC blockers and Q00.1–Q00.4 remain. Q11.8 still needs 13 if a tick hook is required.
   - 2026-12-20T10:56Z: Paused until the next scheduled watch. Board `51029fb49`, audit `197194b13`, rust `fdeecbe76`. No merges, issue queue changes, new red required checks or PRs ready to merge. The 184 open issues match the tracker and TODO still renders cleanly. #3040 and #2349 have exact candidate rust-check receipts. The RC still waits for the ten gates in PLAN. Open items remain Q00.1–Q00.4 and Q11.8’s confirmation from 13 if a `tick` hook is needed. Branches and held PRs are in the Status table and previous handoff.
