@@ -43,3 +43,11 @@ Only one mismatch, all versions:
   `set a 5; array set a {k 1}`  -> tclsh: `can't set "a(k)": variable isn't array`; runtime: `can't set "a": variable isn't array`.
   Class: Older (the `array set` error text; not in PR diff; not verified on parent).
 Everything else matched on all five versions (8.4 lacks apply/string cat on both sides, same messages).
+
+## 6. Steward follow-up on 20 December
+
+The independent replay used a clean detached `fdeecbe762a4981629f829de5ce46744e757602c`, which includes #3182. The standalone `run_script` example with libtommath had SHA-256 `8b451a05f66a04896d18778091c61e19ba9df100b87e335d08970ae252e81e9b`. It matched stdout, stderr and exit status in all 30 comparisons against the archived expectations and the live Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 oracles. Each oracle ran the braced reference, read trace and shared `variable_reference_words` parity fixtures by file and stdin. The focused `braced_array_reads_use_the_literal_element_for_lookup_and_traces` test passed.
+
+The replay compares the archived `runtime-braced-ref.tcl` and `runtime-braced-trace.tcl` fixtures and shared parity fixture with `tclsh` and `run_script --quiet --tcl-version X.Y`. The focused test uses `cargo test --locked --manifest-path runtime/rust/Cargo.toml --test trace_semantics braced_array_reads_use_the_literal_element_for_lookup_and_traces -- --exact` with `TCL_TOMMATH_DIR` set to the manifest-pinned Tcl 9.0.5 library.
+
+The owner recorded both complete standalone suites from an empty Cargo target on merge `de0b719b4a4c55b45137ff3fc447fe197898ae98`. The steward did not rerun the full suites or the no-libtommath build. #2996 is closed after the recorded replay and #2992 remains open for the separate residuals. [Pinned comparison data](pinned-replay.json) · [Owner's two clean suites](../../../2992/chunk-07/merged-runtime/README.md) · [Exact-head review](https://github.com/bitwisecook/tcl-lsp/pull/3182#issuecomment-7837509095)

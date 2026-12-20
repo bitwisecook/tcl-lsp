@@ -1,0 +1,512 @@
+[
+  {
+    "case": "braced-ref",
+    "pin": "8.4.20",
+    "mode": "file",
+    "expected": "a(z) 1 1 1 2\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-ref",
+    "pin": "8.4.20",
+    "mode": "stdin",
+    "expected": "a(z) 1 1 1 2\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-trace",
+    "pin": "8.4.20",
+    "mode": "file",
+    "expected": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-trace",
+    "pin": "8.4.20",
+    "mode": "stdin",
+    "expected": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "variable-reference-words",
+    "pin": "8.4.20",
+    "mode": "file",
+    "expected": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "variable-reference-words",
+    "pin": "8.4.20",
+    "mode": "stdin",
+    "expected": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-ref",
+    "pin": "8.5.19",
+    "mode": "file",
+    "expected": "a(z) 1 1 1 2\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-ref",
+    "pin": "8.5.19",
+    "mode": "stdin",
+    "expected": "a(z) 1 1 1 2\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-trace",
+    "pin": "8.5.19",
+    "mode": "file",
+    "expected": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-trace",
+    "pin": "8.5.19",
+    "mode": "stdin",
+    "expected": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "variable-reference-words",
+    "pin": "8.5.19",
+    "mode": "file",
+    "expected": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "variable-reference-words",
+    "pin": "8.5.19",
+    "mode": "stdin",
+    "expected": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-ref",
+    "pin": "8.6.18",
+    "mode": "file",
+    "expected": "a(z) 1 1 1 2\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-ref",
+    "pin": "8.6.18",
+    "mode": "stdin",
+    "expected": "a(z) 1 1 1 2\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-trace",
+    "pin": "8.6.18",
+    "mode": "file",
+    "expected": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-trace",
+    "pin": "8.6.18",
+    "mode": "stdin",
+    "expected": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "variable-reference-words",
+    "pin": "8.6.18",
+    "mode": "file",
+    "expected": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "variable-reference-words",
+    "pin": "8.6.18",
+    "mode": "stdin",
+    "expected": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-ref",
+    "pin": "9.0.5",
+    "mode": "file",
+    "expected": "a(z) 1 1 1 2\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-ref",
+    "pin": "9.0.5",
+    "mode": "stdin",
+    "expected": "a(z) 1 1 1 2\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-trace",
+    "pin": "9.0.5",
+    "mode": "file",
+    "expected": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-trace",
+    "pin": "9.0.5",
+    "mode": "stdin",
+    "expected": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "variable-reference-words",
+    "pin": "9.0.5",
+    "mode": "file",
+    "expected": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "variable-reference-words",
+    "pin": "9.0.5",
+    "mode": "stdin",
+    "expected": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-ref",
+    "pin": "9.1.0",
+    "mode": "file",
+    "expected": "a(z) 1 1 1 2\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-ref",
+    "pin": "9.1.0",
+    "mode": "stdin",
+    "expected": "a(z) 1 1 1 2\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z) 1 1 1 2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-trace",
+    "pin": "9.1.0",
+    "mode": "file",
+    "expected": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "braced-trace",
+    "pin": "9.1.0",
+    "mode": "stdin",
+    "expected": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "variable-reference-words",
+    "pin": "9.1.0",
+    "mode": "file",
+    "expected": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "variable-reference-words",
+    "pin": "9.1.0",
+    "mode": "stdin",
+    "expected": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+    "matched": true,
+    "native": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    },
+    "standalone": {
+      "status": 0,
+      "stdout": "a(z)\na(z)\na(z) x\nxa(z) a(z) a\na(z)\n1 1 1\n1/can't read \"n(z)\": variable isn't array\n1/can't read \"n(z)\": variable isn't array\nb(q) 2 b(q) {1/can't read \"n(q)\": variable isn't array}\n",
+      "stderr": ""
+    }
+  }
+]
