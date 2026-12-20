@@ -1431,6 +1431,18 @@ fn diag_uses_the_current_absolute_source_for_dead_store_checks() {
     );
     assert!(dead_stores().is_empty());
 
+    // Invoking a declaration loaded from disk can also replace the builtin.
+    scratch.write(
+        "lib.tcl",
+        "proc setup {} {rename ::set ::original_set; \
+         proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}}\n",
+    );
+    scratch.write(
+        "main.tcl",
+        &format!("{source}\nproc p {{}} {{set s 1; set s 2; puts $s}}\nsetup\np\n"),
+    );
+    assert!(dead_stores().is_empty());
+
     std::fs::remove_file(library).expect("remove sourced file");
     assert!(dead_stores().is_empty());
 }

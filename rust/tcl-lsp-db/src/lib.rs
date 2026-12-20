@@ -986,7 +986,7 @@ pub struct Project {
 }
 
 /// Exact bytes read by the host for literal absolute `source` targets.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct SourceBindingSnapshot {
     /// The admitted sources against which the disk read was checked.
     pub project: Project,
@@ -3506,6 +3506,7 @@ pub fn function_optimisations<'db>(
         deferred_writes: tcl_compiler::ir::DeferredWrites::default(),
         reference_bodies: tcl_compiler::ir::ReferenceBodies::default(),
         declared_frame_effects: std::collections::BTreeMap::new(),
+        source_binding_files: Arc::default(),
     };
     let empty_cfg = tcl_compiler::cfg::Function::new("::", "entry");
     let top_fu = FunctionUnit::build(
@@ -3796,6 +3797,7 @@ fn top_level_only_unit(
             deferred_writes: cu.ir_module.deferred_writes.clone(),
             reference_bodies: cu.ir_module.reference_bodies.clone(),
             declared_frame_effects: cu.ir_module.declared_frame_effects.clone(),
+            source_binding_files: Arc::clone(&cu.ir_module.source_binding_files),
         },
         cfg_module: tcl_compiler::cfg::CfgModule {
             top_level: cu.cfg_module.top_level.clone(),
