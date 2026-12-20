@@ -394,6 +394,33 @@ impl SourceCall<'_> {
         )
     }
 
+    /// The variable cells the call may write, as the registry projects them.
+    pub(super) fn variable_writes(&self) -> tcl_registry::VariableWriteProjection {
+        self.registry
+            .variable_write_projection(tcl_registry::InvocationWords::structured(
+                tcl_registry::InvocationWord::Literal(self.head),
+                &self.words,
+            ))
+    }
+
+    /// The variable cells the call destroys (`unset`), as the registry
+    /// projects its name words, or none when it destroys nothing.
+    pub(super) fn variable_destructions(&self) -> Option<tcl_registry::VariableReadProjection> {
+        self.resolve()
+            .is_some_and(|call| {
+                call.semantics
+                    .traits
+                    .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+            })
+            .then(|| {
+                self.registry
+                    .variable_read_projection(tcl_registry::InvocationWords::structured(
+                        tcl_registry::InvocationWord::Literal(self.head),
+                        &self.words,
+                    ))
+            })
+    }
+
     /// The state transitions the call states, or none when it resolves no
     /// descriptor that declares any.
     pub(super) fn state_transitions(&self) -> tcl_registry::StateTransitions {
@@ -466,6 +493,22 @@ fn body_depths(
             traits.contains(tcl_registry::Traits::BRANCH_SELECTED_BODY),
             traits.contains(tcl_registry::Traits::CONTROL_FLOW),
         ),
+    }
+}
+
+/// Refine the walk's control-flow result with timing for this body argument.
+fn script_entry_execution(
+    timing: Option<tcl_registry::ScriptTiming>,
+    execution: InterpreterExecution,
+) -> InterpreterExecution {
+    use tcl_registry::ScriptTiming;
+
+    match timing {
+        Some(ScriptTiming::ReferenceOnly) => InterpreterExecution::Skipped,
+        Some(ScriptTiming::Deferred | ScriptTiming::ConditionalInvocation) => {
+            InterpreterExecution::Possible.within(execution)
+        }
+        Some(ScriptTiming::SameInvocation) | None => execution,
     }
 }
 
@@ -1785,6 +1828,122 @@ impl Analyser {
         }
     }
 
+    /// Record each post-head word's value for
+    /// [`Self::rename_destination_exists`], or the first word whose value
+    /// cannot be resolved.
+    fn note_data_words(
+        &mut self,
+        (cmd_name, head_tok): (&str, Token),
+        args: &[String],
+        arg_tokens: &[Token],
+        words: WordFacts<'_>,
+        scope_path: &[usize],
+    ) {
+        let unresolved_at = |analyser: &mut Self, at: u32| {
+            analyser.first_unresolved_data_word = Some(
+                analyser
+                    .first_unresolved_data_word
+                    .map_or(at, |first| first.min(at)),
+            );
+        };
+        let registry = self.registry.clone();
+        let spec = registry.as_deref().and_then(|r| r.get(cmd_name));
+        // Code from outside the document may delete any command: a sourced
+        // file, or a command neither the registry nor this document declares.
+        if (head_tok.span.end() as usize) <= self.source.len()
+            && (spec.is_some_and(|spec| spec.traits.contains(tcl_registry::Traits::SOURCES_FILE))
+                || (spec.is_none() && !self.document_declares_command(cmd_name, scope_path)))
+        {
+            unresolved_at(self, head_tok.span.start());
+        }
+        let arg_texts: Vec<&str> = args.iter().map(String::as_str).collect();
+        let roles = |role| {
+            registry
+                .as_deref()
+                .map_or_default(|r| r.arg_indices_for_role(cmd_name, &arg_texts, role))
+        };
+        let (bodies, exprs) = (
+            roles(tcl_registry::ArgRole::Body),
+            roles(tcl_registry::ArgRole::Expr),
+        );
+        for (idx, text) in args.iter().enumerate() {
+            let Some(tok) = arg_tokens.get(idx).copied() else {
+                continue;
+            };
+            // A word outside the walked source (a synthesised call) has no
+            // spelling to read.
+            if tok.span.end() as usize > self.source.len() {
+                continue;
+            }
+            let at = tok.span.start();
+            let braced =
+                tok.kind == TokenType::Str && words.single.get(idx).copied().unwrap_or(false);
+            // A braced script or expression is walked, and its own commands
+            // record their words; any other script runs unseen.
+            if bodies.contains(&idx) {
+                if !braced {
+                    unresolved_at(self, at);
+                }
+                continue;
+            }
+            if braced && exprs.contains(&idx) {
+                continue;
+            }
+            let value = if words.expanded.get(idx).copied().unwrap_or(false) {
+                None
+            } else {
+                self.resolve_dynamic_word(
+                    text,
+                    Some(tok),
+                    words.single.get(idx).copied().unwrap_or(false),
+                    scope_path,
+                )
+            };
+            // A braced word is literal; any other reads its escapes.
+            let value = value.map(|value| {
+                if tok.kind != TokenType::Str && value.contains('\\') {
+                    tcl_lexer::backslash_subst(&value).into_owned()
+                } else {
+                    value
+                }
+            });
+            match value {
+                // A string may later run as a script (`set s "rename b {}";
+                // eval $s`): every name in it counts, and a command
+                // substitution in it may compute any name.
+                Some(value) if value.contains(char::is_whitespace) => {
+                    if value.contains('[') {
+                        unresolved_at(self, at);
+                        continue;
+                    }
+                    self.data_strings.push((at, value));
+                }
+                Some(value) => self.note_data_word(&value, at),
+                None => unresolved_at(self, at),
+            }
+        }
+    }
+
+    fn note_data_word(&mut self, value: &str, at: u32) {
+        let name = crate::naming::normalise_qualified_name(value);
+        self.data_word_offsets
+            .entry(crate::naming::key_tail(&name).to_owned())
+            .or_default()
+            .push(at);
+    }
+
+    /// Whether a procedure or class this document has declared so far is
+    /// what `cmd_name` calls.
+    fn document_declares_command(&self, cmd_name: &str, scope_path: &[usize]) -> bool {
+        let ns = self.command_resolution_namespace(scope_path);
+        crate::naming::bareword_resolution_candidates(&ns, cmd_name)
+            .iter()
+            .any(|qname| {
+                self.result.all_procs.contains_key(qname)
+                    || self.result.all_classes.contains_key(qname)
+            })
+    }
+
     /// The dispatch itself — see [`Self::dispatch_command_handlers`], which
     /// wraps this in IRULE5001's debug-gate bracket.
     fn dispatch_command_handlers_inner(
@@ -1797,6 +1956,7 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         let arg_single = words.single;
+        self.note_data_words((cmd_name, cmd_tok), args, arg_tokens, words, scope_path);
         if self.dispatch_analyser_hook(cmd_name, args, arg_tokens, words, cmd_tok, scope_path) {
             return;
         }
@@ -2052,6 +2212,39 @@ impl Analyser {
         })
     }
 
+    /// Whether this head, written at byte offset `at`, resolves to a class
+    /// definer with a positional name and a `TclOO` definition body. A
+    /// spelling the document's command table hands to a user procedure is
+    /// not the definer (#1956).
+    /// The registry identity of a definer head `cmd_name` invoked at `at`:
+    /// the command a proven rename, alias or import binds it to, or the
+    /// written spelling when the document states nothing or rebinds it.
+    pub(super) fn definer_identity(&self, cmd_name: &str, at: u32) -> String {
+        let resolved = self.head_identities.head_words(cmd_name, at).resolved;
+        if resolved.is_empty() {
+            cmd_name.to_owned()
+        } else {
+            resolved.to_owned()
+        }
+    }
+
+    pub(super) fn defines_positional_tcloo_class(&self, cmd_name: &str, at: u32) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let cmd_name = self.head_identities.head_words(cmd_name, at).resolved;
+        let Some(spec) = registry.get(cmd_name) else {
+            return false;
+        };
+        spec.defines_positional_tcloo_class()
+            && self.context.as_deref().is_none_or(|context| {
+                context
+                    .context()
+                    .resolve_spec(registry, cmd_name)
+                    .is_some_and(|proved| std::ptr::eq(proved, spec))
+            })
+    }
+
     /// The clause plan of a call to `cmd_name` with `args`, resolved as the
     /// hook dispatch resolves heads: through the document's context when the
     /// walk carries one, and walked at its authoring point. `None` when the
@@ -2119,7 +2312,8 @@ impl Analyser {
         }) = self.resolve_analyser_hook_call(cmd_name, args)
         else {
             // No stamped family — the definition-grammar-driven definers
-            // (TclOO metaclass create, snit::type/widget, itcl::class) get
+            // (TclOO positional and metaclass definers, snit::type/widget,
+            // itcl::class) get
             // their chance, then the tracked-interpreter-handle dispatch
             // (`sandbox eval { … }`, `cmd_name` never a registry name so it
             // can never reach a stamped hook the way literal `interp eval`
@@ -2129,7 +2323,11 @@ impl Analyser {
             // ones), so running them only on the hookless path preserves the
             // dispatch order.
             self.note_pack_definer(cmd_name);
-            return self.handle_oo_class_command(cmd_name, args, arg_tokens, scope_path, cmd_tok)
+            let definer = self.definer_identity(cmd_name, cmd_tok.span.start());
+            return (self.defines_positional_tcloo_class(cmd_name, cmd_tok.span.start())
+                && self
+                    .handle_oo_define_command(&definer, args, arg_tokens, arg_single, scope_path))
+                || self.handle_oo_class_command(cmd_name, args, arg_tokens, scope_path, cmd_tok)
                 || self.handle_snit_type_command(cmd_name, args, arg_tokens, scope_path)
                 || self.handle_itcl_class_command(cmd_name, args, arg_tokens, scope_path)
                 || self.handle_jim_class_command(cmd_name, args, arg_tokens, scope_path)
@@ -2225,7 +2423,12 @@ impl Analyser {
                 false
             }
             Hook::NamespaceEnsemble => {
-                self.handle_namespace_ensemble(args, arg_tokens, scope_path);
+                self.handle_namespace_ensemble(
+                    args,
+                    arg_tokens,
+                    (arg_single, words.expanded),
+                    scope_path,
+                );
                 false
             }
             Hook::InterpAlias => {
@@ -2621,6 +2824,21 @@ impl Analyser {
         }
     }
 
+    /// The version gates buffered for a post-walk decision: W135 / W136 (a
+    /// command or option needs a newer package than the resolved `package
+    /// require` floor) and W138 (format/scan %-conversions gated behind a
+    /// Tcl release, the §6 argument-DSL rung).
+    fn record_post_walk_version_sites(
+        &mut self,
+        cmd_name: &str,
+        cmd_tok: Token,
+        args: &[String],
+        arg_tokens: &[Token],
+    ) {
+        self.record_version_gate_sites(cmd_name, args, arg_tokens, cmd_tok);
+        self.record_dsl_format_sites(cmd_name, cmd_tok, args, arg_tokens);
+    }
+
     /// [`Self::emit_dispatch_site_diagnostics`] once the head is resolved;
     /// `written_name` is the head as written, for the checks about spelling.
     fn emit_resolved_dispatch_site_diagnostics(
@@ -2735,12 +2953,7 @@ impl Analyser {
             arg_expand_in.get(1..).unwrap_or(&[]),
             scope_path,
         );
-        // W135 / W136 — command/option needs a newer package version than the
-        // resolved `package require` floor (buffered, decided post-walk).
-        self.record_version_gate_sites(cmd_name, args, arg_tokens, cmd_tok);
-        // W138 — format/scan %-string conversions gated behind a Tcl
-        // release (buffered, decided post-walk — §6 argument-DSL rung).
-        self.record_dsl_format_sites(cmd_name, cmd_tok, args, arg_tokens);
+        self.record_post_walk_version_sites(cmd_name, cmd_tok, args, arg_tokens);
         // A word those checks could not read is checked again over the value
         // the lattice proves for it, once the unit exists.
         if !presubstituted_args {
@@ -2754,7 +2967,12 @@ impl Analyser {
                 scope_path,
             });
         }
-        self.check_inline_definition_word_count(cmd_name, (args, arg_tokens), arg_expand_in);
+        self.check_inline_definition_word_count(
+            cmd_name,
+            cmd_tok.span.start(),
+            (args, arg_tokens),
+            arg_expand_in,
+        );
         self.emit_arity_diagnostics(
             cmd_name,
             args,
@@ -3318,7 +3536,14 @@ impl Analyser {
                         InterpreterExecution::Definite
                     }
                 });
-                self.interpreter_execution = entry.within(enclosing);
+                let timing = registry.script_timing_with_reachability(
+                    body_cmd,
+                    &body_args,
+                    idx,
+                    Some(self.analysis_context().context().authoring_query()),
+                );
+                self.interpreter_execution =
+                    script_entry_execution(timing, entry).within(enclosing);
                 self.dispatch_one_body_argument(body_text, body_tok, scope_path, body_scope);
                 self.interpreter_execution = enclosing;
                 self.event_control_body = previous_control_body;
@@ -5086,6 +5311,29 @@ impl Analyser {
     /// only the syntactic half reaches substitution commands by
     /// default, so an unbraced `expr` inside `[…]`
     /// (`set y [expr $a + $b]`) would otherwise escape W100.
+    /// [`Self::note_data_words`] for a command found in a substitution.
+    fn note_segment_data_words(&mut self, seg: &SegmentedCommand, scope_path: &[usize]) {
+        let words = WordFacts {
+            single: seg.single_token_word.get(1..).unwrap_or(&[]),
+            expanded: seg
+                .expand_word
+                .as_deref()
+                .and_then(|e| e.get(1..))
+                .unwrap_or(&[]),
+        };
+        let args = seg.texts.get(1..).unwrap_or(&[]);
+        let Some(&head_tok) = seg.argv.first() else {
+            return;
+        };
+        self.note_data_words(
+            (seg.name(), head_tok),
+            args,
+            seg.argv.get(1..).unwrap_or(&[]),
+            words,
+            scope_path,
+        );
+    }
+
     fn dispatch_nested_segment(&mut self, nested: &NestedCommand, scope_path: &[usize]) {
         let NestedCommand {
             segment: seg,
@@ -5111,6 +5359,7 @@ impl Analyser {
         }
         let args = seg.texts.get(1..).unwrap_or(&[]);
         let arg_tokens = seg.argv.get(1..).unwrap_or(&[]);
+        self.note_segment_data_words(seg, scope_path);
         // A tracked `namespace ensemble ... -map` redirect to a hidden
         // command: `cmd_name` isn't itself a hidden
         // registry name, but its resolved dispatch target might be — see
@@ -5208,7 +5457,7 @@ impl Analyser {
         // also dispatched as a plain script in the *enclosing* scope.  The
         // dispatch mirrors the top-level chain exactly: the stamped `Proc` /
         // `OoDefine` / `Apply` hooks first (the handlers do not name-guard
-        // themselves), then the grammar-driven definer trio only on the
+        // themselves), then the grammar-driven definers only on the
         // hookless path.
         // Each handler returns whether it claimed the command; nothing
         // follows this dispatch, so an unclaimed command simply ends the
@@ -5243,8 +5492,15 @@ impl Analyser {
                 }
                 None => {
                     self.note_pack_definer(&cmd_name);
-                    let _claimed = self
-                        .handle_oo_class_command(&cmd_name, args, arg_tokens, scope_path, cmd_tok)
+                    let definer = self.definer_identity(&cmd_name, cmd_tok.span.start());
+                    let _claimed = (self
+                        .defines_positional_tcloo_class(&cmd_name, cmd_tok.span.start())
+                        && self.handle_oo_define_command(
+                            &definer, args, arg_tokens, arg_single, scope_path,
+                        ))
+                        || self.handle_oo_class_command(
+                            &cmd_name, args, arg_tokens, scope_path, cmd_tok,
+                        )
                         || self.handle_snit_type_command(&cmd_name, args, arg_tokens, scope_path)
                         || self.handle_itcl_class_command(&cmd_name, args, arg_tokens, scope_path)
                         || self.handle_jim_class_command(&cmd_name, args, arg_tokens, scope_path)
@@ -5301,17 +5557,17 @@ impl Analyser {
         let enclosing = self.interpreter_execution;
         self.interpreter_execution = execution.within(enclosing);
         match region {
-            NestedCommandRegion::Substitution => self.dispatch_nested_interp(site, hook),
+            NestedCommandRegion::Substitution => self.dispatch_nested_execution_hooks(site, hook),
             NestedCommandRegion::Expression | NestedCommandRegion::ScriptArgument => {
                 self.conditional_depth += 1;
-                self.dispatch_nested_interp(site, hook);
+                self.dispatch_nested_execution_hooks(site, hook);
                 self.conditional_depth -= 1;
             }
         }
         self.interpreter_execution = enclosing;
     }
 
-    fn dispatch_nested_interp(
+    fn dispatch_nested_execution_hooks(
         &mut self,
         site: &DispatchSite<'_>,
         lexical_hook: Option<tcl_registry::hooks::AnalyserHookId>,
@@ -5331,6 +5587,12 @@ impl Analyser {
             self.resolve_analyser_hook(resolved, site.args)
         };
         match hook {
+            Some(Hook::NamespaceEnsemble) => self.record_load_time_ensemble_configuration(
+                site.args,
+                site.arg_tokens,
+                (site.arg_single, site.arg_expand_in.get(1..).unwrap_or(&[])),
+                site.scope_path,
+            ),
             Some(Hook::InterpEval) if site.args.len() >= 3 => {
                 let resolved = resolved.to_owned();
                 if !self.handle_interp_eval_command(site.args, site.arg_tokens, site.scope_path) {
@@ -6021,6 +6283,10 @@ impl Analyser {
                 }
             }
             if let Some(class_q) = self.class_from_constructor_subst_at(value, Some(site_offset)) {
+                if !self.structure_only {
+                    self.positioned_variable_constructors
+                        .insert(site_offset, (var.to_owned(), class_q.clone()));
+                }
                 self.result.instance_classes.insert(var.to_owned(), class_q);
                 return;
             }
@@ -6277,8 +6543,9 @@ impl Analyser {
         // `IS_OO_METACLASS` alone is insufficient because `oo::object` creates
         // object commands, while `definition_body` alone also marks commands
         // that extend an existing class rather than create one.
-        if spec.traits.contains(tcl_registry::Traits::IS_OO_METACLASS)
-            && spec.definition_body.is_some()
+        if spec.defines_positional_tcloo_class()
+            || (spec.definition_body.is_some()
+                && spec.traits.contains(tcl_registry::Traits::IS_OO_METACLASS))
         {
             return;
         }
@@ -7381,11 +7648,14 @@ fn collect_nested_bodies(
                 }
             }
         } else {
-            let body = effects
-                .get(&index)
-                .copied()
-                .unwrap_or(default_execution)
-                .within(execution);
+            let entry = effects.get(&index).copied().unwrap_or(default_execution);
+            let timing = registry.script_timing_with_reachability(
+                name,
+                args,
+                index,
+                registry.own_surface_query(),
+            );
+            let body = script_entry_execution(timing, entry).within(execution);
             collect_nested_script(walk, token, out, depth, body);
         }
     }
@@ -7484,8 +7754,8 @@ fn collect_nested_script_segments(
     }
 }
 
-/// Visit the live command substitutions of a braced expression, in the
-/// same order as the expression's written operands.
+/// Collect substitutions in source order for diagnostics and mark any
+/// operand the expression cannot evaluate as skipped for execution hooks.
 fn collect_nested_expression_segments(
     walk: &NestedWalk<'_, '_>,
     expr: Token,
@@ -7493,22 +7763,66 @@ fn collect_nested_expression_segments(
     depth: u32,
     execution: InterpreterExecution,
 ) {
-    if expr.kind != TokenType::Str || walk.sm.token_text(expr).is_empty() {
+    if expr.kind != TokenType::Str {
+        return;
+    }
+    let source = walk.sm.token_text(expr);
+    if !source.contains('[') {
         return;
     }
     let execution = execution.within(InterpreterExecution::Possible);
+    let base = expr.span.start() + u32::from(expr.content_offset);
+    let reachable = reachable_substitution_operands(walk.registry, source);
     for segment in walk.syntax.segments(walk.sm, expr, walk.config).iter() {
         for &token in &segment.all_tokens {
+            if !matches!(token.kind, TokenType::Cmd | TokenType::Var) {
+                continue;
+            }
+            let skipped = token
+                .span
+                .start()
+                .checked_sub(base)
+                .zip(reachable.as_ref())
+                .is_some_and(|(offset, spans)| {
+                    let index = spans.partition_point(|span| span.end <= offset);
+                    !spans.get(index).is_some_and(|span| span.contains(&offset))
+                });
+            let next = if skipped {
+                InterpreterExecution::Skipped
+            } else {
+                execution
+            };
             collect_nested_word_token(
                 walk,
                 token,
                 out,
                 depth,
                 NestedCommandRegion::Expression,
-                execution,
+                next,
             );
         }
     }
+}
+
+fn reachable_substitution_operands(
+    registry: Option<&CommandRegistry>,
+    source: &str,
+) -> Option<Vec<std::ops::Range<u32>>> {
+    use crate::expr_ast::ExprNode;
+    use crate::tcl_expr_eval::FoldPolicy;
+
+    let policy = registry.map_or_else(FoldPolicy::default, FoldPolicy::from_registry);
+    let parsed = crate::parse_expr_for_profile(source, policy.dialect);
+    let mut spans = Vec::new();
+    let mut complete = true;
+    crate::var_refs::visit_expression_operands(&parsed, policy, &mut |node, _| match node {
+        ExprNode::Command { start, end, .. }
+        | ExprNode::Var { start, end, .. }
+        | ExprNode::String { start, end, .. } => spans.push(*start..*end),
+        ExprNode::Literal { .. } => {}
+        _ => complete = false,
+    });
+    complete.then_some(spans)
 }
 
 #[cfg(test)]

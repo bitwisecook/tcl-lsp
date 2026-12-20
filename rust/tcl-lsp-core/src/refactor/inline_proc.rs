@@ -204,6 +204,7 @@ fn plan_inline(
     reject_frame_sensitive_body(&body, &nested, registry)?;
     let word_rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
     reject_body_variable_writes(&body, &nested, registry, word_rules)?;
+    reject_joined_expression(&body, &nested, registry)?;
     reject_args_reference(&body, proc_def, config)?;
     substitute_bindings(&body, &nested, &bindings, registry, numbers, config)
 }
@@ -380,10 +381,10 @@ fn argument_value(source: &str, token: Token) -> Result<(String, bool), String> 
 
 /// Refuse a body whose command is frame-sensitive.
 ///
-/// Membership comes from
-/// [`CommandRegistry::frame_sensitive_commands`] — the registry's own union of
-/// block terminators, control transfers, scope aliases, and barriers — so this
-/// never names a command.  Moving any of them out of the proc's frame changes
+/// Membership comes from [`super::reaches_frame`] — the registry's own union of
+/// block terminators, control transfers, scope aliases, and barriers, plus the
+/// frame-reach traits of the resolved subcommand (`info level`) — so this never
+/// names a command.  Moving any of them out of the proc's frame changes
 /// what they return from, break out of, or bind against: `return` in an inlined
 /// body would return from the *caller*, and `upvar 1 x y` would alias the
 /// caller's caller instead of the caller.
@@ -395,7 +396,7 @@ fn reject_frame_sensitive_body(
     let unsafe_heads = registry.frame_sensitive_commands();
     for command in std::iter::once(&body.command).chain(nested) {
         let head = command.name();
-        if unsafe_heads.contains(&head) {
+        if super::reaches_frame(command, registry) {
             return Err(format!(
                 "the body calls '{head}', which acts on the call frame — running it \
                  in the caller's frame would change what it returns from, breaks out \
@@ -481,6 +482,29 @@ fn reject_body_variable_writes(
                     names.join("', '")
                 ));
             }
+        }
+    }
+    Ok(())
+}
+
+/// Refuse a body whose expression is joined from several words and may
+/// substitute a command.
+///
+/// `expr {[info} {level]}` runs `info level`, but no single word holds the
+/// bracket, so the guards above cannot see it.
+fn reject_joined_expression(
+    body: &BodyCommand,
+    nested: &[tcl_compiler::segmenter::SegmentedCommand],
+    registry: &CommandRegistry,
+) -> Result<(), String> {
+    for command in std::iter::once(&body.command).chain(nested) {
+        if super::joins_substituting_expression(command, registry) {
+            return Err(format!(
+                "the body's '{}' joins several words into one expression with a \
+                 command substitution, which cannot be checked for what it does \
+                 to the call frame",
+                command.name()
+            ));
         }
     }
     Ok(())
@@ -745,6 +769,26 @@ mod tests {
         ] {
             let reason = outcome(src, call).unwrap_err();
             assert!(reason.contains("assigns a variable"), "{src:?}: {reason}");
+        }
+    }
+
+    /// `expr` joins its words before it parses them, so a frame-sensitive
+    /// command split across words or held in a later word still runs.
+    ///
+    /// Oracle (tclsh 8.4–9.1): each procedure returns 1, and each inlined
+    /// expression returns 0 at the top level.
+    #[test]
+    fn inline_proc_refuses_a_frame_sensitive_command_in_a_multiword_expression() {
+        for (body, why) in [
+            ("info level", "acts on the call frame"),
+            ("puts [info level]", "acts on the call frame"),
+            ("expr {[info level]}", "acts on the call frame"),
+            ("expr {[info} {level]}", "joins several words"),
+            ("expr 0 + {[info level]}", "joins several words"),
+        ] {
+            let src = format!("proc lvl {{}} {{{body}}}\nlvl\n");
+            let reason = outcome(&src, "lvl\n").unwrap_err();
+            assert!(reason.contains(why), "{body}: {reason}");
         }
     }
 

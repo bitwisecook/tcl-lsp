@@ -233,7 +233,7 @@ option -validatecommand -takes script -role Body -body-kind Structural \
 `-takes HINT` is what makes an option a value option; without it the
 option is a flag. The value's own fields are flags on the same row:
 `-arity {Fixed 4}`, `-arity-hook`, `-role`, `-also-role`, `-body-kind`,
-`-script-timing SameInvocation|Deferred|ReferenceOnly`,
+`-script-timing SameInvocation|ConditionalInvocation|Deferred|ReferenceOnly`,
 `-callback-taint-inputs {%P …}`,
 `-variable-scope CurrentFrame|Global`,
 `-values` / `-values-from`, `-closed`, `-integer`, `-appends`,
@@ -694,7 +694,7 @@ always the conservative one.
 |---|---|---|
 | `arg_role_resolver` | `role IDX ROLE` | no roles (fall back to `arg_roles`) |
 | `command_prefix_resolver` | `prefix IDX {Exactly N}` | no prefix positions |
-| `script_timing_resolver` | `timing IDX SameInvocation\|Deferred\|ReferenceOnly` | no timing override (fall back to the exact option timing, then the invocation-wide default) |
+| `script_timing_resolver` | `timing IDX SameInvocation\|ConditionalInvocation\|Deferred\|ReferenceOnly` | no timing override (fall back to the exact option timing, then the invocation-wide default) |
 | `const_fold` / `const_fold_versioned` | `fold VALUE` | no fold |
 | `taint_sink_gate` | `sink-applies`, `sink-suppressed` | **the sink applies** |
 | `context_gate` | `reject MESSAGE` | the call is allowed |
@@ -1365,7 +1365,7 @@ schema order. "excluded" rows carry the reason.
 | `clause_shape_check` | **derived** from `clause_grammar`; `-native ID` escape | no hook body needed for any chain the grammar can spell |
 | `command_prefixes` | `arg N -appends {Exactly 2}` | implies `-role CommandPrefix` |
 | `command_prefix_resolver` | `command_prefix_resolver {words ctx} { … }` \| `-native ID` | emitter verb `prefix IDX {Exactly N}` |
-| `script_timing_resolver` | `script_timing_resolver {words ctx} { … }` \| `-native ID` | emitter verb `timing IDX SameInvocation\|Deferred\|ReferenceOnly`; only an already-executable position is eligible |
+| `script_timing_resolver` | `script_timing_resolver {words ctx} { … }` \| `-native ID` | emitter verb `timing IDX SameInvocation\|ConditionalInvocation\|Deferred\|ReferenceOnly`; only an already-executable position is eligible |
 | `callback_taint_inputs` | `callback_taint_inputs {{INDEX {%A %K}} …}` | finite user-controlled substitutions for deferred positional callbacks; framework metadata is rejected |
 | `plus_append_args` | `arg N -plus-appends` | since 2.3; a leading `+` on the script appends to the existing one |
 | `return_type` | `return_type T` |  |
@@ -1487,7 +1487,7 @@ schema order. "excluded" rows carry the reason.
 | `repeated_args` | `repeat ROLE -from N -stride N ?-exclude-trailing N? ?-optional-leading? ?-conditional?` | one row per layout |
 | `command_prefixes` | `arg N -appends {Exactly 2}` | implies `-role CommandPrefix` |
 | `command_prefix_resolver` | `command_prefix_resolver {words ctx} { … }` \| `-native ID` | emitter verb `prefix IDX {Exactly N}` |
-| `script_timing_resolver` | `script_timing_resolver {words ctx} { … }` \| `-native ID` | emitter verb `timing IDX SameInvocation\|Deferred\|ReferenceOnly`; indices are after the subcommand word |
+| `script_timing_resolver` | `script_timing_resolver {words ctx} { … }` \| `-native ID` | emitter verb `timing IDX SameInvocation\|ConditionalInvocation\|Deferred\|ReferenceOnly`; indices are after the subcommand word |
 | `callback_taint_inputs` | `callback_taint_inputs {{INDEX {%A %K}} …}` | finite user-controlled substitutions for deferred positional callbacks; indices are after the subcommand word |
 | `plus_append_args` | `arg N -plus-appends` | since 2.3; indices are after the subcommand word |
 | `return_type` | `return_type T` |  |

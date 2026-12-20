@@ -61,18 +61,6 @@
 //!
 //! ## Divergences / out-of-scope
 //!
-//!   * **Taint through aliases (2 of 3 cases).** A whole-source taint
-//!     solver wired to the intra-procedural alias lattice would observe taint
-//!     written through `a` at an `eval $b` sink. But
-//!     `tcl_compiler::taint::find_taint_warnings` is a *per-function* sink
-//!     scan taking a pre-solved taint map; the user-facing single-document
-//!     surface (`run_all_checks`, the same one `analyser.rs` uses) does NOT
-//!     thread the alias lattice into that solve, so `T100` does not propagate
-//!     across the alias here. The *direct* sink case (no aliasing) is covered and
-//!     passes; the two alias-dependent cases are documented below rather than
-//!     asserted against the wrong surface. This is a surface limitation, not a
-//!     resolution bug — the constant-control case correctly produces no `T100`.
-//!
 //!   * **LSP references / rename (5 cases).** These drive references / rename.
 //!     The equivalents (`get_references` / `prepare_rename` / `get_rename_edits`)
 //!     live in the **`tcl-lsp-core`** crate, not `tcl-compiler`, so they are out
@@ -329,9 +317,8 @@ mod alias_escapes_lifecycle {
     }
 }
 
-// Taint through alias — only the direct (non-aliased) sink case maps to the
-// `run_all_checks` surface; see the module-level DIVERGENCE note for the two
-// alias-dependent cases.
+// Taint through alias: a write through one link reaches a read through another
+// link to the same cell (#2823).
 mod taint_through_alias {
     use super::*;
 
@@ -363,19 +350,20 @@ mod taint_through_alias {
     fn untainted_alias_does_not_warn() {
         // Control (holds on the `run_all_checks` surface): a constant flowing
         // through the alias must not raise a taint sink warning — the closure
-        // must not invent taint. (The *positive* alias-propagation case is the
-        // documented divergence; this negative control passes on either surface.)
+        // must not invent taint.
         let src = "proc f {} {\n    upvar 1 c a\n    upvar 1 c b\n    set a \"constant\"\n    eval $b\n}\n";
         assert!(!fires(src, "T100"));
     }
 
-    // DIVERGENCE — taint flowing between aliases of the same caller: T100 would
-    // ideally fire for
-    //   proc f {} { upvar 1 c a; upvar 1 c b; set a [HTTP::payload]; eval $b }
-    // if a whole-source `find_taint_warnings` solver threaded the intra-
-    // procedural alias lattice. The single-document
-    // `run_all_checks` surface does not propagate taint across the alias, so no
-    // T100 fires here. Not asserted against the wrong surface; see module note.
+    #[test]
+    fn taint_written_through_one_caller_link_reaches_the_other() {
+        // Both links name the caller's `c`, so the read through `b` sees the
+        // write through `a` (#2823).
+        // tclsh: `proc f {} { upvar 1 c a; upvar 1 c b; set a {puts hi};
+        //         eval $b }; f` ⇒ `hi` (8.4.20 to 9.1.0).
+        let src = "proc f {} {\n    upvar 1 c a\n    upvar 1 c b\n    set a [HTTP::payload]\n    eval $b\n}\n";
+        assert!(fires(src, "T100"));
+    }
 }
 
 // global_declaration_indices — the declaration-index grammar.

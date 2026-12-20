@@ -2387,7 +2387,29 @@ pub struct CommandSpec {
     /// option's value as completion-code selectors and, when they admit an
     /// error, knows the script option's failures are the test's subject.
     pub expected_completion: Option<ExpectedCompletion>,
+
+    /// Select the source arguments a command evaluates in the caller's frame:
+    /// setup first, body on normal setup completion, cleanup after either
+    /// outcome. A command may skip the sequence altogether.
+    pub ordered_caller_scripts: Option<OrderedCallerScriptResolver>,
 }
+
+/// Post-head argument indices of the scripts selected for one invocation.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct OrderedCallerScripts {
+    /// Runs before the body, even when written after it.
+    pub setup: Option<usize>,
+    /// Runs when setup completes normally.
+    pub body: Option<usize>,
+    /// Runs after setup or body completion.
+    pub cleanup: Option<usize>,
+    /// An explicit guard can skip all selected scripts.
+    pub guarded: bool,
+}
+
+/// Resolve the sequence only when the source words prove the argument layout.
+pub type OrderedCallerScriptResolver =
+    fn(crate::InvocationArguments<'_>) -> Option<OrderedCallerScripts>;
 
 /// The two options of [`CommandSpec::expected_completion`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2593,6 +2615,16 @@ fn declares_variable_write(
 }
 
 impl CommandSpec {
+    /// Whether argument zero names a `TclOO` class the definition script can
+    /// create or extend, as in the Tcllib class definers.
+    #[must_use]
+    pub fn defines_positional_tcloo_class(&self) -> bool {
+        self.defines_command_at == Some(0)
+            && self
+                .definition_body
+                .is_some_and(|grammar| grammar.family == crate::definer::DefinerFamily::TclOo)
+    }
+
     /// This command's, and each subcommand's, `VarWrite` positions that
     /// declare none of [`VARIABLE_WRITE_CLASSES`], as a trait or through a
     /// pack's `stores` outcome, named `name` or `name sub`. A consumer
@@ -2761,6 +2793,7 @@ impl CommandSpec {
         oo_context_facts: &[],
         self_receiver_words: &[],
         expected_completion: None,
+        ordered_caller_scripts: None,
     };
 
     /// The conservative fact for a command a native extension registers:

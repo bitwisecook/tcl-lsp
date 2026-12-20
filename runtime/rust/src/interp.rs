@@ -4151,6 +4151,7 @@ impl Interp {
             &mut self.namespaces.borrow_mut(),
             name,
             level,
+            self.runtime_version().traces_recover_linked_array_element(),
         )
     }
 
@@ -4484,6 +4485,29 @@ impl Interp {
         )
     }
 
+    pub(crate) fn ensure_traced_array_element(
+        &self,
+        name: &[u8],
+        key: &[u8],
+    ) -> Result<(), VarError> {
+        crate::vars::ensure_traced_array_element(
+            &mut self.frames.borrow_mut(),
+            &mut self.namespaces.borrow_mut(),
+            self.current_ns.get(),
+            name,
+            key,
+        )
+    }
+
+    pub(crate) fn discard_traced_array_element(&self, name: &[u8]) {
+        crate::vars::discard_traced_array_element(
+            &mut self.frames.borrow_mut(),
+            &mut self.namespaces.borrow_mut(),
+            self.current_ns.get(),
+            name,
+        );
+    }
+
     /// The array's TIP 508 default value (borrowed), or `None`.
     pub(crate) fn array_default(&self, name: &[u8]) -> Option<*mut TclObj> {
         crate::vars::array_default(
@@ -4782,6 +4806,7 @@ impl Interp {
             &mut self.namespaces.borrow_mut(),
             self.current_ns.get(),
             name,
+            self.runtime_version().traces_recover_linked_array_element(),
         );
         if existed && unsets_env {
             self.disarm_env_trace();
@@ -5190,7 +5215,7 @@ impl Interp {
         result
     }
 
-    fn array_operation_target(
+    pub(crate) fn array_operation_target(
         &self,
         target: &tcl_runtime_api::ArrayTarget,
     ) -> Option<crate::vars::ArrayCellTarget> {
@@ -11571,12 +11596,13 @@ impl Interp {
                                 Some(p) => Some(self.subst_index_value(p)?),
                                 None => None,
                             };
-                            if let Some(c) = self.fire_read_trace(v.name, index.as_deref()) {
+                            let (name, index) = Self::substitution_target(v.name, index.as_deref());
+                            if let Some(c) = self.fire_read_trace(name, index) {
                                 return Err(c);
                             }
-                            let obj = match index.as_deref() {
-                                Some(key) => self.var_get_elem(v.name, key),
-                                None => self.var_get(v.name),
+                            let obj = match index {
+                                Some(key) => self.var_get_elem(name, key),
+                                None => self.var_get(name),
                             };
                             return match obj {
                                 Some(o) => {
@@ -11585,7 +11611,7 @@ impl Interp {
                                     unsafe { obj::incr_ref_count(o) };
                                     Ok(o)
                                 }
-                                None => Err(self.no_such_variable(v.name, index.as_deref())),
+                                None => Err(self.no_such_variable(name, index)),
                             };
                         }
                         WordPart::Command(script) => {
@@ -11614,12 +11640,13 @@ impl Interp {
                                 Some(parts) => Some(self.subst_index_value(parts)?),
                                 None => None,
                             };
-                            if let Some(c) = self.fire_read_trace(v.name, index.as_deref()) {
+                            let (name, index) = Self::substitution_target(v.name, index.as_deref());
+                            if let Some(c) = self.fire_read_trace(name, index) {
                                 return Err(c);
                             }
-                            match self.read_var(v.name, index.as_deref()) {
+                            match self.read_var(name, index) {
                                 Some(bytes) => buf.extend_from_slice(&bytes),
-                                None => return Err(self.no_such_variable(v.name, index.as_deref())),
+                                None => return Err(self.no_such_variable(name, index)),
                             }
                         }
                         WordPart::Command(script) => {
@@ -11717,12 +11744,13 @@ impl Interp {
                     };
                     match idx_code {
                         Code::Ok => {
-                            if let Some(c) = self.fire_read_trace(v.name, index.as_deref()) {
+                            let (name, index) = Self::substitution_target(v.name, index.as_deref());
+                            if let Some(c) = self.fire_read_trace(name, index) {
                                 return Err(c);
                             }
-                            match self.read_var(v.name, index.as_deref()) {
+                            match self.read_var(name, index) {
                                 Some(bytes) => out.extend_from_slice(&bytes),
-                                None => return Err(self.no_such_variable(v.name, index.as_deref())),
+                                None => return Err(self.no_such_variable(name, index)),
                             }
                         }
                         Code::Break => break,
@@ -11782,10 +11810,13 @@ impl Interp {
                         None => (None, Code::Ok),
                     };
                     match idx_code {
-                        Code::Ok => match self.read_var(v.name, idx.as_deref()) {
-                            Some(bytes) => buf.extend_from_slice(&bytes),
-                            None => return Err(self.no_such_variable(v.name, idx.as_deref())),
-                        },
+                        Code::Ok => {
+                            let (name, index) = Self::substitution_target(v.name, idx.as_deref());
+                            match self.read_var(name, index) {
+                                Some(bytes) => buf.extend_from_slice(&bytes),
+                                None => return Err(self.no_such_variable(name, index)),
+                            }
+                        }
                         other => return Ok((buf, other)),
                     }
                 }
@@ -11802,6 +11833,20 @@ impl Interp {
             }
         }
         Ok((buf, Code::Ok))
+    }
+
+    /// Resolve a substitution's name to its lookup and trace target. `${a($k)}`
+    /// carries the literal name `a($k)`, so its element is `$k` without an
+    /// additional substitution. `$a($k)` already supplies its resolved index.
+    fn substitution_target<'a>(
+        name: &'a [u8],
+        index: Option<&'a [u8]>,
+    ) -> (&'a [u8], Option<&'a [u8]>) {
+        if index.is_some() {
+            return (name, index);
+        }
+        tcl_syntax::naming::split_element_ref_bytes(name)
+            .map_or((name, None), |(base, key)| (base, Some(key)))
     }
 
     /// Read a variable's value bytes via the variable resolver.

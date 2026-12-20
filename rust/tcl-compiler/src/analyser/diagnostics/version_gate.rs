@@ -2374,6 +2374,135 @@ mod tests {
         assert!(dsl_diags("binary format q 1.0\n", "tcl8.6").is_empty());
     }
 
+    /// 1-based lines of every W138 in `source` under Tcl 8.4.
+    fn w138_lines(source: &str) -> Vec<usize> {
+        Analyser::new()
+            .analyse(source, "tcl8.4")
+            .diagnostics
+            .iter()
+            .filter(|d| d.code.as_str() == "W138")
+            .map(|d| source[..d.span.start() as usize].matches('\n').count() + 1)
+            .collect()
+    }
+
+    /// `namespace import` installs the exported procedure in the importing
+    /// table, and `namespace delete` empties the deleted tree's tables
+    /// (#3070). Tcl 8.4.20 and 8.5.19 run each `;# BUILTIN` line's `format`
+    /// as the built-in, which rejects `%b`, and every other call as the
+    /// document's procedure.
+    #[test]
+    fn imports_and_namespace_deletion_update_the_command_tables_issue_3070() {
+        let lib = "namespace eval lib {\n    proc format args {return imported}\n    namespace export format\n}\n";
+        for (tail, expected) in [
+            (
+                "namespace eval n {\n    namespace import ::lib::format\n    puts [format %b 5]\n}\nputs [catch {format %b 5}] ;# BUILTIN\nnamespace eval m {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![9, 10],
+            ),
+            (
+                "namespace import -force ::lib::format\nputs [format %b 5]\nnamespace eval m {puts [format %b 6]}\n",
+                vec![],
+            ),
+            (
+                "namespace eval n {namespace import ::lib::*}\nnamespace eval n {puts [format %b 5]}\n",
+                vec![],
+            ),
+            // Forgetting a forced global import leaves no `format` at all,
+            // not the built-in it replaced.
+            (
+                "namespace import -force ::lib::format\nnamespace forget ::lib::format\nputs [catch {format %b 5}]\n",
+                vec![],
+            ),
+            // Without `-force` a global import cannot replace the built-in.
+            (
+                "catch {namespace import ::lib::format}\nputs [catch {format %b 5}] ;# BUILTIN\n",
+                vec![6],
+            ),
+            // A procedure that is not exported is not imported.
+            (
+                "namespace eval lib {namespace export -clear}\nnamespace eval n {namespace import ::lib::format}\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![7],
+            ),
+            (
+                "namespace eval n {namespace import ::lib::format}\nnamespace eval n {namespace forget ::lib::format}\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![7],
+            ),
+            // Deleting the source namespace deletes its imports as well.
+            (
+                "namespace eval n {namespace import ::lib::format}\nnamespace delete lib\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![7],
+            ),
+            // Deleting the source command deletes its imports as well.
+            (
+                "namespace eval n {namespace import ::lib::format}\nrename ::lib::format {}\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![7],
+            ),
+            // An alias over the source keeps its imports, which now run the alias.
+            (
+                "namespace eval n {namespace import ::lib::format}\ninterp alias {} ::lib::format {} ::format\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![7],
+            ),
+            // A forced import over the source replaces it in place: the
+            // source's imports now run the forced import.
+            (
+                "namespace eval n {namespace import ::lib::format}\nnamespace eval other {interp alias {} ::other::format {} ::format; namespace export format}\nnamespace eval lib {namespace import -force ::other::format}\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![8],
+            ),
+            // Deleting the forced import's source deletes the import and,
+            // through it, the replaced command's importers.
+            (
+                "namespace eval n {namespace import ::lib::format}\nnamespace eval other {proc format args {return other}; namespace export format}\nnamespace eval lib {namespace import -force ::other::format}\nrename ::other::format {}\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![9],
+            ),
+            (
+                "namespace eval n {namespace import ::lib::format}\nnamespace eval other {proc format args {return other}; namespace export format}\nnamespace eval lib {namespace import -force ::other::format}\nnamespace eval lib {namespace forget ::other::format}\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![9],
+            ),
+            (
+                "namespace eval n {namespace import ::lib::format}\nnamespace eval other {proc format args {return other}; namespace export format}\nnamespace eval lib {namespace import -force ::other::format}\nnamespace delete other\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![9],
+            ),
+            // A renamed import is still an import: deleting its origin deletes it.
+            (
+                "namespace eval keep {}\nnamespace eval n {namespace import ::lib::format}\nrename ::n::format ::keep::format\nrename ::lib::format {}\nnamespace eval keep {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![9],
+            ),
+            // An import runs its command where a rename moved it: deleting or
+            // forgetting the old source leaves it, forgetting the new one does not.
+            (
+                "namespace eval keep {}\nnamespace eval n {namespace import ::lib::format}\nrename ::lib::format ::keep::format\nnamespace delete lib\nnamespace eval n {puts [format %b 5]}\n",
+                vec![],
+            ),
+            (
+                "namespace eval keep {}\nnamespace eval n {namespace import ::lib::format}\nrename ::lib::format ::keep::format\nnamespace eval n {namespace forget ::lib::format}\nnamespace eval n {puts [format %b 5]}\n",
+                vec![],
+            ),
+            (
+                "namespace eval keep {}\nnamespace eval n {namespace import ::lib::format}\nrename ::lib::format ::keep::format\nnamespace eval n {namespace forget ::keep::format}\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![9],
+            ),
+        ] {
+            let source = format!("{lib}{tail}");
+            assert_eq!(w138_lines(&source), expected, "{source}");
+        }
+        for (source, expected) in [
+            (
+                "namespace eval n {}\nproc ::n::format args {return local}\nnamespace eval n {puts [format %b 5]}\nnamespace delete n\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![5],
+            ),
+            (
+                "namespace eval a::b {proc format args {return local}}\nnamespace eval a::b {puts [format %b 5]}\nnamespace delete a\nnamespace eval a::b {puts [catch {format %b 5}]} ;# BUILTIN\nputs [catch {a::b::format %b 5}]\n",
+                vec![4],
+            ),
+            // Deleting a sibling namespace leaves the table alone.
+            (
+                "namespace eval n {proc format args {return local}}\nnamespace eval nn {}\nnamespace delete nn\nnamespace eval n {puts [format %b 5]}\n",
+                vec![],
+            ),
+        ] {
+            assert_eq!(w138_lines(source), expected, "{source}");
+        }
+    }
+
     /// The argument-DSL gates run against the command a head *is*, not the
     /// word it is spelled with (#2065).
     ///

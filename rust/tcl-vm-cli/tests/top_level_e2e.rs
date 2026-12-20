@@ -1236,3 +1236,31 @@ existing(nested) 1 {can't read "existing(nested)": variable isn't array}
         ),
     );
 }
+
+/// #2996 C176: `tclvm` reads `[list ${n}(z)]` and `[list $n\(z)]` as
+/// `a(z)`, a variable read then literal text, as tclsh 8.4.20-9.1.0 do. The
+/// script and their output are the shared parity vector.
+#[test]
+fn a_braced_or_escaped_name_before_a_paren_is_not_an_element() {
+    let data = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../tcl-vm/tests/data/tclsh_parity/variable_reference_words"
+    );
+    let script = std::fs::read_to_string(format!("{data}.tcl")).expect("vector script");
+    let expect = std::fs::read_to_string(format!("{data}.expect")).expect("vector output");
+    let file = expect
+        .split("==== 9.1 file ====\n")
+        .nth(1)
+        .and_then(|rest| rest.split("\n==== ").next())
+        .map(|section| format!("{}\n", section.trim_end_matches('\n')))
+        .expect("9.1 file section");
+    assert!(file.starts_with("a(z)\na(z)\n"), "{file}");
+    for stdin in [false, true] {
+        assert_releases(
+            &["8.4", "8.5", "8.6", "9.0", "9.1"],
+            &script,
+            stdin,
+            (&file, "", 0),
+        );
+    }
+}

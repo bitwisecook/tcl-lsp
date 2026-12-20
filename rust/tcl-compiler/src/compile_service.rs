@@ -403,6 +403,7 @@ impl BytecodeCompileService {
             &ir,
             registry,
             prepared.command_bindings(),
+            prepared.alias_trace,
         );
         Ok(codegen_module_with_command_mutations(
             &cfg,
@@ -438,6 +439,7 @@ impl BytecodeCompileService {
             &ir,
             registry,
             prepared.command_bindings(),
+            prepared.alias_trace,
         );
         let params: Vec<&str> = target.parameters.iter().map(String::as_str).collect();
         Ok(codegen_procedure_module_with_command_mutations(
