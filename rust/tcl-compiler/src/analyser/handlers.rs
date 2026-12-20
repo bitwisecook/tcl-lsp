@@ -8636,12 +8636,15 @@ impl Analyser {
         if let Some(walk) = self.prefix_walk_commands.as_mut() {
             walk.unknown_frames += unknown;
         }
-        let blocks =
-            self.untyped_body_provably_blocks(&arm_caller, arm.body_span, script, depth + 1);
+        let blocks = self.untyped_body_blocks(&arm_caller, arm.body_span, script, depth + 1);
         if let Some(walk) = self.prefix_walk_commands.as_mut() {
             walk.unknown_frames = walk.unknown_frames.saturating_sub(unknown);
+            if blocks.is_none() && (script || !frame_known) {
+                // The script may run past the point where its proof stopped.
+                walk.opaque = true;
+            }
         }
-        blocks
+        blocks.unwrap_or(false)
     }
 
     fn static_control_arms_fall_through(
@@ -9289,30 +9292,25 @@ impl Analyser {
     ///   `eval {return}`, `uplevel 1 {return}`: likewise, the completion
     ///   propagates out of the body rather than ending at it.
     ///
-    /// A statement whose completion is [`InvocationCompletion::Unknown`] ends
-    /// the scan with no proof, which leaves the enclosing walk exactly where it
-    /// was before this rule existed. That is the honest limit of an untyped
-    /// body, and it is why nested control inside one (`oo::define C {if {$x}
-    /// {error stop} else {error stop}}`) is not detected: the `if` itself
-    /// completes normally as far as the registry is concerned, and reading its
-    /// arms requires control-flow facts unavailable to this lexical walk.
+    /// An unknown statement ends the scan with `None`. A complete walk
+    /// returns `Some(false)`, and a proved stop returns `Some(true)`. The
+    /// caller can keep a completed command table and retire an unfinished one
+    /// for ordinary or runtime-selected Tcl scripts.
     ///
     /// [`InvocationCompletion::Terminates`]: tcl_registry::registry::InvocationCompletion::Terminates
     /// [`InvocationCompletion::ReturnsResult`]: tcl_registry::registry::InvocationCompletion::ReturnsResult
     /// [`InvocationCompletion::Unknown`]: tcl_registry::registry::InvocationCompletion::Unknown
-    fn untyped_body_provably_blocks(
+    fn untyped_body_blocks(
         &mut self,
         caller: &str,
         body_span: Span,
         script: bool,
         depth: u32,
-    ) -> bool {
+    ) -> Option<bool> {
         if depth >= MAX_UNKNOWN_BODY_DEPTH || self.registry.is_none() {
-            return false;
+            return None;
         }
-        let Some(statements) = self.direct_statements_in_span(body_span) else {
-            return false;
-        };
+        let statements = self.direct_statements_in_span(body_span)?;
         for seg in statements {
             // A substitution that may not complete stops the body: `eval {set
             // y [error stop]}`.
@@ -9320,17 +9318,15 @@ impl Analyser {
                 .substitutions_complete_normally(caller, &seg, depth, &mut Vec::new())
                 .is_none()
             {
-                return true;
+                return Some(true);
             }
             if self.static_statement_falls_through(caller, &seg, depth, None) {
                 continue;
             }
             if script && self.prefix_walk_call_is_undefined(caller, &seg) {
-                return true;
+                return Some(true);
             }
-            let Some(registry) = self.registry.as_deref() else {
-                return false;
-            };
+            let registry = self.registry.as_deref()?;
             let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
             return matches!(
                 registry.invocation_completion(
@@ -9340,9 +9336,10 @@ impl Analyser {
                 ),
                 tcl_registry::registry::InvocationCompletion::Terminates
                     | tcl_registry::registry::InvocationCompletion::ReturnsResult(_)
-            );
+            )
+            .then_some(true);
         }
-        false
+        Some(false)
     }
 
     fn control_arms_for_segment(&self, seg: &SegmentedCommand) -> ControlArms {
