@@ -32,6 +32,8 @@ if {[llength [info commands dict]] == 0} {
         set code [catch [list dict $member] message options]
         puts [list $member $code $message [dict get $options -errorcode]]
     }
+    set code [catch {dict mapped unexpected} message options]
+    puts [list target_arity $code $message [dict get $options -errorcode]]
     namespace ensemble configure ::dict -map $saved
     report_callback restored
 }
