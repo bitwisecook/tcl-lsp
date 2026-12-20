@@ -12,9 +12,11 @@ explicit inputs. The [raw output](raw/) includes the freshness check.
 
 All seven [watched-delete unit tests](../watched-delete-c6aa57342/watched-delete-25a0af5af.log)
 pass after rebuilding the source database crate without the obsolete map
-import. The earlier closed-entry build also passed all 70 CLI diagnostic
-tests and 225 pinned optimiser outcome comparisons. Those compiler and
-CLI semantics are unchanged by the watcher order and import follow-ups.
+import. The [watch and source-evidence end-to-end test](watched-source-e2e.log)
+also passes against the exact freshly rebuilt server. The earlier
+closed-entry build passed all 70 CLI diagnostic tests and 225 pinned
+optimiser outcome comparisons. The watcher order and import follow-ups
+preserve those compiler and CLI semantics.
 
 This is the proposed integration checkpoint for #3217. The clean
 merged replay and issue closure remain pending.
