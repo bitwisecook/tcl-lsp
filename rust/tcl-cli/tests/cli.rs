@@ -2149,6 +2149,32 @@ fn diag_accepts_tcllib_provider_requirements() {
     }
 }
 
+/// The `virtchannel_core` classes are `TclOO` classes: `create`, `new` and a
+/// subclass's `create` take an object name, not the class's own (#3060).
+#[test]
+fn diag_accepts_tcllib_virtchannel_class_constructors() {
+    let source = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         oo::class create Handler {{superclass ::tcl::chan::events}}\n\
+         set core [::tcl::chan::core create ::AuditCore]\n\
+         set events [::tcl::chan::events create ::AuditEvents]\n\
+         set transform [::tcl::transform::core create ::AuditTransform]\n\
+         set made [list [::tcl::chan::core new] [tcl::chan::events new] [::tcl::transform::core new]]\n\
+         set handler [Handler create ::AuditHandler]\n\
+         puts [list [info object class $core] [info object class $events] \\
+             [info object class $transform] $made [info object class $handler]]\n"
+    );
+    for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+        let messages =
+            diag_messages(&["diag", "--json", "--dialect", dialect, "--source", &source]);
+        let wrong: Vec<_> = messages
+            .iter()
+            .filter(|message| message.starts_with("E0") || message.starts_with("W120 "))
+            .collect();
+        assert!(wrong.is_empty(), "{dialect}: {messages:?}");
+    }
+}
+
 #[test]
 fn diag_suggests_actual_tcllib_provider_requirements() {
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
@@ -4752,4 +4778,592 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
     assert!(on_84.contains("expr {4.9e-324}"), "{on_84}");
     let on_85 = run_on_source_without_panic(&["opt", "--profile", "full"], Some("tcl8.5"), program);
     assert!(on_85.contains("puts 5e-324\n"), "{on_85}");
+}
+
+/// Sources and the expected T100 position (1-based line, column) for
+/// [`diag_follows_taint_through_a_same_frame_alias`].
+const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 79] = [
+    (
+        "proc p {} {\n    set x clean\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    global g\n    set g clean\n    set ::g [gets stdin]\n    eval $g\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    global g\n    set ::g clean\n    set g [gets stdin]\n    eval $::g\n}\np\n",
+        Some((5, 10)),
+    ),
+    ("set x clean\nset ::x [gets stdin]\neval $x\n", Some((3, 6))),
+    (
+        "set x clean\nset ::x [gets stdin]\neval $::x\n",
+        Some((3, 6)),
+    ),
+    (
+        "proc p {} {\n    upvar 1 c a\n    upvar 1 c b\n    set a [gets stdin]\n    eval $b\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    upvar 0 x y\n    set y [gets stdin]\n    set x {puts clean}\n    eval $y\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    eval $x\n    set y [gets stdin]\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 z y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 1 c a\n    set a [gets stdin]\n    set c {puts clean}\n    eval $c\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    upvar 0 y a\n    set y clean\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    upvar 0 y a\n    set a [gets stdin]\n    eval $y\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    upvar 0 y a\n    set x {puts clean}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "set ::x clean\nvariable x [gets stdin]\neval $x\n",
+        Some((3, 6)),
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    set ignored [upvar 0 y a]\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    global :x\n    set :x [gets stdin]\n    set ::x clean\n    eval ${:x}\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc upvar args {}\nproc p {} {\n    set x [gets stdin]\n    upvar 0 x y\n    set y clean\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    global x\n    set x {puts clean}\n    eval $::x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {c} {\n    if {$c} {upvar 0 x y}\n    set x {puts clean}\n    set y [gets stdin]\n    eval $x\n}\np 1\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    set ignored [upvar 0 x y]\n    set x {puts clean}\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    namespace upvar :: q x\n    set x {puts clean}\n    set ::q [gets stdin]\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "namespace eval ns {}\nproc p {} {\n    namespace upvar ::ns q x\n    set x {puts clean}\n    set ::ns::q [gets stdin]\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "namespace eval ns {}\nproc p {} {\n    namespace upvar ::ns q x\n    set x {puts clean}\n    set ::ns::r [gets stdin]\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    set script {$x}\n    upvar 0 z a\n    set z clean\n    [eval $script] $a\n}\np\n",
+        Some((6, 5)),
+    ),
+    (
+        "proc p {pair} {\n    upvar 0 x a\n    upvar 0 {*}$pair\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np {y a}\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {t} {\n    upvar 0 x a\n    upvar 0 $t a\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np y\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set n 1\n    set x [gets stdin]\n    if {$n > 5} {upvar 0 x y}\n    set y {puts clean}\n    eval $y\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    set a clean\n    unset a\n    upvar 0 x a\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    set a {puts clean}\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {1} {set x {puts clean}}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {c} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {$c} {set x {puts clean}}\n    eval $x\n}\np 0\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    set z [gets stdin]\n    set a {puts clean}\n    upvar 0 z a\n    eval $a\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "set x [gets stdin]\nset script {$x}\nset ::script {$x}\n[eval $script]\n",
+        Some((4, 1)),
+    ),
+    (
+        "proc p {} {\n    set y [list puts clean]\n    set x [gets stdin]\n    eval $y\n    unset y\n    upvar 0 x y\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    set a [gets stdin]\n    set x \"puts clean[upvar 0 x a]\"\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    set a [gets stdin]\n    set a \"puts clean[upvar 0 x a]\"\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    set a [gets stdin]\n    upvar 0 x a\n    set a {puts clean}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    set a {puts clean}\n    upvar 0 x a\n    set a [gets stdin]\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set a [gets stdin]\n    unset a\n    upvar 0 x a\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    set a {puts clean}\n    unset a\n    upvar 0 x a\n    eval $a\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set a [gets stdin]\n    unset a\n    upvar 0 x a\n    upvar 0 a b\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 a b\n    set a [gets stdin]\n    eval $b\n    unset a\n    upvar 0 x a\n}\np\n",
+        Some((4, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set a [gets stdin]\n    unset a\n    upvar 0 x a\n    upvar 0 a b\n    eval $b\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set y [list puts clean]\n    set x [gets stdin]\n    upvar 0 x a\n    eval $y\n    unset y\n    upvar 0 x y\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 a b\n    set b [gets stdin]\n    eval $a\n    unset a\n    upvar 0 x a\n}\np\n",
+        Some((4, 10)),
+    ),
+    (
+        "set x [list puts clean]\nset ::x [list puts clean]\nset a [gets stdin]\nunset a\nupvar 0 x a\neval $::x\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    upvar 0 z a\n    set a [gets stdin]\n    eval $x\n    unset z\n    upvar 0 x z\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set z [list puts clean]\n    upvar 0 x a y b[upvar 0 z a]\n    set a [gets stdin]\n    eval $z\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set z [list puts clean]\n    upvar 0 x a y b[upvar 0 z a]\n    set a [gets stdin]\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set z [list puts clean]\n    upvar 0 x a\n    set ignored [catch {error stop; upvar 0 z a}]\n    set a [gets stdin]\n    eval $x\n}\np\n",
+        Some((7, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set z [list puts clean]\n    upvar 0 x a\n    set ignored [catch {upvar 0 z a}]\n    set a [gets stdin]\n    eval $z\n}\np\n",
+        Some((7, 10)),
+    ),
+    (
+        "proc p {c} {\n    set x [gets stdin]\n    set z [list puts clean]\n    if {$c} {upvar 0 x a} else {upvar 0 z a}\n    set a {puts clean}\n    upvar 0 a b\n    eval $b\n}\np 1\np 0\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set y [gets stdin]\n    upvar 0 x a\n    eval \"[upvar 0 y a]$a\"\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {c} {\n    set x [gets stdin]\n    set z [list puts clean]\n    if {$c} {upvar 0 x a} else {upvar 0 z a}\n    upvar 0 a b\n    set a {puts clean}\n    eval $b\n}\np 1\np 0\n",
+        None,
+    ),
+    (
+        "proc p {c} {\n    set x [gets stdin]\n    set z [list puts clean]\n    if {$c} {upvar 0 x a} else {upvar 0 z a}\n    set a {puts clean}\n    upvar 0 a a\n    eval $a\n}\np 1\np 0\n",
+        None,
+    ),
+    (
+        "set y [gets stdin]\nset z [list puts clean]\nupvar 0 y x\nupvar 0 z ::x\neval $x\n",
+        None,
+    ),
+    (
+        "set y [list puts clean]\nset z [gets stdin]\nupvar 0 y x\nupvar 0 z ::x\neval $x\n",
+        Some((5, 6)),
+    ),
+    (
+        "proc p {} {\n    global x\n    set x [gets stdin]\n    variable x\n    set x {puts clean}\n    eval $::x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    global x\n    set x {puts clean}\n    variable x\n    set x [gets stdin]\n    eval $::x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "namespace eval n {}\nproc n::p {} {\n    variable x\n    set x [gets stdin]\n    eval $::n::x\n}\nn::p\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    global x\n    set x [gets stdin]\n    variable ::x\n    set x {puts clean}\n    eval $::x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    global x\n    set x {puts clean}\n    variable ::x\n    set x [gets stdin]\n    eval $::x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "namespace eval n {}\nproc p {} {\n    variable n::x\n    set x [gets stdin]\n    eval $::n::x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set y [gets stdin]\n    set z [list puts clean]\n    upvar 0 x a\n    eval \"[upvar 0 y a]$a[upvar 0 z a]\"\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set y [list puts clean]\n    upvar 0 x a\n    list [set a [gets stdin]] [upvar 0 y a]\n    eval $y\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set y [list puts clean]\n    upvar 0 x a\n    list [set a [gets stdin]] [upvar 0 y a]\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    global x\n    set x [gets stdin]\n    upvar 1 ::x a\n    set a {puts clean}\n    eval $::x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    global x\n    set x {puts clean}\n    upvar 1 ::x a\n    set a [gets stdin]\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "set x {puts clean}\nupvar 0 x a\nset a [gets stdin]\nupvar #0 x a\nset a {puts clean}\neval $x\n",
+        None,
+    ),
+    (
+        "set x {puts clean}\nupvar 0 x a\nset a {puts clean}\nupvar #0 x a\nset a [gets stdin]\neval $x\n",
+        Some((6, 6)),
+    ),
+    (
+        "proc p {} {\n    global :x\n    set :x {puts clean}\n    set ::x [gets stdin]\n    eval ${:x}\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    global :x\n    upvar #0 :x a\n    set a [gets stdin]\n    eval ${:x}\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "set :x {puts clean}\nset :::x [gets stdin]\neval ${:x}\n",
+        None,
+    ),
+    (
+        "set :x {puts clean}\nupvar #0 :x a\nset a [gets stdin]\neval ${:x}\n",
+        Some((4, 6)),
+    ),
+    (
+        "namespace eval n {}\nproc p {} {\n    global n::x\n    set x [gets stdin]\n    namespace upvar n x b\n    set b {puts clean}\n    eval $::n::x\n}\np\n",
+        None,
+    ),
+    (
+        "namespace eval n {}\nproc p {} {\n    global n::x\n    set x {puts clean}\n    namespace upvar n x b\n    set b [gets stdin]\n    eval $::n::x\n}\np\n",
+        Some((7, 10)),
+    ),
+    (
+        "namespace eval n {}\nproc p {} {\n    global n::x\n    set x [gets stdin]\n    upvar 0 n::x a\n    set a {puts clean}\n    eval $::n::x\n}\np\n",
+        None,
+    ),
+    (
+        "namespace eval n {}\nproc p {} {\n    global n::x\n    set x {puts clean}\n    upvar 0 n::x a\n    set a [gets stdin]\n    eval $::n::x\n}\np\n",
+        Some((7, 10)),
+    ),
+];
+
+/// A read of a cell another spelling of the same frame wrote carries that
+/// write's taint (#2823): an `upvar 0` alias, a `global` link and its `::`
+/// spelling, the root-frame `x` and `::x`, and two `upvar`s of one caller
+/// cell. A read before the write and a read of an unrelated cell stay clean.
+/// The read's own SSA value always joins, so the warning never drops one
+/// `rust` gives: a clean overwrite through another spelling (two cases)
+/// still warns, as it did before. tclsh 8.4.20 to 9.1.0 run the input in
+/// every other warned case and print `clean` in each quiet one.
+#[test]
+fn diag_follows_taint_through_a_same_frame_alias() {
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (source, expected) in SAME_FRAME_ALIAS_CASES {
+            if dialect == "tcl8.4" && (source.contains("{*}") || source.contains("namespace upvar"))
+            {
+                continue;
+            }
+            let rows = diag_positioned_rows(&run_tcl_allow_failure(&[
+                "diag",
+                "--json",
+                "--dialect",
+                dialect,
+                "--source",
+                source,
+            ]));
+            let taints: Vec<_> = rows
+                .iter()
+                .filter(|(_, code, _, _)| code == "T100")
+                .map(|(_, _, line, column)| (*line, *column))
+                .collect();
+            assert_eq!(
+                taints,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{dialect} {source:?}: {rows:?}"
+            );
+        }
+    }
+}
+
+/// A read in an opaque `switch` arm that may see the value from before the
+/// `switch` keeps that store live (#3080) as a liveness-only use: the guards,
+/// conditions and completions that decide whether it can see an unset cell are
+/// inside the arm, so W210 is never invented on the collapsed statement.
+#[test]
+fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
+    let arm = |body: &str| {
+        format!(
+            "proc p {{y c}} {{\n    switch -glob -- $y {{a* {{{body}}} default {{set r 3}}}}\n}}\np ab 1\n"
+        )
+    };
+    let cases = [
+        (
+            arm("if {$c} {set r 1; puts $r} else {set r 2}"),
+            false,
+            "8.4",
+        ),
+        (
+            arm("if {$c} {puts $r; set r 1} else {set r 2}"),
+            false,
+            "8.4",
+        ),
+        (
+            arm("for {set r 1} {$r < 3} {incr r} {}; set r 5"),
+            false,
+            "8.4",
+        ),
+        (arm("foreach r {x y} {puts $r}; set r 5"), false, "8.4"),
+        (arm("if {[set r 1]} {puts $r}; set r 2"), false, "8.4"),
+        // tclsh raises here when `$c` holds, but a skipped condition write is
+        // a definition in the plain pipeline too (`proc p {c} {if {$c ||
+        // [set r 1]} {puts $r}}` draws no W210), so the arm matches it.
+        (arm("if {$c || [set r 1]} {puts $r}; set r 2"), false, "8.4"),
+        (
+            arm("if {$c || [set r 1]} {}; set r 2; puts $r"),
+            false,
+            "8.4",
+        ),
+        (arm("set r 1; return; return $r"), false, "8.4"),
+        (arm("set r 1; return; puts $r"), false, "8.4"),
+        (arm("if {[info exists r]} {puts $r}; set r 1"), false, "8.4"),
+        (
+            arm("for {} {$c} {puts $r; set c 0} {set r 1}; set r 2"),
+            false,
+            "8.4",
+        ),
+        (
+            arm("for {} {$c} {puts $r; set c 0} {if {$c} continue; set r 1}; set r 2"),
+            false,
+            "8.4",
+        ),
+        (
+            arm("try {error boom} on error r {puts $r}; set r 5"),
+            false,
+            "8.6",
+        ),
+    ];
+    for dialect in ["8.4", "8.5", "8.6", "9.0", "9.1"] {
+        for (source, reported, first) in &cases {
+            if dialect < *first {
+                continue;
+            }
+            let messages = diag_messages(&[
+                "diag",
+                "--json",
+                "--dialect",
+                &format!("tcl{dialect}"),
+                "--source",
+                source,
+            ]);
+            assert_eq!(
+                messages.iter().any(|m| m.starts_with("W210 ")),
+                *reported,
+                "tcl{dialect} {source:?}: {messages:?}"
+            );
+        }
+    }
+}
+
+/// #3010 C141: an iRules value one event writes and a later event reads only
+/// in an `if` condition is a cross-event flow. `tcl diag` reports no W210,
+/// W211 or W220, and `tcl opt --profile full` keeps both writes, as it does
+/// when the read is a `log` statement (the control).
+#[test]
+fn irules_cross_event_read_in_a_branch_condition_3010() {
+    let condition = "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    if {$mode == 1} { log local0. \"one\" }\n    set mode 2\n}\n";
+    let statement = "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    log local0. \"mode $mode\"\n    set mode 2\n}\n";
+    for source in [condition, statement] {
+        let scratch = Scratch::new("cr-3010-c141");
+        let path = scratch.write("doc.irul", source);
+        let out = run_tcl_allow_failure(&[
+            "diag",
+            "--dialect",
+            "f5-irules",
+            path.to_str().expect("utf-8 path"),
+            "--json",
+        ]);
+        let report: serde_json::Value = serde_json::from_slice(&out).expect("diag JSON");
+        let codes: Vec<&str> = report[0]["diagnostics"]
+            .as_array()
+            .expect("diagnostics array")
+            .iter()
+            .filter_map(|d| d["code"].as_str())
+            .collect();
+        assert!(
+            !codes.iter().any(|c| matches!(*c, "W210" | "W211" | "W220")),
+            "{source}: {codes:?}"
+        );
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+            "--source",
+            source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains("set mode 1") && out.contains("set mode 2"),
+            "{source}: {out}"
+        );
+        assert!(
+            !out.contains("O126") && !out.contains("O109"),
+            "{source}: {out}"
+        );
+    }
+}
+
+/// #3010 C149: `tcl opt` must not comment out a proc that an event reaches by
+/// `call` inside a command substitution in an argument. The `set v [call …]`
+/// form is the control, and a proc nothing calls is still reported.
+#[test]
+fn irules_opt_keeps_a_proc_called_in_an_argument_substitution_3010() {
+    let opt = |source: &str| {
+        String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+            "--source",
+            source,
+        ]))
+        .expect("utf-8 output")
+    };
+    for source in [
+        "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [call echo [HTTP::uri]]\n}\n",
+        "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    set v [call echo [HTTP::uri]]\n    log local0. $v\n}\n",
+    ] {
+        let out = opt(source);
+        assert!(!out.contains("O124"), "{source}: {out}");
+    }
+    let out =
+        opt("proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [HTTP::uri]\n}\n");
+    assert!(out.contains("O124"), "uncalled control: {out}");
+}
+
+/// #2996: `tcl opt` must keep a store that a quoted `if` script reads, under
+/// each release's bare-name rule. tclsh 8.4.20-9.1.0 print `3` for the
+/// colon-run program, and 8.4.20 prints `3تغير` for the Arabic one (its name
+/// test reads the decoded low byte, so `م` continues the name and `ت` ends
+/// it). Before the fix O126 deleted both stores and the output raised
+/// `can't read`. From 8.5 the Arabic `$` is literal text, so O126 is right.
+#[test]
+fn opt_keeps_a_store_read_by_a_colon_run_or_tcl84_name_2996() {
+    let colon_run = "namespace eval a {}\nproc p {} {set a:::b 3; if 1 \"puts \\$a:::b\"}\np\n";
+    let arabic = "proc p {} {set \u{645} 3; if 1 \"puts \\$\u{645}\u{62a}\"}\np\n";
+    let opt = |dialect: &str, source: &str| {
+        String::from_utf8(run_tcl(&["opt", "--dialect", dialect, "--source", source]))
+            .expect("utf-8 output")
+    };
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let out = opt(dialect, colon_run);
+        assert!(
+            out.contains("set a:::b 3") && !out.contains("O126"),
+            "{dialect}: {out}"
+        );
+    }
+    let out = opt("tcl8.4", arabic);
+    assert!(
+        out.contains("set \u{645} 3") && !out.contains("O126"),
+        "tcl8.4: {out}"
+    );
+    let out = opt("tcl8.6", arabic);
+    assert!(out.contains("O126"), "tcl8.6 control: {out}");
+}
+
+/// #2954 C154 and C155: `tcl diag` must not report W230 for a `[lindex]` in a
+/// braced word (tclsh prints the text) or for one that reads an index an
+/// earlier word of the same command has just written (tclsh prints `0 a`).
+/// The whole-word read after the loop is the control.
+#[test]
+fn diag_interval_w230_reads_only_substituted_words_in_order_2954() {
+    let head = "set l {a b c}\nfor {set i 0} {$i < 5} {incr i} {}\n";
+    let w230 = |dialect: &str, source: &str| -> usize {
+        let scratch = Scratch::new("cr-2954");
+        let path = scratch.write("w.tcl", source);
+        let out = run_tcl_allow_failure(&[
+            "diag",
+            "--dialect",
+            dialect,
+            path.to_str().expect("utf-8 path"),
+            "--json",
+        ]);
+        let report: serde_json::Value = serde_json::from_slice(&out).expect("diag JSON");
+        report[0]["diagnostics"]
+            .as_array()
+            .expect("diagnostics array")
+            .iter()
+            .filter(|d| d["code"] == "W230")
+            .count()
+    };
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for tail in [
+            "puts {[lindex $l $i]}\n",
+            "lappend out [set i 0] [lindex $l $i]\nputs $out\n",
+        ] {
+            assert_eq!(
+                w230(dialect, &format!("{head}{tail}")),
+                0,
+                "{dialect} {tail}"
+            );
+        }
+        assert_eq!(
+            w230(dialect, &format!("{head}puts [lindex $l $i]\n")),
+            1,
+            "{dialect} control"
+        );
+    }
 }

@@ -862,9 +862,9 @@ The dynamic sibling of the command-prefix positions: a hook for when *which* wor
 
 ### `script_timing_resolver` — Script-timing resolver
 
-*command and subcommand* — Callback assigning SameInvocation, Deferred, or ReferenceOnly to executable positions from the actual argument list.
+*command and subcommand* — Callback assigning SameInvocation, ConditionalInvocation, Deferred, or ReferenceOnly to executable positions from the actual argument list.
 
-The dynamic sibling of per-option `script_timing`: use it when the same executable position runs now in one invocation shape but is stored in another, as with `send -async`. It emits an exact index plus `SameInvocation`, `Deferred`, or `ReferenceOnly`; the index must already be a `Body`, `LambdaLiteral`, or `CommandPrefix`. Silence leaves the option timing or command-level compatibility fallback in force. In SpecTcl the body calls `timing IDX SameInvocation|Deferred|ReferenceOnly`.
+The dynamic sibling of per-option `script_timing`: use it when the same executable position runs now in one invocation shape but is stored in another, as with `send -async`. It emits an exact index plus `SameInvocation`, `ConditionalInvocation`, `Deferred`, or `ReferenceOnly`; the index must already be a `Body`, `LambdaLiteral`, or `CommandPrefix`. Silence leaves the option timing or command-level compatibility fallback in force. In SpecTcl the body calls `timing IDX SameInvocation|ConditionalInvocation|Deferred|ReferenceOnly`.
 
 ### `command_forms` — Invocation refinements
 
@@ -989,6 +989,12 @@ TclOO fine print: keyword words whose value is fixed by the enclosing method fra
 *command only* — Two option names: the one listing the completion codes a script may finish with, then that script option (`-returnCodes -body`). An error-admitting value marks the script's failures as the test's subject.
 
 For a test-definition command: the option listing the completion codes a script may finish with, then that script option (`tcltest::test`'s `-returnCodes -body`). When the codes admit an error, the script's own failures are what the test checks, so they are reported as hints.
+
+### `ordered_caller_scripts` — Ordered caller scripts
+
+*command only* — Native resolver for the setup, body and cleanup scripts evaluated in the caller's frame.
+
+A native resolver identifies which source arguments a command evaluates as setup, body and cleanup in its caller's frame. For tcltest the option positions may vary and the whole test may be skipped. The caller evaluates ordinary arguments before running the selected scripts. This field is available in a Rust command spec.
 
 ### `self_receiver_words` — TclOO self-receiver words
 
@@ -1439,6 +1445,7 @@ When a script-valued option is evaluated relative to the command that receives i
 | Value | Meaning |
 |---|---|
 | `SameInvocation` | may run before the receiving invocation returns |
+| `ConditionalInvocation` | can run before the invocation returns, but may be skipped |
 | `Deferred` | stored by the receiving invocation for a later callback |
 | `ReferenceOnly` | identified for registration matching or lookup, but not invoked |
 
@@ -1512,6 +1519,8 @@ The definition-body grammars the registry ships and a pack may name: `TclOO`'s c
 |---|---|
 | `tcloo` | the shipped TclOo grammar (20 members) |
 | `tcloo-configurable` | the shipped TclOo grammar (20 members) |
+| `tcloo-dialect` | the shipped TclOo grammar (20 members) |
+| `tool` | the shipped TclOo grammar (21 members) |
 | `snit` | the shipped Snit grammar (15 members) |
 | `snit-widget` | the shipped Snit grammar (15 members) |
 | `itcl` | the shipped Itcl grammar (10 members) |
@@ -1706,6 +1715,7 @@ The registry's behavioural vocabulary — one flag per fact a consumer might nee
 | `DEFAULT_WHITESPACE_TRIM` | trims boundary whitespace with no explicit character set |
 | `READS_HTTP_HEADER_VALUE` | reads a single named HTTP header value |
 | `AUTOLOADED_LIBRARY_PROC` | loads through the unresolved-command handler on first use |
+| `ABSENT_FROM_STOCK_INTERP` | absent from a stock interpreter's command table |
 
 ### Transform conditions
 

@@ -1,0 +1,826 @@
+==== 8.4 file ====
+array 1 {first second}
+start 0 1
+scanned {first second} 0
+finish 0 {}
+retired 1 {couldn't find search "s-1-values"}
+handles s-1-ordered s-2-ordered
+peek 1 1
+order {{} a e b} {}
+independent {}
+reused s-2-ordered
+0 1
+1 {couldn't find search "s-1-ordered"} NONE
+1 {couldn't find search "s-1-ordered"} NONE
+1 {couldn't find search "s-1-ordered"} NONE
+1 {search identifier "s-1-ordered" isn't for variable "alias"} NONE
+0 1
+0 1
+1 {illegal search identifier "invalid"} NONE
+1 {search identifier "s-1-values" isn't for variable "ordered"} NONE
+1 {"missing" isn't an array} NONE
+1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+1 {wrong # args: should be "array nextelement arrayName searchId"} NONE
+proc key
+dynamic replacement
+qualified {}
+traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
+2 entries in table, 4 buckets
+number of buckets with 0 entries: 3
+number of buckets with 1 entries: 0
+number of buckets with 2 entries: 1
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.5
+average search distance for entry: -nan
+1 entries in table, 16 buckets
+number of buckets with 0 entries: 15
+number of buckets with 1 entries: 1
+number of buckets with 2 entries: 0
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} NONE
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
+1 {couldn't find search "s-1-linkedArray"} NONE
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} NONE
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterGlobalAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} NONE
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterTracedAlias 0 {1 entries in table, 4 buckets}
+afterAliasTrace {0 entries in table, 4 buckets}
+0 0
+unsetAliasEntry {1 entries in table, 4 buckets}
+1 {couldn't find search "s-2-unsetArray"} NONE
+0 0
+==== 8.4 stdin ====
+array 1 {first second}
+start 0 1
+scanned {first second} 0
+finish 0 {}
+retired 1 {couldn't find search "s-1-values"}
+handles s-1-ordered s-2-ordered
+peek 1 1
+order {{} a e b} {}
+independent {}
+reused s-2-ordered
+0 1
+1 {couldn't find search "s-1-ordered"} NONE
+1 {couldn't find search "s-1-ordered"} NONE
+1 {couldn't find search "s-1-ordered"} NONE
+1 {search identifier "s-1-ordered" isn't for variable "alias"} NONE
+0 1
+0 1
+1 {illegal search identifier "invalid"} NONE
+1 {search identifier "s-1-values" isn't for variable "ordered"} NONE
+1 {"missing" isn't an array} NONE
+1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+1 {wrong # args: should be "array nextelement arrayName searchId"} NONE
+proc key
+dynamic replacement
+qualified {}
+traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
+2 entries in table, 4 buckets
+number of buckets with 0 entries: 3
+number of buckets with 1 entries: 0
+number of buckets with 2 entries: 1
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.5
+average search distance for entry: -nan
+1 entries in table, 16 buckets
+number of buckets with 0 entries: 15
+number of buckets with 1 entries: 1
+number of buckets with 2 entries: 0
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} NONE
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
+1 {couldn't find search "s-1-linkedArray"} NONE
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} NONE
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterGlobalAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} NONE
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterTracedAlias 0 {1 entries in table, 4 buckets}
+afterAliasTrace {0 entries in table, 4 buckets}
+0 0
+unsetAliasEntry {1 entries in table, 4 buckets}
+1 {couldn't find search "s-2-unsetArray"} NONE
+0 0
+==== 8.5 file ====
+array 1 {first second}
+start 0 1
+scanned {first second} 0
+finish 0 {}
+retired 1 {couldn't find search "s-1-values"}
+handles s-1-ordered s-2-ordered
+peek 1 1
+order {{} a e b} {}
+independent {}
+reused s-2-ordered
+0 1
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {search identifier "s-1-ordered" isn't for variable "alias"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+0 1
+0 1
+1 {illegal search identifier "invalid"} NONE
+1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
+1 {"missing" isn't an array} NONE
+1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+1 {wrong # args: should be "array nextelement arrayName searchId"} NONE
+proc key
+dynamic replacement
+qualified {}
+traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
+2 entries in table, 4 buckets
+number of buckets with 0 entries: 3
+number of buckets with 1 entries: 0
+number of buckets with 2 entries: 1
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.5
+average search distance for entry: 0.0
+1 entries in table, 16 buckets
+number of buckets with 0 entries: 15
+number of buckets with 1 entries: 1
+number of buckets with 2 entries: 0
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterGlobalAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterTracedAlias 0 {1 entries in table, 4 buckets}
+afterAliasTrace {0 entries in table, 4 buckets}
+0 0
+unsetAliasEntry {1 entries in table, 4 buckets}
+1 {couldn't find search "s-2-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-2-unsetArray}
+0 0
+==== 8.5 stdin ====
+array 1 {first second}
+start 0 1
+scanned {first second} 0
+finish 0 {}
+retired 1 {couldn't find search "s-1-values"}
+handles s-1-ordered s-2-ordered
+peek 1 1
+order {{} a e b} {}
+independent {}
+reused s-2-ordered
+0 1
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {search identifier "s-1-ordered" isn't for variable "alias"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+0 1
+0 1
+1 {illegal search identifier "invalid"} NONE
+1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
+1 {"missing" isn't an array} NONE
+1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+1 {wrong # args: should be "array nextelement arrayName searchId"} NONE
+proc key
+dynamic replacement
+qualified {}
+traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
+2 entries in table, 4 buckets
+number of buckets with 0 entries: 3
+number of buckets with 1 entries: 0
+number of buckets with 2 entries: 1
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.5
+average search distance for entry: 0.0
+1 entries in table, 16 buckets
+number of buckets with 0 entries: 15
+number of buckets with 1 entries: 1
+number of buckets with 2 entries: 0
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterGlobalAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterTracedAlias 0 {1 entries in table, 4 buckets}
+afterAliasTrace {0 entries in table, 4 buckets}
+0 0
+unsetAliasEntry {1 entries in table, 4 buckets}
+1 {couldn't find search "s-2-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-2-unsetArray}
+0 0
+==== 8.6 file ====
+array 1 {first second}
+start 0 1
+scanned {first second} 0
+finish 0 {}
+retired 1 {couldn't find search "s-1-values"}
+handles s-1-ordered s-2-ordered
+peek 1 1
+order {{} a e b} {}
+independent {}
+reused s-2-ordered
+0 1
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {search identifier "s-1-ordered" isn't for variable "alias"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+0 1
+0 1
+1 {illegal search identifier "invalid"} {TCL LOOKUP ARRAYSEARCH invalid}
+1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
+1 {"missing" isn't an array} {TCL LOOKUP ARRAY missing}
+1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
+1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+proc key
+dynamic replacement
+qualified ::tcl::array::startsearch
+qualifiedKey replacement
+traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
+2 entries in table, 4 buckets
+number of buckets with 0 entries: 3
+number of buckets with 1 entries: 0
+number of buckets with 2 entries: 1
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.5
+average search distance for entry: 0.0
+1 entries in table, 16 buckets
+number of buckets with 0 entries: 15
+number of buckets with 1 entries: 1
+number of buckets with 2 entries: 0
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterGlobalAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterTracedAlias 0 {1 entries in table, 4 buckets}
+afterAliasTrace {0 entries in table, 4 buckets}
+0 0
+unsetAliasEntry {1 entries in table, 4 buckets}
+1 {couldn't find search "s-2-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-2-unsetArray}
+0 0
+==== 8.6 stdin ====
+array 1 {first second}
+start 0 1
+scanned {first second} 0
+finish 0 {}
+retired 1 {couldn't find search "s-1-values"}
+handles s-1-ordered s-2-ordered
+peek 1 1
+order {{} a e b} {}
+independent {}
+reused s-2-ordered
+0 1
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {search identifier "s-1-ordered" isn't for variable "alias"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+0 1
+0 1
+1 {illegal search identifier "invalid"} {TCL LOOKUP ARRAYSEARCH invalid}
+1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
+1 {"missing" isn't an array} {TCL LOOKUP ARRAY missing}
+1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
+1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+proc key
+dynamic replacement
+qualified ::tcl::array::startsearch
+qualifiedKey replacement
+traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
+2 entries in table, 4 buckets
+number of buckets with 0 entries: 3
+number of buckets with 1 entries: 0
+number of buckets with 2 entries: 1
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.5
+average search distance for entry: 0.0
+1 entries in table, 16 buckets
+number of buckets with 0 entries: 15
+number of buckets with 1 entries: 1
+number of buckets with 2 entries: 0
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterGlobalAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterTracedAlias 0 {1 entries in table, 4 buckets}
+afterAliasTrace {0 entries in table, 4 buckets}
+0 0
+unsetAliasEntry {1 entries in table, 4 buckets}
+1 {couldn't find search "s-2-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-2-unsetArray}
+0 0
+==== 9.0 file ====
+array 1 {first second}
+start 0 1
+scanned {first second} 0
+finish 0 {}
+retired 1 {couldn't find search "s-1-values"}
+handles s-1-ordered s-2-ordered
+peek 1 1
+order {{} a e b} {}
+independent {}
+reused s-2-ordered
+0 1
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+0 1
+1 {couldn't find search "s-1-alias"} {TCL LOOKUP ARRAYSEARCH s-1-alias}
+1 {couldn't find search "s-01-ordered"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}
+1 {illegal search identifier "invalid"} {TCL LOOKUP ARRAYSEARCH invalid}
+1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
+1 {"missing" isn't an array} {TCL LOOKUP ARRAY missing}
+1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
+1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+proc key
+dynamic replacement
+qualified ::tcl::array::startsearch
+qualifiedKey replacement
+traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
+2 entries in table, 4 buckets
+number of buckets with 0 entries: 3
+number of buckets with 1 entries: 0
+number of buckets with 2 entries: 1
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.5
+average search distance for entry: 0.0
+1 entries in table, 16 buckets
+number of buckets with 0 entries: 15
+number of buckets with 1 entries: 1
+number of buckets with 2 entries: 0
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterGlobalAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterTracedAlias 0 {1 entries in table, 4 buckets}
+afterAliasTrace {0 entries in table, 4 buckets}
+1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
+unsetAliasEntry {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
+1 {couldn't find search "s-1-localArray"} {TCL LOOKUP ARRAYSEARCH s-1-localArray}
+==== 9.0 stdin ====
+array 1 {first second}
+start 0 1
+scanned {first second} 0
+finish 0 {}
+retired 1 {couldn't find search "s-1-values"}
+handles s-1-ordered s-2-ordered
+peek 1 1
+order {{} a e b} {}
+independent {}
+reused s-2-ordered
+0 1
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+0 1
+1 {couldn't find search "s-1-alias"} {TCL LOOKUP ARRAYSEARCH s-1-alias}
+1 {couldn't find search "s-01-ordered"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}
+1 {illegal search identifier "invalid"} {TCL LOOKUP ARRAYSEARCH invalid}
+1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
+1 {"missing" isn't an array} {TCL LOOKUP ARRAY missing}
+1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
+1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+proc key
+dynamic replacement
+qualified ::tcl::array::startsearch
+qualifiedKey replacement
+traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
+2 entries in table, 4 buckets
+number of buckets with 0 entries: 3
+number of buckets with 1 entries: 0
+number of buckets with 2 entries: 1
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.5
+average search distance for entry: 0.0
+1 entries in table, 16 buckets
+number of buckets with 0 entries: 15
+number of buckets with 1 entries: 1
+number of buckets with 2 entries: 0
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterGlobalAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterTracedAlias 0 {1 entries in table, 4 buckets}
+afterAliasTrace {0 entries in table, 4 buckets}
+1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
+unsetAliasEntry {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
+1 {couldn't find search "s-1-localArray"} {TCL LOOKUP ARRAYSEARCH s-1-localArray}
+==== 9.1 file ====
+array 1 {first second}
+start 0 1
+scanned {first second} 0
+finish 0 {}
+retired 1 {couldn't find search "s-1-values"}
+handles s-1-ordered s-2-ordered
+peek 1 1
+order {{} a e b} {}
+independent {}
+reused s-2-ordered
+0 1
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+0 1
+1 {couldn't find search "s-1-alias"} {TCL LOOKUP ARRAYSEARCH s-1-alias}
+1 {couldn't find search "s-01-ordered"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}
+1 {illegal search identifier "invalid"} {TCL LOOKUP ARRAYSEARCH invalid}
+1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
+1 {"missing" isn't an array} {TCL LOOKUP ARRAY missing}
+1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
+1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+proc key
+dynamic replacement
+qualified ::tcl::array::startsearch
+qualifiedKey replacement
+traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
+2 entries in table, 4 buckets
+number of buckets with 0 entries: 3
+number of buckets with 1 entries: 0
+number of buckets with 2 entries: 1
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.5
+average search distance for entry: 0.0
+1 entries in table, 16 buckets
+number of buckets with 0 entries: 15
+number of buckets with 1 entries: 1
+number of buckets with 2 entries: 0
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterGlobalAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterTracedAlias 0 {1 entries in table, 4 buckets}
+afterAliasTrace {0 entries in table, 4 buckets}
+1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
+unsetAliasEntry {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
+1 {couldn't find search "s-1-localArray"} {TCL LOOKUP ARRAYSEARCH s-1-localArray}
+==== 9.1 stdin ====
+array 1 {first second}
+start 0 1
+scanned {first second} 0
+finish 0 {}
+retired 1 {couldn't find search "s-1-values"}
+handles s-1-ordered s-2-ordered
+peek 1 1
+order {{} a e b} {}
+independent {}
+reused s-2-ordered
+0 1
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+1 {couldn't find search "s-1-ordered"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}
+0 1
+1 {couldn't find search "s-1-alias"} {TCL LOOKUP ARRAYSEARCH s-1-alias}
+1 {couldn't find search "s-01-ordered"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}
+1 {illegal search identifier "invalid"} {TCL LOOKUP ARRAYSEARCH invalid}
+1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
+1 {"missing" isn't an array} {TCL LOOKUP ARRAY missing}
+1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
+1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+proc key
+dynamic replacement
+qualified ::tcl::array::startsearch
+qualifiedKey replacement
+traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
+2 entries in table, 4 buckets
+number of buckets with 0 entries: 3
+number of buckets with 1 entries: 0
+number of buckets with 2 entries: 1
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.5
+average search distance for entry: 0.0
+1 entries in table, 16 buckets
+number of buckets with 0 entries: 15
+number of buckets with 1 entries: 1
+number of buckets with 2 entries: 0
+number of buckets with 3 entries: 0
+number of buckets with 4 entries: 0
+number of buckets with 5 entries: 0
+number of buckets with 6 entries: 0
+number of buckets with 7 entries: 0
+number of buckets with 8 entries: 0
+number of buckets with 9 entries: 0
+number of buckets with 10 or more entries: 0
+average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterGlobalAlias {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+alias 1 {2 entries in table, 4 buckets}
+oneAlias {2 entries in table, 4 buckets}
+afterTracedAlias 0 {1 entries in table, 4 buckets}
+afterAliasTrace {0 entries in table, 4 buckets}
+1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
+unsetAliasEntry {1 entries in table, 4 buckets}
+1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
+1 {couldn't find search "s-1-localArray"} {TCL LOOKUP ARRAYSEARCH s-1-localArray}

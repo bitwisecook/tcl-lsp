@@ -824,7 +824,9 @@ fn taint_at(table: &[(u8, &'static [CallbackTaintInput])], index: u8) -> Vec<Str
 
 fn timing(value: ScriptTiming) -> Timing {
     match value {
-        ScriptTiming::SameInvocation => Timing::SameInvocation,
+        ScriptTiming::SameInvocation | ScriptTiming::ConditionalInvocation => {
+            Timing::SameInvocation
+        }
         ScriptTiming::Deferred => Timing::Deferred,
         ScriptTiming::ReferenceOnly => Timing::ReferenceOnly,
     }
