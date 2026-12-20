@@ -87,7 +87,7 @@ pub fn install(interp: &mut Interp) {
 }
 
 fn member_op(interp: &mut Interp, argv: &[*mut TclObj], sub: &str) -> Code {
-    let usage = dict_usage_prefix(interp, argv[0]);
+    let usage = dict_usage_prefix(interp, argv);
     interp.with_suspended_ensemble_rewrite(|interp| dispatch_member(interp, argv, sub, &usage))
 }
 
@@ -159,13 +159,13 @@ fn dispatch_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &str, usage: 
     }
 }
 
-fn dict_usage_prefix(interp: &Interp, command: *mut TclObj) -> Vec<u8> {
+fn dict_usage_prefix(interp: &Interp, argv: &[*mut TclObj]) -> Vec<u8> {
     // The member supplies only its command name to Tcl_WrongNumArgs.
-    let Some(rewrite) = interp
-        .ensemble_rewrite()
-        .filter(|usage| usage.inserted == 1)
-    else {
-        return obj_bytes(command);
+    // An alias can insert fixed operands after the ensemble records its rewrite.
+    let Some(rewrite) = interp.ensemble_rewrite().filter(|usage| {
+        usage.inserted == 1 && usage.source.len().checked_sub(usage.removed) == Some(argv.len() - 1)
+    }) else {
+        return obj_bytes(argv[0]);
     };
     let mut usage = Vec::new();
     for (index, word) in rewrite.source.iter().take(rewrite.removed).enumerate() {
