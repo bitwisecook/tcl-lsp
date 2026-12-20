@@ -884,7 +884,10 @@ impl CodegenCtx<'_> {
         self.try_emit_whole_cmd_subst_with_tokens(value, None)
     }
 
-    fn nested_command_tokens(&self, word: Option<&WordExpr>) -> Option<crate::ir::CommandTokens> {
+    pub(super) fn nested_command_tokens(
+        &self,
+        word: Option<&WordExpr>,
+    ) -> Option<crate::ir::CommandTokens> {
         word.and_then(|word| {
             whole_word_command_tokens(
                 word,

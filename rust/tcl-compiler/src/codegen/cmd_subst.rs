@@ -27,7 +27,7 @@ use tcl_cmd_core::index::IndexCompiler;
 use tcl_lexer::Span;
 use tcl_registry::hooks::InlineCodegenHookId;
 
-use crate::ir::CommandTokens;
+use crate::ir::{CommandTokens, WordExpr};
 use crate::registry_invocation::compiled_local_name_value;
 
 use super::emitter::bytecoded::applicable_codegen_binding;
@@ -830,6 +830,16 @@ impl CodegenCtx<'_> {
     /// [`Self::emit_cmd_subst_arg`] of a word written at `site`, so a
     /// substitution it is reports its own line.
     pub(crate) fn emit_cmd_subst_arg_at(&mut self, arg: &str, braced: bool, site: Option<Span>) {
+        self.emit_cmd_subst_arg_from_word(arg, braced, site, None);
+    }
+
+    fn emit_cmd_subst_arg_from_word(
+        &mut self,
+        arg: &str,
+        braced: bool,
+        site: Option<Span>,
+        source: Option<&WordExpr>,
+    ) {
         // `parse_cmd_parts` has already removed a braced word's grouping
         // braces, leaving its exact value here. Keep that value on the
         // compiler-owned verbatim literal path: an ordinary PUSH asks the VM
@@ -902,7 +912,7 @@ impl CodegenCtx<'_> {
                 && (self.inline_cmd_subst_hook(&inner_parts[0].0, &inner_parts[1..])
                     != Some(InlineCodegenHookId::Expr)
                     || (inner_parts.len() == 2 && !lone_spelled_expression(&inner_parts[1..])));
-            if needs_sc {
+            let end = needs_sc.then(|| {
                 let sc_end = self.fresh_label("cmd_end");
                 self.emit_comment(
                     Op::START_CMD,
@@ -910,10 +920,12 @@ impl CodegenCtx<'_> {
                     "",
                 );
                 self.cmd_index += 1;
-                self.emit_inline_cmd_subst_at(arg, site);
-                self.place_label(&sc_end);
-            } else {
-                self.emit_inline_cmd_subst_at(arg, site);
+                sc_end
+            });
+            let tokens = self.nested_command_tokens(source);
+            self.emit_inline_cmd_subst_with_tokens(arg, tokens.as_ref(), site);
+            if let Some(end) = end {
+                self.place_label(&end);
             }
         } else if arg.contains('$') || arg.contains('[') {
             // Interpolated string — delegate to emit_value with interpolation
@@ -2503,13 +2515,11 @@ impl CodegenCtx<'_> {
         self.used_inline_cmd_subst = true;
         for (index, (word, braced)) in args.iter().enumerate() {
             let source = tokens.and_then(|tokens| tokens.words().get(index + 1));
-            let site = source.and_then(crate::ir::WordExpr::command_substitution_site);
-            if site.is_some() && (statement_position || !has_command_separator(word)) {
+            let site = source.and_then(WordExpr::command_substitution_site);
+            if statement_position && site.is_some() {
                 self.emit_word_from_source(word, *braced, source);
             } else {
-                // Keep the value path's explicit eval for a multi-command
-                // substitution so it can suspend and retain its source line.
-                self.emit_cmd_subst_arg_at(word, *braced, site);
+                self.emit_cmd_subst_arg_from_word(word, *braced, site, source);
             }
         }
         self.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(args.len()))]);
