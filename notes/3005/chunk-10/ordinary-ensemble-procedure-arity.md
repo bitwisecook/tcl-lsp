@@ -1,0 +1,5 @@
+# TclVM procedure usage for ordinary namespace ensembles
+
+Under the steward's 20 December Q10.7 decision this is a post-RC #3005 follow-up. The control maps the same procedure through an ordinary user namespace ensemble and the built-in `dict`. On Tcl 8.5 through 9.1, C Tcl and standalone report `::probe::shared mapped x` for the ordinary call after an omitted operand, while TclVM reports `value x`. The error code and the valid supplied-argument control agree. Tcl 8.4 reports the recorded legacy path.
+
+The C241 candidate at `1cb653227` reports `dict mapped x` in both Rust runtimes, matching the pinned Tcl result for the built-in. Only the ordinary TclVM wording remains within this follow-up. Replay the same control after the C241 merge and keep both invocation paths when extending TclVM's procedure usage proof. [Control](../../3040/review/invocation-scope/ensemble-procedure-arity-control.tcl) [Pre-correction output](../../3040/review/invocation-scope/ensemble-procedure-arity-control.log) [Pinned candidate output](../../3040/review/invocation-scope/procedure-scope-1cb653227.log)

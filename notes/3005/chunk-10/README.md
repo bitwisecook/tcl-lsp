@@ -20,3 +20,5 @@ The [safe-child clock control](../../2275/safe-clock-review/safe-clock-alias-res
 Check the whiteboard for the latest interp and namespace owners before taking the remaining changes. The stores and exact command identities in #2269/#2275 are the current release alias work. These comparisons leave #3005 open.
 
 [TclVM per-member compiler binding for configured ensembles](dict-ensemble-compiler-binding.md) tracks the additional compiled-callback precision control under the steward's Q10.8 split. Changed-map runtime dispatch and no-op/restored callback parity stay with C241.
+
+[TclVM procedure usage for ordinary namespace ensembles](ordinary-ensemble-procedure-arity.md) tracks the ordinary user-ensemble wording under the steward's Q10.7 decision. The paired control verifies the built-in dict target and leaves the ordinary baseline for post-RC.
