@@ -476,7 +476,7 @@ issue	github_state	state_reason	labels	audit_status
 2950	open			performance bad
 2951	open			performance bad
 2952	closed	completed		verified complete
-2953	open			reproduced
+2953	open			fixing
 2954	closed	completed		verified complete
 2955	open			reproduced
 2956	open			reproduced
@@ -643,7 +643,7 @@ issue	github_state	state_reason	labels	audit_status
 3191	closed	completed		verified complete
 3192	open			reproduced
 3196	open			reported
-3198	open			reproduced
+3198	open			fixing
 3199	closed	completed		verified complete
 3202	open			reproduced
 3203	open			untriaged
