@@ -605,11 +605,11 @@ pub(crate) fn static_bool(expr_text: &str) -> Option<bool> {
 /// current one. They coincide only when the current frame is the
 /// global frame, which static analysis cannot assume.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct UplevelLevel {
+pub(crate) struct UplevelLevel {
     /// The level number as written, without the `#`.
-    shift: i32,
+    pub(crate) shift: i32,
     /// `true` for the `#N` absolute form, `false` for the relative form.
-    absolute: bool,
+    pub(crate) absolute: bool,
 }
 
 /// Parse the level argument of an `uplevel` call. Accepts the
@@ -621,7 +621,7 @@ struct UplevelLevel {
 /// `absolute` — `uplevel #0 {…}` runs the body in the global frame
 /// while `uplevel 0 {…}` runs it in the current one
 /// (tclsh8.6/9.0-confirmed).
-fn parse_uplevel_level(text: &str) -> Option<UplevelLevel> {
+pub(crate) fn parse_uplevel_level(text: &str) -> Option<UplevelLevel> {
     if let Some(rest) = text.strip_prefix('#') {
         return rest.parse::<i32>().ok().map(|shift| UplevelLevel {
             shift,
@@ -990,6 +990,11 @@ pub struct Lowerer<'r> {
     /// observed and mutated by other code, so const-propagating
     /// them is unsound.
     const_map_stack: Vec<HashMap<String, String>>,
+    /// Per frame, the names a link ([`crate::cell_reads::linked_names`]) ties
+    /// to a cell another spelling may write, which the const-map never binds;
+    /// `None` once a link names no literal variable. A nested body shares its
+    /// frame's entry.
+    const_map_aliases: Vec<Option<HashSet<String>>>,
     /// Per-recursive-script structured command dependencies. Each body owns
     /// its sites, so CFG construction receives the exact bindings for the
     /// script it flattens rather than a module-global approximation.
@@ -1189,6 +1194,7 @@ impl<'r> Lowerer<'r> {
             registry,
             declared_commands: None,
             const_map_stack: Vec::new(),
+            const_map_aliases: Vec::new(),
             command_binding_site_stack: Vec::new(),
             proc_depth: 0,
             namespace_imports: Vec::new(),
@@ -1355,14 +1361,14 @@ impl<'r> Lowerer<'r> {
         lower: impl FnOnce(&mut Self) -> T,
     ) -> T {
         self.proc_depth += 1;
-        self.const_map_stack.push(HashMap::new());
+        self.push_const_frame();
         let previous_context =
             context.map(|context| std::mem::replace(&mut self.irules_execution_context, context));
         let result = lower(self);
         if let Some(previous) = previous_context {
             self.irules_execution_context = previous;
         }
-        self.const_map_stack.pop();
+        self.pop_const_frame();
         self.proc_depth -= 1;
         result
     }
@@ -1610,11 +1616,24 @@ impl<'r> Lowerer<'r> {
         );
     }
 
+    /// Enter a fresh runtime frame for the const-map.
+    fn push_const_frame(&mut self) {
+        self.const_map_stack.push(HashMap::new());
+        self.const_map_aliases.push(Some(HashSet::new()));
+    }
+
+    /// Leave the frame [`Self::push_const_frame`] entered.
+    fn pop_const_frame(&mut self) {
+        self.const_map_aliases.pop();
+        self.const_map_stack.pop();
+    }
+
     /// Maintain the per-scope const-map after a command lowers.
     ///
     /// Populates a `name → braced-literal` entry when *seg* is a
     /// `set var {literal}` shape with a plain bareword LHS;
-    /// otherwise invalidates entries that *stmt* may have written.
+    /// otherwise invalidates entries that *stmt* may have written. A name
+    /// a link ties to a cell another spelling may write is never bound.
     /// Gated on `proc_depth > 0` — globals / namespace vars at
     /// top-level or inside `namespace eval` cannot be safely
     /// const-propagated.
@@ -1622,16 +1641,39 @@ impl<'r> Lowerer<'r> {
         if self.proc_depth == 0 {
             return;
         }
-        let Some(scope) = self.const_map_stack.last_mut() else {
+        let (Some(scope), Some(aliases)) = (
+            self.const_map_stack.last_mut(),
+            self.const_map_aliases.last_mut(),
+        ) else {
             return;
         };
+        match crate::cell_reads::linked_names(stmt, self.registry) {
+            Some(names) => {
+                for name in names {
+                    let name = normalise_var_name(&name);
+                    scope.remove(name);
+                    if let Some(aliases) = aliases.as_mut() {
+                        aliases.insert(name.to_owned());
+                    }
+                }
+            }
+            None => *aliases = None,
+        }
 
         if let Some((name, value)) = set_literal_body(seg) {
-            scope.insert(name, value);
+            if aliases
+                .as_ref()
+                .is_some_and(|aliases| !aliases.contains(&name))
+            {
+                scope.insert(name, value);
+            }
             return;
         }
 
         invalidate_const_map_for(stmt, scope);
+        if aliases.is_none() {
+            scope.clear();
+        }
     }
 
     /// Resolve a `$var` / `${var}` body word against the current
@@ -2830,14 +2872,14 @@ impl<'r> Lowerer<'r> {
         // clones an empty parent, giving the proc body a clean
         // slate.
         self.proc_depth += 1;
-        self.const_map_stack.push(HashMap::new());
+        self.push_const_frame();
         let body = self.lower_body_in_irules_context(
             body_text,
             body_offset,
             namespace,
             IrulesExecutionContext::EventBody,
         );
-        self.const_map_stack.pop();
+        self.pop_const_frame();
         self.proc_depth -= 1;
 
         let base_priority = u32::from(priority.unwrap_or(self.irules_priority));
@@ -3258,9 +3300,9 @@ impl<'r> Lowerer<'r> {
             // body is an unbound local, not the caller's `x`).  Mirror
             // `lower_proc`'s const-map / proc-depth push.
             self.proc_depth += 1;
-            self.const_map_stack.push(HashMap::new());
+            self.push_const_frame();
             let body = self.lower_body(&body_text, body_offset, &body_ns);
-            self.const_map_stack.pop();
+            self.pop_const_frame();
             self.proc_depth -= 1;
 
             // A body defined inside a TclOO method body is not registered
@@ -3497,6 +3539,25 @@ impl<'r> Lowerer<'r> {
             new_args.extend_from_slice(args);
             prepend_n = new_args.len() - args.len();
             role_args = new_args;
+        }
+        if self.target == CompileTarget::Analysis
+            && canonical.is_none()
+            && let crate::realm::HeadVerdict::Builtin(target) =
+                self.root_bindings.verdict_at(cmd_name, seg.span.start())
+            && target != cmd_name
+            && self
+                .registry
+                .get(&target)
+                .is_some_and(|spec| spec.ordered_caller_scripts.is_some())
+            && !self
+                .cmd_tokens(seg)
+                .word_exprs
+                .iter()
+                .skip(1)
+                .any(crate::ir::WordExpr::may_substitute_command)
+        {
+            role_cmd.clone_from(&target);
+            canonical = Some(target);
         }
 
         let role_args_ref: Vec<&str> = role_args.iter().map(String::as_str).collect();
@@ -4300,12 +4361,12 @@ impl<'r> Lowerer<'r> {
         // abstain from relative command-resolution assumptions.
         let lowering_namespace = execution_namespace.for_head("").unwrap_or(namespace);
         self.proc_depth += 1;
-        self.const_map_stack.push(HashMap::new());
+        self.push_const_frame();
         let prev_suppress = self.suppress_proc_register;
         self.suppress_proc_register = true;
         let body_script = self.lower_body(seg.texts[b_idx].as_str(), body_off, lowering_namespace);
         self.suppress_proc_register = prev_suppress;
-        self.const_map_stack.pop();
+        self.pop_const_frame();
         self.proc_depth -= 1;
         if self.method_body_may_install_definition(&body_script) {
             self.module.oo_evidence.unretained_executable_roots = true;
@@ -6978,6 +7039,33 @@ mod tests {
             }
             other => panic!("expected Block, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn const_prop_eval_declines_a_name_a_link_ties_to_another_cell() {
+        // A write through the other spelling changes what `eval $x` runs, so
+        // a linked name keeps its runtime `eval`, wherever the link is made.
+        for body in [
+            "set x {puts clean}\n upvar 0 x y\n set y [gets stdin]\n eval $x",
+            "upvar 0 x y\n set x {puts clean}\n eval $x",
+            "if {$c} {upvar 0 x y}\n set x {puts clean}\n eval $x",
+            "set ignored [upvar 0 x y]\n set x {puts clean}\n eval $x",
+            "upvar 0 $t y\n set x {puts clean}\n eval $x",
+        ] {
+            let m = lower_to_ir(&format!("proc f {{c t}} {{ {body} }}"), &reg());
+            let proc = m.procedures.get("::f").expect("proc registered");
+            let last = proc.body.statements.last().expect("body has statements");
+            assert!(!matches!(last, Statement::Block { .. }), "{body}: {last:?}");
+        }
+        let m = lower_to_ir(
+            "proc f {} { upvar 1 z y\n set x {puts clean}\n eval $x }",
+            &reg(),
+        );
+        let proc = m.procedures.get("::f").expect("proc registered");
+        assert!(matches!(
+            proc.body.statements.last(),
+            Some(Statement::Block { .. })
+        ));
     }
 
     #[test]

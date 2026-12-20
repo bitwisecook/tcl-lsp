@@ -585,7 +585,7 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         FieldKind::RustExpr {
             hint: "Some(my_timing_resolver)",
         },
-        "Callback assigning SameInvocation, Deferred, or ReferenceOnly to executable positions from the actual argument list.",
+        "Callback assigning SameInvocation, ConditionalInvocation, Deferred, or ReferenceOnly to executable positions from the actual argument list.",
     ),
     f(
         "callback_taint_inputs",
@@ -1481,6 +1481,15 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         ADVANCED,
         FieldKind::TextList,
         "Two option names: the one listing the completion codes a script may finish with, then that script option (`-returnCodes -body`). An error-admitting value marks the script's failures as the test's subject.",
+    ),
+    f(
+        "ordered_caller_scripts",
+        "Ordered caller scripts",
+        ADVANCED,
+        FieldKind::RustExpr {
+            hint: "Some(resolve_caller_scripts)",
+        },
+        "Native resolver for the setup, body and cleanup scripts evaluated in the caller's frame.",
     ),
     f(
         "self_receiver_words",

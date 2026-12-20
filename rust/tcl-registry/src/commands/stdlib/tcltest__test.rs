@@ -18,6 +18,7 @@
 
 //! `tcltest::test` command.
 use crate::prelude::*;
+use crate::{InvocationArguments, spec::OrderedCallerScripts};
 use tcl_dialect::model::SpecSurface;
 
 /// Dynamic arg-role resolver for the legacy positional form of
@@ -65,6 +66,38 @@ fn test_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
         return vec![(idx, ArgRole::Body)];
     }
     Vec::new()
+}
+
+fn ordered_scripts(args: InvocationArguments<'_>) -> Option<OrderedCallerScripts> {
+    let tail = args.exact_argv_len()?.checked_sub(2)?;
+    let mut scripts = OrderedCallerScripts::default();
+    if tail == 0 {
+        return Some(scripts);
+    }
+    let first = args.literal_at(2)?;
+    if !first.starts_with('-') {
+        if !(2..=3).contains(&tail) {
+            return None;
+        }
+        scripts.body = Some(tail);
+        scripts.guarded = tail == 3 && args.literal_at(2) != Some("");
+        return Some(scripts);
+    }
+    if tail % 2 != 0 {
+        return None;
+    }
+    for option in (2..2 + tail).step_by(2) {
+        let flag = args.literal_at(option)?;
+        match flag {
+            "-setup" => scripts.setup = Some(option + 1),
+            "-body" => scripts.body = Some(option + 1),
+            "-cleanup" => scripts.cleanup = Some(option + 1),
+            "-constraints" => scripts.guarded = args.literal_at(option + 1) != Some(""),
+            _ if OPTIONS.iter().any(|entry| entry.name == flag) => {}
+            _ => return None,
+        }
+    }
+    Some(scripts)
 }
 
 const SIDE_EFFECTS: &[SideEffect] = &[SideEffect {
@@ -232,6 +265,7 @@ pub fn spec() -> CommandSpec {
             codes_option: "-returnCodes",
             script_option: "-body",
         }),
+        ordered_caller_scripts: Some(ordered_scripts),
         ..CommandSpec::DEFAULT
     }
 }

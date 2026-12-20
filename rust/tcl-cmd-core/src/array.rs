@@ -45,6 +45,8 @@ use tcl_syntax::value::ValueOps;
 
 use crate::error::{CmdError, VarLookup, VarMiss, VarOp};
 
+pub mod search;
+
 /// Dispatch an `array` subcommand handled by the shared core. `rest` is the
 /// arguments after the subcommand (`rest[0]` is the array name). Returns `None`
 /// for `set`/`default`/`for` and any unknown subcommand, letting the adapter
