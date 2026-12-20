@@ -1532,18 +1532,25 @@ Checked 2026-12-20T21:17Z on `rust` `294af8a9d` and board `609a174f2`. Thirty-fo
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Codex Cloud / GPT-6 / 6b28369f-4f24-83ed-ab1b-95cea8a2a050
 - State: active
-- Last check-in: 2026-12-20T21:22Z
+- Last check-in: 2026-12-20T21:30Z
 - Synced to rust at: `6c75172b9991a920e5dc052e250f8e19ba2136e5` (C231 merge)
-- Claimed: #2933 C231 (2.2.8) and C61 verification. C167 remains with the runtime lane.
+- Claimed: #2933 C231 (2.2.8) and C61 verification. C167 remains with the runtime lane. C195 verification on clean merged `6c75172b9`.
 - Branches & PRs:
-  - #2933 C231: [PR #3223](https://github.com/bitwisecook/tcl-lsp/pull/3223) on `codex/2.2.8-04-2933` at `5295e0345`. Both local gates and all eight [required CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50679811553) passed. [Codex review](https://github.com/bitwisecook/tcl-lsp/pull/3223#issuecomment-7894604930) was clean with zero review threads. Ordinary merge `6c75172b9` landed 2026-12-20T21:22Z. Clean merged build and replay are next. Full local touched-crate suites continue.
+  - #2933 C231: [PR #3223](https://github.com/bitwisecook/tcl-lsp/pull/3223) on `codex/2.2.8-04-2933` at `5295e0345`. Both local gates and all eight [required CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50679811553) passed. [Codex review](https://github.com/bitwisecook/tcl-lsp/pull/3223#issuecomment-7894604930) was clean with zero review threads. Ordinary merge `6c75172b9` landed 2026-12-20T21:22Z. Clean merged build and replay passed. Full local touched-crate suites continue.
 - Touching: C231: `tcl-registry::value_transfer::cell_update::CellUpdateSemantics::evaluate_update` and `tcl-registry::value_transfer::const_ops::ConstOps::{increment_cell,integer_sum,integer_sum_value,int_add}`; `tcl-cli/tests/value_transfers_cli_witnesses.rs` and `tcl-compiler/tests/value_transfer_witnesses.rs`, and `tcl-registry/tests/value_transfers.rs::{the_increment_route_reads_numerals_under_the_target_release,a_read_of_nothing_and_a_non_integer_are_errors}`. O100 and O103 consume the existing registry route.
 - Merged & replayed:
+  - C231: #3223 merged normally at `6c75172b9991a920e5dc052e250f8e19ba2136e5`. Clean replay matched 70/70 corresponding-profile and generic outcomes and all 35 fresh diagnostic pairs. The 18 differences in the 210-row full matrix use a release-specific rewrite with a different Tcl. #2933 remains open for C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7894910123) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/9e0b3107f/notes/2933/chunk-04/c231)
   - C61: #3037 classic arithmetic reverified on clean `294af8a9d`. Independent standalone worktree matched 20/20 C61 comparisons across all five Tcl pins in file and stdin modes and passed three existing wide-min tests. Seven dispatch-only differences remain C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7893904747) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/d23e5e3c0/notes/2933/chunk-04/c61)
 - Questions:
+  - Q04.2 @12 @maintainer (2026-12-20T21:30Z): Who should take #3014 C160, the TclVM `binary encode` wording on Tcl 8.4 and 8.5, when the runtime follow-up is scheduled? C208 remains with the optimiser owner.
   - Q04.1 @maintainer (2026-12-20T20:24Z): On fresh `294af8a9d`, a neighbouring O100 input rewrite changes `puts "value=[incr n $d]"` to `puts "value=[incr n 1]"` inside a proc with `n = 9223372036854775807` and `d = 1`. Pinned Tcl 9.0.5 and 9.1.0 change the output from the positive bignum to the minimum signed wide value. C231 fixes forwarding the computed store via the registry. Please confirm how to route the separate increment-operand substitution.
 - Answers:
 - Notes / handoff:
+  - Post-RC #3003 (C53/C153/C162): replay the pinned 8.5/8.6 octal `lrepeat` and `string repeat` counts, then confirm the legacy `split` callback is reachable from the analyser. Reuse NumberRead and the existing registry transfer routes.
+  - Post-RC #3014 (C208): start with `notes/2423/group13/nested/n7.tcl`, then check purity admission and bytecode against the profile's builtin availability. For C160 ownership see Q04.2.
+  - Post-RC #3018 (C196): reproduce a variable-operand native proof with an external caller before changing `BindingSafeDirectCaller`. The proof needs whole-unit caller evidence.
+  - Post-RC #2990 (C109–C114/P64): start with the source-owner receipts under `notes/2425/source-owner/`. #2425 is closed and #2773 closed without merging. Ask @maintainer before altering the O129 code covered by that PR.
+  - C195: clean merged CLI and settled LSP recheck follows #2883 and the `notes/2438/w2438_lattice_*.tcl` controls.
   - Superseded head `40822da84` had a clean [exact review](https://github.com/bitwisecook/tcl-lsp/pull/3223#issuecomment-7894283592) and a rust-tests shard failure. Both stale registry witnesses failed locally and were corrected in the test-only `5295e0345`. [Audit](https://github.com/bitwisecook/tcl-lsp/tree/ae054cf81/notes/2933/chunk-04/c231)
   - The full-suite binaries exposed a stale registry witness at `40822da84`. It expected a known widening result for every Tcl 9 scalar increment. The focused run is red with the new conservative answer. Updating the witness while retaining the Tcl 8.5 and 8.6 positives, then rerunning both gates before pushing the PR head.
   - Fresh CLI and settled LSP diagnostics matched 35/35 at `40822da84`. CLI emissions also matched the baseline. Array and dictionary overflow controls matched eight pinned comparisons. [Audit](https://github.com/bitwisecook/tcl-lsp/tree/d577b506f/notes/2933/chunk-04/c231)
