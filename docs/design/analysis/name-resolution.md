@@ -699,23 +699,17 @@ parse, or one with no source to walk, abstains. A statement the registry
 projects as writing the formal, a frame-reaching command such as `upvar`, or
 a procedure call forgets the value. This is how Tcllib's `::clay::class`
 factory is proved through `::clay::PROC`'s guarded `eval $ninja` (#1655).
-A called command must already exist when the call runs (#3202). The walk
-records what each statement it runs defines, renames or deletes in this
-interpreter, from the registry's command-table transitions (a child
-interpreter's `interp alias` changes nothing here, an unqualified alias name
-is global, and a dynamic interpreter path, or a relative name in an `uplevel 1`
-body, makes the walk stop claiming calls undefined and record nothing), and a document procedure is called only
-once a statement already run has defined it, through the very declaration
-whose body is read. A `proc` later in the source, one inside a procedure
-nobody calls, or one in a loop body or an arm that may not run proves nothing,
-so the call abstains. What such a body defines, redefines or removes stays a
-possible binding, so a later call neither resolves past it to `::` nor counts
-as undefined. An untyped script body (`eval`, `uplevel 0`)
-calling such a declared but undefined procedure blocks. A definition body
-(`superclass` in `oo::class create`) and a body whose frame is chosen at run
-time (`uplevel 1`) never block this way, because their names need not resolve
-as procedures in the walked namespace. Any `{*}` word makes the binding of
-formals, for a procedure or an `apply` lambda, abstain.
+A procedure called during the prefix walk must have been defined by the
+declaration whose body the walk reads (#3202). The proof uses registry
+transitions in execution order. A body that may be skipped contributes only
+possible changes to the table. A definite declaration supersedes an earlier
+possible binding. Renames and aliases can invalidate an existing fact. A
+namespace path the walk cannot resolve or a table mutation it cannot place
+makes the affected lookup uncertain. Current-frame `eval` requires a
+completion proof for its script, and a bounded collection loop uses the same
+positioned calls when it walks the loop body. Definition bodies keep the
+definer's command context. Argument expansion (`{*}`) leaves procedure and
+`apply` formals unproved.
 
 `DefinitionBodyGrammar::manufacturers` and command-level
 `manufacturer_methods` carry each method's name, visibility, instance-name

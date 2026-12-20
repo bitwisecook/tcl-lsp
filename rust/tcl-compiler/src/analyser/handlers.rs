@@ -8303,10 +8303,7 @@ impl Analyser {
         seg: &SegmentedCommand,
         formals: Option<&FormalValues>,
     ) {
-        use tcl_registry::{
-            CommandBindingDefinitionKind, CommandBindingTransition, NamespaceTransition,
-            NamespaceTransitionTarget,
-        };
+        use tcl_registry::{CommandBindingDefinitionKind, CommandBindingTransition};
 
         let (Some(registry), Some(walk)) =
             (self.registry.as_deref(), self.prefix_walk_commands.as_mut())
@@ -8329,40 +8326,22 @@ impl Analyser {
                         return None;
                     };
                     let name = Self::simple_formal_word(seg, *argument_index)?;
-                    Some(formals?.get(&name)?.as_ref()?.text.clone())
+                    let value = formals?.get(&name)?.as_ref()?;
+                    value.span?;
+                    Some(value.text.clone())
                 })
         };
         let unknown_frame = walk.unknown_frames > 0;
         let place = |word: &str, namespace: &str| prefix_walk_name(word, namespace, unknown_frame);
         let transitions = command_table_transitions(registry, seg.name(), args);
         for transition in transitions.namespace_transitions() {
-            match transition {
-                NamespaceTransition::SetPath {
-                    namespace: NamespaceTransitionTarget::Current,
-                    ..
-                } if !unknown_frame => {
-                    walk.unmodelled_paths.insert(namespace.to_owned());
-                }
-                NamespaceTransition::Ensemble { .. }
-                    if Self::namespace_ensemble_operation(args)
-                        == Some(NamespaceEnsembleOperation::Configure) =>
-                {
-                    // Queries do not change the dispatch. A configuration
-                    // can change only the named ensemble's dispatch.
-                    if args.len() > 3 {
-                        let target = args
-                            .get(2)
-                            .filter(|name| !crate::naming::is_dynamic_word(name));
-                        walk.note_possible_removal(
-                            namespace,
-                            target.map(String::as_str),
-                            unknown_frame,
-                        );
-                    }
-                }
-                _ if transition.affects_command_resolution() => walk.opaque = true,
-                _ => {}
-            }
+            Self::note_prefix_namespace_transition(
+                walk,
+                namespace,
+                args,
+                unknown_frame,
+                transition,
+            );
         }
         for transition in transitions.command_bindings() {
             match transition {
@@ -8421,6 +8400,44 @@ impl Analyser {
                 }
                 CommandBindingTransition::Unknown { .. } => walk.opaque = true,
             }
+        }
+    }
+
+    fn note_prefix_namespace_transition(
+        walk: &mut PrefixWalkCommands,
+        namespace: &str,
+        args: &[String],
+        unknown_frame: bool,
+        transition: &tcl_registry::NamespaceTransition,
+    ) {
+        use tcl_registry::{NamespaceTransition, NamespaceTransitionTarget};
+
+        match transition {
+            NamespaceTransition::SetPath {
+                namespace: NamespaceTransitionTarget::Current,
+                ..
+            } if !unknown_frame => {
+                walk.unmodelled_paths.insert(namespace.to_owned());
+            }
+            NamespaceTransition::Ensemble { .. }
+                if Self::namespace_ensemble_operation(args)
+                    == Some(NamespaceEnsembleOperation::Configure) =>
+            {
+                // Queries do not change the dispatch. A configuration
+                // can change only the named ensemble's dispatch.
+                if args.len() > 4 {
+                    let target = args
+                        .get(2)
+                        .filter(|name| !crate::naming::is_dynamic_word(name));
+                    walk.note_possible_removal(
+                        namespace,
+                        target.map(String::as_str),
+                        unknown_frame,
+                    );
+                }
+            }
+            _ if transition.affects_command_resolution() => walk.opaque = true,
+            _ => {}
         }
     }
 
@@ -8702,20 +8719,7 @@ impl Analyser {
                 }
                 tcl_registry::registry::ControlArmSemantics::Selected => selected.push(arm),
                 tcl_registry::registry::ControlArmSemantics::CompletionBoundary => {
-                    if self.prefix_walk_commands.is_some() {
-                        let BodyCaller::Known(arm_caller) = self.body_arm_caller(caller, &arm)
-                        else {
-                            return false;
-                        };
-                        let before = self.prefix_walk_commands.clone();
-                        let _ = self.static_prefix_falls_through(
-                            &arm_caller,
-                            arm.body_span,
-                            arm.body_span.end(),
-                            depth + 1,
-                        );
-                        self.restore_maybe_run(before);
-                    }
+                    self.note_caught_prefix_effects(caller, &arm, depth);
                 }
                 // A collection loop runs its body a finite number of times, so
                 // control reaches the next statement exactly when the body
@@ -8754,6 +8758,27 @@ impl Analyser {
             },
         )
         .is_some()
+    }
+
+    /// The controller handles the body's completion. Binding changes made
+    /// before that completion can still reach the next statement.
+    fn note_caught_prefix_effects(&mut self, caller: &str, arm: &ControlArm, depth: u32) {
+        let Some(before) = self.prefix_walk_commands.clone() else {
+            return;
+        };
+        let BodyCaller::Known(arm_caller) = self.body_arm_caller(caller, arm) else {
+            if let Some(walk) = &mut self.prefix_walk_commands {
+                walk.opaque = true;
+            }
+            return;
+        };
+        let _ = self.static_prefix_falls_through(
+            &arm_caller,
+            arm.body_span,
+            arm.body_span.end(),
+            depth + 1,
+        );
+        self.restore_maybe_run(Some(before));
     }
 
     /// Prove the possible selected arms. With an unknown selection, the
