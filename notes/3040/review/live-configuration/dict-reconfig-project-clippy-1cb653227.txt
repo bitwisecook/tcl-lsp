@@ -1,0 +1,38 @@
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-dialect)
+    Checking tcl-core-types v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-core-types)
+    Checking tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-lexer)
+    Checking tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-syntax)
+    Checking tcl-platform v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-platform)
+    Checking tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-runtime-api)
+    Checking tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-cmd-core)
+    Checking tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-regex)
+    Checking tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-registry)
+    Checking tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-bytecode)
+    Checking tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-host-native)
+    Checking tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-compiler)
+    Checking tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-test-support)
+    Checking tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-vm)
+    Finished `dev` profile [unoptimized] target(s) in 1m 20s
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-dialect)
+   Compiling serde_core v1.0.230
+    Checking tcl-core-types v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-core-types)
+   Compiling serde v1.0.230
+    Checking tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-lexer)
+    Checking tcl-platform v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-platform)
+    Checking tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-syntax)
+    Checking tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-runtime-api)
+    Checking sha2 v0.11.3
+   Compiling crc32fast v1.5.6
+    Checking unicode-segmentation v1.13.3 (/workspace/tcl-lsp-chunk-10-3040/rust/vendor/unicode-segmentation)
+    Checking tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-cmd-core)
+    Checking simd-adler32 v0.3.10
+    Checking adler2 v2.0.1
+    Checking miniz_oxide v0.9.1
+    Checking tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-regex)
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/runtime/rust)
+    Checking tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-registry)
+    Checking flate2 v1.1.11
+    Checking tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-host-native)
+    Checking tcl-engine-api v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-engine-api)
+    Checking tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-test-support)
+    Finished `dev` profile [unoptimized] target(s) in 1m 05s
