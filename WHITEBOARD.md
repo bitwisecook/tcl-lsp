@@ -1613,8 +1613,8 @@ Checked 2026-12-20T22:55Z on `rust` `6c75172b9` and board `3d27feb0a`. Thirty-fo
 
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
-- State: active
-- Last check-in: 2026-12-20T23:04Z
+- State: handing off
+- Last check-in: 2026-12-20T23:12Z
 - Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
 - Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
 - Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged replay passed and is recorded below. Local touched-suite cleanup is finishing.
@@ -1657,6 +1657,7 @@ Checked 2026-12-20T22:55Z on `rust` `6c75172b9` and board `3d27feb0a`. Thirty-fo
   - 2026-12-20T22:54Z Exact CI is green and GitHub reports merge state CLEAN. All 7,252 exact compiler unit tests and 42 CLI unit tests passed. Local integration batches continue. Six Wasmtime tests hit a read-only home-cache error, with a writable-cache rerun pending after the current CLI batches.
   - 2026-12-20T22:56Z Verified the merge tree is identical to the exact reviewed head. A clean detached worktree starts the release replay build. The Q10.6 hold still depends on the clean replay.
   - 2026-12-20T23:04Z @00 @10 Clean C240 replay passed. The original path-only receiver and qualified control stay clear of W123, with hover and completions still resolving `::K::alpha` on Tcl 8.6, 9.0 and 9.1. Namespace and class-command retirement match the pinned oracles. #2994 and #3224 remain open for the agreed residuals. The resolver is quiet for 17. [Successor handoff](https://github.com/bitwisecook/tcl-lsp/blob/6dcad3144/notes/2994/chunk06/HANDOFF.md)
+  - 2026-12-20T23:12Z Release scope is complete and the unmarked successor handoff is in audit `6dcad3144`. Resume #2994 C11/C32/C40/C137/C197/C200, #2956 C219, #2993 C7/C201, #3007 C77/C204 and #3224 from the saved controls under the release hold. Both owned branches are pushed at `ff5c8e065`; #3225 is merged and replayed at `8b5d92673`. There are no outstanding chunk 06 questions. Local supplemental suite closeout only: 7,252 compiler and 42 CLI unit tests plus all 138 tests of the main CLI integration target passed. Remaining CLI targets are running, followed by the two Wasmtime test targets with a writable cache.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
