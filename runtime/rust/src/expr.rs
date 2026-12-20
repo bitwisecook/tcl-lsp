@@ -309,52 +309,17 @@ fn binop_err(e: ArithError, op: BinOp, lp: *mut TclObj, rp: *mut TclObj) -> Expr
     )
 }
 
-/// An owned object reference (`rc +1`) that releases on drop — the discipline
-/// that keeps the shared recursive walk leak-/double-free-safe across early
-/// returns.
-pub struct Owned(*mut TclObj);
+pub use crate::obj::Owned;
 
 impl Owned {
-    /// Take an owning `+1` on a live object (e.g. a variable's store value).
-    pub fn retain(o: *mut TclObj) -> Owned {
-        // SAFETY: `o` is a live object.
-        unsafe { obj::incr_ref_count(o) };
-        Owned(o)
-    }
-
-    /// Adopt a freshly-minted (`rc 0`) object, taking it to `rc 1`.
-    pub(crate) fn fresh(o: *mut TclObj) -> Owned {
-        // SAFETY: `o` is a fresh object from a constructor / tower op.
-        unsafe { obj::incr_ref_count(o) };
-        Owned(o)
+    /// Take an owning reference on a live object passed to the expression engine.
+    pub fn retain(o: *mut TclObj) -> Self {
+        Self::from_borrowed(o)
     }
 
     #[inline]
     fn ptr(&self) -> *mut TclObj {
-        self.0
-    }
-
-    /// The borrowed object pointer (the `+1` stays with this `Owned`). Callers
-    /// that retain it (e.g. `Tcl_SetObjResult`, which takes its own `+1`) read
-    /// through this and let the `Owned` drop its reference normally.
-    #[inline]
-    #[must_use]
-    pub fn as_ptr(&self) -> *mut TclObj {
-        self.0
-    }
-
-    /// Hand the `+1` to the caller without releasing it here.
-    pub fn into_raw(self) -> *mut TclObj {
-        let o = self.0;
-        core::mem::forget(self);
-        o
-    }
-}
-
-impl Drop for Owned {
-    fn drop(&mut self) {
-        // SAFETY: `self.0` is the object we hold a `+1` on.
-        unsafe { obj::decr_ref_count(self.0) };
+        self.as_ptr()
     }
 }
 

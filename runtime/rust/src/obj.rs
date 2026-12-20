@@ -752,6 +752,46 @@ pub unsafe fn decr_ref_count(obj: *mut TclObj) {
     }
 }
 
+/// An owned reference to a Tcl object that releases its reference on drop.
+pub struct Owned(*mut TclObj);
+
+impl Owned {
+    /// Take an owning `+1` on a live object (e.g. a variable's store value).
+    pub(crate) fn from_borrowed(o: *mut TclObj) -> Self {
+        // SAFETY: `o` is a live object.
+        unsafe { incr_ref_count(o) };
+        Self(o)
+    }
+
+    /// Adopt a freshly constructed object, taking its reference count from 0 to 1.
+    pub(crate) fn fresh(o: *mut TclObj) -> Self {
+        Self::from_borrowed(o)
+    }
+
+    /// The borrowed object pointer (the `+1` stays with this `Owned`). Callers
+    /// that retain it (e.g. `Tcl_SetObjResult`, which takes its own `+1`) read
+    /// through this and let the `Owned` drop its reference normally.
+    #[inline]
+    #[must_use]
+    pub fn as_ptr(&self) -> *mut TclObj {
+        self.0
+    }
+
+    /// Hand the `+1` to the caller without releasing it here.
+    pub fn into_raw(self) -> *mut TclObj {
+        let o = self.0;
+        core::mem::forget(self);
+        o
+    }
+}
+
+impl Drop for Owned {
+    fn drop(&mut self) {
+        // SAFETY: `self.0` is the object we hold a `+1` on.
+        unsafe { decr_ref_count(self.0) };
+    }
+}
+
 // String rep — `Tcl_GetStringFromObj` / `Tcl_GetString` (shimmer on demand).
 
 /// `Tcl_GetStringFromObj` — returns a borrowed pointer into the object's string

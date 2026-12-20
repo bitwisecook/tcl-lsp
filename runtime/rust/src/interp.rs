@@ -52,7 +52,7 @@ use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 use crate::builtins;
 use crate::frame::{FrameStack, Link, VarError};
 use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 use crate::parse::{self, WordBody, WordPart};
 
 /// Tcl completion codes (`tcl.h` `TCL_OK`..`TCL_CONTINUE`, plus arbitrary
@@ -1039,7 +1039,7 @@ pub struct InterpState {
     /// The package database (`package provide`/`require`/`ifneeded`/`unknown`).
     pub(crate) packages: RefCell<crate::cmd_package::PackageState>,
     /// The retained filename object returned by `info script`.
-    script_filename: RefCell<Option<crate::expr::Owned>>,
+    script_filename: RefCell<Option<Owned>>,
     /// Open channels (`open`/`read`/`gets`/`puts`/`close`).
     pub(crate) channels: RefCell<crate::cmd_chan::ChannelTable>,
     /// Pending `return -code`/`-level` state (`TclUpdateReturnInfo`): the code to
@@ -3690,7 +3690,7 @@ impl Interp {
     fn eval_sourced_boundary<T>(
         &mut self,
         script: ScriptSource<'_>,
-        filename: crate::expr::Owned,
+        filename: Owned,
         evaluation: CommandEvaluation,
         project: impl FnOnce(&mut Self, Code) -> T,
     ) -> T {
@@ -3733,28 +3733,18 @@ impl Interp {
     /// where the release evaluates a sourced file directly (8.4's
     /// `Tcl_EvalFile`).
     pub fn eval_sourced(&mut self, script: &[u8], name: &[u8]) -> Code {
-        self.eval_sourced_input(
-            ScriptSource::Bytes(script),
-            crate::expr::Owned::fresh(new_string(name)),
-        )
+        self.eval_sourced_input(ScriptSource::Bytes(script), Owned::fresh(new_string(name)))
     }
 
     pub(crate) fn eval_sourced_obj(&mut self, script: &[u8], name: *mut TclObj) -> Code {
-        self.eval_sourced_input(
-            ScriptSource::Bytes(script),
-            crate::expr::Owned::retain(name),
-        )
+        self.eval_sourced_input(ScriptSource::Bytes(script), Owned::from_borrowed(name))
     }
 
     pub(crate) fn eval_sourced_utf8(&mut self, script: &str, name: *mut TclObj) -> Code {
-        self.eval_sourced_input(ScriptSource::Utf8(script), crate::expr::Owned::retain(name))
+        self.eval_sourced_input(ScriptSource::Utf8(script), Owned::from_borrowed(name))
     }
 
-    fn eval_sourced_input(
-        &mut self,
-        script: ScriptSource<'_>,
-        filename: crate::expr::Owned,
-    ) -> Code {
+    fn eval_sourced_input(&mut self, script: ScriptSource<'_>, filename: Owned) -> Code {
         let evaluation = if tcl_registry::release_compilation::evaluates_script_directly(
             self.runtime_version(),
             "source",
@@ -3805,7 +3795,7 @@ impl Interp {
         self.next_top_level_file.set(true);
         self.eval_sourced_boundary(
             ScriptSource::Bytes(script),
-            crate::expr::Owned::fresh(new_string(name)),
+            Owned::fresh(new_string(name)),
             CommandEvaluation::Direct,
             crate::completion::capture_bytes,
         )
@@ -3825,7 +3815,7 @@ impl Interp {
     ) -> tcl_runtime_api::ScriptCompletion {
         self.eval_sourced_boundary(
             ScriptSource::Bytes(script),
-            crate::expr::Owned::fresh(new_string(name)),
+            Owned::fresh(new_string(name)),
             CommandEvaluation::Direct,
             crate::completion::capture_bytes,
         )
@@ -3833,10 +3823,7 @@ impl Interp {
 
     /// The retained filename object for `info script`.
     pub(crate) fn current_script(&self) -> Option<*mut TclObj> {
-        self.script_filename
-            .borrow()
-            .as_ref()
-            .map(crate::expr::Owned::as_ptr)
+        self.script_filename.borrow().as_ref().map(Owned::as_ptr)
     }
 
     /// Normalise the retained filename for a source frame.
@@ -3865,7 +3852,7 @@ impl Interp {
     /// Replace the object returned by `info script`.
     pub(crate) fn set_current_script(&self, name: *mut TclObj) {
         self.script_filename
-            .replace(Some(crate::expr::Owned::retain(name)));
+            .replace(Some(Owned::from_borrowed(name)));
     }
 
     /// The command frame's physical source file for a definition body.
