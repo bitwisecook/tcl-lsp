@@ -57,6 +57,7 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "filename",
         surface: Some(SpecSurface::ALL_TCL),
+        traits: Traits::ABSENT_FROM_STOCK_INTERP,
         hover: Some(HoverSnippet {
             summary: "File name conventions supported by Tcl commands and C procedures.",
             synopsis: &[],

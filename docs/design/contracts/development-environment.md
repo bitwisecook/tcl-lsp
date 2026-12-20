@@ -44,7 +44,7 @@ re-runs only the named steps.
 
 | Provided | Version | Where |
 |---|---|---|
-| Wasmtime | 51.0.1 | `/opt/wasmtime-51.0.1/`, on `PATH` as `wasmtime` |
+| Wasmtime | 51.0.2 | `/opt/wasmtime-51.0.2/`, on `PATH` as `wasmtime` |
 | Binaryen | 134.a | `/opt/binaryen-134.a/`, `wasm-opt` / `wasm-merge` on `PATH` |
 | wasi-sdk | 34.0 | `/opt/wasi-sdk` (found by `runtime/rust/build.rs`) |
 | Rust | floating `stable` | `/root/.rustup`, `/root/.cargo` |

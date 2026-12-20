@@ -73,11 +73,12 @@ fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // the enclosing frame in a proc (so `info frame` depth and the body-relative
     // `errorLine` for `MakeProcError` stay correct), while a top-level or dynamic
     // body still evaluates as its own frame.
-    let evaluates_script_word = catch_compiles_script_word(interp, argv);
+    let literal_if_compiled = catch_compiled_body(interp, argv);
+    let evaluates_script_word = literal_if_compiled == Some(false);
     if evaluates_script_word {
         crate::list::read_as_other_type(argv[1]);
     }
-    let code = interp.eval_control_body(argv[1]);
+    let (code, skip_handler) = interp.eval_exception_body(argv[1], literal_if_compiled);
     // The compiled `catch` evaluates the script word's value (`INST_EVAL_STK`),
     // a script of its own, and an error leaving it logs the `catch` before the
     // range catches it.
@@ -87,7 +88,7 @@ fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     // An `exit` in the body is uncatchable (C's `Tcl_Exit`): re-propagate it
     // instead of turning it into a caught return code.
-    if interp.exit_pending() {
+    if skip_handler || interp.exit_pending() {
         return code;
     }
     // Snapshot the body's result BEFORE we overwrite the interp result with the
@@ -124,23 +125,19 @@ fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-/// Whether the release compiles this `catch` with its substituted script
-/// word (`TclCompileCatchCmd`'s `INST_EVAL_STK`), which compiles the value
-/// whatever it holds. Each variable needs a compiled local: a procedure body
+/// Whether a compiled `catch` body is literal. `TclCompileCatchCmd` evaluates
+/// substituted words through `INST_EVAL_STK`. Each variable needs a compiled local: a procedure body
 /// makes one of a plain name, and any other script finds only those of the
 /// procedure frame it runs in (`TclFindCompiledLocal`).
-fn catch_compiles_script_word(interp: &Interp, argv: &[*mut TclObj]) -> bool {
-    let Some(literal) = interp.compiled_words(argv) else {
-        return false;
-    };
-    if literal[1] {
-        return false;
-    }
+fn catch_compiled_body(interp: &Interp, argv: &[*mut TclObj]) -> Option<bool> {
+    let literal = interp.compiled_exception_words(argv)?;
     let vars: Vec<Vec<u8>> = argv[2..].iter().map(|&var| obj_bytes(var)).collect();
-    vars.iter()
+    (vars
+        .iter()
         .zip(&literal[2..])
         .all(|(name, &literal)| literal && is_local_scalar_name(name))
-        && (vars.is_empty() || interp.compiles_locals() || interp.frame_compiled_locals(&vars))
+        && (vars.is_empty() || interp.compiles_locals() || interp.frame_compiled_locals(&vars)))
+    .then_some(literal[1])
 }
 
 /// Whether a compile procedure can make `name` a local scalar
@@ -425,13 +422,18 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.set_error(b"last non-finally clause must not have a body of \"-\"");
     }
 
-    if try_compiles_script_word(interp, argv, &handlers) {
+    let literal_if_compiled = try_compiled_body(interp, argv, &handlers);
+    let literal_phase = literal_if_compiled.map(|_| true);
+    if literal_if_compiled == Some(false) {
         crate::list::read_as_other_type(body);
     }
     // Run the body, snapshotting its completion code, result, and -errorcode.
     // `eval_control_body` recovers the body literal's TIP 280 source location so
     // an `info frame` inside reports the right `type source` line.
-    let body_code = interp.eval_control_body(body);
+    let (body_code, skip_handler) = interp.eval_exception_body(body, literal_if_compiled);
+    if skip_handler {
+        return body_code;
+    }
     let body_result = interp.result_bytes();
     let errorcode = if body_code == Code::Error {
         interp.error_code()
@@ -473,7 +475,14 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 if body_code == Code::Error {
                     interp.publish_and_reset_error();
                 }
-                outcome_code = interp.eval_control_body(handlers[b].script);
+                let (code, skip_handler) =
+                    interp.eval_exception_body(handlers[b].script, literal_phase);
+                if skip_handler {
+                    // SAFETY: release the options retained for this handler.
+                    unsafe { obj::decr_ref_count(body_opts) };
+                    return code;
+                }
+                outcome_code = code;
                 outcome_result = interp.result_bytes();
                 if outcome_code == Code::Error {
                     // The handler threw over the body's exception: chain it.
@@ -498,9 +507,9 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let prior_opts = completion_options(interp, outcome_code);
         // SAFETY: keep `prior_opts` alive across the finally eval.
         unsafe { obj::incr_ref_count(prior_opts) };
-        let fc = interp.eval_control_body(fin);
+        let (fc, skip_handler) = interp.eval_exception_body(fin, literal_phase);
         if fc != Code::Ok {
-            if fc == Code::Error {
+            if fc == Code::Error && !skip_handler {
                 interp.set_during(prior_opts); // chain the superseded exception
             } else {
                 interp.clear_during(); // a non-error finally exception does not chain
@@ -517,37 +526,31 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     outcome_code
 }
 
-/// Whether the release compiles this `try` with its substituted body word
-/// (`TclCompileTryCmd`'s `INST_EVAL_STK`): every handler's selector and
+/// Whether a compiled `try` body is literal (`TclCompileTryCmd`):
+/// every handler's selector and
 /// variable list literal, at most two plain variable names, a `trap` selector
 /// a non-empty list, every handler and `finally` script literal, and a
 /// handler only in a procedure body, whose compile makes its locals.
-fn try_compiles_script_word(interp: &Interp, argv: &[*mut TclObj], handlers: &[Handler]) -> bool {
-    let Some(literal) = interp.compiled_words(argv) else {
-        return false;
-    };
-    if literal[1] {
-        return false;
-    }
+fn try_compiled_body(interp: &Interp, argv: &[*mut TclObj], handlers: &[Handler]) -> Option<bool> {
+    let literal = interp.compiled_exception_words(argv)?;
     let mut j = 2;
-    let mut handler_index = 0;
+    let mut handlers = handlers.iter();
     while j < argv.len() {
         let Ok(kind) = HANDLER_TYPES.index_of(&obj_bytes(argv[j])) else {
-            return false;
+            return None;
         };
         if HANDLER_TYPES.names()[kind] == b"finally" {
             if !literal.get(j + 1).copied().unwrap_or(false) {
-                return false;
+                return None;
             }
             j += 2;
             continue;
         }
         if !interp.compiles_locals() || !literal[j..].iter().take(4).all(|&word| word) {
-            return false;
+            return None;
         }
-        let (Some(&selector), Some(handler)) = (argv.get(j + 1), handlers.get(handler_index))
-        else {
-            return false;
+        let (Some(&selector), Some(handler)) = (argv.get(j + 1), handlers.next()) else {
+            return None;
         };
         let selector_ok = HANDLER_TYPES.names()[kind] != b"trap"
             || crate::parse::split_list(&obj_bytes(selector)).is_ok_and(|codes| !codes.is_empty());
@@ -555,12 +558,11 @@ fn try_compiles_script_word(interp: &Interp, argv: &[*mut TclObj], handlers: &[H
             || handler.vars.len() > 2
             || !handler.vars.iter().all(|name| is_local_scalar_name(name))
         {
-            return false;
+            return None;
         }
-        handler_index += 1;
         j += 4;
     }
-    true
+    Some(literal[1])
 }
 
 /// `bad completion code "X": must be ok, error, return, break, continue, or an

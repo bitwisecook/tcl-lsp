@@ -61,7 +61,10 @@ span; conditions of `if`/`while`/`for` are `tcl_expr_bool` over the
 condition's source text in both legacy tiers. The analysis tier moves leaf
 commands from re-parsed source to prebuilt argv, but its *values* are still
 boxed strings, its *conditions* are still parsed at run time, and its
-*procs* are still interpreted from source.
+*procs* are still interpreted from source. Inline TclOO definitions with
+deferred member bodies can use prebuilt argv. The runtime stores the literal
+body word and evaluates it when the member is invoked. Immediate definition
+scripts still use runtime source evaluation.
 
 ### 2.2 Framing budgets and the differential harness
 

@@ -439,6 +439,26 @@ fn parse_index_sub(text: &str, grammar: tcl_dialect::LexerGrammar) -> Option<Can
     }
 }
 
+/// The whole-word `[lindex …]` / `[string index …]` substitutions among a
+/// command's argument words, each with where its word starts when the words
+/// are recorded: a braced word is literal text, never substituted.
+fn argument_candidates(
+    args: &[String],
+    tokens: Option<&crate::ir::CommandTokens>,
+    grammar: tcl_dialect::LexerGrammar,
+) -> Vec<(Candidate, Option<u32>)> {
+    args.iter()
+        .enumerate()
+        .filter(|&(index, _)| !tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(index)))
+        .filter_map(|(index, word)| {
+            let start = tokens
+                .and_then(|tokens| tokens.argv.get(index + 1))
+                .map(|span| span.start());
+            Some((parse_index_sub(word, grammar)?, start))
+        })
+        .collect()
+}
+
 /// Index accesses embedded as `[…]` command substitutions inside an expression,
 /// restricted to *guaranteed-to-evaluate* positions (short-circuit operands and
 /// non-selected ternary arms are skipped).
@@ -547,8 +567,12 @@ fn walk_eager_at(expr: &ExprNode, visit: &mut impl FnMut(&ExprNode), depth: u32)
     }
 }
 
-/// All index accesses a statement performs.
-fn statement_candidates(stmt: &Statement, grammar: tcl_dialect::LexerGrammar) -> Vec<Candidate> {
+/// All index accesses a statement performs, each with where the word holding
+/// it starts (`None`: read at the statement's own versions).
+fn statement_candidates(
+    stmt: &Statement,
+    grammar: tcl_dialect::LexerGrammar,
+) -> Vec<(Candidate, Option<u32>)> {
     let mut out = Vec::new();
     match stmt {
         Statement::Call {
@@ -558,46 +582,54 @@ fn statement_candidates(stmt: &Statement, grammar: tcl_dialect::LexerGrammar) ->
             ..
         } => {
             if command == LINDEX && args.len() == 2 {
-                out.push(Candidate {
-                    command: LINDEX,
-                    list_arg: args[0].clone(),
-                    list_value: tokens.as_ref().and_then(|seen| {
-                        let kind = *seen.argv_kinds.get(1)?;
-                        let config = tcl_lexer::LexerConfig::from_grammar(grammar);
-                        list_operand_value(&args[0], kind, &config)
-                    }),
-                    index_arg: args[1].clone(),
-                    is_lset: false,
-                });
+                out.push((
+                    Candidate {
+                        command: LINDEX,
+                        list_arg: args[0].clone(),
+                        list_value: tokens.as_ref().and_then(|seen| {
+                            let kind = *seen.argv_kinds.get(1)?;
+                            let config = tcl_lexer::LexerConfig::from_grammar(grammar);
+                            list_operand_value(&args[0], kind, &config)
+                        }),
+                        index_arg: args[1].clone(),
+                        is_lset: false,
+                    },
+                    None,
+                ));
             } else if command == LSET && args.len() == 3 {
-                out.push(Candidate {
-                    command: LSET,
-                    list_arg: args[0].clone(),
-                    list_value: None,
-                    index_arg: args[1].clone(),
-                    is_lset: true,
-                });
+                out.push((
+                    Candidate {
+                        command: LSET,
+                        list_arg: args[0].clone(),
+                        list_value: None,
+                        index_arg: args[1].clone(),
+                        is_lset: true,
+                    },
+                    None,
+                ));
             }
-            for a in args {
-                if let Some(c) = parse_index_sub(a, grammar) {
-                    out.push(c);
-                }
-            }
+            out.extend(argument_candidates(args, tokens.as_ref(), grammar));
         }
         Statement::AssignValue { value, .. } => {
             if let Some(c) = parse_index_sub(value, grammar) {
-                out.push(c);
+                out.push((c, None));
             }
         }
         Statement::Barrier { args, .. } => {
+            // A barrier's tokens may mark every word braced (`dict for`
+            // without source tokens), so its words are matched whole.
             for a in args {
                 if let Some(c) = parse_index_sub(a, grammar) {
-                    out.push(c);
+                    out.push((c, None));
                 }
             }
         }
         Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
-            out.extend(index_subs_in_expr(expr, grammar));
+            out.extend(
+                index_subs_in_expr(expr, grammar)
+                    .into_iter()
+                    .map(|candidate| (candidate, None)),
+            );
         }
         _ => {}
     }
@@ -605,7 +637,11 @@ fn statement_candidates(stmt: &Statement, grammar: tcl_dialect::LexerGrammar) ->
         expr: Some(expr), ..
     } = stmt
     {
-        out.extend(index_subs_in_expr(expr, grammar));
+        out.extend(
+            index_subs_in_expr(expr, grammar)
+                .into_iter()
+                .map(|candidate| (candidate, None)),
+        );
     }
     out
 }
@@ -614,7 +650,7 @@ fn statement_candidates(stmt: &Statement, grammar: tcl_dialect::LexerGrammar) ->
 fn has_candidate(cfg: &CfgFunction, ssa: &SsaFunction, grammar: tcl_dialect::LexerGrammar) -> bool {
     for sb in ssa.blocks.values() {
         for s in &sb.statements {
-            for c in statement_candidates(&s.statement, grammar) {
+            for (c, _) in statement_candidates(&s.statement, grammar) {
                 if plain_var_name(&c.index_arg, tcl_lexer::LexerConfig::from_grammar(grammar))
                     .is_some()
                 {
@@ -713,19 +749,44 @@ where
         }
         let bn = *bid;
         for (idx, s) in sb.statements.iter().enumerate() {
-            let span = statement_span(&s.statement);
-            for cand in statement_candidates(&s.statement, grammar) {
-                if let Some(span) = span {
-                    let site = CandidateSite {
-                        bn,
-                        span,
-                        version_map: &s.uses,
-                        entry_versions: &sb.entry_versions,
-                        block_stmts: &sb.statements,
-                        stmt_idx: idx,
-                    };
-                    ctx.process(&cand, &site, &mut findings);
-                }
+            let Some(span) = statement_span(&s.statement) else {
+                continue;
+            };
+            let candidates = statement_candidates(&s.statement, grammar);
+            // A word reads the statement's versions less the names a
+            // substitution in an earlier word of the same command may have
+            // written.
+            let host = candidates
+                .iter()
+                .any(|(_, start)| start.is_some())
+                .then(|| {
+                    crate::value_transfer::HostSubstitutions::of(
+                        (cfg.blocks.get(bid), sb),
+                        crate::value_transfer::SubstitutionHost::Statement(
+                            crate::value_transfer::StatementId {
+                                block: bn,
+                                index: idx,
+                            },
+                        ),
+                        tcl_lexer::LexerConfig::from_grammar(grammar),
+                        None,
+                    )
+                })
+                .flatten();
+            for (cand, start) in candidates {
+                let versions = match (&host, start) {
+                    (Some(host), Some(start)) => host.versions_at(Some(start)),
+                    _ => Cow::Borrowed(&s.uses),
+                };
+                let site = CandidateSite {
+                    bn,
+                    span,
+                    version_map: &versions,
+                    entry_versions: &sb.entry_versions,
+                    block_stmts: &sb.statements,
+                    stmt_idx: idx,
+                };
+                ctx.process(&cand, &site, &mut findings);
             }
         }
         // Index accesses in a `return [...]` value / branch condition: the read
@@ -1355,5 +1416,39 @@ mod tests {
             )
             .is_empty(),
         );
+    }
+
+    /// #2954 C154 and C155: tclsh prints the braced text, and `0 a` for the
+    /// write, so neither statement reads `$l` at index 5. A braced word
+    /// performs no substitution, and a write in an earlier word of the same
+    /// command lands before a later word's `[lindex]` runs. The whole-word
+    /// read, a write after it and a `foreach` list word are the controls; a
+    /// literal list in the substitution is read cooked (`b`, in range).
+    #[test]
+    fn a_braced_word_or_an_earlier_words_write_is_no_index_read_2954() {
+        let v = bounds("set i 1\nputs [lindex {a b c} $i]\nputs [lindex \"a b c\" $i]\n");
+        assert!(v.is_empty(), "{v:?}");
+        for head in [
+            "set l {a b c}\nfor {set i 0} {$i < 5} {incr i} {}\n",
+            "set l {a b c}\nset i 5\n",
+        ] {
+            for tail in [
+                "puts {[lindex $l $i]}\n",
+                "lappend out [set i 0] [lindex $l $i]\n",
+                "puts [set i 0][lindex $l $i]\n",
+            ] {
+                let v = bounds(&format!("{head}{tail}"));
+                assert!(v.is_empty(), "{tail}: {v:?}");
+            }
+            for tail in [
+                "puts [lindex $l $i]\n",
+                "lappend out [lindex $l $i] [set i 0]\n",
+                "foreach x [lindex $l $i] {puts $x}\n",
+            ] {
+                let v = bounds(&format!("{head}{tail}"));
+                assert_eq!(v.len(), 1, "{tail}: {v:?}");
+                assert_eq!(v[0].0, "W230");
+            }
+        }
     }
 }

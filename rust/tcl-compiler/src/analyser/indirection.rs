@@ -451,6 +451,17 @@ fn latest_binding<'a>(result: &'a AnalysisResult, key: &str, as_of: u32) -> Opti
         .max_by_key(|b| b.at)
 }
 
+/// Whether a load-level `rename KEY …` or deletion of `key`, after the
+/// binding installed at `bound_at`, has emptied the slot by `as_of` (#973).
+fn slot_emptied_after(result: &AnalysisResult, key: &str, bound_at: u32, as_of: u32) -> bool {
+    result
+        .retired_commands
+        .get(key)
+        .into_iter()
+        .flatten()
+        .any(|&at| at > bound_at && in_effect(result, at, as_of))
+}
+
 /// The alias occupying the already-resolved command slot at `call_off`.
 /// The declaration is kept even when it prepends arguments, so hover can
 /// describe the actual command prefix.
@@ -539,7 +550,7 @@ pub fn walk(
                 resolve_at: as_of,
             });
         };
-        if binding.prepends_args {
+        if binding.prepends_args || slot_emptied_after(result, &key, binding.at, as_of) {
             return None;
         }
         let source = canonicalise(binding.source);

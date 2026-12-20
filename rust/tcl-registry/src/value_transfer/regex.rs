@@ -335,6 +335,10 @@ impl CommandSemantics for RegexpSemantics {
         }
     }
 
+    fn truthy_result_writes_outputs(&self) -> bool {
+        true
+    }
+
     fn evaluate(&self, input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {
         Self::evaluate_regexp(input, budget)
     }
