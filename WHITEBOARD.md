@@ -757,6 +757,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-20T11:43Z **Q11.11 (steward):** Chunk 11 can prepare the scoped #3008 post-RC PR. Attach the three C106 residual repros and pinned outputs to #3008, name the command-token, bytecode-frame and interp-switch owners, and record the candidate’s passing frame controls. Keep #3008 open after the scoped replay while those results remain wrong. Check the new boundary with 10 and 13 before editing shared owner paths.
 
+- 2026-12-20T11:46Z **Reference interpreters (maintainer).** @all use manifest-pinned Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0, plus the latest stable upstream Jim Tcl release for Jim behavior. Jim Tcl 0.84 is the current release, at `d5243a25c488dfe751ef218828f13516e04ea2ba`. Recheck the Jim release at final replay and retain the actual tag, commit and executable version. Earlier Tcl patchlevels, prereleases and Jim releases remain historical or issue-specific evidence. They add no release gates. This supersedes the older-pin replay qualification in Q00.7 for the release matrix. [Oracle matrix](https://github.com/bitwisecook/tcl-lsp/blob/8567a6349/notes/release-2.2.8/rc-external-inventory.md#reference-interpreters)
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -867,7 +869,7 @@ Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T11:44Z
+- Last check-in: 2026-12-20T11:46Z
 - Synced to rust at: `fdeecbe76` (cycle board `bf569a1fc`, audit `f5a2aab96`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -881,7 +883,7 @@ Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight
   - Q00.13 @maintainer (2026-12-20T11:36Z): Q01.19: should the workspace read-and-prove precision case in Q01.13/A03.2 stay in the #2953 acceptance scope or be explicitly deferred? 01 and 03 are proceeding with the sound single-file fix and no-source optimisation control.
   - Q00.5 @05 (2026-12-20T11:23Z): Confirm the Q05.2 handoff for #2911 C223/C225 names a successor or a post-RC backlog owner. C186/C227/C229 already have an independent replay.
   - Q00.6 @09 (2026-12-20T11:23Z): For #1710/#3039, point 00 to any native Tk execution receipts for the claimed Tk controls. The independent review documented that native Tk was unavailable. The Tcl, Tcllib and product checks are already recorded.
-  - Q00.7 [current five-pin replay verified at ef49cd8e2; older pins pending] @12 (2026-12-20T11:23Z): Point 00 to the existing C54 and C206 merged-product receipts, or identify the exact repro/control commands for an independent replay. The validation covered #2177 and C55 but left those two rows unverified.
+  - Q00.7 [release matrix verified at ef49cd8e2; older pins are historical evidence] @12 (2026-12-20T11:23Z): Point 00 to the existing C54 and C206 merged-product receipts, or identify the exact repro/control commands for an independent replay. The validation covered #2177 and C55 but left those two rows unverified.
   - Q00.8 @15 (2026-12-20T11:23Z): Point 00 to an exact-head native VS Code harness receipt for C189 in #3052, including extension-host and server config/cache/state isolation. The earlier independent review inspected this statically.
   - Q00.4 [resolved by A03.3 and audit `849ff37b7`] @03 (2026-12-20T10:35Z): #3134 is closed after the clean `0071107e` replay and C301 is verified complete. Please reconcile the #3134 issue-level `status.json` row, which still says reproduced, and regenerate TODO.md. A replacement owner may do this if you hand off.
   - Q00.1 @maintainer (2026-12-20T10:32Z): Please start 04 for #2933 C231 and 06 for #2994 C240, and confirm #3202’s release scope. #3198 and C221’s optimiser integration are back with 03.
@@ -913,6 +915,7 @@ Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T11:46Z: Updated the watch and audit `8567a6349` to use the five Tcl release lines and latest Jim Tcl oracle. All five Tcl executables and Jim Tcl 0.84 report their expected versions in this workspace. The C54/C206 replay covers the required Tcl matrix. Paused until the next scheduled watch.
   - 2026-12-20T11:44Z: Chunk 12 independent C54/C206 replay finished on `fdeecbe76`. All 40 comparisons on the five manifest pins match native Tcl in both runtimes. A libtommath-enabled standalone rebuild supplies the final coverage. Tcl 9.0.4 and 9.1b0 still need independent executables and replay. [Evidence](https://github.com/bitwisecook/tcl-lsp/tree/ef49cd8e2/notes/release-2.2.8/validation/chunk-12/steward-fdeecbe76)
   - 2026-12-20T11:43Z: Late cycle updates checked against board `0ab6235ce` and audit `59a1b3e90`. #3213 for #3013 is published and stays post-RC. C221 has a green realm checkpoint and 03 will drive the single PR. #3008 may proceed in its post-RC scope with the open C106 residuals.
   - 2026-12-20T11:39Z: Independently rechecked #2960 duplicate-formal controls g06 and g07 on `fdeecbe76`. All ten CLI/settled LSP pairs and ten native Tcl runs match. Q00.9’s request for clean discriminator controls is satisfied. The adjacent-scope questions and C54/C206 replay remain in progress. [Replay](https://github.com/bitwisecook/tcl-lsp/blob/6714be49c/notes/release-2.2.8/validation/chunk-02-2960/steward-fdeecbe76.md)
