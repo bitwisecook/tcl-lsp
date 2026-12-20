@@ -184,12 +184,22 @@ pub(crate) fn var_error(interp: &mut Interp, name: &[u8], e: VarError) -> Code {
     if e == VarError::Confined {
         return interp.confined_store_error(name);
     }
+    if e == VarError::DetachedElement {
+        return interp.report_variable_miss(
+            tcl_cmd_core::VarOp::Set,
+            name,
+            None,
+            tcl_cmd_core::VarMiss::DetachedElement,
+        );
+    }
     let verb = match e {
         VarError::IsArray => &b"\": variable is array"[..],
         VarError::IsScalar => &b"\": variable isn't array"[..],
         VarError::NoSuchNamespace => &b"\": parent namespace doesn't exist"[..],
         VarError::IsConstant => &b"\": variable is a constant"[..],
-        VarError::TraceError | VarError::Confined => unreachable!("handled above"),
+        VarError::TraceError | VarError::Confined | VarError::DetachedElement => {
+            unreachable!("handled above")
+        }
     };
     let mut msg = b"can't set \"".to_vec();
     msg.extend_from_slice(name);
@@ -213,6 +223,7 @@ pub(crate) fn split_store_error(
         VarError::IsScalar => VarMiss::NotArray,
         VarError::NoSuchNamespace => VarMiss::ParentNamespace,
         VarError::IsConstant => VarMiss::Constant,
+        VarError::DetachedElement => VarMiss::DetachedElement,
         VarError::TraceError | VarError::Confined => return var_error(interp, name, error),
     };
     interp.report_variable_miss(VarOp::Set, base, index, miss)

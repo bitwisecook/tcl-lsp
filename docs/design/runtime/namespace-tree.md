@@ -587,29 +587,25 @@ It is one classification plus one link walk.
    a level-0 frame target is canonicalised to `VarHome::Namespace(GLOBAL)` at
    the link site.
 
-`Namespaces::var_home` performs the qualified split, and it is deliberately
-**not** `home_of`: variable resolution has no existence-checked fall-through,
-so it commits to the first namespace the qualifier resolves to rather than
-continuing to search. That asymmetry is the C behaviour.
+`Namespaces::var_home` performs the qualified split. Ordinary variable lookup
+uses the namespace's variable table as well as the namespace path. Tcl 8.x
+tries a relative name in the current namespace first, then uses an existing
+binding at the corresponding global path. This covers unqualified names
+outside a proc and relative qualified names. If neither binding exists,
+creation uses the primary namespace. Tcl 9 uses the primary namespace only.
+`variable` and `namespace upvar` address their selected namespace directly.
 
-**The link walk.** `global`, `variable`, and `upvar` all install the same
-shape: a `Var::Link { home, name, elem }` in the current home table. Resolution
-follows links to a concrete `Place` (a table, a simple name, and an optional
-array element), bounded by `LINK_LIMIT` so a pathological alias cycle cannot
-spin forever. Because the link stores a *path* rather than a pointer, the
-target may be created after the link (C's lazy `upvar` behaviour), and a target
-table reallocating cannot dangle it.
+**The link walk.** `global`, `variable`, and `upvar` all install a
+`Var::Link { home, name, elem }`. Resolution follows links to a concrete
+`Place` bounded by `LINK_LIMIT`. Element links retain the original array
+entry. Unsetting the whole array detaches those entries, and a replacement
+array at the same path cannot receive writes through the old aliases.
+`upvar` rejects a destination that is itself the resolved scalar target.
 
-`variable` also uses a self-link as its declared-but-undefined marker: a `Link`
-whose `name` equals its own key and has no element is exactly the undefined
-`Var` that the first write turns into a real `Scalar` or `Array`.
-
-**One dialect switch lives here.** Tcl 8.x resolves an unqualified variable at
-namespace scope to the *global* variable when the namespace has none but the
-global namespace does; 9.0 removed that fallback (TIP 278,
-`TCL_NAMESPACE_ONLY`). `Namespaces::ns_var_global_fallback` defaults to the 9.0
-behaviour and is flipped by an 8.x embedding through
-`Interp::set_runtime_version`.
+An undefined namespace binding declared by `variable` is visible to
+`info vars` even before its first write. An undefined binding created only
+for a trace participates in lookup and trace dispatch but stays hidden from
+variable listings. Removing its last trace releases that binding.
 
 ## 6. Implementation map
 
@@ -798,9 +794,8 @@ installs a `Var::Link` with `home: VarHome::Namespace` in the current frame.
 ### 8.6 `upvar` into a namespace variable
 
 The same `Link { home, name, elem }` shape covers it, with `VarHome::Namespace`
-as the home. Because the link is a path rather than a pointer, the target
-variable need not exist when `upvar` runs — it is created by the first write
-through the alias, which is C's lazy behaviour.
+as the home. An undefined scalar target can receive its first value through
+the alias. An element link retains the entry in its original array (§5.3).
 
 ### 8.7 `namespace current` inside `uplevel`
 

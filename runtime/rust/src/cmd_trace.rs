@@ -377,6 +377,7 @@ fn trace_var_error(interp: &mut Interp, name: &[u8], error: VarError) -> Code {
         VarError::IsArray => b"variable is array".as_slice(),
         VarError::NoSuchNamespace => b"parent namespace doesn't exist".as_slice(),
         VarError::IsConstant => b"variable is a constant".as_slice(),
+        VarError::DetachedElement => tcl_cmd_core::VarMiss::DetachedElement.reason().as_bytes(),
         VarError::TraceError => b"trace callback failed".as_slice(),
         VarError::Confined => b"stores are confined to the activation".as_slice(),
     };
@@ -756,16 +757,15 @@ fn var_trace_apply(
                     && t.command == command
             });
         if let Some(i) = pos {
-            let last_element_trace = {
+            let last_trace = {
                 let mut table = interp.traces.borrow_mut();
                 table.traces.remove(i);
-                q_elem.is_some()
-                    && !table.traces.iter().any(|trace| {
-                        trace.elem == q_elem && same_variable(trace, &q_base, q_ns, q_level)
-                    })
+                !table.traces.iter().any(|trace| {
+                    trace.elem == q_elem && same_variable(trace, &q_base, q_ns, q_level)
+                })
             };
-            if last_element_trace {
-                interp.discard_traced_array_element(&name);
+            if last_trace {
+                interp.discard_trace_binding(&name);
             }
             interp.invalidate_guard_domain(tcl_runtime_api::guard::GuardDomain::VariableTrace);
         }

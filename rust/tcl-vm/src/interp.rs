@@ -105,6 +105,8 @@ pub(crate) enum UpvarLinkError {
     LocalElement,
     /// The alias names an absent namespace.
     LocalNamespace,
+    /// The alias and the target are the same cell.
+    SelfLink,
     /// The alias already names a defined scalar or array cell.
     Exists,
     /// The alias owns traces, which cannot be discarded by link installation.
@@ -9361,6 +9363,8 @@ impl Vm {
                 .map(|(parent, element)| (parent, element.to_owned()))
             {
                 self.discard_undefined_array_shell(parent, &element, key);
+            } else {
+                self.discard_undefined_variable(key);
             }
         }
         if removed {
@@ -10165,20 +10169,27 @@ impl Vm {
         {
             return Some(ArrayOperationBinding::Element);
         }
-        for (level, frame) in self.frames.iter().enumerate() {
-            if let Some((name, _)) = frame.locals.iter().find(|(_, raw)| **raw == id) {
-                return Some(ArrayOperationBinding::Variable(VarBinding {
-                    owner: VarTableOwner::Frame(level),
-                    name: name.clone(),
-                }));
-            }
-        }
-        for (&ns, table) in &self.ns_vars {
+        self.find_variable_binding(id)
+            .map(ArrayOperationBinding::Variable)
+    }
+
+    fn find_variable_binding(&self, id: VarId) -> Option<VarBinding> {
+        let tables = self
+            .frames
+            .iter()
+            .enumerate()
+            .map(|(level, frame)| (VarTableOwner::Frame(level), &frame.locals))
+            .chain(
+                self.ns_vars
+                    .iter()
+                    .map(|(ns, table)| (VarTableOwner::Namespace(*ns), table)),
+            );
+        for (owner, table) in tables {
             if let Some((name, _)) = table.iter().find(|(_, raw)| **raw == id) {
-                return Some(ArrayOperationBinding::Variable(VarBinding {
-                    owner: VarTableOwner::Namespace(ns),
+                return Some(VarBinding {
+                    owner,
                     name: name.clone(),
-                }));
+                });
             }
         }
         None
@@ -10192,16 +10203,20 @@ impl Vm {
             // parent teardown removes it.
             return;
         };
-        let discard = self.var_arena.is_final_operation_ref(id)
-            && matches!(
-                self.var_arena.get(id).map(crate::vars::VarCell::state),
-                Some(Local::Undefined)
-            )
-            && !self.var_arena.has_link_refs(id)
-            && !self.var_traces.contains_key(&id);
-        if !discard {
-            return;
+        if self.var_arena.discardable_variable(id, 1) {
+            self.remove_variable_binding(binding, id);
         }
+    }
+
+    fn discard_undefined_variable(&mut self, id: VarId) {
+        if self.var_arena.discardable_variable(id, 0)
+            && let Some(binding) = self.find_variable_binding(id)
+        {
+            self.remove_variable_binding(&binding, id);
+        }
+    }
+
+    fn remove_variable_binding(&mut self, binding: &VarBinding, id: VarId) {
         let removed = self
             .var_table_mut(binding.owner)
             .and_then(|table| {
@@ -11389,11 +11404,13 @@ impl Vm {
             f.locals
                 .iter()
                 .filter(|(_, id)| {
-                    include_links
-                        || matches!(
-                            self.var_arena.get(**id).map(crate::vars::VarCell::state),
-                            Some(Local::Scalar(_) | Local::Array(_))
-                        )
+                    self.var_arena.get(**id).is_some_and(|cell| {
+                        if include_links {
+                            cell.is_listed()
+                        } else {
+                            matches!(cell.state(), Local::Scalar(_) | Local::Array(_))
+                        }
+                    })
                 })
                 .map(|(n, _)| n.clone())
                 .collect()
@@ -11511,6 +11528,7 @@ impl Vm {
         let Some(target) = target else {
             return Err(UpvarLinkError::TargetNamespace);
         };
+        self.var_arena.declare_namespace_variable(target);
         if self.current_level() == 0 && owner == ROOT_NS && local == target_binding.name {
             return Ok(());
         }
@@ -11536,10 +11554,6 @@ impl Vm {
     ) -> Result<(), UpvarLinkError> {
         let (other_base, other_key) =
             elem_ref(other).map_or((other, None), |(base, key)| (base, Some(key)));
-        if !self.var_parent_exists_from(target_level, other_base) {
-            return Err(UpvarLinkError::TargetNamespace);
-        }
-
         let Some(binding) = self.var_binding_from(other_base, target_level) else {
             return Err(UpvarLinkError::TargetNamespace);
         };
@@ -11550,9 +11564,7 @@ impl Vm {
                 .is_some_and(|frame| frame.proc_name.is_some()),
             VarTableOwner::Namespace(_) => false,
         };
-        let target_name =
-            other_key.map_or_else(|| other.to_owned(), |key| format!("{other_base}({key})"));
-        let Some(target) = self.ensure_target_var_from(&target_name, target_level) else {
+        let Some(target) = self.ensure_target_var_at_binding(&binding, other_key) else {
             return Err(UpvarLinkError::TargetNamespace);
         };
         self.install_upvar_link(target, owner_is_proc, local)
@@ -11655,6 +11667,10 @@ impl Vm {
             .and_then(|table| table.get(&binding.name))
             .copied()
         {
+            if raw == target {
+                self.discard_undefined_variable(target);
+                return Err(UpvarLinkError::SelfLink);
+            }
             match self.var_arena.get(raw).map(crate::vars::VarCell::state) {
                 Some(Local::Link(_)) => {}
                 Some(Local::Undefined) => {
@@ -11755,13 +11771,30 @@ impl Vm {
                 qualifiers.pop();
             }
             let context = self.ns_id_stack.get(start).copied().unwrap_or(ROOT_NS);
-            let mut parent = if name.starts_with("::") {
+            let absolute = name.starts_with("::");
+            let mut parent = if absolute {
                 Vec::new()
             } else {
                 self.ns_path(context)
             };
+            let context_length = parent.len();
             parent.extend(qualifiers);
-            let id = self.namespace_var_token(start, &parent, name.starts_with("::"))?;
+            let primary = self.namespace_var_token(start, &parent, absolute);
+            let holds = |id| {
+                self.var_table(VarTableOwner::Namespace(id))
+                    .is_some_and(|table| table.contains_key(&tail))
+            };
+            let id = if !absolute
+                && context_length != 0
+                && self.ns_var_global_fallback()
+                && !primary.is_some_and(holds)
+            {
+                self.namespace_var_token(start, &parent[context_length..], true)
+                    .filter(|id| holds(*id))
+                    .or(primary)?
+            } else {
+                primary?
+            };
             return Some(VarBinding {
                 owner: VarTableOwner::Namespace(id),
                 name: tail,
@@ -11986,15 +12019,12 @@ impl Vm {
             resolved.base_id.filter(|_| resolved.elem.is_some()),
             recover_linked_array,
         );
-        if matches!(
-            self.var_arena.get(id).map(crate::vars::VarCell::state),
-            Some(Local::Array(_))
-        ) {
-            // This storage-only path runs no child unset callbacks, so release
-            // the detached table and its bindings immediately.
-            let _ = self.var_arena.replace_state(id, Local::Undefined);
-        } else {
-            let _ = self.var_arena.unset_state(id);
+        // This storage-only path runs no child unset callbacks, so release
+        // the detached table and its bindings immediately.
+        if let Some(Local::Array(elements)) = self.var_arena.unset_state(id) {
+            for element in elements.into_values() {
+                self.var_arena.unbind(element);
+            }
         }
 
         let raw = if let Some(key) = &resolved.elem {
@@ -12050,30 +12080,9 @@ impl Vm {
     /// than creating it implicitly. `key` is the element word of a write to
     /// `name(key)`.
     fn validate_var_parent(&self, name: &str, key: Option<&str>) -> Result<(), Completion<Value>> {
-        if !tcl_syntax::naming::is_qualified(name.as_bytes()) {
-            return Ok(());
-        }
-        let simple =
-            String::from_utf8_lossy(tcl_syntax::naming::written_command_tail(name.as_bytes()))
-                .into_owned();
-        let mut qualifiers = tcl_syntax::naming::qualifier_segments_owned(name);
-        if !simple.is_empty() {
-            qualifiers.pop();
-        }
-        let context = self.current_ns_id();
-        let mut parent = if name.starts_with("::") {
-            Vec::new()
-        } else {
-            self.ns_path(context)
-        };
-        parent.extend(qualifiers);
-        // A namespace being torn down is unpublished (`namespace exists` is
-        // false) but its variable table remains addressable from unset trace
-        // callbacks until `TclDeleteNamespaceVars` finishes.
-        let exact_dying_parent = self
-            .namespace_var_token(self.current_level(), &parent, name.starts_with("::"))
-            .is_some_and(|id| self.dying_namespaces.contains(&id));
-        if !self.namespace_exists_path(&parent) && !exact_dying_parent {
+        if tcl_syntax::naming::is_qualified(name.as_bytes())
+            && self.var_binding_from(name, self.current_level()).is_none()
+        {
             return Err(completion_from_cmd_error(CmdError::variable(
                 VarOp::Set,
                 name,
@@ -12210,10 +12219,13 @@ impl Vm {
             .and_then(|resolved| resolved.id)
             .is_some_and(|id| !self.var_arena.element_is_attached(id))
         {
-            return Err(crate::command::err_with_code(
-                format!("can't set \"{name}\": upvar refers to element in deleted array"),
-                "TCL WRITE VARNAME",
-            ));
+            return Err(completion_from_cmd_error(CmdError::variable(
+                VarOp::Set,
+                name,
+                None,
+                VarMiss::DetachedElement,
+                VarLookup::Name,
+            )));
         }
         if self.is_constant(name) {
             return Err(completion_from_cmd_error(CmdError::variable(
@@ -12340,11 +12352,12 @@ impl Vm {
     /// installed traces. Array children are purged recursively; link cells are
     /// unbound without touching their targets.
     fn purge_variable_cell(&mut self, raw_id: VarId) {
-        if matches!(
-            self.var_arena.get(raw_id).map(crate::vars::VarCell::state),
-            Some(Local::Link(_))
-        ) {
+        if let Some(Local::Link(target)) =
+            self.var_arena.get(raw_id).map(crate::vars::VarCell::state)
+        {
+            let target = *target;
             let _ = self.var_arena.replace_state(raw_id, Local::Undefined);
+            self.discard_undefined_variable(target);
             return;
         }
         let Some(id) = self.var_arena.resolve(raw_id) else {
@@ -12738,15 +12751,13 @@ impl Vm {
         written_name: &str,
         resolved_name: &str,
     ) -> Result<(), Completion<Value>> {
-        if resolved_name.contains("::") {
-            let namespace = canonical_ns_name(str_slice(tcl_cmd_core::namespace::qualifiers(
-                resolved_name.as_bytes(),
+        if self
+            .var_binding_from(resolved_name, self.current_level())
+            .is_none()
+        {
+            return Err(err(format!(
+                "can't trace \"{written_name}\": parent namespace doesn't exist"
             )));
-            if !self.namespace_exists(&namespace) {
-                return Err(err(format!(
-                    "can't trace \"{written_name}\": parent namespace doesn't exist"
-                )));
-            }
         }
         Ok(())
     }
@@ -14987,7 +14998,17 @@ impl Namespaces for Vm {
 
     fn vars_in(&self, ns: NsId) -> Vec<String> {
         self.var_table(VarTableOwner::Namespace(ns))
-            .map_or_else(Vec::new, |table| table.keys().cloned().collect())
+            .map_or_else(Vec::new, |table| {
+                table
+                    .iter()
+                    .filter(|(_, id)| {
+                        self.var_arena
+                            .get(**id)
+                            .is_some_and(crate::vars::VarCell::is_listed)
+                    })
+                    .map(|(name, _)| name.clone())
+                    .collect()
+            })
     }
 
     fn consts_in(&self, ns: NsId) -> Vec<String> {

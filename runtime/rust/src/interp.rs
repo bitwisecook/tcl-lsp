@@ -4499,8 +4499,8 @@ impl Interp {
         )
     }
 
-    pub(crate) fn discard_traced_array_element(&self, name: &[u8]) {
-        crate::vars::discard_traced_array_element(
+    pub(crate) fn discard_trace_binding(&self, name: &[u8]) {
+        crate::vars::discard_trace_binding(
             &mut self.frames.borrow_mut(),
             &mut self.namespaces.borrow_mut(),
             self.current_ns.get(),
@@ -6548,15 +6548,19 @@ impl Interp {
     }
 
     /// `upvar` — link `local` in the current frame to the resolved `target`.
-    pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) {
-        self.note_variable_link(local, &target.name);
-        crate::vars::make_upvar(
+    pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) -> bool {
+        let target_name = target.name.clone();
+        let installed = crate::vars::make_upvar(
             &mut self.frames.borrow_mut(),
             &mut self.namespaces.borrow_mut(),
             self.current_ns.get(),
             target,
             local,
         );
+        if installed {
+            self.note_variable_link(local, &target_name);
+        }
+        installed
     }
 
     /// The storage resolver's lifetime check for an `upvar` alias.
@@ -6572,15 +6576,19 @@ impl Interp {
 
     /// `upvar … target ns::tail` — install the link as namespace variable
     /// `home_ns::tail` (a qualified local name).
-    pub(crate) fn make_upvar_in(&mut self, home_ns: NsId, tail: &[u8], target: Link) {
-        self.note_variable_link(tail, &target.name);
-        crate::vars::make_upvar_in(
+    pub(crate) fn make_upvar_in(&mut self, home_ns: NsId, tail: &[u8], target: Link) -> bool {
+        let target_name = target.name.clone();
+        let installed = crate::vars::make_upvar_in(
             &mut self.frames.borrow_mut(),
             &mut self.namespaces.borrow_mut(),
             home_ns,
             tail,
             target,
         );
+        if installed {
+            self.note_variable_link(tail, &target_name);
+        }
+        installed
     }
 
     // result
