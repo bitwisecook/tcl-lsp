@@ -799,7 +799,9 @@ list $observed $callerIsPath $missingMessage $missingCode $missingIsPath $encodi
             oo::class create C104 {method test {} {return [info frame 0]}}
             set frame [[C104 new] test]
             set path {}
-            if {[dict exists $frame file]} {set path [file tail [dict get $frame file]]}
+            switch [dict exists $frame file] {
+                1 {set path [file tail [dict get $frame file]]}
+            }
             list [dict get $frame type] $path [info script]";
         for release in [
             tcl_dialect::TclVersion::V8_6,
