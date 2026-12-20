@@ -1939,7 +1939,7 @@
   },
   "2953": {
     "status": "fixing",
-    "note": "Tracks C221. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18T09:3xZ: the maintainer confirmed every (2.2.8) item in PROMPTS.md stays a release item; the RC waits for this one. 2026-12-20: chunk 01 published the binding checkpoint and chunk 03 integrated it at `8b8c01360`. The pinned Tcl CLI test is red on `4a49c9e88` and green on the integration head. Local gates and the workspace precision decision remain pending. [Receipts](notes/2953/chunk03/README.md).",
+    "note": "Tracks C221. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18T09:3xZ: the maintainer confirmed every (2.2.8) item in PROMPTS.md stays a release item; the RC waits for this one. 2026-12-20: chunk 01 published the binding checkpoint and chunk 03 integrated it at `8b8c01360`. The pinned Tcl CLI test is red on `4a49c9e88` and green on the integration head. The runtime-stable workspace proof passed its focused tests and 40 fresh CLI/settled-LSP checks on 326248d21. The combined [PR #3217](https://github.com/bitwisecook/tcl-lsp/pull/3217) at f9d9813e2 passes both local gates and 150 pinned Tcl rewrite comparisons. Exact CI, review, and clean merged replay remain pending. [Workspace evidence](notes/release-2.2.8/c221/chunk-01-w220.md) [Optimiser evidence](notes/2953/chunk03/README.md).",
     "owner": "2.2.8 chunks 01 and 03"
   },
   "2954": {

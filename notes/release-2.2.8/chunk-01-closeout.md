@@ -44,7 +44,9 @@ candidate covers a literal absolute source at a project entry and checks
 the command effects of the entry and the sourced library. The ordinary,
 immediate rebind, delayed rebind, inherited trace and relative-cwd controls
 agree with all five pinned Tcl interpreters. The four focused tests and all 40 fresh workspace diagnostics pass at
-`326248d21`. Combined PR gates and the clean merged replay are pending.
+`326248d21`. Combined [PR #3217](https://github.com/bitwisecook/tcl-lsp/pull/3217) at
+`f9d9813e2` passes both local gates and 150 pinned Tcl rewrite comparisons.
+Exact CI, review, and the clean merged replay are pending.
 [Candidate receipt](c221/chunk-01-w220.md)
 
 ## Deferred and post-RC checkpoints
