@@ -20,6 +20,12 @@ The corrected preflight on the #2438 candidate covered all 28 external reports. 
 
 The RC adds the default directory and explicit directory branches of #2555. All ten native Tcl runs wrote `foo bar` plus a newline and exited zero. The diagnostic replay checks all five profiles for the exact script. [File-output reference runs](rc-diagnostic-controls/2555-reference.json)
 
+## Reference interpreters
+
+The release matrix uses the manifest-pinned Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 interpreters and the latest stable upstream Jim Tcl release for Jim-profile cases. On 20 December 2026, the latest Jim Tcl release is 0.84, tag commit `d5243a25c488dfe751ef218828f13516e04ea2ba`. Recheck the release tag at the final build and record the executable’s version and source commit. [Jim Tcl 0.84](https://github.com/msteveb/jimtcl/releases/tag/0.84)
+
+Select the latest Jim row per Jim case when replaying the historical receipt. Preserve earlier Tcl patchlevel, prerelease and Jim-version rows as historical evidence and use them for issue-specific comparisons where relevant. They add no release gates to the current oracle matrix.
+
 ## Expectations for the next RC
 
 The 20 December GitHub sweep found one additional closed external report since the 14 December replay. Include #940 with the 28 historical cases. Its reporter cases and positive controls passed on `fdeecbe76`. Re-run them on the eventual RC. [#940 witnesses and fresh replay](940/steward-fdeecbe76/README.md)

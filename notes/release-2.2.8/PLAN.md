@@ -128,6 +128,8 @@ The wider backlog includes these older open structural reports.
 
 ## Before the RC
 
+Use the product manifest’s pinned Tcl 8.4, 8.5, 8.6, 9.0 and 9.1 interpreters for Tcl behavior and the latest stable upstream Jim Tcl release for Jim behavior. Record exact patchlevels and the Jim tag and commit with the RC receipts. Older patchlevels, prereleases and Jim versions remain available for historical comparisons and specific reported symptoms. [Replay oracle set](rc-external-inventory.md#reference-interpreters)
+
 The earlier clean local `2.2.8-rc.1+gc66259ff` replay covered 28 reports, 405 product checks and 368 Tcl and Jim runs. The ten #2117 early-read gaps reproduced on that build. Expect the imported and qualified controls to report W210 after #3066, and include the #940 braced and explicit-list pair and conditional accumulator after #3119. Repeat the external-report replay on the eventual RC build and reconcile issues opened since the earlier sweep with the [current GitHub snapshot](../github-state.tsv). [RC verification](rc-verification/README.md) [Report inventory](rc-external-inventory.md)
 
 ## After the RC
