@@ -29,3 +29,32 @@ dispatch. The receiver proof also still needs to see namespace deletion
 (Q06.1 on the coordination board). The supporting Tcl pins matched
 12 of 12 [additional native outcomes](review-native.json) from the
 [traced scripts](repros/).
+
+## Candidate command and namespace coverage
+
+Exact `5c5bd4085` passes all eight focused CLI regressions. The
+[fresh CLI replay](candidate-cli-5c5bd4085.json) matched 45 of 45
+fixture/profile comparisons. Tcl 8.4 and 8.5 still report W002 on the
+unavailable TclOO definer. On the 8.5 profile, the later W123 is now
+absent with the definer error still emitted. The pinned Tcl 8.6.18,
+9.0.5 and 9.1.0 [alias and moved class checks](alias-moved-native.json)
+agreed on all six original Tcl outcomes.
+
+The [product replay driver](replay/run-products.py) takes the product
+worktree, the directory of installed Tcl pins and a JSON receipt path.
+Build `tcl` and `tcl-lsp-server` first. The driver requires fresh binaries
+for the CLI and LSP and checks the published diagnostics, hover and
+completion controls.
+
+## Separate follow-up for method-triggered destruction
+
+After an explicit inherited TclOO `destroy` call, the
+[fixture](repros/method-destruction.tcl) raises
+`invalid command name "obj"` on Tcl 8.6.18, 9.0.5 and 9.1.0. The fresh
+candidate [probe](method-destruction-5c5bd4085.json) shows no W123 at
+that later call. The registry does not currently supply an object
+lifetime transition for the inherited method. A follow-up should resolve
+the dispatch and its actual method provider before consuming a
+registry-declared lifetime effect. Overridden methods and a different
+live instance of the same class are needed as controls. The operator
+recorded this as a separate follow-up under whiteboard Q06.2.

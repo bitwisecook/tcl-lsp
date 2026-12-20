@@ -1,0 +1,44 @@
+[
+  {
+    "fixture": "aliased-teardown.tcl",
+    "patchlevel": "8.6.18",
+    "status": 1,
+    "stdout": "patchlevel=8.6.18\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "fixture": "aliased-teardown.tcl",
+    "patchlevel": "9.0.5",
+    "status": 1,
+    "stdout": "patchlevel=9.0.5\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "fixture": "aliased-teardown.tcl",
+    "patchlevel": "9.1.0",
+    "status": 1,
+    "stdout": "patchlevel=9.1.0\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "fixture": "moved-class-teardown.tcl",
+    "patchlevel": "8.6.18",
+    "status": 1,
+    "stdout": "patchlevel=8.6.18\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "fixture": "moved-class-teardown.tcl",
+    "patchlevel": "9.0.5",
+    "status": 1,
+    "stdout": "patchlevel=9.0.5\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "fixture": "moved-class-teardown.tcl",
+    "patchlevel": "9.1.0",
+    "status": 1,
+    "stdout": "patchlevel=9.1.0\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  }
+]
