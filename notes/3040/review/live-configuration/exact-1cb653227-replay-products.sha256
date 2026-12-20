@@ -1,0 +1,3 @@
+42aa0e4affb4ca9fb15a91fce2990e49c2975433d57fb26f02c11986462ccb15  target/debug/tcl
+c4146ab9e1b742c6c1e91addfe5bce4ec2478529302adf6cf3c4ff63a2384598  target/debug/tclvm
+ce4dae59d96cb9ab366d5a336792dd11db0066fce869bf6e8b8442f57f33e647  target/debug/examples/run_script

@@ -1,0 +1,5 @@
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-registry)
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/runtime/rust)
+    Finished `dev` profile [unoptimized] target(s) in 37.34s
