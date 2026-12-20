@@ -33,3 +33,7 @@ All 70 matching-release and generic cases match stdout, stderr, exit status, and
 [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7894910123)
 
 For Q00.22, the two array/dictionary fixtures were optimised again with the clean `6c75172b9` CLI and replayed under each matching Tcl from 8.5 through 9.1. All eight comparisons agree in stdout, stderr, exit status, and the result through `source`. Each direct run prints `9223372036854775808`. The process outcomes are in `merged-overflow-controls.jsonl`.
+
+## Full local touched-crate suites
+
+On `5295e0345`, whose tree equals the ordinary merge at `6c75172b9`, the full local suites passed with exit status zero. The run covered `tcl-cli` (516 passed), `tcl-compiler` (10,857 passed, six existing ignored tests), and `tcl-registry` (1,494 passed), including doctests. See [the test command and per-target results](touched-suites-summary.txt).
