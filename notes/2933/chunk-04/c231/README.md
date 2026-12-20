@@ -21,3 +21,13 @@ The array element and dictionary increment controls independently preserve `9223
 ## Registry witness follow-up
 
 The existing registry suite on `40822da84` expected Tcl 9 scalar increments to always widen, and expected the old representation decline for Tcl 8.4 wide overflow. The focused runs reproduced both failures. The test-only commit `5295e0345` checks the dispatch-dependent decline on Tcl 8.4 and Tcl 9 and retains the Tcl 8.5 and 8.6 widening, the ordinary exact results, and the command-error controls. All 82 registry value-transfer tests passed.
+
+## Clean merged verification
+
+[PR #3223](https://github.com/bitwisecook/tcl-lsp/pull/3223) merged normally at `6c75172b9991a920e5dc052e250f8e19ba2136e5`. The merge tree is identical to tested head `5295e0345`. Both local gates and all eight [required CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50679811553) passed. The exact-head [review](https://github.com/bitwisecook/tcl-lsp/pull/3223#issuecomment-7894604930) was clean and there were zero review threads.
+
+A detached worktree with its own empty target built `tcl-cli` and `tcl-lsp-server` using `source scripts/dev/agent-build-env.sh` and `cargo build --locked -p tcl-cli -p tcl-lsp-server`. The CLI reported `0.1.0+g6c75172b`. Run `replay.py` against its binary and the directory of `make ensure-tcl-deps` wrappers, then run `probe.py` against the merged worktree. `check-merged.py` validates the resulting receipts and freshness flags.
+
+All 70 matching-release and generic cases match stdout, stderr, exit status, and the result through `source`. Across all 210 cases, 192 match and the 18 other outcomes use a release-specific rewrite under another Tcl release. The in-range Tcl 9 control still rewrites to `puts 41`. All 35 fresh diagnostic pairs match the baseline CLI and the settled LSP on the merge. C231 is verified complete. C167 remains on #2933 and the distinct operand substitution remains on #3222.
+
+[Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7894910123)
