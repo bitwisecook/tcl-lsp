@@ -44,3 +44,9 @@ exceeded the probe's 15-second diagnostics window both in the fixture
 folder and in isolation, so LSP only has a settled result for the focused
 control. All five CLI/native oracle runs for the longer witness complete
 successfully.
+
+The compact rebuild at the exact published `61e78e28e` passed the full
+32-execution candidate replay again. The original exact-head Rust gate
+preceded the workspace-full failure. Its redundant compact rerun was
+stopped after the successful prep-pr to give the remaining touched-crate
+suites disk and CPU capacity.
