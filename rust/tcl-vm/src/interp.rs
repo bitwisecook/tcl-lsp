@@ -11263,23 +11263,25 @@ impl Vm {
     /// Normalise the same filename object returned by `info script`.
     pub(crate) fn normalised_script_filename(&self) -> Option<Rc<[u8]>> {
         let filename = self.script_filename.as_ref()?;
-        if let Some(path) = filename.normalised_path() {
+        let release = self.runtime_version;
+        let host = self.host();
+        if let Some(path) = filename
+            .normalised_path()
+            .and_then(|path| path.bytes_if_current(release, host.env()))
+        {
             return Some(path);
         }
         let name = filename.to_text();
-        if name.as_bytes().is_empty() {
-            return None;
-        }
-        let path = tcl_cmd_core::path::normalize(
+        let path = tcl_cmd_core::path::NormalisedPath::new(
             name.as_bytes(),
-            self.runtime_version,
-            self.host().env(),
-            self.host().filesystem(),
+            release,
+            host.env(),
+            host.filesystem(),
         )
         .ok()?;
-        let path: Rc<[u8]> = path.into();
-        filename.set_normalised_path(Rc::clone(&path));
-        Some(path)
+        let bytes = Rc::clone(path.bytes());
+        filename.set_normalised_path(path);
+        Some(bytes)
     }
 
     /// Replace the filename reported by `info script`.
@@ -14204,20 +14206,9 @@ impl Vm {
             )
         };
         let previous_filename = self.script_filename.replace(filename);
-        let display_path = (evaluation == CommandEvaluation::Direct)
-            .then(|| self.normalised_script_filename())
-            .flatten();
-        let physical_path = display_path.unwrap_or_else(|| {
-            let host = self.host();
-            tcl_cmd_core::path::normalize(
-                path.as_bytes(),
-                self.runtime_version(),
-                host.env(),
-                host.filesystem(),
-            )
-            .unwrap_or_else(|_| path.as_bytes().to_vec())
-            .into()
-        });
+        let physical_path = self
+            .normalised_script_filename()
+            .unwrap_or_else(|| Rc::from(path.as_bytes()));
         let origin = crate::cmd_frames::FrameOrigin {
             file: Some(physical_path),
             line_base: 0,

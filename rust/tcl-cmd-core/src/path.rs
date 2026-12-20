@@ -39,6 +39,7 @@
 //! only `~user` read the home directory itself ([`home_user`]).
 
 use std::borrow::Cow;
+use std::rc::Rc;
 
 use tcl_dialect::TclVersion;
 use tcl_platform::{Env, Filesystem};
@@ -435,16 +436,79 @@ pub fn normalize(
     env: &dyn Env,
     fs: Option<&dyn Filesystem>,
 ) -> Result<Vec<u8>, CmdError> {
+    normalize_with_cwd(name, release, env, fs).map(|(path, _)| path)
+}
+
+/// A path object's normalised representation. Relative names are tied to
+/// the working directory used to resolve them.
+#[derive(Clone)]
+pub struct NormalisedPath {
+    bytes: Rc<[u8]>,
+    cwd: Option<Rc<str>>,
+    reading: PathReading,
+}
+
+impl NormalisedPath {
+    /// Normalise a path while retaining the context needed to reuse it.
+    ///
+    /// # Errors
+    ///
+    /// Where the home directory cannot be found ([`home_directory`]).
+    pub fn new(
+        name: &[u8],
+        release: TclVersion,
+        env: &dyn Env,
+        fs: Option<&dyn Filesystem>,
+    ) -> Result<Self, CmdError> {
+        let reading = PathReading::of_release(release);
+        let (bytes, cwd) = normalize_with_cwd(name, release, env, fs)?;
+        Ok(Self {
+            bytes: bytes.into(),
+            cwd: cwd.map(Rc::from),
+            reading,
+        })
+    }
+
+    /// The normalised bytes captured when this object was created.
+    #[must_use]
+    pub fn bytes(&self) -> &Rc<[u8]> {
+        &self.bytes
+    }
+
+    /// The cached bytes if their path rules and working directory still apply.
+    #[must_use]
+    pub fn bytes_if_current(&self, release: TclVersion, env: &dyn Env) -> Option<Rc<[u8]>> {
+        (self.reading == PathReading::of_release(release)
+            && self
+                .cwd
+                .as_deref()
+                .is_none_or(|cwd| cwd == working_directory(env)))
+        .then(|| Rc::clone(&self.bytes))
+    }
+}
+
+fn working_directory(env: &dyn Env) -> String {
+    env.cwd().unwrap_or_else(|_| String::from("/"))
+}
+
+fn normalize_with_cwd(
+    name: &[u8],
+    release: TclVersion,
+    env: &dyn Env,
+    fs: Option<&dyn Filesystem>,
+) -> Result<(Vec<u8>, Option<String>), CmdError> {
     let reading = PathReading::of_release(release);
     let translated = translate(name, release, env)?;
-    let cwd = env.cwd().unwrap_or_else(|_| String::from("/"));
+    let cwd = (!translated.is_empty() && path_type(&translated, reading) == PathType::Relative)
+        .then(|| working_directory(env));
     let exists = |prefix: &[u8]| fs.is_some_and(|fs| fs.exists(&String::from_utf8_lossy(prefix)));
-    Ok(canonical::normalize_translated(
+    let path = canonical::normalize_translated(
         &translated,
-        cwd.as_bytes(),
+        cwd.as_deref().unwrap_or("/").as_bytes(),
         reading,
         &exists,
-    ))
+    );
+    Ok((path, cwd))
 }
 
 /// The name `dirname` and `tail` read for `name` (`TclPathPart`): where

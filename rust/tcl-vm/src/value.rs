@@ -31,6 +31,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use tcl_cmd_core::namespace::TclStringHashOrder;
+use tcl_cmd_core::path::NormalisedPath;
 use tcl_core_types::RecursionLimit;
 use tcl_runtime_api::CommandEvaluation;
 use tcl_syntax::list;
@@ -121,7 +122,7 @@ enum IntRep {
     /// No typed rep: the value *is* its string (string is always `Some`).
     Str,
     /// A normalised path whose original spelling is cached separately.
-    Path(Rc<[u8]>),
+    Path(Rc<NormalisedPath>),
     /// A wide integer.
     Int(i64),
     /// A double.
@@ -253,7 +254,7 @@ impl Value {
         }
         let (generated, past_cap) = match &*self.0.intrep.borrow() {
             IntRep::Str => (TclText::from(""), false),
-            IntRep::Path(path) => (TclText::from_bytes(path.to_vec()), false),
+            IntRep::Path(path) => (TclText::from_bytes(path.bytes().to_vec()), false),
             IntRep::Int(n) => (TclText::utf8(number::print_wide(*n)), false),
             IntRep::Double(f) => (TclText::utf8(number::print_double(*f)), false),
             IntRep::Bool(b) => (TclText::from(if *b { "1" } else { "0" }), false),
@@ -787,16 +788,16 @@ impl Value {
         Rc::ptr_eq(&self.0, &other.0)
     }
 
-    pub(crate) fn normalised_path(&self) -> Option<Rc<[u8]>> {
+    pub(crate) fn normalised_path(&self) -> Option<Rc<NormalisedPath>> {
         match &*self.0.intrep.borrow() {
             IntRep::Path(path) => Some(Rc::clone(path)),
             _ => None,
         }
     }
 
-    pub(crate) fn set_normalised_path(&self, path: Rc<[u8]>) {
+    pub(crate) fn set_normalised_path(&self, path: NormalisedPath) {
         self.to_text();
-        *self.0.intrep.borrow_mut() = IntRep::Path(path);
+        *self.0.intrep.borrow_mut() = IntRep::Path(Rc::new(path));
         self.0.string_typed.set(false);
     }
 
@@ -812,7 +813,7 @@ impl Value {
             IntRep::Str => (None, Internal::None),
             IntRep::Path(path) => (
                 Some("path"),
-                Internal::Words(address(Rc::as_ptr(path).cast()), 0),
+                Internal::Words(address(Rc::as_ptr(path.bytes()).cast()), 0),
             ),
             IntRep::Int(n) => (Some("int"), Internal::Bits(n.cast_unsigned())),
             IntRep::Double(x) => (Some("double"), Internal::Double(*x)),

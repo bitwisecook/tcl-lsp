@@ -49,6 +49,7 @@ use core::ffi::{c_char, c_void};
 use std::alloc::{alloc, dealloc, realloc, Layout};
 
 use crate::counters;
+use tcl_cmd_core::path::NormalisedPath;
 use tcl_syntax::number::DoubleReadBack;
 
 /// `Tcl_Size` — `ptrdiff_t` in `tcl.h` (Tcl 9 width-agnostic size type).
@@ -106,8 +107,6 @@ static TCL_PATH_TYPE: TclObjType = TclObjType {
     set_from_any_proc: None,
 };
 
-type NormalisedPath = std::rc::Rc<[u8]>;
-
 extern "C" fn path_free(obj: *mut TclObj) {
     // SAFETY: this object owns the boxed path handed to change_type.
     unsafe {
@@ -125,7 +124,7 @@ extern "C" fn path_dup(src: *mut TclObj, dst: *mut TclObj) {
 extern "C" fn path_update_string(obj: *mut TclObj) {
     let path = normalised_path(obj).expect("path string update uses a path object");
     // SAFETY: the update callback has a live object of this type.
-    unsafe { set_string_rep(obj, &path) };
+    unsafe { set_string_rep(obj, path.bytes()) };
 }
 
 pub(crate) fn normalised_path(obj: *mut TclObj) -> Option<NormalisedPath> {

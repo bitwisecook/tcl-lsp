@@ -3702,7 +3702,10 @@ impl Interp {
         // numbered by the file's own lines (base 0, the file *is* the script).
         let mut frame = self.inherited_cmd_frame();
         frame.kind = FrameKind::Source;
-        frame.file = Some(Rc::from(name.as_slice()));
+        frame.file = Some(
+            self.normalised_script_filename()
+                .unwrap_or_else(|| Rc::from(name.as_slice())),
+        );
         frame.line_base = 0;
         self.next_evaluation.set(Some(evaluation));
         let code = self.eval_framed_unpublished(script, frame);
@@ -3839,24 +3842,20 @@ impl Interp {
     /// Normalise the retained filename for a directly evaluated file frame.
     fn normalised_script_filename(&self) -> Option<Rc<[u8]>> {
         let filename = self.current_script()?;
-        if let Some(path) = obj::normalised_path(filename) {
+        let release = self.runtime_version();
+        let host = self.host();
+        if let Some(path) = obj::normalised_path(filename)
+            .and_then(|path| path.bytes_if_current(release, host.env()))
+        {
             return Some(path);
         }
         let name = obj_bytes(filename);
-        if name.is_empty() {
-            return None;
-        }
-        let host = self.host();
-        let path = tcl_cmd_core::path::normalize(
-            &name,
-            self.runtime_version(),
-            host.env(),
-            host.filesystem(),
-        )
-        .ok()?;
-        let path: Rc<[u8]> = path.into();
-        obj::set_normalised_path(filename, Rc::clone(&path));
-        Some(path)
+        let path =
+            tcl_cmd_core::path::NormalisedPath::new(&name, release, host.env(), host.filesystem())
+                .ok()?;
+        let bytes = Rc::clone(path.bytes());
+        obj::set_normalised_path(filename, path);
+        Some(bytes)
     }
 
     /// Replace the object returned by `info script`.
