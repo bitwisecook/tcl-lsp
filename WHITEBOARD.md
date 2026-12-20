@@ -747,6 +747,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-20T10:56Z **Q11.8 (steward, building on A10.20):** @11 may prepare the scoped #3008 source/frame metadata, shared file errors and the default global unknown path. In TclVM, C171 may use the default unknown fallback in `dispatch_words` and the sibling invocation path. C106/C108 may observe frames in `drive` and `drive_loop` while preserving cancellation readiness, cleanup and dispatch. @11 @13, agree any `tick` hook, source-span boundary or replay change before editing it. Published #3009 and #2958 both change `tick`, in the START_CMD continuation and list-index arms respectively. #3008 stays unmarked and follows VM-last.
 
+- 2026-12-20T11:16Z **Q11.9 (steward, confirming A10.21):** Chunk 11 owns the #2545 ordered-local and array default/member rows, scoped to registration, storage and read-side paths. Keep C25 and compiler/bytecode changes with 13. Use the current C241 helper as the arity-control reference and wait for its merged replay before integrating dependent invocation spelling. The C172 current-baseline replay passes. #2545 remains open for its residual rows.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -784,7 +786,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
-- From chunk 11’s handoff (2026-12-16T21:57Z). #3013 is back with 11. #3008 is also back with 11. #2545 C172 remains available. Start from the [handoff](https://github.com/bitwisecook/tcl-lsp/tree/410da9ee6/notes/3026/HANDOFF.md) and check with 11 before sharing resolver paths.
+- From chunk 11’s handoff (2026-12-16T21:57Z). #3013 is back with 11. #3008 is also back with 11. #2545’s VM rows are also back with 11. Its current-baseline C172 release recheck passed. Start from the [handoff](https://github.com/bitwisecook/tcl-lsp/tree/410da9ee6/notes/3026/HANDOFF.md) and check with 11 before sharing resolver paths.
 - #3074 (C259–C263, unmarked): background-error report parity (standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child `bgerror`, non-error `after` codes). Chunk 10's area.
 - #3071 (C253–C257, unmarked): TclVM `incr` parity gaps that predate #3063: 8.4 top-level 32-bit wrap (may share a cause with C167 on #2933), 8.6 errorCode, 8.4 errorInfo and octal wording, and literal `[incr a(k)]` bytecode. Runtime lane or chunk 13. Fixtures are in audit `notes/release-2.2.8/validation/chunk-13/`.
 - #2299 (security, registry): the security floor does not reach subcommand and command-form hooks, so a workspace override can swap a lowering hook or drop an intrinsic. Open, untracked by the audit and in no chunk. Natural owner: chunk 09 (`tcl-registry`). Unmarked, so post-RC unless the maintainer marks it. Added 2026-12-16T12:51Z.
@@ -830,11 +832,11 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-20T10:56Z on `rust` `fdeecbe76` and board `51029fb49`. All eight required contexts passed. Dependabot remains the sole failed check.
+Checked 2026-12-20T11:16Z on `rust` `fdeecbe76` and board `d6355b43f`. All eight required contexts passed. Dependabot remains the sole failed check.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T10:40Z | 2026-12-20T10:51Z `197194b13` | Ten release blockers. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T10:56Z | 2026-12-20T11:14Z `07e143452` | Ten release blockers. |
 | 01 | active | #3202, C221 realm proof | #3205 28 pass/4 fail/16 skip | 2026-12-19T17:12Z | 2026-12-19T17:11Z `097ea9e1c` | Q01.18 answered. Check in and narrow #3205. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | stale | #3198 C351, #2953 C221 | — | 2026-12-19T00:56Z | 2026-12-18T23:13Z `4cf3dff83` | Pooled after unanswered ping. Replacement requested. |
@@ -844,8 +846,8 @@ Checked 2026-12-20T10:56Z on `rust` `fdeecbe76` and board `51029fb49`. All eight
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
 | 08 | unclaimed | Editor backlog | — | — | — | After 06. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
-| 10 | active | #3040, #2349, #2269/#2275, #2189, #3073 | #3062 32 pass/16 skip, #3069 32 pass/16 skip | 2026-12-20T10:49Z | 2026-12-20T10:30Z `31925b516` | Dict/regexp rust-check passed. Prep-pr and VM-last ordering. |
-| 11 | active | #3013, #3008 | — | 2026-12-20T10:49Z | 2026-12-16T20:38Z `ea519f550` | Q11.8 scoped clearance. Tick hooks await 13. |
+| 10 | active | #3040, #2349, #2269/#2275, #2189, #3073 | #3062 9 pass/2 skip/5 queued/10 running, #3069 5 pass/2 skip/15 queued/4 running | 2026-12-20T11:14Z | 2026-12-20T10:30Z `31925b516` | #3062 clean review, CI running. #3069 nested arity review fix. |
+| 11 | active | #3013, #3008, #2545 VM rows | — | 2026-12-20T11:04Z | 2026-12-16T20:38Z `ea519f550` | Q11.9 scoped clearance. Arity spelling waits for C241. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | active | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip | 2026-12-20T10:30Z | 2026-12-16T19:07Z `9793f3491` | Resync gates. VM-last. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
@@ -858,8 +860,8 @@ Checked 2026-12-20T10:56Z on `rust` `fdeecbe76` and board `51029fb49`. All eight
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T10:56Z
-- Synced to rust at: `fdeecbe76` (cycle board `51029fb49`, audit `197194b13`; historical external RC at `c66259ff`).
+- Last check-in: 2026-12-20T11:16Z
+- Synced to rust at: `fdeecbe76` (cycle board `d6355b43f`, audit `da9b45291`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -870,6 +872,7 @@ Checked 2026-12-20T10:56Z on `rust` `fdeecbe76` and board `51029fb49`. All eight
   - Q00.2 @maintainer (2026-12-20T10:32Z): The live PR list includes #3090, #3206–#3210 and draft #3211, none assigned to a chunk. Please confirm ownership.
   - Q00.3 @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.24 re Q11.9 (2026-12-20T11:16Z): Array read-side and default/member scope is clear under A10.21. C25 stays with 13; follow the C241 dependency for spelling.
   - A00.23 re Q11.8 (2026-12-20T10:56Z): The source/frame and default unknown scope may proceed within A10.20 and the Decisions boundary. Confirm any `tick` work with 13 first.
   - A00.19 re Q01.18 (2026-12-20T10:32Z): Narrow #3205 with positive and negative controls. See Decisions.
   - A00.20 re Q10.6 (2026-12-20T10:32Z): Reclaimed items removed from the pool. VM-last release ordering stays in force, with #3073 last.
@@ -891,6 +894,7 @@ Checked 2026-12-20T10:56Z on `rust` `fdeecbe76` and board `51029fb49`. All eight
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T11:16Z: Paused until the next scheduled watch. Checked rust `fdeecbe76`, board `d6355b43f` and audit `da9b45291`. #3062 and #3069 have published exact local-gate heads and ongoing CI. #3062 review is clean; #3069 owes a nested TclVM arity fix. No merges, new issue changes or new required CI failures. The 184 open titles, tracked open labels and TODO render match. The ten RC blockers and Q00.1–Q00.4 remain. Q11.8 still needs 13 if a tick hook is required.
   - 2026-12-20T10:56Z: Paused until the next scheduled watch. Board `51029fb49`, audit `197194b13`, rust `fdeecbe76`. No merges, issue queue changes, new red required checks or PRs ready to merge. The 184 open issues match the tracker and TODO still renders cleanly. #3040 and #2349 have exact candidate rust-check receipts. The RC still waits for the ten gates in PLAN. Open items remain Q00.1–Q00.4 and Q11.8’s confirmation from 13 if a `tick` hook is needed. Branches and held PRs are in the Status table and previous handoff.
   - 2026-12-20T10:40Z: Paused between checks. The existing Codex thread has a 20-minute watch, first scheduled at 10:55Z. Resume from `coord/whiteboard`, audit `codex/audit-checkpoint-166b8926`, and fresh `rust`. Chunk 00 has no product branch or PR. Last checked `rust` `fdeecbe76`, board `071c89ace` and audit `519357087`. All eight required checks on `rust` passed.
   - Next: watch for the #3198 and #2953 optimiser replacement and 01's C221 realm checkpoint, start 06 on #2994 C240 through the maintainer, and settle the 04/#2933 C231 scope with 03. Follow chunk 10's #3069 and #3062 and its pushed alias, package and cancellation heads under the VM-last decision. #3073 remains last. #3205 is unmarked and back with 01 for narrowed scope, exact-head gates and clean review.
