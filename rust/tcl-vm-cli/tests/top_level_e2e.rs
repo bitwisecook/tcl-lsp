@@ -1554,11 +1554,28 @@ set filename [join {compiled tcl} .]
 set observed [source $filename]
 set callerIsPath [string match {value is a path *} [::tcl::unsupported::representation $filename]]
 puts [list $observed $callerIsPath]
+set absent [join {./absent tcl} .]
+catch {source -encoding badEncoding $absent} missingMessage options
+set missingIsPath [string match {value is a path *} [::tcl::unsupported::representation $absent]]
+puts [list $missingMessage [dict get $options -errorcode] $missingIsPath]
+set existing [join {./compiled tcl} .]
+catch {source -encoding badEncoding $existing} encodingMessage options
+set encodingIsPath [string match {value is a path *} [::tcl::unsupported::representation $existing]]
+puts [list $encodingMessage [dict get $options -errorcode] $encodingIsPath]
 ";
     assert_releases(
         &["8.6", "9.0", "9.1"],
         script,
         true,
-        ("{1 1 compiled.tcl} 1\n", "", 0),
+        (
+            concat!(
+                "{1 1 compiled.tcl} 1\n",
+                "{couldn't read file \"./absent.tcl\": no such file or directory} ",
+                "{POSIX ENOENT {no such file or directory}} 1\n",
+                "{unknown encoding \"badEncoding\"} {TCL LOOKUP ENCODING badEncoding} 1\n",
+            ),
+            "",
+            0,
+        ),
     );
 }

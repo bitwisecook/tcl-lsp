@@ -711,9 +711,23 @@ capture";
                 br"set filename [join {/compiled tcl} .]
 set observed [source $filename]
 set callerIsPath [string match {value is a path *} [::tcl::unsupported::representation $filename]]
-list $observed $callerIsPath",
+set absent [join {./absent tcl} .]
+catch {source -encoding badEncoding $absent} missingMessage
+set missingCode $::errorCode
+set missingIsPath [string match {value is a path *} [::tcl::unsupported::representation $absent]]
+set existing [join {./compiled tcl} .]
+catch {source -encoding badEncoding $existing} encodingMessage
+set encodingCode $::errorCode
+set encodingIsPath [string match {value is a path *} [::tcl::unsupported::representation $existing]]
+list $observed $callerIsPath $missingMessage $missingCode $missingIsPath $encodingMessage $encodingCode $encodingIsPath",
             );
-            assert_eq!(result, b"{1 /compiled.tcl /compiled.tcl} 1", "{release:?}");
+            let expected = concat!(
+                "{1 /compiled.tcl /compiled.tcl} 1 ",
+                "{couldn't read file \"./absent.tcl\": no such file or directory} ",
+                "{POSIX ENOENT {no such file or directory}} 1 ",
+                "{unknown encoding \"badEncoding\"} {TCL LOOKUP ENCODING badEncoding} 1",
+            );
+            assert_eq!(result, expected.as_bytes(), "{release:?}");
         }
     }
 
