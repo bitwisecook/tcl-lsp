@@ -98,3 +98,13 @@ all 223 codegen, depth and golden tests passed locally.
 [Shard 2](https://github.com/bitwisecook/tcl-lsp/actions/runs/50618774325/job/156191541401) ·
 [Shard 4](https://github.com/bitwisecook/tcl-lsp/actions/runs/50618774325/job/156191541337) ·
 [Regression results](resume-7413f3cf/)
+
+Independent review of `7413f3cf` identified an enclosing-command replay
+marker attached to a bracketed list argument. The fail-first
+`ac52b2c58` regression runs a read trace in the first argument that
+rebinds the command in the second. All five pinned shells print
+`1 rebound` and `reads=1`. The fail-first TclVM prints
+`1 {1 rebound}` and `reads=2` on Tcl 8.5 mode. The correction at
+`3411c066b` assigns the replay to the bracketed command and retains
+the first argument's value.
+[Native and fail-first evidence](nested-list-replay/)

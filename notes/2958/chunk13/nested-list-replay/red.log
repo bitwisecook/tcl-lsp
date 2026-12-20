@@ -1,0 +1,42 @@
+   Compiling hybrid-array v0.4.15
+   Compiling ctutils v0.4.9
+   Compiling getrandom v0.4.4
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-version)
+   Compiling serde_json v1.0.157
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling sha1 v0.11.0
+   Compiling hmac v0.13.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cmd-core)
+   Compiling tcl-cache v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cache)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-registry)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-vm)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-compiler)
+   Compiling tcl-vm-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-vm-cli)
+    Finished `test` profile [unoptimized] target(s) in 1m 06s
+     Running tests/top_level_e2e.rs (target/debug/build/tcl-vm-cli/6d5014cd04a9aad0/out/top_level_e2e-6d5014cd04a9aad0)
+
+running 1 test
+test compiled_list_replays_only_the_rebound_substitution ... FAILED
+
+failures:
+
+---- compiled_list_replays_only_the_rebound_substitution stdout ----
+
+thread 'compiled_list_replays_only_the_rebound_substitution' (292498) panicked at rust/tcl-vm-cli/tests/top_level_e2e.rs:142:9:
+assertion `left == right` failed: 8.5
+  left: ("1 {1 rebound}\nreads=2\n", "", 0)
+ right: ("1 rebound\nreads=1\n", "", 0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    compiled_list_replays_only_the_rebound_substitution
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.51s
+
+error: test failed, to rerun pass `-p tcl-vm-cli --test top_level_e2e`
