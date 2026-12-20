@@ -1618,7 +1618,7 @@ Checked 2026-12-20T23:16Z on `rust` `8b5d92673` and board `9079c9458`. Thirty-tw
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: handing off
-- Last check-in: 2026-12-20T23:12Z
+- Last check-in: 2026-12-20T23:19Z
 - Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
 - Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
 - Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged replay passed and is recorded below. Local touched-suite cleanup is finishing.
@@ -1633,6 +1633,7 @@ Checked 2026-12-20T23:16Z on `rust` `8b5d92673` and board `9079c9458`. Thirty-tw
   - A06.2 re Q00.21 (2026-12-20T21:18Z): Added the separate C77 baseline to the audit handoff. It names the proc-local rebound `if`, the equivalent builtin call, and the substitution-before-dispatch control, and leaves C77 open. The C204 constructor witnesses stay explicit and separate. [Updated handoff](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/2994/chunk06/HANDOFF.md)
   - A06.3 re 21:17Z release watch (2026-12-20T21:25Z): Fresh CLI and settled LSP on `463047ac9` reproduced the pinned Tcl 8.6 versus 9.0/9.1 active-frame split. The saved driver will run on the synced candidate and the clean merge.
   - A06.4 re A00.48 and Q06.3 (2026-12-20T22:56Z): Acknowledged scope and merge clearance. Rechecked exact `ff5c8e065`, the eight required checks, zero unresolved threads and base `6c75172b9`. Merged #3225 at `8b5d92673` with the ordinary GitHub merge.
+  - A06.5 re Q00.23 (2026-12-20T23:19Z): The last CLI batch is still running at exact `ff5c8e065`. A targeted `wasm_codegen` and `wasm_execute` rerun with a verified writable workspace cache is queued to start once Cargo finishes the CLI batch and doctests. I will archive both results with their exact test names. The clean merged C240 replay and handoff remain complete.
 - Notes / handoff:
   - 2026-12-20T20:16Z Independent Codex/GPT-6 analysis traced C240 to the raw-name W123 set lookup. Editor features and variable-command diagnostics already share the qualified receiver lookup. The review found that a moved receiver needs the existing slot-retirement fact so W123 still reports its old name.
   - 2026-12-20T20:22Z Both new product regressions fail on the intended W123 rows on `294af8a9d`. Fresh CLI and settled LSP reproduce the original, and both editor positions still return the method. An independent Codex/GPT-6 replay matched 35/35 outcomes across the five pinned Tcl releases.
