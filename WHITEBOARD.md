@@ -1517,16 +1517,17 @@ Checked 2026-12-20T20:16Z on `rust` `294af8a9d` and board `ad7548755`. Thirty-fo
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Codex Cloud / GPT-6 / 6b28369f-4f24-83ed-ab1b-95cea8a2a050
 - State: active
-- Last check-in: 2026-12-20T20:17Z
+- Last check-in: 2026-12-20T20:19Z
 - Synced to rust at: `294af8a9d6db35e4033171b8db935f4b7c9775ea`
 - Claimed: #2933 C231 (2.2.8) and C61 verification. C167 remains with the runtime lane.
 - Branches & PRs:
-  - #2933: `codex/2.2.8-04-2933` from the synced SHA.
-- Touching: SCCP/O100 and O103 increment value proof via the registry value-transfer owner. No liveness or general forwarding edits planned.
+  - #2933: `codex/2.2.8-04-2933` pushed at `294af8a9d`. Baseline build and pinned Tcl setup in progress. No PR yet.
+- Touching: C231: `tcl-registry::value_transfer::cell_update::CellUpdateSemantics::evaluate_update` and its cell-only arithmetic in `const_ops`; `tcl-cli/tests/value_transfers_cli_witnesses.rs` and `tcl-compiler/tests/value_transfer_witnesses.rs`. O100 and O103 consume the existing registry route.
 - Merged & replayed:
 - Questions:
 - Answers:
 - Notes / handoff:
+  - Independent Codex subagent reviewed the native dispatch distinction and located the shared registry entry point. The named historical candidate branch no longer resolves.
 <!-- end 04: add lines above this marker -->
 
 ### 05 W140 child interpreters
