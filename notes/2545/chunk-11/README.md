@@ -57,3 +57,13 @@ branch merged it at `40eac01c0`. The standalone qualified-ensemble oracle
 passes again on the synced tree and the full gates are rerunning. The
 upstream changes are BIG-IP dependencies and workspace checks with no
 overlap in the array, variable, compiler or registry owners.
+
+Published [PR #3218](https://github.com/bitwisecook/tcl-lsp/pull/3218)
+at `40eac01c0fa2c73f9cf46e50d7eb21d0b78650c0`. Both local gates
+passed at that exact head, with [30 smoke tests](prep-pr-40eac01c0.txt)
+and the [393-command backing check](rust-check-40eac01c0.txt). The
+[fresh CLI probe](published-cli-40eac01c0.json) reports five release
+profiles and no freshness warnings. The earlier smoke link hit the
+workspace disk limit and was repeated from a clean target. Independent
+static review found no new issue in the scoped array command registration,
+release gating or error-code correction. [GitHub review requested](https://github.com/bitwisecook/tcl-lsp/pull/3218#issuecomment-7887405120) · [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50630206653)
