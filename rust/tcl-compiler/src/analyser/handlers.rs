@@ -40,7 +40,9 @@
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::surface_admits;
 use tcl_lexer::{Span, Token, TokenType};
-use tcl_registry::definer::TclOoDefinitionSide;
+use tcl_registry::definer::{
+    CallableRole, DefinerFamily, DefinitionBodyGrammar, MemberEffect, TclOoDefinitionSide,
+};
 use tcl_syntax::list::find_element;
 
 use crate::alias::{command_table_transitions, is_current_interpreter, resolve_alias};
@@ -8611,7 +8613,8 @@ impl Analyser {
         // ordinary script's calls can be undefined, and only in a frame the
         // walk knows: `uplevel 1 {helper}` may find `::X::helper` from its
         // caller. Its command-table changes are relative to that frame too.
-        let script = frame_known && self.definition_grammar(arm.controller.name()).is_none();
+        let definition = self.definition_grammar(arm.controller.name());
+        let script = frame_known && definition.is_none();
         // A readable script evaluated in the same frame (eval) must actually
         // complete. An unsupported lookup inside it cannot prove completion.
         if script
@@ -8636,7 +8639,8 @@ impl Analyser {
         if let Some(walk) = self.prefix_walk_commands.as_mut() {
             walk.unknown_frames += unknown;
         }
-        let blocks = self.untyped_body_blocks(&arm_caller, arm.body_span, script, depth + 1);
+        let blocks =
+            self.untyped_body_blocks(&arm_caller, arm.body_span, script, definition, depth + 1);
         if let Some(walk) = self.prefix_walk_commands.as_mut() {
             walk.unknown_frames = walk.unknown_frames.saturating_sub(unknown);
             if blocks.is_none() {
@@ -9270,20 +9274,8 @@ impl Analyser {
     /// Whether a body the registry gives **no** control-arm semantics for is
     /// proved to stop control before its own end.
     ///
-    /// The typed arms above ask the opposite question — *prove* the body falls
-    /// through, or abstain — because a descriptor says what the body is for. An
-    /// untyped body carries no such promise, and asking it to prove
-    /// fall-through would abstain on every script written in a vocabulary this
-    /// walk does not model. A class definition script is the case that settles
-    /// it: `oo::class create C { superclass D }` is an untyped body running
-    /// now, and `superclass` is a definition command, not a command — nothing
-    /// here can type it, so demanding a proof of fall-through would abstain on
-    /// the one construct the computed-metaclass walk exists to read (the tcllib
-    /// clay corpus is built out of exactly these).
-    ///
-    /// So the burden runs the other way: the enclosing statement is walked past
-    /// unless *this* body proves it blocks. Both proofs are registry-owned and
-    /// oracle-checked against tclsh 8.6.16 and 9.0.4, which agree exactly:
+    /// The enclosing statement is walked past unless this body proves it
+    /// blocks. Registry completion describes the two relevant cases:
     ///
     /// * [`InvocationCompletion::Terminates`] — `uplevel 1 {error stop}`,
     ///   `eval {error stop}`, `oo::define C {error stop}`: the statement after
@@ -9305,6 +9297,7 @@ impl Analyser {
         caller: &str,
         body_span: Span,
         script: bool,
+        definition: Option<&DefinitionBodyGrammar>,
         depth: u32,
     ) -> Option<bool> {
         if depth >= MAX_UNKNOWN_BODY_DEPTH || self.registry.is_none() {
@@ -9320,6 +9313,9 @@ impl Analyser {
                 .is_none()
             {
                 return Some(true);
+            }
+            if definition.is_some_and(|grammar| self.prefix_walk_tcloo_member(grammar, &seg)) {
+                continue;
             }
             if self.static_statement_falls_through(caller, &seg, depth, None) {
                 continue;
@@ -9346,6 +9342,39 @@ impl Analyser {
             return (!uncertainty_remains).then_some(false);
         }
         Some(false)
+    }
+
+    /// Stock relation declarations and deferred callables affect TclOO
+    /// dispatch. The prefix walk can inspect subsequent statements without
+    /// treating those declarations as ordinary command-table writes.
+    fn prefix_walk_tcloo_member(
+        &self,
+        grammar: &DefinitionBodyGrammar,
+        seg: &SegmentedCommand,
+    ) -> bool {
+        grammar.family == DefinerFamily::TclOo
+            && seg.expand_word.is_none()
+            && matches!(
+                grammar.member(seg.name()).map(|member| member.effect),
+                Some(
+                    MemberEffect::Relation { .. }
+                        | MemberEffect::Callable {
+                            role: CallableRole::Method
+                                | CallableRole::Constructor
+                                | CallableRole::Destructor,
+                            ..
+                        }
+                )
+            )
+            && self.prefix_walk_commands.as_ref().is_some_and(|walk| {
+                !walk.opaque
+                    && walk.unknown_frames == 0
+                    && walk.unmodelled_paths.is_empty()
+                    && !walk.defined.keys().chain(&walk.maybe).any(|name| {
+                        name.starts_with("::oo::")
+                            || tcl_syntax::naming::key_tail(name) == seg.name()
+                    })
+            })
     }
 
     fn control_arms_for_segment(&self, seg: &SegmentedCommand) -> ControlArms {
