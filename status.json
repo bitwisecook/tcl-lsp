@@ -2469,9 +2469,9 @@
     "note": "Filed by the steward from chunk 14's #2996 side findings. C300. Pre-existing O126 miscompile; chunk 03 area."
   },
   "3134": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed by the steward from chunk 14's #2996 side findings. C301. Pre-existing O126 miscompile; chunk 03 area."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 03",
+    "note": "C301. PRs #3197 and #3200 merged as c02f417f and 0071107e. The clean replay of 0071107e matched 200/200 across pinned Tcl 8.4–9.1 and the full and aggressive profiles. The issue was closed after replay. See notes/release-2.2.8/3134/merged-0071107e/README.md."
   },
   "3135": {
     "status": "reproduced",
