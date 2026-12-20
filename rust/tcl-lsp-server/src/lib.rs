@@ -25818,6 +25818,52 @@ impl Backend {
             self.live_publication_advanced.notify_waiters();
         }
     }
+
+    async fn reschedule_watched_diagnostics(
+        &self,
+        domain_changed: bool,
+        config_changed: bool,
+        revived_while_open: Vec<Uri>,
+    ) {
+        // A watched (non-open) file's create/change/delete shifts the cross-file
+        // resolution domain *and* `workspace_index` (the always-on W120/W123
+        // workspace-refinement input), but no open document's own edit triggered
+        // it — so a push-diagnostic client would keep stale cross-file results (a
+        // suppressed W123, an arity error sourced from the now-changed file, or a
+        // false W120 the refinement would now resolve via a `source` ancestor)
+        // until the caller is next edited. Reschedule every open document — not
+        // just `crossFileResolution`-enabled ones, since the W120/W123 refinement
+        // is unconditional — so both the cross-file pass and the refinement re-run
+        // against the new domain.
+        if domain_changed {
+            self.reschedule_all_open_documents().await;
+        } else {
+            // The buffer remains authoritative, but any entry proof derived
+            // from its former disk bytes must be refreshed for its sourcers.
+            let modified: Vec<_> = {
+                let docs = self.documents.lock("source_binding_disk_change").await;
+                revived_while_open
+                    .into_iter()
+                    .filter_map(|uri| docs.get(&uri).map(|doc| (uri, doc.dialect.clone())))
+                    .collect()
+            };
+            for (uri, dialect) in modified {
+                self.reschedule_diagnostics(uri, dialect).await;
+            }
+        }
+        // Re-read config.ini / .tcl-lsp.ini and re-apply with full precedence,
+        // then rebuild the package database (libraryPaths may have changed) and
+        // re-run open documents so the new settings take effect immediately.
+        if config_changed {
+            // `tclLsp.specPacks` is part of what was just re-applied, so the
+            // pack set may point somewhere else now.
+            self.reload_spec_packs(ReloadTrigger::Config).await;
+            self.reschedule_all_open_documents().await;
+            // Closed files that carry a badge follow the same reconfigured
+            // disabled-code / master-switch state.
+            self.reschedule_closed_file_diagnostics().await;
+        }
+    }
 }
 
 impl LanguageServer for Backend {
@@ -26612,44 +26658,12 @@ impl LanguageServer for Backend {
         drop(scan_guard);
         self.refresh_watched_badges(&closed_badge_clear, &closed_badge_refresh)
             .await;
-        // A watched (non-open) file's create/change/delete shifts the cross-file
-        // resolution domain *and* `workspace_index` (the always-on W120/W123
-        // workspace-refinement input), but no open document's own edit triggered
-        // it — so a push-diagnostic client would keep stale cross-file results (a
-        // suppressed W123, an arity error sourced from the now-changed file, or a
-        // false W120 the refinement would now resolve via a `source` ancestor)
-        // until the caller is next edited. Reschedule every open document — not
-        // just `crossFileResolution`-enabled ones, since the W120/W123 refinement
-        // is unconditional — so both the cross-file pass and the refinement re-run
-        // against the new domain.
-        if domain_changed || package_changed {
-            self.reschedule_all_open_documents().await;
-        } else {
-            // The buffer remains authoritative, but any entry proof derived
-            // from its former disk bytes must be refreshed for its sourcers.
-            let modified: Vec<_> = {
-                let docs = self.documents.lock("source_binding_disk_change").await;
-                revived_while_open
-                    .into_iter()
-                    .filter_map(|uri| docs.get(&uri).map(|doc| (uri, doc.dialect.clone())))
-                    .collect()
-            };
-            for (uri, dialect) in modified {
-                self.reschedule_diagnostics(uri, dialect).await;
-            }
-        }
-        // Re-read config.ini / .tcl-lsp.ini and re-apply with full precedence,
-        // then rebuild the package database (libraryPaths may have changed) and
-        // re-run open documents so the new settings take effect immediately.
-        if config_changed {
-            // `tclLsp.specPacks` is part of what was just re-applied, so the
-            // pack set may point somewhere else now.
-            self.reload_spec_packs(ReloadTrigger::Config).await;
-            self.reschedule_all_open_documents().await;
-            // Closed files that carry a badge follow the same reconfigured
-            // disabled-code / master-switch state.
-            self.reschedule_closed_file_diagnostics().await;
-        }
+        self.reschedule_watched_diagnostics(
+            domain_changed || package_changed,
+            config_changed,
+            revived_while_open,
+        )
+        .await;
     }
 
     async fn will_save_wait_until(
