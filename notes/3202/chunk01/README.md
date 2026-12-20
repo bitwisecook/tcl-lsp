@@ -104,3 +104,13 @@ All 19 focused Clay tests and the full 553-test analyser suite passed.
 The exact product gates and pinned editor replay follow before updating
 the PR from `95c21bac8`. Q01.21 keeps this work in the post-RC successor
 lane.
+
+The generated registry ledger is current at `d46f2db62`. Both local
+gates passed on that exact head. The [fresh symbol replay](definition-suffix-d46f2db62.tsv)
+matches native Tcl on 15 rows. Three valid definitions retain the class,
+including stock abbreviations, forwards, visibility and wrapped methods.
+The incomplete definition and the unreachable suffix after a malformed
+member leave the class absent. The staging branch merges `rust`
+`db753102c` cleanly at `5dd05f812`. Gates are due on the merged
+checkpoint before the next PR push. PR #3205 retains `95c21bac8` and the
+open round-nine review until then.
