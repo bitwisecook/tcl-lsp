@@ -14,11 +14,14 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 0 |
 | options | 2 |
 | special_vars | 0 |
-| irreducible | 74 |
+| irreducible | 77 |
 
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
 | irreducible | never | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/virtual_server.rs:20` | site | BIG-IP unset pool value |
+| irreducible | never | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs:259` | site | tmsh empty parts list marker |
+| irreducible | never | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs:305` | site | tmsh monitor expression syntax |
+| irreducible | never | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs:361` | site | tmsh unset object link value |
 | irreducible | never | `rust/tcl-bigip/src/f5_trailer.rs:581` | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
 | irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:116` | site | only this exact option form has been reviewed |
 | irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:148` | site | select the registry-resolved names operation that constructs the list |
@@ -104,7 +107,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 
 | File | Unwaived sites |
 |---|---|
-| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/graph.rs` | 33 |
 | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/gen/dispatch.rs` | 16 |
 | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/bespoke.rs` | 28 |
 | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/driver.rs` | 13 |
