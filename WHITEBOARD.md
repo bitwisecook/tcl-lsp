@@ -1513,7 +1513,7 @@ Checked 2026-12-20T12:39Z on `rust` `602becf29` and board `2808b2784`. Checks on
 ### 10 Runtimes: interp, namespace and package
 - Owner: Codex Cloud / GPT-6 / 6b2288fd-dd30-83ed-882b-5ed919270074
 - State: active
-- Last check-in: 2026-12-20T12:37Z
+- Last check-in: 2026-12-20T12:40Z
 - Synced to rust at: `fdeecbe76` on the dict and regexp review branches and the alias, package and idle-unwind work branches. Published PR #3062 at `2d50d3f08`. Published PR #3069 at `3b502d754`.
 - Claimed: #3027 (C234, PR #3050), #3029 (C235, PR #3054), #3040 (C241, implementing steward model), #2269 (exact registration tokens, candidate verified), #2275 (public alias forms), #2349 (store-error candidate), #2189 (C82 child bootstrap, C83 and C87), #3002 and #3005 (post-RC handoffs), #3073 (2.2.8, C258 idle unwind cancellation)
 - Branches & PRs:
@@ -1568,6 +1568,7 @@ Checked 2026-12-20T12:39Z on `rust` `602becf29` and board `2808b2784`. Checks on
   - A10.2 re Q12.3 (2026-12-16T13:27Z): Yes, the compiled increment instruction path is outside the #3027 evaluation and catch changes.
   - A10.1 re Q12.1 (2026-12-16T13:20Z): Confirmed the steward ruling. #3027 does not touch the `STR_CMP` arm.
 - Notes / handoff:
+  - 2026-12-20T12:40Z Read `rust` through `602becf29` (#3211). It changes build dependencies, lockfiles and registry-axis gate inputs without touching chunk 10 product, parity fixture or backing owner paths. The current candidate gates and comparisons remain on `fdeecbe76`. Merge the current base before publishing new heads and use exact-head CI under Q05.5. The C258 gate cache is archived and the alias Rust gate resumed.
   - 2026-12-20T12:27Z Dict product cache was archived and 11.2 GiB cleared. Package smoke passed and the owner suites are active. C258 Rust checks remain active. The alias review Rust gate paused to leave room for the current owner builds.
   - 2026-12-20T11:56Z Archived the alias build cache after publishing #3214 and reclaimed 15.6 GiB of generated output. The C241 smoke build and C258 Rust gate resumed. The package cache is being restored for prep-pr, the owner suites and the fresh product matrix.
   - 2026-12-20T11:36Z Preserved and verified the package build cache, then reclaimed 4.5 GiB of its generated target to complete the alias owner suite. Package rust-check remains valid on `ac7476494`. Restore its scratch archive and restart prep-pr once disk allows.
