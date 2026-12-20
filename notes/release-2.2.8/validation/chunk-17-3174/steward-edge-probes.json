@@ -1,0 +1,180 @@
+{
+  "revision": "fdeecbe762a4981629f829de5ce46744e757602c",
+  "language_id": "tcl8.6",
+  "fixtures": {
+    "ascii": "proc target {} {return ok}\nset label ok; target\n",
+    "crlf-unicode-tab": "set label \"🚀漢\"; proc target {} {return ok}\r\n\tset label \"🚀漢\"; target\r\n",
+    "bom-multiline": "﻿# tcl-dialect: tcl8.6\nproc target {} {return ok}\nset label {first\nsecond}; target\n",
+    "unterminated-eof": "proc target {} {return ok}\nset label ok; target\nset tail \"unfinished"
+  },
+  "results": [
+    {
+      "case": "ascii",
+      "operation": "definition",
+      "query": [
+        1,
+        16
+      ],
+      "expected": [
+        [
+          0,
+          5,
+          0,
+          11,
+          "target"
+        ]
+      ],
+      "actual": [
+        [
+          0,
+          5,
+          0,
+          11,
+          "target"
+        ]
+      ],
+      "passed": true,
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "case": "ascii",
+      "operation": "hover",
+      "query": [
+        1,
+        16
+      ],
+      "expected": "proc ::target {} {...}",
+      "actual": "```tcl\nproc ::target {} {...}\n```",
+      "passed": true,
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "case": "crlf-unicode-tab",
+      "operation": "definition",
+      "query": [
+        1,
+        20
+      ],
+      "expected": [
+        [
+          0,
+          22,
+          0,
+          28,
+          "target"
+        ]
+      ],
+      "actual": [
+        [
+          0,
+          22,
+          0,
+          28,
+          "target"
+        ]
+      ],
+      "passed": true,
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "case": "crlf-unicode-tab",
+      "operation": "hover",
+      "query": [
+        1,
+        20
+      ],
+      "expected": "proc ::target {} {...}",
+      "actual": "```tcl\nproc ::target {} {...}\n```",
+      "passed": true,
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "case": "bom-multiline",
+      "operation": "definition",
+      "query": [
+        3,
+        11
+      ],
+      "expected": [
+        [
+          1,
+          5,
+          1,
+          11,
+          "target"
+        ]
+      ],
+      "actual": [
+        [
+          1,
+          5,
+          1,
+          11,
+          "target"
+        ]
+      ],
+      "passed": true,
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "case": "bom-multiline",
+      "operation": "hover",
+      "query": [
+        3,
+        11
+      ],
+      "expected": "proc ::target {} {...}",
+      "actual": "```tcl\nproc ::target {} {...}\n```",
+      "passed": true,
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "case": "unterminated-eof",
+      "operation": "definition",
+      "query": [
+        1,
+        16
+      ],
+      "expected": [
+        [
+          0,
+          5,
+          0,
+          11,
+          "target"
+        ]
+      ],
+      "actual": [
+        [
+          0,
+          5,
+          0,
+          11,
+          "target"
+        ]
+      ],
+      "passed": true,
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "case": "unterminated-eof",
+      "operation": "hover",
+      "query": [
+        1,
+        16
+      ],
+      "expected": "proc ::target {} {...}",
+      "actual": "```tcl\nproc ::target {} {...}\n```",
+      "passed": true,
+      "exit": 0,
+      "stderr": ""
+    }
+  ]
+}
