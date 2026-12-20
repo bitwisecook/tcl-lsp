@@ -910,7 +910,7 @@ impl VarTable {
         invalidate_searches: bool,
     ) -> Result<(), tcl_cmd_core::VarMiss> {
         use tcl_cmd_core::var::{classify_miss, VarShape};
-        use tcl_cmd_core::{VarMiss, VarOp};
+        use tcl_cmd_core::VarOp;
         let Some(slot) = self.slots.get(name).copied() else {
             return Err(classify_miss(VarOp::Unset, VarShape::Missing, Some(false)));
         };
