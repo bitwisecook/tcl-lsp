@@ -149,3 +149,14 @@ active-frame teardown and class replacement. `0927b696b` refreshes a
 single generated ledger line number and leaves product sources identical.
 [Product matrix](candidate-e9337786a.json) [Active-frame replay](active-frame-e9337786a.json)
 [Class replacement replay](class-replacement-e9337786a.json)
+
+Published `ff5c8e065` passes `make rust-check`, `make prep-pr`, all
+30 smoke checks, 11 focused tests and the snapshot and reuse regression.
+Fresh CLI and LSP match all 50 diagnostic rows and 42 editor checks,
+the three active-frame comparisons, the three class-replacement
+comparisons, and both Tk controls. The 7,252 compiler library tests
+passed on `e9337786a`, with two existing ignores. The closing commits
+regenerate the ledger and extract the proc checks into private helpers.
+[Exact workflow](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115)
+[Fresh product matrix](candidate-ff5c8e065.json) [Active-frame replay](active-frame-ff5c8e065.json)
+[Class replacement](class-replacement-ff5c8e065.json) [Tk control](tk-control-ff5c8e065.json)
