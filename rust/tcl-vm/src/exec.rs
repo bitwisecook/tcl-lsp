@@ -5341,13 +5341,9 @@ impl Vm {
                 let removed = opnd.min(words.len());
                 rewritten.extend_from_slice(&words[removed..]);
                 self.pending.release_compiled = None;
-                let outer_usage = self.pending.ensemble_usage.replace(EnsembleUsage {
-                    args_address: rewritten[1..].as_ptr() as usize,
-                    source: words,
-                    removed,
+                let outcome = self.with_ensemble_usage(&rewritten[1..], words, removed, |vm| {
+                    vm.dispatch_words_in_unit(f, &rewritten, None, None)
                 });
-                let outcome = self.dispatch_words_in_unit(f, &rewritten, None, None);
-                self.pending.ensemble_usage = outer_usage;
                 match outcome {
                     Ok(Some(call)) => return call,
                     Ok(None) => {}
@@ -6645,6 +6641,23 @@ impl Vm {
             }
             None => Err(command_lookup_error(&name)),
         }
+    }
+
+    pub(crate) fn with_ensemble_usage<T>(
+        &mut self,
+        args: &[Value],
+        source: Vec<Value>,
+        removed: usize,
+        invoke: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let saved = self.pending.ensemble_usage.replace(EnsembleUsage {
+            args_address: args.as_ptr() as usize,
+            source,
+            removed,
+        });
+        let result = invoke(self);
+        self.pending.ensemble_usage = saved;
+        result
     }
 
     /// Dispatch a fully-resolved command by `name` + `argv` to a completion —

@@ -5992,7 +5992,18 @@ impl Vm {
                     && self
                         .resolve_command_fqn(self.current_ns(), &target)
                         .is_none();
-                let mut completion = self.invoke_command(&target, &full[1..]);
+                let args = &full[1..];
+                let mut completion = if token.shipped_name().is_some() {
+                    let mut source = Vec::with_capacity(2 + params.len());
+                    source.push(Value::string(ens_name));
+                    source.extend_from_slice(params);
+                    source.push(Value::string(resolved.as_str()));
+                    self.with_ensemble_usage(args, source, 2 + params.len(), |vm| {
+                        vm.invoke_command(&target, args)
+                    })
+                } else {
+                    self.invoke_command(&target, args)
+                };
                 if target_was_missing && completion.code == Code::Error {
                     // The default target's fully-qualified spelling is an
                     // ensemble implementation detail. C rewrites only the
@@ -6002,15 +6013,6 @@ impl Vm {
                     // message text.
                     completion.result =
                         Value::string(format!("invalid command name \"{resolved}\""));
-                }
-                if token.shipped_name().is_some() && completion.code == Code::Error {
-                    let result = completion.result.to_str();
-                    let usage = format!("wrong # args: should be \"{target} ");
-                    if let Some(suffix) = result.strip_prefix(&usage) {
-                        completion.result = Value::string(format!(
-                            "wrong # args: should be \"{ens_name} {resolved} {suffix}"
-                        ));
-                    }
                 }
                 return completion;
             }
