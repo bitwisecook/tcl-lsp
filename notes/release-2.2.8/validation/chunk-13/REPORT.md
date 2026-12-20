@@ -67,3 +67,18 @@ All fixtures are in `fx/`, with a proc variant and a top-level variant of each:
 - `append`, `lappend`, `set` and `info exists` with computed names.
 
 I also ran extra probes in scratch: `incr` inside `expr`, `if`, `while`, `switch`, string interpolation, `foreach` and `dict`, and amount spellings `0x10 0o10 0b11 +5 " 5" 1_0 1e2` and others. All of them matched on all five releases except item 4.
+
+## Paused handoff review on 20 December
+
+The release finding C217 is verified complete across both owners. Chunk 03's optimiser replay passed 75/75 on `df34b7b4`. Chunk 13's TclVM replay passed 20/20 on merge `8fd3a9191` from reviewed head `09befec46`. The independent extended suite above passed 129/135. All five older parity gaps remain open under #3071 (C253–C257) in the unassigned runtime/compiler pool. [Issue closure](https://github.com/bitwisecook/tcl-lsp/issues/2952#issuecomment-7782495092) · [Residual issue](https://github.com/bitwisecook/tcl-lsp/issues/3071)
+
+The handed-off post-RC PRs each passed all eight required checks and clean exact-head review, with no open review threads. Preserve this merge order and perform renewed exact checks and clean replay after each eligible sync.
+
+| Order | PR and exact head | CI | Review |
+| --- | --- | --- | --- |
+| 1 | #3064 `49c04866b` | [Run](https://github.com/bitwisecook/tcl-lsp/actions/runs/50618749267) | [Receipt](https://github.com/bitwisecook/tcl-lsp/pull/3064#issuecomment-7781457470) |
+| 2 | #3212 `ab898a89a` | [Run](https://github.com/bitwisecook/tcl-lsp/actions/runs/50635568279) | [Receipt](https://github.com/bitwisecook/tcl-lsp/pull/3212#issuecomment-7885775400) |
+| 3 | #3065 `fa8728576` | [Run](https://github.com/bitwisecook/tcl-lsp/actions/runs/50622473573) | [Receipt](https://github.com/bitwisecook/tcl-lsp/pull/3065#issuecomment-7781975282) |
+| 4 | #3067 `827453cd3` | [Run](https://github.com/bitwisecook/tcl-lsp/actions/runs/50622381586) | [Receipt](https://github.com/bitwisecook/tcl-lsp/pull/3067#issuecomment-7782452222) |
+
+The paused owner remains the contact until a successor is named. The resuming owner should refresh the stale issue-level candidate notes for #3009, #2958, #2545 and #2984. Preserve chunk 11's #2545 scope and keep #2545 open through the separate VM rows. Keep the nested replay boundary shared between #3064 and #3212 and carry both CLI test sets into the C25 sync. #2984's P51 work follows C89. All four PRs are still open and need clean merge replay after the hold lifts. [Exact receipts and handoff](https://github.com/bitwisecook/tcl-lsp/commit/247e09cec)
