@@ -5,3 +5,17 @@ The fresh TclVM baseline on `fdeecbe762a4981629f829de5ce46744e757602c` was compa
 C181 still differs in compiled local enumeration. C185 already rejects the ambiguous prefix but the Tcl 9 diagnostic lacks the supported `default` member. C184’s five search and statistics members are present from #3026. The remaining cases are the `default` member, legacy private array member visibility and qualified invocation arity where it needs C241.
 
 The branch `codex/2.2.8-11-2545` is limited to C181, C184, C185 and C172. The C25 assembler work stays with chunk 13.
+
+The candidate at `48dfcd8ad` passed all 43 TclVM parity fixtures in file
+and stdin mode on the five pinned releases. This includes the existing
+#3026 array-search regression, the C172 release cut, the private-member
+inventory and prefix controls, and Tcl 9 default storage, alias and trace
+cases. The ordered-locals CLI regression at `e22a8b6ab` matches all ten
+native file/stdin pairs. The focused standalone C Tcl 9.0.5 oracle
+passes `array_default_set_returns_empty`. The compiler change uses the
+same registry release guard as the statement emitter. Chunk 13 cleared
+that single substitution-emitter hunk in A13.5.
+
+Qualified and compiled wrong-argument spelling remains dependent on
+C241 and the clean merged replay of #3069. The broader #2545 issue is
+open for that work and the other corpus owners, including C25 in #3065.

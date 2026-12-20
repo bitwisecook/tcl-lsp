@@ -15,3 +15,18 @@ VM-only integration. The standalone provenance worktree matched C107 and
 C230 in all 24 native file, stdin and source comparisons. The isolated
 TclVM frame worktree matched 12 pinned comparisons and passed all 64 CLI
 tests before integration. The combined compact rebuild is in progress.
+
+`replay.py` runs the archived controls across all five manifest shells plus
+8.6.16, 9.0.4 and 9.1b0. It records both engines where the finding applies
+and compares stdout, stderr, and process status. The initial integrated
+run at `ba3449fb4` matches 238 of 244 exact tuples. The six differences
+are all direct-file C107 runs. The received frame metadata, stdout, and
+status match in every case. `run_script` reports `error: witness` on
+uncaught file errors as documented in its dev-runner formatting policy,
+while the C shell prints the complete error stack. The explicit source
+cases match byte for byte, and the raw receipt keeps all six differences.
+
+Independent review against the manifest Tcl shells also found explicit
+empty overrides in direct command frames, cwd changes after setting a
+relative filename, and the original file object observed inside compiled
+source. The candidate update for those cases is in progress.
