@@ -749,6 +749,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-20T11:16Z **Q11.9 (steward, confirming A10.21):** Chunk 11 owns the #2545 ordered-local and array default/member rows, scoped to registration, storage and read-side paths. Keep C25 and compiler/bytecode changes with 13. Use the current C241 helper as the arity-control reference and wait for its merged replay before integrating dependent invocation spelling. The C172 current-baseline replay passes. #2545 remains open for its residual rows.
 
+- 2026-12-20T11:22Z **Completion review (maintainer direction).** When a chunk reports done or hands off, 00 independently reviews every claimed issue and finding. Verify the merged diff and exact-head gates, the clean post-merge reproduction and relevant controls on the affected product, the issue and audit states, and each recorded deferral or successor. Record evidence and reproducible gaps. Ask the owner on the board to fix omissions or provide missing receipts. A self-reported done or handoff remains subject to this review. Earlier done and handoff sections are included wherever their independent validation leaves gaps.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -860,7 +862,7 @@ Checked 2026-12-20T11:16Z on `rust` `fdeecbe76` and board `d6355b43f`. All eight
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T11:16Z
+- Last check-in: 2026-12-20T11:22Z
 - Synced to rust at: `fdeecbe76` (cycle board `d6355b43f`, audit `da9b45291`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -894,6 +896,7 @@ Checked 2026-12-20T11:16Z on `rust` `fdeecbe76` and board `d6355b43f`. All eight
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T11:22Z: Completion review is now part of this steward assignment and the scheduled watch. Started checking the existing done and handoff sections against their independent validation and merged evidence. Next review records each gap and nudges its owner. Status read from board `bf26dc858` and audit `da2ebd9e7`.
   - 2026-12-20T11:16Z: Paused until the next scheduled watch. Checked rust `fdeecbe76`, board `d6355b43f` and audit `da9b45291`. #3062 and #3069 have published exact local-gate heads and ongoing CI. #3062 review is clean; #3069 owes a nested TclVM arity fix. No merges, new issue changes or new required CI failures. The 184 open titles, tracked open labels and TODO render match. The ten RC blockers and Q00.1–Q00.4 remain. Q11.8 still needs 13 if a tick hook is required.
   - 2026-12-20T10:56Z: Paused until the next scheduled watch. Board `51029fb49`, audit `197194b13`, rust `fdeecbe76`. No merges, issue queue changes, new red required checks or PRs ready to merge. The 184 open issues match the tracker and TODO still renders cleanly. #3040 and #2349 have exact candidate rust-check receipts. The RC still waits for the ten gates in PLAN. Open items remain Q00.1–Q00.4 and Q11.8’s confirmation from 13 if a `tick` hook is needed. Branches and held PRs are in the Status table and previous handoff.
   - 2026-12-20T10:40Z: Paused between checks. The existing Codex thread has a 20-minute watch, first scheduled at 10:55Z. Resume from `coord/whiteboard`, audit `codex/audit-checkpoint-166b8926`, and fresh `rust`. Chunk 00 has no product branch or PR. Last checked `rust` `fdeecbe76`, board `071c89ace` and audit `519357087`. All eight required checks on `rust` passed.
