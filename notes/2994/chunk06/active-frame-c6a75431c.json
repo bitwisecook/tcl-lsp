@@ -1,0 +1,419 @@
+{
+  "cli": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl",
+      "mtime": "2026-12-20T21:31:32Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T21:27:26Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/chunk06-2994/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/chunk06-2994/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl"
+        ]
+      },
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/chunk06-2994/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "exit_code": 0,
+        "files": [
+          "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl8.6",
+        "line1": 7,
+        "col1": 15,
+        "line0": 6,
+        "col0": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl8.6",
+        "line1": 10,
+        "col1": 21,
+        "line0": 9,
+        "col0": 20,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl9.0",
+        "line1": 10,
+        "col1": 21,
+        "line0": 9,
+        "col0": 20,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl9.1",
+        "line1": 10,
+        "col1": 21,
+        "line0": 9,
+        "col0": 20,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 2,
+        "suppressed": 1,
+        "shown_after_filter": 3
+      },
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      }
+    ],
+    "oracle": [
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl8.6",
+        "tclsh": "/workspace/scratch/chunk06-tcl-bin/tclsh8.6",
+        "status": "error",
+        "exit_code": 1,
+        "first_line": "invalid command name \"obj\"",
+        "error_line1": 2,
+        "stdout": "",
+        "stderr": "invalid command name \"obj\"\n    while executing\n\"obj alpha\"\n    (in namespace eval \"::app\" script line 4)\n    invoked from within\n\"namespace eval ::app {\n        namespace path ::shim\n        namespace delete ::shim\n        puts [obj alpha]\n    }\"\n    (in namespace eval \"::shim\" script line 3)\n    invoked from within\n\"namespace eval shim {\n    K create ::shim::obj\n    namespace eval ::app {\n        namespace path ::shim\n        namespace delete ::shim\n        puts [...\"\n    (file \"delayed-teardown.tcl\" line 2)\n",
+        "verdict": "BOTH (no diagnostic on the failing line)"
+      },
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl9.0",
+        "tclsh": "/workspace/scratch/chunk06-tcl-bin/tclsh9.0",
+        "status": "error",
+        "exit_code": 1,
+        "first_line": "invalid command name \"obj\"",
+        "error_line1": 10,
+        "stdout": "hit\n",
+        "stderr": "invalid command name \"obj\"\n    while executing\n\"obj alpha\"\n    (in namespace eval \"::app\" script line 1)\n    invoked from within\n\"namespace eval app {obj alpha}\"\n    (file \"delayed-teardown.tcl\" line 10)\n",
+        "verdict": "AGREE (diagnostic on line 10)"
+      },
+      {
+        "file": "/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl",
+        "dialect": "tcl9.1",
+        "tclsh": "/workspace/scratch/chunk06-tcl-bin/tclsh9.1",
+        "status": "error",
+        "exit_code": 1,
+        "first_line": "invalid command name \"obj\"",
+        "error_line1": 10,
+        "stdout": "hit\n",
+        "stderr": "invalid command name \"obj\"\n    while executing\n\"obj alpha\"\n    (in namespace eval \"::app\" script line 1)\n    invoked from within\n\"namespace eval app {obj alpha}\"\n    (file \"delayed-teardown.tcl\" line 10)\n",
+        "verdict": "AGREE (diagnostic on line 10)"
+      }
+    ]
+  },
+  "lsp": {
+    "tcl8.6": {
+      "tool": "tcl-probe lsp diagnostics",
+      "binary": {
+        "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+        "mtime": "2026-12-20T21:31:52Z",
+        "stale": false,
+        "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+        "newest_source_mtime": "2026-12-20T21:27:26Z"
+      },
+      "warnings": [],
+      "server_dir": "/workspace/scratch/chunk06-replay/tmp04loxz2t",
+      "file": "delayed-teardown.tcl",
+      "position_encoding": "utf-16",
+      "position": null,
+      "result": {
+        "count": 2,
+        "version": 1,
+        "publish": "settled",
+        "diagnostics": [
+          {
+            "file": "delayed-teardown.tcl",
+            "line0": 7,
+            "col0": 14,
+            "end_line0": 7,
+            "end_col0": 17,
+            "text": "obj",
+            "line1": 8,
+            "col1": 15,
+            "severity": "hint",
+            "code": "W123",
+            "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+          },
+          {
+            "file": "delayed-teardown.tcl",
+            "line0": 10,
+            "col0": 20,
+            "end_line0": 10,
+            "end_col0": 23,
+            "text": "obj",
+            "line1": 11,
+            "col1": 21,
+            "severity": "hint",
+            "code": "W123",
+            "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+          }
+        ]
+      }
+    },
+    "tcl9.0": {
+      "tool": "tcl-probe lsp diagnostics",
+      "binary": {
+        "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+        "mtime": "2026-12-20T21:31:52Z",
+        "stale": false,
+        "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+        "newest_source_mtime": "2026-12-20T21:27:26Z"
+      },
+      "warnings": [],
+      "server_dir": "/workspace/scratch/chunk06-replay/tmpm7p_dpjt",
+      "file": "delayed-teardown.tcl",
+      "position_encoding": "utf-16",
+      "position": null,
+      "result": {
+        "count": 1,
+        "version": 1,
+        "publish": "settled",
+        "diagnostics": [
+          {
+            "file": "delayed-teardown.tcl",
+            "line0": 10,
+            "col0": 20,
+            "end_line0": 10,
+            "end_col0": 23,
+            "text": "obj",
+            "line1": 11,
+            "col1": 21,
+            "severity": "hint",
+            "code": "W123",
+            "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+          }
+        ]
+      }
+    },
+    "tcl9.1": {
+      "tool": "tcl-probe lsp diagnostics",
+      "binary": {
+        "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+        "mtime": "2026-12-20T21:31:52Z",
+        "stale": false,
+        "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+        "newest_source_mtime": "2026-12-20T21:27:26Z"
+      },
+      "warnings": [],
+      "server_dir": "/workspace/scratch/chunk06-replay/tmp9hk6qz4y",
+      "file": "delayed-teardown.tcl",
+      "position_encoding": "utf-16",
+      "position": null,
+      "result": {
+        "count": 1,
+        "version": 1,
+        "publish": "settled",
+        "diagnostics": [
+          {
+            "file": "delayed-teardown.tcl",
+            "line0": 10,
+            "col0": 20,
+            "end_line0": 10,
+            "end_col0": 23,
+            "text": "obj",
+            "line1": 11,
+            "col1": 21,
+            "severity": "hint",
+            "code": "W123",
+            "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+          }
+        ]
+      }
+    }
+  }
+}

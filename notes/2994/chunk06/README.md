@@ -96,3 +96,8 @@ release. [Product matrix](candidate-463047ac9.json) [Active-frame replay](active
 The pushed candidate `c6a75431c` merges `rust` `6c75172b9`, which
 contains C231's registry arithmetic change. Its pending gates are rerun
 against that registry input.
+
+Fresh binaries at synced `c6a75431c` pass the same 50 CLI rows,
+42 settled diagnostics and editor checks, and all three supported Tcl
+active-frame comparisons. [Synced product matrix](candidate-c6a75431c.json)
+[Synced active-frame replay](active-frame-c6a75431c.json)
