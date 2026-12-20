@@ -1,0 +1,59 @@
+Tcl 8.4
+C
+legacy
+TclVM
+legacy
+standalone
+legacy
+Tcl 8.5
+C
+custom 1 {wrong # args: should be "::probe::shared mapped x"} NONE
+dict 1 {wrong # args: should be "dict mapped x"} NONE
+supplied {ok word}
+TclVM
+custom 1 {wrong # args: should be "value x"} NONE
+dict 1 {wrong # args: should be "value x"} NONE
+supplied {ok word}
+standalone
+custom 1 {wrong # args: should be "::probe::shared mapped x"} NONE
+dict 1 {wrong # args: should be "dict mapped x"} NONE
+supplied {ok word}
+Tcl 8.6
+C
+custom 1 {wrong # args: should be "::probe::shared mapped x"} {TCL WRONGARGS}
+dict 1 {wrong # args: should be "dict mapped x"} {TCL WRONGARGS}
+supplied {ok word}
+TclVM
+custom 1 {wrong # args: should be "value x"} {TCL WRONGARGS}
+dict 1 {wrong # args: should be "value x"} {TCL WRONGARGS}
+supplied {ok word}
+standalone
+custom 1 {wrong # args: should be "::probe::shared mapped x"} {TCL WRONGARGS}
+dict 1 {wrong # args: should be "dict mapped x"} {TCL WRONGARGS}
+supplied {ok word}
+Tcl 9.0
+C
+custom 1 {wrong # args: should be "::probe::shared mapped x"} {TCL WRONGARGS}
+dict 1 {wrong # args: should be "dict mapped x"} {TCL WRONGARGS}
+supplied {ok word}
+TclVM
+custom 1 {wrong # args: should be "value x"} {TCL WRONGARGS}
+dict 1 {wrong # args: should be "value x"} {TCL WRONGARGS}
+supplied {ok word}
+standalone
+custom 1 {wrong # args: should be "::probe::shared mapped x"} {TCL WRONGARGS}
+dict 1 {wrong # args: should be "dict mapped x"} {TCL WRONGARGS}
+supplied {ok word}
+Tcl 9.1
+C
+custom 1 {wrong # args: should be "::probe::shared mapped x"} {TCL WRONGARGS}
+dict 1 {wrong # args: should be "dict mapped x"} {TCL WRONGARGS}
+supplied {ok word}
+TclVM
+custom 1 {wrong # args: should be "value x"} {TCL WRONGARGS}
+dict 1 {wrong # args: should be "value x"} {TCL WRONGARGS}
+supplied {ok word}
+standalone
+custom 1 {wrong # args: should be "::probe::shared mapped x"} {TCL WRONGARGS}
+dict 1 {wrong # args: should be "dict mapped x"} {TCL WRONGARGS}
+supplied {ok word}
