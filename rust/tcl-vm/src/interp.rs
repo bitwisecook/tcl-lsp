@@ -5196,10 +5196,33 @@ impl Vm {
         token: &tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>,
     ) -> Option<&'static str> {
         let identity = token.shipped_name()?;
-        if !token.has_shipped_config() || token.is_deleted() {
+        let release = self.runtime_version();
+        if token.is_deleted()
+            || !token.has_shipped_config(release, |config, default| {
+                config.namespace == default.namespace
+                    && config.subcommands == default.subcommands
+                    && config.prefixes == default.prefixes
+                    && config.parameters == default.parameters
+                    && config.unknown.is_none()
+                    && default.unknown.is_none()
+                    && config.map.len() == default.map.len()
+                    && config.map.iter().zip(&default.map).all(
+                        |((member, prefix), (default_member, default_prefix))| {
+                            let ([target], [default_target]) =
+                                (prefix.as_slice(), default_prefix.as_slice())
+                            else {
+                                return false;
+                            };
+                            member == default_member
+                                && target.to_str().trim_start_matches("::")
+                                    == default_target.to_str().trim_start_matches("::")
+                        },
+                    )
+            })
+        {
             return None;
         }
-        let config = token.config_for(self.runtime_version());
+        let config = token.config_for(release);
         config
             .map
             .iter()

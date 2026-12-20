@@ -2154,20 +2154,17 @@ impl Interp {
     /// An ensemble intrinsic is valid while the shipped map and the builtins
     /// it targets retain their registered identities.
     fn ensemble_uses_shipped_targets(&self, token: &crate::ensemble::EnsembleToken) -> bool {
-        token.has_shipped_config()
-            && !token.is_deleted()
-            && token
-                .config_for(self.runtime_version())
-                .map
-                .as_deref()
-                .is_some_and(|map| {
-                    map.iter().all(|(_, prefix)| {
-                        let [target] = prefix.as_slice() else {
-                            return false;
-                        };
-                        self.shipped_builtin_generation(target).is_some()
-                    })
+        let release = self.runtime_version();
+        !token.is_deleted()
+            && token.has_shipped_config(release, PartialEq::eq)
+            && token.config_for(release).map.as_deref().is_some_and(|map| {
+                map.iter().all(|(_, prefix)| {
+                    let [target] = prefix.as_slice() else {
+                        return false;
+                    };
+                    self.shipped_builtin_generation(target).is_some()
                 })
+            })
     }
 
     /// What this interpreter's handler table backs, by command name: the
@@ -3531,8 +3528,8 @@ impl Interp {
         self.ensemble_rewrite.borrow().clone()
     }
 
-    /// Suspend an outer usage rewrite while executing a trace callback or a
-    /// native member that has already captured its usage prefix.
+    /// Suspend an outer usage rewrite while running a callback or procedure
+    /// body, after checking the dispatch target's own arguments.
     pub(crate) fn with_suspended_ensemble_rewrite(
         &mut self,
         run: impl FnOnce(&mut Self) -> Code,
@@ -11107,13 +11104,13 @@ impl Interp {
             .native
             .filter(|_| self.traces.borrow().step_active.is_empty());
         self.clear_return_options();
-        let code = match native {
-            Some(entry) => match self.run_native_body(entry, call_args, proc_frame) {
+        let code = self.with_suspended_ensemble_rewrite(|interp| match native {
+            Some(entry) => match interp.run_native_body(entry, call_args, proc_frame) {
                 Ok(code) => code,
-                Err(frame) => self.eval_proc_body(body, *frame),
+                Err(frame) => interp.eval_proc_body(body, *frame),
             },
-            None => self.eval_proc_body(body, proc_frame),
-        };
+            None => interp.eval_proc_body(body, proc_frame),
+        });
         // The frame's local variables (and any traces on them) die with it.
         let proc_level = self.frames.borrow().current_level();
         // Capture `[info level 0]` (the invocation words) before the frame is
@@ -11306,6 +11303,8 @@ impl Interp {
                         .map(|(_, p)| p.clone())
                 });
                 let default_target = mapped.is_none();
+                let accepts_compiled_target =
+                    !default_target && token.shipped_name().is_some() && cfg.parameters.is_empty();
                 let prefix: Vec<Vec<u8>> = mapped.unwrap_or_else(|| {
                     let mut t = self.namespaces.borrow().qualified_name(cfg.ns);
                     if cfg.ns != GLOBAL {
@@ -11325,7 +11324,7 @@ impl Interp {
                     &layout,
                     source,
                     default_target.then_some(resolved.as_slice()),
-                    token.has_shipped_config(),
+                    accepts_compiled_target,
                 );
             }
             // Miss: try the `-unknown` handler once.
@@ -11405,7 +11404,7 @@ impl Interp {
         layout: &tcl_cmd_core::ensemble::InvocationLayout,
         source: Vec<Vec<u8>>,
         default_name: Option<&[u8]>,
-        shipped: bool,
+        accepts_compiled_target: bool,
     ) -> Code {
         let default_target_was_missing = default_name.is_some()
             && self
@@ -11434,9 +11433,15 @@ impl Interp {
         // nparams`) are removed; the target prefix + `-parameters` are inserted.
         let nparams = layout.parameters.len();
         let is_root = self.begin_ensemble_rewrite(source, layout.arguments, prefix.len() + nparams);
-        let literals = (shipped && self.release_compiles_control(argv))
-            .then(|| self.compiled_words(argv))
-            .flatten();
+        let literals = match prefix {
+            [target]
+                if accepts_compiled_target && self.shipped_builtin_generation(target).is_some() =>
+            {
+                self.compiled_exception_words(argv)
+                    .filter(|literals| literals[layout.subcommand])
+            }
+            _ => None,
+        };
         let code = if let Some(literals) = literals {
             // The source ensemble's compiler and its implementation command
             // share the callback rules. Carry the original literal arguments

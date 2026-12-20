@@ -131,7 +131,8 @@ fn dispatch_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &str, usage: 
     }
     // The local variable and callback handlers take the original ensemble
     // argument layout. Their first operand is still at index two.
-    let compiled = interp.release_compiles_control(argv);
+    let compiled =
+        interp.compiled_exception_words(argv).is_some() && interp.release_compiles_control(argv);
     let mut operands = Vec::with_capacity(argv.len() + 1);
     operands.push(argv[0]);
     operands.extend_from_slice(argv);

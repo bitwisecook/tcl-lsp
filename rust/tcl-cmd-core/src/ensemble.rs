@@ -63,6 +63,7 @@ pub struct EnsembleToken<C, N> {
 #[derive(Debug)]
 struct ShippedEnsemble<C> {
     name: &'static str,
+    initial: C,
     set_default_map: fn(&mut C, TclVersion),
     mapped_for: Cell<Option<TclVersion>>,
     custom_map: Cell<bool>,
@@ -87,10 +88,15 @@ impl<C, N> EnsembleToken<C, N> {
         name: N,
         registry_name: &'static str,
         set_default_map: fn(&mut C, TclVersion),
-    ) -> Self {
+    ) -> Self
+    where
+        C: Clone,
+    {
+        let initial = config.clone();
         let mut token = Self::new(config, name);
         token.shipped = Some(ShippedEnsemble {
             name: registry_name,
+            initial,
             set_default_map,
             mapped_for: Cell::new(None),
             custom_map: Cell::new(false),
@@ -103,14 +109,6 @@ impl<C, N> EnsembleToken<C, N> {
     #[must_use]
     pub fn shipped_name(&self) -> Option<&'static str> {
         self.shipped.as_ref().map(|shipped| shipped.name)
-    }
-
-    /// Whether this token still has its shipped configuration.
-    #[must_use]
-    pub fn has_shipped_config(&self) -> bool {
-        self.shipped
-            .as_ref()
-            .is_some_and(|shipped| !shipped.modified.get())
     }
 
     /// Replace the live configuration in place, preserving command identity.
@@ -143,6 +141,24 @@ impl<C, N> EnsembleToken<C, N> {
 }
 
 impl<C: Clone, N> EnsembleToken<C, N> {
+    /// Whether the live configuration still dispatches like the shipped one.
+    /// A no-op configuration or a restored map can match the release defaults.
+    #[must_use]
+    pub fn has_shipped_config(
+        &self,
+        release: TclVersion,
+        equivalent: impl FnOnce(&C, &C) -> bool,
+    ) -> bool {
+        self.shipped.as_ref().is_some_and(|shipped| {
+            if !shipped.modified.get() {
+                return true;
+            }
+            let mut default = shipped.initial.clone();
+            (shipped.set_default_map)(&mut default, release);
+            equivalent(&self.config.borrow(), &default)
+        })
+    }
+
     /// Snapshot the current configuration without holding a borrow across a
     /// callback that may reconfigure the token.
     #[must_use]
