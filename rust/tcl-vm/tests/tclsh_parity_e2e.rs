@@ -143,6 +143,35 @@ fn vm_output(src: &str, release: TclVersion, entry: Entry) -> String {
     }
 }
 
+#[test]
+fn host_file_evaluation_restores_the_previous_script_filename() {
+    for release in RELEASES {
+        let profile = tcl_registry::model::resolve_environment(release.dialect_name()).unit_profile();
+        let mut vm = Vm::new();
+        vm.set_dialect_profile(profile);
+        vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
+        let initial = vm.eval_source("info script prior").expect("initial filename");
+        assert!(initial.code.is_ok(), "{release:?}");
+        for top_level in [false, true] {
+            let result = vm.eval_file(
+                "host.tcl",
+                "list [info script] [info script transient]",
+                top_level,
+            );
+            assert!(result.code.is_ok(), "{release:?}, top_level={top_level}");
+            assert_eq!(&*result.result.to_str(), "host.tcl transient");
+            let restored = vm.eval_source("info script").expect("restored filename");
+            assert_eq!(&*restored.result.to_str(), "prior");
+
+            let result = vm.eval_file("host.tcl", "info script changed; error witness", top_level);
+            assert_eq!(result.code, tcl_runtime_api::Code::Error);
+            assert_eq!(&*result.result.to_str(), "witness");
+            let restored = vm.eval_source("info script").expect("restored filename");
+            assert_eq!(&*restored.result.to_str(), "prior");
+        }
+    }
+}
+
 /// Run `src` under the release's `tclsh` as `entry` hands it over, `None`
 /// where no such interpreter is installed.
 fn tclsh_output(src: &str, release: TclVersion, entry: Entry) -> Option<String> {
