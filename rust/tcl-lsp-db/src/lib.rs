@@ -3514,8 +3514,6 @@ pub fn function_optimisations<'db>(
         namespace_scoped: false,
         base_priority: 0,
     };
-    let mut ir_procs = HashMap::new();
-    ir_procs.insert(qname.clone(), proc);
     let ir_module = tcl_compiler::ir::Module {
         top_level_kind: tcl_compiler::ir::TopLevelKind::Script,
         source: body_source.clone(),
@@ -3542,7 +3540,7 @@ pub fn function_optimisations<'db>(
         plain_command_dispatch: false,
         top_level_evaluation: tcl_compiler::ir::CommandEvaluation::Compiled,
         top_level: tcl_compiler::ir::Script::new(),
-        procedures: ir_procs,
+        procedures: HashMap::from([(qname.clone(), proc)]),
         methods: HashMap::new(),
         body_units: HashMap::new(),
         lambda_body_units: std::collections::BTreeSet::new(),
