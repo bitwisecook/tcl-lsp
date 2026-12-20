@@ -1684,7 +1684,7 @@ impl CodegenCtx<'_> {
                 self.emit_inline_list(&inline_args, tokens, true);
             }
             InlineCodegenHookId::Lindex if inline_args.len() >= 2 => {
-                self.emit_inline_lindex(&inline_args);
+                self.emit_inline_lindex(&inline_args, tokens, true);
             }
             InlineCodegenHookId::InfoExists if inline_args.len() == 2 && local_name.is_some() => {
                 inline_args[1].0 = local_name.expect("guard proved a source local name");
@@ -1936,7 +1936,7 @@ impl CodegenCtx<'_> {
                 }
             }
             Some((InlineCodegenHookId::Lindex, _)) if args.len() >= 2 => {
-                self.emit_inline_lindex(args);
+                self.emit_inline_lindex(args, None, false);
             }
             Some((InlineCodegenHookId::Lrange, _)) if args.len() == 3 => {
                 self.emit_inline_lrange(args);
@@ -2531,27 +2531,37 @@ impl CodegenCtx<'_> {
         self.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(args.len()))]);
     }
 
-    fn emit_inline_lindex(&mut self, args: &[(String, bool)]) {
+    fn emit_inline_lindex(
+        &mut self,
+        args: &[(String, bool)],
+        tokens: Option<&CommandTokens>,
+        statement_position: bool,
+    ) {
         self.used_inline_cmd_subst = true;
-        self.emit_cmd_subst_arg(&args[0].0, args[0].1); // list
-        if args.len() == 2 {
-            if let Some(idx) = self.literal_index_imm(&args[1].0)
-                && self.vm_release().compiles_lindex_immediate(idx)
-            {
-                self.emit(Op::LIST_INDEX_IMM, vec![Operand::Imm(idx)]);
-            } else {
-                self.emit_cmd_subst_arg(&args[1].0, args[1].1);
-                self.emit(Op::LIST_INDEX, vec![]);
-            }
-        } else {
-            for a in &args[1..] {
-                self.emit_cmd_subst_arg(&a.0, a.1);
-            }
-            self.emit(
+        let immediate = match args {
+            [_, (word, _)] => self
+                .literal_index_imm(word)
+                .filter(|&index| self.vm_release().compiles_lindex_immediate(index)),
+            _ => None,
+        };
+        let (words, opcode, operands) = match (args.len(), immediate) {
+            (2, Some(index)) => (1, Op::LIST_INDEX_IMM, vec![Operand::Imm(index)]),
+            (2, None) => (2, Op::LIST_INDEX, vec![]),
+            (count, _) => (
+                count,
                 Op::LINDEX_MULTI,
-                vec![Operand::Imm(bytecode_imm(args.len()))],
-            );
+                vec![Operand::Imm(bytecode_imm(count))],
+            ),
+        };
+        for (index, (word, braced)) in args[..words].iter().enumerate() {
+            if statement_position {
+                let source = tokens.and_then(|tokens| tokens.words().get(index + 1));
+                self.emit_word_from_source(word, *braced, source);
+            } else {
+                self.emit_cmd_subst_arg(word, *braced);
+            }
         }
+        self.emit(opcode, operands);
     }
 
     fn emit_inline_lrange(&mut self, args: &[(String, bool)]) {
