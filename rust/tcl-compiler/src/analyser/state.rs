@@ -88,6 +88,12 @@ impl PrefixWalkCommands {
             ));
     }
 
+    pub(super) fn can_shadow_registry(&self, namespace: &str, name: &str) -> bool {
+        crate::naming::command_resolution_candidates::<&str>(namespace, &[], name)
+            .iter()
+            .any(|key| self.defined.contains_key(key) || self.maybe.contains(key))
+    }
+
     pub(super) fn lookup_is_unproven(&self, namespace: &str, name: &str) -> bool {
         self.opaque || (!name.starts_with("::") && self.unmodelled_paths.contains(namespace))
     }

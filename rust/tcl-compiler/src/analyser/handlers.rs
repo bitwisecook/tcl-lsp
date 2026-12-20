@@ -7851,13 +7851,18 @@ impl Analyser {
         if layout != FrameArgLayout::ScriptInCurrentFrame {
             return None;
         }
-        let ([word], [tok]) = (seg.args(), seg.arg_tokens()) else {
-            return None;
-        };
-        if tok.kind != TokenType::Var || !seg.arg_single_token().first().copied()? {
+        if seg.args().len() != 1 {
             return None;
         }
-        let name = word.strip_prefix('$')?;
+        Self::simple_formal_word(seg, 0)
+    }
+
+    fn simple_formal_word(seg: &SegmentedCommand, index: usize) -> Option<String> {
+        let tok = seg.arg_tokens().get(index)?;
+        if tok.kind != TokenType::Var || !seg.arg_single_token().get(index).copied()? {
+            return None;
+        }
+        let name = seg.args().get(index)?.strip_prefix('$')?;
         let name = name
             .strip_prefix('{')
             .and_then(|inner| inner.strip_suffix('}'))
@@ -8046,11 +8051,12 @@ impl Analyser {
         let context = self.analysis_context();
         let dialect = Some(context.context().authoring_query());
         for seg in self.direct_statements_in_span(body_span)? {
-            if self
-                .prefix_walk_commands
-                .as_ref()
-                .is_some_and(|walk| walk.lookup_is_unproven(caller_namespace(qname), seg.name()))
-            {
+            if self.prefix_walk_commands.as_ref().is_some_and(|walk| {
+                let namespace = caller_namespace(qname);
+                walk.lookup_is_unproven(namespace, seg.name())
+                    || (registry.get(seg.name()).is_some()
+                        && walk.can_shadow_registry(namespace, seg.name()))
+            }) {
                 return None;
             }
             if let Some(name) = self.evaluated_formal(&seg) {
@@ -8112,9 +8118,10 @@ impl Analyser {
                         }
                         continue;
                     }
-                    if !self.static_statement_falls_through(qname, &seg, depth + 1, None) {
+                    if !self.static_statement_completes(qname, &seg, depth + 1, None) {
                         return None;
                     }
+                    self.record_prefix_walk_definitions(qname, &seg, Some(formals));
                 }
             }
         }
@@ -8286,7 +8293,7 @@ impl Analyser {
     ) -> bool {
         let falls_through = self.static_statement_completes(caller, seg, depth, selection);
         if falls_through {
-            self.record_prefix_walk_definitions(caller, seg);
+            self.record_prefix_walk_definitions(caller, seg, None);
         }
         falls_through
     }
@@ -8294,7 +8301,12 @@ impl Analyser {
     /// Record definite procedure declarations. Other transitions only
     /// invalidate affected names: this walk cannot prove that a rename,
     /// alias installation or deletion succeeded.
-    fn record_prefix_walk_definitions(&mut self, caller: &str, seg: &SegmentedCommand) {
+    fn record_prefix_walk_definitions(
+        &mut self,
+        caller: &str,
+        seg: &SegmentedCommand,
+        formals: Option<&FormalValues>,
+    ) {
         use tcl_registry::{
             CommandBindingDefinitionKind, CommandBindingTransition, NamespaceTransition,
             NamespaceTransitionTarget,
@@ -8311,6 +8323,16 @@ impl Analyser {
             crate::alias::subject_word(subject, args)
                 .filter(|word| !tcl_syntax::naming::is_dynamic_word(word))
         };
+        let definition_name = |subject: &tcl_registry::TransitionSubject| {
+            literal(subject).map(str::to_owned).or_else(|| {
+                let tcl_registry::TransitionSubject::Unknown { argument_index, .. } = subject
+                else {
+                    return None;
+                };
+                let name = Self::simple_formal_word(seg, *argument_index)?;
+                Some(formals?.get(&name)?.as_ref()?.text.clone())
+            })
+        };
         let unknown_frame = walk.unknown_frames > 0;
         let place = |word: &str, namespace: &str| prefix_walk_name(word, namespace, unknown_frame);
         let transitions = command_table_transitions(registry, seg.name(), args);
@@ -8322,6 +8344,23 @@ impl Analyser {
                 } if !unknown_frame => {
                     walk.unmodelled_paths.insert(namespace.to_owned());
                 }
+                NamespaceTransition::Ensemble { .. }
+                    if Self::namespace_ensemble_operation(args)
+                        == Some(NamespaceEnsembleOperation::Configure) =>
+                {
+                    // Queries do not change the dispatch. A configuration
+                    // can change only the named ensemble's dispatch.
+                    if args.len() > 3 {
+                        let target = args
+                            .get(2)
+                            .filter(|name| !crate::naming::is_dynamic_word(name));
+                        walk.note_possible_removal(
+                            namespace,
+                            target.map(String::as_str),
+                            unknown_frame,
+                        );
+                    }
+                }
                 _ if transition.affects_command_resolution() => walk.opaque = true,
                 _ => {}
             }
@@ -8329,7 +8368,9 @@ impl Analyser {
         for transition in transitions.command_bindings() {
             match transition {
                 CommandBindingTransition::Define { name, kind } => {
-                    if let Some(qname) = literal(name).and_then(|word| place(word, namespace)) {
+                    if let Some(qname) =
+                        definition_name(name).and_then(|word| place(&word, namespace))
+                    {
                         if *kind == CommandBindingDefinitionKind::Procedure {
                             walk.maybe.remove(&qname);
                             walk.defined.insert(qname, seg.span);
@@ -8446,6 +8487,14 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return false;
         };
+        if registry.get(seg.name()).is_some()
+            && self
+                .prefix_walk_commands
+                .as_ref()
+                .is_some_and(|walk| walk.can_shadow_registry(caller_namespace(caller), seg.name()))
+        {
+            return false;
+        }
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
         match registry.invocation_completion(
             seg.name(),
@@ -8650,7 +8699,22 @@ impl Analyser {
                     }
                 }
                 tcl_registry::registry::ControlArmSemantics::Selected => selected.push(arm),
-                tcl_registry::registry::ControlArmSemantics::CompletionBoundary => {}
+                tcl_registry::registry::ControlArmSemantics::CompletionBoundary => {
+                    if self.prefix_walk_commands.is_some() {
+                        let BodyCaller::Known(arm_caller) = self.body_arm_caller(caller, &arm)
+                        else {
+                            return false;
+                        };
+                        let before = self.prefix_walk_commands.clone();
+                        let _ = self.static_prefix_falls_through(
+                            &arm_caller,
+                            arm.body_span,
+                            arm.body_span.end(),
+                            depth + 1,
+                        );
+                        self.restore_maybe_run(before);
+                    }
+                }
                 // A collection loop runs its body a finite number of times, so
                 // control reaches the next statement exactly when the body
                 // falls through — the same question, and the same answer, as

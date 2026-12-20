@@ -7257,6 +7257,18 @@ mod class_factories {
     /// document declares later.
     const ISSUE_3202_ROWS: &[(&str, &str, &str, bool)] = &[
         (
+            "proc ::T::helper {} {return done}",
+            "catch {rename ::T::helper {}; error caught}; eval {helper}",
+            "",
+            false,
+        ),
+        (
+            "",
+            "interp alias {} ::return {} error; ::return stop",
+            "",
+            false,
+        ),
+        (
             "foreach x {} {proc ::T::helper {} {error stop}}
              proc ::T::helper {} {return done}",
             "helper",
@@ -7386,15 +7398,15 @@ mod class_factories {
             "",
             true,
         ),
-        // `uplevel 1` renames the caller's `::X::helper`, a frame the walk
-        // does not know, so it cannot retire `::T::helper`.
+        // Tcl changes only the caller's ::X::helper. The walk abstains
+        // because a runtime-selected frame does not prove the table update.
         (
             "proc ::T::helper {} {return done}\n\
              proc ::T::up {} {uplevel 1 {rename helper moved}}\n\
              namespace eval ::X {proc helper {} {}; ::T::up}",
             "foreach x {1} {::T::helper}",
             "",
-            true,
+            false,
         ), // A loop that may define `::T::helper` leaves it a possible shadow of
         // `::helper`, so the call abstains: here Tcl raises `stop`.
         (
