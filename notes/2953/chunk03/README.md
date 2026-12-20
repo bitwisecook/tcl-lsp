@@ -42,3 +42,5 @@ The rebuilt LSP on `f9d9813e2` matched all **20/20** settled workspace diagnosti
 ## Exact workspace fixtures
 
 The [templates](workspace-repros/) reproduce the four absolute-source cases. Copy each pair into a scratch directory and replace `@LIBRARY@` in `main.tcl.in` with the absolute path of its copied `lib.tcl`, writing the result as `main.tcl`. Use a scratch path without spaces for the unbraced `trailing` case. For W220, expect one diagnostic for `ordinary` and zero for the other three cases in fresh CLI diagnostics and settled LSP diagnostics on each pinned dialect. For the 150-cell optimiser replay, pass the four generated `main.tcl` paths and the two archived relative `main.tcl` paths above to the replay script with `--batch`.
+
+Chunk 01's [portable workspace runner](../../release-2.2.8/c221/workspace-replay.py) also passed on `f9d9813e2`: 25 native outcomes and 40 fresh CLI and settled LSP diagnostic rows, including the relative-source working-directory control and the incoming absolute-source driver. See `portable-workspace-f9d9813e2.log`.
