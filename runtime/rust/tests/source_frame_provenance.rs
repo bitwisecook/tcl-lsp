@@ -98,7 +98,8 @@ foreach command {preceded quoted} {
     catch $command
     lappend traces [string map [list \n { | }] $::errorInfo]
 }
-join $traces "\n""#;
+join $traces "\n"
+"#;
     let expected = concat!(
         "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) | ",
         "    invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\n",
@@ -112,14 +113,26 @@ join $traces "\n""#;
         TclVersion::V9_0,
         TclVersion::V9_1,
     ] {
-        let mut interp = Interp::new();
-        interp.set_runtime_version(release);
-        let completion = interp.eval_script_file_completion(script, b"continued.tcl");
-        assert_eq!(completion.code, Code::Ok, "{release:?}: {completion:?}");
-        assert_eq!(
-            String::from_utf8_lossy(&completion.result),
-            expected,
-            "{release:?}"
-        );
+        for entry in ["file", "stdin"] {
+            let mut interp = Interp::new();
+            interp.set_runtime_version(release);
+            let completion = if entry == "file" {
+                interp.eval_script_file_completion(script, b"continued.tcl")
+            } else {
+                interp.eval_stdin(script, |_, message| {
+                    panic!("{release:?} {entry}: {}", String::from_utf8_lossy(message));
+                })
+            };
+            assert_eq!(
+                completion.code,
+                Code::Ok,
+                "{release:?} {entry}: {completion:?}"
+            );
+            assert_eq!(
+                String::from_utf8_lossy(&completion.result),
+                expected,
+                "{release:?} {entry}"
+            );
+        }
     }
 }
