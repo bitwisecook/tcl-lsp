@@ -1,0 +1,9 @@
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-vm)
+    Finished `test` profile [unoptimized] target(s) in 13.99s
+     Running tests/cmd_oo_e2e.rs (target/debug/build/tcl-vm/560f6b8ec247b728/out/cmd_oo_e2e-560f6b8ec247b728)
+
+running 1 test
+test tcl_oo_package_and_version_vars ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 73 filtered out; finished in 0.44s
+

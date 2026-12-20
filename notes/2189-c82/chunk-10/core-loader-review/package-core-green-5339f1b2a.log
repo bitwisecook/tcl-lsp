@@ -1,0 +1,25 @@
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-dialect)
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-lexer)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-syntax)
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-runtime-api)
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-registry)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-bytecode)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-compiler)
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-test-support)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-vm)
+    Finished `test` profile [unoptimized] target(s) in 2m 10s
+     Running unittests src/lib.rs (target/debug/build/tcl-vm/a960d92b5b955d7e/out/tcl_vm-a960d92b5b955d7e)
+
+running 7 tests
+test cmd_package::tests::core_provides_follow_the_pinned_release ... ok
+test cmd_package::tests::loader_identity_is_rebuilt_when_the_release_pin_changes ... ok
+test cmd_package::tests::malformed_requirements_precede_an_active_loader_cycle ... ok
+test cmd_package::tests::package_commands_apply_the_pinned_plus_suffix_policy ... ok
+test cmd_package::tests::repinning_preserves_an_explicit_core_package_loader ... ok
+test cmd_package::tests::version_ranges ... ok
+test cmd_package::tests::package_require_tcl_85_matches_tclsh_per_release ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 115 filtered out; finished in 0.48s
+

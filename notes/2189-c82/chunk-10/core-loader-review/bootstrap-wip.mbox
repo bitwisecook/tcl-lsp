@@ -1,0 +1,389 @@
+From 70f5f7a8348d59827dacd3c7861669ec0c3bf0b7 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sun, 20 Dec 2026 12:46:44 +0000
+Subject: [PATCH 1/2] Pin TclOO bootstrap loader registration
+
+---
+ rust/tcl-vm/src/cmd_package.rs                |  8 ++++
+ .../package_loader_identity.expect            | 40 +++++++++++++++++++
+ .../tclsh_parity/package_loader_identity.tcl  |  7 ++++
+ 3 files changed, 55 insertions(+)
+
+diff --git a/rust/tcl-vm/src/cmd_package.rs b/rust/tcl-vm/src/cmd_package.rs
+index 0b54993bd..f9311db9b 100644
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -893,15 +893,23 @@ mod tests {
+                     "{version:?} provides {}",
+                     core.name
+                 );
++                assert_eq!(
++                    vm.package_ifneeded(core.name, core.version),
++                    core.ifneeded_stub.then_some("# Already present, OK?"),
++                    "{version:?} registers {}",
++                    core.name
++                );
+             }
+             // FN guard: a name this release does not pre-provide is absent,
+             // not left over from the construction-time default pin (9.0).
+             if version < TclVersion::V9_0 {
+                 assert_eq!(vm.package_version("tcl"), None, "{version:?}");
+                 assert_eq!(vm.package_version("tcl::oo"), None, "{version:?}");
++                assert!(vm.package_ifneeded_versions("tcl::oo").is_empty());
+             }
+             if version < TclVersion::V8_6 {
+                 assert_eq!(vm.package_version("TclOO"), None, "{version:?}");
++                assert!(vm.package_ifneeded_versions("TclOO").is_empty());
+             }
+         }
+     }
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.expect b/rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.expect
+index 905365fba..5824acbde 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.expect
++++ b/rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.expect
+@@ -1,34 +1,62 @@
+ ==== 8.4 file ====
++core Tcl 1 {} {}
++core tcl 0 {} {}
++core TclOO 0 {} {}
++core tcl::oo 0 {} {}
+ versions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}
+ selected 1.0
+ provided_only {}
+ forgotten {}
+ ==== 8.4 stdin ====
++core Tcl 1 {} {}
++core tcl 0 {} {}
++core TclOO 0 {} {}
++core tcl::oo 0 {} {}
+ versions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}
+ selected 1.0
+ provided_only {}
+ forgotten {}
+ ==== 8.5 file ====
++core Tcl 1 {} {}
++core tcl 0 {} {}
++core TclOO 0 {} {}
++core tcl::oo 0 {} {}
+ versions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}
+ selected 1.0
+ provided_only {}
+ forgotten {}
+ ==== 8.5 stdin ====
++core Tcl 1 {} {}
++core tcl 0 {} {}
++core TclOO 0 {} {}
++core tcl::oo 0 {} {}
+ versions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}
+ selected 1.0
+ provided_only {}
+ forgotten {}
+ ==== 8.6 file ====
++core Tcl 1 {} {}
++core tcl 0 {} {}
++core TclOO 1 1.1.0 {# Already present, OK?}
++core tcl::oo 0 {} {}
+ versions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}
+ selected 1.0
+ provided_only {}
+ forgotten {}
+ ==== 8.6 stdin ====
++core Tcl 1 {} {}
++core tcl 0 {} {}
++core TclOO 1 1.1.0 {# Already present, OK?}
++core tcl::oo 0 {} {}
+ versions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}
+ selected 1.0
+ provided_only {}
+ forgotten {}
+ ==== 9.0 file ====
++core Tcl 1 {} {}
++core tcl 1 {} {}
++core TclOO 1 1.3.1 {# Already present, OK?}
++core tcl::oo 1 1.3.1 {# Already present, OK?}
+ versions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}
+ selected 1.0
+ provided_only {}
+@@ -36,6 +64,10 @@ forgotten {}
+ suffixes 1.2+first bare {package provide suffix 1.2} other {package provide suffix 1.2}
+ suffix_selected 1.2
+ ==== 9.0 stdin ====
++core Tcl 1 {} {}
++core tcl 1 {} {}
++core TclOO 1 1.3.1 {# Already present, OK?}
++core tcl::oo 1 1.3.1 {# Already present, OK?}
+ versions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}
+ selected 1.0
+ provided_only {}
+@@ -43,6 +75,10 @@ forgotten {}
+ suffixes 1.2+first bare {package provide suffix 1.2} other {package provide suffix 1.2}
+ suffix_selected 1.2
+ ==== 9.1 file ====
++core Tcl 1 {} {}
++core tcl 1 {} {}
++core TclOO 1 1.3.1 {# Already present, OK?}
++core tcl::oo 1 1.3.1 {# Already present, OK?}
+ versions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}
+ selected 1.0
+ provided_only {}
+@@ -50,6 +86,10 @@ forgotten {}
+ suffixes 1.2+first bare {package provide suffix 1.2} other {package provide suffix 1.2}
+ suffix_selected 1.2
+ ==== 9.1 stdin ====
++core Tcl 1 {} {}
++core tcl 1 {} {}
++core TclOO 1 1.3.1 {# Already present, OK?}
++core tcl::oo 1 1.3.1 {# Already present, OK?}
+ versions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}
+ selected 1.0
+ provided_only {}
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.tcl b/rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.tcl
+index 2190e9aac..e8374a050 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.tcl
++++ b/rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.tcl
+@@ -1,3 +1,10 @@
++foreach name {Tcl tcl TclOO tcl::oo} {
++    set version [package provide $name]
++    set loader {}
++    if {$version ne {}} {set loader [package ifneeded $name $version]}
++    puts [list core $name [expr {$version ne {}}] [package versions $name] $loader]
++}
++
+ package ifneeded identity 2.0 {package provide identity 2.0}
+ package ifneeded identity 01.0 {error original}
+ package ifneeded identity 1.0.0 {package provide identity 1.0}
+-- 
+2.52.0
+
+
+From 5339f1b2a3f87a3eb4a16319fccbd5d26bd7d7ba Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sun, 20 Dec 2026 12:48:58 +0000
+Subject: [PATCH 2/2] Preserve release-specific TclOO bootstrap loaders
+
+---
+ runtime/rust/src/cmd_package.rs  | 21 ++++++++++--------
+ rust/tcl-cmd-core/src/package.rs | 37 +++++++++++++++++++++++++-------
+ rust/tcl-dialect/src/version.rs  | 10 +++++++++
+ rust/tcl-vm/src/cmd_package.rs   | 17 +++++++++++++--
+ rust/tcl-vm/src/interp.rs        | 24 +++++++++++++++++++--
+ 5 files changed, 88 insertions(+), 21 deletions(-)
+
+diff --git a/runtime/rust/src/cmd_package.rs b/runtime/rust/src/cmd_package.rs
+index e4ecf07fa..41dc9dab4 100644
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -113,15 +113,18 @@ impl PackageState {
+         for core in version.core_provided_packages() {
+             let (name, provided) = (core.name.as_bytes(), core.version.as_bytes());
+             self.provided.insert(name.to_vec(), provided.to_vec());
+-            if core.ifneeded_stub {
+-                self.ifneeded.entry(name.to_vec()).or_default().register(
+-                    core.version,
+-                    Loader {
+-                        script: b"# Already present, OK?".to_vec(),
+-                        index: None,
+-                    },
+-                    version,
+-                );
++            if let Some(script) = core.ifneeded_script() {
++                self.ifneeded
++                    .entry(name.to_vec())
++                    .or_default()
++                    .register_bootstrap(
++                        core.version,
++                        Loader {
++                            script: script.as_bytes().to_vec(),
++                            index: None,
++                        },
++                        version,
++                    );
+             }
+         }
+     }
+diff --git a/rust/tcl-cmd-core/src/package.rs b/rust/tcl-cmd-core/src/package.rs
+index 2a0734d2e..29e33f8ec 100644
+--- a/rust/tcl-cmd-core/src/package.rs
++++ b/rust/tcl-cmd-core/src/package.rs
+@@ -35,6 +35,7 @@ struct Registration<L> {
+     version: Rc<str>,
+     loader: L,
+     active: bool,
++    bootstrap: bool,
+ }
+ 
+ impl<L> Default for PackageLoaders<L> {
+@@ -51,14 +52,23 @@ impl<L> PackageLoaders<L> {
+     /// when the version already identifies an active entry.
+     pub fn register(&mut self, version: &str, loader: L, release: TclVersion) {
+         let key = package_version_key_for(version, release);
+-        self.insert(Rc::from(version), loader, key);
++        self.insert(Rc::from(version), loader, key, false);
+     }
+ 
+-    fn insert(&mut self, version: Rc<str>, loader: L, key: Option<String>) {
++    /// Seed a release's built-in loader while preserving explicit registrations.
++    pub fn register_bootstrap(&mut self, version: &str, loader: L, release: TclVersion) {
++        let key = package_version_key_for(version, release);
++        self.insert(Rc::from(version), loader, key, true);
++    }
++
++    fn insert(&mut self, version: Rc<str>, loader: L, key: Option<String>, bootstrap: bool) {
+         let active = key.is_some();
+         if let Some(key) = key {
+             if let Some(&index) = self.active.get(key.as_str()) {
+-                self.entries[index].loader = loader;
++                if !bootstrap {
++                    self.entries[index].loader = loader;
++                    self.entries[index].bootstrap = false;
++                }
+                 return;
+             }
+             let key = if key == *version {
+@@ -72,6 +82,7 @@ impl<L> PackageLoaders<L> {
+             version,
+             loader,
+             active,
++            bootstrap,
+         });
+     }
+ 
+@@ -90,14 +101,24 @@ impl<L> PackageLoaders<L> {
+             .map(|entry| (entry.version.as_ref(), &entry.loader))
+     }
+ 
+-    /// Rebuild access for the new pin while retaining registrations it cannot
+-    /// parse. Replaying only the recorded entries preserves their first
+-    /// spelling and makes the last equivalent loader win in the new release.
++    /// Whether any registrations remain, including dormant ones.
++    #[must_use]
++    pub fn is_empty(&self) -> bool {
++        self.entries.is_empty()
++    }
++
++    /// Rebuild explicit registrations for the new pin and discard the old
++    /// release's bootstrap loaders. Replaying the entries retains registrations
++    /// the new release cannot parse and preserves the first spelling when the
++    /// last equivalent loader wins.
+     pub fn repin(&mut self, release: TclVersion) {
+         self.active.clear();
+-        for entry in std::mem::take(&mut self.entries) {
++        for entry in std::mem::take(&mut self.entries)
++            .into_iter()
++            .filter(|entry| !entry.bootstrap)
++        {
+             let key = package_version_key_for(&entry.version, release);
+-            self.insert(entry.version, entry.loader, key);
++            self.insert(entry.version, entry.loader, key, false);
+         }
+     }
+ }
+diff --git a/rust/tcl-dialect/src/version.rs b/rust/tcl-dialect/src/version.rs
+index 46c7a2776..111a1b189 100644
+--- a/rust/tcl-dialect/src/version.rs
++++ b/rust/tcl-dialect/src/version.rs
+@@ -258,6 +258,16 @@ pub struct CorePackage {
+ }
+ 
+ impl CorePackage {
++    /// The built-in loader registered for this package, when the release has one.
++    #[must_use]
++    pub const fn ifneeded_script(self) -> Option<&'static str> {
++        if self.ifneeded_stub {
++            Some("# Already present, OK?")
++        } else {
++            None
++        }
++    }
++
+     /// A core entry C provides but registers no `ifneeded` stub for
+     /// (`Tcl`, `tcl`).
+     const fn core(name: &'static str, version: &'static str) -> Self {
+diff --git a/rust/tcl-vm/src/cmd_package.rs b/rust/tcl-vm/src/cmd_package.rs
+index f9311db9b..d9385780c 100644
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -60,7 +60,7 @@ pub(crate) fn provide_core_packages(vm: &mut Vm) {
+         }
+     }
+     for core in vm.runtime_version().core_provided_packages() {
+-        vm.provide_package(core.name, core.version);
++        vm.provide_core_package(*core);
+     }
+ }
+ 
+@@ -895,7 +895,7 @@ mod tests {
+                 );
+                 assert_eq!(
+                     vm.package_ifneeded(core.name, core.version),
+-                    core.ifneeded_stub.then_some("# Already present, OK?"),
++                    core.ifneeded_script(),
+                     "{version:?} registers {}",
+                     core.name
+                 );
+@@ -914,6 +914,19 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn repinning_preserves_an_explicit_core_package_loader() {
++        let mut vm = Vm::new();
++        vm.set_runtime_version(TclVersion::V9_0);
++        vm.set_package_ifneeded("TclOO", "1.3.1", "custom");
++        vm.set_runtime_version(TclVersion::V8_6);
++        assert_eq!(vm.package_ifneeded_versions("TclOO"), ["1.3.1", "1.1.0"]);
++        assert_eq!(vm.package_ifneeded("TclOO", "1.3.1"), Some("custom"));
++        vm.set_runtime_version(TclVersion::V9_0);
++        assert_eq!(vm.package_ifneeded_versions("TclOO"), ["1.3.1"]);
++        assert_eq!(vm.package_ifneeded("TclOO", "1.3.1"), Some("custom"));
++    }
++
+     /// `package require Tcl 8.5` means `[8.5, 9)`: satisfied on 8.5 and 8.6,
+     /// a version conflict on 8.4 and on every 9.x — the tclsh answers
+     /// measured on all five reference interpreters.
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 742c771a4..a151adc31 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -2045,9 +2045,10 @@ impl Vm {
+         self.command_surface = command_surface;
+         let version = profile.vm_runtime_version;
+         if self.runtime_version != version {
+-            for loaders in self.package_state.package_ifneeded.values_mut() {
++            self.package_state.package_ifneeded.retain(|_, loaders| {
+                 loaders.repin(version);
+-            }
++                !loaders.is_empty()
++            });
+         }
+         self.runtime_version = version;
+         // Standard channels are VM-wide handles shared by the interpreter
+@@ -8778,6 +8779,25 @@ impl Vm {
+         self.package_state.packages.get(name).map(String::as_str)
+     }
+ 
++    pub(crate) fn provide_core_package(&mut self, core: tcl_dialect::CorePackage) {
++        self.provide_package(core.name, core.version);
++        if let Some(script) = core.ifneeded_script() {
++            let release = self.runtime_version();
++            self.package_state
++                .package_ifneeded
++                .entry(core.name.to_owned())
++                .or_default()
++                .register_bootstrap(
++                    core.version,
++                    PackageLoader {
++                        script: script.to_owned(),
++                        index: None,
++                    },
++                    release,
++                );
++        }
++    }
++
+     /// Names of all provided packages.
+     pub(crate) fn package_names(&self) -> Vec<String> {
+         self.package_state
+-- 
+2.52.0
+

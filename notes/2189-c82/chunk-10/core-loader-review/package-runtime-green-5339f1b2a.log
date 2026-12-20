@@ -1,0 +1,44 @@
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-dialect)
+   Compiling tcl-core-types v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-core-types)
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-lexer)
+   Compiling tcl-platform v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-platform)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-syntax)
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-runtime-api)
+   Compiling sha2 v0.11.3
+   Compiling unicode-segmentation v1.13.3 (/workspace/tcl-lsp-chunk-10-2189/rust/vendor/unicode-segmentation)
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-cmd-core)
+   Compiling simd-adler32 v0.3.10
+   Compiling miniz_oxide v0.9.1
+   Compiling crc32fast v1.5.6
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-regex)
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/runtime/rust)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-registry)
+   Compiling flate2 v1.1.11
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-host-native)
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-10-2189/rust/tcl-test-support)
+    Finished `test` profile [unoptimized] target(s) in 1m 23s
+     Running unittests src/lib.rs (target/debug/build/tcl-runtime/a33aca481c5193b5/out/tcl_runtime-a33aca481c5193b5)
+
+running 14 tests
+test cmd_package::tests::ifneeded_and_unknown ... ok
+test cmd_package::tests::core_require_and_provide ... ok
+test cmd_package::tests::loader_identity_is_rebuilt_when_the_release_pin_changes ... ok
+test cmd_package::tests::package_error_codes_follow_the_pinned_release ... ok
+test cmd_package::tests::package_files_matches_pinned_tcl_releases ... ok
+test cmd_package::tests::package_option_word_resolves_like_tcl_get_index_from_obj ... ok
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 1 0 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 1 0 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 1 0 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 1 0 2}
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 0 1 2}
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 2}
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 2}
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 2}
+test cmd_package::tests::package_require_failure_keeps_loader_for_retry_and_records_frame ... ok
+test cmd_package::tests::package_forget_matches_pinned_tcl_releases ... ok
+test cmd_package::tests::package_require_validates_callback_registered_loader_without_direct_provide ... ok
+test cmd_package::tests::package_unknown_receives_the_release_specific_requirements ... ok
+test cmd_package::tests::package_versions_use_the_pinned_shared_release_policy ... ok
+test cmd_package::tests::tcl84_package_require_rejects_malformed_arity_before_callback ... ok
+test cmd_package::tests::vsatisfies_and_vcompare ... ok
+test cmd_package::tests::package_require_validates_selected_loader_version_per_release ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 773 filtered out; finished in 1.45s
+
