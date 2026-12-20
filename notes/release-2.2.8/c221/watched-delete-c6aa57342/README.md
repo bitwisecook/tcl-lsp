@@ -14,5 +14,10 @@ the same lock-order violation using different publication states.
 Checkpoint `c6aa57342` on `codex/2.2.8-01-2953-entry` establishes the orphan
 marks first. Disk evidence is still invalidated before reindexing and
 rescheduling. This is the successor to the [closed-entry checkpoint](../closed-entry-108c135e8/).
-The watched-delete suite and the held workspace-diagnostic regression
-are running on the updated head.
+All seven [watched-delete tests](watched-delete-green.log) pass with the
+ordering correction, including both failed CI regressions. The rebuilt
+server also passes the [workspace diagnostic replay](workspace-proof-green.log)
+that changes the watched library and adds or removes incoming drivers.
+The first watcher build reported an obsolete `BTreeMap` import left over
+from the removed source query. The published follow-up `25a0af5af` removes
+that import and keeps the same executable behavior.

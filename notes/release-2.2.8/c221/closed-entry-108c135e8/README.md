@@ -34,4 +34,8 @@ watched disk changes, plus the admission and removal of the incoming
 drivers. Exact integration gates and the clean merged replay still follow.
 Chunk 03 owns the integration PR and merge.
 
+The pinned optimiser controls match 225 of 225 native comparisons across
+the original, workspace, frame compatibility, and source re-entry fixtures.
+[Optimiser outcomes](optimiser-replay.log)
+
 [Portable results](workspace.tsv) · [CLI batch results](cli-batch.tsv)

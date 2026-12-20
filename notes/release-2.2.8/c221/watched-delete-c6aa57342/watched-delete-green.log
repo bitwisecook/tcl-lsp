@@ -1,0 +1,10 @@
+running 7 tests
+test tests::stale_watched_delete_preserves_reopened_source_1854 ... ok
+test tests::watched_delete_cancels_a_queued_open_index_seed_1854 ... ok
+test tests::watched_delete_cancels_queued_live_source_publications_1854 ... ok
+test tests::watched_delete_clears_closed_file_badge ... ok
+test tests::watched_delete_keeps_pending_buffer_below_salsa_readiness_1854 ... ok
+test tests::watched_delete_then_create_reuses_source_input ... ok
+test tests::watched_delete_transaction_precedes_later_revive_1854 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 656 filtered out; finished in 0.61s
