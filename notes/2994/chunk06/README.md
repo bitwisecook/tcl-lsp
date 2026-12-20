@@ -87,3 +87,12 @@ records the start and end of dispatch on the three releases.
 lines for this case on all three supported releases. The
 [teardown replay driver](replay/run-teardown-control.py) checks this
 release-specific control through fresh CLI and LSP binaries.
+
+Fresh `463047ac9` matched all 50 CLI and 42 LSP checks, plus
+the release-specific active-frame check in the CLI and settled LSP on
+Tcl 8.6, 9.0 and 9.1. The native oracle matched the expected result on each
+release. [Product matrix](candidate-463047ac9.json) [Active-frame replay](active-frame-463047ac9.json)
+
+The pushed candidate `c6a75431c` merges `rust` `6c75172b9`, which
+contains C231's registry arithmetic change. Its pending gates are rerun
+against that registry input.
