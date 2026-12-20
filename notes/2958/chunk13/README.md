@@ -122,3 +122,13 @@ The branch merged disjoint `rust` `602becf29` under Q05.5 and
 to `796d83377169b6bbee54152abe061eeb7c663a5d`. The product diff is
 byte-identical across the merge. Exact-head CI and code review apply to
 the published head. The clean merged replay awaits the release order.
+
+The published head's review identified a second replay case in
+statement-position lindex. The fail-first `aec81a577` reproduces a
+read trace rebinding the second operand's command. All five Tcl
+references return `first` with `reads=1`. The published product emits a
+bad index error in Tcl 8.5–9.1 profiles by replaying the enclosing lindex.
+Candidate `72f44fe99` uses the ordinary statement word emitter with the
+argument's source snapshot while retaining the list index opcode.
+[Review](https://github.com/bitwisecook/tcl-lsp/pull/3212#discussion_r4993053449) ·
+[Pinned fail-first evidence](statement-lindex-replay/)
