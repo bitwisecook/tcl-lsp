@@ -49,9 +49,27 @@ before seeing all effects. All 19 focused Clay tests and the full
 push to the existing PR.
 
 `b535df9ee` now passes `make rust-check` and `make prep-pr`, including
-the 30 smoke tests. It is the exact [PR #3205 head](
-https://github.com/bitwisecook/tcl-lsp/pull/3205#issuecomment-7887328389).
+the 30 smoke tests. It is the exact [PR #3205 head](https://github.com/bitwisecook/tcl-lsp/pull/3205#issuecomment-7887328389).
 The [fresh replay](caught-suffix-b535df9ee.tsv) matches the native class
 presence for all six comparisons on pinned Tcl 8.6.18, 9.0.5 and 9.1.0.
 The corrected replay and successful catch complete the candidate evidence.
 Exact CI and review are pending. Q01.21 records the agreed post-RC successor.
+
+
+## Runtime-selected body review
+
+[Round eight](https://github.com/bitwisecook/tcl-lsp/pull/3205#discussion_r4993119470)
+found a separate unchecked suffix in a runtime-selected `uplevel` body.
+The exact `b535df9ee` editor outlines the class even though pinned
+Tcl 8.6.18, 9.0.5 and 9.1.0 stop before reaching the factory.
+The [prefix-only oracle](runtime-uplevel-oracle.tcl) reports `1 stop`
+on all five pinned Tcl versions. The Rust row at `9e5966056` failed
+at that case.
+
+The first correction at `e82f733ed` dropped an existing successful
+terminal call in the runtime-selected namespace control. Follow-up
+`95c21bac8` distinguishes a possible unvisited suffix or nested script
+from that terminal-call completion fallback. All 19 focused Clay
+tests pass. The checkpoint is pushed to
+`codex/2.2.8-01-3202-checkpoint`; the PR retains its last gated head
+until the exact local gates are complete.
