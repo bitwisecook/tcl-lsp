@@ -1,0 +1,22 @@
+running 1 test
+test diagnostics::w220_requires_current_disk_evidence_for_an_absolute_source ... FAILED
+
+failures:
+
+---- diagnostics::w220_requires_current_disk_evidence_for_an_absolute_source stdout ----
+
+thread 'diagnostics::w220_requires_current_disk_evidence_for_an_absolute_source' (382520) panicked at rust/tcl-lsp-server/tests/e2e/common/mod.rs:1159:17:
+diagnostics for "file:///tmp/tcl-lsp-e2e-c221-382519-1797778770279989166/main.tcl" never settled within 20s
+
+LATENCY-BARRIER-TIMEOUT — this is a TIMEOUT (the server did not respond in time), NOT an oracle/content divergence (those fail with "diverged" / "alignment broke").
+PROBE: could not confirm starvation — a 20ms sleep woke 1.0x late with the run queue 1.2x oversubscribed, both within normal noise. The runner looks healthy *now*, and the barrier was already load-scaled, so suspect a real server-latency regression (a hang/deadlock or a genuinely slow analysis).
+CONTEXT: every barrier deadline in this harness is multiplied by the measured capacity factor (`load_factor`), so a merely-busy machine should not reach this message; the latency-sensitive stress tests are additionally isolated into the single-slot `heavy-lsp-e2e` nextest group (.config/nextest.toml) so they never starve each other.
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    diagnostics::w220_requires_current_disk_evidence_for_an_absolute_source
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1932 filtered out; finished in 37.76s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`

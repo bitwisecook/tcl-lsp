@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-c221-entry-code/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-20T15:00:01Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+    "newest_source_mtime": "2026-12-20T14:56:14Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/c221-workspace-zmanvwgf/absolute-ordinary",
+  "file": "main.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "main.tcl",
+        "line0": 1,
+        "col0": 15,
+        "end_line0": 1,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 2,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  }
+}
