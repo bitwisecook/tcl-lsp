@@ -1,0 +1,17 @@
+
+running 1 test
+test the_increment_route_reads_numerals_under_the_target_release ... FAILED
+
+failures:
+
+---- the_increment_route_reads_numerals_under_the_target_release stdout ----
+
+thread 'the_increment_route_reads_numerals_under_the_target_release' (96785) panicked at rust/tcl-registry/tests/value_transfers.rs:2400:10:
+tcl9.0: Unsupported
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_increment_route_reads_numerals_under_the_target_release
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 81 filtered out; finished in 0.04s

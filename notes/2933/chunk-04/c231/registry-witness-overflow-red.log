@@ -1,0 +1,19 @@
+
+running 1 test
+test a_read_of_nothing_and_a_non_integer_are_errors ... FAILED
+
+failures:
+
+---- a_read_of_nothing_and_a_non_integer_are_errors stdout ----
+
+thread 'a_read_of_nothing_and_a_non_integer_are_errors' (97870) panicked at rust/tcl-registry/tests/value_transfers.rs:8170:5:
+assertion `left == right` failed
+  left: Declined(Unsupported)
+ right: Declined(WrongRepresentation)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_read_of_nothing_and_a_non_integer_are_errors
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 81 filtered out; finished in 0.03s

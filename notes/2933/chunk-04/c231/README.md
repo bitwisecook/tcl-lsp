@@ -17,3 +17,7 @@ Both focused regressions passed, including `the_three_incr_models_agree`. The CL
 Fresh CLI and settled LSP on `40822da84` agree on all 35 fixture and profile pairs in `candidate-probes.jsonl`. All 15 emitted CLI diagnostics also match the baseline after accounting for the replay's dialect directive. `probe.py` invokes both surfaces with `--require-fresh` and includes suppressed rows from the CLI.
 
 The array element and dictionary increment controls independently preserve `9223372036854775808` under Tcl 8.5.19, 8.6.18, 9.0.5 and 9.1.0. All eight original and rewritten comparisons agree in stdout, empty stderr and successful exit.
+
+## Registry witness follow-up
+
+The existing registry suite on `40822da84` expected Tcl 9 scalar increments to always widen, and expected the old representation decline for Tcl 8.4 wide overflow. The focused runs reproduced both failures. The test-only commit `5295e0345` checks the dispatch-dependent decline on Tcl 8.4 and Tcl 9 and retains the Tcl 8.5 and 8.6 widening, the ordinary exact results, and the command-error controls. All 82 registry value-transfer tests passed.
