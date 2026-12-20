@@ -1,7 +1,7 @@
 From dbe9579de9d3ec5f8c02f30c06f89a7ea4e123e3 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:49:57 +0000
-Subject: [PATCH 01/24] Pin source failures and default unknown calls against
+Subject: [PATCH 01/29] Pin source failures and default unknown calls against
  Tcl
 
 ---
@@ -113,7 +113,7 @@ index 000000000..ad2fa52bc
 From 46d3449f87d13d1d964d515a4dbaf83e6dc7234e Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:52:14 +0000
-Subject: [PATCH 02/24] Pin script filename identity and direct file provenance
+Subject: [PATCH 02/29] Pin script filename identity and direct file provenance
 
 ---
  runtime/rust/src/cmd_info.rs           | 101 +++++++++++++++++++++++++
@@ -373,7 +373,7 @@ index 12226c893..5731f1865 100644
 From 16db858323e26b461b9ed95887d07a19f61af223 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:54:17 +0000
-Subject: [PATCH 03/24] Preserve TclVM script filename values across file
+Subject: [PATCH 03/29] Preserve TclVM script filename values across file
  evaluation
 
 ---
@@ -580,7 +580,7 @@ index 9e61b3613..e34a2bba9 100644
 From 78c62da1439a41dc170bbdde038a95c9964f9c7a Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:54:24 +0000
-Subject: [PATCH 04/24] Cover standalone TclOO and continued procedure frame
+Subject: [PATCH 04/29] Cover standalone TclOO and continued procedure frame
  locations
 
 ---
@@ -721,7 +721,7 @@ index 000000000..193ceb71d
 From b9b53f99c791db6a765e1f47ba17279416482e42 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:57:07 +0000
-Subject: [PATCH 05/24] Cover nested TclOO method definition argument locations
+Subject: [PATCH 05/29] Cover nested TclOO method definition argument locations
 
 ---
  runtime/rust/tests/source_frame_provenance.rs | 13 +++++++++----
@@ -771,7 +771,7 @@ index 193ceb71d..2e1246583 100644
 From 76f5d57ad189b1d6323fb7fe9deb7e43e616e84a Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:57:24 +0000
-Subject: [PATCH 06/24] Retain standalone procedure and TclOO word provenance
+Subject: [PATCH 06/29] Retain standalone procedure and TclOO word provenance
 
 ---
  runtime/rust/src/cmd_oo.rs | 13 +++++++---
@@ -936,7 +936,7 @@ index 1ad4d5cd1..9185ace0e 100644
 From 1c8895031dd0d712e426796c5e1da0f17da91d84 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:58:25 +0000
-Subject: [PATCH 07/24] Retain standalone script filename objects and source
+Subject: [PATCH 07/29] Retain standalone script filename objects and source
  provenance
 
 ---
@@ -1218,7 +1218,7 @@ index 038c2efdf..1f68ad84c 100644
 From a6f8cf2859de2fc069617470cd2210ab05f5365b Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:59:26 +0000
-Subject: [PATCH 08/24] Preserve POSIX error codes when source cannot read a
+Subject: [PATCH 08/29] Preserve POSIX error codes when source cannot read a
  file
 
 ---
@@ -1318,7 +1318,7 @@ index 03917159c..0031559cc 100644
 From c23facc2fe28ffb0251e32eeb8169d95ce3b26a1 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:59:36 +0000
-Subject: [PATCH 09/24] Cover namespace fallback when the global unknown
+Subject: [PATCH 09/29] Cover namespace fallback when the global unknown
  binding is absent
 
 ---
@@ -1424,7 +1424,7 @@ index ad2fa52bc..60fe95252 100644
 From 8daaa4afa607e03f0f35463f7e78ce52e06524f9 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:59:56 +0000
-Subject: [PATCH 10/24] Resolve the default unknown handler as an absolute
+Subject: [PATCH 10/29] Resolve the default unknown handler as an absolute
  command
 
 ---
@@ -1627,7 +1627,7 @@ index 15c18c2cc..9edb562dd 100644
 From 802fe93dc3db3ac203ed909e9351ba972ef284db Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:00:51 +0000
-Subject: [PATCH 11/24] Use the script filename path in direct source
+Subject: [PATCH 11/29] Use the script filename path in direct source
  substitutions
 
 ---
@@ -1763,7 +1763,7 @@ index e94786ee7..be56e9217 100644
 From d4862ebd0493e8e137f72c09babbff4a1afc853c Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:01:46 +0000
-Subject: [PATCH 12/24] Retain normalised path values in TclVM script filename
+Subject: [PATCH 12/29] Retain normalised path values in TclVM script filename
  state
 
 ---
@@ -2106,7 +2106,7 @@ index 09ae0463c..1cd383a12 100644
 From 0b05c239d114046346b60a191cb35b421e2d515f Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:59:49 +0000
-Subject: [PATCH 13/24] Reproduce continued procedure frame positions on stdin
+Subject: [PATCH 13/29] Reproduce continued procedure frame positions on stdin
 
 ---
  runtime/rust/tests/source_frame_provenance.rs | 33 +++++++++++++------
@@ -2169,7 +2169,7 @@ index 2e1246583..8eb712f85 100644
 From 7134b0f164f8a120d262f1598704c6ea33a41a03 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:01:33 +0000
-Subject: [PATCH 14/24] Carry compiled procedure body lines without a source
+Subject: [PATCH 14/29] Carry compiled procedure body lines without a source
  file
 
 ---
@@ -2308,7 +2308,7 @@ index 193295b8f..f7882ed26 100644
 From 09f171fd6f0e1efba5f9b098eb527c10facf5d7f Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:03:32 +0000
-Subject: [PATCH 15/24] Verify coroutine script names independently of
+Subject: [PATCH 15/29] Verify coroutine script names independently of
  thread-local counters
 
 ---
@@ -2364,7 +2364,7 @@ index 851770351..3778c50bd 100644
 From c726fdd28314a1173f5c6e3d278840d69f1389aa Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:05:07 +0000
-Subject: [PATCH 16/24] Compile the TclVM path value and format host
+Subject: [PATCH 16/29] Compile the TclVM path value and format host
  regressions
 
 ---
@@ -2431,7 +2431,7 @@ index 5731f1865..942c10044 100644
 From 7730208fd63679363adf74087e796b61ff4d5335 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:56:06 +0000
-Subject: [PATCH 17/24] Cover TclVM source and command frame introspection
+Subject: [PATCH 17/29] Cover TclVM source and command frame introspection
 
 ---
  rust/tcl-vm-cli/tests/top_level_e2e.rs | 93 ++++++++++++++++++++++++++
@@ -2548,7 +2548,7 @@ index a26e40187..cbb0118c6 100644
 From 55218ecc27a318b7949be9e1d2591a0e84db7c84 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:06:21 +0000
-Subject: [PATCH 18/24] Track TclVM command frames through script evaluation
+Subject: [PATCH 18/29] Track TclVM command frames through script evaluation
 
 ---
  rust/tcl-vm/src/cmd_frames.rs | 340 ++++++++++++++++++++++++++++++++++
@@ -3672,7 +3672,7 @@ index 9217221e0..6bf865ce9 100644
 From 86d616655e52ad9d6bed69502fb4127ebabf8eef Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:08:39 +0000
-Subject: [PATCH 19/24] Carry the retained script path into direct TclVM
+Subject: [PATCH 19/29] Carry the retained script path into direct TclVM
  substitutions
 
 ---
@@ -3748,7 +3748,7 @@ index 6bf865ce9..d5bd5ca2a 100644
 From 7d37c2208dc0e334149ed16ff9b8b19f212d2b86 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:11:05 +0000
-Subject: [PATCH 20/24] Pin the C Tcl direct-source path shimmer in TclVM
+Subject: [PATCH 20/29] Pin the C Tcl direct-source path shimmer in TclVM
 
 ---
  rust/tcl-vm-cli/tests/top_level_e2e.rs | 18 ++++++++++++++++++
@@ -3787,7 +3787,7 @@ index cbb0118c6..3380111d0 100644
 From 63b05029f45ca743ecfc5321d637011d84f8ec72 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:10:30 +0000
-Subject: [PATCH 21/24] Retain source locations through namespace and TclOO
+Subject: [PATCH 21/29] Retain source locations through namespace and TclOO
  bodies
 
 ---
@@ -4306,7 +4306,7 @@ index 5255df6fa..ad19ec401 100644
 From 4ed28782c36fe66930695b5a68c206757320c266 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:18:42 +0000
-Subject: [PATCH 22/24] Use direct substitution metadata for inline script
+Subject: [PATCH 22/29] Use direct substitution metadata for inline script
  paths
 
 ---
@@ -4545,7 +4545,7 @@ index ad19ec401..69f7f78af 100644
 From 14c730d017cc3374901fbf4c997117377d9ca828 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:23:22 +0000
-Subject: [PATCH 23/24] Document retained script filenames and TclVM command
+Subject: [PATCH 23/29] Document retained script filenames and TclVM command
  frames
 
 ---
@@ -4603,7 +4603,7 @@ index 5cd3a906b..0203dd4c8 100644
 From ba3449fb4e9cd47eb8552f5e04427779aa0cb2aa Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:25:54 +0000
-Subject: [PATCH 24/24] Keep substitution provenance separate from activation
+Subject: [PATCH 24/29] Keep substitution provenance separate from activation
  installation
 
 ---
@@ -4668,6 +4668,738 @@ index 0254314b9..9a317d30c 100644
      fn select_command_frame(&mut self, acts: &mut [Frame], caller: Option<&Rc<CommandFrame>>) {
          let (top, parents) = acts
              .split_last_mut()
+-- 
+2.52.0
+
+
+From d06e8da13c24071bf8eb2598d7e59921bf4cd278 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 11:38:35 +0000
+Subject: [PATCH 25/29] Cover script pathname type and working-directory
+ changes
+
+---
+ runtime/rust/src/cmd_info.rs           | 131 +++++++++++++++++++++++++
+ rust/tcl-vm-cli/tests/top_level_e2e.rs |  56 +++++++++++
+ 2 files changed, 187 insertions(+)
+
+diff --git a/runtime/rust/src/cmd_info.rs b/runtime/rust/src/cmd_info.rs
+index 3778c50bd..2419baaf2 100644
+--- a/runtime/rust/src/cmd_info.rs
++++ b/runtime/rust/src/cmd_info.rs
+@@ -557,8 +557,14 @@ fn glob_match(pat: &[u8], name: &[u8]) -> bool {
+ 
+ #[cfg(test)]
+ mod tests {
++    use std::cell::RefCell;
++    use std::rc::Rc;
++
++    use tcl_platform::{Capabilities, Clock, Env, Filesystem, Host, HostError, StdIo};
++
+     use crate::counters;
+     use crate::interp::{Code, Interp};
++    use crate::mem_fs::MemFs;
+ 
+     fn leak_free(body: impl FnOnce(&mut Interp)) {
+         counters::reset();
+@@ -586,6 +592,131 @@ mod tests {
+         i.result_bytes()
+     }
+ 
++    struct SourceHost {
++        base: Rc<dyn Host>,
++        cwd: RefCell<String>,
++        fs: MemFs,
++    }
++
++    impl Host for SourceHost {
++        fn capabilities(&self) -> Capabilities {
++            Capabilities::FILESYSTEM
++        }
++
++        fn clock(&self) -> &dyn Clock {
++            self.base.clock()
++        }
++
++        fn stdio(&self) -> &dyn StdIo {
++            self.base.stdio()
++        }
++
++        fn env(&self) -> &dyn Env {
++            self
++        }
++
++        fn filesystem(&self) -> Option<&dyn Filesystem> {
++            Some(&self.fs)
++        }
++    }
++
++    impl Env for SourceHost {
++        fn get(&self, key: &str) -> Option<String> {
++            self.base.env().get(key)
++        }
++
++        fn set(&self, key: &str, value: &str) {
++            self.base.env().set(key, value);
++        }
++
++        fn unset(&self, key: &str) {
++            self.base.env().unset(key);
++        }
++
++        fn vars(&self) -> Vec<(String, String)> {
++            self.base.env().vars()
++        }
++
++        fn cwd(&self) -> Result<String, HostError> {
++            Ok(self.cwd.borrow().clone())
++        }
++
++        fn chdir(&self, path: &str) -> Result<(), HostError> {
++            self.cwd.replace(path.to_owned());
++            Ok(())
++        }
++    }
++
++    #[test]
++    fn info_script_paths_follow_the_working_directory_and_keep_empty_names() {
++        let script = br"proc capture {} {
++    set isPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
++    set ::initial [list $isPath [dict get [info frame 0] file] [info script]]
++}
++capture
++set spelling relative.tcl
++info script $spelling
++set before [dict get [info frame 0] file]
++cd /after
++set after [dict get [info frame 0] file]
++set empty {}
++info script $empty
++set emptyFile [dict get [info frame 0] file]
++set emptyIsPath [string match {value is a path *} [::tcl::unsupported::representation $empty]]
++list $::initial $before $after $emptyFile $emptyIsPath $spelling";
++        for release in [
++            tcl_dialect::TclVersion::V8_6,
++            tcl_dialect::TclVersion::V9_0,
++            tcl_dialect::TclVersion::V9_1,
++        ] {
++            let host = SourceHost {
++                base: Interp::new().host(),
++                cwd: RefCell::new("/before".to_owned()),
++                fs: MemFs::new(),
++            };
++            let mut interp = Interp::with_host(Rc::new(host));
++            interp.set_runtime_version(release);
++            let completion = interp.eval_script_file_completion(script, b"main.tcl");
++            assert_eq!(completion.code, Code::Ok, "{release:?}: {completion:?}");
++            assert_eq!(
++                completion.result,
++                b"{1 /before/main.tcl main.tcl} /before/relative.tcl /after/relative.tcl {} 1 relative.tcl",
++                "{release:?}"
++            );
++        }
++    }
++
++    #[test]
++    fn compiled_source_keeps_the_normalised_filename_on_the_caller_object() {
++        let script = br"proc capture {} {
++    set isPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
++    list $isPath [dict get [info frame 0] file] [info script]
++}
++capture";
++        for release in [
++            tcl_dialect::TclVersion::V8_6,
++            tcl_dialect::TclVersion::V9_0,
++            tcl_dialect::TclVersion::V9_1,
++        ] {
++            let host = SourceHost {
++                base: Interp::new().host(),
++                cwd: RefCell::new("/before".to_owned()),
++                fs: MemFs::new(),
++            };
++            host.fs.insert("/compiled.tcl", script.to_vec());
++            let mut interp = Interp::with_host(Rc::new(host));
++            interp.set_runtime_version(release);
++            let result = run(
++                &mut interp,
++                br"set filename [join {/compiled tcl} .]
++set observed [source $filename]
++set callerIsPath [string match {value is a path *} [::tcl::unsupported::representation $filename]]
++list $observed $callerIsPath",
++            );
++            assert_eq!(result, b"{1 /compiled.tcl /compiled.tcl} 1", "{release:?}");
++        }
++    }
++
+     #[test]
+     fn info_script_retains_the_filename_object_and_restores_it_after_source() {
+         for release in [
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+index b25420076..17d5f694f 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -1506,3 +1506,59 @@ puts [list $setterList $getterPath $inputPath [info script] [file tail [dict get
+         ("1 1 1 {word 123} {word 123}\n", "", 0),
+     );
+ }
++
++#[test]
++fn direct_script_filename_paths_follow_the_working_directory_and_keep_empty_names() {
++    let script = r"proc capture {} {
++    set isPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
++    set isPhysical [string equal [dict get [info frame 0] file] [file join [pwd] script.tcl]]
++    puts [list initial $isPath $isPhysical [info script]]
++}
++capture
++set spelling relative.tcl
++info script $spelling
++puts [list before [string equal [dict get [info frame 0] file] [file join [pwd] relative.tcl]]]
++file mkdir lower
++cd lower
++puts [list after [string equal [dict get [info frame 0] file] [file join [pwd] relative.tcl]] $spelling]
++set empty {}
++info script $empty
++set file [dict get [info frame 0] file]
++puts [list empty $file [string match {value is a path *} [::tcl::unsupported::representation $empty]]]
++";
++    assert_releases(
++        &["8.6", "9.0", "9.1"],
++        script,
++        false,
++        (
++            "initial 1 1 script.tcl\nbefore 1\nafter 1 relative.tcl\nempty {} 1\n",
++            "",
++            0,
++        ),
++    );
++}
++
++#[test]
++fn compiled_source_keeps_the_normalised_filename_on_the_caller_object() {
++    let script = r"set channel [open compiled.tcl w]
++puts $channel {
++    proc capture {} {
++        set isPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
++        set isPhysical [string equal [dict get [info frame 0] file] [file join [pwd] compiled.tcl]]
++        list $isPath $isPhysical [info script]
++    }
++    capture
++}
++close $channel
++set filename [join {compiled tcl} .]
++set observed [source $filename]
++set callerIsPath [string match {value is a path *} [::tcl::unsupported::representation $filename]]
++puts [list $observed $callerIsPath]
++";
++    assert_releases(
++        &["8.6", "9.0", "9.1"],
++        script,
++        true,
++        ("{1 1 compiled.tcl} 1\n", "", 0),
++    );
++}
+-- 
+2.52.0
+
+
+From 669127ca422e66b002b2f6d0dfb9272912aad9c9 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 11:42:54 +0000
+Subject: [PATCH 26/29] Keep script path objects current across source and cd
+
+---
+ runtime/rust/src/interp.rs    | 31 ++++++++-------
+ runtime/rust/src/obj.rs       |  5 +--
+ rust/tcl-cmd-core/src/path.rs | 72 +++++++++++++++++++++++++++++++++--
+ rust/tcl-vm/src/interp.rs     | 41 ++++++++------------
+ rust/tcl-vm/src/value.rs      | 13 ++++---
+ 5 files changed, 108 insertions(+), 54 deletions(-)
+
+diff --git a/runtime/rust/src/interp.rs b/runtime/rust/src/interp.rs
+index f7882ed26..847981b25 100644
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -3702,7 +3702,10 @@ impl Interp {
+         // numbered by the file's own lines (base 0, the file *is* the script).
+         let mut frame = self.inherited_cmd_frame();
+         frame.kind = FrameKind::Source;
+-        frame.file = Some(Rc::from(name.as_slice()));
++        frame.file = Some(
++            self.normalised_script_filename()
++                .unwrap_or_else(|| Rc::from(name.as_slice())),
++        );
+         frame.line_base = 0;
+         self.next_evaluation.set(Some(evaluation));
+         let code = self.eval_framed_unpublished(script, frame);
+@@ -3839,24 +3842,20 @@ impl Interp {
+     /// Normalise the retained filename for a directly evaluated file frame.
+     fn normalised_script_filename(&self) -> Option<Rc<[u8]>> {
+         let filename = self.current_script()?;
+-        if let Some(path) = obj::normalised_path(filename) {
++        let release = self.runtime_version();
++        let host = self.host();
++        if let Some(path) = obj::normalised_path(filename)
++            .and_then(|path| path.bytes_if_current(release, host.env()))
++        {
+             return Some(path);
+         }
+         let name = obj_bytes(filename);
+-        if name.is_empty() {
+-            return None;
+-        }
+-        let host = self.host();
+-        let path = tcl_cmd_core::path::normalize(
+-            &name,
+-            self.runtime_version(),
+-            host.env(),
+-            host.filesystem(),
+-        )
+-        .ok()?;
+-        let path: Rc<[u8]> = path.into();
+-        obj::set_normalised_path(filename, Rc::clone(&path));
+-        Some(path)
++        let path =
++            tcl_cmd_core::path::NormalisedPath::new(&name, release, host.env(), host.filesystem())
++                .ok()?;
++        let bytes = Rc::clone(path.bytes());
++        obj::set_normalised_path(filename, path);
++        Some(bytes)
+     }
+ 
+     /// Replace the object returned by `info script`.
+diff --git a/runtime/rust/src/obj.rs b/runtime/rust/src/obj.rs
+index ea1e616ec..d175c35b1 100644
+--- a/runtime/rust/src/obj.rs
++++ b/runtime/rust/src/obj.rs
+@@ -49,6 +49,7 @@ use core::ffi::{c_char, c_void};
+ use std::alloc::{alloc, dealloc, realloc, Layout};
+ 
+ use crate::counters;
++use tcl_cmd_core::path::NormalisedPath;
+ use tcl_syntax::number::DoubleReadBack;
+ 
+ /// `Tcl_Size` — `ptrdiff_t` in `tcl.h` (Tcl 9 width-agnostic size type).
+@@ -106,8 +107,6 @@ static TCL_PATH_TYPE: TclObjType = TclObjType {
+     set_from_any_proc: None,
+ };
+ 
+-type NormalisedPath = std::rc::Rc<[u8]>;
+-
+ extern "C" fn path_free(obj: *mut TclObj) {
+     // SAFETY: this object owns the boxed path handed to change_type.
+     unsafe {
+@@ -125,7 +124,7 @@ extern "C" fn path_dup(src: *mut TclObj, dst: *mut TclObj) {
+ extern "C" fn path_update_string(obj: *mut TclObj) {
+     let path = normalised_path(obj).expect("path string update uses a path object");
+     // SAFETY: the update callback has a live object of this type.
+-    unsafe { set_string_rep(obj, &path) };
++    unsafe { set_string_rep(obj, path.bytes()) };
+ }
+ 
+ pub(crate) fn normalised_path(obj: *mut TclObj) -> Option<NormalisedPath> {
+diff --git a/rust/tcl-cmd-core/src/path.rs b/rust/tcl-cmd-core/src/path.rs
+index f6de8f379..90d189d5c 100644
+--- a/rust/tcl-cmd-core/src/path.rs
++++ b/rust/tcl-cmd-core/src/path.rs
+@@ -39,6 +39,7 @@
+ //! only `~user` read the home directory itself ([`home_user`]).
+ 
+ use std::borrow::Cow;
++use std::rc::Rc;
+ 
+ use tcl_dialect::TclVersion;
+ use tcl_platform::{Env, Filesystem};
+@@ -435,16 +436,79 @@ pub fn normalize(
+     env: &dyn Env,
+     fs: Option<&dyn Filesystem>,
+ ) -> Result<Vec<u8>, CmdError> {
++    normalize_with_cwd(name, release, env, fs).map(|(path, _)| path)
++}
++
++/// A path object's normalised representation. Relative names are tied to
++/// the working directory used to resolve them.
++#[derive(Clone)]
++pub struct NormalisedPath {
++    bytes: Rc<[u8]>,
++    cwd: Option<Rc<str>>,
++    reading: PathReading,
++}
++
++impl NormalisedPath {
++    /// Normalise a path while retaining the context needed to reuse it.
++    ///
++    /// # Errors
++    ///
++    /// Where the home directory cannot be found ([`home_directory`]).
++    pub fn new(
++        name: &[u8],
++        release: TclVersion,
++        env: &dyn Env,
++        fs: Option<&dyn Filesystem>,
++    ) -> Result<Self, CmdError> {
++        let reading = PathReading::of_release(release);
++        let (bytes, cwd) = normalize_with_cwd(name, release, env, fs)?;
++        Ok(Self {
++            bytes: bytes.into(),
++            cwd: cwd.map(Rc::from),
++            reading,
++        })
++    }
++
++    /// The normalised bytes captured when this object was created.
++    #[must_use]
++    pub fn bytes(&self) -> &Rc<[u8]> {
++        &self.bytes
++    }
++
++    /// The cached bytes if their path rules and working directory still apply.
++    #[must_use]
++    pub fn bytes_if_current(&self, release: TclVersion, env: &dyn Env) -> Option<Rc<[u8]>> {
++        (self.reading == PathReading::of_release(release)
++            && self
++                .cwd
++                .as_deref()
++                .is_none_or(|cwd| cwd == working_directory(env)))
++        .then(|| Rc::clone(&self.bytes))
++    }
++}
++
++fn working_directory(env: &dyn Env) -> String {
++    env.cwd().unwrap_or_else(|_| String::from("/"))
++}
++
++fn normalize_with_cwd(
++    name: &[u8],
++    release: TclVersion,
++    env: &dyn Env,
++    fs: Option<&dyn Filesystem>,
++) -> Result<(Vec<u8>, Option<String>), CmdError> {
+     let reading = PathReading::of_release(release);
+     let translated = translate(name, release, env)?;
+-    let cwd = env.cwd().unwrap_or_else(|_| String::from("/"));
++    let cwd = (!translated.is_empty() && path_type(&translated, reading) == PathType::Relative)
++        .then(|| working_directory(env));
+     let exists = |prefix: &[u8]| fs.is_some_and(|fs| fs.exists(&String::from_utf8_lossy(prefix)));
+-    Ok(canonical::normalize_translated(
++    let path = canonical::normalize_translated(
+         &translated,
+-        cwd.as_bytes(),
++        cwd.as_deref().unwrap_or("/").as_bytes(),
+         reading,
+         &exists,
+-    ))
++    );
++    Ok((path, cwd))
+ }
+ 
+ /// The name `dirname` and `tail` read for `name` (`TclPathPart`): where
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 69f7f78af..63b70e11b 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -11263,23 +11263,25 @@ impl Vm {
+     /// Normalise the same filename object returned by `info script`.
+     pub(crate) fn normalised_script_filename(&self) -> Option<Rc<[u8]>> {
+         let filename = self.script_filename.as_ref()?;
+-        if let Some(path) = filename.normalised_path() {
++        let release = self.runtime_version;
++        let host = self.host();
++        if let Some(path) = filename
++            .normalised_path()
++            .and_then(|path| path.bytes_if_current(release, host.env()))
++        {
+             return Some(path);
+         }
+         let name = filename.to_text();
+-        if name.as_bytes().is_empty() {
+-            return None;
+-        }
+-        let path = tcl_cmd_core::path::normalize(
++        let path = tcl_cmd_core::path::NormalisedPath::new(
+             name.as_bytes(),
+-            self.runtime_version,
+-            self.host().env(),
+-            self.host().filesystem(),
++            release,
++            host.env(),
++            host.filesystem(),
+         )
+         .ok()?;
+-        let path: Rc<[u8]> = path.into();
+-        filename.set_normalised_path(Rc::clone(&path));
+-        Some(path)
++        let bytes = Rc::clone(path.bytes());
++        filename.set_normalised_path(path);
++        Some(bytes)
+     }
+ 
+     /// Replace the filename reported by `info script`.
+@@ -14204,20 +14206,9 @@ impl Vm {
+             )
+         };
+         let previous_filename = self.script_filename.replace(filename);
+-        let display_path = (evaluation == CommandEvaluation::Direct)
+-            .then(|| self.normalised_script_filename())
+-            .flatten();
+-        let physical_path = display_path.unwrap_or_else(|| {
+-            let host = self.host();
+-            tcl_cmd_core::path::normalize(
+-                path.as_bytes(),
+-                self.runtime_version(),
+-                host.env(),
+-                host.filesystem(),
+-            )
+-            .unwrap_or_else(|_| path.as_bytes().to_vec())
+-            .into()
+-        });
++        let physical_path = self
++            .normalised_script_filename()
++            .unwrap_or_else(|| Rc::from(path.as_bytes()));
+         let origin = crate::cmd_frames::FrameOrigin {
+             file: Some(physical_path),
+             line_base: 0,
+diff --git a/rust/tcl-vm/src/value.rs b/rust/tcl-vm/src/value.rs
+index d9c2570a9..78f70946f 100644
+--- a/rust/tcl-vm/src/value.rs
++++ b/rust/tcl-vm/src/value.rs
+@@ -31,6 +31,7 @@ use std::cell::{Cell, RefCell};
+ use std::rc::Rc;
+ 
+ use tcl_cmd_core::namespace::TclStringHashOrder;
++use tcl_cmd_core::path::NormalisedPath;
+ use tcl_core_types::RecursionLimit;
+ use tcl_runtime_api::CommandEvaluation;
+ use tcl_syntax::list;
+@@ -121,7 +122,7 @@ enum IntRep {
+     /// No typed rep: the value *is* its string (string is always `Some`).
+     Str,
+     /// A normalised path whose original spelling is cached separately.
+-    Path(Rc<[u8]>),
++    Path(Rc<NormalisedPath>),
+     /// A wide integer.
+     Int(i64),
+     /// A double.
+@@ -253,7 +254,7 @@ impl Value {
+         }
+         let (generated, past_cap) = match &*self.0.intrep.borrow() {
+             IntRep::Str => (TclText::from(""), false),
+-            IntRep::Path(path) => (TclText::from_bytes(path.to_vec()), false),
++            IntRep::Path(path) => (TclText::from_bytes(path.bytes().to_vec()), false),
+             IntRep::Int(n) => (TclText::utf8(number::print_wide(*n)), false),
+             IntRep::Double(f) => (TclText::utf8(number::print_double(*f)), false),
+             IntRep::Bool(b) => (TclText::from(if *b { "1" } else { "0" }), false),
+@@ -787,16 +788,16 @@ impl Value {
+         Rc::ptr_eq(&self.0, &other.0)
+     }
+ 
+-    pub(crate) fn normalised_path(&self) -> Option<Rc<[u8]>> {
++    pub(crate) fn normalised_path(&self) -> Option<Rc<NormalisedPath>> {
+         match &*self.0.intrep.borrow() {
+             IntRep::Path(path) => Some(Rc::clone(path)),
+             _ => None,
+         }
+     }
+ 
+-    pub(crate) fn set_normalised_path(&self, path: Rc<[u8]>) {
++    pub(crate) fn set_normalised_path(&self, path: NormalisedPath) {
+         self.to_text();
+-        *self.0.intrep.borrow_mut() = IntRep::Path(path);
++        *self.0.intrep.borrow_mut() = IntRep::Path(Rc::new(path));
+         self.0.string_typed.set(false);
+     }
+ 
+@@ -812,7 +813,7 @@ impl Value {
+             IntRep::Str => (None, Internal::None),
+             IntRep::Path(path) => (
+                 Some("path"),
+-                Internal::Words(address(Rc::as_ptr(path).cast()), 0),
++                Internal::Words(address(Rc::as_ptr(path.bytes()).cast()), 0),
+             ),
+             IntRep::Int(n) => (Some("int"), Internal::Bits(n.cast_unsigned())),
+             IntRep::Double(x) => (Some("double"), Internal::Double(*x)),
+-- 
+2.52.0
+
+
+From faa4d71f2664ec9f2521c12db46698aa62df7b16 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 11:43:48 +0000
+Subject: [PATCH 27/29] Check source completion with its public API
+
+---
+ runtime/rust/src/cmd_info.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/runtime/rust/src/cmd_info.rs b/runtime/rust/src/cmd_info.rs
+index 2419baaf2..3eab22aa1 100644
+--- a/runtime/rust/src/cmd_info.rs
++++ b/runtime/rust/src/cmd_info.rs
+@@ -677,7 +677,7 @@ list $::initial $before $after $emptyFile $emptyIsPath $spelling";
+             let mut interp = Interp::with_host(Rc::new(host));
+             interp.set_runtime_version(release);
+             let completion = interp.eval_script_file_completion(script, b"main.tcl");
+-            assert_eq!(completion.code, Code::Ok, "{release:?}: {completion:?}");
++            assert!(completion.is_ok(), "{release:?}: {completion:?}");
+             assert_eq!(
+                 completion.result,
+                 b"{1 /before/main.tcl main.tcl} /before/relative.tcl /after/relative.tcl {} 1 relative.tcl",
+-- 
+2.52.0
+
+
+From fba5e2033d06c90d34d43dd3cf8989a5245e8490 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 11:45:42 +0000
+Subject: [PATCH 28/29] Cover path object retention when source fails
+
+---
+ runtime/rust/src/cmd_info.rs           | 18 ++++++++++++++++--
+ rust/tcl-vm-cli/tests/top_level_e2e.rs | 19 ++++++++++++++++++-
+ 2 files changed, 34 insertions(+), 3 deletions(-)
+
+diff --git a/runtime/rust/src/cmd_info.rs b/runtime/rust/src/cmd_info.rs
+index 3eab22aa1..965bfdc2d 100644
+--- a/runtime/rust/src/cmd_info.rs
++++ b/runtime/rust/src/cmd_info.rs
+@@ -711,9 +711,23 @@ capture";
+                 br"set filename [join {/compiled tcl} .]
+ set observed [source $filename]
+ set callerIsPath [string match {value is a path *} [::tcl::unsupported::representation $filename]]
+-list $observed $callerIsPath",
++set absent [join {./absent tcl} .]
++catch {source -encoding badEncoding $absent} missingMessage
++set missingCode $::errorCode
++set missingIsPath [string match {value is a path *} [::tcl::unsupported::representation $absent]]
++set existing [join {./compiled tcl} .]
++catch {source -encoding badEncoding $existing} encodingMessage
++set encodingCode $::errorCode
++set encodingIsPath [string match {value is a path *} [::tcl::unsupported::representation $existing]]
++list $observed $callerIsPath $missingMessage $missingCode $missingIsPath $encodingMessage $encodingCode $encodingIsPath",
+             );
+-            assert_eq!(result, b"{1 /compiled.tcl /compiled.tcl} 1", "{release:?}");
++            let expected = concat!(
++                "{1 /compiled.tcl /compiled.tcl} 1 ",
++                "{couldn't read file \"./absent.tcl\": no such file or directory} ",
++                "{POSIX ENOENT {no such file or directory}} 1 ",
++                "{unknown encoding \"badEncoding\"} {TCL LOOKUP ENCODING badEncoding} 1",
++            );
++            assert_eq!(result, expected.as_bytes(), "{release:?}");
+         }
+     }
+ 
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+index 17d5f694f..d86c7adc8 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -1554,11 +1554,28 @@ set filename [join {compiled tcl} .]
+ set observed [source $filename]
+ set callerIsPath [string match {value is a path *} [::tcl::unsupported::representation $filename]]
+ puts [list $observed $callerIsPath]
++set absent [join {./absent tcl} .]
++catch {source -encoding badEncoding $absent} missingMessage options
++set missingIsPath [string match {value is a path *} [::tcl::unsupported::representation $absent]]
++puts [list $missingMessage [dict get $options -errorcode] $missingIsPath]
++set existing [join {./compiled tcl} .]
++catch {source -encoding badEncoding $existing} encodingMessage options
++set encodingIsPath [string match {value is a path *} [::tcl::unsupported::representation $existing]]
++puts [list $encodingMessage [dict get $options -errorcode] $encodingIsPath]
+ ";
+     assert_releases(
+         &["8.6", "9.0", "9.1"],
+         script,
+         true,
+-        ("{1 1 compiled.tcl} 1\n", "", 0),
++        (
++            concat!(
++                "{1 1 compiled.tcl} 1\n",
++                "{couldn't read file \"./absent.tcl\": no such file or directory} ",
++                "{POSIX ENOENT {no such file or directory}} 1\n",
++                "{unknown encoding \"badEncoding\"} {TCL LOOKUP ENCODING badEncoding} 1\n",
++            ),
++            "",
++            0,
++        ),
+     );
+ }
+-- 
+2.52.0
+
+
+From 36255ab6329eb204f39ac6b5560806ec60e88244 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 11:46:26 +0000
+Subject: [PATCH 29/29] Convert source filename values before reading the file
+
+---
+ runtime/rust/src/cmd_fs.rs | 2 ++
+ runtime/rust/src/interp.rs | 8 ++++++--
+ rust/tcl-vm/src/command.rs | 2 ++
+ rust/tcl-vm/src/interp.rs  | 6 +++++-
+ 4 files changed, 15 insertions(+), 3 deletions(-)
+
+diff --git a/runtime/rust/src/cmd_fs.rs b/runtime/rust/src/cmd_fs.rs
+index c6fa7ac35..53412068a 100644
+--- a/runtime/rust/src/cmd_fs.rs
++++ b/runtime/rust/src/cmd_fs.rs
+@@ -70,6 +70,8 @@ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+     };
+     let filename = words[parsed.file];
+     let path = obj_bytes(filename);
++    // C converts the filename object before opening the file.
++    let _ = interp.normalise_filename(filename);
+     let path_text = as_str(&path);
+     let read = interp
+         .host()
+diff --git a/runtime/rust/src/interp.rs b/runtime/rust/src/interp.rs
+index 847981b25..e15545b73 100644
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -3839,9 +3839,13 @@ impl Interp {
+             .map(crate::expr::Owned::as_ptr)
+     }
+ 
+-    /// Normalise the retained filename for a directly evaluated file frame.
++    /// Normalise the retained filename for a source frame.
+     fn normalised_script_filename(&self) -> Option<Rc<[u8]>> {
+-        let filename = self.current_script()?;
++        self.normalise_filename(self.current_script()?)
++    }
++
++    /// Convert the original filename object to a path while keeping its spelling.
++    pub(crate) fn normalise_filename(&self, filename: *mut TclObj) -> Option<Rc<[u8]>> {
+         let release = self.runtime_version();
+         let host = self.host();
+         if let Some(path) = obj::normalised_path(filename)
+diff --git a/rust/tcl-vm/src/command.rs b/rust/tcl-vm/src/command.rs
+index 7a482e5ec..e422475cc 100644
+--- a/rust/tcl-vm/src/command.rs
++++ b/rust/tcl-vm/src/command.rs
+@@ -320,6 +320,8 @@ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+     };
+     let filename = args[parsed.file].clone();
+     let path = filename.to_str();
++    // C converts the filename object before opening the file.
++    let _ = vm.normalise_filename(&filename);
+     let read = vm
+         .host()
+         .filesystem()
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 63b70e11b..01134f6fa 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -11262,7 +11262,11 @@ impl Vm {
+ 
+     /// Normalise the same filename object returned by `info script`.
+     pub(crate) fn normalised_script_filename(&self) -> Option<Rc<[u8]>> {
+-        let filename = self.script_filename.as_ref()?;
++        self.normalise_filename(self.script_filename.as_ref()?)
++    }
++
++    /// Convert the original filename object to a path while keeping its spelling.
++    pub(crate) fn normalise_filename(&self, filename: &Value) -> Option<Rc<[u8]>> {
+         let release = self.runtime_version;
+         let host = self.host();
+         if let Some(path) = filename
 -- 
 2.52.0
 
