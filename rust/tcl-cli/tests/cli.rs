@@ -1459,7 +1459,11 @@ fn diag_workspace_requires_an_entry_for_source_binding_evidence() {
         &format!("{source}\nproc p {{}} {{set s 1; set s 2; peek}}\np\n"),
     );
     let load_main = tcl_syntax::list::join_list(["source", main.to_str().expect("UTF-8 path")]);
-    for invocation in [&load_main, &format!("list [{load_main}]")] {
+    for invocation in [
+        &load_main,
+        &format!("list [{load_main}]"),
+        &format!("if {{(\"x {{[{load_main}]}}\") ne \"\"}} {{}}"),
+    ] {
         scratch.write(
             "driver.tcl",
             &format!(

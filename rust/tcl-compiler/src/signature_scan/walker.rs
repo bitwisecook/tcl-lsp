@@ -175,26 +175,32 @@ fn scan_source_substitutions(
             continue;
         };
         if token.kind == TokenType::Cmd {
-            scan_source_substitution(text, *token, ns_prefix, ctx);
+            if source.as_bytes().get((token.span.end() - base) as usize) == Some(&b']') {
+                scan_source_substitution(text, *token, ns_prefix, ctx);
+            }
         } else if token.content_offset == 1 && text.contains('[') {
             let config = ctx.config;
             let open = tcl_lexer::bare_var_name_end(text.as_bytes(), 1, config.var_syntax);
-            let _ = tcl_lexer::scan_array_index_observed(
+            let mut interiors = Vec::new();
+            let scan = tcl_lexer::scan_array_index_observed(
                 text.as_bytes(),
                 open,
                 config.array_index,
                 config.braced_var,
                 config.var_syntax,
-                |start, end| {
+                |start, end| interiors.push((start, end - 1)),
+            );
+            if scan.end == tcl_lexer::ArrayIndexEnd::Closed(text.len()) && scan.invalid.is_none() {
+                for (start, end) in interiors {
                     let offset = |idx| token.span.start() + u32::try_from(idx).expect("token size");
                     let cmd = Token::with_content_offset(
                         TokenType::Cmd,
-                        Span::new(offset(start), offset(end - 1)),
+                        Span::new(offset(start), offset(end)),
                         1,
                     );
-                    scan_source_substitution(&text[start..end - 1], cmd, ns_prefix, ctx);
-                },
-            );
+                    scan_source_substitution(&text[start..end], cmd, ns_prefix, ctx);
+                }
+            }
         }
     }
 }
@@ -253,8 +259,13 @@ fn scan_source_expression_words(cmd: &SegmentedCommand, ns_prefix: &str, ctx: &m
         let expression = args[index];
         if token.kind == TokenType::Str && expression.contains('[') {
             let base = token.span.start() + u32::from(token.content_offset);
-            for region in segment_commands_with_offset_and_config(expression, base, ctx.config) {
-                scan_source_substitutions(expression, base, &region.all_tokens, ns_prefix, ctx);
+            if let Some(tokens) = crate::ir_helpers::expression_substitution_tokens(
+                expression,
+                base,
+                Some(registry),
+                ctx.config,
+            ) {
+                scan_source_substitutions(expression, base, &tokens, ns_prefix, ctx);
             }
         }
     }

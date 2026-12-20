@@ -7779,34 +7779,68 @@ fn collect_nested_expression_segments(
     let execution = execution.within(InterpreterExecution::Possible);
     let base = expr.span.start() + u32::from(expr.content_offset);
     let reachable = reachable_substitution_operands(walk.registry, source);
+    if let Some(tokens) =
+        crate::ir_helpers::expression_substitution_tokens(source, base, walk.registry, walk.config)
+    {
+        collect_nested_expression_tokens(
+            walk,
+            &tokens,
+            base,
+            reachable.as_deref(),
+            out,
+            depth,
+            execution,
+        );
+        return;
+    }
     for segment in walk.syntax.segments(walk.sm, expr, walk.config).iter() {
-        for &token in &segment.all_tokens {
-            if !matches!(token.kind, TokenType::Cmd | TokenType::Var) {
-                continue;
-            }
-            let skipped = token
-                .span
-                .start()
-                .checked_sub(base)
-                .zip(reachable.as_ref())
-                .is_some_and(|(offset, spans)| {
-                    let index = spans.partition_point(|span| span.end <= offset);
-                    !spans.get(index).is_some_and(|span| span.contains(&offset))
-                });
-            let next = if skipped {
-                InterpreterExecution::Skipped
-            } else {
-                execution
-            };
-            collect_nested_word_token(
-                walk,
-                token,
-                out,
-                depth,
-                NestedCommandRegion::Expression,
-                next,
-            );
+        collect_nested_expression_tokens(
+            walk,
+            &segment.all_tokens,
+            base,
+            reachable.as_deref(),
+            out,
+            depth,
+            execution,
+        );
+    }
+}
+
+fn collect_nested_expression_tokens(
+    walk: &NestedWalk<'_, '_>,
+    tokens: &[Token],
+    base: u32,
+    reachable: Option<&[std::ops::Range<u32>]>,
+    out: &mut Vec<NestedCommand>,
+    depth: u32,
+    execution: InterpreterExecution,
+) {
+    for &token in tokens {
+        if !matches!(token.kind, TokenType::Cmd | TokenType::Var) {
+            continue;
         }
+        let skipped = token
+            .span
+            .start()
+            .checked_sub(base)
+            .zip(reachable)
+            .is_some_and(|(offset, spans)| {
+                let index = spans.partition_point(|span| span.end <= offset);
+                !spans.get(index).is_some_and(|span| span.contains(&offset))
+            });
+        let next = if skipped {
+            InterpreterExecution::Skipped
+        } else {
+            execution
+        };
+        collect_nested_word_token(
+            walk,
+            token,
+            out,
+            depth,
+            NestedCommandRegion::Expression,
+            next,
+        );
     }
 }
 

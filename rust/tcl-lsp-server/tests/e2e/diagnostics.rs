@@ -2883,7 +2883,11 @@ fn w220_requires_current_disk_evidence_for_an_absolute_source() {
     let driver = root.join("driver.tcl");
     let driver_uri = tower_lsp_server::ls_types::Uri::from_file_path(&driver).expect("driver URI");
     let source = format!("source {{{}}}", main.display());
-    for invocation in [&source, &format!("list [{source}]")] {
+    for invocation in [
+        &source,
+        &format!("list [{source}]"),
+        &format!("if {{(\"x {{[{source}]}}\") ne \"\"}} {{}}"),
+    ] {
         std::fs::write(
             &driver,
             format!(

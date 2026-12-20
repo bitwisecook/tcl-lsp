@@ -175,11 +175,12 @@ mod tests {
 
     #[test]
     fn source_targets_include_command_substitutions() {
-        let r = run(
-            "list [source /a.tcl] \"prefix-[list [source /b.tcl]]\" {[source /not.tcl]}\n\
+        let source = "list é [source /a.tcl] \"prefix-[list [source /b.tcl]]\" {[source /not.tcl]}\n\
              list $arr([source /c.tcl])\n\
-             if {[source $file]} {}",
-        );
+             if {[source $file]} {}\n\
+             if {(\"x {[source /quoted.tcl]}\") ne \"\"} {}\n\
+             if {1=={[source /literal.tcl]}} {}";
+        let r = run(source);
         let targets: Vec<_> = r
             .source_targets
             .iter()
@@ -191,9 +192,11 @@ mod tests {
                 ("/a.tcl", true),
                 ("/b.tcl", true),
                 ("/c.tcl", true),
-                ("$file", false)
+                ("${file}", false),
+                ("/quoted.tcl", true)
             ]
         );
+        assert_eq!(&source[r.source_targets[0].range.as_range()], "/a.tcl");
     }
 
     #[test]
