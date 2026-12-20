@@ -677,7 +677,7 @@ list $::initial $before $after $emptyFile $emptyIsPath $spelling";
             let mut interp = Interp::with_host(Rc::new(host));
             interp.set_runtime_version(release);
             let completion = interp.eval_script_file_completion(script, b"main.tcl");
-            assert_eq!(completion.code, Code::Ok, "{release:?}: {completion:?}");
+            assert!(completion.is_ok(), "{release:?}: {completion:?}");
             assert_eq!(
                 completion.result,
                 b"{1 /before/main.tcl main.tcl} /before/relative.tcl /after/relative.tcl {} 1 relative.tcl",
