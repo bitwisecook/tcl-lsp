@@ -141,3 +141,11 @@ handler for nested substitutions. All three native Tcl pins preserve the
 receiver after an invalid expanded nested declaration and a declaration
 skipped by expression short-circuit evaluation. The expanded fixture
 needs W123 at lines 21, 26 and 29 after the successful replacements.
+
+Fresh `e9337786a` passes all eleven focused CLI tests and the analyser
+reuse and snapshot regression. Its fresh product matrix passes 50 CLI
+rows, 42 editor checks, and all three supported Tcl profiles for both
+active-frame teardown and class replacement. `0927b696b` refreshes a
+single generated ledger line number and leaves product sources identical.
+[Product matrix](candidate-e9337786a.json) [Active-frame replay](active-frame-e9337786a.json)
+[Class replacement replay](class-replacement-e9337786a.json)
