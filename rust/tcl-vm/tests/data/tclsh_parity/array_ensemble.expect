@@ -60,6 +60,9 @@ next-get 0 two {}
 live-set 0 {} {}
 retained-unset 0 {} {}
 after-retarget 0 {0 three} {}
+retired-element-read 0 fallback {}
+retired-element-exists 0 0 {}
+retired-array-get 0 {k fallback} {}
 ==== 9.0 stdin ====
 qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
 ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
@@ -100,6 +103,9 @@ next-get 0 two {}
 live-set 0 {} {}
 retained-unset 0 {} {}
 after-retarget 0 {0 three} {}
+retired-element-read 0 fallback {}
+retired-element-exists 0 0 {}
+retired-array-get 0 {k fallback} {}
 ==== 9.1 file ====
 qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
 ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
@@ -140,6 +146,9 @@ next-get 0 two {}
 live-set 0 {} {}
 retained-unset 0 {} {}
 after-retarget 0 {0 three} {}
+retired-element-read 0 fallback {}
+retired-element-exists 0 0 {}
+retired-array-get 0 {k fallback} {}
 ==== 9.1 stdin ====
 qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
 ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
@@ -180,3 +189,6 @@ next-get 0 two {}
 live-set 0 {} {}
 retained-unset 0 {} {}
 after-retarget 0 {0 three} {}
+retired-element-read 0 fallback {}
+retired-element-exists 0 0 {}
+retired-array-get 0 {k fallback} {}

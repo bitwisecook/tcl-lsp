@@ -9926,9 +9926,16 @@ impl Vm {
             let snapshot = self
                 .var_trace_may_fire(name)
                 .then(|| self.selected_array(base).is_some());
-            let cell = self.trace_cell(name).and_then(|cell| cell.id);
+            let cell = self.trace_cell(name);
             self.fire_var_traces(name, "read")?;
-            let value = cell.map_or_else(|| self.var_get(name), |id| self.read_cell_value(id));
+            let value = match cell {
+                Some(VarTraceCell {
+                    id: Some(id),
+                    array,
+                    ..
+                }) => self.read_elem_cell_value(id, array),
+                _ => self.var_get(name),
+            };
             return Ok(value.ok_or_else(|| {
                 snapshot
                     .unwrap_or_else(|| self.selected_array(base).is_some())
@@ -10043,6 +10050,7 @@ impl Vm {
                     )
                 });
         let selected = cell.as_ref().and_then(|cell| cell.id);
+        let array = cell.as_ref().and_then(VarTraceCell::array_id);
         if let Some(id) = selected {
             self.var_arena.retain_operation(id);
         }
@@ -10054,7 +10062,7 @@ impl Vm {
         let value = if trace.is_ok() {
             selected.map_or_else(
                 || self.get_array_elem_from(start, name, key),
-                |id| self.read_cell_value(id),
+                |id| self.read_elem_cell_value(id, array),
             )
         } else {
             None
@@ -12855,6 +12863,14 @@ impl Vm {
             }
             self.var_arena.get(parent)?.array_default().cloned()
         })
+    }
+
+    /// An explicit element read keeps the parent it located before running
+    /// traces. If a callback unsets the element, that same array can still
+    /// supply a default.
+    fn read_elem_cell_value(&self, id: VarId, array: Option<VarId>) -> Option<Value> {
+        self.read_resolved_cell(id)
+            .or_else(|| self.var_arena.get(array?)?.array_default().cloned())
     }
 
     /// [`read_resolved_cell`](Self::read_resolved_cell) for element `key` of an

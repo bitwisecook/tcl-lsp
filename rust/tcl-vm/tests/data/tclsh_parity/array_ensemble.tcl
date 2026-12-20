@@ -93,4 +93,14 @@ if {[package vcompare $release 9.0] >= 0} {
     row retained-unset {array default unset selector}
     trace remove variable primary array retarget
     row after-retarget {list [array default exists primary] [array default get secondary]}
+
+    proc remove-element {name key operation} {unset ::traced($key)}
+    array default set traced fallback
+    set traced(k) original
+    trace add variable traced(k) read remove-element
+    row retired-element-read {set traced(k)}
+    row retired-element-exists {info exists traced(k)}
+    set traced(k) original
+    trace add variable traced(k) read remove-element
+    row retired-array-get {array get traced}
 }
