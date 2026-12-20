@@ -33,3 +33,5 @@ The package branch merged the cancellation changes from `c9321c731` at `3ea934d7
 On resumed `ac7476494` with `rust` `fdeecbe76`, all 439 platform, dialect and shared-command tests passed. The separately rebuilt Tcl 9.0.4 reference named by #2189 reproduced the stock `package.test` results. It passed 395 out of 403 tests, skipped eight and failed zero. [Shared tests](owner-shared-ac7476494.txt) [Tcl 9.0.4 output](native-package-test-9.0.4.log)
 
 The exact Rust gate passed on `ac7476494` with all 393 core backings in agreement. Prep-pr is running, followed by owner suites and fresh product comparison on this head. [Gate receipt](rust-check-ac7476494.txt)
+
+Both exact local gates passed on `ac7476494` with all 30 smoke tests. The full touched-crate suites and the fresh package replay with the three C88 controls are running before the PR. [Prep-pr receipt](prep-pr-ac7476494.txt)
