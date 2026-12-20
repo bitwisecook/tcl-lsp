@@ -63,3 +63,7 @@ Both exact local gates passed on `aef741581`, including all 30 smoke tests. PR #
 ## Current pinned replay
 
 Fresh TclVM and standalone at `aef741581` match 38 of 40 pinned comparisons by stdout, stderr and exit status. This covers built-in dict configuration, member selection reset, callback arity, and cancellation in the compiled inline stack. The two archived Tcl 8.4 namespace-refusal differences match their prior evidence. The fresh CLI diagnostic run reports W001 at 13:34 for the intentionally invalid call after restoring the map. The valid configured call at 11:24 passes C242. [Pinned comparison](review/restore-members/aef741581-pinned.json) [Fresh CLI](review/restore-members/aef741581-cli-diagnostics.log) [Binary hashes](review/restore-members/aef741581-products.sha256)
+
+## Scoped TclVM usage
+
+The [exact-head review](https://github.com/bitwisecook/tcl-lsp/pull/3069#discussion_r4992650974) found that an inner qualified dict member and a callback returning matching custom error text both had their results rewritten. The shared fail-first fixture at `ac8cc438b` reproduces both on freshly built TclVM `aef741581` on Tcl 8.5 through 9.1. The standalone runner agrees with the pinned Tcl results. [Fail-first replay](review/invocation-scope/pinned-red-aef741581.log)
