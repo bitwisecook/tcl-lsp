@@ -51,3 +51,9 @@ Q11.11 decision.
 `make rust-check` passed at `36255ab63`, including workspace and
 standalone Clippy, registry drift and the backing check for all 393
 commands. `make prep-pr` is running in its isolated target.
+
+Published [PR #3216](https://github.com/bitwisecook/tcl-lsp/pull/3216)
+at `36255ab6329eb204f39ac6b5560806ec60e88244`, rebased in scope on
+`fdeecbe76`. Both local gates passed, including all 30 smokes. The
+[fresh CLI probe](published-cli-36255ab63.json) covers all five manifest
+profiles. Exact review and CI are pending under the post-RC runtime hold.
