@@ -136,3 +136,23 @@ python3 notes/release-2.2.8/c221/workspace-replay.py \
 
 The combined integration and clean merged replay are tracked in
 [chunk 03’s #2953 receipt](../../2953/chunk03/README.md).
+
+## Pre-source store on procedure re-entry
+
+Two historical optimiser controls expected deletion when the source call
+was later in the procedure. On that first invocation the file cannot
+have installed a write trace before the store runs. The unread file can,
+however, rename the builtin and invoke the same procedure again. On
+the second invocation both stores have observable dispatch effects.
+
+The [re-entry witness](repros/reentry/) runs on the same five pinned Tcl
+releases. Both the original and the fresh `326248d21` full optimiser
+rewrite print `0` and `1`, exit 0 and produce empty stderr. The
+deliberately edited control omitting the first store prints only `1`
+on every release. [Raw table](repros/reentry/replay.tsv)
+
+The exact #3217 CI highlighted both historical assertions. The other
+failed test compares the SpecTcl draft of `upvar` to the shipped
+registry. The draft should declare the new preservation trait, which
+the parity test compares twice. The two jobs' artifact-upload failures
+follow the earlier test failures.
