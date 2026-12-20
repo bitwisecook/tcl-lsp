@@ -377,3 +377,23 @@ fn validation_errors_preserve_tcl_9_structured_codes() {
         assert_eq!(oracle, expected);
     }
 }
+
+#[test]
+fn qualified_array_members_and_ambiguous_prefix_match_the_ensemble() {
+    let sheet = r#"
+::tcl::array::set probe {k value}
+::tcl::array::default set probe fallback
+set status [catch {array n probe}]
+set code $::errorCode
+set before [list [::tcl::array::exists probe] [::tcl::array::get probe] \
+    [::tcl::array::names probe] [::tcl::array::size probe] \
+    [::tcl::array::default get probe]]
+::tcl::array::unset probe
+set ::out [list $status $code $before [array exists probe]]
+"#;
+    let expected = "1 {TCL LOOKUP SUBCOMMAND n} {1 {k value} k 1 fallback} 0";
+    assert_eq!(runtime_result(sheet), expected);
+    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, sheet)) {
+        assert_eq!(oracle, expected);
+    }
+}
