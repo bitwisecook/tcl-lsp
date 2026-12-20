@@ -168,3 +168,17 @@ decides which bracket closes a script. All six focused TclVM tests and
 77 pinned comparisons passed.
 [Native and fail-first evidence](list-composite-brackets/) ·
 [Candidate replay](resume-ab898a89/)
+
+[PR #3212](https://github.com/bitwisecook/tcl-lsp/pull/3212) was fast-forwarded
+to `ab898a89a0c4c73f9fb5633e2b703a284cfd1469` with `602becf29` merged.
+Both exact local gates passed, including all 30 smoke tests. The full
+compiler unit suite passed 7,248 cases and the three codegen integration
+suites passed 223. The CLI specialisation check and all 37 TclVM CLI tests
+passed. Fresh binaries matched the 27 original and 50 extended pinned
+comparisons, and all five diagnostic freshness probes passed.
+[Exact-head receipts](resume-ab898a89/)
+
+Both review threads are resolved and the
+[exact-head code review](https://github.com/bitwisecook/tcl-lsp/pull/3212#issuecomment-7885775400)
+is clean. [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50635568279)
+is queued. The clean merged replay awaits the release order.

@@ -1,0 +1,51 @@
+Tcl 8.4 list-multicommand-yield.tcl: 'legacy', exit 0
+Tcl 8.4 rebound-list.tcl: '1 rebound\nreads=1', exit 0
+Tcl 8.4 rebound-lindex-replay.tcl: 'first\nreads=1', exit 0
+Tcl 8.4 list-statement-suspension.tcl: 'legacy', exit 0
+Tcl 8.4 bare-expr.tcl: 'start\nsecond\nreads=1', exit 0
+Tcl 8.4 quoted-expr.tcl: 'start\nsecond\nreads=1', exit 0
+Tcl 8.4 composite-expr.tcl: 'start\nsecond\nreads=1', exit 0
+Tcl 8.4 eval-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 8.4 quoted-lindex-replay.tcl: 'first\nreads=1', exit 0
+Tcl 8.4 composite-brackets.tcl: ']\n]\n]\nready\n] space\n]', exit 0
+Tcl 8.5 list-multicommand-yield.tcl: 'legacy', exit 0
+Tcl 8.5 rebound-list.tcl: '1 rebound\nreads=1', exit 0
+Tcl 8.5 rebound-lindex-replay.tcl: 'first\nreads=1', exit 0
+Tcl 8.5 list-statement-suspension.tcl: 'legacy', exit 0
+Tcl 8.5 bare-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 8.5 quoted-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 8.5 composite-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 8.5 eval-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 8.5 quoted-lindex-replay.tcl: 'first\nreads=1', exit 0
+Tcl 8.5 composite-brackets.tcl: ']\n]\n]\nready\n] space\n]', exit 0
+Tcl 8.6 list-multicommand-yield.tcl: 'PAUSE\nBEFORE AFTER', exit 0
+Tcl 8.6 rebound-list.tcl: '1 rebound\nreads=1', exit 0
+Tcl 8.6 rebound-lindex-replay.tcl: 'first\nreads=1', exit 0
+Tcl 8.6 list-statement-suspension.tcl: 'indexComposite PAUSE aRESUME\nindexScript PAUSE RESUME\nlistComposite PAUSE aRESUME\nlistScript PAUSE RESUME', exit 0
+Tcl 8.6 bare-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 8.6 quoted-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 8.6 composite-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 8.6 eval-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 8.6 quoted-lindex-replay.tcl: 'first\nreads=1', exit 0
+Tcl 8.6 composite-brackets.tcl: ']\n]\n]\nready\n] space\n]', exit 0
+Tcl 9.0 list-multicommand-yield.tcl: 'PAUSE\nBEFORE AFTER', exit 0
+Tcl 9.0 rebound-list.tcl: '1 rebound\nreads=1', exit 0
+Tcl 9.0 rebound-lindex-replay.tcl: 'first\nreads=1', exit 0
+Tcl 9.0 list-statement-suspension.tcl: 'indexComposite PAUSE aRESUME\nindexScript PAUSE RESUME\nlistComposite PAUSE aRESUME\nlistScript PAUSE RESUME', exit 0
+Tcl 9.0 bare-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 9.0 quoted-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 9.0 composite-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 9.0 eval-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 9.0 quoted-lindex-replay.tcl: 'first\nreads=1', exit 0
+Tcl 9.0 composite-brackets.tcl: ']\n]\n]\nready\n] space\n]', exit 0
+Tcl 9.1 list-multicommand-yield.tcl: 'PAUSE\nBEFORE AFTER', exit 0
+Tcl 9.1 rebound-list.tcl: '1 rebound\nreads=1', exit 0
+Tcl 9.1 rebound-lindex-replay.tcl: 'first\nreads=1', exit 0
+Tcl 9.1 list-statement-suspension.tcl: 'indexComposite PAUSE aRESUME\nindexScript PAUSE RESUME\nlistComposite PAUSE aRESUME\nlistScript PAUSE RESUME', exit 0
+Tcl 9.1 bare-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 9.1 quoted-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 9.1 composite-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 9.1 eval-expr.tcl: 'start\nfirst\nreads=1', exit 0
+Tcl 9.1 quoted-lindex-replay.tcl: 'first\nreads=1', exit 0
+Tcl 9.1 composite-brackets.tcl: ']\n]\n]\nready\n] space\n]', exit 0
+50/50 matched
