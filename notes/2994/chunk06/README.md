@@ -135,3 +135,9 @@ proof for expanded or computed operands, stores proven replacements on the
 analysis result, and checks current execution context before adding a fact.
 The analyser regression reuses the same source offset for an executed
 replacement in one document and a skipped declaration in the next.
+
+`2918bfc8f` also carries the expansion and execution facts into the proc
+handler for nested substitutions. All three native Tcl pins preserve the
+receiver after an invalid expanded nested declaration and a declaration
+skipped by expression short-circuit evaluation. The expanded fixture
+needs W123 at lines 21, 26 and 29 after the successful replacements.

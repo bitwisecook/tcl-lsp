@@ -12,6 +12,8 @@ catch {proc K {{a b c}} {}}
 catch {proc K {} [error stop]}
 catch {proc K {*}{ } {}}
 catch {interp alias {} ::K {*}{ } list}
+catch {set unused [proc K {*}{ } {}]}
+set unused [expr {0 && [proc K args {}]}]
 namespace eval app {
 namespace path ::shim
 puts [original alpha]
