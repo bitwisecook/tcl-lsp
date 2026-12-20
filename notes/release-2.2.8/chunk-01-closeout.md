@@ -37,7 +37,14 @@ at `c465226ca` on `codex/2.2.8-01-2953`. Its fresh W220 replay passes all
 30 product probes. All 15 native rewrite comparisons match, with the
 earlier store preserved after an unread source and removed in the
 no-source control. Chunk 03 owns the combined PR, gates and merged replay.
-The runtime-stable workspace precision decision is tracked as Q00.13.
+The maintainer directed leaving it open until a runtime-stable workspace
+source proof exists. The exact relative-path repro remains conservative
+because Tcl's runtime working directory selects the file. The workspace
+candidate covers a literal absolute source at a project entry and checks
+the command effects of the entry and the sourced library. The ordinary,
+immediate rebind, delayed rebind, inherited trace and relative-cwd controls
+agree with all five pinned Tcl interpreters. Product gates and replay are
+still pending.
 [Candidate receipt](c221/chunk-01-w220.md)
 
 ## Deferred and post-RC checkpoints
