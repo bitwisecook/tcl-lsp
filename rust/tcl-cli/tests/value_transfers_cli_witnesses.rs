@@ -33,6 +33,66 @@ use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
 use std::path::Path;
 use std::process::Command;
 
+/// #2933: a command can store a different value from the inline opcode.
+#[test]
+fn an_increment_whose_result_depends_on_dispatch_is_not_forwarded() {
+    let program = r"
+set n 2147483647
+expr {$n+1}
+incr n
+puts $n
+set n -2147483648
+expr {$n-1}
+incr n -1
+puts $n
+proc implicit_step {} {
+    set n 9223372036854775807
+    incr n
+    return $n
+}
+proc explicit_step {} {
+    set n 9223372036854775807
+    incr n 1
+    return $n
+}
+proc negative_step {} {
+    set n -9223372036854775808
+    incr n -1
+    return $n
+}
+proc in_range {} {
+    set n 40
+    incr n
+    return $n
+}
+puts [implicit_step]
+puts [explicit_step]
+puts [negative_step]
+puts [in_range]
+set n 9223372036854775807
+expr {$n+1}
+incr n
+puts $n
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        let tclsh = Path::new(&tclsh);
+        let original = run_tclsh_file(tclsh, program).expect("reference run");
+        for dialect in [series, ""] {
+            let optimised = statements_of(&opt_under(program, dialect));
+            let actual = run_tclsh_file(tclsh, &optimised);
+            assert_eq!(
+                actual.as_ref(),
+                Some(&original),
+                "profile tcl{dialect}, Tcl {series}:\n{optimised}"
+            );
+            assert!(
+                optimised.lines().any(|line| line == "puts 41"),
+                "{optimised}"
+            );
+        }
+    }
+}
+
 /// #2305, #2370: at the top level of the root namespace `go`, `::go` and
 /// `::::go` name one variable, so a write through one spelling is seen by a
 /// read through another, by the constant and by a test's narrowing alike.
