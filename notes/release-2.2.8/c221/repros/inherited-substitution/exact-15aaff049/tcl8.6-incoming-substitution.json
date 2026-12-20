@@ -1,0 +1,21 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-c221-exact-15a/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-20T14:34:38Z",
+    "stale": false,
+    "newest_source": "specs/upf.tclspec",
+    "newest_source_mtime": "2026-12-20T14:31:55Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/c221-exact-incoming-wvewlo65/incoming-substitution",
+  "file": "main.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 0,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": []
+  }
+}
