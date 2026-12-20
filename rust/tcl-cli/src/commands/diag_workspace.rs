@@ -33,6 +33,7 @@ use std::path::{Path, PathBuf};
 use tcl_cli_support::InputDocument;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::auto_path_eval::PathConstantWrite;
+use tcl_compiler::command_binding::SourceBindingFiles;
 use tcl_dialect::DialectProfile;
 use tcl_lsp_core::bigip::is_bigip_dialect;
 use tcl_lsp_core::cross_file_calls::WorkspaceView;
@@ -47,6 +48,7 @@ const MAX_SOURCED_FILES: usize = 4096;
 pub struct DiagWorkspace {
     index: WorkspaceIndex,
     keys: Vec<Option<String>>,
+    source_binding_files: SourceBindingFiles,
 }
 
 impl DiagWorkspace {
@@ -74,7 +76,14 @@ impl DiagWorkspace {
             keys.push(Some(key));
         }
         follow_sources(&mut index, &mut dialects);
-        (dialects.len() > 1).then_some(Self { index, keys })
+        (dialects.len() > 1).then(|| {
+            let source_binding_files = source_binding_files(&index, &dialects);
+            Self {
+                index,
+                keys,
+                source_binding_files,
+            }
+        })
     }
 
     /// The view of input `i` (in the order [`Self::build`] was given).
@@ -82,8 +91,36 @@ impl DiagWorkspace {
         self.keys.get(i)?.as_deref().map(|uri| WorkspaceView {
             index: &self.index,
             uri,
+            source_binding_files: (!self.source_binding_files.is_empty())
+                .then_some(&self.source_binding_files),
         })
     }
+}
+
+/// Read only source targets admitted to this workspace. Unlike discovery,
+/// command-binding evidence cannot substitute the parent's directory for Tcl's
+/// working directory or lexically simplify an absolute path across symlinks.
+fn source_binding_files(
+    index: &WorkspaceIndex,
+    dialects: &HashMap<String, &'static DialectProfile>,
+) -> SourceBindingFiles {
+    let paths: HashSet<&str> = index
+        .sources()
+        .filter(|source| source.is_literal)
+        .map(|source| source.raw_path.as_str())
+        .filter(|path| Path::new(path).is_absolute())
+        .collect();
+    paths
+        .into_iter()
+        .filter_map(|written| {
+            let path = std::fs::canonicalize(written).ok()?;
+            if !dialects.contains_key(path.to_str()?) || !path.is_file() {
+                return None;
+            }
+            let text = std::fs::read_to_string(path).ok()?;
+            Some((written.to_owned(), text))
+        })
+        .collect()
 }
 
 /// Pathless inputs use private keys outside the absolute filesystem paths.

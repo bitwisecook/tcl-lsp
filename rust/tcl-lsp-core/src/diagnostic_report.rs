@@ -233,6 +233,7 @@ fn standalone_findings_for_module(
             external_call_sites: doc.external_call_sites,
             source_binding_files: None,
             declared_commands: Some(&declared),
+            source_binding_files: doc.workspace.and_then(|view| view.source_binding_files),
         },
     ));
     let mut analyser =

@@ -642,6 +642,7 @@ fn proven_text_at_token(
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: Some(&declared),
+                source_binding_files: None,
             },
         )
     });
@@ -3046,6 +3047,7 @@ fn infer_var_type_and_taint(
             external_call_sites: None,
             source_binding_files: None,
             declared_commands: Some(&declared),
+            source_binding_files: None,
         },
     );
     let first_use = tcl_compiler::shimmer::first_use_commitments_for_cu(&unit, registry);

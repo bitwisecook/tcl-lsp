@@ -1285,6 +1285,7 @@ fn compact_names(
             external_call_sites: None,
             source_binding_files: None,
             declared_commands: Some(&declared),
+            source_binding_files: None,
         },
     );
     let mut barriers = find_rename_barriers(source, &analysis, registry, &identities, isolated);
