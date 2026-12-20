@@ -31,3 +31,7 @@ The operator is restarting this chunk in another session. Product branches below
 The local gates passed on exact head `a90ab30d1`. [Rust gate](../2269/handoff/rust-check-a90ab30d1.txt) [Prep-pr](../2269/handoff/prep-pr-a90ab30d1.txt) [PR body draft](../2269/handoff/pr-body-draft.md)
 
 On `a90ab30d1`, 2,004 workspace tests passed, including both WASM coroutine runs. The standalone suite passed 1,038 tests and failed `cmd_alias::tests::aliases_lists_every_alias`. The test expects `= store` from the old sorted table. The runtime and all five pinned C Tcl shells return `store =`. The standalone shell parity harness passed. The suite failure stopped the final fresh product matrix before it began. No PR has been opened. [Workspace suite](../2269/handoff/owner-workspace-a90ab30d1.txt) [Standalone suite](../2269/handoff/owner-standalone-a90ab30d1.txt) [Pinned result](../2269/handoff/alias-order-pinned.log)
+
+## 2026-12-20 restart
+
+Chunk 10 reclaimed its release work. The existing branches merged `rust` `fdeecbe76` and are pushed at `aef741581` (#3040 review), `2d50d3f08` (#2349 review), `db6235927` (#2269/#2275), `ac7476494` (#2189) and `31925b516` (#3073). The #2269 standalone ordering test now passes with the pinned C Tcl order. The whiteboard records the active gates.

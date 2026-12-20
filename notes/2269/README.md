@@ -11,3 +11,7 @@ The synced candidate `7f22884f7` merges the background-error fix and passed `mak
 ## Handoff verification
 
 On `a90ab30d1`, 2,004 workspace tests passed, including both WASM coroutine runs. The standalone suite passed 1,038 tests and failed `cmd_alias::tests::aliases_lists_every_alias`. The test expects `= store` from the old sorted table. The runtime and all five pinned C Tcl shells return `store =`. The standalone shell parity harness passed. The suite failure stopped the final fresh product matrix before it began. No PR has been opened. [Workspace suite](handoff/owner-workspace-a90ab30d1.txt) [Standalone suite](handoff/owner-standalone-a90ab30d1.txt) [Native control](handoff/alias-order.tcl)
+
+## 2026-12-20 restart
+
+Merged `rust` `fdeecbe76` and corrected the standalone alias-order test at `db6235927`. The targeted unit test passes with the order shown by all five C Tcl references. Both release gates are running on the synced branch. [Focused result](handoff/alias-order-db6235927.txt)
