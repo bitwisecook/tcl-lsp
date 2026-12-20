@@ -208,3 +208,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [PR #2866](https://github.com/bitwisecook/tcl-lsp/pull/2866) | C18, C19 |
 | [PR #2883](https://github.com/bitwisecook/tcl-lsp/pull/2883) | C195 |
 | [PR #2889](https://github.com/bitwisecook/tcl-lsp/pull/2889) | C140, C180 |
+
+## Independent closeout follow-up
+
+- [#3221](https://github.com/bitwisecook/tcl-lsp/issues/3221) (unmarked, unassigned): W220 reports an observed namespace write as unread on fresh `fdeecbe762` CLI and settled LSP. The focused #3134 optimiser replay passed 30/30. Recheck the diagnostic on current `rust`. [Independent results](release-2.2.8/validation/chunk-03-closeout/steward-3134-replay.json)

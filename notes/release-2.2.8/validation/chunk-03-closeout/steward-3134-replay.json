@@ -1,0 +1,1179 @@
+{
+  "provenance": {
+    "head": "fdeecbe762a4981629f829de5ce46744e757602c",
+    "cli_version": "tcl 0.1.0+gfdeecbe7\n",
+    "hashes": {
+      "/workspace/steward-rust/target/debug/tcl": "5ee841978b6dbefea64b4f5c608121539164b854cbfdf098f0ca27695b8197fa",
+      "/workspace/steward-rust/target/debug/tcl-lsp-server": "c37059ee72a49c709a8a72d245d2fa5472040a5c887370d9485c18636bd5a513"
+    }
+  },
+  "rewrites": [
+    {
+      "case": "r1",
+      "release": "8.4",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "r1",
+      "release": "8.4",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "r1",
+      "release": "8.5",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "r1",
+      "release": "8.5",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "r1",
+      "release": "8.6",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "r1",
+      "release": "8.6",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "r1",
+      "release": "9.0",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "r1",
+      "release": "9.0",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "r1",
+      "release": "9.1",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "r1",
+      "release": "9.1",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "m1",
+      "release": "8.4",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {variable b 0}\nproc p {} {set a::b 3; set y $a::b; return 3}\nputs [p]\nputs $a::b\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O100  Fold return of constant variable\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "m1",
+      "release": "8.4",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {variable b 0}\nproc p {} {set a::b 3; ; return 3}\nputs [p]\nputs $a::b\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O100  Fold return of constant variable\n# O126  Remove unused variable assignment\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "m1",
+      "release": "8.5",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {variable b 0}\nproc p {} {set a::b 3; set y $a::b; return 3}\nputs [p]\nputs $a::b\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O100  Fold return of constant variable\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "m1",
+      "release": "8.5",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {variable b 0}\nproc p {} {set a::b 3; ; return 3}\nputs [p]\nputs $a::b\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O100  Fold return of constant variable\n# O126  Remove unused variable assignment\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "m1",
+      "release": "8.6",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {variable b 0}\nproc p {} {set a::b 3; set y $a::b; return 3}\nputs [p]\nputs $a::b\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O100  Fold return of constant variable\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "m1",
+      "release": "8.6",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {variable b 0}\nproc p {} {set a::b 3; ; return 3}\nputs [p]\nputs $a::b\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O100  Fold return of constant variable\n# O126  Remove unused variable assignment\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "m1",
+      "release": "9.0",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {variable b 0}\nproc p {} {set a::b 3; set y $a::b; return 3}\nputs [p]\nputs $a::b\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O100  Fold return of constant variable\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "m1",
+      "release": "9.0",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {variable b 0}\nproc p {} {set a::b 3; ; return 3}\nputs [p]\nputs $a::b\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O100  Fold return of constant variable\n# O126  Remove unused variable assignment\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "m1",
+      "release": "9.1",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {variable b 0}\nproc p {} {set a::b 3; set y $a::b; return 3}\nputs [p]\nputs $a::b\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O100  Fold return of constant variable\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "m1",
+      "release": "9.1",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "namespace eval a {variable b 0}\nproc p {} {set a::b 3; ; return 3}\nputs [p]\nputs $a::b\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O100  Fold return of constant variable\n# O126  Remove unused variable assignment\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "3\n3\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "3\n3\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "c1_localidx",
+      "release": "8.4",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "proc p {} {; return 5}\nputs 5\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O126  Remove unused variable assignment\n# O103  Fold pure-proc call to '::p' to its constant return\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "c1_localidx",
+      "release": "8.4",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "proc p {} {; return 5}\nputs 5\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O126  Remove unused variable assignment\n# O103  Fold pure-proc call to '::p' to its constant return\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "c1_localidx",
+      "release": "8.5",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "proc p {} {; return 5}\nputs 5\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O126  Remove unused variable assignment\n# O103  Fold pure-proc call to '::p' to its constant return\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "c1_localidx",
+      "release": "8.5",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "proc p {} {; return 5}\nputs 5\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O126  Remove unused variable assignment\n# O103  Fold pure-proc call to '::p' to its constant return\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "c1_localidx",
+      "release": "8.6",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "proc p {} {; return 5}\nputs 5\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O126  Remove unused variable assignment\n# O103  Fold pure-proc call to '::p' to its constant return\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "c1_localidx",
+      "release": "8.6",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "proc p {} {; return 5}\nputs 5\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O126  Remove unused variable assignment\n# O103  Fold pure-proc call to '::p' to its constant return\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "c1_localidx",
+      "release": "9.0",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "proc p {} {; return 5}\nputs 5\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O126  Remove unused variable assignment\n# O103  Fold pure-proc call to '::p' to its constant return\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "c1_localidx",
+      "release": "9.0",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "proc p {} {; return 5}\nputs 5\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O126  Remove unused variable assignment\n# O103  Fold pure-proc call to '::p' to its constant return\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "c1_localidx",
+      "release": "9.1",
+      "profile": "full",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "proc p {} {; return 5}\nputs 5\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O126  Remove unused variable assignment\n# O103  Fold pure-proc call to '::p' to its constant return\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case": "c1_localidx",
+      "release": "9.1",
+      "profile": "aggressive",
+      "passed": true,
+      "shape": true,
+      "opt": {
+        "exit": 0,
+        "stdout": "proc p {} {; return 5}\nputs 5\n\n\n# -------------\n# optimised: 2 rewrite(s)\n# O126  Remove unused variable assignment\n# O103  Fold pure-proc call to '::p' to its constant return\n",
+        "stderr": ""
+      },
+      "native": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ],
+      "rewritten": [
+        {
+          "exit": 0,
+          "stdout": "5\n",
+          "stderr": ""
+        },
+        {
+          "exit": 0,
+          "stdout": "5\n0 {}\n",
+          "stderr": ""
+        }
+      ]
+    }
+  ],
+  "diagnostics": [
+    {
+      "release": "8.4",
+      "cli_rows": [
+        [
+          "W220",
+          2,
+          16
+        ]
+      ],
+      "lsp_rows": [
+        [
+          "W220",
+          2,
+          16
+        ]
+      ]
+    },
+    {
+      "release": "8.5",
+      "cli_rows": [
+        [
+          "W220",
+          2,
+          16
+        ]
+      ],
+      "lsp_rows": [
+        [
+          "W220",
+          2,
+          16
+        ]
+      ]
+    },
+    {
+      "release": "8.6",
+      "cli_rows": [
+        [
+          "W220",
+          2,
+          16
+        ]
+      ],
+      "lsp_rows": [
+        [
+          "W220",
+          2,
+          16
+        ]
+      ]
+    },
+    {
+      "release": "9.0",
+      "cli_rows": [
+        [
+          "W220",
+          2,
+          16
+        ]
+      ],
+      "lsp_rows": [
+        [
+          "W220",
+          2,
+          16
+        ]
+      ]
+    },
+    {
+      "release": "9.1",
+      "cli_rows": [
+        [
+          "W220",
+          2,
+          16
+        ]
+      ],
+      "lsp_rows": [
+        [
+          "W220",
+          2,
+          16
+        ]
+      ]
+    }
+  ]
+}

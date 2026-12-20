@@ -180,3 +180,4 @@
 3202	Class-factory fall-through walk abstains on an existing apply/inscope namespace (follow-up to #1655)
 3203	nix support
 3204	Rename onto a namespaced or init.tcl stock command (tclLog, ::tcl::mathop::+, ::oo::define) still retires the source
+3221	W220 reports a namespace variable write as unread when a caller reads it
