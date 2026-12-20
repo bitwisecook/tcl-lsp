@@ -25,7 +25,7 @@ use crate::ir::Module;
 use crate::naming::normalise_qualified_name;
 use crate::segmenter::SegmentedCommand;
 
-#[derive(Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(super) struct Declaration {
     pub(super) head: String,
     pub(super) name: String,
@@ -47,38 +47,51 @@ pub(super) fn certify(module: &Module, registry: &CommandRegistry) -> ProvenSour
     let Some(parent) = commands(&module.source, registry) else {
         return BTreeMap::new();
     };
-    let Some((_, rest)) = parent.split_first() else {
+    let Some((first, rest)) = parent.split_first() else {
         return BTreeMap::new();
     };
+    let [path] = first.args() else {
+        return BTreeMap::new();
+    };
+    if !has_static_head(first)
+        || first.single_token_word.get(1) != Some(&true)
+        || crate::naming::is_dynamic_word(path)
+    {
+        return BTreeMap::new();
+    }
+    let Some(text) = module.source_binding_files.get(path) else {
+        return BTreeMap::new();
+    };
+    prove_declarations(rest, text, registry)
+        .map(|declarations| BTreeMap::from([(path.clone(), declarations)]))
+        .unwrap_or_default()
+}
+
+fn prove_declarations(
+    rest: &[SegmentedCommand],
+    child: &str,
+    registry: &CommandRegistry,
+) -> Option<Vec<Declaration>> {
     let parent_declarations: Vec<_> = rest
         .iter()
         .map_while(|command| declaration(command, registry))
         .collect();
-    module
-        .source_binding_files
+    let declarations: Vec<_> = commands(child, registry)?
         .iter()
-        .filter_map(|(path, text)| {
-            let declarations: Vec<_> = commands(text, registry)?
-                .iter()
-                .map(|command| declaration(command, registry))
-                .collect::<Option<_>>()?;
-            let definitions = parent_declarations.iter().chain(&declarations);
-            let names: BTreeSet<_> = definitions.clone().map(|decl| decl.name.as_str()).collect();
-            let bodies_preserve_bindings = definitions
-                .map(|decl| commands(&decl.body, registry))
-                .all(|body| {
-                    body.is_some_and(|body| {
-                        body.iter()
-                            .all(|command| stable_call(command, &names, registry))
-                    })
-                });
-            let calls_preserve_bindings = rest[parent_declarations.len()..]
-                .iter()
-                .all(|command| stable_call(command, &names, registry));
-            (bodies_preserve_bindings && calls_preserve_bindings)
-                .then(|| (path.clone(), declarations))
+        .map(|command| declaration(command, registry))
+        .collect::<Option<_>>()?;
+    let mut definitions = parent_declarations.iter().chain(&declarations);
+    let names: BTreeSet<_> = definitions.clone().map(|decl| decl.name.as_str()).collect();
+    let bodies_preserve_bindings = definitions.all(|decl| {
+        commands(&decl.body, registry).is_some_and(|body| {
+            body.iter()
+                .all(|command| stable_call(command, &names, registry))
         })
-        .collect()
+    });
+    let calls_preserve_bindings = rest[parent_declarations.len()..]
+        .iter()
+        .all(|command| stable_call(command, &names, registry));
+    (bodies_preserve_bindings && calls_preserve_bindings).then_some(declarations)
 }
 
 fn commands(text: &str, registry: &CommandRegistry) -> Option<Vec<SegmentedCommand>> {

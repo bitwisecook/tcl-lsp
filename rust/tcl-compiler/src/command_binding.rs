@@ -604,7 +604,7 @@ impl ModuleCommandBindings {
         let [Some(path)] = invocation.literal_arguments.as_slice() else {
             return false;
         };
-        if !std::path::Path::new(path).is_absolute() {
+        if !std::path::Path::new(path).is_absolute() || path.contains(['\r', '\n']) {
             return false;
         }
         let Some(definitions) = self.baseline.proven_sources.get(path).cloned() else {
