@@ -1484,6 +1484,9 @@ fn lower_and_build_cfg(
         Some(bc) => crate::lowering::lower_to_ir_with(lowerer.with_body_cache(bc), source),
         None => crate::lowering::lower_to_ir_with(lowerer, source),
     };
+    if let Some(files) = options.source_binding_files {
+        ir_module.source_binding_files = std::sync::Arc::new(files.clone());
+    }
     // Specialise Option-shape factories before any other
     // module-level passes so the synthesised child procs
     // appear in module.procedures for the inline_uplevel pass
