@@ -1,0 +1,86 @@
+[
+  {
+    "case": "class-lifetime",
+    "pin": "8.6.18",
+    "stdout": "deleted=1|invalid command name \"deleted\"\nfailed=1|invalid command name \"failed\"\nkept=hit\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "class-lifetime",
+    "pin": "9.0.5",
+    "stdout": "deleted=1|invalid command name \"deleted\"\nfailed=1|invalid command name \"failed\"\nkept=hit\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "class-lifetime",
+    "pin": "9.1.0",
+    "stdout": "deleted=1|invalid command name \"deleted\"\nfailed=1|invalid command name \"failed\"\nkept=hit\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "namespace-lifetime",
+    "pin": "8.6.18",
+    "stdout": "before=hit\nafter=1|invalid command name \"obj\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "namespace-lifetime",
+    "pin": "9.0.5",
+    "stdout": "before=hit\nafter=1|invalid command name \"obj\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "namespace-lifetime",
+    "pin": "9.1.0",
+    "stdout": "before=hit\nafter=1|invalid command name \"obj\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "path-guards",
+    "pin": "8.6.18",
+    "stdout": "unmade=1|invalid command name \"unmade\"\nskipped=1|invalid command name \"skipped\"\ncleared=1|invalid command name \"obj\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "path-guards",
+    "pin": "9.0.5",
+    "stdout": "unmade=1|invalid command name \"unmade\"\nskipped=1|invalid command name \"skipped\"\ncleared=1|invalid command name \"obj\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "path-guards",
+    "pin": "9.1.0",
+    "stdout": "unmade=1|invalid command name \"unmade\"\nskipped=1|invalid command name \"skipped\"\ncleared=1|invalid command name \"obj\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "moved-shadow",
+    "pin": "8.6.18",
+    "stdout": "after=hit\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "moved-shadow",
+    "pin": "9.0.5",
+    "stdout": "after=hit\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "moved-shadow",
+    "pin": "9.1.0",
+    "stdout": "after=hit\n",
+    "stderr": "",
+    "exit": 0
+  }
+]
