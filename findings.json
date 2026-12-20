@@ -2111,9 +2111,9 @@
   {
     "key": "C240",
     "github_issue": "2994",
-    "status": "reproduced",
+    "status": "fixing",
     "title": "A TclOO instance reached only through namespace path draws W123",
-    "evidence": "Fresh 49ad99f01 reports W123 at CLI 7:5 and settled LSP 6:4 on Tcl 8.6, 9.0 and 9.1, although hover and completion resolve the method. The qualified call is clear. All six pinned TclOO releases execute both calls. The Tk analogue is clear. Fresh 5a484aeb8 confirms the same W123, hover and completion on all three profiles. [Repro and controls](notes/2994/README.md)."
+    "evidence": "Fresh 49ad99f01 reports W123 at CLI 7:5 and settled LSP 6:4 on Tcl 8.6, 9.0 and 9.1, although hover and completion resolve the method. The qualified call is clear. All six pinned TclOO releases execute both calls. The Tk analogue is clear. Fresh 5a484aeb8 confirms the same W123, hover and completion on all three profiles. [Repro and controls](notes/2994/README.md). Chunk 06 confirms fresh CLI and settled LSP on rust `294af8a9d` and 35 pinned native comparisons. [Baseline receipt](notes/2994/chunk06/README.md)."
   },
   {
     "key": "C241",

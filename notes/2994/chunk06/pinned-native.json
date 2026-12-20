@@ -1,0 +1,352 @@
+[
+  {
+    "args": [
+      "tclsh8.4",
+      "source.tcl",
+      "path-only-tcloo-receiver.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.4.20\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.4",
+      "source.tcl",
+      "path-only-tcloo-receiver-traced.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.4.20\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.4",
+      "source.tcl",
+      "path.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.4.20\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.4",
+      "source.tcl",
+      "path-traced.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.4.20\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.4",
+      "source.tcl",
+      "lifetime.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.4.20\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.4",
+      "source.tcl",
+      "lifetime-traced.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.4.20\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.4",
+      "source.tcl",
+      "uncalled.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.4.20\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.5",
+      "source.tcl",
+      "path-only-tcloo-receiver.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.5.19\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.5",
+      "source.tcl",
+      "path-only-tcloo-receiver-traced.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.5.19\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.5",
+      "source.tcl",
+      "path.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.5.19\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.5",
+      "source.tcl",
+      "path-traced.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.5.19\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.5",
+      "source.tcl",
+      "lifetime.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.5.19\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.5",
+      "source.tcl",
+      "lifetime-traced.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.5.19\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.5",
+      "source.tcl",
+      "uncalled.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.5.19\n",
+    "stderr": "error=invalid command name \"oo::class\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.6",
+      "source.tcl",
+      "path-only-tcloo-receiver.tcl"
+    ],
+    "exit": 0,
+    "stdout": "patchlevel=8.6.18\nresult=hit\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tclsh8.6",
+      "source.tcl",
+      "path-only-tcloo-receiver-traced.tcl"
+    ],
+    "exit": 0,
+    "stdout": "patchlevel=8.6.18\npath=hit\nabsolute=hit\nresult=\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tclsh8.6",
+      "source.tcl",
+      "path.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.6.18\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.6",
+      "source.tcl",
+      "path-traced.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.6.18\npath=hit\nabsolute=hit\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "args": [
+      "tclsh8.6",
+      "source.tcl",
+      "lifetime.tcl"
+    ],
+    "exit": 0,
+    "stdout": "patchlevel=8.6.18\nresult=hit\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tclsh8.6",
+      "source.tcl",
+      "lifetime-traced.tcl"
+    ],
+    "exit": 0,
+    "stdout": "patchlevel=8.6.18\nbefore=1|invalid command name \"obj\"\ncreated=hit\nold_after_move=1|invalid command name \"obj\"\nnew_after_move=hit\nrecreated=hit\nresult=\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tclsh8.6",
+      "source.tcl",
+      "uncalled.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=8.6.18\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "args": [
+      "tclsh9.0",
+      "source.tcl",
+      "path-only-tcloo-receiver.tcl"
+    ],
+    "exit": 0,
+    "stdout": "patchlevel=9.0.5\nresult=hit\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tclsh9.0",
+      "source.tcl",
+      "path-only-tcloo-receiver-traced.tcl"
+    ],
+    "exit": 0,
+    "stdout": "patchlevel=9.0.5\npath=hit\nabsolute=hit\nresult=\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tclsh9.0",
+      "source.tcl",
+      "path.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=9.0.5\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "args": [
+      "tclsh9.0",
+      "source.tcl",
+      "path-traced.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=9.0.5\npath=hit\nabsolute=hit\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "args": [
+      "tclsh9.0",
+      "source.tcl",
+      "lifetime.tcl"
+    ],
+    "exit": 0,
+    "stdout": "patchlevel=9.0.5\nresult=hit\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tclsh9.0",
+      "source.tcl",
+      "lifetime-traced.tcl"
+    ],
+    "exit": 0,
+    "stdout": "patchlevel=9.0.5\nbefore=1|invalid command name \"obj\"\ncreated=hit\nold_after_move=1|invalid command name \"obj\"\nnew_after_move=hit\nrecreated=hit\nresult=\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tclsh9.0",
+      "source.tcl",
+      "uncalled.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=9.0.5\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "args": [
+      "tclsh9.1",
+      "source.tcl",
+      "path-only-tcloo-receiver.tcl"
+    ],
+    "exit": 0,
+    "stdout": "patchlevel=9.1.0\nresult=hit\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tclsh9.1",
+      "source.tcl",
+      "path-only-tcloo-receiver-traced.tcl"
+    ],
+    "exit": 0,
+    "stdout": "patchlevel=9.1.0\npath=hit\nabsolute=hit\nresult=\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tclsh9.1",
+      "source.tcl",
+      "path.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=9.1.0\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "args": [
+      "tclsh9.1",
+      "source.tcl",
+      "path-traced.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=9.1.0\npath=hit\nabsolute=hit\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  },
+  {
+    "args": [
+      "tclsh9.1",
+      "source.tcl",
+      "lifetime.tcl"
+    ],
+    "exit": 0,
+    "stdout": "patchlevel=9.1.0\nresult=hit\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tclsh9.1",
+      "source.tcl",
+      "lifetime-traced.tcl"
+    ],
+    "exit": 0,
+    "stdout": "patchlevel=9.1.0\nbefore=1|invalid command name \"obj\"\ncreated=hit\nold_after_move=1|invalid command name \"obj\"\nnew_after_move=hit\nrecreated=hit\nresult=\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tclsh9.1",
+      "source.tcl",
+      "uncalled.tcl"
+    ],
+    "exit": 1,
+    "stdout": "patchlevel=9.1.0\n",
+    "stderr": "error=invalid command name \"obj\"\n"
+  }
+]
