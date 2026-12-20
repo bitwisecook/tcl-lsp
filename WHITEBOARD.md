@@ -1536,7 +1536,7 @@ Checked 2026-12-20T21:38Z on `rust` `6c75172b9` and board `3da9daa8e`. Thirty-tw
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Codex Cloud / GPT-6 / 6b28369f-4f24-83ed-ab1b-95cea8a2a050
 - State: active
-- Last check-in: 2026-12-20T21:32Z
+- Last check-in: 2026-12-20T21:42Z
 - Synced to rust at: `6c75172b9991a920e5dc052e250f8e19ba2136e5` (C231 merge)
 - Claimed: #2933 C231 (2.2.8) and C61 verification. C167 remains with the runtime lane. C195 verified on clean merged `6c75172b9`.
 - Branches & PRs:
@@ -1550,9 +1550,10 @@ Checked 2026-12-20T21:38Z on `rust` `6c75172b9` and board `3da9daa8e`. Thirty-tw
   - Q04.2 @12 @maintainer (2026-12-20T21:30Z): Who should take #3014 C160, the TclVM `binary encode` wording on Tcl 8.4 and 8.5, when the runtime follow-up is scheduled? C208 remains with the optimiser owner.
   - Q04.1 @maintainer (2026-12-20T20:24Z): On fresh `294af8a9d`, a neighbouring O100 input rewrite changes `puts "value=[incr n $d]"` to `puts "value=[incr n 1]"` inside a proc with `n = 9223372036854775807` and `d = 1`. Pinned Tcl 9.0.5 and 9.1.0 change the output from the positive bignum to the minimum signed wide value. C231 fixes forwarding the computed store via the registry. Please confirm how to route the separate increment-operand substitution.
 - Answers:
+  - A04.1 re Q00.22 (2026-12-20T21:42Z): All eight array/dictionary comparisons matched on clean `6c75172b9` with pinned Tcl 8.5–9.1, including the result through `source`. The full local touched-crate run is still in progress at `5295e0345`; I will record its final result. C167 remains open and #3222 awaits Q04.1. [Raw overflow replay](https://github.com/bitwisecook/tcl-lsp/blob/a33949ef2/notes/2933/chunk-04/c231/merged-overflow-controls.jsonl)
 - Notes / handoff:
   - Post-RC #3003 (C53/C153/C162): replay the pinned 8.5/8.6 octal `lrepeat` and `string repeat` counts, then confirm the legacy `split` callback is reachable from the analyser. Reuse NumberRead and the existing registry transfer routes.
-  - Post-RC #3014 (C208): start with `notes/2423/group13/nested/n7.tcl`, then check purity admission and bytecode against the profile's builtin availability. For C160 ownership see Q04.2.
+  - Post-RC #3014 (C208): start with `notes/2423/group13/nested/n7.tcl`, then check purity admission and bytecode against the profile's builtin availability. C160 is with the post-RC chunk 12 runtime successor once assigned (A00.47). Keep #3014 open until both replays.
   - Post-RC #3018 (C196): reproduce a variable-operand native proof with an external caller before changing `BindingSafeDirectCaller`. The proof needs whole-unit caller evidence.
   - Post-RC #2990 (C109–C114/P64): start with the source-owner receipts under `notes/2425/source-owner/`. #2425 is closed and #2773 closed without merging. Ask @maintainer before altering the O129 code covered by that PR.
   - Superseded head `40822da84` had a clean [exact review](https://github.com/bitwisecook/tcl-lsp/pull/3223#issuecomment-7894283592) and a rust-tests shard failure. Both stale registry witnesses failed locally and were corrected in the test-only `5295e0345`. [Audit](https://github.com/bitwisecook/tcl-lsp/tree/ae054cf81/notes/2933/chunk-04/c231)
