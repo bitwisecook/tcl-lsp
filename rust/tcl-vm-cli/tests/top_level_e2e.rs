@@ -488,6 +488,33 @@ puts [co RESUME]
 }
 
 #[test]
+fn compiled_list_replays_only_the_rebound_substitution() {
+    let script = r"set ::q 1
+set ::reads 0
+proc tracedRead args {
+    incr ::reads
+    if {$::reads == 1} {
+        rename ::info ::originalInfo
+        proc ::info args {return rebound}
+    }
+}
+trace add variable ::q read tracedRead
+proc p {} {
+    set answer [list [set ::q] [info exists whatever]]
+    puts $answer
+}
+p
+puts reads=$::reads
+";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("1 rebound\nreads=1\n", "", 0),
+    );
+}
+
+#[test]
 fn list_in_an_eval_uses_the_releases_command_entry_rules() {
     let script = r"proc replaceList {} {rename ::list ::originalList; proc ::list args {return NEW}; return X}
 puts [eval {list [replaceList]}]
