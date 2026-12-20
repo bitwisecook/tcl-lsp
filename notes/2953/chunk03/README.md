@@ -32,3 +32,5 @@ setup
 proc p {} {set s 1; set s 2; puts $s}
 p
 ```
+
+The workspace integration `f5e4dee69` matched **30/30** fresh diagnostic probes. On each pinned dialect both CLI and settled LSP regained W220 for the proven ordinary absolute source and kept it absent for both immediate and delayed rebinding. All **125/125** optimiser comparisons matched across the same three cases plus both relative-source controls. The workspace proof is scoped to a source-entry fact. Single-file `tcl opt` keeps the store even for an ordinary absolute source it does not certify.

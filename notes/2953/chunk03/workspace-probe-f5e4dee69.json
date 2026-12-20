@@ -1,0 +1,377 @@
+[
+  {
+    "surface": "CLI",
+    "variant": "delayed",
+    "dialect": "tcl8.4",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "delayed",
+    "dialect": "tcl8.5",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "delayed",
+    "dialect": "tcl8.6",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "delayed",
+    "dialect": "tcl9.0",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "delayed",
+    "dialect": "tcl9.1",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "ordinary",
+    "dialect": "tcl8.4",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "ordinary",
+    "dialect": "tcl8.5",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "ordinary",
+    "dialect": "tcl8.6",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "ordinary",
+    "dialect": "tcl9.0",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "ordinary",
+    "dialect": "tcl9.1",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "rebound",
+    "dialect": "tcl8.4",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "rebound",
+    "dialect": "tcl8.5",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "rebound",
+    "dialect": "tcl8.6",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "rebound",
+    "dialect": "tcl9.0",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "CLI",
+    "variant": "rebound",
+    "dialect": "tcl9.1",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "delayed-tcl8.4",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "delayed-tcl8.5",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "delayed-tcl8.6",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "delayed-tcl9.0",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "delayed-tcl9.1",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "ordinary-tcl8.4",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "ordinary-tcl8.5",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "ordinary-tcl8.6",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "ordinary-tcl9.0",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "ordinary-tcl9.1",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "rebound-tcl8.4",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "rebound-tcl8.5",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "rebound-tcl8.6",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "rebound-tcl9.0",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  },
+  {
+    "surface": "settled LSP",
+    "case": "rebound-tcl9.1",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:33:35Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/fp_sweep.rs",
+      "newest_source_mtime": "2026-12-20T12:31:15Z"
+    }
+  }
+]
