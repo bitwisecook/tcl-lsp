@@ -18,6 +18,16 @@ proc setup {} {
     proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}
 }
 """
+OBSERVE = (
+    'proc observe {command op} {if {[lindex $command 1] eq "s"} {puts [lindex $command 2]}}\n'
+    "trace add execution set enter observe\n"
+)
+INCOMING = {
+    "incoming-direct": "source {target}\n",
+    "incoming-substitution": "list [source {target}]\n",
+    "incoming-procedure": "proc run {{}} {{source {target}}}\nrun\n",
+    "incoming-alias": "interp alias {{}} enter {{}} source\nenter {target}\n",
+}
 
 
 def fixtures(root):
@@ -35,19 +45,25 @@ def fixtures(root):
         library.write_text(contents)
         word = "{" + str(library) + "}" if absolute else "lib.tcl"
         (directory / "main.tcl").write_text(f"source {word}\n" + caller)
-    ordinary = root / "absolute-ordinary" / "main.tcl"
-    (root / "driver.tcl").write_text(
-        'proc observe {command op} {if {[lindex $command 1] eq "s"} {puts [lindex $command 2]}}\n'
-        "trace add execution set enter observe\n"
-        f"source {{{ordinary}}}\n"
-    )
+    for case, driver in INCOMING.items():
+        directory = root / case
+        directory.mkdir()
+        library = directory / "lib.tcl"
+        script = directory / "main.tcl"
+        library.write_text(ORDINARY)
+        script.write_text(f"source {{{library}}}\n" + STORES + "p\n")
+        (directory / "driver.tcl").write_text(
+            OBSERVE + driver.format(target="{" + str(script) + "}")
+        )
     return cases
 
 
 def verify_native(root, cases, tcl_bin_dir):
     for version in VERSIONS:
         scripts = [(case, root / case / "main.tcl", row[4]) for case, row in cases.items()]
-        scripts.append(("incoming-driver", root / "driver.tcl", b"1\n2\n2\n"))
+        scripts.extend(
+            (case, root / case / "driver.tcl", b"1\n2\n2\n") for case in INCOMING
+        )
         for name, script, expected_stdout in scripts:
             result = subprocess.run(
                 [tcl_bin_dir / f"tclsh{version}", script],
@@ -89,10 +105,12 @@ def verify_products(root, cases, repo, cli, server, outdir):
         if outdir:
             (outdir / f"{dialect}-{case}-{product}.json").write_bytes(result.stdout)
         count = count_w220(json.loads(result.stdout))
-        assert count == cases[case][3], (row, count)
+        expected = 0 if case in INCOMING else cases[case][3]
+        assert count == expected, (row, count)
         print(version, case, product, count, sep="\t", flush=True)
 
     rows = [(version, case, product) for version in VERSIONS for case in cases for product in ("CLI", "LSP")]
+    rows.extend((version, case, "LSP") for version in VERSIONS for case in INCOMING)
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(replay, rows))
 
