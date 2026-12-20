@@ -101,3 +101,10 @@ Fresh binaries at synced `c6a75431c` pass the same 50 CLI rows,
 42 settled diagnostics and editor checks, and all three supported Tcl
 active-frame comparisons. [Synced product matrix](candidate-c6a75431c.json)
 [Synced active-frame replay](active-frame-c6a75431c.json)
+
+Both local gates passed at `c6a75431c`, including all 30 prep-pr smoke
+checks and the 393 core command backing check. The compiler library suite
+passed 7,251 tests with two ignored. The Tcl 9.1 Tk control stayed clear
+of W123 in both fresh products. [Tk replay](tk-control-c6a75431c.json)
+[PR #3225](https://github.com/bitwisecook/tcl-lsp/pull/3225)
+[Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50683985884)

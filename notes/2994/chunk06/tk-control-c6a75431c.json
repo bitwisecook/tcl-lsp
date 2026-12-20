@@ -1,0 +1,134 @@
+{
+  "cli": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl",
+      "mtime": "2026-12-20T21:31:32Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T21:27:26Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/chunk06-2994/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/scratch/chunk06-replay/tk-control/tk-control.tcl",
+        "exit_code": 1,
+        "files": [
+          "/workspace/scratch/chunk06-replay/tk-control/tk-control.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/workspace/scratch/chunk06-replay/tk-control/tk-control.tcl",
+        "dialect": "tcl9.1",
+        "line1": 6,
+        "col1": 5,
+        "line0": 5,
+        "col0": 4,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'table' is disabled in the active dialect profile (available in: iRules)",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/workspace/scratch/chunk06-replay/tk-control/tk-control.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/workspace/scratch/chunk06-replay/tk-control/tk-control.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 1,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      }
+    ],
+    "oracle": []
+  },
+  "lsp": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T21:31:52Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T21:27:26Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tk-control",
+    "file": "tk-control.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "tk-control.tcl",
+          "line0": 5,
+          "col0": 4,
+          "end_line0": 5,
+          "end_col0": 9,
+          "text": "table",
+          "line1": 6,
+          "col1": 5,
+          "severity": "warning",
+          "code": "W002",
+          "message": "'table' is disabled in the active dialect profile (available in: iRules)"
+        }
+      ]
+    }
+  }
+}
