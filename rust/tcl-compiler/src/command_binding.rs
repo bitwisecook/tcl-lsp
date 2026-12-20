@@ -1658,6 +1658,27 @@ impl ModuleCommandBindings {
         self.resolve_targets(name, namespace, &mut BTreeSet::new())
     }
 
+    /// Whether a relative head can reach a matching registry command from
+    /// the global fallback or a binding in a runtime-selected namespace.
+    pub(crate) fn any_runtime_selected_registry_target(
+        &self,
+        head: &str,
+        mut matches_command: impl FnMut(&str) -> bool,
+    ) -> bool {
+        let suffix = nqn(head);
+        let mut matches_target = |key| {
+            self.targets(key, "::")
+                .into_iter()
+                .any(|target| target.registry_backed && matches_command(&target.command))
+        };
+        matches_target(head)
+            || self
+                .bindings
+                .keys()
+                .filter(|key| **key != suffix && key.ends_with(&suffix))
+                .any(|key| matches_target(key))
+    }
+
     /// The retained procedure this invocation certainly dispatches, with its
     /// argument vector intact. Unknown, missing and registry alternatives
     /// prevent using a procedure body to predict the call's value.
