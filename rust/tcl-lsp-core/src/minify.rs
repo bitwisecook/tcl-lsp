@@ -1283,6 +1283,7 @@ fn compact_names(
             config: LexerConfig::from_grammar(dialect.grammar),
             dialect: Some(dialect),
             external_call_sites: None,
+            source_binding_files: None,
             declared_commands: Some(&declared),
         },
     );

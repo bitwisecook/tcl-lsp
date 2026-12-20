@@ -5814,6 +5814,7 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
                     ),
                     external_call_sites: None,
+                    source_binding_files: None,
                     declared_commands: None,
                 },
                 &mut |req: &crate::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
@@ -5940,6 +5941,7 @@ fn memoized_compilation_unit_shift_correctness() {
                     tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
                 ),
                 external_call_sites: None,
+                source_binding_files: None,
                 declared_commands: None,
             },
             // Position-independent key: the body is normalised to offset 0

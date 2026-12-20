@@ -129,6 +129,11 @@ enum UnresolvedDispatch {
     Autoloadable,
 }
 
+/// Workspace snapshots keyed by the exact absolute filename Tcl will open.
+/// The binding walk checks each script and the command table at the source
+/// invocation before it can use any of these bytes as evidence.
+pub type SourceBindingFiles = BTreeMap<String, String>;
+
 /// Immutable registry facts shared by every may-state in one analysis.
 ///
 /// A command-binding walk forks and joins at every structured statement. The
@@ -6215,6 +6220,35 @@ mod tests {
                 if may_rebind { 2 } else { 0 },
                 "{boundary}"
             );
+        }
+    }
+
+    #[test]
+    fn a_proven_absolute_source_preserves_unrelated_typed_bindings() {
+        let filename = format!("{}/c221-lib.tcl", env!("CARGO_MANIFEST_DIR")).replace('\\', "/");
+        let parent = format!("source {{{filename}}}\nproc p {{}} {{set s 1; set s 2}}\np");
+        let registry = CommandRegistry::build_default();
+        for (child, expected) in [
+            ("proc peek {} {upvar 1 s v; puts $v}", 0),
+            ("rename ::set ::saved; proc ::set args {puts replacement}", 2),
+        ] {
+            let files = SourceBindingFiles::from([(filename.clone(), child.to_owned())]);
+            let unit = CompilationUnit::build_with_options(
+                &parent,
+                crate::compilation_unit::UnitBuildOptions {
+                    registry: &registry,
+                    defer_top_level: false,
+                    config: tcl_lexer::LexerConfig::default(),
+                    dialect: None,
+                    external_call_sites: None,
+                    source_binding_files: Some(&files),
+                    declared_commands: None,
+                },
+            );
+            let cfg = crate::cfg_builder::build_cfg_with_registry(&unit.ir_module, false, &registry);
+            let proc = &cfg.procedures["::p"];
+            assert_eq!(proc.command_binding_sites.len(), 2, "{child}");
+            assert_eq!(proc.rebound_command_bindings.len(), expected, "{child}");
         }
     }
 

@@ -7654,6 +7654,7 @@ mod tests {
                 config: tcl_lexer::LexerConfig::for_file_grammar(tcl().grammar),
                 dialect: Some(tcl()),
                 external_call_sites: None,
+                source_binding_files: None,
                 declared_commands: Some(&declared),
             },
         );

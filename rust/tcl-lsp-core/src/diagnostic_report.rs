@@ -231,6 +231,7 @@ fn standalone_findings_for_module(
             config: LexerConfig::for_profile(Some(doc.dialect)),
             dialect: Some(doc.dialect),
             external_call_sites: doc.external_call_sites,
+            source_binding_files: None,
             declared_commands: Some(&declared),
         },
     ));

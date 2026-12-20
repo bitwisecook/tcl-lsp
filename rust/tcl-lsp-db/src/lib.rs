@@ -3910,6 +3910,7 @@ fn unit_build_options<'a>(
         config: cfg.to_config(db),
         dialect: tcl_lsp_core::optional_profile_for_dialect(file.dialect(db)),
         external_call_sites: external,
+        source_binding_files: None,
         declared_commands: Some(declared),
     }
 }
@@ -4454,6 +4455,7 @@ pub fn compiler_check_diagnostics_uncached_with_version(
             ),
             dialect: tcl_lsp_core::optional_profile_for_dialect(dialect),
             external_call_sites,
+            source_binding_files: None,
             declared_commands: Some(&declared),
         },
     )

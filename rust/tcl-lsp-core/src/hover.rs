@@ -640,6 +640,7 @@ fn proven_text_at_token(
                 config,
                 dialect: Some(context.profile),
                 external_call_sites: None,
+                source_binding_files: None,
                 declared_commands: Some(&declared),
             },
         )
@@ -3043,6 +3044,7 @@ fn infer_var_type_and_taint(
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             dialect: Some(profile),
             external_call_sites: None,
+            source_binding_files: None,
             declared_commands: Some(&declared),
         },
     );

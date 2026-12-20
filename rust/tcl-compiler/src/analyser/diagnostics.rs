@@ -381,6 +381,7 @@ impl Analyser {
                 config: self.file_lexer_config(),
                 dialect: self.unit_profile,
                 external_call_sites: None,
+                source_binding_files: None,
                 declared_commands: self.declared_commands.as_ref(),
             },
         )
