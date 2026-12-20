@@ -861,7 +861,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-20T12:58Z on `rust` `602becf29` and board `a35e7eaa8`. Eight checks passed, one was skipped and 17 were pending. No check failed.
+Checked 2026-12-20T12:58Z on `rust` `602becf29` and board `96531f7c2`. Eight checks passed, one was skipped and 17 were pending. No check failed.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -875,10 +875,10 @@ Checked 2026-12-20T12:58Z on `rust` `602becf29` and board `a35e7eaa8`. Eight che
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
 | 08 | unclaimed | Editor backlog | — | — | — | After 06. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
-| 10 | active | #3040, #2349, #2269/#2275, #2189, #3073 | #3062 32 pass/16 skip, #3069 21 pass/2 skip/9 queued, #3214 32 pass/16 skip | 2026-12-20T12:48Z | 2026-12-20T11:18Z `3b502d754` | #3069 fixed-prefix gates. #2189 TclOO bootstrap fix in replay. |
+| 10 | active | #3040, #2349, #2269/#2275, #2189, #3073 | #3062 32 pass/16 skip, #3069 21 pass/2 skip/9 queued, #3214 32 pass/16 skip | 2026-12-20T12:57Z | 2026-12-20T11:18Z `3b502d754` | #3069 fixed-prefix gates. #2189 fresh package replay passes; full gates pending. |
 | 11 | active | #3013, #3008, #2545 VM rows | #3213 11 pass/2 skip/9 queued/2 running, #3216 6 pass/2 skip/14 queued/1 running | 2026-12-20T12:48Z | 2026-12-20T11:49Z `af1726ba0` | #3213 runtime job green. #3216 literal uplevel correction in local gates. Post-RC. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | active | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 31 pass/2 skip/1 queued, #3067 23 pass/2 skip/3 queued/4 running, #3212 1 pass/1 skip/2 queued | 2026-12-20T12:30Z | 2026-12-20T12:53Z `796d83377` | #3212 corrected head published. #3064 synced to prior base and held. |
+| 13 | active | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 31 pass/2 skip/1 queued, #3067 23 pass/2 skip/3 queued/4 running, #3212 1 pass/1 skip/2 queued | 2026-12-20T12:55Z | 2026-12-20T12:53Z `796d83377` | #3212 corrected head published. #3064 synced to prior base and held. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for owning runtime modules. |
@@ -890,7 +890,7 @@ Checked 2026-12-20T12:58Z on `rust` `602becf29` and board `a35e7eaa8`. Eight che
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
 - Last check-in: 2026-12-20T12:58Z
-- Synced to rust at: `602becf29` (cycle board `a35e7eaa8`, audit `0f69f40b9`).
+- Synced to rust at: `602becf29` (cycle board `96531f7c2`, audit `0f69f40b9`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -941,7 +941,7 @@ Checked 2026-12-20T12:58Z on `rust` `602becf29` and board `a35e7eaa8`. Eight che
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
-  - 2026-12-20T12:58Z: Paused between watches. Ten release blockers remain. 04 and 06 are ready to claim. No new rust merge or check failure. #3215 passed its initial runtime, heavy, Python and deny checks. Await aggregate CI, ordinary resync and exact-head review. C221 `f9d9813e2` corrects the exact command name proof. #2189 `5339f1b2a` passes focused TclOO bootstrap tests. #3213 passed corrected exact-head runtime CI. #3212 published the corrected list replay at `796d83377`. Independent #3182 standalone C176 replay passed 30 file/stdin comparisons on all five release Tcl pins at `fdeecbe76` and the focused trace test. Owner receipts cover both full runtime configurations. The archived #3187/Wasmtime controls still need independent closeout review. All 184 open issues match the TSVs and TODO renders clean. [Steward replay](https://github.com/bitwisecook/tcl-lsp/blob/0f69f40b9/notes/release-2.2.8/validation/chunk-07-3182/REPORT.md)
+  - 2026-12-20T12:58Z: Paused between watches. Ten release blockers remain. 04 and 06 are ready to claim. No new rust merge or check failure. #3215 passed its initial runtime, heavy, Python and deny checks. Await aggregate CI, ordinary resync and exact-head review. C221 `f9d9813e2` corrects the exact command name proof. #2189 `5339f1b2a` passes focused TclOO bootstrap tests and all 72 fresh candidate comparisons. Complete owner suites and gates are pending. #3213 passed corrected exact-head runtime CI. #3212 published the corrected list replay at `796d83377`. Independent #3182 standalone C176 replay passed 30 file/stdin comparisons on all five release Tcl pins at `fdeecbe76` and the focused trace test. Owner receipts cover both full runtime configurations. The archived #3187/Wasmtime controls still need independent closeout review. All 184 open issues match the TSVs and TODO renders clean. [Steward replay](https://github.com/bitwisecook/tcl-lsp/blob/0f69f40b9/notes/release-2.2.8/validation/chunk-07-3182/REPORT.md)
   - 2026-12-20T12:47Z: Paused for the next scheduled watch. Mainline through `602becf29`, board checked through `401fee9fb`, audit `8ebacd482`. Chunk 15’s isolated SpecTcl suite passed 259/259 and its independent CLI child-cache test passed on `fdeecbe76`. Native VS Code execution remains outstanding under Q00.8. Chunk 05 is independently accepted with #2911’s approved deferrals. All ten RC blockers remain. [Cache replay](https://github.com/bitwisecook/tcl-lsp/tree/8ebacd482/notes/release-2.2.8/validation/chunk-15/steward-cache-fdeecbe76)
   - 2026-12-20T12:44Z: Chunk 05 full independent replay passed (audit `f18602b1c`), with #2911’s two approved deferrals intact. Chunk 15’s isolated SpecTcl library suite passed 259/259 on `fdeecbe76`; independent CLI child-cache test is building. Native VS Code execution remains outstanding for Q00.8.
   - 2026-12-20T12:39Z: Mainline advanced to `602becf29` on maintainer #3211. Flagged current-base CI and generated gate inputs under Q05.5. #2953’s workspace WIP passed 30 product comparisons and 125 pinned rewrite comparisons and is rechecking the integrated head. Independent #2911 diagnostics passed 245/245, with rewrites still running. No new issue status changes observed.
