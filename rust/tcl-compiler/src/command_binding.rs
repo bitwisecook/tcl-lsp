@@ -604,7 +604,15 @@ impl ModuleCommandBindings {
         let [Some(path)] = invocation.literal_arguments.as_slice() else {
             return false;
         };
-        if !std::path::Path::new(path).is_absolute() || path.contains(['\r', '\n']) {
+        let filename = std::path::Path::new(path);
+        // Tcl 8.4 resolves parent traversal lexically across a symlink;
+        // other supported releases follow the link before walking upward.
+        if !filename.is_absolute()
+            || filename
+                .components()
+                .any(|component| component == std::path::Component::ParentDir)
+            || path.contains(['\r', '\n'])
+        {
             return false;
         }
         let Some(definitions) = self.baseline.proven_sources.get(path).cloned() else {
@@ -6302,18 +6310,29 @@ mod tests {
 
     #[test]
     fn a_proven_absolute_source_preserves_unrelated_typed_bindings() {
-        let filename = format!("{}/c221-lib.tcl", env!("CARGO_MANIFEST_DIR")).replace('\\', "/");
-        let parent = format!("source {{{filename}}}\nproc p {{}} {{set s 1; set s 2}}\np");
+        let directory = env!("CARGO_MANIFEST_DIR").replace('\\', "/");
         let registry = CommandRegistry::build_default();
-        for (child, expected) in [
-            ("proc peek {} {upvar 1 s v; puts $v}", 0),
+        for (suffix, child, expected) in [
+            ("c221-lib.tcl", "proc peek {} {upvar 1 s v; puts $v}", 0),
             (
+                "alias/../c221-lib.tcl",
+                "proc peek {} {upvar 1 s v; puts $v}",
+                2,
+            ),
+            (
+                "c221-lib.tcl",
                 "rename ::set ::saved; proc ::set args {puts replacement}",
                 2,
             ),
-            ("# comment\rrename ::set {}\n", 2),
-            ("proc peek {} {rename ::set {}; puts changed}", 2),
+            ("c221-lib.tcl", "# comment\rrename ::set {}\n", 2),
+            (
+                "c221-lib.tcl",
+                "proc peek {} {rename ::set {}; puts changed}",
+                2,
+            ),
         ] {
+            let filename = format!("{directory}/{suffix}");
+            let parent = format!("source {{{filename}}}\nproc p {{}} {{set s 1; set s 2}}\np");
             let files = SourceBindingFiles::from([(filename.clone(), child.to_owned())]);
             let unit = CompilationUnit::build_with_options(
                 &parent,
@@ -6331,7 +6350,11 @@ mod tests {
                 crate::cfg_builder::build_cfg_with_registry(&unit.ir_module, false, &registry);
             let proc = &cfg.procedures["::p"];
             assert_eq!(proc.command_binding_sites.len(), 2, "{child}");
-            assert_eq!(proc.rebound_command_bindings.len(), expected, "{child}");
+            assert_eq!(
+                proc.rebound_command_bindings.len(),
+                expected,
+                "{suffix}: {child}"
+            );
         }
     }
 

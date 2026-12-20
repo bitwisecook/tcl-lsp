@@ -79,7 +79,11 @@ impl DiagWorkspace {
         follow_sources(&mut index, &mut dialects);
         (dialects.len() > 1).then(|| {
             let source_binding_files = source_binding_files(&index, &dialects);
-            let sourced_inputs = sourced_inputs(&index, &keys);
+            let sourced_inputs = if source_binding_files.is_empty() {
+                HashSet::new()
+            } else {
+                sourced_inputs(&index, &keys)
+            };
             Self {
                 index,
                 keys,
@@ -107,11 +111,17 @@ fn sourced_inputs(index: &WorkspaceIndex, inputs: &[Option<String>]) -> HashSet<
     let mut absolute = HashSet::new();
     let mut relative_names = HashSet::new();
     for source in index.sources() {
-        if !source.is_literal {
+        if !source.is_literal || source.raw_path.contains('\\') {
             return inputs.iter().flatten().cloned().collect();
         }
         let path = Path::new(&source.raw_path);
         if path.is_absolute() {
+            if path
+                .components()
+                .any(|part| part == std::path::Component::ParentDir)
+            {
+                return inputs.iter().flatten().cloned().collect();
+            }
             absolute.insert(existing_path(path));
         } else if let Some(tail) = path.file_name() {
             relative_names.insert(tail.to_ascii_lowercase());
