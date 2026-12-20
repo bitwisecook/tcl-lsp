@@ -18,5 +18,10 @@ closed-entry build passed all 70 CLI diagnostic tests and 225 pinned
 optimiser outcome comparisons. The watcher order and import follow-ups
 preserve those compiler and CLI semantics.
 
-This is the proposed integration checkpoint for #3217. The clean
-merged replay and issue closure remain pending.
+Both exact local gates pass with a clean worktree.
+[`make rust-check`](rust-check.log) · [`make prep-pr`](prep-pr.log)
+
+This is the gated integration checkpoint for #3217. The published PR
+still points to `78c3e0c04`. The checkpoint is six commits ahead with no
+divergence and contains `rust` `db753102c`. Publication, exact CI and
+review, and the clean merged replay remain pending.

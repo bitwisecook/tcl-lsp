@@ -1,0 +1,94 @@
+25a0af5af29c21111ebbc15fa6d665c8f8a0a608
+make rust-check: PASS
+==> SKIP_TCLSH=1 — skipping tclsh
+==> SKIP_TCLLIB=1 — skipping tcllib source
+==> SKIP_PYTHON_TK=1 — skipping python tk
+==> SKIP_NODE=1 — skipping node
+==> SKIP_KOTLINC=1 — skipping kotlinc
+==> rustup + Rust 1.100.1 (>= 1.100.1) + wasm32-wasip2/unknown targets already present
+==> SKIP_WASMTIME=1 — skipping wasmtime
+==> SKIP_BINARYEN=1 — skipping Binaryen
+==> SKIP_WASI_SDK=1 — skipping wasi-sdk
+==> SKIP_TSHARK=1 — skipping tshark
+==> SKIP_EMACS=1 — skipping emacs
+==> SKIP_XVFB=1 — skipping xvfb
+==> SKIP_OPENSSL=1 — skipping openssl
+==> SKIP_PING=1 — skipping ping
+==> SKIP_RGXG=1 — skipping rgxg
+==> SKIP_UV=1 — skipping uv
+==> ensure-test-deps: all dependencies satisfied
+==> Ensuring wasm32-unknown-unknown target (compiler-explorer WASM)
+==> Checking top-level Rust workspace (fmt + clippy)
+==> Checking tcl-bigip-query's offline x509 feature set (clippy + test)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+==> Checking runtime/rust (fmt + clippy)
+==> Checking C Tcl reference toolchain ownership
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+==> Checking SpecTcl compatibility path ownership
+==> Checking pr-gate overlap and fail-closed wiring
+==> Checking standalone runtime CI path ownership
+==> Checking Python CI path and cache ownership
+==> Checking self-hosted Rust test scheduling
+==> Checking persistent Tank Cargo target safety
+==> Checking root Rust test path ownership
+==> Checking native LSP e2e archive path ownership
+==> Checking native lsp-e2e archive/partition scheduling
+==> Checking exact-tree green-result reuse
+==> Checking monitoring workflow triggers
+==> Checking targeted Cargo smoke ownership
+==> Checking wasm32 C compiler bootstrap
+==> Checking the SessionStart hook's Wasmtime pin and failure report
+==> Checking macOS runner Homebrew cleanup
+==> Removing unused runner Homebrew tap aws/tap
+==> Checking release attestation action
+==> Checking retired release asset names
+==> Checking release dependency graph
+==> Recorded private shared VSIX web assets
+==> Private shared VSIX web assets are fresh
+==> Recorded private shared VSIX web assets
+==> Recorded private shared VSIX web assets
+==> Shared VSIX web payload parity: passed (2 archives)
+==> VSIX web-asset stale-source contract: passed
+==> Checking installed workflows match their canonical sources (cargo xtask)
+==> Checking docs links + index coverage (cargo xtask)
+==> Checking code files carry a licence header (cargo xtask)
+==> Checking generated DiagCode tables are in sync (cargo xtask)
+==> Checking every non-reserved diagnostic code has a producer (cargo xtask)
+==> Checking generated editor catalogs are in sync (cargo xtask)
+==> Checking the bundled-pack environment seed against specs/ (cargo xtask)
+==> Checking generated editor dialect lists (cargo xtask)
+==> Checking generated iRule-test data is in sync (cargo xtask)
+==> Checking generated Zed highlight queries are in sync (cargo xtask)
+==> Checking generated TextMate grammar keyword lists are in sync (cargo xtask)
+==> Checking generated diagnosticCatalog.ts is in sync (cargo xtask)
+==> Checking generated package.json sections are in sync (cargo xtask)
+==> Checking generated JetBrains files are in sync (cargo xtask)
+==> Checking generated MCP/AI diagnostic files are in sync (cargo xtask)
+==> Checking shared semantic-owner contract (cargo xtask)
+==> Checking dialect catalogue callers against the allowlist (cargo xtask)
+==> Checking for name-resolution drift (cargo xtask)
+==> Checking for retired dialect/registry API uses (cargo xtask)
+==> Checking shipped spec-pack golden snapshots (cargo xtask)
+==> Checking for numeric-grammar drift (cargo xtask)
+==> Checking for command/word segmentation drift (cargo xtask)
+==> Checking value-transfer ownership and the generated inventory (cargo xtask)
+==> Checking registry-axis ownership and the generated ledger (cargo xtask)
+==> Checking WASM command backing coverage is in sync (cargo xtask)
+==> Checking executable/callback surface inventory + coverage manifest (cargo xtask)
+==> Checking the dialect audit matches the registry option surface (cargo xtask)
+==> Checking embedded SslicTcl source data (offline)
+==> Checking embedded Tcl standard-library provenance (cargo xtask)
+==> Checking editor extension/language lists against the environment registry (cargo xtask)
+==> Checking generated editor configuration regions (cargo xtask)
+==> Checking generated environment documentation and the prompt manifest (cargo xtask)
+==> Checking f5-query builtins reference doc coverage (cargo xtask)
+==> Checking BIG-IP object-spec data consistency (cargo xtask)
+==> Running the C-API ownership checker's own regression tests
+==> Checking C-API ownership contract coverage (offline)
+==> Running the C header checker's own regression tests
+==> Checking the authored C header against both hosts
+==> Running the encoding-table generator's own regression tests
+==> Checking the vendored encoding tables and table_index.rs
+==> Checking for dialect-grammar drift (cargo xtask)
+ok: every xtask gate is reachable from xtask-check
