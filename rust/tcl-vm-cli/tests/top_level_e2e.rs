@@ -538,6 +538,28 @@ puts reads=$::reads
 }
 
 #[test]
+fn compiled_list_and_lindex_statements_can_suspend_and_resume() {
+    let script = r"proc indexComposite {} {lindex a[yield PAUSE] 0}
+proc indexScript {} {lindex [set mark 1; yield PAUSE] 0}
+proc listComposite {} {list a[yield PAUSE]}
+proc listScript {} {list [set mark 1; yield PAUSE]}
+foreach name {indexComposite indexScript listComposite listScript} {
+    puts [list $name [coroutine co $name] [co RESUME]]
+}
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            "indexComposite PAUSE aRESUME\nindexScript PAUSE RESUME\nlistComposite PAUSE aRESUME\nlistScript PAUSE RESUME\n",
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
 fn list_in_an_eval_uses_the_releases_command_entry_rules() {
     let script = r"proc replaceList {} {rename ::list ::originalList; proc ::list args {return NEW}; return X}
 puts [eval {list [replaceList]}]
