@@ -3528,8 +3528,8 @@ impl Interp {
         self.ensemble_rewrite.borrow().clone()
     }
 
-    /// Suspend an outer usage rewrite while running a callback or procedure
-    /// body, after checking the dispatch target's own arguments.
+    /// Suspend an outer usage rewrite while running a trace callback or a
+    /// native member that has already captured its usage prefix.
     pub(crate) fn with_suspended_ensemble_rewrite(
         &mut self,
         run: impl FnOnce(&mut Self) -> Code,
@@ -11104,13 +11104,17 @@ impl Interp {
             .native
             .filter(|_| self.traces.borrow().step_active.is_empty());
         self.clear_return_options();
-        let code = self.with_suspended_ensemble_rewrite(|interp| match native {
-            Some(entry) => match interp.run_native_body(entry, call_args, proc_frame) {
+        // The usage rewrite belongs to the call's arity check. The body runs
+        // its own commands in a separate scope.
+        let rewrite = self.ensemble_rewrite.take();
+        let code = match native {
+            Some(entry) => match self.run_native_body(entry, call_args, proc_frame) {
                 Ok(code) => code,
-                Err(frame) => interp.eval_proc_body(body, *frame),
+                Err(frame) => self.eval_proc_body(body, *frame),
             },
-            None => interp.eval_proc_body(body, proc_frame),
-        });
+            None => self.eval_proc_body(body, proc_frame),
+        };
+        *self.ensemble_rewrite.borrow_mut() = rewrite;
         // The frame's local variables (and any traces on them) die with it.
         let proc_level = self.frames.borrow().current_level();
         // Capture `[info level 0]` (the invocation words) before the frame is
