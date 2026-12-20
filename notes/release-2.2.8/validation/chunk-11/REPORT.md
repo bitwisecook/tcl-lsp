@@ -40,3 +40,13 @@ The pre-fix repros are in `pre-fix/`. The pre-fix standalone build also reports 
 ## Files
 
 `run.py` (stdlib only: `python3 -I run.py [--rc] [--extra DIR]`), `results.json` (all rows, binaries, summary), `replay-rerun.json`, `fx/*.tcl`, `pre-fix/*.tcl`.
+
+## Post-RC handoff review on 20 December
+
+The #3026 release item remains verified complete. Exact #3068 head `ea519f550` and merge `d457b2d05` have the same tree. All eight required checks passed and both review threads were resolved. The independent 96-case replay and owner fresh CLI and settled LSP checks cover the scoped array behavior. The replay comment precedes closure. Earlier failed-lookup and array differences stay open in #3076 and #3077. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49899348159) · [Issue replay](https://github.com/bitwisecook/tcl-lsp/issues/3026#issuecomment-7786621017)
+
+Archived baseline evidence on `fdeecbe76` covers 40 C95 and ten C122 rows. C172 matches command admission and private-command visibility on all five manifest pins. Tcl 8.4 and 8.5 wording differs between the native and product refusals. [C95/C122 baseline](../../../3008/chunk-11/baseline-replay.json) · [C172 baseline](../../../2545/chunk-11/baseline.json)
+
+The paused-work handoff retains three open post-RC PRs and all scoped residuals. #3213 `af1726ba0` passed all eight checks and exact review. #3216 `1f10e4919` has clean exact review, CI in progress, 12 matching direct-frame controls and 238/244 strict broad comparisons. The other six are recorded standalone runner stderr differences with matching frame output and exit status. #3218 `cc02bb57b` has clean exact review, CI in progress and 56 matching scoped runtime comparisons. Keep C106 on #3008 and the storage, trace, promotion and scalar-write residuals on #2545. C241 still governs the arity dependency, and chunk 13 retains C25. Preserve both CLI fixture sets at the resync boundary and replay each clean merge. [Owner handoff and exact evidence](../../../3026/chunk-11-handoff.md)
+
+The independent review accepts the post-RC handoff. Keep the current chunk owner as contact pending a successor assignment. No new build was needed for this evidence review.
