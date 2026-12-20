@@ -1,0 +1,242 @@
+[
+  {
+    "case": "ordinary",
+    "dialect": "tcl8.4",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "ordinary",
+    "dialect": "tcl8.5",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "ordinary",
+    "dialect": "tcl8.6",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "ordinary",
+    "dialect": "tcl9.0",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "ordinary",
+    "dialect": "tcl9.1",
+    "w220": 1,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "rebound",
+    "dialect": "tcl8.4",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "rebound",
+    "dialect": "tcl8.5",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "rebound",
+    "dialect": "tcl8.6",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "rebound",
+    "dialect": "tcl9.0",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "rebound",
+    "dialect": "tcl9.1",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "delayed",
+    "dialect": "tcl8.4",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "delayed",
+    "dialect": "tcl8.5",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "delayed",
+    "dialect": "tcl8.6",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "delayed",
+    "dialect": "tcl9.0",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "delayed",
+    "dialect": "tcl9.1",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "trailing",
+    "dialect": "tcl8.4",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "trailing",
+    "dialect": "tcl8.5",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "trailing",
+    "dialect": "tcl8.6",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "trailing",
+    "dialect": "tcl9.0",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  },
+  {
+    "case": "trailing",
+    "dialect": "tcl9.1",
+    "w220": 0,
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl",
+      "mtime": "2026-12-20T12:50:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/command_binding/source_proof.rs",
+      "newest_source_mtime": "2026-12-20T12:49:25Z"
+    }
+  }
+]

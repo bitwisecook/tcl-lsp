@@ -1,0 +1,20 @@
+    Finished `test` profile [unoptimized] target(s) in 1m 33s
+     Running tests/cli.rs (target/debug/build/tcl-cli/7d0c998932447254/out/cli-7d0c998932447254)
+
+running 1 test
+
+thread 'diag_workspace_keeps_a_trailing_namespace_separator_distinct' (197312) panicked at rust/tcl-cli/tests/cli.rs:1498:5:
+assertion failed: diag_rows_in_with(&scratch, &["--dialect", "tcl8.6"],
+            &["main.tcl"]).into_iter().all(|(path, code, _, _)|
+        path != "main.tcl" || code != "W220")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test diag_workspace_keeps_a_trailing_namespace_separator_distinct ... FAILED
+
+failures:
+
+failures:
+    diag_workspace_keeps_a_trailing_namespace_separator_distinct
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 3.02s
+
+error: test failed, to rerun pass `-p tcl-cli --test cli`

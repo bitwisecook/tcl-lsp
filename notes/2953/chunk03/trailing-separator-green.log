@@ -1,0 +1,7 @@
+    Finished `test` profile [unoptimized] target(s) in 1m 25s
+     Running tests/cli.rs (target/debug/build/tcl-cli/7d0c998932447254/out/cli-7d0c998932447254)
+
+running 1 test
+test diag_workspace_keeps_a_trailing_namespace_separator_distinct ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 126 filtered out; finished in 2.94s
