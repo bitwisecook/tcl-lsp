@@ -68,3 +68,10 @@ same `info consts` failure caught during the local run.
 
 [Corrected runtime replay](corrected-replay.json) ·
 [Prior CI failure](https://github.com/bitwisecook/tcl-lsp/actions/runs/50620064179/job/156195577438)
+
+The corrective head `af1726ba0d69101f16e2a221e749fa10b1d5db62` passed
+both local gates and all 30 smokes and was fast-forwarded on PR #3213.
+The [exact diagnostic probe](cli-probe-af1726ba0.json) and
+[settled alias probe](lsp-probe-af1726ba0.json) used fresh binaries.
+The latter publishes zero diagnostics. Exact-head review and CI were
+requested again. The runtime merge and clean replay follow post-RC order.
