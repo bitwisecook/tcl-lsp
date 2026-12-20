@@ -1,0 +1,24 @@
+{
+  "tool": "tcl-probe lsp hover",
+  "binary": {
+    "path": "/workspace/steward-rust/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-20T10:32:56Z",
+    "stale": false,
+    "newest_source": "specs/sdc_base.tclspec",
+    "newest_source_mtime": "2026-12-20T10:29:58Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk17-3174-smoke.4HQhu7",
+  "file": "f.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 5,
+    "col0": 5,
+    "word": "Foo"
+  },
+  "result": {
+    "status": "OK",
+    "contents": "```tcl\noo::class create ::ns::Foo\n```\n\n**Methods**: m\n\ntcl-dialect: tcl8.6",
+    "range": null
+  }
+}

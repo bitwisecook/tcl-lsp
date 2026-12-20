@@ -1,0 +1,32 @@
+{
+  "tool": "tcl-probe lsp definition",
+  "binary": {
+    "path": "/workspace/steward-rust/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-20T10:32:56Z",
+    "stale": false,
+    "newest_source": "specs/sdc_base.tclspec",
+    "newest_source_mtime": "2026-12-20T10:29:58Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk17-3174-smoke.4HQhu7",
+  "file": "f.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 5,
+    "col0": 5,
+    "word": "Foo"
+  },
+  "result": {
+    "count": 1,
+    "locations": [
+      {
+        "file": "f.tcl",
+        "line0": 2,
+        "col0": 21,
+        "end_line0": 2,
+        "end_col0": 24,
+        "text": "Foo"
+      }
+    ]
+  }
+}

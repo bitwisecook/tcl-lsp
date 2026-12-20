@@ -21,3 +21,9 @@ CPU seconds for `tcl diag`, debug builds, median of 3 alternating runs:
 - `tcl diag --json`, exit status and `tcl symbols` agree on 262 of 263 files. The files are 246 from tcllib and tests, plus 17 hand-crafted edge cases: CRLF, a lone `\r`, BOM, invalid UTF-8, emoji and CJK, tabs, multi-line words, and unterminated words at EOF.
 - The one exception, `doctools/api.tcl`, is in `tcl symbols` only. The output order changes from run to run on both binaries, which predates this PR. It is filed as #3192 (C350).
 - There are no panics.
+
+### Steward follow-up on 20 December
+
+Merge `5f2833b855e537b7b731caa0bee8540f604ac757` is an ancestor of the replay build `fdeecbe762` and has the same tree as PR head `145898901cbf94157e73a673a1f6c64efc788e39`. CI and Performance passed on that head. Exact review found no findings and GitHub showed zero review threads. GitHub auto-closed #3174 at merge and the owner subsequently posted the clean merge replay. The scoped finding remains verified. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50295137006) · [Performance](https://github.com/bitwisecook/tcl-lsp/actions/runs/50295136804) · [Review](https://github.com/bitwisecook/tcl-lsp/pull/3185#issuecomment-7838201520) · [Merged replay](https://github.com/bitwisecook/tcl-lsp/issues/3174#issuecomment-7842741591)
+
+A fresh LSP spot check on `fdeecbe762` with the archived g8 TclOO fixture queried `Foo` at zero-based 5:5. Definition returned 2:21–2:24 and hover returned `oo::class create ::ns::Foo` with method `m`. The original 17-case independent edge fixtures, query positions and expected responses are absent from the audit history examined. The 106-file owner logs are a separate corpus. Q00.12 remains open for the original artifacts or their handoff. [g8 fixture](../chunk-01-1956/fixtures/p2/g8-oo-class-create-ns/f.tcl) · [Definition](steward-g8-definition.json) · [Hover](steward-g8-hover.json)
