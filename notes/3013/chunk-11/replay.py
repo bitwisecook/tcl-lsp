@@ -6,15 +6,18 @@ import subprocess
 import sys
 from pathlib import Path
 
-parser = argparse.ArgumentParser(description="Replay #3013 across eight pinned and archived Tcl releases.")
+parser = argparse.ArgumentParser(description="Replay runtime fixtures across eight pinned and archived Tcl releases.")
 parser.add_argument("checkout", type=Path, help="product checkout with fresh debug binaries")
 parser.add_argument("tcl_bin", type=Path, help="directory with the five manifest-pinned Tcl shells")
 parser.add_argument("extra_tcl", type=Path, help="directory with the three archived C Tcl source builds")
 parser.add_argument("output", type=Path, help="path for the JSON receipt")
+parser.add_argument("--fixture", action="append", type=Path, help="replay this fixture instead of the #3013 control")
+parser.add_argument("--engine", action="append", choices=("tclvm", "standalone"), help="select an engine to compare")
 args = parser.parse_args()
 
 checkout = args.checkout.resolve()
-vectors = [checkout / "rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl"]
+vectors = args.fixture or [checkout / "rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl"]
+selected_engines = args.engine or ["tclvm", "standalone"]
 native = [
     (patch, profile, args.tcl_bin.resolve() / f"tclsh{profile}", {})
     for patch, profile in [
@@ -45,13 +48,14 @@ def run(command, environment, fixture, mode):
 
 def replay(job):
     (patch, profile, shell, env), fixture, mode = job
-    reference = run([shell], env, fixture, mode)
+    reference = run([shell], env, fixture.resolve(), mode)
     engines = {}
     for name, command in (
         ("tclvm", [checkout / "target/debug/tclvm", "--tcl-version", profile]),
         ("standalone", [checkout / "target/debug/examples/run_script", "--quiet", "--tcl-version", profile]),
     ):
-        engines[name] = run(command, {}, fixture, mode)
+        if name in selected_engines:
+            engines[name] = run(command, {}, fixture.resolve(), mode)
     return {
         "fixture": fixture.name, "patchlevel": patch, "entry": mode,
         "reference": reference, **engines,
@@ -71,8 +75,8 @@ receipt = {
 args.output.write_text(json.dumps(receipt, indent=2) + "\n")
 differences = [row for row in rows if not row["match"]]
 for row in differences:
-    for engine in ("tclvm", "standalone"):
+    for engine in selected_engines:
         if row[engine] != row["reference"]:
             print(row["patchlevel"], row["entry"], row["fixture"], engine)
-print(f"{len(rows) - len(differences)}/{len(rows)} reference rows match both runtimes")
+print(f"{len(rows) - len(differences)}/{len(rows)} reference rows match the selected runtimes")
 sys.exit(bool(differences))
