@@ -1,0 +1,57 @@
+   Compiling ctutils v0.4.9
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-syntax)
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.3
+   Compiling sha1 v0.11.0
+   Compiling md-5 v0.11.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cmd-core)
+   Compiling rustix v1.1.6
+   Compiling getrandom v0.4.4
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bytecode)
+   Compiling serde_json v1.0.157
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-regex)
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-version)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-registry)
+   Compiling hmac v0.13.0
+   Compiling tcl-cache v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cache)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-vm)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-compiler)
+   Compiling tcl-vm-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-vm-cli)
+    Finished `test` profile [unoptimized] target(s) in 1m 16s
+     Running tests/top_level_e2e.rs (target/debug/build/tcl-vm-cli/6d5014cd04a9aad0/out/top_level_e2e-6d5014cd04a9aad0)
+
+running 32 tests
+test a_real_search_reads_tcl_spelling_in_patterns_and_keys ... ok
+test a_held_double_is_read_without_its_spelling ... ok
+test an_out_of_range_double_string_reads_as_the_release_reads_it ... ok
+test compiled_list_templates_can_suspend_and_resume ... ok
+test a_braced_or_escaped_name_before_a_paren_is_not_an_element ... ok
+test break_after_an_inner_loop_leaves_the_enclosing_loop ... ok
+test compiled_catch_body_revalidates_its_local_store ... ok
+test coroutine_created_at_top_level_settles_as_top_level ... ok
+test file_continue_is_an_error ... ok
+test file_break_is_an_error ... ok
+test double_command_arguments_follow_the_selected_release ... ok
+test file_error_reports_its_error_info ... ok
+test file_return_level_two_is_a_bad_code ... ok
+test file_return_ends_the_file ... ok
+test file_return_code_error_logs_the_return ... ok
+test file_multi_command_substitution_logs_the_statement ... ok
+test file_substitution_errors_log_each_enclosing_command ... ok
+test incr_reports_a_missing_parent_namespace_as_a_read ... ok
+test int64_min_is_spelled_as_each_release_spells_it ... ok
+test int64_min_reads_as_each_release_reads_it ... ok
+test invokehidden_uses_the_last_namespace_option_and_restores_the_context ... ok
+test invokehidden_option_table_follows_the_selected_release ... ok
+test list_in_an_eval_uses_the_releases_command_entry_rules ... ok
+test negative_dynamic_precision_uses_the_release_format ... ok
+test nested_foreach_enters_complex_inner_loop ... ok
+test numeric_read_errors_keep_their_value_representation ... ok
+test persists_library_compilation_with_release_and_source_identity ... ok
+test returned_increment_uses_the_substituted_variable_name ... ok
+test tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch ... ok
+test stdin_is_read_a_command_at_a_time ... ok
+test variable_miss_at_a_second_index_reports_a_non_array ... ok
+test scf_loader_keeps_nested_source_address_translation ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.11s

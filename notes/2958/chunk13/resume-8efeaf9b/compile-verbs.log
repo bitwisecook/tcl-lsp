@@ -1,0 +1,17 @@
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-core)
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-version)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spectcl)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-explorer)
+   Compiling tcl-lsp-db v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/f5-xc)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cli-support)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-server)
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cli)
+    Finished `test` profile [unoptimized] target(s) in 59.29s
+     Running tests/compile_verbs.rs (target/debug/build/tcl-cli/c1fb7d22aff58398/out/compile_verbs-c1fb7d22aff58398)
+
+running 1 test
+test dis_specialises_catch_bodies_list_commands_and_nested_expressions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 23.86s

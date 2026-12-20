@@ -1,0 +1,26 @@
+   Compiling hybrid-array v0.4.15
+   Compiling serde_core v1.0.230
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling digest v0.11.3
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling serde v1.0.230
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-runtime-api)
+   Compiling md-5 v0.11.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cmd-core)
+   Compiling postcard v1.2.0
+   Compiling nix v0.32.0
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bytecode)
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-host-native)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-registry)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-vm)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-compiler)
+    Finished `test` profile [unoptimized] target(s) in 1m 19s
+     Running tests/run_script.rs (target/debug/build/tcl-vm/d2b419be84a7cd7b/out/run_script-d2b419be84a7cd7b)
+
+running 1 test
+test compiled_lindex_keeps_its_error_code ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 101 filtered out; finished in 0.24s

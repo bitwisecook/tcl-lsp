@@ -1,0 +1,40 @@
+   Compiling hybrid-array v0.4.15
+   Compiling serde_core v1.0.230
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling digest v0.11.3
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling serde v1.0.230
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-runtime-api)
+   Compiling md-5 v0.11.0
+   Compiling postcard v1.2.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cmd-core)
+   Compiling nix v0.32.0
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bytecode)
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-host-native)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-vm)
+    Finished `test` profile [unoptimized] target(s) in 1m 13s
+     Running tests/error_info_text_e2e.rs (target/debug/build/tcl-vm/5fd5bf9dc7f091e6/out/error_info_text_e2e-5fd5bf9dc7f091e6)
+
+running 7 tests
+test error_info_inline_body_command_keeps_trailing_whitespace ... ok
+test error_info_logs_a_folded_expr_failure_as_already_raised ... ok
+test a_floating_point_division_by_zero_is_not_folded_to_an_error ... ok
+test error_info_keeps_trailing_whitespace ... ok
+test error_info_names_an_apply_lambda ... ok
+test error_info_truncates_long_lambda_and_procedure_names ... ok
+test error_info_names_the_command_inside_a_substitution ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running tests/release_running_bytecode_e2e.rs (target/debug/build/tcl-vm/b5587f0db316cffa/out/release_running_bytecode_e2e-b5587f0db316cffa)
+
+running 2 tests
+test nested_replay_preserves_words_already_evaluated ... ok
+test running_bytecode_sees_a_command_table_change_as_its_release_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.72s
