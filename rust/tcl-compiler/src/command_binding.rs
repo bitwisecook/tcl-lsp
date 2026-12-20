@@ -6171,6 +6171,28 @@ mod tests {
         (cu, reg)
     }
 
+    #[test]
+    fn external_file_execution_changes_the_binding_at_procedure_entry() {
+        for (boundary, may_rebind) in [
+            ("source lib.tcl", true),
+            ("load libexample.so", true),
+            ("list [source lib.tcl]", true),
+            ("package require example", false),
+            ("", false),
+        ] {
+            let src = format!("proc p {{}} {{ set s 1; set s 2 }}\n{boundary}\np\n");
+            let (unit, registry) = analyse(&src);
+            let cfg = crate::cfg_builder::build_cfg_with_registry(&unit.ir_module, false, &registry);
+            let proc = &cfg.procedures["::p"];
+            assert_eq!(proc.command_binding_sites.len(), 2, "{boundary}");
+            assert_eq!(
+                proc.rebound_command_bindings.len(),
+                if may_rebind { 2 } else { 0 },
+                "{boundary}"
+            );
+        }
+    }
+
     /// `namespace eval a::b` creates `::a` and `::a::b`; `namespace delete
     /// ::a` removes both and nothing beside them; a deletion whose namespace
     /// cannot be named may remove any (#2424).
