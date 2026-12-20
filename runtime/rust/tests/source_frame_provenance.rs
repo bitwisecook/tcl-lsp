@@ -36,8 +36,8 @@ oo::define C method inlineLiteral {
 oo::objdefine C method objectDynamic {} $body
 proc summary {frame} {
     set file {}
-    if {[dict exists $frame file]} {
-        set file [file tail [dict get $frame file]]
+    switch [dict exists $frame file] {
+        1 {set file [file tail [dict get $frame file]]}
     }
     return [list [dict get $frame type] $file [dict get $frame line]]
 }
