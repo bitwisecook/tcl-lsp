@@ -1,0 +1,35 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 31s
+     Running tests/value_transfers_cli_witnesses.rs (target/debug/build/tcl-cli/9c1f9d8c8fc3db24/out/value_transfers_cli_witnesses-9c1f9d8c8fc3db24)
+
+running 1 test
+test an_increment_whose_result_depends_on_dispatch_is_not_forwarded ... FAILED
+
+failures:
+
+---- an_increment_whose_result_depends_on_dispatch_is_not_forwarded stdout ----
+
+thread 'an_increment_whose_result_depends_on_dispatch_is_not_forwarded' (32183) panicked at rust/tcl-cli/tests/value_transfers_cli_witnesses.rs:53:17:
+assertion `left == right` failed: profile tcl8.4, Tcl 8.4:
+set n 2147483647
+expr {$n+1}
+incr n
+puts $n
+
+---
+set n 2147483647
+expr {$n+1}
+incr n
+puts 2147483648
+
+
+  left: Some(ScriptOutcome { exit_code: Some(0), stdout: [50, 49, 52, 55, 52, 56, 51, 54, 52, 56, 10], stderr: [] })
+ right: Some(ScriptOutcome { exit_code: Some(0), stdout: [45, 50, 49, 52, 55, 52, 56, 51, 54, 52, 56, 10], stderr: [] })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_increment_whose_result_depends_on_dispatch_is_not_forwarded
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 37 filtered out; finished in 2.30s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli_witnesses`

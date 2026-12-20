@@ -1,0 +1,9 @@
+# C231 increment result forwarding
+
+Fresh `tcl` and `tcl-lsp-server` were built in an isolated worktree on merged `rust` at `294af8a9d` with `cargo build --locked -p tcl-cli -p tcl-lsp-server`. The Tcl binaries from `make ensure-tcl-deps` reported 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0.
+
+The fail-first CLI test at `380ed8eb6` failed with pinned Tcl 8.4.20. The original held-C-int program prints `-2147483648`, and O100 forwards `2147483648`. `replay.py` compares the original and the `tcl opt --profile full` output both by file execution and through `source`, recording stdout, stderr, status and the sourced result. For the matching-profile and generic-dialect cells the baseline matched 64/70, with 176/210 across all dialect and interpreter pairs. The six target discrepancies are the held-C-int write with selected 8.4 and generic profiles, and both implicit and explicit local immediates with selected Tcl 9.0 and 9.1 profiles. O103 folds those Tcl 9 procedure calls from `-9223372036854775808` to `9223372036854775808`. The in-range procedure still folds to `41`.
+
+The registry cell update is shared by the lattice and the loop simulator. Tcl 8.4's command can store a C int where the inline opcode keeps a long. Tcl 9's scalar immediate can wrap where command dispatch widens. The candidate declines the exact cell result at those boundaries and preserves the 8.5 and 8.6 wide result. The compiler model witness checks the conservative Tcl 9 answer alongside its existing in-range and release-specific read controls.
+
+`amount-splice.tcl` is a separate O100 mechanism on the baseline, recorded as whiteboard Q04.1. Tcl 9.0.5 and 9.1.0 print `value=9223372036854775808` with a variable increment amount. Substituting the literal `1` inside the bracket command selects the scalar immediate and prints `value=-9223372036854775808`. That witness does not rely on proving the result of the increment.
