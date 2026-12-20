@@ -51,7 +51,7 @@
 
 use tcl_lexer::Token;
 
-use super::state::Analyser;
+use super::state::{Analyser, PendingInstanceCreation};
 use super::types::AnalysisResult;
 
 /// Largest proc / method body (in bytes of body text) the per-item
@@ -838,24 +838,20 @@ impl Analyser {
     fn replay_deferred_instances(&mut self) -> Option<PerItemFallback> {
         let mut sites = std::mem::take(&mut self.deferred_instance_replays);
         if let Some(shell) = self.pending_instances.take() {
-            sites.extend(
-                shell
-                    .into_iter()
-                    .map(|(cmd, args, ns, off)| (off, false, cmd, args, ns)),
-            );
+            sites.extend(shell.into_iter().map(|site| (site, false)));
         }
         // Source order = the whole-file walk's recording order
         // (last-assignment-wins therefore matches).  Offsets are command-head
         // positions, unique per site, so the order is total.
-        sites.sort_by_key(|s| s.0);
-        for (off, from_method, cmd, args, ns) in sites {
+        sites.sort_by_key(|(site, _)| site.offset);
+        for (site, from_method) in sites {
             // Hide not-yet-defined classes: the DFS at this site had walked
             // exactly the defining commands positioned before it.
             let hidden: Vec<String> = self
                 .result
                 .all_classes
                 .iter()
-                .filter(|(_, c)| c.name_span.start() >= off)
+                .filter(|(_, c)| c.name_span.start() >= site.offset)
                 .map(|(k, _)| k.clone())
                 .collect();
             let mut stash = Vec::with_capacity(hidden.len());
@@ -865,7 +861,9 @@ impl Analyser {
                 }
             }
             let before = from_method.then(|| self.result.instance_classes.clone());
-            self.record_instance_creation(&cmd, &args, &ns, off);
+            let execution = std::mem::replace(&mut self.interpreter_execution, site.execution);
+            self.record_instance_creation(&site.command, &site.args, &site.namespace, site.offset);
+            self.interpreter_execution = execution;
             for (k, v) in stash {
                 self.result.all_classes.insert(k, v);
             }
@@ -1048,11 +1046,7 @@ impl Analyser {
             .created_instance_commands
             .extend(r.created_instance_commands);
         for binding in r.instance_command_bindings {
-            self.record_qualified_instance_command(
-                binding.qualified_name,
-                binding.class_q,
-                binding.creation_offset,
-            );
+            self.record_qualified_instance_command(binding);
         }
         self.result
             .ambiguous_instance_names
@@ -1213,10 +1207,8 @@ impl Analyser {
         // ([`Self::replay_deferred_instances`]), tagged with whether they
         // came from a method body (whose replay recording an instance still
         // forces the fallback).
-        for (cmd, args, creation_ns, off) in frag.instances {
-            self.deferred_instance_replays
-                .push((off, db.is_method, cmd, args, creation_ns));
-        }
+        self.deferred_instance_replays
+            .extend(frag.instances.into_iter().map(|site| (site, db.is_method)));
         self.subcommand_instance_creations
             .extend(frag.subcommand_instance_creations);
     }
@@ -1366,11 +1358,8 @@ pub struct BodyFragment {
     /// shape, so the tail can apply the whole-file `proc` / `package require`
     /// suppressions an isolated body cannot see.
     private_ns_calls: Vec<(String, String, bool, super::types::Diagnostic)>,
-    /// Captured `TclOO` instance-creation candidates (`(command, args,
-    /// creation namespace, site offset)`); the graft queues them (offset
-    /// rebased) for the global source-ordered replay
-    /// (`Analyser::replay_deferred_instances`).
-    instances: Vec<(String, Vec<String>, String, u32)>,
+    /// Captured `TclOO` instance creations to rebase and replay after grafting.
+    instances: Vec<PendingInstanceCreation>,
     subcommand_instance_creations: Vec<super::state::SubcommandInstanceCreation>,
     namespace_path_writes: std::collections::HashMap<String, Vec<super::types::NamespacePathWrite>>,
     /// Captured bareword named-object dispatch candidates; the
@@ -2188,8 +2177,8 @@ fn rebase_pending_names(frag: &mut BodyFragment, fix: &impl Fn(&mut String)) {
         }
         fix(&mut cand.ns);
     }
-    for (_, _, creation_ns, _) in &mut frag.instances {
-        fix(creation_ns);
+    for site in &mut frag.instances {
+        fix(&mut site.namespace);
     }
     for creation in &mut frag.subcommand_instance_creations {
         fix(&mut creation.namespace);
@@ -2271,8 +2260,8 @@ fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
     for (_, _, tok) in &mut frag.var_literal_checks {
         tok.span = shift(tok.span, d);
     }
-    for (_, _, _, off) in &mut frag.instances {
-        *off += d;
+    for site in &mut frag.instances {
+        site.offset += d;
     }
     for creation in &mut frag.subcommand_instance_creations {
         creation.binding.creation_offset += d;

@@ -41,8 +41,8 @@ use crate::signature_scan::command_prefix::CommandPrefixWords;
 use crate::value_transfer::{LiteralSelection, WordForm, literal_selection_with_list};
 
 use super::diagnostics::BodyPosition;
-use super::state::{Analyser, InterpreterExecution};
-use super::types::{CodeFix, Severity};
+use super::state::{Analyser, InterpreterExecution, PendingInstanceCreation};
+use super::types::{CodeFix, InstanceCommandBinding, Severity};
 
 /// A command head collected from a `[...]` substitution / expression scan,
 /// ready to push as a `command_invocations` entry:
@@ -6263,12 +6263,13 @@ impl Analyser {
                 && !bound_registry_factory
                 && let Some(pending) = self.pending_instances.as_mut()
             {
-                pending.push((
-                    cmd_name.to_owned(),
-                    args.to_vec(),
-                    creation_ns.to_owned(),
-                    site_offset,
-                ));
+                pending.push(PendingInstanceCreation {
+                    command: cmd_name.to_owned(),
+                    args: args.to_vec(),
+                    namespace: creation_ns.to_owned(),
+                    offset: site_offset,
+                    execution: self.interpreter_execution,
+                });
             }
             return;
         }
@@ -6373,10 +6374,11 @@ impl Analyser {
                     .push(super::state::SubcommandInstanceCreation {
                         factory: cmd_name.to_owned(),
                         namespace: creation_ns.to_owned(),
-                        binding: super::types::InstanceCommandBinding {
+                        binding: InstanceCommandBinding {
                             qualified_name: crate::naming::qualify(creation_ns, name),
                             class_q: class.class_name.to_owned(),
                             creation_offset: site_offset,
+                            definite: self.interpreter_execution.is_definite(),
                         },
                     });
                 return true;
@@ -6427,7 +6429,7 @@ impl Analyser {
                 self.result
                     .created_instance_commands
                     .insert(binding.qualified_name.clone());
-                self.record_qualified_instance_command(binding.qualified_name, binding.class_q, at);
+                self.record_qualified_instance_command(binding);
             }
         }
     }
@@ -6938,25 +6940,16 @@ impl Analyser {
         self.result.created_instance_commands.insert(name.clone());
         // …plus the namespace-qualified binding the dispatch scanner needs to
         // tell `::a::rex` from `::b::rex`.
-        self.record_qualified_instance_command(
-            crate::naming::qualify(creation_ns, name),
+        self.record_qualified_instance_command(InstanceCommandBinding {
+            qualified_name: crate::naming::qualify(creation_ns, name),
             class_q,
-            site_offset,
-        );
+            creation_offset: site_offset,
+            definite: self.interpreter_execution.is_definite(),
+        });
         true
     }
 
-    pub(super) fn record_qualified_instance_command(
-        &mut self,
-        qualified_name: String,
-        class_q: String,
-        creation_offset: u32,
-    ) {
-        let binding = super::types::InstanceCommandBinding {
-            qualified_name,
-            class_q,
-            creation_offset,
-        };
+    pub(super) fn record_qualified_instance_command(&mut self, binding: InstanceCommandBinding) {
         if !self.result.instance_command_bindings.contains(&binding) {
             self.result.instance_command_bindings.push(binding);
         }

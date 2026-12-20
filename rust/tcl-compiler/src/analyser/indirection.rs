@@ -91,7 +91,7 @@ use std::collections::HashMap;
 
 use tcl_lexer::Span;
 
-use super::types::AnalysisResult;
+use super::types::{AnalysisResult, InstanceCommandBinding};
 
 /// Maximum command-name hops [`walk`] follows.
 pub const MAX_COMMAND_NAME_HOPS: u8 = 8;
@@ -223,12 +223,33 @@ pub fn instance_command_at<'a>(
     written: &str,
     offset: u32,
 ) -> InstanceCommandLookup<'a> {
+    resolve_instance_command_at(result, written, offset, false)
+}
+
+/// Whether call-site lookup establishes that a named instance command exists.
+pub(super) fn instance_command_is_established(
+    result: &AnalysisResult,
+    written: &str,
+    offset: u32,
+) -> bool {
+    matches!(
+        resolve_instance_command_at(result, written, offset, true),
+        InstanceCommandLookup::Instance(_)
+    )
+}
+
+fn resolve_instance_command_at<'a>(
+    result: &'a AnalysisResult,
+    written: &str,
+    offset: u32,
+    require_established: bool,
+) -> InstanceCommandLookup<'a> {
     use InstanceCommandLookup::{Instance, OtherCommand, Unrecorded};
 
     let legacy = result
         .instance_classes
         .get(written)
-        .filter(|_| result.created_instance_commands.contains(written));
+        .filter(|_| !require_established && result.created_instance_commands.contains(written));
     if result.instance_command_bindings.is_empty() {
         return legacy.map_or(Unrecorded, Instance);
     }
@@ -241,7 +262,8 @@ pub fn instance_command_at<'a>(
     let base_candidates =
         tcl_syntax::naming::command_resolution_candidates::<String>(&namespace, &[], written);
     let call_body = result.innermost_definition_body_span(offset);
-    let lookup = |name: &str| lookup_receiver_slot(result, name, offset, call_body);
+    let lookup =
+        |name: &str| lookup_receiver_slot(result, name, offset, call_body, require_established);
     // A namespace-local slot also takes precedence over a computed path.
     if let Some(receiver) = base_candidates.first().and_then(|name| lookup(name)) {
         return receiver;
@@ -298,10 +320,25 @@ fn lookup_receiver_slot<'a>(
     name: &str,
     offset: u32,
     call_body: Option<Span>,
+    require_established: bool,
 ) -> Option<InstanceCommandLookup<'a>> {
     use InstanceCommandLookup::OtherCommand;
 
-    match receiver_slot(result, name, offset, call_body)? {
+    let slot = |name: &str, at, body| {
+        receiver_slot(result, name, at, body, |binding| {
+            let created = binding.creation_offset;
+            !slot_emptied_after(result, name, created, at)
+                && (!require_established
+                    || binding.definite
+                        && surely_in_effect_within(
+                            created,
+                            result.innermost_definition_body_span(created),
+                            at,
+                            body,
+                        ))
+        })
+    };
+    match slot(name, offset, call_body)? {
         ReceiverSlot::Known(receiver) => Some(receiver),
         ReceiverSlot::Indirect => {
             let target = walk(
@@ -312,7 +349,7 @@ fn lookup_receiver_slot<'a>(
             )
             .and_then(|hop| {
                 let body = result.innermost_definition_body_span(hop.resolve_at);
-                receiver_slot(result, &hop.target, hop.resolve_at, body)
+                slot(&hop.target, hop.resolve_at, body)
             });
             match target {
                 Some(ReceiverSlot::Known(receiver)) => Some(receiver),
@@ -330,7 +367,7 @@ pub(super) fn live_instance_at_slot(
     call_body: Option<Span>,
 ) -> bool {
     matches!(
-        receiver_slot(result, name, offset, call_body),
+        receiver_slot(result, name, offset, call_body, |_| true),
         Some(ReceiverSlot::Known(InstanceCommandLookup::Instance(_)))
     )
 }
@@ -351,6 +388,7 @@ fn receiver_slot<'a>(
     name: &str,
     offset: u32,
     call_body: Option<Span>,
+    accepts_creation: impl Fn(&InstanceCommandBinding) -> bool,
 ) -> Option<ReceiverSlot<'a>> {
     use InstanceCommandLookup::{Class, Instance, OtherCommand};
     use ReceiverSlot::{Indirect, Known};
@@ -386,6 +424,7 @@ fn receiver_slot<'a>(
         .instance_command_bindings
         .iter()
         .filter(|binding| binding.qualified_name == name && live(binding.creation_offset))
+        .filter(|binding| accepts_creation(binding))
         .max_by_key(|binding| order(binding.creation_offset));
 
     if let Some((at, declaration)) = declaration {
