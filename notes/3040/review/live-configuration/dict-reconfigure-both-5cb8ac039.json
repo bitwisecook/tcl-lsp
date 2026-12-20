@@ -1,0 +1,192 @@
+[
+  {
+    "pin": "8.4",
+    "mode": "file",
+    "c": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.4",
+    "mode": "stdin",
+    "c": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.5",
+    "mode": "file",
+    "c": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.5",
+    "mode": "stdin",
+    "c": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.6",
+    "mode": "file",
+    "c": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.6",
+    "mode": "stdin",
+    "c": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "9.0",
+    "mode": "file",
+    "c": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "9.0",
+    "mode": "stdin",
+    "c": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "9.1",
+    "mode": "file",
+    "c": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "9.1",
+    "mode": "stdin",
+    "c": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nrestored 1 from_callback 0\n",
+      "stderr": "",
+      "status": 0
+    }
+  }
+]

@@ -2150,7 +2150,7 @@
   },
   "3005": {
     "status": "investigating",
-    "note": "Tracks C69, C70, C71, C72, C103, C123. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-16 chunk 10 handoff. Pinned replay identifies the descendant lookup, coroutine suspension and namespace publication gaps. Recheck C71 and C121 after the release interpreter work merges. [Controls and results](notes/3005/chunk-10/README.md)."
+    "note": "Tracks C69, C70, C71, C72, C103, C123. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-16 chunk 10 handoff. Pinned replay identifies the descendant lookup, coroutine suspension and namespace publication gaps. Recheck C71 and C121 after the release interpreter work merges. [Controls and results](notes/3005/chunk-10/README.md). 2026-12-20 chunk 10: Q10.8/A00.36 approves separate post-RC TclVM per-member compiler binding work. [Named follow-up with pinned probe](notes/3005/chunk-10/dict-ensemble-compiler-binding.md)."
   },
   "3006": {
     "status": "investigating",

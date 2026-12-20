@@ -1,0 +1,9 @@
+--- tmp/chunk-10/dict-mapped-proc-arity-C-8.6.out	2026-12-20 13:45:05.644393293 +0000
++++ tmp/chunk-10/dict-mapped-proc-arity-tclvm-8.6.out	2026-12-20 13:45:06.664343249 +0000
+@@ -3,5 +3,5 @@
+ changed_map replaced {a 1 b 2} {a 1 b 2}
+ mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+ fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+-target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
++target_arity 1 {wrong # args: should be "mapped_proc"} {TCL WRONGARGS}
+ restored 1 from_callback 0
