@@ -671,6 +671,16 @@ pub struct SourceFile {
     /// — untouched.
     #[returns(ref)]
     pub external_call_sites: Option<Arc<CallSiteEvidence>>,
+    /// Disk contents verified for this document's literal absolute source
+    /// targets. A tracked read rechecks the admitted revision before use.
+    #[default]
+    #[returns(ref)]
+    pub source_binding_snapshot: Option<SourceBindingSnapshot>,
+    /// Disk change notifications also invalidate evidence for an open
+    /// document whose editor buffer has not changed.
+    #[default]
+    #[returns(copy)]
+    pub source_binding_disk_epoch: u64,
     /// The workspace's user-defined `TclOO` **class factories** (metaclasses),
     /// keyed by qualified name — the oracle that lets this file's walk
     /// classify `::tk::Megawidget create IconList …` when `::tk::Megawidget`
@@ -975,6 +985,49 @@ pub struct Project {
     /// The project's files (workspace + open documents).
     #[returns(ref)]
     pub files: Vec<SourceFile>,
+}
+
+/// Exact bytes read by the host for literal absolute `source` targets.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SourceBindingSnapshot {
+    /// The admitted sources against which the disk read was checked.
+    pub project: Project,
+    /// The absolute Tcl word value and its strict UTF-8 disk contents.
+    pub files: Arc<tcl_compiler::command_binding::SourceBindingFiles>,
+    /// Watched disk revision at the time the dependency was read.
+    pub disk_epoch: u64,
+}
+
+/// The potential dependency of a closed workspace source entry. A later
+/// addition to the project invalidates the entry proof before diagnostics use
+/// the old snapshot.
+#[must_use]
+pub fn source_binding_dependency(
+    db: &dyn TclDb,
+    entry: SourceFile,
+    project: Project,
+) -> Option<SourceFile> {
+    let dependency = tcl_compiler::command_binding::closed_source_entry_peer(
+        entry,
+        project.files(db).iter().copied(),
+    )?;
+    let path = dependency.path(db).as_deref()?;
+    let entry_path = entry.path(db).as_deref()?;
+    (entry_path != path && std::path::Path::new(path).is_absolute()).then_some(dependency)
+}
+
+/// Discard a disk proof as soon as an admitted file changes or leaves the
+/// project, even before the server has refreshed its published snapshot.
+#[salsa::tracked(returns(clone))]
+pub fn active_source_binding_files(
+    db: &dyn TclDb,
+    file: SourceFile,
+) -> Option<Arc<tcl_compiler::command_binding::SourceBindingFiles>> {
+    let snapshot = file.source_binding_snapshot(db).as_ref()?;
+    let dependency = source_binding_dependency(db, file, snapshot.project)?;
+    let text = snapshot.files.get(dependency.path(db).as_deref()?)?;
+    (dependency.text(db) == text && snapshot.disk_epoch == dependency.source_binding_disk_epoch(db))
+        .then(|| Arc::clone(&snapshot.files))
 }
 
 /// The project-wide set of declared `proc` qualified names — the cross-file
@@ -3012,10 +3065,19 @@ pub fn proc_taint_solve<'db>(
     let registry: &CommandRegistry = &registry;
     let external = file.external_call_sites(db).clone();
     let declared = declared_command_surface(db, file);
+    let source_binding_files = active_source_binding_files(db, file);
     let (cu, lattice_keys) = build_unit_with_keys(
         db,
         file.text(db),
-        unit_build_options(db, file, cfg, registry, external.as_deref(), &declared),
+        unit_build_options(
+            db,
+            file,
+            cfg,
+            registry,
+            external.as_deref(),
+            &declared,
+            source_binding_files.as_deref(),
+        ),
     );
     let taints = solve_taints(db, &cu, &lattice_keys, registry, &dialect);
 
@@ -3374,8 +3436,6 @@ pub fn function_optimisations<'db>(
         namespace_scoped: false,
         base_priority: 0,
     };
-    let mut ir_procs = HashMap::new();
-    ir_procs.insert(qname.clone(), proc);
     let ir_module = tcl_compiler::ir::Module {
         top_level_kind: tcl_compiler::ir::TopLevelKind::Script,
         source: body_source.clone(),
@@ -3402,7 +3462,7 @@ pub fn function_optimisations<'db>(
         plain_command_dispatch: false,
         top_level_evaluation: tcl_compiler::ir::CommandEvaluation::Compiled,
         top_level: tcl_compiler::ir::Script::new(),
-        procedures: ir_procs,
+        procedures: HashMap::from([(qname.clone(), proc)]),
         methods: HashMap::new(),
         body_units: HashMap::new(),
         lambda_body_units: std::collections::BTreeSet::new(),
@@ -3427,6 +3487,7 @@ pub fn function_optimisations<'db>(
         deferred_writes: tcl_compiler::ir::DeferredWrites::default(),
         reference_bodies: tcl_compiler::ir::ReferenceBodies::default(),
         declared_frame_effects: std::collections::BTreeMap::new(),
+        source_binding_files: Arc::default(),
     };
     let empty_cfg = tcl_compiler::cfg::Function::new("::", "entry");
     let top_fu = FunctionUnit::build(
@@ -3717,6 +3778,7 @@ fn top_level_only_unit(
             deferred_writes: cu.ir_module.deferred_writes.clone(),
             reference_bodies: cu.ir_module.reference_bodies.clone(),
             declared_frame_effects: cu.ir_module.declared_frame_effects.clone(),
+            source_binding_files: Arc::clone(&cu.ir_module.source_binding_files),
         },
         cfg_module: tcl_compiler::cfg::CfgModule {
             top_level: cu.cfg_module.top_level.clone(),
@@ -3903,6 +3965,7 @@ fn unit_build_options<'a>(
     registry: &'a CommandRegistry,
     external: Option<&'a CallSiteEvidence>,
     declared: &'a DeclaredSurface,
+    source_binding_files: Option<&'a tcl_compiler::command_binding::SourceBindingFiles>,
 ) -> UnitBuildOptions<'a> {
     UnitBuildOptions {
         registry,
@@ -3911,6 +3974,7 @@ fn unit_build_options<'a>(
         dialect: tcl_lsp_core::optional_profile_for_dialect(file.dialect(db)),
         external_call_sites: external,
         declared_commands: Some(declared),
+        source_binding_files,
     }
 }
 
@@ -3974,10 +4038,19 @@ pub fn compilation_unit<'db>(
     };
     let external = file.external_call_sites(db).clone();
     let declared = declared_command_surface(db, file);
+    let source_binding_files = active_source_binding_files(db, file);
     Some(Arc::new(memoised_compilation_unit(
         db,
         file.text(db),
-        unit_build_options(db, file, cfg, &registry, external.as_deref(), &declared),
+        unit_build_options(
+            db,
+            file,
+            cfg,
+            &registry,
+            external.as_deref(),
+            &declared,
+            source_binding_files.as_deref(),
+        ),
     )))
 }
 
@@ -4349,7 +4422,9 @@ pub fn compiler_check_diagnostics(
     #[cfg(not(target_family = "wasm"))]
     let saved = db.call_site_snapshots().and_then(|store| {
         use tcl_lsp_core::workspace_index::persistence::digest;
-        if !store.diagnostics_enabled(overlay) {
+        if !store.diagnostics_enabled(overlay) || active_source_binding_files(db, file).is_some() {
+            // The per-file persistence key has no source-file evidence. The
+            // tracked unit still caches these diagnostics against that evidence.
             return None;
         }
         let path = file.path(db).as_deref()?;
@@ -4455,6 +4530,7 @@ pub fn compiler_check_diagnostics_uncached_with_version(
             dialect: tcl_lsp_core::optional_profile_for_dialect(dialect),
             external_call_sites,
             declared_commands: Some(&declared),
+            source_binding_files: None,
         },
     )
     .with_interprocedural(registry, dialect_opt);

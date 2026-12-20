@@ -1996,6 +1996,9 @@ pub struct Module {
     /// surface text for `errorInfo` (`while executing "…"`). Empty when not
     /// supplied (older construction paths / hand-built test modules).
     pub source: String,
+    /// Source bytes supplied by the workspace for exact absolute paths.
+    /// Lowering and standalone compilation never discover files here.
+    pub source_binding_files: std::sync::Arc<crate::command_binding::SourceBindingFiles>,
     /// Rooted constructed namespace in which [`Self::top_level`] resolves
     /// command names. This is `"::"` for an ordinary source module and the
     /// procedure's defining namespace for a runtime procedure-body compile.
