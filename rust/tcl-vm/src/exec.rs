@@ -124,8 +124,8 @@ struct CaughtState {
 /// pushes its resume value via [`Frame::push_operand`]).
 pub(crate) struct Frame {
     asm: Rc<FunctionAsm>,
-    script_frame: ScriptFrame,
-    command_frame: Option<Rc<CommandFrame>>,
+    location: ScriptFrame,
+    command_location: Option<Rc<CommandFrame>>,
     /// The objects the unit has pushed for its literal words.
     literal_values: Rc<crate::compiled::LiteralValues>,
     /// Canonical unrooted namespace whose command bindings this bytecode was
@@ -456,8 +456,8 @@ impl Frame {
         let foreach_pairs = Rc::new(pair_foreach(&asm));
         Self {
             asm,
-            script_frame: ScriptFrame::Eval,
-            command_frame: None,
+            location: ScriptFrame::Eval,
+            command_location: None,
             literal_values,
             source_namespace,
             profile_generation,
@@ -534,7 +534,7 @@ impl Frame {
 
     fn new_procedure(proc: &ProcDef, owner: Option<FrameOwner>) -> Self {
         let mut frame = Self::new(proc.body.clone(), true);
-        frame.script_frame = ScriptFrame::Procedure {
+        frame.location = ScriptFrame::Procedure {
             origin: proc.body_location.clone(),
             owner: owner.unwrap_or_else(|| {
                 proc.lambda_term.as_ref().map_or_else(
@@ -550,7 +550,7 @@ impl Frame {
     /// created with no other command active.
     pub(crate) fn coroutine_base(unit: crate::compiled::CompiledUnit, top_level: bool) -> Self {
         let mut frame = Self::new(unit, false);
-        frame.script_frame = ScriptFrame::Transparent;
+        frame.location = ScriptFrame::Transparent;
         if top_level {
             frame.role = ActivationRole::TopLevel { direct: false };
         }
@@ -591,7 +591,7 @@ impl Frame {
     /// scanner instead of the bytecode dispatch when `subst` is set.
     pub(crate) fn new_subst(req: SubstReq, placeholder: crate::compiled::CompiledUnit) -> Self {
         let mut f = Self::new(placeholder, false);
-        f.script_frame = ScriptFrame::Transparent;
+        f.location = ScriptFrame::Transparent;
         f.subst = Some(Box::new(crate::subst::SubstState::new(
             req.template,
             req.backslashes,
@@ -622,7 +622,7 @@ impl Frame {
                 line.saturating_sub(1)
             });
         let mut f = Self::new(placeholder, false);
-        f.script_frame = ScriptFrame::Transparent;
+        f.location = ScriptFrame::Transparent;
         f.body_invocation = req.invocation;
         f.each_loop = Some(Box::new(EachLoopState {
             name: req.name,
@@ -1553,7 +1553,7 @@ impl Vm {
         }
         let mut initial = Frame::new(unit, false);
         initial.role = role;
-        initial.script_frame = location;
+        initial.location = location;
         self.run_activation(initial)
     }
 
@@ -1628,13 +1628,13 @@ impl Vm {
         self.activation_depth += 1;
         self.pending.evaluation_depth += 1;
         let caller = self.command_frame.clone();
-        let mut previous = caller.clone();
-        for frame in acts.iter().filter_map(|act| act.command_frame.as_ref()) {
+        let mut previous = caller.as_ref();
+        for frame in acts.iter().filter_map(|act| act.command_location.as_ref()) {
             frame.attach(previous);
-            previous = Some(Rc::clone(frame));
+            previous = Some(frame);
         }
         let exit = self.drive_loop(acts, mode, caller.as_ref());
-        if let Some(frame) = acts.iter().find_map(|act| act.command_frame.as_ref()) {
+        if let Some(frame) = acts.iter().find_map(|act| act.command_location.as_ref()) {
             // On yield the suspended chain will be attached to its next caller.
             frame.attach(None);
         }
@@ -1768,7 +1768,7 @@ impl Vm {
                             } else {
                                 None
                             };
-                            frame.script_frame = ScriptFrame::Substitution {
+                            frame.location = ScriptFrame::Substitution {
                                 first_line: Some(frame.script_line_base.saturating_add(1)),
                                 display_file,
                             };
@@ -1788,7 +1788,7 @@ impl Vm {
                         }
                     }
                     ScriptNamespace::CommandBody { target, location } => {
-                        frame.script_frame = location;
+                        frame.location = location;
                         if let Some(target) = target {
                             frame.level_restore = Some(Box::new(self.enter_level(target)));
                         }
@@ -1834,21 +1834,24 @@ impl Vm {
         let parent = parents
             .iter()
             .rev()
-            .find_map(|frame| frame.command_frame.as_ref())
+            .find_map(|frame| frame.command_location.as_ref())
             .or(caller);
-        if top.command_frame.is_none()
+        if top.command_location.is_none()
             && let Some(context) = top
-                .script_frame
+                .location
                 .context(self.current_frame_id(), parent.map(Rc::as_ref))
         {
             let frame = Rc::new(CommandFrame::new(Rc::clone(&top.asm), context));
-            frame.attach(parent.cloned());
-            top.command_frame = Some(frame);
+            frame.attach(parent);
+            top.command_location = Some(frame);
         }
-        if let Some(frame) = &top.command_frame {
+        if let Some(frame) = &top.command_location {
             frame.set_pc(top.pc);
         }
-        self.command_frame = top.command_frame.as_ref().or(parent).cloned();
+        let active = top.command_location.as_ref().or(parent);
+        if self.command_frame.as_ref().map(Rc::as_ptr) != active.map(Rc::as_ptr) {
+            self.command_frame = active.cloned();
+        }
     }
 
     fn drive_loop(
@@ -6923,7 +6926,7 @@ impl Vm {
             // nested drive must not get a different lifecycle from the
             // trampoline's `PushScript`.
             let mut frame = Frame::new_script(req.script, req.label);
-            frame.script_frame = req.location;
+            frame.location = req.location;
             frame.fatal_tail = req.fatal_tail;
             if let Some(target) = req.level {
                 frame.level_restore = Some(Box::new(self.enter_level(target)));

@@ -149,7 +149,7 @@ fn assert_releases(releases: &[&str], script: &str, stdin: bool, expected: (&str
 
 #[test]
 fn info_frame_reports_command_locations_and_levels() {
-    let script = r#"proc location {frame} {
+    let script = r"proc location {frame} {
     if {[dict exists $frame file]} {
         dict set frame file [file tail [dict get $frame file]]
     }
@@ -171,7 +171,7 @@ catch {info frame -99} message options
 puts [list bad-level $message [dict get $options -errorcode]]
 catch {info frame 0 1} message
 puts [list arity $message]
-"#;
+";
     let frames = concat!(
         "root 1 {type source line 7 file script.tcl cmd {info frame 0} level 0}\n",
         "depth 2\n",
@@ -219,10 +219,13 @@ fn info_frame_tracks_source_methods_and_the_current_coroutine_caller() {
 set channel [open sourced.tcl w]
 puts $channel {puts [list source [info frame] [describe [info frame 0]]]}
 puts $channel {oo::class create C {method where {} {return [info frame 0]}}}
+puts $channel {set dynamic {return [info frame 0]}}
+puts $channel {oo::define C method dynamic {} $dynamic}
 close $channel
 source sourced.tcl
 set object [C new]
 puts [list method [describe [$object where]]]
+puts [list dynamic [describe [$object dynamic]]]
 proc pause {} {
     puts [list first [info frame] [describe [info frame -1]]]
     yield
@@ -231,13 +234,52 @@ proc pause {} {
 coroutine c pause
 c
 "#;
-    let expected = concat!(
+    let prefix = concat!(
         "source 2 {type source line 1 file sourced.tcl cmd {info frame 0} level 0}\n",
         "method {type source line 2 file sourced.tcl cmd {info frame 0} method where class ::C level 0}\n",
-        "first 2 {type source line 24 file script.tcl cmd {coroutine c pause} level 1}\n",
-        "resumed 2 {type source line 25 file script.tcl cmd c level 1}\n",
     );
-    assert_releases(&["8.6", "9.0", "9.1"], script, false, (expected, "", 0));
+    let suffix = concat!(
+        "first 2 {type source line 27 file script.tcl cmd {coroutine c pause} level 1}\n",
+        "resumed 2 {type source line 28 file script.tcl cmd c level 1}\n",
+    );
+    let expected = |dynamic| {
+        format!(
+            "{prefix}dynamic {{{dynamic} cmd {{info frame 0}} method dynamic class ::C level 0}}\n{suffix}"
+        )
+    };
+    assert_releases(
+        &["8.6"],
+        script,
+        false,
+        (&expected("type source line 4 file sourced.tcl"), "", 0),
+    );
+    assert_releases(
+        &["9.0", "9.1"],
+        script,
+        false,
+        (&expected("type proc line 1"), "", 0),
+    );
+}
+
+#[test]
+fn info_frame_retains_literal_bodies_defined_in_a_namespace() {
+    let script = r"namespace eval N {
+    proc p {} {return [info frame 0]}
+}
+set frame [N::p]
+dict set frame file [file tail [dict get $frame file]]
+puts $frame
+";
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            "type source line 2 file script.tcl cmd {info frame 0} proc ::N::p level 0\n",
+            "",
+            0,
+        ),
+    );
 }
 
 #[test]

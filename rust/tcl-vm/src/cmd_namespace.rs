@@ -59,6 +59,7 @@ pub(crate) fn eval_in_ns(
     body: &str,
     evaluation: CommandEvaluation,
     call_argv: Vec<Value>,
+    location: Option<crate::cmd_frames::FrameOrigin>,
 ) -> Completion<Value> {
     let target = vm.namespace_display_for_written(written);
     let frame_ns = target.clone();
@@ -92,7 +93,7 @@ pub(crate) fn eval_in_ns(
         vm.push_ns_token(target, id);
     }
     vm.enter_ns_script();
-    let result = vm.eval_source_as(body, evaluation);
+    let result = vm.eval_source_with_location(body, evaluation, location);
     vm.leave_ns_script();
     vm.pop_ns();
     vm.pop_call_frame();
@@ -836,6 +837,7 @@ fn ns_inscope(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         &body,
         evaluation,
         call_argv,
+        None,
     )
 }
 
@@ -900,6 +902,10 @@ fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let evaluation = vm.script_evaluation_for("namespace eval", body_parts);
     let mut call_argv = vec![Value::string("namespace"), Value::string("eval")];
     call_argv.extend(rest.iter().cloned());
+    let location = match body_parts {
+        [body] => vm.literal_body_location(body),
+        _ => None,
+    };
     eval_in_ns(
         vm,
         ScriptLabel::Namespace("eval"),
@@ -907,5 +913,6 @@ fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         &body,
         evaluation,
         call_argv,
+        location,
     )
 }

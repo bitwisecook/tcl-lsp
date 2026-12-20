@@ -18,7 +18,7 @@
 //! Command locations (TIP 280), independent of the variable-scope stack.
 
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use tcl_bytecode::{FunctionAsm, Instruction};
 use tcl_lexer::{Lexer, SourceMap, TokenType, group_commands};
@@ -148,7 +148,9 @@ pub(crate) struct FrameContext {
 pub(crate) struct CommandFrame {
     asm: Rc<FunctionAsm>,
     pc: Cell<usize>,
-    caller: RefCell<Option<Rc<Self>>>,
+    // Each activation owns its own location. A long unwind can release one
+    // location at a time without recursively dropping the caller chain.
+    caller: RefCell<Weak<Self>>,
     pub(crate) context: FrameContext,
 }
 
@@ -157,7 +159,7 @@ impl CommandFrame {
         Self {
             asm,
             pc: Cell::new(0),
-            caller: RefCell::new(None),
+            caller: RefCell::new(Weak::new()),
             context,
         }
     }
@@ -166,17 +168,18 @@ impl CommandFrame {
         self.pc.set(pc);
     }
 
-    pub(crate) fn attach(&self, caller: Option<Rc<Self>>) {
-        self.caller.replace(caller);
+    pub(crate) fn attach(&self, caller: Option<&Rc<Self>>) {
+        self.caller
+            .replace(caller.map_or_else(Weak::new, Rc::downgrade));
     }
 
     fn caller(&self) -> Option<Rc<Self>> {
-        let mut caller = self.caller.borrow().clone();
+        let mut caller = self.caller.borrow().upgrade();
         if self.context.shared {
             while caller.as_ref().is_some_and(|frame| frame.context.shared) {
-                caller = caller.and_then(|frame| frame.caller.borrow().clone());
+                caller = caller.and_then(|frame| frame.caller.borrow().upgrade());
             }
-            caller = caller.and_then(|frame| frame.caller.borrow().clone());
+            caller = caller.and_then(|frame| frame.caller.borrow().upgrade());
         }
         caller
     }
@@ -199,6 +202,15 @@ impl CommandFrame {
             command,
             self.context.origin.line_base.saturating_add(line.max(1)),
         )
+    }
+
+    pub(crate) fn definition_location(&self) -> Option<FrameOrigin> {
+        let file = Rc::clone(self.context.origin.file.as_ref()?);
+        let (_, line) = self.position();
+        Some(FrameOrigin {
+            file: Some(file),
+            line_base: line.saturating_sub(1),
+        })
     }
 
     /// Locate a script's literal argument in the current command. Use the

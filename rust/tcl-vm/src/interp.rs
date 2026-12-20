@@ -556,6 +556,7 @@ pub struct Vm {
     /// an interp boundary, exactly as C Tcl's non-NRE cross-interp eval
     /// (tclsh-pinned).
     pub(crate) activation_depth: usize,
+    next_frame_id: u64,
     /// Mutable standard-channel handles shared by every interpreter in this
     /// VM, just like the process-wide handles in C Tcl.
     pub(crate) standard_channels: RefCell<tcl_cmd_core::channel::StandardChannelConfigs>,
@@ -1360,7 +1361,6 @@ pub struct InterpState {
     /// settled at level 0 names.
     script_command: Option<(Rc<FunctionAsm>, usize)>,
     pub(crate) command_frame: Option<Rc<crate::cmd_frames::CommandFrame>>,
-    next_frame_id: u64,
     /// Set by the `exit` command to the requested process code. The VM library
     /// never terminates the process itself — a standalone driver (the `tclvm`
     /// CLI) translates this into `std::process::exit`, while an embedder (the
@@ -2280,6 +2280,7 @@ impl Vm {
                 parent: None,
             }],
             activation_depth: 0,
+            next_frame_id: 1,
             standard_channels,
             events: crate::cmd_event::EventQueue::new(0),
             system_encoding,
@@ -2456,7 +2457,6 @@ impl InterpState {
             debug: DebugSeams::default(),
             script_command: None,
             command_frame: None,
-            next_frame_id: 1,
             pending_exit: None,
             script_caches: ScriptCaches::default(),
             error_info: None,
@@ -14262,13 +14262,23 @@ impl Vm {
         &mut self,
         body: &Value,
     ) -> Result<Completion<Value>, TclError> {
-        let location = self.literal_body_location(body).map_or(
+        let location = self.literal_body_location(body);
+        self.eval_source_with_location(&body.to_str(), CommandEvaluation::Compiled, location)
+    }
+
+    pub(crate) fn eval_source_with_location(
+        &mut self,
+        source: &str,
+        evaluation: CommandEvaluation,
+        location: Option<crate::cmd_frames::FrameOrigin>,
+    ) -> Result<Completion<Value>, TclError> {
+        let location = location.map_or(
             crate::cmd_frames::ScriptFrame::Eval,
             crate::cmd_frames::ScriptFrame::Source,
         );
         self.eval_source_in_role(
-            &body.to_str(),
-            CommandEvaluation::Compiled,
+            source,
+            evaluation,
             crate::exec::ActivationRole::Plain,
             None,
             location,

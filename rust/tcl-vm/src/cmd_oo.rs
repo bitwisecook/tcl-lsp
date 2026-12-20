@@ -1982,6 +1982,10 @@ fn builtin_method(
             let evaluation = vm.script_evaluation_for("eval", args);
             let mut call_argv = vec![Value::string("my"), Value::string("eval")];
             call_argv.extend_from_slice(args);
+            let location = match args {
+                [body] => vm.literal_body_location(body),
+                _ => None,
+            };
             crate::cmd_namespace::eval_in_ns(
                 vm,
                 crate::cmd_namespace::ScriptLabel::Fixed("in \"my eval\" script"),
@@ -1989,6 +1993,7 @@ fn builtin_method(
                 &body,
                 evaluation,
                 call_argv,
+                location,
             )
         }
         _ => unreachable!("builtin_method called with {method}"),
@@ -2538,6 +2543,16 @@ fn build_method(
     })
 }
 
+fn method_location(vm: &Vm, body: &Value) -> Option<crate::cmd_frames::FrameOrigin> {
+    vm.literal_body_location(body).or_else(|| {
+        // Tcl 8.6 also locates a substituted body at its definition command.
+        if vm.runtime_version() == tcl_dialect::TclVersion::V8_6 {
+            return vm.command_frame.as_ref()?.definition_location();
+        }
+        None
+    })
+}
+
 fn def_method(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
     // `method name ?-export|-unexport? args body` (a subset of the flag set).
     let mut idx = 0;
@@ -2561,7 +2576,7 @@ fn def_method(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Comp
         Ok(m) => m,
         Err(e) => return e,
     };
-    method.body_location = vm.literal_body_location(body);
+    method.body_location = method_location(vm, body);
     if is_class {
         if let Some(c) = vm.oo.classes.get_mut(&target) {
             c.methods.insert(name, method);
@@ -2591,7 +2606,7 @@ fn def_constructor(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) ->
         Ok(m) => m,
         Err(e) => return e,
     };
-    method.body_location = vm.literal_body_location(body);
+    method.body_location = method_location(vm, body);
     if let Some(c) = vm.oo.classes.get_mut(&target) {
         c.constructor = Some(method);
     }
@@ -2615,7 +2630,7 @@ fn def_destructor(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> 
         Ok(m) => m,
         Err(e) => return e,
     };
-    method.body_location = vm.literal_body_location(body);
+    method.body_location = method_location(vm, body);
     if let Some(c) = vm.oo.classes.get_mut(&target) {
         c.destructor = Some(method);
     }
@@ -3282,7 +3297,7 @@ pub(crate) fn make_class(
     if let Some(body) = body {
         let level = vm.current_level();
         vm.oo.def_stack.push((DefTarget::Class(class_id), level));
-        let res = match vm.eval_located_body(&body) {
+        let res = match vm.eval_located_body(body) {
             Ok(c) if c.code == Code::Return => ok(c.result),
             Ok(c) if c.code == Code::Error => {
                 append_define_frame(vm, true, class_id, &c.result.to_str());
