@@ -1,0 +1,31 @@
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/runtime/rust)
+    Finished `test` profile [unoptimized] target(s) in 15.43s
+     Running tests/rename_interp_semantics.rs (target/debug/build/tcl-runtime/9dc992aa3dadffcd/out/rename_interp_semantics-9dc992aa3dadffcd)
+
+running 23 tests
+test a_delete_trace_recreating_an_identical_alias_keeps_the_new_binding ... ok
+test child_and_interp_arity_errors_use_the_right_noun ... ok
+test child_abbreviations_resolve_while_arity_errors_name_the_written_word ... ok
+test child_arity_errors_name_the_word_the_call_used ... ok
+test child_command_bad_option_matches_the_tclsh_shape ... ok
+test child_hide_and_expose_arity_errors_name_the_child ... ok
+test child_hide_and_expose_accept_the_two_word_form ... ok
+test child_hide_and_expose_enforce_the_structural_checks ... ok
+test child_invokehidden_honours_global_and_namespace_and_rejects_bad_options ... ok
+test hide_and_expose_misses_and_collisions_raise ... ok
+test expose_check_order_matches_c ... ok
+test hide_check_order_matches_c ... ok
+test interp_bad_option_list_advertises_only_dispatched_subcommands ... ok
+test interp_cancel_unwinds_the_target_and_leaves_the_caller_running ... ok
+test interp_target_of_a_same_interp_alias_is_the_empty_path ... ok
+test invokehidden_rejects_unknown_options_and_namespace_is_global_anchored ... ok
+test rename_across_namespaces_rehomes_a_proc ... ok
+test rename_delete_form_says_cant_delete ... ok
+test rename_miss_carries_the_lookup_errorcode ... ok
+test rename_onto_its_own_name_also_refuses ... ok
+test rename_onto_occupied_destination_refuses_and_leaves_both_intact ... ok
+test interp_cancel_is_release_gated_and_consumed_once ... ok
+test safe_child_clock_uses_the_release_alias_surface ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.78s
+

@@ -1,0 +1,72 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling hybrid-array v0.4.15
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/rust/tcl-dialect)
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling serde_core v1.0.230
+   Compiling const-oid v0.10.3
+   Compiling thiserror v2.0.21
+   Compiling digest v0.11.3
+   Compiling thiserror-impl v2.0.21
+   Compiling bitflags v2.13.2
+   Compiling tcl-core-types v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/rust/tcl-core-types)
+   Compiling libm v0.2.16
+   Compiling jiff-core v1.1.0
+   Compiling serde v1.0.230
+   Compiling jiff v1.1.0
+   Compiling serde_derive v1.0.230
+   Compiling cpufeatures v0.3.1
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/rust/tcl-lexer)
+   Compiling tcl-platform v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/rust/tcl-platform)
+   Compiling libc v0.2.191
+   Compiling tinyvec v1.13.3
+   Compiling cfg_aliases v0.2.2
+   Compiling nix v0.32.0
+   Compiling unicode-normalization v0.1.26
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/rust/tcl-syntax)
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/rust/tcl-runtime-api)
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling crc32fast v1.5.6
+   Compiling unicode-segmentation v1.13.3 (/workspace/tcl-lsp-chunk-10-2269/rust/vendor/unicode-segmentation)
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/rust/tcl-cmd-core)
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling miniz_oxide v0.9.1
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/rust/tcl-regex)
+   Compiling rustc-hash v2.1.4
+   Compiling smallvec v1.16.6
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/runtime/rust)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/rust/tcl-registry)
+   Compiling flate2 v1.1.11
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/rust/tcl-host-native)
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-10-2269/rust/tcl-test-support)
+    Finished `test` profile [unoptimized] target(s) in 1m 28s
+     Running tests/rename_interp_semantics.rs (target/debug/build/tcl-runtime/9dc992aa3dadffcd/out/rename_interp_semantics-9dc992aa3dadffcd)
+
+running 1 test
+test safe_child_clock_uses_the_release_alias_surface ... FAILED
+
+failures:
+
+---- safe_child_clock_uses_the_release_alias_surface stdout ----
+
+thread 'safe_child_clock_uses_the_release_alias_surface' (310469) panicked at tests/rename_interp_semantics.rs:61:9:
+assertion `left == right` failed: V8_5
+  left: [99, 108, 111, 99, 107, 32, 123, 48, 32, 48, 125, 32, 123, 123, 125, 32, 123, 125, 125, 32, 123, 49, 32, 123, 97, 108, 105, 97, 115, 32, 34, 99, 108, 111, 99, 107, 34, 32, 105, 110, 32, 112, 97, 116, 104, 32, 34, 99, 34, 32, 110, 111, 116, 32, 102, 111, 117, 110, 100, 125, 125, 32, 123, 49, 32, 123, 97, 108, 105, 97, 115, 32, 34, 99, 108, 111, 99, 107, 34, 32, 110, 111, 116, 32, 102, 111, 117, 110, 100, 125, 125, 32, 99, 108, 111, 99, 107]
+ right: [99, 108, 111, 99, 107, 32, 123, 49, 32, 49, 125, 32, 123, 99, 108, 111, 99, 107, 32, 99, 108, 111, 99, 107, 125, 32, 123, 48, 32, 123, 125, 125, 32, 123, 48, 32, 123, 125, 125, 32, 123, 125]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    safe_child_clock_uses_the_release_alias_surface
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.20s
+
+error: test failed, to rerun pass `--test rename_interp_semantics`

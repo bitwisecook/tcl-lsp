@@ -1,0 +1,170 @@
+[
+  {
+    "release": "8.4",
+    "mode": "file",
+    "C": {
+      "stdout": "clock {0 0} {{} {}} {1 {alias \"clock\" in path \"c\" not found}} {1 {alias \"clock\" not found}} clock\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "clock {0 0} {{} {}} {1 {alias \"clock\" in path \"c\" not found}} {1 {alias \"clock\" not found}} clock\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "8.4",
+    "mode": "stdin",
+    "C": {
+      "stdout": "clock {0 0} {{} {}} {1 {alias \"clock\" in path \"c\" not found}} {1 {alias \"clock\" not found}} clock\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "clock {0 0} {{} {}} {1 {alias \"clock\" in path \"c\" not found}} {1 {alias \"clock\" not found}} clock\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "8.5",
+    "mode": "file",
+    "C": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "8.5",
+    "mode": "stdin",
+    "C": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "8.6",
+    "mode": "file",
+    "C": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "8.6",
+    "mode": "stdin",
+    "C": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "9.0",
+    "mode": "file",
+    "C": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "9.0",
+    "mode": "stdin",
+    "C": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "9.1",
+    "mode": "file",
+    "C": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "9.1",
+    "mode": "stdin",
+    "C": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "9.0.4",
+    "mode": "file",
+    "C": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "release": "9.0.4",
+    "mode": "stdin",
+    "C": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  }
+]

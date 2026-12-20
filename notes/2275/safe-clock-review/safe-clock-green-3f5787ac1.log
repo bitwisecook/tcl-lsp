@@ -1,0 +1,13 @@
+8.4 file clock {0 0} {{} {}} {1 {alias "clock" in path "c" not found}} {1 {alias "clock" not found}} clock
+8.4 stdin clock {0 0} {{} {}} {1 {alias "clock" in path "c" not found}} {1 {alias "clock" not found}} clock
+8.5 file clock {1 1} {clock clock} {0 {}} {0 {}} {}
+8.5 stdin clock {1 1} {clock clock} {0 {}} {0 {}} {}
+8.6 file clock {1 1} {clock clock} {0 {}} {0 {}} {}
+8.6 stdin clock {1 1} {clock clock} {0 {}} {0 {}} {}
+9.0 file clock {1 1} {clock clock} {0 {}} {0 {}} {}
+9.0 stdin clock {1 1} {clock clock} {0 {}} {0 {}} {}
+9.1 file clock {1 1} {clock clock} {0 {}} {0 {}} {}
+9.1 stdin clock {1 1} {clock clock} {0 {}} {0 {}} {}
+9.0.4 file clock {1 1} {clock clock} {0 {}} {0 {}} {}
+9.0.4 stdin clock {1 1} {clock clock} {0 {}} {0 {}} {}
+12/12 matched stdout, stderr and status
