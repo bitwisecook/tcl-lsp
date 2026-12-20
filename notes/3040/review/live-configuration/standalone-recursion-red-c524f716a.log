@@ -1,0 +1,8 @@
+test interp::tests::missing_alias_target_without_unknown_preserves_target_error_identity ... ok
+
+thread 'interp::tests::missing_alias_unknown_cycle_is_bounded' (551994) has overflowed its stack
+fatal runtime error: stack overflow, aborting
+error: test failed, to rerun pass `--lib`
+
+Caused by:
+  process didn't exit successfully: `/workspace/tcl-lsp-chunk-10-3040/target/debug/build/tcl-runtime/ee029febdae7e8c9/out/tcl_runtime-ee029febdae7e8c9` (signal: 6, SIGABRT: process abort signal)
