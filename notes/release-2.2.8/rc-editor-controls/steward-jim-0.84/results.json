@@ -1,0 +1,42 @@
+{
+  "rust": "fdeecbe762a4981629f829de5ce46744e757602c",
+  "jim": "0.84",
+  "jim_commit": "d5243a25c488dfe751ef218828f13516e04ea2ba",
+  "product": [
+    {
+      "route": "explicit",
+      "cli_dialect": "jim",
+      "cli_codes": [],
+      "lsp_codes": [],
+      "lsp_publish": "settled"
+    },
+    {
+      "route": "shebang",
+      "cli_dialect": "auto",
+      "cli_codes": [],
+      "lsp_codes": [],
+      "lsp_publish": "settled"
+    },
+    {
+      "route": "tcl",
+      "cli_dialect": "tcl8.6",
+      "cli_codes": [
+        "W002",
+        "W123",
+        "W123",
+        "E003",
+        "W002",
+        "W123"
+      ],
+      "lsp_codes": [
+        "W002",
+        "W123",
+        "W123",
+        "E003",
+        "W002",
+        "W123"
+      ],
+      "lsp_publish": "settled"
+    }
+  ]
+}
