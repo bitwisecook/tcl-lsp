@@ -1025,6 +1025,12 @@ pub fn active_source_binding_files(
 ) -> Option<Arc<tcl_compiler::command_binding::SourceBindingFiles>> {
     let snapshot = file.source_binding_snapshot(db).as_ref()?;
     let admitted = project_files_by_path(db, snapshot.project);
+    let path = file.path(db).as_deref()?;
+    if admitted.get(path) != Some(&file)
+        || project_source_entry_files(db, snapshot.project).contains(&file)
+    {
+        return None;
+    }
     let current = |path: &str, text: &str| {
         admitted.get(path).is_some_and(|target| {
             target.text(db).as_str() == text
@@ -1199,6 +1205,52 @@ pub fn file_link_targets(db: &dyn TclDb, file: SourceFile) -> Arc<BTreeSet<Strin
                 tcl_lsp_core::source_graph::resolve_source_target(parent, &target.raw_path)
                     .to_string_lossy()
                     .into_owned()
+            })
+            .collect(),
+    )
+}
+
+/// Files that may run in another admitted file's interpreter. Reading this
+/// before granting a source-binding proof prevents a workspace driver from
+/// rebinding a command before it enters an otherwise clean sourcing file.
+///
+/// The normal project source graph contributes literal edges. Relative
+/// spellings may also match files with the same final component elsewhere
+/// because Tcl uses its runtime working directory. A computed operand has
+/// no known target, so it can enter any admitted file.
+#[salsa::tracked(returns(clone))]
+pub fn project_source_entry_files(db: &dyn TclDb, project: Project) -> Arc<HashSet<SourceFile>> {
+    use std::path::Path;
+
+    let files = project.files(db);
+    let mut paths = HashSet::new();
+    let mut relative_names = HashSet::new();
+    for &driver in files {
+        for target in file_source_targets(db, driver).iter() {
+            if !target.is_literal || target.raw_path.contains('\\') {
+                return Arc::new(files.iter().copied().collect());
+            }
+            let path = Path::new(&target.raw_path);
+            if path.is_absolute() {
+                paths.insert(target.raw_path.clone());
+            } else if let Some(name) = path.file_name() {
+                relative_names.insert(name.to_owned());
+            }
+        }
+        paths.extend(file_link_targets(db, driver).iter().cloned());
+    }
+
+    Arc::new(
+        files
+            .iter()
+            .copied()
+            .filter(|file| {
+                file.path(db).as_deref().is_some_and(|path| {
+                    paths.contains(path)
+                        || Path::new(path)
+                            .file_name()
+                            .is_some_and(|name| relative_names.contains(name))
+                })
             })
             .collect(),
     )
@@ -4441,7 +4493,9 @@ pub fn compiler_check_diagnostics(
     #[cfg(not(target_family = "wasm"))]
     let saved = db.call_site_snapshots().and_then(|store| {
         use tcl_lsp_core::workspace_index::persistence::digest;
-        if !store.diagnostics_enabled(overlay) {
+        if !store.diagnostics_enabled(overlay) || active_source_binding_files(db, file).is_some() {
+            // The per-file persistence key has no source-file evidence. The
+            // tracked unit still caches these diagnostics against that evidence.
             return None;
         }
         let path = file.path(db).as_deref()?;

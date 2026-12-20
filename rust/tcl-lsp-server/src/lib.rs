@@ -5917,7 +5917,8 @@ fn wanted_source_bindings(
                 return None;
             }
             let &source = admitted.get(&target.raw_path)?;
-            if source == file {
+            if source == file || tcl_lsp_db::project_source_entry_files(db, project).contains(&file)
+            {
                 return None;
             }
             let text = disk_reads
