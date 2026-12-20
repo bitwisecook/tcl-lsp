@@ -1,0 +1,14 @@
+Compiler head ab898a89a0c4c73f9fb5633e2b703a284cfd1469
+Tcl 8.5 c131_compact: native marker=True, CLI marker=True
+Tcl 8.5 c131_invoke: native marker=True, CLI marker=True
+Tcl 8.5 c131_expr_stk: native marker=True, CLI marker=True
+Tcl 8.6 c131_compact: native marker=False, CLI marker=False
+Tcl 8.6 c131_invoke: native marker=True, CLI marker=True
+Tcl 8.6 c131_expr_stk: native marker=True, CLI marker=True
+Tcl 9.0 c131_compact: native marker=False, CLI marker=False
+Tcl 9.0 c131_invoke: native marker=True, CLI marker=True
+Tcl 9.0 c131_expr_stk: native marker=True, CLI marker=True
+Tcl 9.1 c131_compact: native marker=False, CLI marker=False
+Tcl 9.1 c131_invoke: native marker=True, CLI marker=True
+Tcl 9.1 c131_expr_stk: native marker=True, CLI marker=True
+Tcl 9.1 append-scalar: 9/9 instructions match
