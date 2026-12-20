@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 59s
+     Running tests/value_transfers_cli_opt.rs (target/debug/build/tcl-cli/61e9aaeb846b7010/out/value_transfers_cli_opt-61e9aaeb846b7010)
+
+running 1 test
+test opt_keeps_stores_after_an_unread_source has been running for over 60 seconds
+test opt_keeps_stores_after_an_unread_source ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 124.98s

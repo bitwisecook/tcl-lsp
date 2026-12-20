@@ -1,0 +1,6 @@
+
+running 1 test
+test opt_still_rewrites_a_store_nothing_else_observes has been running for over 60 seconds
+test opt_still_rewrites_a_store_nothing_else_observes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 309.29s

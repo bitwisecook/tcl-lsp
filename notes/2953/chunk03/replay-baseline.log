@@ -1,0 +1,31 @@
+MISMATCH notes/release-2.2.8/c221/repros/rebound/main.tcl tcl8.4.20 full
+((0, b'1\n2\n2\n', b''), (0, b'1\n2\n2\n', b'0 {}\n'))
+((0, b'2\n2\n', b''), (0, b'2\n2\n', b'0 {}\n'))
+MISMATCH notes/release-2.2.8/c221/repros/rebound/main.tcl tcl8.4.20 aggressive
+((0, b'1\n2\n2\n', b''), (0, b'1\n2\n2\n', b'0 {}\n'))
+((0, b'2\n2\n', b''), (0, b'2\n2\n', b'0 {}\n'))
+MISMATCH notes/release-2.2.8/c221/repros/rebound/main.tcl tcl8.5.19 full
+((0, b'1\n2\n2\n', b''), (0, b'1\n2\n2\n', b'0 {}\n'))
+((0, b'2\n2\n', b''), (0, b'2\n2\n', b'0 {}\n'))
+MISMATCH notes/release-2.2.8/c221/repros/rebound/main.tcl tcl8.5.19 aggressive
+((0, b'1\n2\n2\n', b''), (0, b'1\n2\n2\n', b'0 {}\n'))
+((0, b'2\n2\n', b''), (0, b'2\n2\n', b'0 {}\n'))
+MISMATCH notes/release-2.2.8/c221/repros/rebound/main.tcl tcl8.6.18 full
+((0, b'1\n2\n2\n', b''), (0, b'1\n2\n2\n', b'0 {}\n'))
+((0, b'2\n2\n', b''), (0, b'2\n2\n', b'0 {}\n'))
+MISMATCH notes/release-2.2.8/c221/repros/rebound/main.tcl tcl8.6.18 aggressive
+((0, b'1\n2\n2\n', b''), (0, b'1\n2\n2\n', b'0 {}\n'))
+((0, b'2\n2\n', b''), (0, b'2\n2\n', b'0 {}\n'))
+MISMATCH notes/release-2.2.8/c221/repros/rebound/main.tcl tcl9.0.5 full
+((0, b'1\n2\n2\n', b''), (0, b'1\n2\n2\n', b'0 {}\n'))
+((0, b'2\n2\n', b''), (0, b'2\n2\n', b'0 {}\n'))
+MISMATCH notes/release-2.2.8/c221/repros/rebound/main.tcl tcl9.0.5 aggressive
+((0, b'1\n2\n2\n', b''), (0, b'1\n2\n2\n', b'0 {}\n'))
+((0, b'2\n2\n', b''), (0, b'2\n2\n', b'0 {}\n'))
+MISMATCH notes/release-2.2.8/c221/repros/rebound/main.tcl tcl9.1.0 full
+((0, b'1\n2\n2\n', b''), (0, b'1\n2\n2\n', b'0 {}\n'))
+((0, b'2\n2\n', b''), (0, b'2\n2\n', b'0 {}\n'))
+MISMATCH notes/release-2.2.8/c221/repros/rebound/main.tcl tcl9.1.0 aggressive
+((0, b'1\n2\n2\n', b''), (0, b'1\n2\n2\n', b'0 {}\n'))
+((0, b'2\n2\n', b''), (0, b'2\n2\n', b'0 {}\n'))
+40 matched, 10 mismatched
