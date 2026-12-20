@@ -2706,6 +2706,8 @@ fn diag_path_does_not_revive_destroyed_or_failed_tcloo_instances() {
          R create ::shim::kept\n\
          rename K {}\n\
          rename R Renamed\n\
+         proc R args {}\n\
+         rename R {}\n\
          catch {F create ::shim::failed}\n\
          namespace eval app {\n\
              namespace path ::shim\n\
@@ -2718,7 +2720,34 @@ fn diag_path_does_not_revive_destroyed_or_failed_tcloo_instances() {
         .iter()
         .filter_map(|(code, line)| (code == "W123").then_some(*line))
         .collect();
-    assert_eq!(unknown_lines, [12, 13], "{rows:?}");
+    assert_eq!(unknown_lines, [14, 15], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_keeps_class_retirements_at_the_call_site() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-class-retirements",
+        "oo::class create Base {method alpha {} {return hit}}\n\
+         oo::class create Kid {superclass Base}\n\
+         oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         Kid create ::shim::child\n\
+         K create ::shim::original\n\
+         rename K {}\n\
+         rename Base {}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             catch {original alpha}\n\
+             catch {child alpha}\n\
+         }\n\
+         proc K args {}\n\
+         rename K {}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [11, 12], "{rows:?}");
 }
 
 #[test]

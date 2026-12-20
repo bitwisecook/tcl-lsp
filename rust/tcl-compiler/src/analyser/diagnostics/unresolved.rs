@@ -1251,14 +1251,7 @@ impl Analyser {
         // create NAME`) — later calls dispatch on a real command, not an
         // unknown. Named instances can also be found through the call's
         // namespace path even when their written creation name differs.
-        if self.result.created_instance_commands.contains(name)
-            || instance_command_is_established(
-                &self.result,
-                &self.head_identities,
-                name,
-                range.start(),
-            )
-        {
+        if self.instance_command_exists(name, range.start()) {
             return BindingKnowledge::Must(BindingTarget::document(name));
         }
         // A bare head inside a scoped command environment (a
@@ -1271,6 +1264,11 @@ impl Analyser {
         }
         // No path resolves the head: proved absent — W123's verdict.
         BindingKnowledge::Absent
+    }
+
+    fn instance_command_exists(&self, name: &str, at: u32) -> bool {
+        self.result.created_instance_commands.contains(name)
+            || instance_command_is_established(&self.result, &self.head_identities, name, at)
     }
 
     /// An absolute head `::ns::name` called at load level after an
