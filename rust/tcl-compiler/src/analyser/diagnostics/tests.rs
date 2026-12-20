@@ -6202,6 +6202,18 @@ fn w220_keeps_local_read_after_same_named_namespace_write() {
 }
 
 #[test]
+fn w220_requires_the_typed_store_to_still_reach_its_builtin() {
+    for (boundary, warns) in [
+        ("source lib.tcl", false),
+        ("package require example", true),
+        ("", true),
+    ] {
+        let script = format!("proc p {{}} {{set s 1; set s 2; puts $s}}\n{boundary}\np\n");
+        assert_eq!(has_code(&script, "tcl8.6", "W220"), warns, "{boundary}");
+    }
+}
+
+#[test]
 fn w220_scalar_overwrite_still_fires_via_analyse() {
     // Regression guard for the element-granular scope of the suppression:
     // a genuine *scalar* overwrite must still fire W220 with the place
