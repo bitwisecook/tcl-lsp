@@ -1,0 +1,17 @@
+# #3198 / C351 — ancestor frame effects through `tailcall`
+
+The regression-only head `b6adc39d3` was built over `rust` `fdeecbe76` in an isolated worktree. The first `full` witness was red: Tcl 8.6.18 printed `7`, while the optimised procedure became `proc r {} {set n 1; q; return 1}` and printed `1`. `return [tailcall …]` also folded incorrectly on the baseline. The `selected-frame` fixture already kept the read. See `fail-first.log`.
+
+The fixtures also cover a tailcalled user procedure, a link through `upvar`, a deeper relative level, a read that keeps an earlier store live, and a procedure call with no external frame effects.
+
+```bash
+source scripts/dev/agent-build-env.sh
+make ensure-tcl-deps
+cargo test --locked -p tcl-cli --test value_transfers_cli_opt opt_keeps_ancestor_stores_and_reads_across_tailcalls -- --nocapture
+```
+
+Pass the worktree's freshly built CLI and the manifest Tcl bin directory to the audit replay script. It checks the exact patch levels, all five optimisation profiles, and the original versus rewritten exit status, stdout, stderr and Tcl completion code/result. Tcl 8.4 and 8.5 are pre-`tailcall` controls. The script normalises line numbers in error traces.
+
+```bash
+python3 notes/3198/chunk03/replay.py "$TCL_BIN" "$TCL_LSP_TCL_BIN_DIR" notes/3198/chunk03/repros/*.tcl
+```
