@@ -1,0 +1,2055 @@
+{
+  "ordinary": {
+    "CLI": {
+      "tool": "tcl-probe diag",
+      "binary": {
+        "path": "/workspace/tcl-2953/target/debug/tcl",
+        "mtime": "2026-12-20T14:19:35Z",
+        "stale": false,
+        "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+        "newest_source_mtime": "2026-12-20T14:16:14Z"
+      },
+      "warnings": [],
+      "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+      "runs": [
+        {
+          "dialect": "tcl8.4",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.5",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.6",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.0",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.1",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl"
+          ]
+        }
+      ],
+      "filters": {
+        "codes": [
+          "W220"
+        ],
+        "severities": []
+      },
+      "diagnostics": [
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "dialect": "tcl8.4",
+          "line1": 2,
+          "col1": 16,
+          "line0": 1,
+          "col0": 15,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read",
+          "suppressed": false,
+          "reason": null,
+          "producer": null,
+          "codes": null
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "dialect": "tcl8.5",
+          "line1": 2,
+          "col1": 16,
+          "line0": 1,
+          "col0": 15,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read",
+          "suppressed": false,
+          "reason": null,
+          "producer": null,
+          "codes": null
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "dialect": "tcl8.6",
+          "line1": 2,
+          "col1": 16,
+          "line0": 1,
+          "col0": 15,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read",
+          "suppressed": false,
+          "reason": null,
+          "producer": null,
+          "codes": null
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "dialect": "tcl9.0",
+          "line1": 2,
+          "col1": 16,
+          "line0": 1,
+          "col0": 15,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read",
+          "suppressed": false,
+          "reason": null,
+          "producer": null,
+          "codes": null
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "dialect": "tcl9.1",
+          "line1": 2,
+          "col1": 16,
+          "line0": 1,
+          "col0": 15,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read",
+          "suppressed": false,
+          "reason": null,
+          "producer": null,
+          "codes": null
+        }
+      ],
+      "summary": [
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 1
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 1
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 1
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 1
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/ordinary/main.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 1
+        }
+      ],
+      "oracle": []
+    },
+    "LSP": {
+      "tcl8.4": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/ordinary",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 1,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": [
+            {
+              "file": "main.tcl",
+              "line0": 1,
+              "col0": 15,
+              "end_line0": 1,
+              "end_col0": 16,
+              "text": "s",
+              "line1": 2,
+              "col1": 16,
+              "severity": "hint",
+              "code": "W220",
+              "message": "Assignment to 's' is never read"
+            }
+          ]
+        }
+      },
+      "tcl8.5": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/ordinary",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 1,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": [
+            {
+              "file": "main.tcl",
+              "line0": 1,
+              "col0": 15,
+              "end_line0": 1,
+              "end_col0": 16,
+              "text": "s",
+              "line1": 2,
+              "col1": 16,
+              "severity": "hint",
+              "code": "W220",
+              "message": "Assignment to 's' is never read"
+            }
+          ]
+        }
+      },
+      "tcl8.6": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/ordinary",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 1,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": [
+            {
+              "file": "main.tcl",
+              "line0": 1,
+              "col0": 15,
+              "end_line0": 1,
+              "end_col0": 16,
+              "text": "s",
+              "line1": 2,
+              "col1": 16,
+              "severity": "hint",
+              "code": "W220",
+              "message": "Assignment to 's' is never read"
+            }
+          ]
+        }
+      },
+      "tcl9.0": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/ordinary",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 1,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": [
+            {
+              "file": "main.tcl",
+              "line0": 1,
+              "col0": 15,
+              "end_line0": 1,
+              "end_col0": 16,
+              "text": "s",
+              "line1": 2,
+              "col1": 16,
+              "severity": "hint",
+              "code": "W220",
+              "message": "Assignment to 's' is never read"
+            }
+          ]
+        }
+      },
+      "tcl9.1": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/ordinary",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 1,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": [
+            {
+              "file": "main.tcl",
+              "line0": 1,
+              "col0": 15,
+              "end_line0": 1,
+              "end_col0": 16,
+              "text": "s",
+              "line1": 2,
+              "col1": 16,
+              "severity": "hint",
+              "code": "W220",
+              "message": "Assignment to 's' is never read"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "direct": {
+    "CLI": {
+      "tool": "tcl-probe diag",
+      "binary": {
+        "path": "/workspace/tcl-2953/target/debug/tcl",
+        "mtime": "2026-12-20T14:19:35Z",
+        "stale": false,
+        "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+        "newest_source_mtime": "2026-12-20T14:16:14Z"
+      },
+      "warnings": [],
+      "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+      "runs": [
+        {
+          "dialect": "tcl8.4",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-inherited-entries/direct/main.tcl /workspace/tcl-2953-inherited-entries/direct/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/direct/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/direct/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.5",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-inherited-entries/direct/main.tcl /workspace/tcl-2953-inherited-entries/direct/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/direct/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/direct/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.6",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-inherited-entries/direct/main.tcl /workspace/tcl-2953-inherited-entries/direct/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/direct/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/direct/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.0",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-inherited-entries/direct/main.tcl /workspace/tcl-2953-inherited-entries/direct/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/direct/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/direct/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.1",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-inherited-entries/direct/main.tcl /workspace/tcl-2953-inherited-entries/direct/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/direct/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/direct/driver.tcl"
+          ]
+        }
+      ],
+      "filters": {
+        "codes": [
+          "W220"
+        ],
+        "severities": []
+      },
+      "diagnostics": [],
+      "summary": [
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/direct/driver.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/direct/driver.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/direct/driver.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/direct/driver.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/direct/driver.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/direct/main.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/direct/main.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/direct/main.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/direct/main.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/direct/main.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        }
+      ],
+      "oracle": []
+    },
+    "LSP": {
+      "tcl8.4": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/direct",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl8.5": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/direct",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl8.6": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/direct",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl9.0": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/direct",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl9.1": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/direct",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      }
+    }
+  },
+  "bracket": {
+    "CLI": {
+      "tool": "tcl-probe diag",
+      "binary": {
+        "path": "/workspace/tcl-2953/target/debug/tcl",
+        "mtime": "2026-12-20T14:19:35Z",
+        "stale": false,
+        "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+        "newest_source_mtime": "2026-12-20T14:16:14Z"
+      },
+      "warnings": [],
+      "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+      "runs": [
+        {
+          "dialect": "tcl8.4",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-inherited-entries/bracket/main.tcl /workspace/tcl-2953-inherited-entries/bracket/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/bracket/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/bracket/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.5",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-inherited-entries/bracket/main.tcl /workspace/tcl-2953-inherited-entries/bracket/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/bracket/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/bracket/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.6",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-inherited-entries/bracket/main.tcl /workspace/tcl-2953-inherited-entries/bracket/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/bracket/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/bracket/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.0",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-inherited-entries/bracket/main.tcl /workspace/tcl-2953-inherited-entries/bracket/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/bracket/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/bracket/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.1",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-inherited-entries/bracket/main.tcl /workspace/tcl-2953-inherited-entries/bracket/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/bracket/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/bracket/driver.tcl"
+          ]
+        }
+      ],
+      "filters": {
+        "codes": [
+          "W220"
+        ],
+        "severities": []
+      },
+      "diagnostics": [],
+      "summary": [
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/bracket/driver.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/bracket/driver.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/bracket/driver.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/bracket/driver.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/bracket/driver.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/bracket/main.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/bracket/main.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/bracket/main.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/bracket/main.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/bracket/main.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        }
+      ],
+      "oracle": []
+    },
+    "LSP": {
+      "tcl8.4": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/bracket",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl8.5": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/bracket",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl8.6": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/bracket",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl9.0": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/bracket",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl9.1": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/bracket",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      }
+    }
+  },
+  "array": {
+    "CLI": {
+      "tool": "tcl-probe diag",
+      "binary": {
+        "path": "/workspace/tcl-2953/target/debug/tcl",
+        "mtime": "2026-12-20T14:19:35Z",
+        "stale": false,
+        "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+        "newest_source_mtime": "2026-12-20T14:16:14Z"
+      },
+      "warnings": [],
+      "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+      "runs": [
+        {
+          "dialect": "tcl8.4",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-inherited-entries/array/main.tcl /workspace/tcl-2953-inherited-entries/array/driver.tcl",
+          "exit_code": 1,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/array/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/array/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.5",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-inherited-entries/array/main.tcl /workspace/tcl-2953-inherited-entries/array/driver.tcl",
+          "exit_code": 1,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/array/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/array/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.6",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-inherited-entries/array/main.tcl /workspace/tcl-2953-inherited-entries/array/driver.tcl",
+          "exit_code": 1,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/array/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/array/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.0",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-inherited-entries/array/main.tcl /workspace/tcl-2953-inherited-entries/array/driver.tcl",
+          "exit_code": 1,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/array/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/array/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.1",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-inherited-entries/array/main.tcl /workspace/tcl-2953-inherited-entries/array/driver.tcl",
+          "exit_code": 1,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/array/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/array/driver.tcl"
+          ]
+        }
+      ],
+      "filters": {
+        "codes": [
+          "W220"
+        ],
+        "severities": []
+      },
+      "diagnostics": [],
+      "summary": [
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/array/driver.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 1,
+          "diagnostics": 3,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/array/driver.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 1,
+          "diagnostics": 3,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/array/driver.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 1,
+          "diagnostics": 3,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/array/driver.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 1,
+          "diagnostics": 3,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/array/driver.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 1,
+          "diagnostics": 3,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/array/main.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 1,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/array/main.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 1,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/array/main.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 1,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/array/main.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 1,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/array/main.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 1,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        }
+      ],
+      "oracle": []
+    },
+    "LSP": {
+      "tcl8.4": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/array",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl8.5": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/array",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl8.6": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/array",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl9.0": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/array",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl9.1": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/array",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      }
+    }
+  },
+  "quoted": {
+    "CLI": {
+      "tool": "tcl-probe diag",
+      "binary": {
+        "path": "/workspace/tcl-2953/target/debug/tcl",
+        "mtime": "2026-12-20T14:19:35Z",
+        "stale": false,
+        "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+        "newest_source_mtime": "2026-12-20T14:16:14Z"
+      },
+      "warnings": [],
+      "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+      "runs": [
+        {
+          "dialect": "tcl8.4",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-inherited-entries/quoted/main.tcl /workspace/tcl-2953-inherited-entries/quoted/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/quoted/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/quoted/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.5",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-inherited-entries/quoted/main.tcl /workspace/tcl-2953-inherited-entries/quoted/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/quoted/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/quoted/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.6",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-inherited-entries/quoted/main.tcl /workspace/tcl-2953-inherited-entries/quoted/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/quoted/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/quoted/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.0",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-inherited-entries/quoted/main.tcl /workspace/tcl-2953-inherited-entries/quoted/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/quoted/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/quoted/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.1",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-inherited-entries/quoted/main.tcl /workspace/tcl-2953-inherited-entries/quoted/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/quoted/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/quoted/driver.tcl"
+          ]
+        }
+      ],
+      "filters": {
+        "codes": [
+          "W220"
+        ],
+        "severities": []
+      },
+      "diagnostics": [],
+      "summary": [
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/quoted/driver.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/quoted/driver.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/quoted/driver.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/quoted/driver.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/quoted/driver.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/quoted/main.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/quoted/main.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/quoted/main.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/quoted/main.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/quoted/main.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        }
+      ],
+      "oracle": []
+    },
+    "LSP": {
+      "tcl8.4": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/quoted",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl8.5": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/quoted",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl8.6": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/quoted",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl9.0": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/quoted",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl9.1": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/quoted",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      }
+    }
+  },
+  "literal": {
+    "CLI": {
+      "tool": "tcl-probe diag",
+      "binary": {
+        "path": "/workspace/tcl-2953/target/debug/tcl",
+        "mtime": "2026-12-20T14:19:35Z",
+        "stale": false,
+        "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+        "newest_source_mtime": "2026-12-20T14:16:14Z"
+      },
+      "warnings": [],
+      "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+      "runs": [
+        {
+          "dialect": "tcl8.4",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-inherited-entries/literal/main.tcl /workspace/tcl-2953-inherited-entries/literal/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/literal/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.5",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-inherited-entries/literal/main.tcl /workspace/tcl-2953-inherited-entries/literal/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/literal/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.6",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-inherited-entries/literal/main.tcl /workspace/tcl-2953-inherited-entries/literal/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/literal/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.0",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-inherited-entries/literal/main.tcl /workspace/tcl-2953-inherited-entries/literal/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/literal/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.1",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-inherited-entries/literal/main.tcl /workspace/tcl-2953-inherited-entries/literal/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/literal/driver.tcl"
+          ]
+        }
+      ],
+      "filters": {
+        "codes": [
+          "W220"
+        ],
+        "severities": []
+      },
+      "diagnostics": [
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+          "dialect": "tcl8.4",
+          "line1": 2,
+          "col1": 16,
+          "line0": 1,
+          "col0": 15,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read",
+          "suppressed": false,
+          "reason": null,
+          "producer": null,
+          "codes": null
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+          "dialect": "tcl8.5",
+          "line1": 2,
+          "col1": 16,
+          "line0": 1,
+          "col0": 15,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read",
+          "suppressed": false,
+          "reason": null,
+          "producer": null,
+          "codes": null
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+          "dialect": "tcl8.6",
+          "line1": 2,
+          "col1": 16,
+          "line0": 1,
+          "col0": 15,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read",
+          "suppressed": false,
+          "reason": null,
+          "producer": null,
+          "codes": null
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+          "dialect": "tcl9.0",
+          "line1": 2,
+          "col1": 16,
+          "line0": 1,
+          "col0": 15,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read",
+          "suppressed": false,
+          "reason": null,
+          "producer": null,
+          "codes": null
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+          "dialect": "tcl9.1",
+          "line1": 2,
+          "col1": 16,
+          "line0": 1,
+          "col0": 15,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read",
+          "suppressed": false,
+          "reason": null,
+          "producer": null,
+          "codes": null
+        }
+      ],
+      "summary": [
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/driver.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 0,
+          "diagnostics": 2,
+          "suppressed": 2,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/driver.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 0,
+          "diagnostics": 2,
+          "suppressed": 2,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/driver.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 0,
+          "diagnostics": 2,
+          "suppressed": 2,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/driver.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 0,
+          "diagnostics": 2,
+          "suppressed": 2,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/driver.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 0,
+          "diagnostics": 2,
+          "suppressed": 2,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 1
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 1
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 1
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 1
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/literal/main.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 1
+        }
+      ],
+      "oracle": []
+    },
+    "LSP": {
+      "tcl8.4": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/literal",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 1,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": [
+            {
+              "file": "main.tcl",
+              "line0": 1,
+              "col0": 15,
+              "end_line0": 1,
+              "end_col0": 16,
+              "text": "s",
+              "line1": 2,
+              "col1": 16,
+              "severity": "hint",
+              "code": "W220",
+              "message": "Assignment to 's' is never read"
+            }
+          ]
+        }
+      },
+      "tcl8.5": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/literal",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 1,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": [
+            {
+              "file": "main.tcl",
+              "line0": 1,
+              "col0": 15,
+              "end_line0": 1,
+              "end_col0": 16,
+              "text": "s",
+              "line1": 2,
+              "col1": 16,
+              "severity": "hint",
+              "code": "W220",
+              "message": "Assignment to 's' is never read"
+            }
+          ]
+        }
+      },
+      "tcl8.6": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/literal",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 1,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": [
+            {
+              "file": "main.tcl",
+              "line0": 1,
+              "col0": 15,
+              "end_line0": 1,
+              "end_col0": 16,
+              "text": "s",
+              "line1": 2,
+              "col1": 16,
+              "severity": "hint",
+              "code": "W220",
+              "message": "Assignment to 's' is never read"
+            }
+          ]
+        }
+      },
+      "tcl9.0": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/literal",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 1,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": [
+            {
+              "file": "main.tcl",
+              "line0": 1,
+              "col0": 15,
+              "end_line0": 1,
+              "end_col0": 16,
+              "text": "s",
+              "line1": 2,
+              "col1": 16,
+              "severity": "hint",
+              "code": "W220",
+              "message": "Assignment to 's' is never read"
+            }
+          ]
+        }
+      },
+      "tcl9.1": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/literal",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 1,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": [
+            {
+              "file": "main.tcl",
+              "line0": 1,
+              "col0": 15,
+              "end_line0": 1,
+              "end_col0": 16,
+              "text": "s",
+              "line1": 2,
+              "col1": 16,
+              "severity": "hint",
+              "code": "W220",
+              "message": "Assignment to 's' is never read"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "procedure": {
+    "CLI": {
+      "tool": "tcl-probe diag",
+      "binary": {
+        "path": "/workspace/tcl-2953/target/debug/tcl",
+        "mtime": "2026-12-20T14:19:35Z",
+        "stale": false,
+        "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+        "newest_source_mtime": "2026-12-20T14:16:14Z"
+      },
+      "warnings": [],
+      "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+      "runs": [
+        {
+          "dialect": "tcl8.4",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-2953-inherited-entries/procedure/main.tcl /workspace/tcl-2953-inherited-entries/procedure/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/procedure/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/procedure/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.5",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-2953-inherited-entries/procedure/main.tcl /workspace/tcl-2953-inherited-entries/procedure/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/procedure/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/procedure/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl8.6",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-2953-inherited-entries/procedure/main.tcl /workspace/tcl-2953-inherited-entries/procedure/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/procedure/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/procedure/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.0",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-2953-inherited-entries/procedure/main.tcl /workspace/tcl-2953-inherited-entries/procedure/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/procedure/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/procedure/driver.tcl"
+          ]
+        },
+        {
+          "dialect": "tcl9.1",
+          "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-2953-inherited-entries/procedure/main.tcl /workspace/tcl-2953-inherited-entries/procedure/driver.tcl",
+          "exit_code": 0,
+          "files": [
+            "/workspace/tcl-2953-inherited-entries/procedure/main.tcl",
+            "/workspace/tcl-2953-inherited-entries/procedure/driver.tcl"
+          ]
+        }
+      ],
+      "filters": {
+        "codes": [
+          "W220"
+        ],
+        "severities": []
+      },
+      "diagnostics": [],
+      "summary": [
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/procedure/driver.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/procedure/driver.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/procedure/driver.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/procedure/driver.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/procedure/driver.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 0,
+          "diagnostics": 1,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/procedure/main.tcl",
+          "dialect": "tcl8.4",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/procedure/main.tcl",
+          "dialect": "tcl8.5",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/procedure/main.tcl",
+          "dialect": "tcl8.6",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/procedure/main.tcl",
+          "dialect": "tcl9.0",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        },
+        {
+          "file": "/workspace/tcl-2953-inherited-entries/procedure/main.tcl",
+          "dialect": "tcl9.1",
+          "exit_code": 0,
+          "diagnostics": 0,
+          "suppressed": 1,
+          "shown_after_filter": 0
+        }
+      ],
+      "oracle": []
+    },
+    "LSP": {
+      "tcl8.4": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/procedure",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl8.5": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/procedure",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl8.6": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/procedure",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl9.0": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/procedure",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      },
+      "tcl9.1": {
+        "tool": "tcl-probe lsp diagnostics",
+        "binary": {
+          "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+          "mtime": "2026-12-20T14:17:57Z",
+          "stale": false,
+          "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+          "newest_source_mtime": "2026-12-20T14:16:14Z"
+        },
+        "warnings": [],
+        "server_dir": "/workspace/tcl-2953-inherited-entries/procedure",
+        "file": "main.tcl",
+        "position_encoding": "utf-16",
+        "position": null,
+        "result": {
+          "count": 0,
+          "version": 1,
+          "publish": "settled",
+          "diagnostics": []
+        }
+      }
+    }
+  }
+}
