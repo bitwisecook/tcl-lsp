@@ -79,3 +79,28 @@ and all 553 analyser tests. The [fresh candidate replay](runtime-uplevel-95c21ba
 on Tcl 8.6.18, 9.0.5 and 9.1.0, including the positive body control.
 [PR #3205](https://github.com/bitwisecook/tcl-lsp/pull/3205#issuecomment-7887767594)
 now publishes that checkpoint for exact CI and review.
+
+## TclOO definition-body review
+
+[Round nine](https://github.com/bitwisecook/tcl-lsp/pull/3205#discussion_r4993233338)
+found a nonterminal `foreach` in an ordinary TclOO definition that leaves
+a following procedure definition unread. The following call then uses an
+incorrect global fallback and the editor outlines a phantom factory result.
+Pinned Tcl 8.6.18, 9.0.5 and 9.1.0 stop before the factory. The regression
+fails first at `cee553058`.
+
+The conservative intermediate `25cd701c7` also suppressed a valid class
+following `superclass oo::class; method sample {} {return sample}`.
+The fresh symbol replay exposed this and `00e6fc534` pins it. Independent
+`prefix_review` found the same loss with a stock forward, an export and
+the prefix form of a wrapper. The combined positive fails first at
+`6a71a53fc`.
+
+Checkpoint `4048f0c6a` on `codex/2.2.8-01-3202-checkpoint` uses the
+stock member grammar, including abbreviation and wrapper resolution, to
+identify a wholly declarative suffix. The walk keeps a suffix opaque when
+arbitrary statements may execute after a declaration that could error.
+All 19 focused Clay tests and the full 553-test analyser suite passed.
+The exact product gates and pinned editor replay follow before updating
+the PR from `95c21bac8`. Q01.21 keeps this work in the post-RC successor
+lane.
