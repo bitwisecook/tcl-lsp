@@ -19,3 +19,5 @@ Merged `rust` `fdeecbe76` and corrected the standalone alias-order test at `db62
 The separately rebuilt Tcl 9.0.4 reference named by #2275 also prints `store =` for the standalone ordering assertion. [Tcl 9.0.4 output](handoff/alias-order-9.0.4.log)
 
 Exact prep-pr passed all 30 smoke tests on `db6235927`. The owner suites and fresh TclVM and standalone product replay are running. The current matrix includes the original #2275 fixture and the additional Tcl 9.0.4 reference. [Smoke receipt](handoff/prep-pr-db6235927.txt)
+
+The exact `db6235927` owner suites passed all 2,004 workspace tests and 1,040 standalone tests, including the two Wasmtime coroutine paths and the corrected alias-order assertion. Fresh independent runtime products are building for the last release matrix. [Owner test receipt](handoff/owner-suites-db6235927.txt)

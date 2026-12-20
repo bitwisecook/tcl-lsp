@@ -1,0 +1,10 @@
+workspace owner suite
+2004 passed across 73 targets
+test the_expectations_match_each_tclsh ... ok
+test the_vm_reads_each_script_as_each_tclsh_does ... ok
+test vm_wasm_crate_runs_coroutines_via_abi ... ok
+test vm_coroutines_run_on_wasm32 ... ok
+standalone owner suite
+1040 passed across 30 targets
+test cmd_alias::tests::aliases_lists_every_alias ... ok
+test the_runtime_reads_each_script_as_each_tclsh_does ... ok
