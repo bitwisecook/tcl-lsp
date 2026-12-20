@@ -26,12 +26,16 @@ if {[llength [info commands dict]] == 0} {
     }
     set saved [namespace ensemble configure ::dict -map]
     namespace ensemble configure ::dict -map [dict replace $saved \
-        mapped ::mapped_proc fixed {::mapped_fixed value} size ::mapped_size]
+        mapped ::mapped_proc fixed {::mapped_fixed value} size ::mapped_size evaluated ::eval]
     puts [list changed_map [dict size {a 1}] [collect_exact] [collect_prefix]]
+    set list_script [list ::tcl::dict::get]
     foreach {label call} {
         mapped {dict mapped}
         fixed {dict fixed}
         target_arity {dict mapped unexpected}
+        eval_qualified {dict evaluated {::tcl::dict::get}}
+        eval_ensemble {dict evaluated {dict get}}
+        eval_list {dict evaluated $list_script}
     } {
         set code [catch $call message options]
         puts [list $label $code $message [dict get $options -errorcode]]

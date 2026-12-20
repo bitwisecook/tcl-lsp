@@ -9,6 +9,9 @@ changed_map replaced {a 1 b 2} {a 1 b 2}
 mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
 fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
 target_arity 1 {wrong # args: should be "dict mapped"} NONE
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key key ...?"} NONE
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
 restored 1 from_callback 0
 ==== 8.5 stdin ====
 original 1 from_callback 0
@@ -17,6 +20,9 @@ changed_map replaced {a 1 b 2} {a 1 b 2}
 mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
 fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
 target_arity 1 {wrong # args: should be "dict mapped"} NONE
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key key ...?"} NONE
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
 restored 1 from_callback 0
 ==== 8.6 file ====
 original 1 from_callback 0
@@ -25,6 +31,9 @@ changed_map replaced {a 1 b 2} {a 1 b 2}
 mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 restored 1 from_callback 0
 ==== 8.6 stdin ====
 original 1 from_callback 0
@@ -33,6 +42,9 @@ changed_map replaced {a 1 b 2} {a 1 b 2}
 mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 restored 1 from_callback 0
 ==== 9.0 file ====
 original 1 from_callback 0
@@ -41,6 +53,9 @@ changed_map replaced {a 1 b 2} {a 1 b 2}
 mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 restored 1 from_callback 0
 ==== 9.0 stdin ====
 original 1 from_callback 0
@@ -49,6 +64,9 @@ changed_map replaced {a 1 b 2} {a 1 b 2}
 mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 restored 1 from_callback 0
 ==== 9.1 file ====
 original 1 from_callback 0
@@ -57,6 +75,9 @@ changed_map replaced {a 1 b 2} {a 1 b 2}
 mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 restored 1 from_callback 0
 ==== 9.1 stdin ====
 original 1 from_callback 0
@@ -65,4 +86,7 @@ changed_map replaced {a 1 b 2} {a 1 b 2}
 mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 restored 1 from_callback 0
