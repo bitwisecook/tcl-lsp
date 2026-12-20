@@ -54,7 +54,7 @@ pub(crate) struct VarCell {
     pins: u64,
     operation_refs: u64,
     array_revision: u64,
-    array_state: Option<Box<ArrayState>>,
+    array_state: Option<Box<ArrayMetadata>>,
     link_origin: FrameLinkOrigin,
 }
 
@@ -68,17 +68,27 @@ impl VarCell {
     }
 
     pub(crate) fn array_state(&self) -> Option<&ArrayState> {
-        self.array_state.as_deref()
+        self.array_state.as_ref().map(|array| &array.search)
+    }
+
+    pub(crate) fn array_default(&self) -> Option<&Value> {
+        self.array_state.as_ref()?.default.as_ref()
     }
 }
 
-fn array_state(state: &VarState) -> Option<Box<ArrayState>> {
+#[derive(Default)]
+struct ArrayMetadata {
+    search: ArrayState,
+    default: Option<Value>,
+}
+
+fn array_state(state: &VarState) -> Option<Box<ArrayMetadata>> {
     let VarState::Array(elements) = state else {
         return None;
     };
-    let mut metadata = Box::<ArrayState>::default();
+    let mut metadata = Box::<ArrayMetadata>::default();
     for key in elements.keys() {
-        metadata.insert(key.as_bytes());
+        metadata.search.insert(key.as_bytes());
     }
     Some(metadata)
 }
@@ -171,7 +181,7 @@ impl VarArena {
             return false;
         }
         if let Some(state) = &mut cell.array_state {
-            state.insert(key.as_bytes());
+            state.search.insert(key.as_bytes());
         }
         elements.insert(key, element);
         cell.array_revision = cell.array_revision.wrapping_add(1);
@@ -185,7 +195,7 @@ impl VarArena {
         };
         let removed = elements.remove(key)?;
         if let Some(state) = &mut cell.array_state {
-            state.remove(key.as_bytes());
+            state.search.remove(key.as_bytes());
         }
         cell.array_revision = cell.array_revision.wrapping_add(1);
         Some(removed)
@@ -208,7 +218,7 @@ impl VarArena {
             return None;
         }
         if let Some(state) = &mut cell.array_state {
-            state.discard_undefined(key.as_bytes());
+            state.search.discard_undefined(key.as_bytes());
         }
         elements.remove(key)
     }
@@ -238,7 +248,17 @@ impl VarArena {
             .get_mut(&id)
             .and_then(|cell| cell.array_state.as_mut())
         {
-            state.invalidate_searches();
+            state.search.invalidate_searches();
+        }
+    }
+
+    pub(crate) fn set_array_default(&mut self, id: VarId, value: Option<Value>) {
+        if let Some(array) = self
+            .cells
+            .get_mut(&id)
+            .and_then(|cell| cell.array_state.as_mut())
+        {
+            array.default = value;
         }
     }
 

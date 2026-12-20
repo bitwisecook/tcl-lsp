@@ -24,7 +24,7 @@ compiled-array-for 1
 qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
 ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
 ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
-compiled-array-for 0
+compiled-array-for {0 {k v}}
 missing-exists 0 0 {}
 missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
 missing-unset 0 {} {}
@@ -51,13 +51,20 @@ get-traces 0 array {}
 scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
 scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
 element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
+missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
+rejected-element-storage 0 {1 0} {}
 missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
 recreated-no-default 0 0 {}
+retained-get 0 one {}
+next-get 0 two {}
+live-set 0 {} {}
+retained-unset 0 {} {}
+after-retarget 0 {0 three} {}
 ==== 9.0 stdin ====
 qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
 ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
 ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
-compiled-array-for 0
+compiled-array-for {0 {k v}}
 missing-exists 0 0 {}
 missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
 missing-unset 0 {} {}
@@ -84,13 +91,20 @@ get-traces 0 array {}
 scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
 scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
 element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
+missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
+rejected-element-storage 0 {1 0} {}
 missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
 recreated-no-default 0 0 {}
+retained-get 0 one {}
+next-get 0 two {}
+live-set 0 {} {}
+retained-unset 0 {} {}
+after-retarget 0 {0 three} {}
 ==== 9.1 file ====
 qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
 ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
 ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
-compiled-array-for 0
+compiled-array-for {0 {k v}}
 missing-exists 0 0 {}
 missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
 missing-unset 0 {} {}
@@ -117,13 +131,20 @@ get-traces 0 array {}
 scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
 scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
 element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
+missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
+rejected-element-storage 0 {1 0} {}
 missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
 recreated-no-default 0 0 {}
+retained-get 0 one {}
+next-get 0 two {}
+live-set 0 {} {}
+retained-unset 0 {} {}
+after-retarget 0 {0 three} {}
 ==== 9.1 stdin ====
 qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
 ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
 ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
-compiled-array-for 0
+compiled-array-for {0 {k v}}
 missing-exists 0 0 {}
 missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
 missing-unset 0 {} {}
@@ -150,5 +171,12 @@ get-traces 0 array {}
 scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
 scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
 element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
+missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
+rejected-element-storage 0 {1 0} {}
 missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
 recreated-no-default 0 0 {}
+retained-get 0 one {}
+next-get 0 two {}
+live-set 0 {} {}
+retained-unset 0 {} {}
+after-retarget 0 {0 three} {}

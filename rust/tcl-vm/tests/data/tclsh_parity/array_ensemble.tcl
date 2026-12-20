@@ -18,7 +18,9 @@ if {[package vcompare $release 8.6] >= 0} {
 # through the public ensemble. The test has one entry to avoid iteration order.
 proc array_loop {} {
     array set a {k v}
-    return [catch {array for {k v} a {set pair [list $k $v]}} result]
+    set status [catch {array for {k v} a {set pair [list $k $v]}} result]
+    if {$status} {return $status}
+    return [list $status $pair]
 }
 puts [list compiled-array-for [array_loop]]
 
@@ -70,9 +72,25 @@ if {[package vcompare $release 9.0] >= 0} {
     row scalar-get {array default get scalar}
     row scalar-set {array default set scalar value}
     row element-set {array default set a(k) value}
+    row missing-array-element-set {array default set newArray(k) value}
+    row rejected-element-storage {list [array exists newArray] [array size newArray]}
     row missing-parent {array default set noSuchNamespace::a value}
 
     unset a
     array set a {}
     row recreated-no-default {array default exists a}
+
+    array default set primary one
+    array default set secondary two
+    upvar #0 primary selector
+    proc retarget args {upvar #0 secondary ::selector}
+    trace add variable primary array retarget
+    row retained-get {array default get selector}
+    row next-get {array default get selector}
+    upvar #0 primary selector
+    row live-set {array default set selector three}
+    upvar #0 primary selector
+    row retained-unset {array default unset selector}
+    trace remove variable primary array retarget
+    row after-retarget {list [array default exists primary] [array default get secondary]}
 }

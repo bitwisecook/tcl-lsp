@@ -118,18 +118,8 @@ fn array_for_variables(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<[Vec
     })
 }
 
-fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'static [u8], Code> {
-    // TIP 508's own option table (`tclVar.c`), resolved with
-    // `Tcl_GetIndexFromObj(…, "option", 0)` in C table order.
-    const OPTIONS: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
-        tcl_cmd_core::prefix::OptionTable::abbreviating(
-            "option",
-            &[b"get", b"set", b"exists", b"unset"],
-        );
-    let option = obj_bytes(argv[2]);
-    OPTIONS
-        .index_of_cmd(&option)
-        .map(|index| OPTIONS.names()[index])
+fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'static str, Code> {
+    tcl_cmd_core::array::default_option(&obj_bytes(argv[2]))
         .map_err(|error| interp.report_cmd_error(error))
 }
 
@@ -224,7 +214,7 @@ fn array_cmd_after_trace(
     argv: &[*mut TclObj],
     sub: &[u8],
     for_variables: Option<[Vec<u8>; 2]>,
-    default_option: Option<&'static [u8]>,
+    default_option: Option<&'static str>,
     target: Option<&tcl_runtime_api::ArrayTarget>,
 ) -> Code {
     let sub_str = String::from_utf8_lossy(sub);
@@ -280,7 +270,7 @@ fn array_cmd_after_trace(
 fn array_default(
     interp: &mut Interp,
     argv: &[*mut TclObj],
-    prepared_option: Option<&'static [u8]>,
+    prepared_option: Option<&'static str>,
 ) -> Code {
     // argv: array default <subcmd> arrayName ?value?
     if !(4..=5).contains(&argv.len()) {
@@ -295,7 +285,7 @@ fn array_default(
     };
     let name = obj_bytes(argv[3]);
     match sub {
-        b"set" => {
+        "set" => {
             if argv.len() != 5 {
                 return interp.wrong_args(b"array default set arrayName value");
             }
@@ -306,7 +296,7 @@ fn array_default(
             }
             match interp.set_array_default(&name, argv[4]) {
                 Ok(()) => {
-                    interp.set_result(argv[4]);
+                    interp.set_result_bytes(b"");
                     Code::Ok
                 }
                 // C: `can't array default set "ary": variable isn't array`.
@@ -318,7 +308,7 @@ fn array_default(
                 }
             }
         }
-        b"get" => {
+        "get" => {
             if argv.len() != 4 {
                 return interp.wrong_args(b"array default get arrayName");
             }
@@ -336,7 +326,7 @@ fn array_default(
                 }
             }
         }
-        b"exists" => {
+        "exists" => {
             if argv.len() != 4 {
                 return interp.wrong_args(b"array default exists arrayName");
             }
@@ -354,7 +344,7 @@ fn array_default(
             }
             Code::Ok
         }
-        b"unset" => {
+        "unset" => {
             if argv.len() != 4 {
                 return interp.wrong_args(b"array default unset arrayName");
             }
