@@ -2182,7 +2182,7 @@
   },
   "3013": {
     "status": "reproduced",
-    "note": "Tracks C150, C151, C169, C190 and C232. Fresh TclVM at e3cdf459a reports a read failure for a bare undefined upvar target after the linking procedure returned, where Tcl reports a lookup failure. See [the lifetime control](notes/2935/repros/undefined-cell-reads.tcl). Chunk 11 candidate on `codex/2.2.8-11-3013` matches all 32 file/stdin comparisons across eight Tcl releases in both runtimes. [Candidate replay](notes/3013/chunk-11/README.md)."
+    "note": "Tracks C150, C151, C169, C190 and C232. Fresh TclVM at e3cdf459a reports a read failure for a bare undefined upvar target after the linking procedure returned, where Tcl reports a lookup failure. See [the lifetime control](notes/2935/repros/undefined-cell-reads.tcl). Chunk 11 candidate on `codex/2.2.8-11-3013` matches all 32 file/stdin comparisons across eight Tcl releases in both runtimes. [Candidate replay](notes/3013/chunk-11/README.md). Candidate PR #3213 at 61e78e28e passed both local gates and the fresh probe on five pinned profiles. The eight-release runtime replay is recorded in notes/3013/chunk-11. CI, exact-head review and post-RC merged replay remain pending."
   },
   "3014": {
     "status": "investigating",

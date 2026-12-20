@@ -27,3 +27,12 @@ for the typed unset result. Its product code is identical to the replayed
 build exhausted the executor disk. The local targets were cleaned. The
 compact rerun uses `CARGO_PROFILE_TEST_DEBUG=0`; all tests and checks remain
 enabled.
+
+Published [PR #3213](https://github.com/bitwisecook/tcl-lsp/pull/3213)
+at `61e78e28eec78090dcfb5f68cfd843115952ef1f`, synced to `fdeecbe76`.
+`make rust-check` and compact `make prep-pr` passed on that tree,
+including all 30 smoke tests and command backing for 393 commands.
+The selected smoke scope and both local gates ran unchanged. The exact
+published diagnostic probe is marked fresh in all five dialects.
+GitHub CI and review are pending. The post-RC runtime order holds the
+merge and clean merged replay.
