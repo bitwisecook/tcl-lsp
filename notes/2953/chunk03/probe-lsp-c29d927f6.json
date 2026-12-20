@@ -1,0 +1,362 @@
+[
+  {
+    "case": "control-tcl8.4",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "control-tcl8.5",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "control-tcl8.6",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "control-tcl9.0",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "control-tcl9.1",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "no-source-tcl8.4",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": [
+      {
+        "file": "no-source.tcl",
+        "line0": 0,
+        "col0": 15,
+        "end_line0": 0,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 1,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "no-source-tcl8.5",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": [
+      {
+        "file": "no-source.tcl",
+        "line0": 0,
+        "col0": 15,
+        "end_line0": 0,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 1,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "no-source-tcl8.6",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": [
+      {
+        "file": "no-source.tcl",
+        "line0": 0,
+        "col0": 15,
+        "end_line0": 0,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 1,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "no-source-tcl9.0",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": [
+      {
+        "file": "no-source.tcl",
+        "line0": 0,
+        "col0": 15,
+        "end_line0": 0,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 1,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "no-source-tcl9.1",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": [
+      {
+        "file": "no-source.tcl",
+        "line0": 0,
+        "col0": 15,
+        "end_line0": 0,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 1,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "package-only-tcl8.4",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": [
+      {
+        "file": "package-only.tcl",
+        "line0": 0,
+        "col0": 15,
+        "end_line0": 0,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 1,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "package-only-tcl8.5",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": [
+      {
+        "file": "package-only.tcl",
+        "line0": 0,
+        "col0": 15,
+        "end_line0": 0,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 1,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "package-only-tcl8.6",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": [
+      {
+        "file": "package-only.tcl",
+        "line0": 0,
+        "col0": 15,
+        "end_line0": 0,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 1,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "package-only-tcl9.0",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": [
+      {
+        "file": "package-only.tcl",
+        "line0": 0,
+        "col0": 15,
+        "end_line0": 0,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 1,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "package-only-tcl9.1",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": [
+      {
+        "file": "package-only.tcl",
+        "line0": 0,
+        "col0": 15,
+        "end_line0": 0,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 1,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "rebound-tcl8.4",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "rebound-tcl8.5",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "rebound-tcl8.6",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "rebound-tcl9.0",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "rebound-tcl9.1",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T12:09:06Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+      "newest_source_mtime": "2026-12-20T11:55:50Z"
+    },
+    "diagnostics": []
+  }
+]

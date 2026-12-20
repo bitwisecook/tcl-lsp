@@ -9,3 +9,26 @@ See [exact fixtures](../../release-2.2.8/c221/README.md). For stdout, stderr, ex
 On `8b8c01360`, the clean CLI candidate matched all **50/50** outcome comparisons (two libraries × five profiles × five pinned Tcl patches). The baseline matched **40/50**, with all ten failures in `full` and `aggressive` with the rebound library. The focused CLI regression and the no-source optimisation control passed. The next integration head, `977289c03`, also adds 01's W220 guard and diagnostic regression.
 
 On `c29d927f6`, the optimiser still matched **50/50** comparisons. The fresh CLI diagnostic replay matched **20/20** W220 expectations: no warning in either sourced library fixture, one warning in each package-only and no-source control on all five Tcl dialects. The workspace read-and-prove control remains open with chunk 01 under A01.66. A relative `source lib.tcl` is resolved against Tcl's runtime working directory and remains conservative.
+
+The settled LSP matched the same **20/20** W220 expectations on `c29d927f6`. Both CLI and server probes used `--require-fresh`.
+
+Independent review of the workspace proof found a necessary control. If an absolute library only declares `setup`, the load itself is harmless, but executing `setup` can still replace `::set`. The example below prints `1`, `2`, `2` on each pinned Tcl. Chunk 01 is adding the corresponding effect and workspace test under Q03.10.
+
+```tcl
+# lib.tcl
+proc setup {} {
+    rename ::set ::original_set
+    proc ::set {name value} {
+        puts $value
+        uplevel 1 [list ::original_set $name $value]
+    }
+}
+```
+
+```tcl
+# main.tcl (use the library's actual absolute path)
+source /absolute/lib.tcl
+setup
+proc p {} {set s 1; set s 2; puts $s}
+p
+```
