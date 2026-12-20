@@ -1992,7 +1992,7 @@ fn record_nested_upframe_effects(
                         depth + 1,
                     );
                 }
-            } else if replaces_frame(registry, command) {
+            } else if relative_frame_replacement(command, registry, bindings) {
                 widen_for_frame_replacement(info);
             }
         }
@@ -2070,10 +2070,23 @@ fn record_selected_frame_substitutions(
                     widen_for_frame_replacement(info);
                 }
             });
-        } else if replaces_frame(registry, head) {
+        } else if relative_frame_replacement(head, registry, bindings) {
             widen_for_frame_replacement(info);
         }
     }
+}
+
+fn relative_frame_replacement(
+    head: &str,
+    registry: &CommandRegistry,
+    bindings: Option<&ModuleCommandBindings>,
+) -> bool {
+    replaces_frame(registry, head)
+        || bindings.is_some_and(|bindings| {
+            bindings.any_runtime_selected_registry_target(head, |command| {
+                replaces_frame(registry, command)
+            })
+        })
 }
 
 /// Read a `[list CMD ARG…]` body word, recording the caller-frame names the
