@@ -476,7 +476,7 @@ issue	github_state	state_reason	labels	audit_status
 2950	open			performance bad
 2951	open			performance bad
 2952	closed	completed		verified complete
-2953	open			fixing
+2953	closed	completed		verified complete
 2954	closed	completed		verified complete
 2955	open			reproduced
 2956	open			reproduced
