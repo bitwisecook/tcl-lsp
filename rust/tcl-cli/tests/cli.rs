@@ -2643,6 +2643,57 @@ fn tcl_diag_rows(tag: &str, text: &str) -> Vec<(String, u64)> {
         .collect()
 }
 
+#[test]
+fn diag_resolves_tcloo_instance_commands_through_namespace_path() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         proc uncalled {} {K create ::shim::unmade}\n\
+         if {0} {K create ::shim::skipped}\n\
+         K create ::shim::obj\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             obj alpha\n\
+             ::shim::obj alpha\n\
+             catch {unmade alpha}\n\
+             catch {skipped alpha}\n\
+             namespace path {}\n\
+             obj alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [10, 11, 13], "{rows:?}");
+}
+
+#[test]
+fn diag_resolves_tcloo_path_receivers_only_while_established() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-lifetime",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             catch {obj alpha}\n\
+             K create ::shim::obj\n\
+             obj alpha\n\
+             rename ::shim::obj ::shim::moved\n\
+             catch {obj alpha}\n\
+             moved alpha\n\
+             K create ::shim::obj\n\
+             obj alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [5, 9], "{rows:?}");
+}
+
 /// `::tcl::dict::with` reads its dictionary as `dict with` does; only the
 /// private-namespace hint tells the spellings apart (#2247).
 #[test]
