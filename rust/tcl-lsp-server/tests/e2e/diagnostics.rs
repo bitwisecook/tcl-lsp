@@ -2806,6 +2806,7 @@ fn w220_dead_store_fires() {
     assert!(on_line(&diags, "W220").contains(&1));
 }
 
+#[cfg(unix)]
 #[test]
 fn w220_requires_current_disk_evidence_for_an_absolute_source() {
     const CONTROL: &str = "proc peek {} {upvar 1 s v; puts $v}\n";
