@@ -55,3 +55,10 @@ all 30 smoke tests. Fresh TclVM matched all 30 pinned Tcl executions.
 Both focused CLI regressions passed and all five CLI probes were fresh.
 C25 awaits clean merged replay. C24 was verified on earlier merged `rust`.
 [Exact-head evidence](resume-fa872857/)
+
+The fresh compiler on `ab898a89a` repeated the C24 bytecode comparison
+against the pinned Tcl 8.5 and 8.6 procedure disassemblies. After
+normalising literal pool indices and PCs, Tcl 8.5 matched all six
+instructions ending in `invokeStk1 5`, and Tcl 8.6 matched all seven
+ending in `invokeReplace 5 1` with the public `::array` replacement.
+[Normalised disassembly](array-for-layout-current.txt)

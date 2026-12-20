@@ -1,0 +1,16 @@
+Compiler head ab898a89a0c4c73f9fb5633e2b703a284cfd1469
+Tcl 8.5 native and CLI agree on all 6 array for instructions
+  push1 "array"
+  push1 "for"
+  push1 "k v"
+  push1 "a"
+  push1 " lappend out $v "
+  invokeStk1 5
+Tcl 8.6 native and CLI agree on all 7 array for instructions
+  push1 "array"
+  push1 "for"
+  push1 "k v"
+  push1 "a"
+  push1 " lappend out $v "
+  push1 "::array"
+  invokeReplace 5 1
