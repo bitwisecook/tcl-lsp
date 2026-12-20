@@ -515,6 +515,29 @@ puts reads=$::reads
 }
 
 #[test]
+fn compiled_lindex_keeps_earlier_argument_values_during_rebinding() {
+    let script = r"set ::q {first second}
+set ::reads 0
+proc tracedRead args {
+    if {[incr ::reads] == 1} {
+        rename ::llength ::originalLlength
+        proc ::llength args {return 0}
+    }
+}
+trace add variable ::q read tracedRead
+proc p {} {lindex [set ::q] [llength {}]}
+puts [p]
+puts reads=$::reads
+";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("first\nreads=1\n", "", 0),
+    );
+}
+
+#[test]
 fn list_in_an_eval_uses_the_releases_command_entry_rules() {
     let script = r"proc replaceList {} {rename ::list ::originalList; proc ::list args {return NEW}; return X}
 puts [eval {list [replaceList]}]
