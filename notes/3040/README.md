@@ -75,3 +75,5 @@ A separate control maps a Tcl procedure into an ordinary user ensemble and into 
 The review revision at `3b502d754` is saved as [three commits](review/invocation-scope/review-wip.mbox), based on published `aef741581`. Clippy required a distinct name for the rewritten target arguments. Finish both gates before pushing the review revision to PR #3069.
 
 The exact Rust gate passed on `3b502d754`, with all 393 command backings in agreement. Prep-pr is running before publication of the review revision. [Rust gate](review/invocation-scope/rust-check-3b502d754.txt)
+
+Both exact local gates passed on `3b502d754`, including 30 smoke tests. That revision is published to both chunk 10 branches for PR #3069. The callback arity thread is resolved. Fresh exact products, CI, and renewed review are running. [Smoke receipt](review/invocation-scope/prep-pr-3b502d754.txt) [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50623786514) [Review request](https://github.com/bitwisecook/tcl-lsp/pull/3069#issuecomment-7886505574)
