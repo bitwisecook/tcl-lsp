@@ -8127,6 +8127,8 @@ impl Interp {
         if let Some(f) = owned {
             self.cmd_frames.borrow_mut().push(f);
         }
+        // Commands in an evaluated script start their own usage rewrites.
+        let rewrite = self.ensemble_rewrite.take();
         let mut last = Code::Ok;
         let commands = script.parse(self.lexer_config());
         if commands.is_empty() {
@@ -8146,6 +8148,7 @@ impl Interp {
                 break; // error/return/break/continue propagate up
             }
         }
+        *self.ensemble_rewrite.borrow_mut() = rewrite;
         if pushed {
             self.cmd_frames.borrow_mut().pop();
         }
@@ -8528,7 +8531,9 @@ impl Interp {
             // SAFETY: live element; take an owning +1 for the call.
             unsafe { obj::incr_ref_count(e) };
         }
+        let rewrite = self.ensemble_rewrite.take();
         let code = self.dispatch(&elems);
+        *self.ensemble_rewrite.borrow_mut() = rewrite;
         release_all(&elems);
         self.cmd_frames.borrow_mut().pop();
         code
