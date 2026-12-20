@@ -58,3 +58,8 @@ the dispatch and its actual method provider before consuming a
 registry-declared lifetime effect. Overridden methods and a different
 live instance of the same class are needed as controls. The operator
 recorded this as a separate follow-up under whiteboard Q06.2.
+
+Fresh `5c5bd4085` also matched 39 [LSP checks](candidate-lsp-5c5bd4085.json)
+across Tcl 8.6, 9.0 and 9.1. All 27 settled diagnostics checks passed.
+At both receivers in the original fixture, hover and completion still
+returned `::K::alpha` across the three profiles (12 checks).

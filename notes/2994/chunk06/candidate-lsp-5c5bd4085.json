@@ -1,0 +1,1895 @@
+{
+  "original/path-only-tcloo-receiver.tcl:tcl8.6:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpqza5zhpy",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl9.0:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmp9hxvlnjb",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl9.1:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpungx0svl",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "path-guards/path-guards.tcl:tcl8.6:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpmas5nmm5",
+    "file": "path-guards.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 6,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "path-guards.tcl",
+          "line0": 4,
+          "col0": 3,
+          "end_line0": 4,
+          "end_col0": 5,
+          "text": "{0",
+          "line1": 5,
+          "col1": 4,
+          "severity": "info",
+          "code": "I230",
+          "message": "Condition '0' is always false; the consequent branch is unreachable"
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 10,
+          "col0": 0,
+          "end_line0": 10,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 11,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 10,
+          "col0": 7,
+          "end_line0": 10,
+          "end_col0": 13,
+          "text": "unmade",
+          "line1": 11,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'unmade'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub unmade {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 11,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 12,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 11,
+          "col0": 7,
+          "end_line0": 11,
+          "end_col0": 14,
+          "text": "skipped",
+          "line1": 12,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'skipped'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub skipped {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 13,
+          "col0": 0,
+          "end_line0": 13,
+          "end_col0": 3,
+          "text": "obj",
+          "line1": 14,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "path-guards/path-guards.tcl:tcl9.0:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpbps6ssyu",
+    "file": "path-guards.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 6,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "path-guards.tcl",
+          "line0": 4,
+          "col0": 3,
+          "end_line0": 4,
+          "end_col0": 5,
+          "text": "{0",
+          "line1": 5,
+          "col1": 4,
+          "severity": "info",
+          "code": "I230",
+          "message": "Condition '0' is always false; the consequent branch is unreachable"
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 10,
+          "col0": 0,
+          "end_line0": 10,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 11,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 10,
+          "col0": 7,
+          "end_line0": 10,
+          "end_col0": 13,
+          "text": "unmade",
+          "line1": 11,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'unmade'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub unmade {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 11,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 12,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 11,
+          "col0": 7,
+          "end_line0": 11,
+          "end_col0": 14,
+          "text": "skipped",
+          "line1": 12,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'skipped'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub skipped {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 13,
+          "col0": 0,
+          "end_line0": 13,
+          "end_col0": 3,
+          "text": "obj",
+          "line1": 14,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "path-guards/path-guards.tcl:tcl9.1:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpb9humnod",
+    "file": "path-guards.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 6,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "path-guards.tcl",
+          "line0": 4,
+          "col0": 3,
+          "end_line0": 4,
+          "end_col0": 5,
+          "text": "{0",
+          "line1": 5,
+          "col1": 4,
+          "severity": "info",
+          "code": "I230",
+          "message": "Condition '0' is always false; the consequent branch is unreachable"
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 10,
+          "col0": 0,
+          "end_line0": 10,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 11,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 10,
+          "col0": 7,
+          "end_line0": 10,
+          "end_col0": 13,
+          "text": "unmade",
+          "line1": 11,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'unmade'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub unmade {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 11,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 12,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 11,
+          "col0": 7,
+          "end_line0": 11,
+          "end_col0": 14,
+          "text": "skipped",
+          "line1": 12,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'skipped'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub skipped {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "path-guards.tcl",
+          "line0": 13,
+          "col0": 0,
+          "end_line0": 13,
+          "end_col0": 3,
+          "text": "obj",
+          "line1": 14,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "lifetime-check/lifetime-check.tcl:tcl8.6:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmp4q7b9v8c",
+    "file": "lifetime-check.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 4,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "lifetime-check.tcl",
+          "line0": 5,
+          "col0": 0,
+          "end_line0": 5,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 6,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "lifetime-check.tcl",
+          "line0": 5,
+          "col0": 7,
+          "end_line0": 5,
+          "end_col0": 10,
+          "text": "obj",
+          "line1": 6,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "lifetime-check.tcl",
+          "line0": 9,
+          "col0": 0,
+          "end_line0": 9,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 10,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "lifetime-check.tcl",
+          "line0": 9,
+          "col0": 7,
+          "end_line0": 9,
+          "end_col0": 10,
+          "text": "obj",
+          "line1": 10,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "lifetime-check/lifetime-check.tcl:tcl9.0:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmptc0at6aa",
+    "file": "lifetime-check.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 4,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "lifetime-check.tcl",
+          "line0": 5,
+          "col0": 0,
+          "end_line0": 5,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 6,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "lifetime-check.tcl",
+          "line0": 5,
+          "col0": 7,
+          "end_line0": 5,
+          "end_col0": 10,
+          "text": "obj",
+          "line1": 6,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "lifetime-check.tcl",
+          "line0": 9,
+          "col0": 0,
+          "end_line0": 9,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 10,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "lifetime-check.tcl",
+          "line0": 9,
+          "col0": 7,
+          "end_line0": 9,
+          "end_col0": 10,
+          "text": "obj",
+          "line1": 10,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "lifetime-check/lifetime-check.tcl:tcl9.1:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpdpwpfuq5",
+    "file": "lifetime-check.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 4,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "lifetime-check.tcl",
+          "line0": 5,
+          "col0": 0,
+          "end_line0": 5,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 6,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "lifetime-check.tcl",
+          "line0": 5,
+          "col0": 7,
+          "end_line0": 5,
+          "end_col0": 10,
+          "text": "obj",
+          "line1": 6,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "lifetime-check.tcl",
+          "line0": 9,
+          "col0": 0,
+          "end_line0": 9,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 10,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "lifetime-check.tcl",
+          "line0": 9,
+          "col0": 7,
+          "end_line0": 9,
+          "end_col0": 10,
+          "text": "obj",
+          "line1": 10,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "class-lifetime/class-lifetime.tcl:tcl8.6:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpcm93_ivp",
+    "file": "class-lifetime.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 5,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 11,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 12,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 14,
+          "col0": 0,
+          "end_line0": 14,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 15,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 14,
+          "col0": 7,
+          "end_line0": 14,
+          "end_col0": 14,
+          "text": "deleted",
+          "line1": 15,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'deleted'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub deleted {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 15,
+          "col0": 0,
+          "end_line0": 15,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 16,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 15,
+          "col0": 7,
+          "end_line0": 15,
+          "end_col0": 13,
+          "text": "failed",
+          "line1": 16,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'failed'; did you mean 'file'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub failed {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "class-lifetime/class-lifetime.tcl:tcl9.0:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpwz8vajc4",
+    "file": "class-lifetime.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 5,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 11,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 12,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 14,
+          "col0": 0,
+          "end_line0": 14,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 15,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 14,
+          "col0": 7,
+          "end_line0": 14,
+          "end_col0": 14,
+          "text": "deleted",
+          "line1": 15,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'deleted'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub deleted {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 15,
+          "col0": 0,
+          "end_line0": 15,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 16,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 15,
+          "col0": 7,
+          "end_line0": 15,
+          "end_col0": 13,
+          "text": "failed",
+          "line1": 16,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'failed'; did you mean 'file'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub failed {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "class-lifetime/class-lifetime.tcl:tcl9.1:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmp5_uz1w_2",
+    "file": "class-lifetime.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 5,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 11,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 12,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 14,
+          "col0": 0,
+          "end_line0": 14,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 15,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 14,
+          "col0": 7,
+          "end_line0": 14,
+          "end_col0": 14,
+          "text": "deleted",
+          "line1": 15,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'deleted'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub deleted {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 15,
+          "col0": 0,
+          "end_line0": 15,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 16,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-lifetime.tcl",
+          "line0": 15,
+          "col0": 7,
+          "end_line0": 15,
+          "end_col0": 13,
+          "text": "failed",
+          "line1": 16,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'failed'; did you mean 'file'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub failed {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "class-retirements/class-retirements.tcl:tcl8.6:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmprug3wl0t",
+    "file": "class-retirements.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 4,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "class-retirements.tcl",
+          "line0": 11,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 12,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-retirements.tcl",
+          "line0": 11,
+          "col0": 7,
+          "end_line0": 11,
+          "end_col0": 15,
+          "text": "original",
+          "line1": 12,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'original'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub original {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "class-retirements.tcl",
+          "line0": 12,
+          "col0": 0,
+          "end_line0": 12,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 13,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-retirements.tcl",
+          "line0": 12,
+          "col0": 7,
+          "end_line0": 12,
+          "end_col0": 12,
+          "text": "child",
+          "line1": 13,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'child'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub child {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "class-retirements/class-retirements.tcl:tcl9.0:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpxz5e1nax",
+    "file": "class-retirements.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 4,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "class-retirements.tcl",
+          "line0": 11,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 12,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-retirements.tcl",
+          "line0": 11,
+          "col0": 7,
+          "end_line0": 11,
+          "end_col0": 15,
+          "text": "original",
+          "line1": 12,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'original'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub original {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "class-retirements.tcl",
+          "line0": 12,
+          "col0": 0,
+          "end_line0": 12,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 13,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-retirements.tcl",
+          "line0": 12,
+          "col0": 7,
+          "end_line0": 12,
+          "end_col0": 12,
+          "text": "child",
+          "line1": 13,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'child'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub child {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "class-retirements/class-retirements.tcl:tcl9.1:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmppdeo4dqp",
+    "file": "class-retirements.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 4,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "class-retirements.tcl",
+          "line0": 11,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 12,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-retirements.tcl",
+          "line0": 11,
+          "col0": 7,
+          "end_line0": 11,
+          "end_col0": 15,
+          "text": "original",
+          "line1": 12,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'original'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub original {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "class-retirements.tcl",
+          "line0": 12,
+          "col0": 0,
+          "end_line0": 12,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 13,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "class-retirements.tcl",
+          "line0": 12,
+          "col0": 7,
+          "end_line0": 12,
+          "end_col0": 12,
+          "text": "child",
+          "line1": 13,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'child'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub child {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "moved-shadow/moved-shadow.tcl:tcl8.6:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpli11skvu",
+    "file": "moved-shadow.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "moved-shadow/moved-shadow.tcl:tcl9.0:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmppct2o6k9",
+    "file": "moved-shadow.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "moved-shadow/moved-shadow.tcl:tcl9.1:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmp5t9kegkr",
+    "file": "moved-shadow.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "namespace-lifetime/namespace-lifetime.tcl:tcl8.6:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpzxpcf3dl",
+    "file": "namespace-lifetime.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 4,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "namespace-lifetime.tcl",
+          "line0": 9,
+          "col0": 20,
+          "end_line0": 9,
+          "end_col0": 25,
+          "text": "catch",
+          "line1": 10,
+          "col1": 21,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "namespace-lifetime.tcl",
+          "line0": 9,
+          "col0": 27,
+          "end_line0": 9,
+          "end_col0": 30,
+          "text": "obj",
+          "line1": 10,
+          "col1": 28,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "namespace-lifetime.tcl",
+          "line0": 13,
+          "col0": 0,
+          "end_line0": 13,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 14,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "namespace-lifetime.tcl",
+          "line0": 13,
+          "col0": 7,
+          "end_line0": 13,
+          "end_col0": 10,
+          "text": "obj",
+          "line1": 14,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "namespace-lifetime/namespace-lifetime.tcl:tcl9.0:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpdn24rbzj",
+    "file": "namespace-lifetime.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 4,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "namespace-lifetime.tcl",
+          "line0": 9,
+          "col0": 20,
+          "end_line0": 9,
+          "end_col0": 25,
+          "text": "catch",
+          "line1": 10,
+          "col1": 21,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "namespace-lifetime.tcl",
+          "line0": 9,
+          "col0": 27,
+          "end_line0": 9,
+          "end_col0": 30,
+          "text": "obj",
+          "line1": 10,
+          "col1": 28,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "namespace-lifetime.tcl",
+          "line0": 13,
+          "col0": 0,
+          "end_line0": 13,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 14,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "namespace-lifetime.tcl",
+          "line0": 13,
+          "col0": 7,
+          "end_line0": 13,
+          "end_col0": 10,
+          "text": "obj",
+          "line1": 14,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "namespace-lifetime/namespace-lifetime.tcl:tcl9.1:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpypjmop82",
+    "file": "namespace-lifetime.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 4,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "namespace-lifetime.tcl",
+          "line0": 9,
+          "col0": 20,
+          "end_line0": 9,
+          "end_col0": 25,
+          "text": "catch",
+          "line1": 10,
+          "col1": 21,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "namespace-lifetime.tcl",
+          "line0": 9,
+          "col0": 27,
+          "end_line0": 9,
+          "end_col0": 30,
+          "text": "obj",
+          "line1": 10,
+          "col1": 28,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "namespace-lifetime.tcl",
+          "line0": 13,
+          "col0": 0,
+          "end_line0": 13,
+          "end_col0": 5,
+          "text": "catch",
+          "line1": 14,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W302",
+          "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+        },
+        {
+          "file": "namespace-lifetime.tcl",
+          "line0": 13,
+          "col0": 7,
+          "end_line0": 13,
+          "end_col0": 10,
+          "text": "obj",
+          "line1": 14,
+          "col1": 8,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "aliased-teardown/aliased-teardown.tcl:tcl8.6:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpfb6fhf_m",
+    "file": "aliased-teardown.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "aliased-teardown.tcl",
+          "line0": 7,
+          "col0": 20,
+          "end_line0": 7,
+          "end_col0": 23,
+          "text": "obj",
+          "line1": 8,
+          "col1": 21,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "aliased-teardown/aliased-teardown.tcl:tcl9.0:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmp8rq36gyq",
+    "file": "aliased-teardown.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "aliased-teardown.tcl",
+          "line0": 7,
+          "col0": 20,
+          "end_line0": 7,
+          "end_col0": 23,
+          "text": "obj",
+          "line1": 8,
+          "col1": 21,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "aliased-teardown/aliased-teardown.tcl:tcl9.1:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmp0fbodu4x",
+    "file": "aliased-teardown.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "aliased-teardown.tcl",
+          "line0": 7,
+          "col0": 20,
+          "end_line0": 7,
+          "end_col0": 23,
+          "text": "obj",
+          "line1": 8,
+          "col1": 21,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "moved-class-teardown/moved-class-teardown.tcl:tcl8.6:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpw_ufzo5m",
+    "file": "moved-class-teardown.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "moved-class-teardown.tcl",
+          "line0": 8,
+          "col0": 20,
+          "end_line0": 8,
+          "end_col0": 23,
+          "text": "obj",
+          "line1": 9,
+          "col1": 21,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "moved-class-teardown/moved-class-teardown.tcl:tcl9.0:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpd1gjpu6c",
+    "file": "moved-class-teardown.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "moved-class-teardown.tcl",
+          "line0": 8,
+          "col0": 20,
+          "end_line0": 8,
+          "end_col0": 23,
+          "text": "obj",
+          "line1": 9,
+          "col1": 21,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "moved-class-teardown/moved-class-teardown.tcl:tcl9.1:diagnostics:None:None": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmp0kduvjeu",
+    "file": "moved-class-teardown.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "moved-class-teardown.tcl",
+          "line0": 8,
+          "col0": 20,
+          "end_line0": 8,
+          "end_col0": 23,
+          "text": "obj",
+          "line1": 9,
+          "col1": 21,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'obj'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        }
+      ]
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl8.6:hover:7:9": {
+    "tool": "tcl-probe lsp hover",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpotdwtp34",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": {
+      "line0": 7,
+      "col0": 9,
+      "word": "alpha"
+    },
+    "result": {
+      "status": "OK",
+      "contents": "**method** `::K::alpha` (0 param(s))",
+      "range": null
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl8.6:hover:8:17": {
+    "tool": "tcl-probe lsp hover",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpdnqgech7",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": {
+      "line0": 8,
+      "col0": 17,
+      "word": "alpha"
+    },
+    "result": {
+      "status": "OK",
+      "contents": "**method** `::K::alpha` (0 param(s))",
+      "range": null
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl8.6:completion:7:9": {
+    "tool": "tcl-probe lsp completion",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmp8zndkr_9",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": {
+      "line0": 7,
+      "col0": 9,
+      "word": "alpha"
+    },
+    "result": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "alpha",
+          "kind": "Function",
+          "detail": "method \u2014 ::K",
+          "insert_text": "alpha"
+        }
+      ]
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl8.6:completion:8:17": {
+    "tool": "tcl-probe lsp completion",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmple6wvsek",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": {
+      "line0": 8,
+      "col0": 17,
+      "word": "alpha"
+    },
+    "result": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "alpha",
+          "kind": "Function",
+          "detail": "method \u2014 ::K",
+          "insert_text": "alpha"
+        }
+      ]
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl9.0:hover:7:9": {
+    "tool": "tcl-probe lsp hover",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmps5q42zpq",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": {
+      "line0": 7,
+      "col0": 9,
+      "word": "alpha"
+    },
+    "result": {
+      "status": "OK",
+      "contents": "**method** `::K::alpha` (0 param(s))",
+      "range": null
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl9.0:hover:8:17": {
+    "tool": "tcl-probe lsp hover",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmporsfztts",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": {
+      "line0": 8,
+      "col0": 17,
+      "word": "alpha"
+    },
+    "result": {
+      "status": "OK",
+      "contents": "**method** `::K::alpha` (0 param(s))",
+      "range": null
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl9.0:completion:7:9": {
+    "tool": "tcl-probe lsp completion",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpum1i2dtp",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": {
+      "line0": 7,
+      "col0": 9,
+      "word": "alpha"
+    },
+    "result": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "alpha",
+          "kind": "Function",
+          "detail": "method \u2014 ::K",
+          "insert_text": "alpha"
+        }
+      ]
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl9.0:completion:8:17": {
+    "tool": "tcl-probe lsp completion",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpwd3qlf0n",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": {
+      "line0": 8,
+      "col0": 17,
+      "word": "alpha"
+    },
+    "result": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "alpha",
+          "kind": "Function",
+          "detail": "method \u2014 ::K",
+          "insert_text": "alpha"
+        }
+      ]
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl9.1:hover:7:9": {
+    "tool": "tcl-probe lsp hover",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpk5swxdc7",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": {
+      "line0": 7,
+      "col0": 9,
+      "word": "alpha"
+    },
+    "result": {
+      "status": "OK",
+      "contents": "**method** `::K::alpha` (0 param(s))",
+      "range": null
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl9.1:hover:8:17": {
+    "tool": "tcl-probe lsp hover",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpdhn2m34d",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": {
+      "line0": 8,
+      "col0": 17,
+      "word": "alpha"
+    },
+    "result": {
+      "status": "OK",
+      "contents": "**method** `::K::alpha` (0 param(s))",
+      "range": null
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl9.1:completion:7:9": {
+    "tool": "tcl-probe lsp completion",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpc6dybojt",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": {
+      "line0": 7,
+      "col0": 9,
+      "word": "alpha"
+    },
+    "result": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "alpha",
+          "kind": "Function",
+          "detail": "method \u2014 ::K",
+          "insert_text": "alpha"
+        }
+      ]
+    }
+  },
+  "original/path-only-tcloo-receiver.tcl:tcl9.1:completion:8:17": {
+    "tool": "tcl-probe lsp completion",
+    "binary": {
+      "path": "/workspace/chunk06-2994/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T20:49:24Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-20T20:47:35Z"
+    },
+    "warnings": [],
+    "server_dir": "/workspace/scratch/chunk06-replay/tmpsi0wpfvj",
+    "file": "path-only-tcloo-receiver.tcl",
+    "position_encoding": "utf-16",
+    "position": {
+      "line0": 8,
+      "col0": 17,
+      "word": "alpha"
+    },
+    "result": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "alpha",
+          "kind": "Function",
+          "detail": "method \u2014 ::K",
+          "insert_text": "alpha"
+        }
+      ]
+    }
+  }
+}
