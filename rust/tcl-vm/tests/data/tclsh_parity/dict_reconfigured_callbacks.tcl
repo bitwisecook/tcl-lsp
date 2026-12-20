@@ -29,6 +29,7 @@ if {[llength [info commands dict]] == 0} {
         mapped ::mapped_proc fixed {::mapped_fixed value} size ::mapped_size evaluated ::eval]
     puts [list changed_map [dict size {a 1}] [collect_exact] [collect_prefix]]
     set list_script [list ::tcl::dict::get]
+    set list_success [list ::tcl::dict::get {total 3} total]
     foreach {label call} {
         mapped {dict mapped}
         fixed {dict fixed}
@@ -40,6 +41,8 @@ if {[llength [info commands dict]] == 0} {
         set code [catch $call message options]
         puts [list $label $code $message [dict get $options -errorcode]]
     }
+    puts [list eval_success [dict evaluated {dict get {total 2} total}]]
+    puts [list eval_list_success [dict evaluated $list_success]]
     namespace ensemble configure ::dict -map $saved
     report_callback restored
 }
