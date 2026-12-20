@@ -49,3 +49,28 @@ stderr and exit 0. The same fresh `326248d21` server still emits W220
 ([result](alias-candidate-before.json)). This exercises the same
 inherited interpreter state without a literal `source` head in the
 driver's call to the entry. The board tracks it as Q01.23.
+
+## Deferred procedure and evaluated script controls
+
+Each variant runs in a separate workspace with the same library and main file.
+For the deferred procedure, end the driver with:
+
+```tcl
+proc run {} {source {/absolute/main.tcl}}
+run
+```
+
+For the evaluated script, use:
+
+```tcl
+set script {source {/absolute/main.tcl}}
+eval $script
+```
+
+All five pinned Tcl versions produce the same three lines for both variants.
+Settled LSP diagnostics on the fresh `326248d21` server with dialect Tcl 8.6
+show W220 at 1:15 for the [deferred procedure](procedure-candidate-before.json)
+and [evaluated script](eval-candidate-before.json). The
+[direct-source control](direct-candidate-before.json) already suppresses the
+diagnostic. See the [portable workspace replay](../../workspace-replay.py)
+and its [45 pinned native rows](native.tsv).
