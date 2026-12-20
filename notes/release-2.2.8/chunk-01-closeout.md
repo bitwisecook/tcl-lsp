@@ -46,7 +46,20 @@ immediate rebind, delayed rebind, inherited trace and relative-cwd controls
 agree with all five pinned Tcl interpreters. The four focused tests and all 40 fresh workspace diagnostics pass at
 `326248d21`. Combined [PR #3217](https://github.com/bitwisecook/tcl-lsp/pull/3217) at
 `f9d9813e2` passes both local gates and 150 pinned Tcl rewrite comparisons.
-Exact CI, review, and the clean merged replay are pending.
+The deferred-procedure, substituted-source, and direct-source controls
+passed on the original integration proof. The exact settled editor replay
+at `15aaff049` and the exact CLI replay at `78c3e0c04` showed that an
+alias to `source` or `eval $script` could still report W220 on the first
+observable store on all five dialects. The PR remains held.
+
+The shared correction on `codex/2.2.8-01-2953-entry` at `108c135e8`
+requires a closed workspace entry and one exact admitted dependency. The
+compiler continues to check both files' executable effects. An additional
+admitted file invalidates the editor proof, even if the index finds no
+literal incoming source edge. Chunk 01 validates both diagnostic
+surfaces. Chunk 03 retains the combined PR, exact gates, merge and clean
+replay.
+[Independent exact editor results](c221/repros/inherited-substitution/exact-15aaff049/)
 [Candidate receipt](c221/chunk-01-w220.md)
 
 ## Deferred and post-RC checkpoints
@@ -63,7 +76,7 @@ are the checkpoints for work without a candidate.
 
 | Issue and finding | Checkpoint |
 | --- | --- |
-| #3202 §1 and F3 | [PR #3205](https://github.com/bitwisecook/tcl-lsp/pull/3205), narrowed exact head `95c21bac8` on `claude/01-3202`, synced to `602becf29`. Both local gates, all 553 analyser tests, and the [fresh runtime-selected body replay](../3202/chunk01/README.md) pass. Exact CI and review are pending at this checkpoint. |
+| #3202 §1 and F3 | [PR #3205](https://github.com/bitwisecook/tcl-lsp/pull/3205) still publishes `95c21bac8`. The TclOO review correction at `d46f2db62` passed both local gates, all 553 analyser tests and [15 pinned native and fresh editor rows](../3202/chunk01/definition-suffix-d46f2db62.tsv). Mainline `db753102c` is included in `5dd05f812` on `codex/2.2.8-01-3202-checkpoint`. Run both gates at the resync and refresh exact review and CI before merging the post-RC PR. [Round-nine review](https://github.com/bitwisecook/tcl-lsp/pull/3205#discussion_r4993233338) |
 | #3202 namespace existence and F4 | `f561cd89c` on `codex/2.2.8-01-3202-namespaces` has the namespace regression. Reuse the command-binding lattice's namespace transfer and intersection rules at actual prefix-body entry. F4 is the unset-variable read through a bound script. [Validator report](validation/chunk-01-1655/REPORT.md) |
 | #3204, C353 | Start from `fdeecbe76` with the native stock-command sweep. Preserve package/auto-load controls, runtime retirement, and namespace deletion and recreation. [Validator report](validation/chunk-01-3199/REPORT.md) |
 | #3108 | Load-level and factory-body command-substitution completion. [Issue repros](https://github.com/bitwisecook/tcl-lsp/issues/3108) |
