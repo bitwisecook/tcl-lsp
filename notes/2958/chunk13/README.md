@@ -108,3 +108,17 @@ rebinds the command in the second. All five pinned shells print
 `3411c066b` assigns the replay to the bracketed command and retains
 the first argument's value.
 [Native and fail-first evidence](nested-list-replay/)
+
+Both gates passed on `3411c066b`, including 30 smoke tests.
+The full compiler unit suite passed 7,248 tests with two existing ignores.
+All 223 codegen, depth and golden tests, the CLI specialisation test and
+all 33 TclVM CLI integration tests passed. The fresh TclVM matched the
+27 original and 10 new pinned comparisons, including the rebound list
+argument and the multi-command coroutine control. All five diagnostic
+probes were fresh. [Gates and replay](resume-3411c066/)
+
+The branch merged disjoint `rust` `602becf29` under Q05.5 and
+[PR #3212](https://github.com/bitwisecook/tcl-lsp/pull/3212) fast-forwarded
+to `796d83377169b6bbee54152abe061eeb7c663a5d`. The product diff is
+byte-identical across the merge. Exact-head CI and code review apply to
+the published head. The clean merged replay awaits the release order.
