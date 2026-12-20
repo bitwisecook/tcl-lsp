@@ -1,0 +1,13 @@
+---- safe_child_clock_uses_the_release_alias_surface stdout ----
+
+thread 'safe_child_clock_uses_the_release_alias_surface' (577132) panicked at tests/rename_interp_semantics.rs:42:9:
+assertion `left == right` failed
+  left: Error
+ right: Ok
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    safe_child_clock_uses_the_release_alias_surface
+
+test result: FAILED. 22 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
