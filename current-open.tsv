@@ -182,3 +182,4 @@
 3204	Rename onto a namespaced or init.tcl stock command (tclLog, ::tcl::mathop::+, ::oo::define) still retires the source
 3221	W220 reports a namespace variable write as unread when a caller reads it
 3222	O100 increment operand substitution changes the Tcl 9 result
+3224	W123 misses a TclOO receiver removed by the inherited destroy method

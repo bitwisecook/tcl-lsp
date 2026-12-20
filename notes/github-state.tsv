@@ -650,3 +650,4 @@ issue	github_state	state_reason	labels	audit_status
 3204	open			reproduced
 3221	open		bug,compiler	untriaged
 3222	open		bug,compiler	untriaged
+3224	open		bug,compiler	untriaged
