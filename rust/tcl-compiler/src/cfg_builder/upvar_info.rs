@@ -863,11 +863,10 @@ fn replaces_frame(registry: &CommandRegistry, command: &str) -> bool {
         .contains(tcl_registry::Traits::REPLACES_FRAME)
 }
 
-/// A command run by `tailcall` executes in the caller's frame, so whatever it
-/// links, reads or writes there (`tailcall global n`, `tailcall w` where `w`
-/// does `upvar 1 n x`) is a caller-frame effect this summary cannot name.
+/// The replacement command executes in the caller's frame. Its frame
+/// selections can read, write or link cells in any ancestor of that frame.
 fn widen_for_frame_replacement(info: &mut UpvarInfo) {
-    info.caller_frame_opaque_writes = true;
+    widen_beyond_caller(info, FrameLevel::Dynamic);
     info.caller_frame_opaque_reads = true;
 }
 
@@ -1188,6 +1187,8 @@ fn record_embedded_frame_effects(
             bindings.for_each_resolved_command_words(words, namespace, |target, invocation| {
                 if !target.registry_backed {
                     record_plain_call(&target.command, info);
+                } else if replaces_frame(registry, &target.command) {
+                    widen_for_frame_replacement(info);
                 } else if registry
                     .frame_effect(&target.command)
                     .is_some_and(|spec| spec.layout == FrameArgLayout::AliasPairs)
@@ -1201,6 +1202,8 @@ fn record_embedded_frame_effects(
                     record_embedded_alias(invocation, &written, params, registry, info);
                 }
             });
+        } else if replaces_frame(registry, command) {
+            widen_for_frame_replacement(info);
         } else if registry
             .frame_effect(command)
             .is_some_and(|spec| spec.layout == FrameArgLayout::AliasPairs)
