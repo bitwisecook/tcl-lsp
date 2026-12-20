@@ -1,0 +1,9 @@
+cd /workspace/steward-rust
+source scripts/dev/agent-build-env.sh
+export TCL_LSP_TCL_BIN_DIR=/workspace/steward-rust/.reference-bin LC_ALL=C.UTF-8 LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1
+unset TCL_LIBRARY
+receipt=/workspace/steward-audit/notes/release-2.2.8/2911/chunk-05
+results=/workspace/steward-05-verification
+python3 "$receipt/replay.py" "$results" --rewrites
+python3 "$receipt/check-replay.py" "$results"
+python3 "$results/compare-archive.py"
