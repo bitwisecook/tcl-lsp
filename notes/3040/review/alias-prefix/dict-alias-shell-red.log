@@ -1,0 +1,23 @@
+    Finished `test` profile [unoptimized] target(s) in 0.05s
+     Running tests/tclsh_parity.rs (target/debug/build/tcl-runtime/69751097f64b6295/out/tclsh_parity-69751097f64b6295)
+
+running 1 test
+test the_runtime_reads_each_script_as_each_tclsh_does ... FAILED
+
+failures:
+
+---- the_runtime_reads_each_script_as_each_tclsh_does stdout ----
+
+thread 'the_runtime_reads_each_script_as_each_tclsh_does' (845460) panicked at tests/tclsh_parity.rs:194:17:
+assertion `left == right` failed: dict_reconfigured_callbacks on V8_5 from File
+  left: "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} NONE\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nalias_fixed 1 {wrong # args: should be \"dict alias_fixed varName key ?key ...? value\"} NONE\nalias_forwarded 1 {wrong # args: should be \"dict alias_forwarded varName key ?key ...? value\"} NONE\nalias_wrapper 1 {wrong # args: should be \"dict alias_wrapper varName key ?key ...? value\"} NONE\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n"
+ right: "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} NONE\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_runtime_reads_each_script_as_each_tclsh_does
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
+
+error: test failed, to rerun pass `--test tclsh_parity`

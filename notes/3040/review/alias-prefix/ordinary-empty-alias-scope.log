@@ -1,0 +1,42 @@
+Tcl 8.4 native
+legacy
+Earlier C234 candidate TclVM
+legacy
+C241 TclVM
+legacy
+Tcl 8.5 native
+direct 1 {wrong # args: should be "::plain_dict_target varName key ?key ...? value"} NONE
+ordinary 1 {wrong # args: should be "::probe::ordinary mapped varName key ?key ...? value"} NONE
+Earlier C234 candidate TclVM
+direct 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} NONE
+ordinary 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} NONE
+C241 TclVM
+direct 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+ordinary 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+Tcl 8.6 native
+direct 1 {wrong # args: should be "::plain_dict_target dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ordinary 1 {wrong # args: should be "::probe::ordinary mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
+Earlier C234 candidate TclVM
+direct 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ordinary 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+C241 TclVM
+direct 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ordinary 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+Tcl 9.0 native
+direct 1 {wrong # args: should be "::plain_dict_target dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ordinary 1 {wrong # args: should be "::probe::ordinary mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
+Earlier C234 candidate TclVM
+direct 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ordinary 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+C241 TclVM
+direct 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ordinary 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+Tcl 9.1 native
+direct 1 {wrong # args: should be "::plain_dict_target dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ordinary 1 {wrong # args: should be "::probe::ordinary mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
+Earlier C234 candidate TclVM
+direct 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ordinary 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+C241 TclVM
+direct 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ordinary 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
