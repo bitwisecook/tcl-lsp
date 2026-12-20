@@ -37,6 +37,7 @@ use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, FatalTail, ScriptCompileTarget};
 use tcl_syntax::expr::{BinOp, UnaryOp};
 
+use crate::cmd_frames::{CommandFrame, FrameOwner, ScriptFrame};
 use crate::command::{Command, ProcDef, command_lookup_error};
 use crate::expr;
 use crate::interp::{CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, Vm, err, ok};
@@ -123,6 +124,8 @@ struct CaughtState {
 /// pushes its resume value via [`Frame::push_operand`]).
 pub(crate) struct Frame {
     asm: Rc<FunctionAsm>,
+    script_frame: ScriptFrame,
+    command_frame: Option<Rc<CommandFrame>>,
     /// The objects the unit has pushed for its literal words.
     literal_values: Rc<crate::compiled::LiteralValues>,
     /// Canonical unrooted namespace whose command bindings this bytecode was
@@ -316,6 +319,7 @@ pub(crate) struct CatchCtx {
 /// script activation, whose result replaces the builtin's placeholder.
 pub(crate) struct EvalReq {
     pub(crate) script: crate::compiled::CompiledUnit,
+    pub(crate) location: ScriptFrame,
     /// The `errorInfo` body-frame label (`Some("eval")`/`Some("uplevel")`), or
     /// `None` for a command substitution.
     pub(crate) label: Option<&'static str>,
@@ -452,6 +456,8 @@ impl Frame {
         let foreach_pairs = Rc::new(pair_foreach(&asm));
         Self {
             asm,
+            script_frame: ScriptFrame::Eval,
+            command_frame: None,
             literal_values,
             source_namespace,
             profile_generation,
@@ -526,10 +532,25 @@ impl Frame {
         Self::new(unit, false)
     }
 
+    fn new_procedure(proc: &ProcDef, owner: Option<FrameOwner>) -> Self {
+        let mut frame = Self::new(proc.body.clone(), true);
+        frame.script_frame = ScriptFrame::Procedure {
+            origin: proc.body_location.clone(),
+            owner: owner.unwrap_or_else(|| {
+                proc.lambda_term.as_ref().map_or_else(
+                    || FrameOwner::Proc(proc.name.clone()),
+                    |term| FrameOwner::Lambda(term.clone()),
+                )
+            }),
+        };
+        frame
+    }
+
     /// A coroutine's base activation; `top_level` when the coroutine was
     /// created with no other command active.
     pub(crate) fn coroutine_base(unit: crate::compiled::CompiledUnit, top_level: bool) -> Self {
         let mut frame = Self::new(unit, false);
+        frame.script_frame = ScriptFrame::Transparent;
         if top_level {
             frame.role = ActivationRole::TopLevel { direct: false };
         }
@@ -570,6 +591,7 @@ impl Frame {
     /// scanner instead of the bytecode dispatch when `subst` is set.
     pub(crate) fn new_subst(req: SubstReq, placeholder: crate::compiled::CompiledUnit) -> Self {
         let mut f = Self::new(placeholder, false);
+        f.script_frame = ScriptFrame::Transparent;
         f.subst = Some(Box::new(crate::subst::SubstState::new(
             req.template,
             req.backslashes,
@@ -600,6 +622,7 @@ impl Frame {
                 line.saturating_sub(1)
             });
         let mut f = Self::new(placeholder, false);
+        f.script_frame = ScriptFrame::Transparent;
         f.body_invocation = req.invocation;
         f.each_loop = Some(Box::new(EachLoopState {
             name: req.name,
@@ -783,7 +806,10 @@ enum ScriptNamespace {
     CommandBoundary(String),
     /// Run at the existing call-frame level `N` (`uplevel N`), in that
     /// frame's namespace, carrying the frames above it on the activation.
-    Level(usize),
+    CommandBody {
+        target: Option<usize>,
+        location: ScriptFrame,
+    },
 }
 
 /// A coroutine suspend request, produced by the `yield`/`yieldto` builtins and
@@ -1492,7 +1518,7 @@ impl Vm {
 
     /// Run a module just returned by this VM's current compile service.
     pub(crate) fn run_current_module(&mut self, module: &ModuleAsm) -> Completion<Value> {
-        self.run_current_module_as(module, ActivationRole::Plain, None)
+        self.run_current_module_as(module, ActivationRole::Plain, None, ScriptFrame::Eval)
     }
 
     /// [`Self::run_current_module`], its activation standing for `role`; a
@@ -1503,6 +1529,7 @@ impl Vm {
         module: &ModuleAsm,
         role: ActivationRole,
         words: Option<Vec<Value>>,
+        location: ScriptFrame,
     ) -> Completion<Value> {
         if let Err(error) = self.validate_module_profile(module) {
             return crate::command::completion_from_tcl_error(error);
@@ -1526,6 +1553,7 @@ impl Vm {
         }
         let mut initial = Frame::new(unit, false);
         initial.role = role;
+        initial.script_frame = location;
         self.run_activation(initial)
     }
 
@@ -1599,7 +1627,18 @@ impl Vm {
     fn drive(&mut self, acts: &mut Vec<Frame>, mode: DriveMode) -> RunExit {
         self.activation_depth += 1;
         self.pending.evaluation_depth += 1;
-        let exit = self.drive_loop(acts, mode);
+        let caller = self.command_frame.clone();
+        let mut previous = caller.clone();
+        for frame in acts.iter().filter_map(|act| act.command_frame.as_ref()) {
+            frame.attach(previous);
+            previous = Some(Rc::clone(frame));
+        }
+        let exit = self.drive_loop(acts, mode, caller.as_ref());
+        if let Some(frame) = acts.iter().find_map(|act| act.command_frame.as_ref()) {
+            // On yield the suspended chain will be attached to its next caller.
+            frame.attach(None);
+        }
+        self.command_frame = caller;
         self.pending.evaluation_depth -= 1;
         self.finish_cancellation();
         self.activation_depth -= 1;
@@ -1688,7 +1727,7 @@ impl Vm {
                 argv,
             } => match self.enter_proc(&proc, &invoked, &argv) {
                 Ok(()) => {
-                    let mut frame = Frame::new(proc.body.clone(), true);
+                    let mut frame = Frame::new_procedure(&proc, None);
                     frame.handler_words = std::mem::take(&mut self.pending.handler_words);
                     self.push_frame(acts, frame);
                     TickAction::Resume
@@ -1710,7 +1749,17 @@ impl Vm {
                 frame.cleanup_proc = cleanup_proc;
                 frame.fatal_tail = fatal_tail;
                 match namespace {
-                    ScriptNamespace::Inherit => {}
+                    ScriptNamespace::Inherit => {
+                        let parent = acts.last().expect("child script has a parent");
+                        if parent.subst.is_none()
+                            && parent.each_loop.as_ref().is_none_or(|state| state.compiled)
+                        {
+                            frame.script_frame = ScriptFrame::Substitution {
+                                first_line: Some(frame.script_line_base.saturating_add(1)),
+                                display_file: None,
+                            };
+                        }
+                    }
                     ScriptNamespace::CommandBoundary(namespace) => {
                         match self.enter_replay_namespace(namespace) {
                             Ok(previous) => frame.replay_namespace_restore = previous,
@@ -1724,8 +1773,11 @@ impl Vm {
                             }
                         }
                     }
-                    ScriptNamespace::Level(target) => {
-                        frame.level_restore = Some(Box::new(self.enter_level(target)));
+                    ScriptNamespace::CommandBody { target, location } => {
+                        frame.script_frame = location;
+                        if let Some(target) = target {
+                            frame.level_restore = Some(Box::new(self.enter_level(target)));
+                        }
                     }
                 }
                 self.push_frame(acts, frame);
@@ -1761,8 +1813,38 @@ impl Vm {
         }
     }
 
-    fn drive_loop(&mut self, acts: &mut Vec<Frame>, mode: DriveMode) -> RunExit {
+    fn select_command_frame(&mut self, acts: &mut [Frame], caller: Option<&Rc<CommandFrame>>) {
+        let (top, parents) = acts
+            .split_last_mut()
+            .expect("activation stack is non-empty");
+        let parent = parents
+            .iter()
+            .rev()
+            .find_map(|frame| frame.command_frame.as_ref())
+            .or(caller);
+        if top.command_frame.is_none()
+            && let Some(context) = top
+                .script_frame
+                .context(self.current_frame_id(), parent.map(Rc::as_ref))
+        {
+            let frame = Rc::new(CommandFrame::new(Rc::clone(&top.asm), context));
+            frame.attach(parent.cloned());
+            top.command_frame = Some(frame);
+        }
+        if let Some(frame) = &top.command_frame {
+            frame.set_pc(top.pc);
+        }
+        self.command_frame = top.command_frame.as_ref().or(parent).cloned();
+    }
+
+    fn drive_loop(
+        &mut self,
+        acts: &mut Vec<Frame>,
+        mode: DriveMode,
+        caller: Option<&Rc<CommandFrame>>,
+    ) -> RunExit {
         loop {
+            self.select_command_frame(acts, caller);
             // Catch's result and option stores finish before the command's
             // successful completion exposes any pending cancellation.
             let completing_catch = acts.last().and_then(Self::innermost_caught).is_some();
@@ -6446,9 +6528,10 @@ impl Vm {
                 label: req.label,
                 cleanup_proc: req.cleanup_proc,
                 fatal_tail: req.fatal_tail,
-                namespace: req
-                    .level
-                    .map_or(ScriptNamespace::Inherit, ScriptNamespace::Level),
+                namespace: ScriptNamespace::CommandBody {
+                    target: req.level,
+                    location: req.location,
+                },
             }));
         }
         // A `catch` defers its body the same way, but into a catch frame
@@ -6826,6 +6909,7 @@ impl Vm {
             // nested drive must not get a different lifecycle from the
             // trampoline's `PushScript`.
             let mut frame = Frame::new_script(req.script, req.label);
+            frame.script_frame = req.location;
             frame.fatal_tail = req.fatal_tail;
             if let Some(target) = req.level {
                 frame.level_restore = Some(Box::new(self.enter_level(target)));
@@ -6949,7 +7033,7 @@ impl Vm {
                     Err(error) => return crate::command::completion_from_tcl_error(error),
                 };
                 match self.enter_proc(&p, &Value::string(name), argv) {
-                    Ok(()) => self.run_activation(Frame::new(p.body.clone(), true)),
+                    Ok(()) => self.run_activation(Frame::new_procedure(&p, None)),
                     Err(c) => c,
                 }
             }
@@ -7015,8 +7099,9 @@ impl Vm {
                 return crate::command::upvar_link_error(error, storage, local);
             }
         }
+        let owner = frame.command_frame_owner(self);
         self.oo.call_stack.push(frame);
-        let result = self.run_activation(Frame::new(proc.body.clone(), true));
+        let result = self.run_activation(Frame::new_procedure(proc, Some(owner)));
         self.oo.call_stack.pop();
         result
     }

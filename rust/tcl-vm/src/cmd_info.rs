@@ -154,6 +154,7 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 Err(e) => vm.cmd_error(e),
             }
         }
+        "frame" => crate::cmd_frames::info_frame(vm, rest),
         // commands/procs route through the shared namespace-aware core (over the
         // `Namespaces` enumeration rungs), which gives the VM correct qualified
         // patterns + global-scope visibility.

@@ -108,7 +108,7 @@ fn eval_subst(
     evaluation: CommandEvaluation,
     first_line: Option<u32>,
 ) -> Result<Value, TclError> {
-    let c = vm.eval_source_as(inner, evaluation)?;
+    let c = vm.eval_command_substitution(inner, evaluation, first_line, None)?;
     // A compiled command substitutes its words inline: the error's command is
     // logged, and the command around it is not logged again. Evaluated
     // directly, the substitution is a script of its own (C's nested

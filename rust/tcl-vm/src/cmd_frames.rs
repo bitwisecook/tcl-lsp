@@ -1,0 +1,340 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Command locations (TIP 280), independent of the variable-scope stack.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use tcl_bytecode::{FunctionAsm, Instruction};
+use tcl_lexer::{Lexer, SourceMap, TokenType, group_commands};
+use tcl_runtime_api::Completion;
+use tcl_syntax::text::TclText;
+use tcl_syntax::word_rules::WordValueRules;
+
+use crate::command::completion_from_tcl_error;
+use crate::interp::{Vm, err_wrong_args, ok};
+use crate::value::Value;
+
+/// The physical location at which a script begins. This travels with a
+/// definition even if the script that defined it has finished or was renamed
+/// with `info script`.
+#[derive(Clone, Default)]
+pub(crate) struct FrameOrigin {
+    pub(crate) file: Option<Rc<[u8]>>,
+    pub(crate) line_base: u32,
+}
+
+impl FrameOrigin {
+    pub(crate) fn list_body(mut self, text: &str) -> Option<Self> {
+        let first = tcl_syntax::list::find_element(text, 0).ok()??;
+        let body = tcl_syntax::list::find_element(text, first.next).ok()??;
+        if !body.literal {
+            return None;
+        }
+        let offset = u32::try_from(body.value.start).ok()?;
+        self.line_base = self
+            .line_base
+            .saturating_add(SourceMap::new(text).position_at(offset).line);
+        Some(self)
+    }
+}
+
+#[derive(Default)]
+pub(crate) enum ScriptFrame {
+    #[default]
+    Eval,
+    Source(FrameOrigin),
+    Procedure {
+        origin: Option<FrameOrigin>,
+        owner: FrameOwner,
+    },
+    Uplevel,
+    Transparent,
+    Substitution {
+        first_line: Option<u32>,
+        display_file: Option<Rc<[u8]>>,
+    },
+}
+
+impl ScriptFrame {
+    pub(crate) fn context(
+        &self,
+        scope: Option<u64>,
+        caller: Option<&CommandFrame>,
+    ) -> Option<FrameContext> {
+        let inherited = caller.map(|frame| &frame.context);
+        let mut context = FrameContext {
+            owner: inherited
+                .filter(|parent| parent.scope == scope)
+                .and_then(|parent| parent.owner.clone()),
+            scope,
+            ..FrameContext::default()
+        };
+        match self {
+            Self::Eval => {}
+            Self::Source(origin) => context.origin = origin.clone(),
+            Self::Procedure { origin, owner } => {
+                context.origin = origin.clone().unwrap_or_default();
+                context.owner = Some(owner.clone());
+                context.procedure_body = true;
+            }
+            Self::Uplevel => {
+                context.owner = inherited.and_then(|parent| parent.owner.clone());
+                context.scope = inherited.and_then(|parent| parent.scope);
+            }
+            Self::Substitution {
+                first_line,
+                display_file,
+            } => {
+                if let Some(parent) = inherited {
+                    context = parent.clone();
+                    context.shared = true;
+                }
+                if let Some(first_line) = first_line {
+                    context.origin.line_base = context
+                        .origin
+                        .line_base
+                        .saturating_add(first_line.saturating_sub(1));
+                }
+                if let Some(file) = display_file {
+                    context.display_file = Some(Rc::clone(file));
+                }
+            }
+            Self::Transparent => return None,
+        }
+        Some(context)
+    }
+}
+
+#[derive(Clone)]
+pub(crate) enum FrameOwner {
+    Proc(String),
+    Lambda(Value),
+    Method {
+        name: Option<String>,
+        declaring_key: &'static str,
+        declaring_name: String,
+    },
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct FrameContext {
+    pub(crate) origin: FrameOrigin,
+    pub(crate) display_file: Option<Rc<[u8]>>,
+    pub(crate) owner: Option<FrameOwner>,
+    pub(crate) scope: Option<u64>,
+    pub(crate) procedure_body: bool,
+    /// A command substitution or inlined body replaces the preceding
+    /// command's location at the same logical depth.
+    pub(crate) shared: bool,
+}
+
+pub(crate) struct CommandFrame {
+    asm: Rc<FunctionAsm>,
+    pc: Cell<usize>,
+    caller: RefCell<Option<Rc<Self>>>,
+    pub(crate) context: FrameContext,
+}
+
+impl CommandFrame {
+    pub(crate) fn new(asm: Rc<FunctionAsm>, context: FrameContext) -> Self {
+        Self {
+            asm,
+            pc: Cell::new(0),
+            caller: RefCell::new(None),
+            context,
+        }
+    }
+
+    pub(crate) fn set_pc(&self, pc: usize) {
+        self.pc.set(pc);
+    }
+
+    pub(crate) fn attach(&self, caller: Option<Rc<Self>>) {
+        self.caller.replace(caller);
+    }
+
+    fn caller(&self) -> Option<Rc<Self>> {
+        let mut caller = self.caller.borrow().clone();
+        if self.context.shared {
+            while caller.as_ref().is_some_and(|frame| frame.context.shared) {
+                caller = caller.and_then(|frame| frame.caller.borrow().clone());
+            }
+            caller = caller.and_then(|frame| frame.caller.borrow().clone());
+        }
+        caller
+    }
+
+    fn instruction(&self) -> Option<&Instruction> {
+        self.asm.instructions.get(self.pc.get())
+    }
+
+    fn position(&self) -> (&str, u32) {
+        let (command, line) = self
+            .instruction()
+            .map_or(("", 1), Instruction::error_info_text);
+        let line = if self.asm.body_base_line == 0 {
+            line
+        } else {
+            line.saturating_sub(self.asm.body_base_line)
+                .saturating_add(1)
+        };
+        (
+            command,
+            self.context.origin.line_base.saturating_add(line.max(1)),
+        )
+    }
+
+    /// Locate a script's literal argument in the current command. Use the
+    /// shared lexer to recover word positions from the retained command
+    /// spelling. An expanded or substituted word carries no literal location.
+    pub(crate) fn literal_argument(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        from_end: usize,
+        value: &Value,
+    ) -> Option<FrameOrigin> {
+        let file = Rc::clone(self.context.origin.file.as_ref()?);
+        let (command, line) = self.position();
+        let tokens = Lexer::with_config(command, config).tokenise_all().ok()?;
+        let grouped = group_commands(&tokens, command, config);
+        let [entry] = grouped.as_slice() else {
+            return None;
+        };
+        if !entry.expand_markers.is_empty() {
+            return None;
+        }
+        let word = entry.words.iter().rev().nth(from_end)?;
+        let [token] = tokens.get(word.tokens.clone())? else {
+            return None;
+        };
+        let source_map = SourceMap::new(command);
+        let inner = source_map.token_text(*token);
+        let text = match token.kind {
+            TokenType::Str => WordValueRules::from_config(&config).collapse_braced_word(inner),
+            TokenType::Esc => config.read_escapes(inner)?,
+            _ => return None,
+        };
+        if text.as_ref() != value.to_str().as_ref() {
+            return None;
+        }
+        let line_offset = source_map.position_at(word.span.start()).line;
+        Some(FrameOrigin {
+            line_base: line.saturating_add(line_offset).saturating_sub(1),
+            file: Some(file),
+        })
+    }
+
+    fn value(&self, vm: &Vm) -> Value {
+        let (command, line) = self.position();
+        let file = self
+            .context
+            .display_file
+            .as_ref()
+            .or(self.context.origin.file.as_ref());
+        let kind = match (file, self.context.procedure_body) {
+            (Some(_), _) => "source",
+            (None, true) => "proc",
+            (None, false) => "eval",
+        };
+        let mut words = vec![
+            Value::string("type"),
+            Value::string(kind),
+            Value::string("line"),
+            Value::int(i64::from(line)),
+        ];
+        if let Some(file) = file {
+            words.extend([
+                Value::string("file"),
+                Value::text(TclText::from_bytes(file.to_vec())),
+            ]);
+        }
+        words.extend([Value::string("cmd"), Value::string(command)]);
+        match &self.context.owner {
+            Some(FrameOwner::Proc(name)) => {
+                words.extend([Value::string("proc"), Value::string(format!("::{name}"))]);
+            }
+            Some(FrameOwner::Lambda(lambda)) => {
+                words.extend([Value::string("lambda"), lambda.clone()]);
+            }
+            Some(FrameOwner::Method {
+                name,
+                declaring_key,
+                declaring_name,
+            }) => {
+                if let Some(name) = name {
+                    words.extend([Value::string("method"), Value::string(name.as_str())]);
+                }
+                words.extend([
+                    Value::string(*declaring_key),
+                    Value::string(declaring_name.as_str()),
+                ]);
+            }
+            None => {}
+        }
+        if let Some(level) = self
+            .context
+            .scope
+            .and_then(|scope| vm.frame_distance(scope))
+        {
+            words.extend([
+                Value::string("level"),
+                Value::int(i64::try_from(level).unwrap_or(i64::MAX)),
+            ]);
+        }
+        Value::list(words)
+    }
+}
+
+pub(crate) fn info_frame(vm: &Vm, args: &[Value]) -> Completion<Value> {
+    let mut frames = Vec::new();
+    let mut current = vm.command_frame.clone();
+    while let Some(frame) = current {
+        current = frame.caller();
+        frames.push(frame);
+    }
+    let depth = i64::try_from(frames.len().max(1)).unwrap_or(i64::MAX);
+    match args {
+        [] => ok(Value::int(depth)),
+        [number] => {
+            let number_value = match number.as_c_int() {
+                Ok(n) => i64::from(n),
+                Err(error) => return completion_from_tcl_error(error),
+            };
+            let distance = if number_value > 0 {
+                depth - number_value
+            } else {
+                -number_value
+            };
+            if distance >= depth || distance < 0 {
+                return vm.cmd_error(tcl_cmd_core::frame::bad_level(&number.to_str()));
+            }
+            let result = usize::try_from(distance)
+                .ok()
+                .and_then(|index| frames.get(index));
+            ok(result.map_or_else(
+                || Value::list(vec![Value::string("type"), Value::string("precompiled")]),
+                |frame| frame.value(vm),
+            ))
+        }
+        _ => {
+            let invoked = vm.invoked_name().unwrap_or("info");
+            err_wrong_args(&format!("{invoked} frame ?number?"))
+        }
+    }
+}

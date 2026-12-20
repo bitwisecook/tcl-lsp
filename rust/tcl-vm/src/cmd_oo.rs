@@ -71,6 +71,7 @@ struct Method {
     has_args: bool,
     compiled_body: Option<(String, crate::compiled::CompiledUnit)>,
     body_src: Value,
+    body_location: Option<crate::cmd_frames::FrameOrigin>,
     /// `None` for an ordinary method; `Some(prefix)` for a `forward` (invoking
     /// the method evaluates `prefix args…`).
     forward: Option<Vec<Value>>,
@@ -210,6 +211,19 @@ pub(crate) struct OoFrame {
     invoked: String,
     /// The `wrong # args` leading words for the running step (`obj m`, `C new`).
     usage_prefix: String,
+}
+
+impl OoFrame {
+    pub(crate) fn command_frame_owner(&self, vm: &Vm) -> crate::cmd_frames::FrameOwner {
+        let step = &self.chain[self.index];
+        let name = step.method_name(&self.method);
+        let name = (!matches!(name, "" | "<destructor>")).then(|| name.to_owned());
+        crate::cmd_frames::FrameOwner::Method {
+            name,
+            declaring_key: if step.is_object { "object" } else { "class" },
+            declaring_name: display_oo(vm, step.provider),
+        }
+    }
 }
 
 /// The current `oo::define`/`oo::objdefine` target and the call-frame level it
@@ -1824,6 +1838,7 @@ fn run_step_inner(
         has_args: m.has_args,
         body,
         body_src: m.body_src.clone(),
+        body_location: m.body_location.clone(),
         usage_name: Some(usage_prefix.clone()),
         call_identity: Some(call_identity),
         lambda_term: None,
@@ -2337,7 +2352,7 @@ fn run_define(vm: &mut Vm, args: &[Value], is_class: bool) -> Completion<Value> 
     let result = if args.len() == 2 {
         // Script form: evaluate the body with the def target active. An error
         // unwinding out of it gains the `(in definition script for …)` frame.
-        match vm.eval_source(&args[1].to_str()) {
+        match vm.eval_located_body(&args[1]) {
             Ok(c) if c.code == Code::Return => ok(c.result),
             Ok(c) if c.code == Code::Error => {
                 append_define_frame(vm, is_class, target, &c.result.to_str());
@@ -2517,6 +2532,7 @@ fn build_method(
         has_args,
         compiled_body: None,
         body_src: body.clone(),
+        body_location: None,
         forward: None,
         exported,
     })
@@ -2541,10 +2557,11 @@ fn def_method(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Comp
     };
     let name = name.to_str().to_string();
     let exported = vis.unwrap_or_else(|| exported_by_default(&name));
-    let method = match build_method(&params.to_str(), body, exported) {
+    let mut method = match build_method(&params.to_str(), body, exported) {
         Ok(m) => m,
         Err(e) => return e,
     };
+    method.body_location = vm.literal_body_location(body);
     if is_class {
         if let Some(c) = vm.oo.classes.get_mut(&target) {
             c.methods.insert(name, method);
@@ -2570,10 +2587,11 @@ fn def_constructor(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) ->
         }
         return ok(Value::empty());
     }
-    let method = match build_method(&params.to_str(), body, true) {
+    let mut method = match build_method(&params.to_str(), body, true) {
         Ok(m) => m,
         Err(e) => return e,
     };
+    method.body_location = vm.literal_body_location(body);
     if let Some(c) = vm.oo.classes.get_mut(&target) {
         c.constructor = Some(method);
     }
@@ -2593,10 +2611,11 @@ fn def_destructor(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> 
         }
         return ok(Value::empty());
     }
-    let method = match build_method("", body, true) {
+    let mut method = match build_method("", body, true) {
         Ok(m) => m,
         Err(e) => return e,
     };
+    method.body_location = vm.literal_body_location(body);
     if let Some(c) = vm.oo.classes.get_mut(&target) {
         c.destructor = Some(method);
     }
@@ -2718,6 +2737,7 @@ fn def_forward(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Com
         has_args: true,
         compiled_body: None,
         body_src: Value::empty(),
+        body_location: None,
         forward: Some(prefix.to_vec()),
         exported,
     };
@@ -3262,7 +3282,7 @@ pub(crate) fn make_class(
     if let Some(body) = body {
         let level = vm.current_level();
         vm.oo.def_stack.push((DefTarget::Class(class_id), level));
-        let res = match vm.eval_source(&body.to_str()) {
+        let res = match vm.eval_located_body(&body) {
             Ok(c) if c.code == Code::Return => ok(c.result),
             Ok(c) if c.code == Code::Error => {
                 append_define_frame(vm, true, class_id, &c.result.to_str());

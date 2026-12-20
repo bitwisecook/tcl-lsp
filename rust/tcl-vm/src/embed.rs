@@ -162,6 +162,7 @@ impl Vm {
             has_args,
             body: compiled,
             body_src: Value::string(body),
+            body_location: None,
             usage_name: None,
             call_identity: None,
             lambda_term: None,

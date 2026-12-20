@@ -1359,6 +1359,8 @@ pub struct InterpState {
     /// ([`tcl_bytecode::Instruction::script_command`]), which a completion
     /// settled at level 0 names.
     script_command: Option<(Rc<FunctionAsm>, usize)>,
+    pub(crate) command_frame: Option<Rc<crate::cmd_frames::CommandFrame>>,
+    next_frame_id: u64,
     /// Set by the `exit` command to the requested process code. The VM library
     /// never terminates the process itself — a standalone driver (the `tclvm`
     /// CLI) translates this into `std::process::exit`, while an embedder (the
@@ -2397,7 +2399,7 @@ impl InterpState {
             command_surface,
             profile_generation: 0,
             compiler_generation: 0,
-            frames: vec![CallFrame::new(0, ROOT_NS, None, Vec::new())],
+            frames: vec![CallFrame::new(0, 0, ROOT_NS, None, Vec::new())],
             var_arena: VarArena::default(),
             ns_vars: HashMap::new(),
             const_vars: HashSet::new(),
@@ -2453,6 +2455,8 @@ impl InterpState {
             pin: PinnedContext::for_profile(unpinned),
             debug: DebugSeams::default(),
             script_command: None,
+            command_frame: None,
+            next_frame_id: 1,
             pending_exit: None,
             script_caches: ScriptCaches::default(),
             error_info: None,
@@ -11003,6 +11007,43 @@ impl Vm {
         self.frames.len() - 1
     }
 
+    pub(crate) fn current_frame_id(&self) -> Option<u64> {
+        self.frames.last().map(|frame| frame.id)
+    }
+
+    pub(crate) fn frame_distance(&self, id: u64) -> Option<usize> {
+        self.frames.iter().rev().position(|frame| frame.id == id)
+    }
+
+    pub(crate) fn literal_body_location(
+        &self,
+        body: &Value,
+    ) -> Option<crate::cmd_frames::FrameOrigin> {
+        self.literal_argument_location(0, body)
+    }
+
+    pub(crate) fn direct_source_frame_active(&self) -> bool {
+        self.command_frame
+            .as_ref()
+            .is_some_and(|frame| frame.context.origin.file.is_some())
+    }
+
+    pub(crate) fn literal_argument_location(
+        &self,
+        from_end: usize,
+        value: &Value,
+    ) -> Option<crate::cmd_frames::FrameOrigin> {
+        self.command_frame
+            .as_ref()?
+            .literal_argument(self.lexer_config(), from_end, value)
+    }
+
+    fn new_call_frame(&mut self, proc_name: Option<String>, argv: Vec<Value>) -> CallFrame {
+        let id = self.next_frame_id;
+        self.next_frame_id = id.wrapping_add(1);
+        CallFrame::new(id, self.frames.len(), ROOT_NS, proc_name, argv)
+    }
+
     /// Whether each of `words` that `mask` marks, one bit per index, names a
     /// compiled local of the procedure the current frame activates
     /// ([`tcl_bytecode::ReleaseCompiled::frame_local_words`]).
@@ -11036,9 +11077,9 @@ impl Vm {
         proc_name: Option<String>,
         call_argv: Vec<Value>,
     ) -> usize {
-        let level = self.frames.len();
-        self.frames
-            .push(CallFrame::new(level, ROOT_NS, proc_name, call_argv));
+        let frame = self.new_call_frame(proc_name, call_argv);
+        let level = frame.level;
+        self.frames.push(frame);
         self.recursion_depth += 1;
         level
     }
@@ -11132,8 +11173,8 @@ impl Vm {
     /// in its body resolves to a namespace variable rather than a frame local.
     /// `call_argv` is the invoking command words (for `info level N`).
     pub(crate) fn push_ns_eval_frame(&mut self, ns: &str, call_argv: Vec<Value>) -> usize {
-        let level = self.frames.len();
-        let mut frame = CallFrame::new(level, ROOT_NS, None, call_argv);
+        let mut frame = self.new_call_frame(None, call_argv);
+        let level = frame.level;
         frame.ns_eval = Some(ns.to_owned());
         self.frames.push(frame);
         self.recursion_depth += 1;
@@ -14086,6 +14127,7 @@ impl Vm {
                 CommandEvaluation::Compiled,
                 crate::exec::ActivationRole::TopLevel { direct: false },
                 None,
+                crate::cmd_frames::ScriptFrame::Eval,
             )
             .unwrap_or_else(|e| err(e.message));
         self.pending.record_history = false;
@@ -14162,11 +14204,26 @@ impl Vm {
             )
         };
         let previous_filename = self.script_filename.replace(filename);
-        if evaluation == CommandEvaluation::Direct {
-            self.normalised_script_filename();
-        }
+        let display_path = (evaluation == CommandEvaluation::Direct)
+            .then(|| self.normalised_script_filename())
+            .flatten();
+        let physical_path = display_path.unwrap_or_else(|| {
+            let host = self.host();
+            tcl_cmd_core::path::normalize(
+                path.as_bytes(),
+                self.runtime_version(),
+                host.env(),
+                host.filesystem(),
+            )
+            .unwrap_or_else(|_| path.as_bytes().to_vec())
+            .into()
+        });
+        let location = crate::cmd_frames::ScriptFrame::Source(crate::cmd_frames::FrameOrigin {
+            file: Some(physical_path),
+            line_base: 0,
+        });
         let mut c = self
-            .eval_source_in_role(src, evaluation, role, file)
+            .eval_source_in_role(src, evaluation, role, file, location)
             .unwrap_or_else(|e| err(e.message));
         self.script_filename = previous_filename;
         // An error the `return` settles to names no file, as C's `else if`.
@@ -14192,7 +14249,50 @@ impl Vm {
         src: &str,
         evaluation: CommandEvaluation,
     ) -> Result<Completion<Value>, TclError> {
-        self.eval_source_in_role(src, evaluation, crate::exec::ActivationRole::Plain, None)
+        self.eval_source_in_role(
+            src,
+            evaluation,
+            crate::exec::ActivationRole::Plain,
+            None,
+            crate::cmd_frames::ScriptFrame::Eval,
+        )
+    }
+
+    pub(crate) fn eval_located_body(
+        &mut self,
+        body: &Value,
+    ) -> Result<Completion<Value>, TclError> {
+        let location = self.literal_body_location(body).map_or(
+            crate::cmd_frames::ScriptFrame::Eval,
+            crate::cmd_frames::ScriptFrame::Source,
+        );
+        self.eval_source_in_role(
+            &body.to_str(),
+            CommandEvaluation::Compiled,
+            crate::exec::ActivationRole::Plain,
+            None,
+            location,
+        )
+    }
+
+    pub(crate) fn eval_command_substitution(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+        first_line: Option<u32>,
+        display_file: Option<Rc<[u8]>>,
+    ) -> Result<Completion<Value>, TclError> {
+        let display_file = display_file.filter(|_| self.direct_source_frame_active());
+        self.eval_source_in_role(
+            src,
+            evaluation,
+            crate::exec::ActivationRole::Plain,
+            None,
+            crate::cmd_frames::ScriptFrame::Substitution {
+                first_line,
+                display_file,
+            },
+        )
     }
 
     /// [`Self::eval_source_as`], the script's activation standing for `role`.
@@ -14202,6 +14302,7 @@ impl Vm {
         evaluation: CommandEvaluation,
         role: crate::exec::ActivationRole,
         file: Option<FileCompileInput<'_>>,
+        location: crate::cmd_frames::ScriptFrame,
     ) -> Result<Completion<Value>, TclError> {
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
@@ -14211,7 +14312,7 @@ impl Vm {
         if let Some(file) = file
             && let Some(module) = self.restore_sourced_module(src, evaluation, file)
         {
-            return Ok(self.run_script_prefix(&module, src, evaluation, role, None));
+            return Ok(self.run_script_prefix(&module, src, evaluation, role, None, location));
         }
         // C parses one command immediately before evaluating it, so every
         // command ahead of a malformed one runs before the parse error is
@@ -14253,7 +14354,7 @@ impl Vm {
         } else {
             self.compile_cached(prefix, evaluation)?
         };
-        Ok(self.run_script_prefix(&module, prefix, evaluation, role, fatal_tail))
+        Ok(self.run_script_prefix(&module, prefix, evaluation, role, fatal_tail, location))
     }
 
     fn restore_sourced_module(
@@ -14294,11 +14395,12 @@ impl Vm {
         evaluation: CommandEvaluation,
         role: crate::exec::ActivationRole,
         fatal_tail: Option<FatalTail>,
+        location: crate::cmd_frames::ScriptFrame,
     ) -> Completion<Value> {
         let words = (evaluation == CommandEvaluation::Direct)
             .then(|| self.take_direct_words(prefix))
             .flatten();
-        let mut comp = self.run_current_module_as(module, role, words);
+        let mut comp = self.run_current_module_as(module, role, words, location);
         // Only a prefix that ran to completion reaches the parse error: an
         // error (or any non-`ok` completion) in an earlier command is what C
         // reports, the malformed tail never being parsed at all.

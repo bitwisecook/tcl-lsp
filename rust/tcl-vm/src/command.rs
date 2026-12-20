@@ -94,6 +94,8 @@ pub struct ProcDef {
     pub(crate) body: crate::compiled::CompiledUnit,
     /// Original body source text — used by `info body`.
     pub body_src: Value,
+    /// Physical file and first line of a literal definition body.
+    pub(crate) body_location: Option<crate::cmd_frames::FrameOrigin>,
     /// Overrides the leading token of the `wrong # args` usage message. `None`
     /// uses the (simple) proc name; `apply` sets `"apply lambdaExpr"` so the
     /// message reads `wrong # args: should be "apply lambdaExpr …"` rather than
@@ -407,6 +409,13 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
                     level: None,
+                    location: match args {
+                        [body] => vm.literal_body_location(body).map_or(
+                            crate::cmd_frames::ScriptFrame::Eval,
+                            crate::cmd_frames::ScriptFrame::Source,
+                        ),
+                        _ => crate::cmd_frames::ScriptFrame::Eval,
+                    },
                 });
                 ok(Value::empty())
             }
@@ -487,6 +496,11 @@ pub(crate) fn build_lambda_proc(
     let name = fresh_apply_name();
     let ns_id = vm.definition_namespace_token(&namespace);
     let command_ns_id = vm.definition_namespace_token("tcl::apply");
+    let body_location = call_identity
+        .len()
+        .checked_sub(2)
+        .and_then(|from_end| vm.literal_argument_location(from_end, lambda))
+        .and_then(|origin| origin.list_body(&lambda.to_str()));
     vm.define_proc(ProcDef {
         name: name.clone(),
         command_ns_id,
@@ -500,6 +514,7 @@ pub(crate) fn build_lambda_proc(
         has_args,
         body: body_asm,
         body_src: body,
+        body_location,
         usage_name: Some("apply lambdaExpr".to_string()),
         call_identity: Some(call_identity),
         lambda_term: Some(lambda.clone()),
@@ -541,6 +556,7 @@ fn cmd_apply(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 cleanup_proc: Some(name),
                 fatal_tail: None,
                 level: None,
+                location: crate::cmd_frames::ScriptFrame::Transparent,
             });
             ok(Value::empty())
         }
@@ -1477,6 +1493,7 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         has_args,
         body,
         body_src: body_text.clone(),
+        body_location: vm.literal_body_location(body_text),
         usage_name: None,
         call_identity: None,
         lambda_term: None,
@@ -2734,6 +2751,7 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
                     level: (target != cur).then_some(target),
+                    location: crate::cmd_frames::ScriptFrame::Uplevel,
                 });
                 ok(Value::empty())
             }
