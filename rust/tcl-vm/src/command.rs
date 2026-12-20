@@ -2753,7 +2753,10 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
                     level: (target != cur).then_some(target),
-                    location: crate::cmd_frames::ScriptFrame::Uplevel,
+                    location: crate::cmd_frames::ScriptFrame::Uplevel(match rest {
+                        [body] if vm.direct_source_frame_active() => vm.literal_body_location(body),
+                        _ => None,
+                    }),
                 });
                 ok(Value::empty())
             }

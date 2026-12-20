@@ -64,7 +64,7 @@ pub(crate) enum ScriptFrame {
         origin: Option<FrameOrigin>,
         owner: FrameOwner,
     },
-    Uplevel,
+    Uplevel(Option<FrameOrigin>),
     Transparent,
     Substitution {
         first_line: Option<u32>,
@@ -98,7 +98,8 @@ impl ScriptFrame {
                 context.owner = Some(owner.clone());
                 context.procedure_body = true;
             }
-            Self::Uplevel => {
+            Self::Uplevel(origin) => {
+                context.origin = origin.clone().unwrap_or_default();
                 context.owner = inherited.and_then(|parent| parent.owner.clone());
                 context.scope = inherited.and_then(|parent| parent.scope);
             }
