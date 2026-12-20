@@ -604,6 +604,30 @@ foreach name {indexComposite indexScript listComposite listScript} {
 }
 
 #[test]
+fn compiled_list_arguments_keep_delimiters_inside_nested_scripts() {
+    let script = r#"proc listBraced {} {list pre[set x {]}]post; return $x}
+proc indexQuoted {} {lindex pre[set x "]"]post 0; return $x}
+proc listEscaped {} {list pre[set x \]]post; return $x}
+proc listComment {} {list pre[# ] inside a comment
+set x ready]post; return $x}
+proc listValue {} {set q [list pre[set x {] space}]post]; return $x}
+proc listQuotedValue {} {set q [list "pre[set x "]"]post"]; return $x}
+puts [listBraced]
+puts [indexQuoted]
+puts [listEscaped]
+puts [listComment]
+puts [listValue]
+puts [listQuotedValue]
+"#;
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("]\n]\n]\nready\n] space\n]\n", "", 0),
+    );
+}
+
+#[test]
 fn list_in_an_eval_uses_the_releases_command_entry_rules() {
     let script = r"proc replaceList {} {rename ::list ::originalList; proc ::list args {return NEW}; return X}
 puts [eval {list [replaceList]}]
