@@ -24,3 +24,14 @@ than matching expanded strings. With `interp debug {} -frame 1`, pinned
 and TclVM both omit that location for the probe. The [raw outputs](additional)
 record the TclVM behavior on all four applicable profiles. They are
 further C106 controls beyond the direct-file corrections.
+
+The corrective candidate `db999d54c` matched the earlier 12 expanded
+level and nested eval cases and passed all 39 CLI tests. A second
+independent review found that a multi-command substitution creates a
+shared activation. The inlined eval can be in the parent activation,
+so checking only the current instruction’s unit still leaks file
+provenance on Tcl 8.6 and 9.x. The new control at `4e38e2c75` records
+the three exact failing direct-file rows against the pre-fix binary.
+The staged follow-up reads the same region metadata through shared
+substitutions. [First corrective replay](replay-db999d54c.json) ·
+[Shared-substitution fail-first replay](shared-substitution-red.json)

@@ -1,0 +1,563 @@
+From c54069de4835c16c0138c34fc368d7cc63562ce9 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 13:07:28 +0000
+Subject: [PATCH 1/7] Pin direct uplevel frames after level expansion and
+ nested eval
+
+---
+ rust/tcl-vm-cli/tests/top_level_e2e.rs | 25 +++++++++++++++----------
+ 1 file changed, 15 insertions(+), 10 deletions(-)
+
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+index 45d0daee2..ff2b1d73a 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -218,24 +218,29 @@ set body {info frame 0}
+ puts [frame_summary [uplevel 0 $body]]
+ proc compiled {} {uplevel #0 {info frame 0}}
+ puts [frame_summary [compiled]]
++set levels 0
++puts [frame_summary [uplevel {*}$levels {info frame 0}]]
++puts [frame_summary [uplevel 0 {*}[list {info frame 0}]]]
++eval {puts [frame_summary [uplevel 0 {info frame 0}]]}
+ ";
+-    let releases = &["8.5", "8.6", "9.0", "9.1"];
++    let file = concat!(
++        "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
++        "source 15 script.tcl\neval 1 {}\n",
++    );
++    let tcl85 = format!("{file}source 17 script.tcl\n");
++    let later = format!("{file}eval 1 {{}}\n");
++    assert_releases(&["8.5"], script, false, (&tcl85, "", 0));
++    assert_releases(&["8.6", "9.0", "9.1"], script, false, (&later, "", 0));
+     assert_releases(
+-        releases,
++        &["8.5", "8.6", "9.0", "9.1"],
+         script,
+-        false,
++        true,
+         (
+-            "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
++            "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+             "",
+             0,
+         ),
+     );
+-    assert_releases(
+-        releases,
+-        script,
+-        true,
+-        ("eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n", "", 0),
+-    );
+ }
+
+ #[test]
+
+From fd2025f1d94644a70673b96012894b8622df001f Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 13:09:40 +0000
+Subject: [PATCH 2/7] Exercise the dynamically dispatched direct eval path
+
+---
+ rust/tcl-vm-cli/tests/top_level_e2e.rs | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+index ff2b1d73a..912995de6 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -222,13 +222,15 @@ set levels 0
+ puts [frame_summary [uplevel {*}$levels {info frame 0}]]
+ puts [frame_summary [uplevel 0 {*}[list {info frame 0}]]]
+ eval {puts [frame_summary [uplevel 0 {info frame 0}]]}
++set evalCmd eval
++puts [frame_summary [$evalCmd {uplevel 0 {info frame 0}}]]
+ ";
+     let file = concat!(
+         "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+         "source 15 script.tcl\neval 1 {}\n",
+     );
+-    let tcl85 = format!("{file}source 17 script.tcl\n");
+-    let later = format!("{file}eval 1 {{}}\n");
++    let tcl85 = format!("{file}source 17 script.tcl\nsource 19 script.tcl\n");
++    let later = format!("{file}eval 1 {{}}\neval 1 {{}}\n");
+     assert_releases(&["8.5"], script, false, (&tcl85, "", 0));
+     assert_releases(&["8.6", "9.0", "9.1"], script, false, (&later, "", 0));
+     assert_releases(
+@@ -236,7 +238,10 @@ eval {puts [frame_summary [uplevel 0 {info frame 0}]]}
+         script,
+         true,
+         (
+-            "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
++            concat!(
++                "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
++                "eval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
++            ),
+             "",
+             0,
+         ),
+
+From cd1801a84a5dfc6506fd85b254a0cd2cd2f852ea Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 13:14:58 +0000
+Subject: [PATCH 3/7] Keep retained script filenames independent of libtommath
+
+---
+ runtime/rust/src/expr.rs   | 45 +++++---------------------------------
+ runtime/rust/src/interp.rs | 35 ++++++++++-------------------
+ runtime/rust/src/obj.rs    | 40 +++++++++++++++++++++++++++++++++
+ 3 files changed, 56 insertions(+), 64 deletions(-)
+
+diff --git a/runtime/rust/src/expr.rs b/runtime/rust/src/expr.rs
+index 6426b905e..141e6bdf2 100644
+--- a/runtime/rust/src/expr.rs
++++ b/runtime/rust/src/expr.rs
+@@ -309,52 +309,17 @@ fn binop_err(e: ArithError, op: BinOp, lp: *mut TclObj, rp: *mut TclObj) -> Expr
+     )
+ }
+
+-/// An owned object reference (`rc +1`) that releases on drop — the discipline
+-/// that keeps the shared recursive walk leak-/double-free-safe across early
+-/// returns.
+-pub struct Owned(*mut TclObj);
++pub use crate::obj::Owned;
+
+ impl Owned {
+-    /// Take an owning `+1` on a live object (e.g. a variable's store value).
+-    pub fn retain(o: *mut TclObj) -> Owned {
+-        // SAFETY: `o` is a live object.
+-        unsafe { obj::incr_ref_count(o) };
+-        Owned(o)
+-    }
+-
+-    /// Adopt a freshly-minted (`rc 0`) object, taking it to `rc 1`.
+-    pub(crate) fn fresh(o: *mut TclObj) -> Owned {
+-        // SAFETY: `o` is a fresh object from a constructor / tower op.
+-        unsafe { obj::incr_ref_count(o) };
+-        Owned(o)
++    /// Take an owning reference on a live object passed to the expression engine.
++    pub fn retain(o: *mut TclObj) -> Self {
++        Self::from_borrowed(o)
+     }
+
+     #[inline]
+     fn ptr(&self) -> *mut TclObj {
+-        self.0
+-    }
+-
+-    /// The borrowed object pointer (the `+1` stays with this `Owned`). Callers
+-    /// that retain it (e.g. `Tcl_SetObjResult`, which takes its own `+1`) read
+-    /// through this and let the `Owned` drop its reference normally.
+-    #[inline]
+-    #[must_use]
+-    pub fn as_ptr(&self) -> *mut TclObj {
+-        self.0
+-    }
+-
+-    /// Hand the `+1` to the caller without releasing it here.
+-    pub fn into_raw(self) -> *mut TclObj {
+-        let o = self.0;
+-        core::mem::forget(self);
+-        o
+-    }
+-}
+-
+-impl Drop for Owned {
+-    fn drop(&mut self) {
+-        // SAFETY: `self.0` is the object we hold a `+1` on.
+-        unsafe { obj::decr_ref_count(self.0) };
++        self.as_ptr()
+     }
+ }
+
+diff --git a/runtime/rust/src/interp.rs b/runtime/rust/src/interp.rs
+index e15545b73..42683bf63 100644
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -52,7 +52,7 @@ use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
+ use crate::builtins;
+ use crate::frame::{FrameStack, Link, VarError};
+ use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
+-use crate::obj::{self, TclObj};
++use crate::obj::{self, Owned, TclObj};
+ use crate::parse::{self, WordBody, WordPart};
+
+ /// Tcl completion codes (`tcl.h` `TCL_OK`..`TCL_CONTINUE`, plus arbitrary
+@@ -1039,7 +1039,7 @@ pub struct InterpState {
+     /// The package database (`package provide`/`require`/`ifneeded`/`unknown`).
+     pub(crate) packages: RefCell<crate::cmd_package::PackageState>,
+     /// The retained filename object returned by `info script`.
+-    script_filename: RefCell<Option<crate::expr::Owned>>,
++    script_filename: RefCell<Option<Owned>>,
+     /// Open channels (`open`/`read`/`gets`/`puts`/`close`).
+     pub(crate) channels: RefCell<crate::cmd_chan::ChannelTable>,
+     /// Pending `return -code`/`-level` state (`TclUpdateReturnInfo`): the code to
+@@ -3690,7 +3690,7 @@ impl Interp {
+     fn eval_sourced_boundary<T>(
+         &mut self,
+         script: ScriptSource<'_>,
+-        filename: crate::expr::Owned,
++        filename: Owned,
+         evaluation: CommandEvaluation,
+         project: impl FnOnce(&mut Self, Code) -> T,
+     ) -> T {
+@@ -3733,28 +3733,18 @@ impl Interp {
+     /// where the release evaluates a sourced file directly (8.4's
+     /// `Tcl_EvalFile`).
+     pub fn eval_sourced(&mut self, script: &[u8], name: &[u8]) -> Code {
+-        self.eval_sourced_input(
+-            ScriptSource::Bytes(script),
+-            crate::expr::Owned::fresh(new_string(name)),
+-        )
++        self.eval_sourced_input(ScriptSource::Bytes(script), Owned::fresh(new_string(name)))
+     }
+
+     pub(crate) fn eval_sourced_obj(&mut self, script: &[u8], name: *mut TclObj) -> Code {
+-        self.eval_sourced_input(
+-            ScriptSource::Bytes(script),
+-            crate::expr::Owned::retain(name),
+-        )
++        self.eval_sourced_input(ScriptSource::Bytes(script), Owned::from_borrowed(name))
+     }
+
+     pub(crate) fn eval_sourced_utf8(&mut self, script: &str, name: *mut TclObj) -> Code {
+-        self.eval_sourced_input(ScriptSource::Utf8(script), crate::expr::Owned::retain(name))
++        self.eval_sourced_input(ScriptSource::Utf8(script), Owned::from_borrowed(name))
+     }
+
+-    fn eval_sourced_input(
+-        &mut self,
+-        script: ScriptSource<'_>,
+-        filename: crate::expr::Owned,
+-    ) -> Code {
++    fn eval_sourced_input(&mut self, script: ScriptSource<'_>, filename: Owned) -> Code {
+         let evaluation = if tcl_registry::release_compilation::evaluates_script_directly(
+             self.runtime_version(),
+             "source",
+@@ -3805,7 +3795,7 @@ impl Interp {
+         self.next_top_level_file.set(true);
+         self.eval_sourced_boundary(
+             ScriptSource::Bytes(script),
+-            crate::expr::Owned::fresh(new_string(name)),
++            Owned::fresh(new_string(name)),
+             CommandEvaluation::Direct,
+             crate::completion::capture_bytes,
+         )
+@@ -3825,7 +3815,7 @@ impl Interp {
+     ) -> tcl_runtime_api::ScriptCompletion {
+         self.eval_sourced_boundary(
+             ScriptSource::Bytes(script),
+-            crate::expr::Owned::fresh(new_string(name)),
++            Owned::fresh(new_string(name)),
+             CommandEvaluation::Direct,
+             crate::completion::capture_bytes,
+         )
+@@ -3833,10 +3823,7 @@ impl Interp {
+
+     /// The retained filename object for `info script`.
+     pub(crate) fn current_script(&self) -> Option<*mut TclObj> {
+-        self.script_filename
+-            .borrow()
+-            .as_ref()
+-            .map(crate::expr::Owned::as_ptr)
++        self.script_filename.borrow().as_ref().map(Owned::as_ptr)
+     }
+
+     /// Normalise the retained filename for a source frame.
+@@ -3865,7 +3852,7 @@ impl Interp {
+     /// Replace the object returned by `info script`.
+     pub(crate) fn set_current_script(&self, name: *mut TclObj) {
+         self.script_filename
+-            .replace(Some(crate::expr::Owned::retain(name)));
++            .replace(Some(Owned::from_borrowed(name)));
+     }
+
+     /// The command frame's physical source file for a definition body.
+diff --git a/runtime/rust/src/obj.rs b/runtime/rust/src/obj.rs
+index d175c35b1..cc1272029 100644
+--- a/runtime/rust/src/obj.rs
++++ b/runtime/rust/src/obj.rs
+@@ -752,6 +752,46 @@ pub unsafe fn decr_ref_count(obj: *mut TclObj) {
+     }
+ }
+
++/// An owned reference to a Tcl object that releases its reference on drop.
++pub struct Owned(*mut TclObj);
++
++impl Owned {
++    /// Take an owning `+1` on a live object (e.g. a variable's store value).
++    pub(crate) fn from_borrowed(o: *mut TclObj) -> Self {
++        // SAFETY: `o` is a live object.
++        unsafe { incr_ref_count(o) };
++        Self(o)
++    }
++
++    /// Adopt a freshly constructed object, taking its reference count from 0 to 1.
++    pub(crate) fn fresh(o: *mut TclObj) -> Self {
++        Self::from_borrowed(o)
++    }
++
++    /// The borrowed object pointer (the `+1` stays with this `Owned`). Callers
++    /// that retain it (e.g. `Tcl_SetObjResult`, which takes its own `+1`) read
++    /// through this and let the `Owned` drop its reference normally.
++    #[inline]
++    #[must_use]
++    pub fn as_ptr(&self) -> *mut TclObj {
++        self.0
++    }
++
++    /// Hand the `+1` to the caller without releasing it here.
++    pub fn into_raw(self) -> *mut TclObj {
++        let o = self.0;
++        core::mem::forget(self);
++        o
++    }
++}
++
++impl Drop for Owned {
++    fn drop(&mut self) {
++        // SAFETY: `self.0` is the object we hold a `+1` on.
++        unsafe { decr_ref_count(self.0) };
++    }
++}
++
+ // String rep — `Tcl_GetStringFromObj` / `Tcl_GetString` (shimmer on demand).
+
+ /// `Tcl_GetStringFromObj` — returns a borrowed pointer into the object's string
+
+From ebaca07f82b24f165c9890bd833a733dce776e03 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 13:16:06 +0000
+Subject: [PATCH 4/7] Exercise method frame provenance in the no-expr runtime
+
+---
+ runtime/rust/src/cmd_info.rs | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/runtime/rust/src/cmd_info.rs b/runtime/rust/src/cmd_info.rs
+index 965bfdc2d..43a0e7c47 100644
+--- a/runtime/rust/src/cmd_info.rs
++++ b/runtime/rust/src/cmd_info.rs
+@@ -799,7 +799,9 @@ list $observed $callerIsPath $missingMessage $missingCode $missingIsPath $encodi
+             oo::class create C104 {method test {} {return [info frame 0]}}
+             set frame [[C104 new] test]
+             set path {}
+-            if {[dict exists $frame file]} {set path [file tail [dict get $frame file]]}
++            switch [dict exists $frame file] {
++                1 {set path [file tail [dict get $frame file]]}
++            }
+             list [dict get $frame type] $path [info script]";
+         for release in [
+             tcl_dialect::TclVersion::V8_6,
+
+From 99638f204ee5277b8273f227484a3441a82a11da Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 13:17:33 +0000
+Subject: [PATCH 5/7] Make the source-frame integration witness independent of
+ expr
+
+---
+ runtime/rust/tests/source_frame_provenance.rs | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/runtime/rust/tests/source_frame_provenance.rs b/runtime/rust/tests/source_frame_provenance.rs
+index 8eb712f85..14ce050a3 100644
+--- a/runtime/rust/tests/source_frame_provenance.rs
++++ b/runtime/rust/tests/source_frame_provenance.rs
+@@ -36,8 +36,8 @@ oo::define C method inlineLiteral {
+ oo::objdefine C method objectDynamic {} $body
+ proc summary {frame} {
+     set file {}
+-    if {[dict exists $frame file]} {
+-        set file [file tail [dict get $frame file]]
++    switch [dict exists $frame file] {
++        1 {set file [file tail [dict get $frame file]]}
+     }
+     return [list [dict get $frame type] $file [dict get $frame line]]
+ }
+
+From db999d54cccda4a236b08de8f6d2e76fe7f727a5 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 13:27:27 +0000
+Subject: [PATCH 6/7] Preserve literal uplevel frames across direct eval and
+ expanded levels
+
+---
+ rust/tcl-vm/src/cmd_frames.rs | 30 +++++++++++++++++++++++++++---
+ rust/tcl-vm/src/command.rs    | 14 +++++++++++---
+ rust/tcl-vm/src/interp.rs     | 19 +++++++++++++++++++
+ 3 files changed, 57 insertions(+), 6 deletions(-)
+
+diff --git a/rust/tcl-vm/src/cmd_frames.rs b/rust/tcl-vm/src/cmd_frames.rs
+index e710c940a..91bc913b8 100644
+--- a/rust/tcl-vm/src/cmd_frames.rs
++++ b/rust/tcl-vm/src/cmd_frames.rs
+@@ -20,7 +20,7 @@
+ use std::cell::{Cell, RefCell};
+ use std::rc::{Rc, Weak};
+
+-use tcl_bytecode::{FunctionAsm, Instruction};
++use tcl_bytecode::{ErrorRegion, ErrorRegionFrame, FunctionAsm, Instruction};
+ use tcl_lexer::{Lexer, SourceMap, TokenType, group_commands};
+ use tcl_runtime_api::Completion;
+ use tcl_syntax::text::TclText;
+@@ -162,6 +162,22 @@ pub(crate) struct CommandFrame {
+     pub(crate) context: FrameContext,
+ }
+
++/// Inlined literal `eval` may still be a separate evaluation in C Tcl.
++pub(crate) fn inlined_eval_region<'asm>(
++    asm: &'asm FunctionAsm,
++    instruction: &Instruction,
++) -> Option<&'asm ErrorRegion> {
++    let span = instruction.source_span?;
++    asm.error_regions
++        .iter()
++        .filter(|region| {
++            matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
++                && region.start <= span.start()
++                && span.end() <= region.end
++        })
++        .max_by_key(|region| region.start)
++}
++
+ fn direct_substitutions(instruction: &Instruction) -> impl Iterator<Item = (&str, u32)> {
+     let enclosing = instruction.error_info_enclosing();
+     enclosing
+@@ -243,6 +259,12 @@ impl CommandFrame {
+         self.asm.instructions.get(self.pc.get())
+     }
+
++    pub(crate) fn in_inlined_eval(&self) -> bool {
++        self.instruction()
++            .and_then(|instruction| inlined_eval_region(&self.asm, instruction))
++            .is_some()
++    }
++
+     fn position(&self) -> (&str, u32) {
+         let (command, line) = self
+             .instruction()
+@@ -284,10 +306,12 @@ impl CommandFrame {
+         let [entry] = grouped.as_slice() else {
+             return None;
+         };
+-        if !entry.expand_markers.is_empty() {
++        let first = entry.words.len().checked_sub(from_end + 1)?;
++        let words = &entry.words[first..];
++        if words.iter().any(|word| word.expand) {
+             return None;
+         }
+-        let word = entry.words.iter().rev().nth(from_end)?;
++        let word = &words[0];
+         let [token] = tokens.get(word.tokens.clone())? else {
+             return None;
+         };
+diff --git a/rust/tcl-vm/src/command.rs b/rust/tcl-vm/src/command.rs
+index ae6952be4..18a0048a4 100644
+--- a/rust/tcl-vm/src/command.rs
++++ b/rust/tcl-vm/src/command.rs
+@@ -29,7 +29,7 @@ use tcl_cmd_core::CmdError;
+ use tcl_dialect::TclVersion;
+ use tcl_runtime_api::completion_options::{self as shared_options, ErrorOptions, OptionValue};
+ use tcl_runtime_api::error_stack::{ErrorStackValueError, validate_error_stack};
+-use tcl_runtime_api::{Code, Completion, NsId, OoId};
++use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
+ use tcl_syntax::formal_params::{has_trailing_args, parse_formal_parameters};
+
+ use crate::error::TclError;
+@@ -414,7 +414,15 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+                     location: match args {
+                         [body] => vm.literal_body_location(body).map_or(
+                             crate::cmd_frames::ScriptFrame::Eval,
+-                            crate::cmd_frames::ScriptFrame::Source,
++                            |origin| {
++                                if evaluation == CommandEvaluation::Direct
++                                    && vm.direct_source_frame_active()
++                                {
++                                    crate::cmd_frames::ScriptFrame::DirectSource(origin)
++                                } else {
++                                    crate::cmd_frames::ScriptFrame::Source(origin)
++                                }
++                            },
+                         ),
+                         _ => crate::cmd_frames::ScriptFrame::Eval,
+                     },
+@@ -2754,7 +2762,7 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+                     fatal_tail: prepared.fatal_tail,
+                     level: (target != cur).then_some(target),
+                     location: crate::cmd_frames::ScriptFrame::Uplevel(match rest {
+-                        [body] if vm.direct_source_frame_active() => vm.literal_body_location(body),
++                        [body] => vm.direct_literal_body_location(body),
+                         _ => None,
+                     }),
+                 });
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 01134f6fa..2a659a68f 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -11028,6 +11028,25 @@ impl Vm {
+             .is_some_and(|frame| frame.context.direct_source)
+     }
+
++    pub(crate) fn direct_literal_body_location(
++        &self,
++        body: &Value,
++    ) -> Option<crate::cmd_frames::FrameOrigin> {
++        let frame = self.command_frame.as_ref()?;
++        if !frame.context.direct_source {
++            return None;
++        }
++        let eval_runs_directly = tcl_registry::release_compilation::evaluates_script_directly(
++            self.runtime_version,
++            "eval",
++            1,
++        );
++        if !eval_runs_directly && frame.in_inlined_eval() {
++            return None;
++        }
++        frame.literal_argument(self.lexer_config(), 0, body)
++    }
++
+     pub(crate) fn literal_argument_location(
+         &self,
+         from_end: usize,
+
+From 4e38e2c750ab5e945036b6f0bb39437d59648a11 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 13:32:50 +0000
+Subject: [PATCH 7/7] Pin uplevel frames inside a multi-command substitution
+
+---
+ rust/tcl-vm-cli/tests/top_level_e2e.rs | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+index 912995de6..5324ebf83 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -224,13 +224,14 @@ puts [frame_summary [uplevel 0 {*}[list {info frame 0}]]]
+ eval {puts [frame_summary [uplevel 0 {info frame 0}]]}
+ set evalCmd eval
+ puts [frame_summary [$evalCmd {uplevel 0 {info frame 0}}]]
++eval {puts [frame_summary [set n 1; uplevel 0 {info frame 0}]]}
+ ";
+     let file = concat!(
+         "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+         "source 15 script.tcl\neval 1 {}\n",
+     );
+-    let tcl85 = format!("{file}source 17 script.tcl\nsource 19 script.tcl\n");
+-    let later = format!("{file}eval 1 {{}}\neval 1 {{}}\n");
++    let tcl85 = format!("{file}source 17 script.tcl\nsource 19 script.tcl\nsource 20 script.tcl\n");
++    let later = format!("{file}eval 1 {{}}\neval 1 {{}}\neval 1 {{}}\n");
+     assert_releases(&["8.5"], script, false, (&tcl85, "", 0));
+     assert_releases(&["8.6", "9.0", "9.1"], script, false, (&later, "", 0));
+     assert_releases(
+@@ -240,7 +241,7 @@ puts [frame_summary [$evalCmd {uplevel 0 {info frame 0}}]]
+         (
+             concat!(
+                 "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+-                "eval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
++                "eval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+             ),
+             "",
+             0,
