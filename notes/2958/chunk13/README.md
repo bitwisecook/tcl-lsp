@@ -152,3 +152,19 @@ comparisons passed, with all earlier arguments evaluated once.
 [Coroutine fail-first](list-statement-suspension/) ·
 [Word-form fail-first](list-replay-word-forms/) ·
 [Candidate replay](resume-14034378/)
+
+## Composite bracket parsing
+
+[The re-review](https://github.com/bitwisecook/tcl-lsp/pull/3212#discussion_r4993241378)
+found that the flattened template scanner could end a nested script
+at a literal `]` inside braces or quotes. Fail-first `da0e849f3` adds
+the braced, quoted, escaped and commented forms in statement and value
+positions. The pinned Tcl references keep the literal bracket and
+the nested assignment side effect.
+
+Candidate `ab898a89a` uses the existing Tcl lexer substitution extent
+in template and command word emission. The former counter no longer
+decides which bracket closes a script. All six focused TclVM tests and
+77 pinned comparisons passed.
+[Native and fail-first evidence](list-composite-brackets/) ·
+[Candidate replay](resume-ab898a89/)
