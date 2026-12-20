@@ -132,3 +132,23 @@ Candidate `72f44fe99` uses the ordinary statement word emitter with the
 argument's source snapshot while retaining the list index opcode.
 [Review](https://github.com/bitwisecook/tcl-lsp/pull/3212#discussion_r4993053449) ·
 [Pinned fail-first evidence](statement-lindex-replay/)
+
+## Statement argument follow-up
+
+Independent review reproduced three coroutine failures on the initial
+statement-word correction. Tcl 8.6–9.1 suspend inside composite and
+multi-command lindex arguments and inside multi-command list arguments.
+`9ea1e9762` pins those cases alongside the passing composite list control.
+Restoring explicit-stack word evaluation exposed missing nested replay
+boundaries for bare, quoted and composite expressions and compiled eval.
+`4bc2dcc47` pins each form and the quoted llength case.
+
+Candidate `140343788` uses the existing explicit-stack argument emitter
+in both statement consumers and applies the #3064 nested marker policy.
+The lexical word owner supplies the same source span for a bare or
+quoted whole-word substitution. It shares its common match with
+nested token recovery. All five focused TclVM tests and 72 pinned
+comparisons passed, with all earlier arguments evaluated once.
+[Coroutine fail-first](list-statement-suspension/) ·
+[Word-form fail-first](list-replay-word-forms/) ·
+[Candidate replay](resume-14034378/)
