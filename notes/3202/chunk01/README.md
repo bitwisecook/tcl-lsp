@@ -113,4 +113,7 @@ The incomplete definition and the unreachable suffix after a malformed
 member leave the class absent. The staging branch merges `rust`
 `db753102c` cleanly at `5dd05f812`. Both exact local gates passed again,
 as did the [15 current-base symbol comparisons](definition-suffix-5dd05f812.tsv).
-PR #3205 now publishes `5dd05f812` and exact CI and review have restarted.
+PR #3205 publishes `5dd05f812`. The exact review is clean, with no unresolved
+threads. [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50645904042)
+reports 32 passed and 16 skipped, including all eight required checks.
+The Q01.21 post-RC hold remains in effect.

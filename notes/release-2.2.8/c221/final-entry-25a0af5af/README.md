@@ -21,6 +21,11 @@ preserve those compiler and CLI semantics.
 Both exact local gates pass with a clean worktree.
 [`make rust-check`](rust-check.log) · [`make prep-pr`](prep-pr.log)
 
+Independent review of the final watcher delta found no new lock cycle or
+stale settled diagnostics. The orphan update releases the document guard
+before waiting for Salsa, and pending buffers still await retirement of
+their old source handles.
+
 This is the gated integration checkpoint for #3217. The published PR
 still points to `78c3e0c04`. The checkpoint is six commits ahead with no
 divergence and contains `rust` `db753102c`. Publication, exact CI and
