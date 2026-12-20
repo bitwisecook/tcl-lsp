@@ -19,3 +19,8 @@ that single substitution-emitter hunk in A13.5.
 Qualified and compiled wrong-argument spelling remains dependent on
 C241 and the clean merged replay of #3069. The broader #2545 issue is
 open for that work and the other corpus owners, including C25 in #3065.
+
+`make codegen` and `make rust-check` passed at `48dfcd8ad`. The generated
+projections are current, and the explicit command-backing check passed
+for all 393 core commands. The clean prep gate and fresh raw candidate
+replay remain in progress.

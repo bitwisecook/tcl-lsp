@@ -1,0 +1,7 @@
+==> Checking top-level Rust workspace (fmt + clippy)
+==> Checking runtime/rust (fmt + clippy)
+==> Checking targeted Cargo smoke ownership
+targeted Cargo smoke ownership contract passed
+registry-axes: OK (7828 vocabulary word(s), 25 file(s) clean, 77 site(s) waived, 832 site(s) pinned across 140 ratcheted file(s))
+OK: all 393 core registry commands declare a backing the WASM runtime bears out.
+ok: every xtask gate is reachable from xtask-check

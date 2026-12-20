@@ -47,3 +47,7 @@ output and exit status. [Exact replay](candidate-replay.json) and
 [on #3008](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7886118344).
 The issue stays open after the scoped PR’s replay under the steward’s
 Q11.11 decision.
+
+`make rust-check` passed at `36255ab63`, including workspace and
+standalone Clippy, registry drift and the backing check for all 393
+commands. `make prep-pr` is running in its isolated target.
