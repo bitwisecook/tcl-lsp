@@ -59,3 +59,11 @@ Fixtures: copied from /home/user/audit/notes/1710/repros and notes/3039 into ./f
 - LSP: `... lsp diagnostics FX/F.tcl --settle --language-id D --require-fresh --server-bin target/debug/tcl-lsp-server --json`; hover/completion: `... lsp hover|completion FX/F.tcl --at=WORD --offset N --language-id D --server-bin target/debug/tcl-lsp-server --json` (no --settle; it is diagnostics only)
 - Native: `TCLLIBPATH=/home/user/tcl-lsp/tmp/tcllib-2.0/modules ~/.local/bin/tclshX actual-providers.tcl` etc.
 - GitHub: `gh api repos/bitwisecook/tcl-lsp/pulls/{3057,3055}`, `.../issues/{1710,3039}`, `.../issues/comments/{7779903387,7771504623,7777328973}`; audit files /home/user/audit/findings.json, status.json.
+
+### Steward follow-up on 20 December
+
+The #1710 owner receipt at #3057 merge `566b5b4cfe50db76477145484420812affc4a0ad` includes 64 native Tk inventory checks, 136 class, alias and path checks, and three Tk 9 photo and frame-alias checks. The reviewed head `046ea9c2a17921699998eb6210922c6f6f6c4880` passed exact CI, and the clean merge product replay is archived. [Owner replay](../../../1710/chunk-09-merged/README.md) · [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49852501562) · [Review](https://github.com/bitwisecook/tcl-lsp/pull/3057#issuecomment-7777857201)
+
+A fresh independent headless replay used a disposable Xorg dummy display, explicit Tk library path and private Fontconfig cache. The eight archived Tk inventory fixtures matched stdout, stderr and exit status in all 16 executions. Tcl 8.6.16 and manifest-pinned Tcl 8.6.18 both ran with installed Tk 8.6.16. The archived expectations for these rows used Tk 8.6.18. The other Tk series and Tk 9 photo and frame-alias controls were verified from the owner receipts. [Fresh comparisons](native-tk-8.6-replay.json) · [Fixtures](../../../1710/repros)
+
+#3039 covers Tcllib. Its clean #3055 merge replay at `df34b7b46b0b44f0dd4c3923722d75fd8ec7a32b` includes 36 native controls and five package-index probes. Exact CI passed at `d9095555ed8e9eadbbfac535bfd4bf60cc488dba`. #1710 and #3039 are closed after replay. The handoff keeps #2955 and #2957 open in the pool. [Owner replay](../../../3039/chunk-09/README.md) · [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49834298587)

@@ -1,0 +1,210 @@
+[
+  {
+    "case": "canvas-rotate",
+    "oracle": "8.6.16 8.6.16",
+    "matched": true,
+    "actual": "1\nbad option \"rotate\": must be addtag, bbox, bind, canvasx, canvasy, cget, configure, coords, create, dchars, delete, dtag, find, focus, gettags, icursor, imove, index, insert, itemcget, itemconfigure, lower, move, moveto, postscript, raise, rchars, scale, scan, select, type, xview, or yview\n",
+    "expected": "1\nbad option \"rotate\": must be addtag, bbox, bind, canvasx, canvasy, cget, configure, coords, create, dchars, delete, dtag, find, focus, gettags, icursor, imove, index, insert, itemcget, itemconfigure, lower, move, moveto, postscript, raise, rchars, scale, scan, select, type, xview, or yview\n",
+    "archive_oracle": [
+      "8.6.16",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "canvas-imove",
+    "oracle": "8.6.16 8.6.16",
+    "matched": true,
+    "actual": "0\n2.0 3.0 10.0 10.0\n",
+    "expected": "0\n2.0 3.0 10.0 10.0\n",
+    "archive_oracle": [
+      "8.6.16",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "canvas-image-word",
+    "oracle": "8.6.16 8.6.16",
+    "matched": true,
+    "actual": "1\nbad option \"image\": must be addtag, bbox, bind, canvasx, canvasy, cget, configure, coords, create, dchars, delete, dtag, find, focus, gettags, icursor, imove, index, insert, itemcget, itemconfigure, lower, move, moveto, postscript, raise, rchars, scale, scan, select, type, xview, or yview\n",
+    "expected": "1\nbad option \"image\": must be addtag, bbox, bind, canvasx, canvasy, cget, configure, coords, create, dchars, delete, dtag, find, focus, gettags, icursor, imove, index, insert, itemcget, itemconfigure, lower, move, moveto, postscript, raise, rchars, scale, scan, select, type, xview, or yview\n",
+    "archive_oracle": [
+      "8.6.16",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "classic-frame-options",
+    "oracle": "8.6.16 8.6.16",
+    "matched": true,
+    "actual": "1\nunknown option \"-backgroundimage\"\n",
+    "expected": "1\nunknown option \"-backgroundimage\"\n",
+    "archive_oracle": [
+      "8.6.16",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "classic-panedwindow-options",
+    "oracle": "8.6.16 8.6.16",
+    "matched": true,
+    "actual": "0\nred 1 flat\n",
+    "expected": "0\nred 1 flat\n",
+    "archive_oracle": [
+      "8.6.16",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "classic-radiobutton-options",
+    "oracle": "8.6.16 8.6.16",
+    "matched": true,
+    "actual": "0\nflat\n",
+    "expected": "0\nflat\n",
+    "archive_oracle": [
+      "8.6.16",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "menu-id",
+    "oracle": "8.6.16 8.6.16",
+    "matched": true,
+    "actual": "1\nbad option \"id\": must be activate, add, cget, clone, configure, delete, entrycget, entryconfigure, index, insert, invoke, post, postcascade, type, unpost, xposition, or yposition\n",
+    "expected": "1\nbad option \"id\": must be activate, add, cget, clone, configure, delete, entrycget, entryconfigure, index, insert, invoke, post, postcascade, type, unpost, xposition, or yposition\n",
+    "archive_oracle": [
+      "8.6.16",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "themed-scale-set",
+    "oracle": "8.6.16 8.6.16",
+    "matched": true,
+    "actual": "0\n0.5\n",
+    "expected": "0\n0.5\n",
+    "archive_oracle": [
+      "8.6.16",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "canvas-rotate",
+    "oracle": "8.6.18 8.6.16",
+    "matched": true,
+    "actual": "1\nbad option \"rotate\": must be addtag, bbox, bind, canvasx, canvasy, cget, configure, coords, create, dchars, delete, dtag, find, focus, gettags, icursor, imove, index, insert, itemcget, itemconfigure, lower, move, moveto, postscript, raise, rchars, scale, scan, select, type, xview, or yview\n",
+    "expected": "1\nbad option \"rotate\": must be addtag, bbox, bind, canvasx, canvasy, cget, configure, coords, create, dchars, delete, dtag, find, focus, gettags, icursor, imove, index, insert, itemcget, itemconfigure, lower, move, moveto, postscript, raise, rchars, scale, scan, select, type, xview, or yview\n",
+    "archive_oracle": [
+      "8.6.18",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "canvas-imove",
+    "oracle": "8.6.18 8.6.16",
+    "matched": true,
+    "actual": "0\n2.0 3.0 10.0 10.0\n",
+    "expected": "0\n2.0 3.0 10.0 10.0\n",
+    "archive_oracle": [
+      "8.6.18",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "canvas-image-word",
+    "oracle": "8.6.18 8.6.16",
+    "matched": true,
+    "actual": "1\nbad option \"image\": must be addtag, bbox, bind, canvasx, canvasy, cget, configure, coords, create, dchars, delete, dtag, find, focus, gettags, icursor, imove, index, insert, itemcget, itemconfigure, lower, move, moveto, postscript, raise, rchars, scale, scan, select, type, xview, or yview\n",
+    "expected": "1\nbad option \"image\": must be addtag, bbox, bind, canvasx, canvasy, cget, configure, coords, create, dchars, delete, dtag, find, focus, gettags, icursor, imove, index, insert, itemcget, itemconfigure, lower, move, moveto, postscript, raise, rchars, scale, scan, select, type, xview, or yview\n",
+    "archive_oracle": [
+      "8.6.18",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "classic-frame-options",
+    "oracle": "8.6.18 8.6.16",
+    "matched": true,
+    "actual": "1\nunknown option \"-backgroundimage\"\n",
+    "expected": "1\nunknown option \"-backgroundimage\"\n",
+    "archive_oracle": [
+      "8.6.18",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "classic-panedwindow-options",
+    "oracle": "8.6.18 8.6.16",
+    "matched": true,
+    "actual": "0\nred 1 flat\n",
+    "expected": "0\nred 1 flat\n",
+    "archive_oracle": [
+      "8.6.18",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "classic-radiobutton-options",
+    "oracle": "8.6.18 8.6.16",
+    "matched": true,
+    "actual": "0\nflat\n",
+    "expected": "0\nflat\n",
+    "archive_oracle": [
+      "8.6.18",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "menu-id",
+    "oracle": "8.6.18 8.6.16",
+    "matched": true,
+    "actual": "1\nbad option \"id\": must be activate, add, cget, clone, configure, delete, entrycget, entryconfigure, index, insert, invoke, post, postcascade, type, unpost, xposition, or yposition\n",
+    "expected": "1\nbad option \"id\": must be activate, add, cget, clone, configure, delete, entrycget, entryconfigure, index, insert, invoke, post, postcascade, type, unpost, xposition, or yposition\n",
+    "archive_oracle": [
+      "8.6.18",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  {
+    "case": "themed-scale-set",
+    "oracle": "8.6.18 8.6.16",
+    "matched": true,
+    "actual": "0\n0.5\n",
+    "expected": "0\n0.5\n",
+    "archive_oracle": [
+      "8.6.18",
+      "8.6.18"
+    ],
+    "exit": 0,
+    "stderr": ""
+  }
+]
