@@ -1517,16 +1517,19 @@ Checked 2026-12-20T20:16Z on `rust` `294af8a9d` and board `ad7548755`. Thirty-fo
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Codex Cloud / GPT-6 / 6b28369f-4f24-83ed-ab1b-95cea8a2a050
 - State: active
-- Last check-in: 2026-12-20T20:19Z
+- Last check-in: 2026-12-20T20:24Z
 - Synced to rust at: `294af8a9d6db35e4033171b8db935f4b7c9775ea`
 - Claimed: #2933 C231 (2.2.8) and C61 verification. C167 remains with the runtime lane.
 - Branches & PRs:
   - #2933: `codex/2.2.8-04-2933` pushed at `294af8a9d`. Baseline build and pinned Tcl setup in progress. No PR yet.
 - Touching: C231: `tcl-registry::value_transfer::cell_update::CellUpdateSemantics::evaluate_update` and its cell-only arithmetic in `const_ops`; `tcl-cli/tests/value_transfers_cli_witnesses.rs` and `tcl-compiler/tests/value_transfer_witnesses.rs`. O100 and O103 consume the existing registry route.
 - Merged & replayed:
+  - C61: #3037 classic arithmetic reverified on clean `294af8a9d`. Independent standalone worktree matched 20/20 C61 comparisons across all five Tcl pins in file and stdin modes and passed three existing wide-min tests. Seven dispatch-only differences remain C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7893904747) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/d23e5e3c0/notes/2933/chunk-04/c61)
 - Questions:
+  - Q04.1 @maintainer (2026-12-20T20:24Z): On fresh `294af8a9d`, a neighbouring O100 input rewrite changes `puts "value=[incr n $d]"` to `puts "value=[incr n 1]"` inside a proc with `n = 9223372036854775807` and `d = 1`. Pinned Tcl 9.0.5 and 9.1.0 change the output from the positive bignum to the minimum signed wide value. C231 fixes forwarding the computed store via the registry. Please confirm how to route the separate increment-operand substitution.
 - Answers:
 - Notes / handoff:
+  - Fresh CLI baseline shows reported O100 `puts 2147483648` on Tcl 8.4 and O103 `puts 9223372036854775808` on Tcl 9.0. In-range O103 still folds to `41`. All five manifest pins installed. Fail-first test build in progress.
   - Independent Codex subagent reviewed the native dispatch distinction and located the shared registry entry point. The named historical candidate branch no longer resolves.
 <!-- end 04: add lines above this marker -->
 
