@@ -6,6 +6,7 @@
 rust/bigip-report-gen
 rust/.deps/bigip-archive-rs/crates/bigip-archive
 rust/.deps/bigip-archive-rs/crates/bigip-archive-input
+rust/.deps/bigip-conf-tree-rs/crates/bigip-catalogue
 rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
 rust/.deps/bigip-conf-tree-rs/crates/bigip-object
 rust/tcl-bigip
