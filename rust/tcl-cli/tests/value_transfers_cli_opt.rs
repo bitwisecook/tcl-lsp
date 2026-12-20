@@ -442,6 +442,52 @@ fn opt_keeps_a_local_a_tailcalling_callee_reaches() {
     }
 }
 
+/// #3198: a tailcalled command can read or write an ancestor of the
+/// caller's frame. Each intervening ordinary call must carry that effect.
+#[test]
+fn opt_keeps_ancestor_stores_and_reads_across_tailcalls() {
+    let programs = [
+        (
+            "proc t {} {tailcall uplevel 1 {set n 7}}\nproc q {} {t}\n\
+             proc r {} {set n 1; q; return $n}\nputs [r]\n",
+            "7\n",
+        ),
+        (
+            "proc w {} {upvar 2 n x; set x 7}\nproc t {} {tailcall w}\nproc q {} {t}\n\
+             proc r {} {set n 1; set call [q]; set value $n; return $value}\nputs [r]\n",
+            "7\n",
+        ),
+        (
+            "proc t {} {tailcall upvar 1 n x}\nproc q {} {t; incr x}\n\
+             proc r {} {set n 1; if {[q] > 0} {}; return $n}\nputs [r]\n",
+            "2\n",
+        ),
+        (
+            "proc t {} {tailcall uplevel 2 {set n 7}}\nproc q {} {t}\nproc r {} {q}\n\
+             proc s {} {set n 1; r; return $n}\nputs [s]\n",
+            "7\n",
+        ),
+        (
+            "proc t {} {tailcall uplevel 1 {puts $n}}\nproc q {} {t}\n\
+             proc r {} {set n 5; q; set n 2; return $n}\nputs [r]\n",
+            "5\n2\n",
+        ),
+        (
+            "proc t {} {return [tailcall uplevel 1 {set n 7}]}\nproc q {} {t}\n\
+             proc r {} {set n 1; q; return $n}\nputs [r]\n",
+            "7\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (program, printed) in programs {
+            assert_tclsh_output(&tclsh, program, printed, series);
+            for profile in ["full", "aggressive"] {
+                rewrite_behaves_alike_under(program, series, &tclsh, profile);
+            }
+        }
+    }
+}
+
 /// #3134: a relatively qualified name (`a::b`, `c::d` inside `a`) names a
 /// namespace variable that outlives the procedure, as a rooted `::a::b`
 /// does, so O126, the manager's const-dead-store coupling and O108
