@@ -1,7 +1,7 @@
 From 2762e0422e287269985e608957d4d361ca71d5b4 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:06:15 +0000
-Subject: [PATCH 1/3] Pin info locals enumeration in compiled slot order
+Subject: [PATCH 1/6] Pin info locals enumeration in compiled slot order
 
 ---
  rust/tcl-vm-cli/tests/top_level_e2e.rs | 28 ++++++++++++++++++++++++++
@@ -50,7 +50,7 @@ index 5836fc4f3..e6a5eddeb 100644
 From e22a8b6ab9af4277bf19f43cb2867df42d8b2dbd Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:09:14 +0000
-Subject: [PATCH 2/3] =?UTF-8?q?List=20local=20variables=20in=20the=20proce?=
+Subject: [PATCH 2/6] =?UTF-8?q?List=20local=20variables=20in=20the=20proce?=
  =?UTF-8?q?dure=E2=80=99s=20compiled=20slot=20order?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -120,7 +120,7 @@ index 9e61b3613..84275b00b 100644
 From b4207a14727da3a1af032dde39fabfb39d5dbdb8 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:12:38 +0000
-Subject: [PATCH 3/3] Pin array ensemble visibility and defaults across Tcl
+Subject: [PATCH 3/6] Pin array ensemble visibility and defaults across Tcl
  releases
 
 ---
@@ -374,6 +374,982 @@ index 000000000..283e6aeb4
 +    array set a {}
 +    row recreated-no-default {array default exists a}
 +}
+-- 
+2.52.0
+
+
+From 6903287134014424beff01657504493d82379c26 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 11:23:46 +0000
+Subject: [PATCH 4/6] Implement Tcl array defaults and gate private array
+ members
+
+---
+ .../shared-utility-contracts-rust.md          |   1 +
+ ...riable-trace-dispatch-and-introspection.md |  14 ++-
+ docs/design/runtime/family-b-routing.md       |  14 ++-
+ runtime/rust/src/cmd_array.rs                 |  28 ++---
+ runtime/rust/tests/array_trace_oracle.rs      |  11 ++
+ rust/tcl-cmd-core/src/array.rs                |  14 +++
+ rust/tcl-registry/src/commands/tcl/array_.rs  |   2 +-
+ rust/tcl-registry/src/commands/tcl/mod.rs     |  18 ++-
+ rust/tcl-vm/src/cmd_array.rs                  |  69 +++++++++-
+ rust/tcl-vm/src/interp.rs                     | 119 ++++++++++++++----
+ rust/tcl-vm/src/vars.rs                       |  38 ++++--
+ .../data/tclsh_parity/array_ensemble.expect   |  36 +++++-
+ .../data/tclsh_parity/array_ensemble.tcl      |  20 ++-
+ 13 files changed, 303 insertions(+), 81 deletions(-)
+
+diff --git a/docs/design/contracts/shared-utility-contracts-rust.md b/docs/design/contracts/shared-utility-contracts-rust.md
+index 51034e5dc..2169513e9 100644
+--- a/docs/design/contracts/shared-utility-contracts-rust.md
++++ b/docs/design/contracts/shared-utility-contracts-rust.md
+@@ -49,6 +49,7 @@ entry point, or gate moves without this contract being updated.
+ | quotes / braces / word spans | `rust/tcl-lexer/src/ranges.rs` | `close_quote_offset`; `word_closer_offset`; `word_closer_offset_in`; `word_span_at`; `word_span_in`; `braced_var_name_end` | `${...}` close rule per release (`BracedVarStyle`); tmsh brace mode per dialect | none |
+ | variable names and array indices | `rust/tcl-lexer/src/ranges.rs`; `rust/tcl-dialect/src/grammar.rs` | `bare_var_name_end`; `scan_array_index_observed`; `var_ref_extent`; `whole_var_ref`; `VarRefExtent`; `VarRefFault`; `ArrayIndexSyntax`; `VarSyntax` | `LexerGrammar::var_syntax` (8.4 low-byte names, Jim high bytes and nesting index), `array_index` (9.x source mask) and `braced_var` per release | none |
+ | array element keys | `rust/tcl-syntax/src/naming.rs` | `ElementKey`; `element_key`; `source_element_key`; `split_element_ref` | written names distinguish literal and substituted keys; local proofs restrict computed arrays to ASCII barewords | `xtask-owner-resolution` |
++| array default option | `rust/tcl-cmd-core/src/array.rs` | `array::default_option` | Tcl 9.0 adds `array default`. Both runtimes use Tcl's option order and unique-prefix lookup. | none |
+ | array search and statistics | `rust/tcl-cmd-core/src/array/search.rs`; `rust/tcl-cmd-core/src/namespace.rs`; `rust/tcl-syntax/src/number.rs` | `ArrayState`; `ArraySearchStore`; `TclStringHashOrder`; `scan_c_unsigned_decimal_prefix` | Tcl 8.x checks the written array name and numeric ID. Tcl 9 checks the exact active handle on the resolved cell first. Both runtimes attach search state to the array selected by `ArrayTarget`. | none |
+ | word substitution components | `rust/tcl-lexer/src/word_parts.rs` | `decompose`; `decompose_spanned`; `scan_var_ref`; `command_subst_close`; `quoted_word_close`; `SubstFlags`; `WordPart`; `SpannedPart`; `WordBody`; `VarRef`; `RawVarRef`; `MISSING_QUOTE`; `MISSING_CLOSE_BRACKET`; `MISSING_CLOSE_BRACE`; `MISSING_PAREN`; `EXTRA_AFTER_CLOSE_BRACE` | `LexerConfig` per emulated release (`${...}` close rule, array-index source mask, escape grammar); compiled-word vs source-word `$` spelling | none |
+ | indices | `rust/tcl-cmd-core/src/index.rs` | `read_with`, `read_under`, `encode`; `drill`; `check_index_path`; `bad_index_under`; `read_c_int`; `reads_as_c_int`; `reads_as_wide` | grammar- or release-parameterised, inheriting the number axis and reading each integer in the release's range, as `read_c_int` reads a C `int` argument (`Tcl_GetIntFromObj`) with the release's refusals, `reads_as_c_int` answers whether the release's `Tcl_GetIntFromObj` accepts a word (8.4 and 8.5 also take an unsigned-long magnitude up to `UINT_MAX`), and `reads_as_wide` whether its `Tcl_GetWideIntFromObj` does (an unsigned wide before 9.0, a signed wide from 9.0); a literal word compiled (8.6's `TclIndexEncode`) or read as its command runs | none |
+diff --git a/docs/design/contracts/variable-trace-dispatch-and-introspection.md b/docs/design/contracts/variable-trace-dispatch-and-introspection.md
+index 2f17fe7bb..7848068e2 100644
+--- a/docs/design/contracts/variable-trace-dispatch-and-introspection.md
++++ b/docs/design/contracts/variable-trace-dispatch-and-introspection.md
+@@ -147,15 +147,23 @@ Where C commits the operation around the trace, the runtime must too:
+   direct binding shell, so unset-and-recreate refills the same cell. That target
+   is passed to the shared `array` core: `exists`/`size`/`names`, `get` key
+   enumeration, and patterned `unset` retain it when a callback retargets an alias. Tcl
+-  deliberately re-resolves `get` values, `array set`, and whole-array `unset`;
++  deliberately re-resolves `get` values, `array set`, and whole-array `unset`.
++  `array default get`, `exists`, and `unset` use the retained array. Its
++  `set` option resolves the live name and creates an array if needed. Both
++  runtimes share the TIP 508 option table. The VM keeps the default on the
++  array cell and supplies it when a read reaches an undefined element,
++  including through a live element alias. Existence and enumeration still
++  require a defined element.
+   `array for` rejects a changed identity or active-search revision as `array
+   changed during iteration` even when key deletion/recreation leaves the same
+   final set. Its search snapshots physical element-table keys, including
+   undefined trace/link shells, then skips or reads each candidate live; defining
+   an existing shell does not invalidate the search and can make a later row
+   visible.
+-  Tcl 9's `array default` is not in the VM adapter surface. Stable operation
+-  identity in the standalone tree walker is tracked separately.
++  The private array member commands are available from Tcl 8.6. The registry
++  also applies each member's own release gate, so `default` and `for` start
++  at Tcl 9. Stable operation identity in the standalone tree walker is tracked
++  separately.
+ * `array startsearch`, `anymore`, `nextelement`, `donesearch`, and
+   `statistics` use the resolved array cell in both runtimes. Search cursors
+   walk physical entries in Tcl hash-table order and check definedness without
+diff --git a/docs/design/runtime/family-b-routing.md b/docs/design/runtime/family-b-routing.md
+index c46e1ed59..2a44975e5 100644
+--- a/docs/design/runtime/family-b-routing.md
++++ b/docs/design/runtime/family-b-routing.md
+@@ -131,8 +131,9 @@ Shared in `tcl-cmd-core`:
+   `VarStore::array_keys` — the **enumeration** surface the otherwise-listing-free
+   state traits expose, returning an array's element keys (or `None` for a
+   scalar/unset, the existence signal). `ArrayTarget` is the operation-scoped
+-  LocateArray result. Both adapters select the array-operation trace operand
+-  through `InvocationFacts::sole_argument_index_for_roles`; the helper applies
++  LocateArray result. Both adapters use
++  `InvocationFacts::sole_argument_index_for_roles` to select the array-operation trace operand
++  for generic member dispatch. The helper applies
+   the dialect-selected member arity and resolver-first argument roles before
+   returning an argv index. A stable-cell runtime retains the cell and its direct
+   binding shell across the command, and routes `exists`/`size`/`names`, the
+@@ -144,10 +145,11 @@ Shared in `tcl-cmd-core`:
+   `TCL UNSET CONST` refusal in either adapter. The trace-aware
+   value read required by `array get` remains tracked in #1932. `array set`'s per-element write-trace store
+   stays per-adapter (`VarStore::set_elem` is storage-only, like `incr`/`append`);
+-  `array default`/`array for` stay per-adapter (TIP 508 state / Family-B
+-  iteration), with shared storage rungs for physical search keys, live candidate
+-  existence, and active-search revision. `array unset a` with no pattern removes
+-  the **whole array**.
++  `array default` stores its value in each runtime's array cell and shares its
++  TIP 508 option parser through `array::default_option`. `array for` keeps the
++  Family-B iteration per adapter, with shared storage rungs for physical
++  search keys, live candidate existence, and active-search revision.
++  `array unset a` with no pattern removes the **whole array**.
+ - `prefix::{OptionTable, scan}` — the `Tcl_GetIndexFromObjStruct` port: one
+   unique-prefix matcher and one `bad <noun> "X": must be …` formatter for every
+   option and subcommand table, static or runtime-built.
+diff --git a/runtime/rust/src/cmd_array.rs b/runtime/rust/src/cmd_array.rs
+index e63fbb1ac..b36c8fd36 100644
+--- a/runtime/rust/src/cmd_array.rs
++++ b/runtime/rust/src/cmd_array.rs
+@@ -118,18 +118,8 @@ fn array_for_variables(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<[Vec
+     })
+ }
+ 
+-fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'static [u8], Code> {
+-    // TIP 508's own option table (`tclVar.c`), resolved with
+-    // `Tcl_GetIndexFromObj(…, "option", 0)` in C table order.
+-    const OPTIONS: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
+-        tcl_cmd_core::prefix::OptionTable::abbreviating(
+-            "option",
+-            &[b"get", b"set", b"exists", b"unset"],
+-        );
+-    let option = obj_bytes(argv[2]);
+-    OPTIONS
+-        .index_of_cmd(&option)
+-        .map(|index| OPTIONS.names()[index])
++fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'static str, Code> {
++    tcl_cmd_core::array::default_option(&obj_bytes(argv[2]))
+         .map_err(|error| interp.report_cmd_error(error))
+ }
+ 
+@@ -224,7 +214,7 @@ fn array_cmd_after_trace(
+     argv: &[*mut TclObj],
+     sub: &[u8],
+     for_variables: Option<[Vec<u8>; 2]>,
+-    default_option: Option<&'static [u8]>,
++    default_option: Option<&'static str>,
+     target: Option<&tcl_runtime_api::ArrayTarget>,
+ ) -> Code {
+     let sub_str = String::from_utf8_lossy(sub);
+@@ -280,7 +270,7 @@ fn array_cmd_after_trace(
+ fn array_default(
+     interp: &mut Interp,
+     argv: &[*mut TclObj],
+-    prepared_option: Option<&'static [u8]>,
++    prepared_option: Option<&'static str>,
+ ) -> Code {
+     // argv: array default <subcmd> arrayName ?value?
+     if !(4..=5).contains(&argv.len()) {
+@@ -295,7 +285,7 @@ fn array_default(
+     };
+     let name = obj_bytes(argv[3]);
+     match sub {
+-        b"set" => {
++        "set" => {
+             if argv.len() != 5 {
+                 return interp.wrong_args(b"array default set arrayName value");
+             }
+@@ -306,7 +296,7 @@ fn array_default(
+             }
+             match interp.set_array_default(&name, argv[4]) {
+                 Ok(()) => {
+-                    interp.set_result(argv[4]);
++                    interp.set_result_bytes(b"");
+                     Code::Ok
+                 }
+                 // C: `can't array default set "ary": variable isn't array`.
+@@ -318,7 +308,7 @@ fn array_default(
+                 }
+             }
+         }
+-        b"get" => {
++        "get" => {
+             if argv.len() != 4 {
+                 return interp.wrong_args(b"array default get arrayName");
+             }
+@@ -336,7 +326,7 @@ fn array_default(
+                 }
+             }
+         }
+-        b"exists" => {
++        "exists" => {
+             if argv.len() != 4 {
+                 return interp.wrong_args(b"array default exists arrayName");
+             }
+@@ -354,7 +344,7 @@ fn array_default(
+             }
+             Code::Ok
+         }
+-        b"unset" => {
++        "unset" => {
+             if argv.len() != 4 {
+                 return interp.wrong_args(b"array default unset arrayName");
+             }
+diff --git a/runtime/rust/tests/array_trace_oracle.rs b/runtime/rust/tests/array_trace_oracle.rs
+index f37011f67..3b47b4afb 100644
+--- a/runtime/rust/tests/array_trace_oracle.rs
++++ b/runtime/rust/tests/array_trace_oracle.rs
+@@ -345,6 +345,17 @@ fn validation_precedes_array_traces_at_the_same_boundaries_as_tcl() {
+     }
+ }
+ 
++#[test]
++fn array_default_set_returns_empty() {
++    let sheet =
++        "set ::out [list [array default s a 40] [array default g a] [set a(k)] [info exists a(k)]]";
++    let expected = "{} 40 40 0";
++    assert_eq!(runtime_result(sheet), expected);
++    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, sheet)) {
++        assert_eq!(oracle, expected);
++    }
++}
++
+ #[test]
+ fn validation_errors_preserve_tcl_9_structured_codes() {
+     let sheet = "set ::out {}\n\
+diff --git a/rust/tcl-cmd-core/src/array.rs b/rust/tcl-cmd-core/src/array.rs
+index af1f342ba..e18f8913e 100644
+--- a/rust/tcl-cmd-core/src/array.rs
++++ b/rust/tcl-cmd-core/src/array.rs
+@@ -47,6 +47,20 @@ use crate::error::{CmdError, VarLookup, VarMiss, VarOp};
+ 
+ pub mod search;
+ 
++/// Resolve TIP 508's inner option, whose order in diagnostics is set by
++/// `ArrayDefaultCmd` in Tcl's variable implementation.
++///
++/// # Errors
++///
++/// A bad or ambiguous option uses Tcl's option lookup diagnostic.
++pub fn default_option(word: &[u8]) -> Result<&'static str, CmdError> {
++    const OPTIONS: crate::prefix::OptionTable<'static> =
++        crate::prefix::OptionTable::abbreviating("option", &["get", "set", "exists", "unset"]);
++    OPTIONS
++        .index_of_cmd(word)
++        .map(|index| OPTIONS.names()[index])
++}
++
+ /// Dispatch an `array` subcommand handled by the shared core. `rest` is the
+ /// arguments after the subcommand (`rest[0]` is the array name). Returns `None`
+ /// for `set`/`default`/`for` and any unknown subcommand, letting the adapter
+diff --git a/rust/tcl-registry/src/commands/tcl/array_.rs b/rust/tcl-registry/src/commands/tcl/array_.rs
+index 42e1371fb..096e03537 100644
+--- a/rust/tcl-registry/src/commands/tcl/array_.rs
++++ b/rust/tcl-registry/src/commands/tcl/array_.rs
+@@ -106,7 +106,7 @@ const NAMES_MODE_VALUES: &[ArgValue] = &[
+     },
+ ];
+ 
+-static SUBCOMMANDS: &[SubCommand] = &[
++pub(super) static SUBCOMMANDS: &[SubCommand] = &[
+     SubCommand {
+         name: "anymore",
+         arity: Arity::exact(2),
+diff --git a/rust/tcl-registry/src/commands/tcl/mod.rs b/rust/tcl-registry/src/commands/tcl/mod.rs
+index 1bde38893..e293581d7 100644
+--- a/rust/tcl-registry/src/commands/tcl/mod.rs
++++ b/rust/tcl-registry/src/commands/tcl/mod.rs
+@@ -275,17 +275,13 @@ pub(crate) fn release_gated_runtime_member(
+     name: &str,
+ ) -> Option<(&'static str, &str, &'static [SpecSurface])> {
+     let name = name.strip_prefix("::").unwrap_or(name);
+-    if let Some(member) = name.strip_prefix("tcl::array::") {
+-        return match member {
+-            "for" => Some(("array", member, &[])),
+-            "anymore" | "donesearch" | "nextelement" | "startsearch" | "statistics" => {
+-                let array = crate::private_tcl_namespaces::PRIVATE_TCL_NAMESPACES
+-                    .iter()
+-                    .find(|row| row.namespace == "array")?;
+-                Some(("array", member, array.ensemble_surface))
+-            }
+-            _ => None,
+-        };
++    if let Some(member) = name.strip_prefix("tcl::array::")
++        && array_::SUBCOMMANDS.iter().any(|sub| sub.name == member)
++    {
++        let array = crate::private_tcl_namespaces::PRIVATE_TCL_NAMESPACES
++            .iter()
++            .find(|row| row.namespace == "array")?;
++        return Some(("array", member, array.ensemble_surface));
+     }
+     (name == "tcl::string::insert").then_some(("string", "insert", &[]))
+ }
+diff --git a/rust/tcl-vm/src/cmd_array.rs b/rust/tcl-vm/src/cmd_array.rs
+index fdf8987e5..bfb6ce0a6 100644
+--- a/rust/tcl-vm/src/cmd_array.rs
++++ b/rust/tcl-vm/src/cmd_array.rs
+@@ -23,7 +23,7 @@
+ //! `array unset a` (no pattern) that iterates and unsets elements would leave
+ //! an empty array instead of removing the whole array.
+ 
+-use tcl_cmd_core::array::search;
++use tcl_cmd_core::{CmdError, VarMiss, array::search};
+ use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
+ use tcl_runtime_api::completion_options::{
+     self as shared_options, ControlOptionPolicy, OptionValue,
+@@ -44,6 +44,7 @@ pub(crate) fn register(vm: &mut Vm) {
+     vm.register("::tcl::array::size", |vm, a| array_op(vm, "size", a));
+     vm.register("::tcl::array::unset", |vm, a| array_op(vm, "unset", a));
+     vm.register("::tcl::array::for", |vm, a| array_op(vm, "for", a));
++    vm.register("::tcl::array::default", |vm, a| array_op(vm, "default", a));
+     vm.register("::tcl::array::anymore", |vm, a| array_op(vm, "anymore", a));
+     vm.register("::tcl::array::donesearch", |vm, a| {
+         array_op(vm, "donesearch", a)
+@@ -62,6 +63,7 @@ pub(crate) fn register(vm: &mut Vm) {
+ /// `array`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
+ const ARRAY_SUBS: &[&str] = &[
+     "anymore",
++    "default",
+     "donesearch",
+     "exists",
+     "for",
+@@ -83,8 +85,7 @@ fn cmd_array(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+     let word = sub.to_str();
+     // `array` is a `TclMakeEnsemble` command: exact match, else a unique
+     // prefix, so `array e a` is `array exists a`.
+-    // `for` is Tcl 9 (as is `default`, which this engine does not dispatch),
+-    // so under an earlier pin it must neither run nor claim the prefix `f`.
++    // `for` and `default` only take part in prefix matching from Tcl 9.
+     let subs = crate::environment::release_subcommands(
+         vm.command_surface_profile(),
+         vm.runtime_version(),
+@@ -110,6 +111,9 @@ fn cmd_array(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+ }
+ 
+ fn array_op(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
++    if sub == "default" {
++        return array_default(vm, rest);
++    }
+     // `LocateArray` is the one semantic entry for every array subcommand,
+     // including the compiler-lowered `::tcl::array::*` commands above. Derive
+     // the target from the dialect-selected registry member: it is the unique
+@@ -130,6 +134,65 @@ fn array_op(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
+     array_op_after_trace(vm, sub, rest, None)
+ }
+ 
++/// TIP 508 validates the outer arity and option before `LocateArray`, then
++/// checks the option's own arity after any array trace has run.
++fn array_default(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
++    let (word, name, value) = match args {
++        [word, name] => (word, name, None),
++        [word, name, value] => (word, name, Some(value)),
++        _ => {
++            return vm.cmd_error(CmdError::wrong_args(
++                "array default option arrayName ?value?",
++            ));
++        }
++    };
++    let word = word.to_str();
++    let option = match tcl_cmd_core::array::default_option(word.as_bytes()) {
++        Ok(option) => option,
++        Err(error) => return vm.cmd_error(error),
++    };
++    let name = name.to_str();
++    vm.with_array_trace_target(&name, |vm, target| {
++        let not_array =
++            || crate::command::lookup_error(format!("\"{name}\" isn't an array"), "ARRAY", &name);
++        match (option, value) {
++            ("set", Some(value)) => vm
++                .set_array_default(&name, value.clone())
++                .map_or_else(|error| error, |()| ok(Value::empty())),
++            ("set", None) => {
++                vm.cmd_error(CmdError::wrong_args("array default set arrayName value"))
++            }
++            (_, Some(_)) => vm.cmd_error(CmdError::wrong_args(&format!(
++                "array default {option} arrayName"
++            ))),
++            ("get", None) => match vm.array_default_at(target) {
++                Ok(Some(value)) => ok(value),
++                Ok(None) => vm.cmd_error(CmdError::with_error_code(
++                    "array has no default value",
++                    "TCL READ ARRAY DEFAULT",
++                )),
++                Err(_) => not_array(),
++            },
++            ("exists", None) => match vm.array_default_at(target) {
++                Ok(value) => ok(Value::bool(value.is_some())),
++                Err(VarMiss::NotArray) => not_array(),
++                Err(_) => ok(Value::bool(false)),
++            },
++            ("unset", None) => {
++                if let Err(error) = vm.confine_store(&name, vm.current_level()) {
++                    return error;
++                }
++                if matches!(vm.array_default_at(target), Err(VarMiss::NotArray)) {
++                    return not_array();
++                }
++                vm.unset_array_default_at(target);
++                ok(Value::empty())
++            }
++            _ => unreachable!("closed array default option table"),
++        }
++    })
++}
++
+ fn array_op_after_trace(
+     vm: &mut Vm,
+     sub: &str,
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 84275b00b..3c59256c7 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -9928,7 +9928,7 @@ impl Vm {
+                 .then(|| self.selected_array(base).is_some());
+             let cell = self.trace_cell(name).and_then(|cell| cell.id);
+             self.fire_var_traces(name, "read")?;
+-            let value = cell.map_or_else(|| self.var_get(name), |id| self.read_resolved_cell(id));
++            let value = cell.map_or_else(|| self.var_get(name), |id| self.read_cell_value(id));
+             return Ok(value.ok_or_else(|| {
+                 snapshot
+                     .unwrap_or_else(|| self.selected_array(base).is_some())
+@@ -9940,7 +9940,7 @@ impl Vm {
+         let Some(id) = cell else {
+             return Ok(self.var_get(name).ok_or(None));
+         };
+-        Ok(self.read_resolved_cell(id).ok_or_else(|| {
++        Ok(self.read_cell_value(id).ok_or_else(|| {
+             Some(if self.var_is_array(name) {
+                 VarMiss::IsArray
+             } else {
+@@ -10054,7 +10054,7 @@ impl Vm {
+         let value = if trace.is_ok() {
+             selected.map_or_else(
+                 || self.get_array_elem_from(start, name, key),
+-                |id| self.read_resolved_cell(id),
++                |id| self.read_cell_value(id),
+             )
+         } else {
+             None
+@@ -12130,12 +12130,7 @@ impl Vm {
+     /// name (`upvar 0 arr(key) alias`), in which case the element is read.
+     #[must_use]
+     pub fn get_var(&self, name: &str) -> Option<Value> {
+-        let resolved = self.resolve_var_from(name, self.current_level())?;
+-        let id = resolved.id?;
+-        match self.var_arena.get(id)?.state() {
+-            Local::Scalar(value) => Some(value.clone()),
+-            _ => None,
+-        }
++        self.get_var_from(self.current_level(), name)
+     }
+ 
+     /// Write a scalar with no trace firing (frame argument binding, rollback).
+@@ -12548,10 +12543,7 @@ impl Vm {
+     /// Frame-addressed scalar read (the storage half of [`get_var`](Self::get_var)).
+     pub(crate) fn get_var_from(&self, start: usize, name: &str) -> Option<Value> {
+         let id = self.resolve_var_from(name, start)?.id?;
+-        match self.var_arena.get(id)?.state() {
+-            Local::Scalar(value) => Some(value.clone()),
+-            _ => None,
+-        }
++        self.read_cell_value(id)
+     }
+ 
+     /// Frame-addressed scalar write (the storage half of
+@@ -12776,7 +12768,7 @@ impl Vm {
+     /// element — the `info exists` / `existStk` semantic.
+     pub(crate) fn exists_var(&self, name: &str) -> bool {
+         if let Some((base, key)) = elem_ref(name) {
+-            return self.get_array_elem(base, key).is_some();
++            return self.array_elem_exists_from(self.current_level(), base, key);
+         }
+         self.has_var(name)
+     }
+@@ -12853,6 +12845,18 @@ impl Vm {
+         }
+     }
+ 
++    /// A Tcl read of an undefined element, including through an alias, can
++    /// return the enclosing array's default without defining the element.
++    fn read_cell_value(&self, id: VarId) -> Option<Value> {
++        self.read_resolved_cell(id).or_else(|| {
++            let (parent, _) = self.var_arena.element_parent(id)?;
++            if !self.var_arena.element_is_attached(id) {
++                return None;
++            }
++            self.var_arena.get(parent)?.array_default().cloned()
++        })
++    }
++
+     /// [`read_resolved_cell`](Self::read_resolved_cell) for element `key` of an
+     /// already-resolved array cell — the tail of
+     /// [`get_array_elem`](Self::get_array_elem).
+@@ -13042,17 +13046,87 @@ impl Vm {
+ 
+     // Arrays (link-aware via `locate`)
+ 
++    pub(crate) fn array_default_at(&self, target: &ArrayTarget) -> Result<Option<Value>, VarMiss> {
++        let cell = target.cell_id().and_then(|id| self.var_arena.get(id));
++        match cell.map(crate::vars::VarCell::state) {
++            Some(Local::Array(_)) => {
++                Ok(cell.and_then(crate::vars::VarCell::array_default).cloned())
++            }
++            Some(Local::Scalar(_)) => Err(VarMiss::NotArray),
++            _ => Err(VarMiss::Undefined),
++        }
++    }
++
++    pub(crate) fn unset_array_default_at(&mut self, target: &ArrayTarget) {
++        if let Some(id) = target.cell_id() {
++            self.var_arena.set_array_default(id, None);
++        }
++    }
++
++    pub(crate) fn set_array_default(
++        &mut self,
++        name: &str,
++        value: Value,
++    ) -> Result<(), Completion<Value>> {
++        let start = self.current_level();
++        self.confine_store(name, start)?;
++        let (base, key) = elem_ref(name).map_or((name, None), |(base, key)| (base, Some(key)));
++        let Some((binding, id)) = self.ensure_base_var_from(base, start) else {
++            return Err(crate::command::lookup_error(
++                format!("can't array default set \"{name}\": parent namespace doesn't exist"),
++                "VARNAME",
++                base,
++            ));
++        };
++        let state = self.var_arena.get(id).map(crate::vars::VarCell::state);
++        let not_array = || format!("can't array default set \"{name}\": variable isn't array");
++        if let Some(key) = key {
++            let error_name = if matches!(state, Some(Local::Array(_)))
++                || (matches!(state, Some(Local::Undefined))
++                    && self.var_arena.element_parent(id).is_none())
++            {
++                // Tcl's lookup creates a missing array and may briefly bind
++                // an undefined element before rejecting the spelling.
++                if let Some(element) = self.ensure_target_var_at_binding(&binding, Some(key)) {
++                    self.discard_undefined_array_shell(id, key, element);
++                }
++                name
++            } else {
++                base
++            };
++            return Err(crate::command::lookup_error(
++                not_array(),
++                "VARNAME",
++                error_name,
++            ));
++        }
++        match state {
++            Some(Local::Array(_)) => {}
++            Some(Local::Undefined) => {
++                let _ = self
++                    .var_arena
++                    .replace_state(id, Local::Array(VarTable::new()));
++            }
++            _ => return Err(err_with_code(not_array(), "TCL WRITE ARRAY")),
++        }
++        self.var_arena.set_array_default(id, Some(value));
++        Ok(())
++    }
++
+     pub(crate) fn get_array_elem(&self, name: &str, key: &str) -> Option<Value> {
+         self.get_array_elem_from(self.current_level(), name, key)
+     }
+ 
+     fn get_array_elem_from(&self, start: usize, name: &str, key: &str) -> Option<Value> {
+         let base_id = self.resolve_var_from(name, start)?.base_id?;
+-        let Local::Array(elements) = self.var_arena.get(base_id)?.state() else {
+-            return None;
+-        };
+-        let id = self.var_arena.resolve(*elements.get(key)?)?;
+-        self.read_resolved_cell(id)
++        self.read_resolved_elem(base_id, key)
++            .or_else(|| self.var_arena.get(base_id)?.array_default().cloned())
++    }
++
++    fn array_elem_exists_from(&self, start: usize, name: &str, key: &str) -> bool {
++        self.resolve_var_from(name, start)
++            .and_then(|resolved| resolved.base_id)
++            .is_some_and(|id| self.array_elem_exists_at_id(id, key))
+     }
+ 
+     /// Write an array element with no trace firing.
+@@ -14634,7 +14708,7 @@ impl VarStore for Vm {
+     }
+ 
+     fn exists_elem(&self, frame: FrameId, name: &str, key: &str) -> bool {
+-        self.get_elem(frame, name, key).is_some()
++        self.array_elem_exists_from(frame.0, name, key)
+     }
+ 
+     fn array_keys(&self, frame: FrameId, name: &str) -> Option<Vec<String>> {
+@@ -14666,10 +14740,7 @@ impl VarStore for Vm {
+ 
+     fn array_elem_exists_at(&self, target: &ArrayTarget, key: &str) -> bool {
+         target.cell_id().map_or_else(
+-            || {
+-                self.get_array_elem_from(target.frame().0, target.name(), key)
+-                    .is_some()
+-            },
++            || self.array_elem_exists_from(target.frame().0, target.name(), key),
+             |id| self.array_elem_exists_at_id(id, key),
+         )
+     }
+diff --git a/rust/tcl-vm/src/vars.rs b/rust/tcl-vm/src/vars.rs
+index 9a26a9d7f..7fc2bbbd0 100644
+--- a/rust/tcl-vm/src/vars.rs
++++ b/rust/tcl-vm/src/vars.rs
+@@ -54,7 +54,7 @@ pub(crate) struct VarCell {
+     pins: u64,
+     operation_refs: u64,
+     array_revision: u64,
+-    array_state: Option<Box<ArrayState>>,
++    array_state: Option<Box<ArrayMetadata>>,
+     link_origin: FrameLinkOrigin,
+ }
+ 
+@@ -68,17 +68,27 @@ impl VarCell {
+     }
+ 
+     pub(crate) fn array_state(&self) -> Option<&ArrayState> {
+-        self.array_state.as_deref()
++        self.array_state.as_ref().map(|array| &array.search)
+     }
++
++    pub(crate) fn array_default(&self) -> Option<&Value> {
++        self.array_state.as_ref()?.default.as_ref()
++    }
++}
++
++#[derive(Default)]
++struct ArrayMetadata {
++    search: ArrayState,
++    default: Option<Value>,
+ }
+ 
+-fn array_state(state: &VarState) -> Option<Box<ArrayState>> {
++fn array_state(state: &VarState) -> Option<Box<ArrayMetadata>> {
+     let VarState::Array(elements) = state else {
+         return None;
+     };
+-    let mut metadata = Box::<ArrayState>::default();
++    let mut metadata = Box::<ArrayMetadata>::default();
+     for key in elements.keys() {
+-        metadata.insert(key.as_bytes());
++        metadata.search.insert(key.as_bytes());
+     }
+     Some(metadata)
+ }
+@@ -171,7 +181,7 @@ impl VarArena {
+             return false;
+         }
+         if let Some(state) = &mut cell.array_state {
+-            state.insert(key.as_bytes());
++            state.search.insert(key.as_bytes());
+         }
+         elements.insert(key, element);
+         cell.array_revision = cell.array_revision.wrapping_add(1);
+@@ -185,7 +195,7 @@ impl VarArena {
+         };
+         let removed = elements.remove(key)?;
+         if let Some(state) = &mut cell.array_state {
+-            state.remove(key.as_bytes());
++            state.search.remove(key.as_bytes());
+         }
+         cell.array_revision = cell.array_revision.wrapping_add(1);
+         Some(removed)
+@@ -208,7 +218,7 @@ impl VarArena {
+             return None;
+         }
+         if let Some(state) = &mut cell.array_state {
+-            state.discard_undefined(key.as_bytes());
++            state.search.discard_undefined(key.as_bytes());
+         }
+         elements.remove(key)
+     }
+@@ -238,7 +248,17 @@ impl VarArena {
+             .get_mut(&id)
+             .and_then(|cell| cell.array_state.as_mut())
+         {
+-            state.invalidate_searches();
++            state.search.invalidate_searches();
++        }
++    }
++
++    pub(crate) fn set_array_default(&mut self, id: VarId, value: Option<Value>) {
++        if let Some(array) = self
++            .cells
++            .get_mut(&id)
++            .and_then(|cell| cell.array_state.as_mut())
++        {
++            array.default = value;
+         }
+     }
+ 
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect
+index daa1a8fd1..02bec7056 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect
++++ b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect
+@@ -24,7 +24,7 @@ compiled-array-for 1
+ qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+-compiled-array-for 0
++compiled-array-for {0 {k v}}
+ missing-exists 0 0 {}
+ missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
+ missing-unset 0 {} {}
+@@ -51,13 +51,20 @@ get-traces 0 array {}
+ scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
+ scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
+ element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
++missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
++rejected-element-storage 0 {1 0} {}
+ missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
+ recreated-no-default 0 0 {}
++retained-get 0 one {}
++next-get 0 two {}
++live-set 0 {} {}
++retained-unset 0 {} {}
++after-retarget 0 {0 three} {}
+ ==== 9.0 stdin ====
+ qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+-compiled-array-for 0
++compiled-array-for {0 {k v}}
+ missing-exists 0 0 {}
+ missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
+ missing-unset 0 {} {}
+@@ -84,13 +91,20 @@ get-traces 0 array {}
+ scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
+ scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
+ element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
++missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
++rejected-element-storage 0 {1 0} {}
+ missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
+ recreated-no-default 0 0 {}
++retained-get 0 one {}
++next-get 0 two {}
++live-set 0 {} {}
++retained-unset 0 {} {}
++after-retarget 0 {0 three} {}
+ ==== 9.1 file ====
+ qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+-compiled-array-for 0
++compiled-array-for {0 {k v}}
+ missing-exists 0 0 {}
+ missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
+ missing-unset 0 {} {}
+@@ -117,13 +131,20 @@ get-traces 0 array {}
+ scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
+ scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
+ element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
++missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
++rejected-element-storage 0 {1 0} {}
+ missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
+ recreated-no-default 0 0 {}
++retained-get 0 one {}
++next-get 0 two {}
++live-set 0 {} {}
++retained-unset 0 {} {}
++after-retarget 0 {0 three} {}
+ ==== 9.1 stdin ====
+ qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+-compiled-array-for 0
++compiled-array-for {0 {k v}}
+ missing-exists 0 0 {}
+ missing-get 1 {"a" isn't an array} {TCL LOOKUP ARRAY a}
+ missing-unset 0 {} {}
+@@ -150,5 +171,12 @@ get-traces 0 array {}
+ scalar-get 1 {"scalar" isn't an array} {TCL LOOKUP ARRAY scalar}
+ scalar-set 1 {can't array default set "scalar": variable isn't array} {TCL WRITE ARRAY}
+ element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a(k)}
++missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
++rejected-element-storage 0 {1 0} {}
+ missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
+ recreated-no-default 0 0 {}
++retained-get 0 one {}
++next-get 0 two {}
++live-set 0 {} {}
++retained-unset 0 {} {}
++after-retarget 0 {0 three} {}
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.tcl b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.tcl
+index 283e6aeb4..57c36db54 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.tcl
++++ b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.tcl
+@@ -18,7 +18,9 @@ if {[package vcompare $release 8.6] >= 0} {
+ # through the public ensemble. The test has one entry to avoid iteration order.
+ proc array_loop {} {
+     array set a {k v}
+-    return [catch {array for {k v} a {set pair [list $k $v]}} result]
++    set status [catch {array for {k v} a {set pair [list $k $v]}} result]
++    if {$status} {return $status}
++    return [list $status $pair]
+ }
+ puts [list compiled-array-for [array_loop]]
+ 
+@@ -70,9 +72,25 @@ if {[package vcompare $release 9.0] >= 0} {
+     row scalar-get {array default get scalar}
+     row scalar-set {array default set scalar value}
+     row element-set {array default set a(k) value}
++    row missing-array-element-set {array default set newArray(k) value}
++    row rejected-element-storage {list [array exists newArray] [array size newArray]}
+     row missing-parent {array default set noSuchNamespace::a value}
+ 
+     unset a
+     array set a {}
+     row recreated-no-default {array default exists a}
++
++    array default set primary one
++    array default set secondary two
++    upvar #0 primary selector
++    proc retarget args {upvar #0 secondary ::selector}
++    trace add variable primary array retarget
++    row retained-get {array default get selector}
++    row next-get {array default get selector}
++    upvar #0 primary selector
++    row live-set {array default set selector three}
++    upvar #0 primary selector
++    row retained-unset {array default unset selector}
++    trace remove variable primary array retarget
++    row after-retarget {list [array default exists primary] [array default get secondary]}
+ }
+-- 
+2.52.0
+
+
+From 9ff5334d192df07a907370b29b36aeb913431448 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 11:26:04 +0000
+Subject: [PATCH 5/6] Keep Tcl 8.4 and 8.5 inline array calls on the public
+ command
+
+---
+ rust/tcl-compiler/src/codegen/cmd_subst.rs | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/rust/tcl-compiler/src/codegen/cmd_subst.rs b/rust/tcl-compiler/src/codegen/cmd_subst.rs
+index f233e4897..6b76ab4ba 100644
+--- a/rust/tcl-compiler/src/codegen/cmd_subst.rs
++++ b/rust/tcl-compiler/src/codegen/cmd_subst.rs
+@@ -2719,6 +2719,11 @@ impl CodegenCtx<'_> {
+     }
+ 
+     fn emit_inline_array(&mut self, args: &[(String, bool)]) {
++        if !self.vm_release().has_array_ensemble() {
++            self.used_inline_cmd_subst = false;
++            self.emit_generic_cmd_subst("array", args);
++            return;
++        }
+         let sub = &args[0].0;
+         let rest = &args[1..];
+         if sub == "exists" && rest.len() == 1 && self.compiles_locals() && !is_qualified(&rest[0].0)
+-- 
+2.52.0
+
+
+From 48dfcd8ad191359d0f8df6ffafa54ed9872a7a66 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 11:27:40 +0000
+Subject: [PATCH 6/6] Keep array defaults available to a traced element read
+
+---
+ rust/tcl-vm/src/interp.rs                     | 22 ++++++++++++++++---
+ .../data/tclsh_parity/array_ensemble.expect   | 12 ++++++++++
+ .../data/tclsh_parity/array_ensemble.tcl      | 10 +++++++++
+ 3 files changed, 41 insertions(+), 3 deletions(-)
+
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 3c59256c7..b03c6d545 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -9926,9 +9926,16 @@ impl Vm {
+             let snapshot = self
+                 .var_trace_may_fire(name)
+                 .then(|| self.selected_array(base).is_some());
+-            let cell = self.trace_cell(name).and_then(|cell| cell.id);
++            let cell = self.trace_cell(name);
+             self.fire_var_traces(name, "read")?;
+-            let value = cell.map_or_else(|| self.var_get(name), |id| self.read_cell_value(id));
++            let value = match cell {
++                Some(VarTraceCell {
++                    id: Some(id),
++                    array,
++                    ..
++                }) => self.read_elem_cell_value(id, array),
++                _ => self.var_get(name),
++            };
+             return Ok(value.ok_or_else(|| {
+                 snapshot
+                     .unwrap_or_else(|| self.selected_array(base).is_some())
+@@ -10043,6 +10050,7 @@ impl Vm {
+                     )
+                 });
+         let selected = cell.as_ref().and_then(|cell| cell.id);
++        let array = cell.as_ref().and_then(VarTraceCell::array_id);
+         if let Some(id) = selected {
+             self.var_arena.retain_operation(id);
+         }
+@@ -10054,7 +10062,7 @@ impl Vm {
+         let value = if trace.is_ok() {
+             selected.map_or_else(
+                 || self.get_array_elem_from(start, name, key),
+-                |id| self.read_cell_value(id),
++                |id| self.read_elem_cell_value(id, array),
+             )
+         } else {
+             None
+@@ -12857,6 +12865,14 @@ impl Vm {
+         })
+     }
+ 
++    /// An explicit element read keeps the parent it located before running
++    /// traces. If a callback unsets the element, that same array can still
++    /// supply a default.
++    fn read_elem_cell_value(&self, id: VarId, array: Option<VarId>) -> Option<Value> {
++        self.read_resolved_cell(id)
++            .or_else(|| self.var_arena.get(array?)?.array_default().cloned())
++    }
++
+     /// [`read_resolved_cell`](Self::read_resolved_cell) for element `key` of an
+     /// already-resolved array cell — the tail of
+     /// [`get_array_elem`](Self::get_array_elem).
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect
+index 02bec7056..6ed2ee887 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect
++++ b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.expect
+@@ -60,6 +60,9 @@ next-get 0 two {}
+ live-set 0 {} {}
+ retained-unset 0 {} {}
+ after-retarget 0 {0 three} {}
++retired-element-read 0 fallback {}
++retired-element-exists 0 0 {}
++retired-array-get 0 {k fallback} {}
+ ==== 9.0 stdin ====
+ qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+@@ -100,6 +103,9 @@ next-get 0 two {}
+ live-set 0 {} {}
+ retained-unset 0 {} {}
+ after-retarget 0 {0 three} {}
++retired-element-read 0 fallback {}
++retired-element-exists 0 0 {}
++retired-array-get 0 {k fallback} {}
+ ==== 9.1 file ====
+ qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+@@ -140,6 +146,9 @@ next-get 0 two {}
+ live-set 0 {} {}
+ retained-unset 0 {} {}
+ after-retarget 0 {0 three} {}
++retired-element-read 0 fallback {}
++retired-element-exists 0 0 {}
++retired-array-get 0 {k fallback} {}
+ ==== 9.1 stdin ====
+ qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+@@ -180,3 +189,6 @@ next-get 0 two {}
+ live-set 0 {} {}
+ retained-unset 0 {} {}
+ after-retarget 0 {0 three} {}
++retired-element-read 0 fallback {}
++retired-element-exists 0 0 {}
++retired-array-get 0 {k fallback} {}
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.tcl b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.tcl
+index 57c36db54..eec42f999 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.tcl
++++ b/rust/tcl-vm/tests/data/tclsh_parity/array_ensemble.tcl
+@@ -93,4 +93,14 @@ if {[package vcompare $release 9.0] >= 0} {
+     row retained-unset {array default unset selector}
+     trace remove variable primary array retarget
+     row after-retarget {list [array default exists primary] [array default get secondary]}
++
++    proc remove-element {name key operation} {unset ::traced($key)}
++    array default set traced fallback
++    set traced(k) original
++    trace add variable traced(k) read remove-element
++    row retired-element-read {set traced(k)}
++    row retired-element-exists {info exists traced(k)}
++    set traced(k) original
++    trace add variable traced(k) read remove-element
++    row retired-array-get {array get traced}
+ }
 -- 
 2.52.0
 

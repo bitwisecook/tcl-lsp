@@ -1,7 +1,7 @@
 From dbe9579de9d3ec5f8c02f30c06f89a7ea4e123e3 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:49:57 +0000
-Subject: [PATCH 01/22] Pin source failures and default unknown calls against
+Subject: [PATCH 01/24] Pin source failures and default unknown calls against
  Tcl
 
 ---
@@ -113,7 +113,7 @@ index 000000000..ad2fa52bc
 From 46d3449f87d13d1d964d515a4dbaf83e6dc7234e Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:52:14 +0000
-Subject: [PATCH 02/22] Pin script filename identity and direct file provenance
+Subject: [PATCH 02/24] Pin script filename identity and direct file provenance
 
 ---
  runtime/rust/src/cmd_info.rs           | 101 +++++++++++++++++++++++++
@@ -373,7 +373,7 @@ index 12226c893..5731f1865 100644
 From 16db858323e26b461b9ed95887d07a19f61af223 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:54:17 +0000
-Subject: [PATCH 03/22] Preserve TclVM script filename values across file
+Subject: [PATCH 03/24] Preserve TclVM script filename values across file
  evaluation
 
 ---
@@ -580,7 +580,7 @@ index 9e61b3613..e34a2bba9 100644
 From 78c62da1439a41dc170bbdde038a95c9964f9c7a Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:54:24 +0000
-Subject: [PATCH 04/22] Cover standalone TclOO and continued procedure frame
+Subject: [PATCH 04/24] Cover standalone TclOO and continued procedure frame
  locations
 
 ---
@@ -721,7 +721,7 @@ index 000000000..193ceb71d
 From b9b53f99c791db6a765e1f47ba17279416482e42 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:57:07 +0000
-Subject: [PATCH 05/22] Cover nested TclOO method definition argument locations
+Subject: [PATCH 05/24] Cover nested TclOO method definition argument locations
 
 ---
  runtime/rust/tests/source_frame_provenance.rs | 13 +++++++++----
@@ -771,7 +771,7 @@ index 193ceb71d..2e1246583 100644
 From 76f5d57ad189b1d6323fb7fe9deb7e43e616e84a Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:57:24 +0000
-Subject: [PATCH 06/22] Retain standalone procedure and TclOO word provenance
+Subject: [PATCH 06/24] Retain standalone procedure and TclOO word provenance
 
 ---
  runtime/rust/src/cmd_oo.rs | 13 +++++++---
@@ -936,7 +936,7 @@ index 1ad4d5cd1..9185ace0e 100644
 From 1c8895031dd0d712e426796c5e1da0f17da91d84 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:58:25 +0000
-Subject: [PATCH 07/22] Retain standalone script filename objects and source
+Subject: [PATCH 07/24] Retain standalone script filename objects and source
  provenance
 
 ---
@@ -1218,7 +1218,7 @@ index 038c2efdf..1f68ad84c 100644
 From a6f8cf2859de2fc069617470cd2210ab05f5365b Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:59:26 +0000
-Subject: [PATCH 08/22] Preserve POSIX error codes when source cannot read a
+Subject: [PATCH 08/24] Preserve POSIX error codes when source cannot read a
  file
 
 ---
@@ -1318,7 +1318,7 @@ index 03917159c..0031559cc 100644
 From c23facc2fe28ffb0251e32eeb8169d95ce3b26a1 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:59:36 +0000
-Subject: [PATCH 09/22] Cover namespace fallback when the global unknown
+Subject: [PATCH 09/24] Cover namespace fallback when the global unknown
  binding is absent
 
 ---
@@ -1424,7 +1424,7 @@ index ad2fa52bc..60fe95252 100644
 From 8daaa4afa607e03f0f35463f7e78ce52e06524f9 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:59:56 +0000
-Subject: [PATCH 10/22] Resolve the default unknown handler as an absolute
+Subject: [PATCH 10/24] Resolve the default unknown handler as an absolute
  command
 
 ---
@@ -1627,7 +1627,7 @@ index 15c18c2cc..9edb562dd 100644
 From 802fe93dc3db3ac203ed909e9351ba972ef284db Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:00:51 +0000
-Subject: [PATCH 11/22] Use the script filename path in direct source
+Subject: [PATCH 11/24] Use the script filename path in direct source
  substitutions
 
 ---
@@ -1763,7 +1763,7 @@ index e94786ee7..be56e9217 100644
 From d4862ebd0493e8e137f72c09babbff4a1afc853c Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:01:46 +0000
-Subject: [PATCH 12/22] Retain normalised path values in TclVM script filename
+Subject: [PATCH 12/24] Retain normalised path values in TclVM script filename
  state
 
 ---
@@ -2106,7 +2106,7 @@ index 09ae0463c..1cd383a12 100644
 From 0b05c239d114046346b60a191cb35b421e2d515f Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:59:49 +0000
-Subject: [PATCH 13/22] Reproduce continued procedure frame positions on stdin
+Subject: [PATCH 13/24] Reproduce continued procedure frame positions on stdin
 
 ---
  runtime/rust/tests/source_frame_provenance.rs | 33 +++++++++++++------
@@ -2169,7 +2169,7 @@ index 2e1246583..8eb712f85 100644
 From 7134b0f164f8a120d262f1598704c6ea33a41a03 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:01:33 +0000
-Subject: [PATCH 14/22] Carry compiled procedure body lines without a source
+Subject: [PATCH 14/24] Carry compiled procedure body lines without a source
  file
 
 ---
@@ -2308,7 +2308,7 @@ index 193295b8f..f7882ed26 100644
 From 09f171fd6f0e1efba5f9b098eb527c10facf5d7f Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:03:32 +0000
-Subject: [PATCH 15/22] Verify coroutine script names independently of
+Subject: [PATCH 15/24] Verify coroutine script names independently of
  thread-local counters
 
 ---
@@ -2364,7 +2364,7 @@ index 851770351..3778c50bd 100644
 From c726fdd28314a1173f5c6e3d278840d69f1389aa Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:05:07 +0000
-Subject: [PATCH 16/22] Compile the TclVM path value and format host
+Subject: [PATCH 16/24] Compile the TclVM path value and format host
  regressions
 
 ---
@@ -2431,7 +2431,7 @@ index 5731f1865..942c10044 100644
 From 7730208fd63679363adf74087e796b61ff4d5335 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 10:56:06 +0000
-Subject: [PATCH 17/22] Cover TclVM source and command frame introspection
+Subject: [PATCH 17/24] Cover TclVM source and command frame introspection
 
 ---
  rust/tcl-vm-cli/tests/top_level_e2e.rs | 93 ++++++++++++++++++++++++++
@@ -2548,7 +2548,7 @@ index a26e40187..cbb0118c6 100644
 From 55218ecc27a318b7949be9e1d2591a0e84db7c84 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:06:21 +0000
-Subject: [PATCH 18/22] Track TclVM command frames through script evaluation
+Subject: [PATCH 18/24] Track TclVM command frames through script evaluation
 
 ---
  rust/tcl-vm/src/cmd_frames.rs | 340 ++++++++++++++++++++++++++++++++++
@@ -3672,7 +3672,7 @@ index 9217221e0..6bf865ce9 100644
 From 86d616655e52ad9d6bed69502fb4127ebabf8eef Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:08:39 +0000
-Subject: [PATCH 19/22] Carry the retained script path into direct TclVM
+Subject: [PATCH 19/24] Carry the retained script path into direct TclVM
  substitutions
 
 ---
@@ -3748,7 +3748,7 @@ index 6bf865ce9..d5bd5ca2a 100644
 From 7d37c2208dc0e334149ed16ff9b8b19f212d2b86 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:11:05 +0000
-Subject: [PATCH 20/22] Pin the C Tcl direct-source path shimmer in TclVM
+Subject: [PATCH 20/24] Pin the C Tcl direct-source path shimmer in TclVM
 
 ---
  rust/tcl-vm-cli/tests/top_level_e2e.rs | 18 ++++++++++++++++++
@@ -3787,7 +3787,7 @@ index cbb0118c6..3380111d0 100644
 From 63b05029f45ca743ecfc5321d637011d84f8ec72 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:10:30 +0000
-Subject: [PATCH 21/22] Retain source locations through namespace and TclOO
+Subject: [PATCH 21/24] Retain source locations through namespace and TclOO
  bodies
 
 ---
@@ -4306,7 +4306,7 @@ index 5255df6fa..ad19ec401 100644
 From 4ed28782c36fe66930695b5a68c206757320c266 Mon Sep 17 00:00:00 2001
 From: None None <openai@bragi0.com>
 Date: Sun, 20 Dec 2026 11:18:42 +0000
-Subject: [PATCH 22/22] Use direct substitution metadata for inline script
+Subject: [PATCH 22/24] Use direct substitution metadata for inline script
  paths
 
 ---
@@ -4538,6 +4538,136 @@ index ad19ec401..69f7f78af 100644
          let mut c = self
              .eval_source_in_role(src, evaluation, role, file, location)
              .unwrap_or_else(|e| err(e.message));
+-- 
+2.52.0
+
+
+From 14c730d017cc3374901fbf4c997117377d9ca828 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 11:23:22 +0000
+Subject: [PATCH 23/24] Document retained script filenames and TclVM command
+ frames
+
+---
+ docs/design/runtime/command-introspection.md      | 14 ++++++++++----
+ docs/design/runtime/proc-call-and-stack-traces.md |  7 +++++++
+ 2 files changed, 17 insertions(+), 4 deletions(-)
+
+diff --git a/docs/design/runtime/command-introspection.md b/docs/design/runtime/command-introspection.md
+index 1dcc8cfbf..328f85285 100644
+--- a/docs/design/runtime/command-introspection.md
++++ b/docs/design/runtime/command-introspection.md
+@@ -313,10 +313,16 @@ The numeric form returns the command words that entered that frame:
+ as `Frame::words` (owned byte copies of the invoking argv), which is
+ what C's `CallFrame.objv` holds.
+ 
+-``info script`` reads the interpreter's current script name — the
+-`source` stack's top, empty when nothing is being sourced.
+-``info script filename`` sets it and returns the new value, matching
+-C's setter form.
++``info script`` returns the interpreter's current filename object, or an empty
++value before any file or override is selected. The setter retains and returns
++its input object. Main-file and `source` evaluation save the previous object
++and restore it on every Tcl completion. Coroutines share the filename with
++their interpreter. Each child interpreter keeps its own filename.
++
++A directly evaluated file uses the retained object when it enters a command
++substitution. Path normalisation updates that object's internal representation
++and preserves its original spelling. The enclosing file frame retains its
++physical source location.
+ 
+ ## 6. ``info default``
+ 
+diff --git a/docs/design/runtime/proc-call-and-stack-traces.md b/docs/design/runtime/proc-call-and-stack-traces.md
+index 5cd3a906b..0203dd4c8 100644
+--- a/docs/design/runtime/proc-call-and-stack-traces.md
++++ b/docs/design/runtime/proc-call-and-stack-traces.md
+@@ -475,6 +475,13 @@ file-absolute base. An `uplevel` body is `type eval`, carries no file, is
+ body-relative, names the invoking proc, and **omits the `level` key**, because
+ its scope is redirected — C's var-chain-reachability rule.
+ 
++TclVM associates command locations with its bytecode activations. The driver
++projects the instruction's command text and line at introspection time.
++Procedure definitions carry their literal body provenance. A substitution
++uses its enclosing frame's logical depth, and a coroutine reads the current
++resumer's frame as its caller. The physical definition location and the
++mutable `info script` filename travel separately.
++
+ ### Known approximations
+ 
+ These are places where the message is always correct and only the trace framing
+-- 
+2.52.0
+
+
+From ba3449fb4e9cd47eb8552f5e04427779aa0cb2aa Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 11:25:54 +0000
+Subject: [PATCH 24/24] Keep substitution provenance separate from activation
+ installation
+
+---
+ rust/tcl-vm/src/exec.rs | 40 ++++++++++++++++++++++------------------
+ 1 file changed, 22 insertions(+), 18 deletions(-)
+
+diff --git a/rust/tcl-vm/src/exec.rs b/rust/tcl-vm/src/exec.rs
+index 0254314b9..9a317d30c 100644
+--- a/rust/tcl-vm/src/exec.rs
++++ b/rust/tcl-vm/src/exec.rs
+@@ -1754,24 +1754,8 @@ impl Vm {
+                         if parent.subst.is_none()
+                             && parent.each_loop.as_ref().is_none_or(|state| state.compiled)
+                         {
+-                            let direct_subst = parent
+-                                .asm
+-                                .instructions
+-                                .get(parent.pc.saturating_sub(1))
+-                                .is_some_and(|instruction| {
+-                                    instruction.op == Op::EVAL_STK
+-                                        && instruction.evaluation == CommandEvaluation::Direct
+-                                });
+-                            let display_file = if direct_subst && self.direct_source_frame_active()
+-                            {
+-                                self.normalised_script_filename()
+-                            } else {
+-                                None
+-                            };
+-                            frame.location = ScriptFrame::Substitution {
+-                                first_line: Some(frame.script_line_base.saturating_add(1)),
+-                                display_file,
+-                            };
++                            frame.location =
++                                self.substitution_location(parent, frame.script_line_base);
+                         }
+                     }
+                     ScriptNamespace::CommandBoundary(namespace) => {
+@@ -1827,6 +1811,26 @@ impl Vm {
+         }
+     }
+ 
++    fn substitution_location(&self, parent: &Frame, line_base: u32) -> ScriptFrame {
++        let direct_subst = parent
++            .asm
++            .instructions
++            .get(parent.pc.saturating_sub(1))
++            .is_some_and(|instruction| {
++                instruction.op == Op::EVAL_STK
++                    && instruction.evaluation == CommandEvaluation::Direct
++            });
++        let display_file = if direct_subst && self.direct_source_frame_active() {
++            self.normalised_script_filename()
++        } else {
++            None
++        };
++        ScriptFrame::Substitution {
++            first_line: Some(line_base.saturating_add(1)),
++            display_file,
++        }
++    }
++
+     fn select_command_frame(&mut self, acts: &mut [Frame], caller: Option<&Rc<CommandFrame>>) {
+         let (top, parents) = acts
+             .split_last_mut()
 -- 
 2.52.0
 
