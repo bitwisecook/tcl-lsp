@@ -111,6 +111,6 @@ matches native Tcl on 15 rows. Three valid definitions retain the class,
 including stock abbreviations, forwards, visibility and wrapped methods.
 The incomplete definition and the unreachable suffix after a malformed
 member leave the class absent. The staging branch merges `rust`
-`db753102c` cleanly at `5dd05f812`. Gates are due on the merged
-checkpoint before the next PR push. PR #3205 retains `95c21bac8` and the
-open round-nine review until then.
+`db753102c` cleanly at `5dd05f812`. Both exact local gates passed again,
+as did the [15 current-base symbol comparisons](definition-suffix-5dd05f812.tsv).
+PR #3205 now publishes `5dd05f812` and exact CI and review have restarted.
