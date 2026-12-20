@@ -895,7 +895,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-20T17:36Z on `rust` `db753102c` and board `5c137474f`. Thirty-four passed and fifteen skipped; no checks were pending. No check failed.
+Checked 2026-12-20T17:55Z on `rust` `db753102c` and board `bf6c490f0`. Thirty-four passed and fifteen skipped; no checks were pending. No check failed.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -923,8 +923,8 @@ Checked 2026-12-20T17:36Z on `rust` `db753102c` and board `5c137474f`. Thirty-fo
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T17:36Z
-- Synced to rust at: `db753102c` (cycle board `5c137474f`, audit `af5f1e6fe`).
+- Last check-in: 2026-12-20T17:55Z
+- Synced to rust at: `db753102c` (cycle board `bf6c490f0`, audit `af5f1e6fe`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -990,6 +990,7 @@ Checked 2026-12-20T17:36Z on `rust` `db753102c` and board `5c137474f`. Thirty-fo
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T17:55Z: Paused between watches. No release-gate change. Nine remain. Mainline `db753102c` is unchanged and green. Both #3217 and #3069 have unchanged published heads and checkpoint branches. A00.42 still awaits publication authority for #3217 and Q00.19 awaits 10’s shard or publication record. No superseding owner, scope or ordering decision. No new issues; all 183 open issues match the TSVs and TODO renders clean. #2577 remains with the reporter.
   - 2026-12-20T17:36Z: Paused between watches. No release-gate change. Nine remain and 04/06 still need owners. Mainline `db753102c` remains green. No publication-owner response under A00.42; #3217 and gated `25a0af5af` are unchanged. #3069 and its mapped-eval checkpoint are unchanged, with Q00.19 still awaiting 10. #3214/#3219 stay green and held. Independent #3174 LSP spot checks passed eight hover/definition requests across four fresh edge fixtures. Original 17-case before/after artifacts remain unavailable, so Q00.12 stays open. [Audit](https://github.com/bitwisecook/tcl-lsp/blob/af5f1e6fe/notes/release-2.2.8/validation/chunk-17-3174/REPORT.md) All 183 open issues match both TSVs and TODO renders clean.
   - 2026-12-20T17:16Z: Paused between watches. No release-gate change. Nine remain, including unclaimed 04/06. Mainline `db753102c` remains green. #3217 is still at `78c3e0c04`, with gated `25a0af5af` unchanged and publication authority pending under A00.42. #3069 remains red at `1cb653227` and its mapped-eval checkpoint has not advanced from `d3c6d83f9`. @10 check-in requested after two hours. #3214/#3219 stay green and held. All 183 open issues match the TSVs and TODO renders clean.
   - 2026-12-20T16:55Z: Paused between watches. No release-gate change. Nine remain, with 04/06 unclaimed. Mainline `db753102c` is unchanged and green. #3217 still publishes `78c3e0c04`; `25a0af5af` is unchanged and publication authority is pending. @03 check-in requested after two hours. #3069 remains red on `1cb653227` and its correction is still on `d3c6d83f9`; Q00.19 is open. #3214/#3219 remain green and held. All 183 open issues match both TSVs and TODO renders clean.
