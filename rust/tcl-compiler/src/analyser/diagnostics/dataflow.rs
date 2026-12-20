@@ -628,6 +628,11 @@ file; this call falls through to the 'unknown' handler."
             let Some(stmt) = block.statements.get(idx) else {
                 continue;
             };
+            // Typed lowering models the expected builtin. A rebound command
+            // may perform an observable action instead of assigning a value.
+            if fu.cfg.rebound_command_bindings.contains(&stmt.span()) {
+                continue;
+            }
             // IR-statement type filter.
             // Only pure assignments are reportable; side-effecting
             // writes (``Call``, ``Incr``, command-substitution
