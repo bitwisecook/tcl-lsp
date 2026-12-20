@@ -1,0 +1,36 @@
+# Incoming source in a command substitution
+
+Use the exact absolute filenames when substituting these three fixture names.
+The driver installs an execution trace to expose the first assignment in
+the otherwise ordinary entry.
+
+```tcl
+# lib.tcl
+proc peek {} {upvar 1 s v; puts $v}
+```
+
+```tcl
+# main.tcl
+source {/absolute/lib.tcl}
+proc p {} {set s 1; set s 2; peek}
+p
+```
+
+```tcl
+# driver.tcl
+proc observe {command op} {
+    if {[lindex $command 1] eq "s"} {puts [lindex $command 2]}
+}
+trace add execution set enter observe
+list [source {/absolute/main.tcl}]
+```
+
+With all three files admitted to the same workspace, the preserved
+`326248d21` server sends W220 for the first store in `main.tcl`
+([fresh result](candidate-before.json)). Tcl 8.4.20, 8.5.19, 8.6.18,
+9.0.5 and 9.1.0 execute the driver with normal completion, empty stderr,
+and the three lines `1`, `2`, `2`. The nested source enters the same
+interpreter and the trace observes both writes.
+
+[Exact #3217 review finding](https://github.com/bitwisecook/tcl-lsp/pull/3217#discussion_r4993264653).
+Chunk 03 owns the single-PR source-target traversal correction.
