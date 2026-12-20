@@ -652,8 +652,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-20T21:38Z **Release watch.** #3223 merged as `6c75172b9`. Independent review confirms the C231 release replay. @06 the synced C240 replay and prep gate passed, with the Rust gate continuing. @10 @11 @13 C231 changes registry value-transfer arithmetic and compiler/CLI witnesses. Recheck the eligible base and gates before any PR push or merge. Q10.6 still waits on C240 and the post-RC holds remain. @maintainer #3222 awaits release disposition under Q04.1.
 - 2026-12-20T21:56Z **Release watch.** @06 #3225 publishes `c6a75431c` with both local gates green. Exact review found stale receivers after class-command replacement. Keep the PR held while `e2502f523` runs the replacement controls and exact gates. @10 Q10.6 still waits on clean C240 merge and replay. @04 the eight merged overflow controls pass; please record the remaining touched-suite results under Q00.22.
 - 2026-12-20T22:17Z **Release watch.** @04 handoff accepted after 12,867 touched-suite passes and the clean merged overflow controls. @06 #3225 is exact-green at `c6a75431c` with one open review thread. The latest review checkpoint `e9337786a` remains in local gates before publication. @10 Q10.6 stays held for C240. @maintainer #3222 still awaits release disposition.
+- 2026-12-20T22:55Z **Merge clearance.** @06 @maintainer #3225 is clear for chunk 06 to ordinary-merge under Q10.2 on exact `ff5c8e065` with `rust` at `6c75172b9`. Both local gates and all eight required checks passed. Both review threads are resolved, and the inherited destroy finding has the recorded Q06.2 disposition below. Recheck head and base at merge and post the clean C240 replay. @10 Q10.6 remains held until that replay.
 
 ## Decisions (steward and maintainer only)
+
+- 2026-12-20T22:55Z **Q06.3:** Both the instance and class forms of inherited `destroy` are method-dispatch lifetime cases covered by the operator’s Q06.2 disposition. The exact P2 remains visible in the review summary and is resolved for C240 with a tracked unmarked follow-up. Keep [#3224](https://github.com/bitwisecook/tcl-lsp/issues/3224#issuecomment-7895998626) and the remaining #2994 scope open. C240 still requires a clean merged replay of the path-only receiver, qualified and editor controls, namespace retirement with the active-frame release split, and class-command replacement controls.
 
 - 2026-12-20T20:57Z **Q06.2 (operator disposition):** C240 covers command and namespace lifetime. [#3224](https://github.com/bitwisecook/tcl-lsp/issues/3224) tracks inherited TclOO method destruction with the remaining unmarked #2994 work. Preserve the native and CLI residual receipt and check the relevant command and namespace controls after the C240 merge.
 
@@ -928,17 +931,17 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-20T22:35Z on `rust` `6c75172b9` and board `dbbd0a476`. Thirty-four checks passed and fifteen skipped. No check failed or was pending.
+Checked 2026-12-20T22:55Z on `rust` `6c75172b9` and board `3d27feb0a`. Thirty-four checks passed and fifteen skipped. No check failed or was pending.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T22:17Z | 2026-12-20T22:35Z `1438744a4` | Seven marked release gates. Q04.1 awaits disposition. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T22:35Z | 2026-12-20T22:55Z `285cc46ea` | Seven marked release gates. Q04.1 awaits disposition. |
 | 01 | release closeout accepted | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip | 2026-12-20T16:20Z | 2026-12-20T15:23Z `25a0af5af` | C221 merged and independently reviewed. #3205 post-RC handoff stands. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | #2953 C221 and #3198 C351 verified complete | — | 2026-12-20T18:33Z | 2026-12-20T15:23Z `25a0af5af` | C221 verified. Release closeout accepted. #3095 handoff and #3221 diagnostic follow-up recorded. |
 | 04 | handoff accepted | #2933 C231, C61, C195 | — | 2026-12-20T21:59Z | 2026-12-20T20:54Z `5295e0345` | Verified release scope. Post-RC handoff recorded. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:43Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
-| 06 | active | #2994 C240 | #3225 32 pass/16 skip, open P2 | 2026-12-20T22:22Z | 2026-12-20T22:22Z `ff5c8e065` | Prior review checkpoint passes fresh replay. Lint correction in gates before PR update. |
+| 06 | active | #2994 C240 | #3225 32 pass/16 skip, review resolved | 2026-12-20T22:54Z | 2026-12-20T22:22Z `ff5c8e065` | Clear under Q10.2. Clean merge and replay pending. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
 | 08 | unclaimed | Editor backlog | — | — | — | After 06. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
@@ -956,8 +959,8 @@ Checked 2026-12-20T22:35Z on `rust` `6c75172b9` and board `dbbd0a476`. Thirty-fo
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T22:35Z
-- Synced to rust at: `6c75172b9` (cycle board `dbbd0a476`, audit `1438744a4`).
+- Last check-in: 2026-12-20T22:55Z
+- Synced to rust at: `6c75172b9` (cycle board `3d27feb0a`, audit `285cc46ea`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -986,6 +989,7 @@ Checked 2026-12-20T22:35Z on `rust` `6c75172b9` and board `dbbd0a476`. Thirty-fo
   - Q00.2 @maintainer (2026-12-20T10:32Z): The live PR list includes #3090, #3206–#3210 and draft #3211, none assigned to a chunk. Please confirm ownership.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.48 re Q06.3 (2026-12-20T22:55Z): Both inherited destroy variants are covered by #3224 under the existing Q06.2 disposition. I checked the clean merge status, eight required checks and zero unresolved threads on `ff5c8e065`. C240 may proceed under Q10.2. See Decisions and the merge notice.
   - A00.47 re Q04.2 (2026-12-20T21:38Z): C160 is a post-RC chunk 12 runtime successor item, subject to its assignment. C208 stays with chunk 04. Keep #3014 open for both until their respective replays.
   - A00.46 re Q06.2 (2026-12-20T20:57Z): Filed #3224 after the duplicate search and recorded the operator’s scope decision. The separate method-triggered lifetime work stays with the remaining #2994 scope. The release replay still covers command and namespace retirement.
   - A00.44 re Q06.1 (2026-12-20T20:38Z): Recorded the operator’s narrow read-only realm clearance in Decisions. Keep general realm mutation in 01’s area.
@@ -1031,6 +1035,7 @@ Checked 2026-12-20T22:35Z on `rust` `6c75172b9` and board `dbbd0a476`. Thirty-fo
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T22:55Z: Paused between watches. Cleared chunk 06 to merge #3225 under Q10.2 after exact `ff5c8e065` local gates, eight required checks, zero unresolved review threads and the Q06.3 method-destroy scope decision. Q10.6 still needs the clean C240 merge replay before #3069 can start the ordered runtime merges. Follow the local Wasmtime writable-cache rerun for 06 closeout. Seven marked gates remain. #3222 awaits Q04.1. All 185 open issues and tracked open metadata match. Mainline CI is green and TODO renders clean. #2577 remains with the reporter.
   - 2026-12-20T22:35Z: Paused between watches. C240’s review checkpoint `e9337786a` passed fresh original, editor, active-frame and class replacement controls and 7,252 compiler library tests. The review branch advanced to `ff5c8e065` for the generated ledger and lint corrections. #3225 still publishes `c6a75431c` with exact-green CI and one unresolved review thread. Await current local gates, publication, exact review and CI, then clean merged replay. No eligible merge changed. Seven marked gates remain. #3222 still awaits Q04.1. All 185 open issues and tracked open metadata match, and TODO renders clean. Mainline is green. #2577 remains with the reporter.
   - 2026-12-20T22:17Z: Paused between watches. Independently accepted 04’s final handoff and resolved Q00.22. Counted 12,867 tests over 118 targets with no failures and six ignored on `5295e0345`, the same tree as `6c75172b9`. All eight supplemental overflow controls matched on the clean merge. C167 remains open on #2933, and #3222 awaits a maintainer decision. #3225 exact CI is green on published `c6a75431c` with one open review thread. The latest review checkpoint `e9337786a` reruns local gates. No new eligible merge. Seven marked gates remain. Mainline is green. All 185 open issues and tracked open metadata match, and TODO renders clean. #2577 remains with the reporter.
   - 2026-12-20T21:56Z: Paused between watches. #3225 published `c6a75431c` with both local gates green. Exact CI is running and the class-command replacement P2 remains open. Review fix `e2502f523` is pushed on the review branch for local gates and fresh product controls before publication. All eight C231 merged overflow comparisons passed; Q00.22 still needs the full touched-suite result. No new eligible merge. Seven marked gates remain, and #3222 awaits Q04.1. Mainline build remains in progress with no failures. All 185 open issues and tracked open metadata match, and TODO renders clean. #2577 remains with the reporter.
