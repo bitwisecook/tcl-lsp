@@ -28,6 +28,7 @@ cases = {
     "namespace-lifetime/namespace-lifetime.tcl": ([9, 13], [6, 9, 13, 15]),
     "aliased-teardown/aliased-teardown.tcl": ([7], [4, 7]),
     "moved-class-teardown/moved-class-teardown.tcl": ([8], [6, 8]),
+    "reused-class/reused-class.tcl": ([7], [7]),
 }
 env = dict(os.environ, TCL_PROBE_TCLSH_DIR=str(args.tcl_bins.resolve()))
 

@@ -63,3 +63,9 @@ Fresh `5c5bd4085` also matched 39 [LSP checks](candidate-lsp-5c5bd4085.json)
 across Tcl 8.6, 9.0 and 9.1. All 27 settled diagnostics checks passed.
 At both receivers in the original fixture, hover and completion still
 returned `::K::alpha` across the three profiles (12 checks).
+
+Exact `f1cada810` adds relative namespace deletion through an alias and
+retirement of a moved class after its old name was reused. The candidate
+passed nine focused tests, [50 fresh CLI rows and 42 LSP checks](candidate-f1cada810.json),
+and [six additional pinned native comparisons](relative-alias-reused-native.json).
+The method-triggered destruction follow-up is [#3224](https://github.com/bitwisecook/tcl-lsp/issues/3224).
