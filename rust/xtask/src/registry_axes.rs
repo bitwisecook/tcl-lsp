@@ -127,10 +127,6 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-bigip/src/apl/tokens.rs", 5),
     ("rust/tcl-bigip/src/conf_tokens.rs", 10),
     ("rust/tcl-bigip/src/graph.rs", 33),
-    (
-        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/graph.rs",
-        33,
-    ),
     ("rust/tcl-bigip/src/grep.rs", 3),
     ("rust/tcl-bigip/src/irule_context.rs", 6),
     ("rust/tcl-bigip/src/lint.rs", 6),
@@ -558,12 +554,7 @@ fn lint_file(rel: &str, text: &str, vocabulary: &Vocabulary, out: &mut Lint) {
             line: hit.line,
             snippet: snippet(text, hit.line),
         };
-        let waiver = site_waiver(&comments, &hit).or_else(|| {
-            // The upstream model checks a stored BIG-IP pool value.
-            (rel == "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/virtual_server.rs"
-                && site.snippet == r#"if matches!(self.pool.as_str(), "" | "none") {"#)
-                .then(|| parse_waiver("irreducible — BIG-IP unset pool value; until never"))
-        });
+        let waiver = site_waiver(&comments, &hit).or_else(|| upstream_waiver(rel, &site.snippet));
         match waiver {
             Some(Ok(waiver)) => out.waived.push(Waived {
                 axis: waiver.axis,
@@ -593,6 +584,30 @@ fn lint_file(rel: &str, text: &str, vocabulary: &Vocabulary, out: &mut Lint) {
             },
         }
     }
+}
+
+/// BIG-IP configuration values that happen to match words in the Tcl registry.
+fn upstream_waiver(rel: &str, snippet: &str) -> Option<Result<Waiver, String>> {
+    let reason = match (rel, snippet) {
+        (
+            "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/virtual_server.rs",
+            r#"if matches!(self.pool.as_str(), "" | "none") {"#,
+        ) => "irreducible — BIG-IP unset pool value; until never",
+        (
+            "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs",
+            r#"if value == "none" {"#,
+        ) => "irreducible — tmsh empty parts list marker; until never",
+        (
+            "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs",
+            r#""and" | "min" | "of" | "{" | "}" | "none" | "default" => word.to_owned(),"#,
+        ) => "irreducible — tmsh monitor expression syntax; until never",
+        (
+            "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs",
+            r#"if name.starts_with('/') || name == "none" || name.is_empty() {"#,
+        ) => "irreducible — tmsh unset object link value; until never",
+        _ => return None,
+    };
+    Some(parse_waiver(reason))
 }
 
 /// Recursively collect `.rs` files under `dir` (skipping `target/`).
