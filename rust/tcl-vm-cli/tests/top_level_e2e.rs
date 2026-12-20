@@ -218,23 +218,28 @@ set body {info frame 0}
 puts [frame_summary [uplevel 0 $body]]
 proc compiled {} {uplevel #0 {info frame 0}}
 puts [frame_summary [compiled]]
+set levels 0
+puts [frame_summary [uplevel {*}$levels {info frame 0}]]
+puts [frame_summary [uplevel 0 {*}[list {info frame 0}]]]
+eval {puts [frame_summary [uplevel 0 {info frame 0}]]}
 ";
-    let releases = &["8.5", "8.6", "9.0", "9.1"];
+    let file = concat!(
+        "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+        "source 15 script.tcl\neval 1 {}\n",
+    );
+    let tcl85 = format!("{file}source 17 script.tcl\n");
+    let later = format!("{file}eval 1 {{}}\n");
+    assert_releases(&["8.5"], script, false, (&tcl85, "", 0));
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, (&later, "", 0));
     assert_releases(
-        releases,
+        &["8.5", "8.6", "9.0", "9.1"],
         script,
-        false,
+        true,
         (
-            "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+            "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
             "",
             0,
         ),
-    );
-    assert_releases(
-        releases,
-        script,
-        true,
-        ("eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n", "", 0),
     );
 }
 
