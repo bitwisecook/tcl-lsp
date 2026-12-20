@@ -5992,17 +5992,17 @@ impl Vm {
                     && self
                         .resolve_command_fqn(self.current_ns(), &target)
                         .is_none();
-                let args = &full[1..];
+                let target_args = &full[1..];
                 let mut completion = if token.shipped_name().is_some() {
                     let mut source = Vec::with_capacity(2 + params.len());
                     source.push(Value::string(ens_name));
                     source.extend_from_slice(params);
                     source.push(Value::string(resolved.as_str()));
-                    self.with_ensemble_usage(args, source, 2 + params.len(), |vm| {
-                        vm.invoke_command(&target, args)
+                    self.with_ensemble_usage(target_args, source, 2 + params.len(), |vm| {
+                        vm.invoke_command(&target, target_args)
                     })
                 } else {
-                    self.invoke_command(&target, args)
+                    self.invoke_command(&target, target_args)
                 };
                 if target_was_missing && completion.code == Code::Error {
                     // The default target's fully-qualified spelling is an
