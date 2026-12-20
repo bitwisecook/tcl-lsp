@@ -1697,6 +1697,7 @@ The registry's behavioural vocabulary — one flag per fact a consumer might nee
 | `PROVIDES_PACKAGE` | declares this file a loadable package |
 | `LOADS_EXTERNAL_UNIT` | runs another unit's script in this interpreter |
 | `LOADS_NATIVE_EXTENSION` | executes a native extension initializer |
+| `PRESERVES_COMMAND_BINDINGS` | preserves command bindings in a stock interpreter |
 | `EXPORTS_COMMAND` | publishes a command name for another unit |
 | `UNRESOLVED_COMMAND_HANDLER` | handles the dialect's unresolved command words |
 | `EVALUATES_IN_SHIFTED_FRAME` | runs its body script in another stack frame |

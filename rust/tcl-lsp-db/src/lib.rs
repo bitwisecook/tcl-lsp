@@ -673,10 +673,12 @@ pub struct SourceFile {
     pub external_call_sites: Option<Arc<CallSiteEvidence>>,
     /// Disk contents verified for this document's literal absolute source
     /// targets. A tracked read rechecks the admitted revision before use.
+    #[default]
     #[returns(ref)]
     pub source_binding_snapshot: Option<SourceBindingSnapshot>,
     /// Disk change notifications also invalidate evidence for an open
     /// document whose editor buffer has not changed.
+    #[default]
     #[returns(copy)]
     pub source_binding_disk_epoch: u64,
     /// The workspace's user-defined `TclOO` **class factories** (metaclasses),
@@ -740,7 +742,7 @@ impl SourceFile {
         dialect: String,
         path: Option<String>,
     ) -> Self {
-        Self::with_call_site_evidence(db, text, dialect, path, None, None, 0, None, None, None, 0)
+        Self::with_call_site_evidence(db, text, dialect, path, None, None, None, None, 0)
     }
 }
 
