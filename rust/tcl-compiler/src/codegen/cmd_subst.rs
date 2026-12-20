@@ -325,29 +325,7 @@ pub fn unroll_nested_set(value: &str) -> Option<Vec<String>> {
 /// Return `true` if `value` is a single balanced `[cmd ...]`.
 #[must_use]
 pub fn is_pure_cmd_subst(value: &str) -> bool {
-    if !value.starts_with('[') || !value.ends_with(']') {
-        return false;
-    }
-    let mut depth: i32 = 0;
-    let bytes = value.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        let ch = bytes[i];
-        if ch == b'\\' {
-            i += 2; // skip escaped char (crude but sufficient)
-            continue;
-        }
-        if ch == b'[' {
-            depth += 1;
-        } else if ch == b']' {
-            depth -= 1;
-        }
-        if depth == 0 {
-            return i == bytes.len() - 1;
-        }
-        i += 1;
-    }
-    false
+    value.starts_with('[') && tcl_lexer::command_substitution_end(value, 0) == Some(value.len())
 }
 
 /// Each of `parts`' source sites, where `tokens` spells those words.
@@ -376,12 +354,15 @@ pub fn has_command_separator(text: &str) -> bool {
     let bytes = inner.as_bytes();
     let mut in_quotes = false;
     let mut brace_depth: i32 = 0;
-    let mut bracket_depth: i32 = 0;
     let mut i = 0;
     while i < bytes.len() {
         let ch = bytes[i];
         if ch == b'\\' && i + 1 < bytes.len() {
             i += 2; // skip escaped character
+            continue;
+        }
+        if ch == b'[' && brace_depth == 0 {
+            i = skip_cmd_subst(inner, i);
             continue;
         }
         if ch == b'"' && brace_depth == 0 {
@@ -391,11 +372,7 @@ pub fn has_command_separator(text: &str) -> bool {
                 brace_depth += 1;
             } else if ch == b'}' && brace_depth > 0 {
                 brace_depth -= 1;
-            } else if ch == b'[' {
-                bracket_depth += 1;
-            } else if ch == b']' && bracket_depth > 0 {
-                bracket_depth -= 1;
-            } else if (ch == b';' || ch == b'\n') && brace_depth == 0 && bracket_depth == 0 {
+            } else if (ch == b';' || ch == b'\n') && brace_depth == 0 {
                 return true;
             }
         }
@@ -429,22 +406,9 @@ const fn is_word_sep(byte: u8) -> bool {
 }
 
 /// Skip past a balanced `[...]` substitution starting at *i*.
-/// Returns the new cursor position past the matching `]`.
-fn skip_cmd_subst(bytes: &[u8], n: usize, mut i: usize) -> usize {
-    let mut depth: i32 = 0;
-    while i < n {
-        if bytes[i] == b'[' {
-            depth += 1;
-        } else if bytes[i] == b']' {
-            depth -= 1;
-            if depth == 0 {
-                i += 1;
-                break;
-            }
-        }
-        i += 1;
-    }
-    i
+/// An unterminated substitution consumes the rest of the word.
+fn skip_cmd_subst(text: &str, i: usize) -> usize {
+    tcl_lexer::command_substitution_end(text, i).unwrap_or(text.len())
 }
 
 /// Parse one quoted-string `"..."` part starting at *i* (which
@@ -453,10 +417,11 @@ fn parse_quoted_part(text: &str, bytes: &[u8], n: usize, mut i: usize) -> (Strin
     i += 1;
     let start = i;
     while i < n && bytes[i] != b'"' {
-        if bytes[i] == b'\\' {
-            i += 1;
-        }
-        i += 1;
+        i = match bytes[i] {
+            b'\\' => (i + 2).min(n),
+            b'[' => skip_cmd_subst(text, i),
+            _ => i + 1,
+        };
     }
     let part = text[start..i].to_owned();
     if i < n {
@@ -498,7 +463,7 @@ fn parse_bareword_part(text: &str, bytes: &[u8], n: usize, mut i: usize) -> (Str
     let start = i;
     while i < n && !is_word_sep(bytes[i]) {
         if bytes[i] == b'[' {
-            i = skip_cmd_subst(bytes, n, i);
+            i = skip_cmd_subst(text, i);
         } else if bytes[i] == b'\\' {
             // A backslash escapes the next character, and an escaped blank is
             // *word content*, not a separator: `a\ b` is one word whose value
@@ -634,11 +599,11 @@ pub fn parse_cmd_parts(text: &str) -> Vec<(String, bool)> {
             }
             b'[' => {
                 let start = i;
-                i = skip_cmd_subst(bytes, n, i);
+                i = skip_cmd_subst(text, i);
                 // Continue past trailing non-ws (e.g. ``[ns current]::foo``).
                 while i < n && !is_word_sep(bytes[i]) {
                     if bytes[i] == b'[' {
-                        i = skip_cmd_subst(bytes, n, i);
+                        i = skip_cmd_subst(text, i);
                     } else {
                         i += 1;
                     }
@@ -740,10 +705,10 @@ pub fn parse_cmd_parts_expand(text: &str) -> Vec<(String, bool, bool)> {
             }
             b'[' => {
                 let start = i;
-                let mut j = skip_cmd_subst(bytes, n, i);
+                let mut j = skip_cmd_subst(text, i);
                 while j < n && !is_word_sep(bytes[j]) {
                     if bytes[j] == b'[' {
-                        j = skip_cmd_subst(bytes, n, j);
+                        j = skip_cmd_subst(text, j);
                     } else {
                         j += 1;
                     }
