@@ -1,0 +1,21 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-worktrees/3008/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-20T12:29:45Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+    "newest_source_mtime": "2026-12-20T12:25:36Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/scratch/tcl-lsp-11/3008/lsp-script-control",
+  "file": "script-context.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 0,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": []
+  }
+}
