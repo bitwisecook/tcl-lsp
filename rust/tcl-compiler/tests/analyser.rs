@@ -7258,6 +7258,16 @@ mod class_factories {
     const ISSUE_3202_ROWS: &[(&str, &str, &str, bool)] = &[
         (
             "proc ::helper {} {return done}\n\
+             oo::class create ::T::Other {\n\
+                 foreach x {} {error stop}\n\
+                 proc ::T::helper {} {error stop}\n\
+             }",
+            "helper",
+            "proc ::T::helper {} {error stop}",
+            false,
+        ),
+        (
+            "proc ::helper {} {return done}\n\
              proc ::T::up {} {uplevel 1 {foreach x {} {error stop}; proc ::T::helper {} {error stop}}}\n\
              ::T::up",
             "helper",
