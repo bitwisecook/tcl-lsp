@@ -44,9 +44,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
 detached-traces: {{write list}} {}
 detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
-unset-events: {direct whole}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
 removed 1 {can't read "released": no such variable} NONE
 declared 1 {can't read "reserved": no such variable} NONE
 linked 1 {can't read "target": no such variable} NONE
@@ -97,9 +101,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
 detached-traces: {{write list}} {}
 detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
-unset-events: {direct whole}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
 removed 1 {can't read "released": no such variable} NONE
 declared 1 {can't read "reserved": no such variable} NONE
 linked 1 {can't read "target": no such variable} NONE
@@ -150,9 +158,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
 detached-traces: {{write list}} {}
 detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
-unset-events: {direct whole}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
 removed 1 {can't read "released": no such variable} NONE
 declared 1 {can't read "reserved": no such variable} NONE
 linked 1 {can't read "target": no such variable} NONE
@@ -203,9 +215,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
 detached-traces: {{write list}} {}
 detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
-unset-events: {direct whole}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
 removed 1 {can't read "released": no such variable} NONE
 declared 1 {can't read "reserved": no such variable} NONE
 linked 1 {can't read "target": no such variable} NONE
@@ -256,9 +272,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
 detached-traces: {{write list}} {}
 detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
-unset-events: {direct whole}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
 removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
 declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
 linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
@@ -309,9 +329,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
 detached-traces: {{write list}} {}
 detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
-unset-events: {direct whole}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
 removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
 declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
 linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
@@ -362,9 +386,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
 detached-traces: {{write list}} {}
 detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
-unset-events: {direct whole}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
 removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
 declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
 linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
@@ -415,9 +443,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
 detached-traces: {{write list}} {}
 detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
-unset-events: {direct whole}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
 removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
 declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
 linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
@@ -468,9 +500,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
 detached-traces: {{write list}} {}
 detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
-unset-events: {direct whole}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
 removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
 declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
 linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
@@ -521,9 +557,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
 detached-traces: {{write list}} {}
 detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
 pending-traces: {}
-unset-events: {direct whole}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
 removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
 declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
 linked 1 {can't read "target": no such variable} {TCL READ VARNAME}

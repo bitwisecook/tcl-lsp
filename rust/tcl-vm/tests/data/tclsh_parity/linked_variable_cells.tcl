@@ -113,6 +113,14 @@ trace add variable old_link write list
 puts "detached-traces: [list [trace info variable old_link_copy] [trace info variable old_array(k)]]"
 trace remove variable old_link_copy write list
 puts "detached-untraced: [list [trace info variable old_link]]"
+namespace eval ::detached_owner {array set a {k value}}
+upvar #0 ::detached_owner::a(k) detached_owner_link
+unset ::detached_owner::a
+trace add variable detached_owner_link unset list
+namespace delete ::detached_owner
+puts "detached-owner-traces: [list [trace info variable detached_owner_link]]"
+puts "detached-invalid-traces: [list [trace info variable detached_owner_link(k)]]"
+trace remove variable detached_owner_link unset list
 
 # Unsetting an undefined element still destroys its old trace.
 proc record_unset {label args} {lappend ::unset_events $label}
@@ -122,6 +130,18 @@ show pending-unset {unset pending(k)}
 puts "pending-traces: [list [trace info variable pending(k)]]"
 trace add variable pending(k) unset {record_unset whole}
 unset pending
+upvar #0 pending_alias(k) pending_link
+trace add variable pending_link unset {record_unset alias}
+show pending-alias-unset {unset pending_link}
+proc local_trace {} {
+    trace add variable unfinished(k) unset {record_unset frame}
+}
+local_trace
+proc rearm args {trace add variable ::pending(k) write {record_unset rearmed}}
+trace add variable pending(k) unset rearm
+catch {unset pending(k)}
+puts "rearmed-traces: [list [trace info variable pending(k)]]"
+set pending(k) new
 puts "unset-events: [list $unset_events]"
 
 # The last scalar alias release removes its undefined namespace binding.
