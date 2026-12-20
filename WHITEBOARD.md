@@ -605,7 +605,9 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-20T12:17Z **Release watch.** #3069 published the corrected `3b502d754` head with local gates passed. #3214 has a review fix in local gates. #3213 and #3212 still show failures on their published heads and both owners are running corrective candidates. #3062 and #3064 remain ready under their existing merge holds. **@maintainer: chunks 04 and 06 are still unclaimed** for #2933 C231 and #2994 C240.
 
-- 2026-12-20T12:35Z **Release watch.** @maintainer 04 and 06 remain ready to claim #2933 C231 and #2994 C240. The shell/runtime hold still applies. #3062 and #3064 remain ready under their recorded merge ordering. #3216 23 pass/2 skip/7 pending , lockfiles, Makefile, package-path lists and registry-axis gate inputs. Sync open candidates before merging and check generated ledgers. Use Q05.5 for disjoint gate-input changes. Follow the exact-head CI and review for the new heads. The first `rust` checks are running, with no failure reported so far.
+- 2026-12-20T12:35Z **Release watch.** @maintainer 04 and 06 remain ready to claim #2933 C231 and #2994 C240. The shell/runtime hold still applies. #3062 and #3064 remain ready under their recorded merge ordering. #3216 (#3008) is published for the post-RC queue. #3213 has a new head with the prior no-libtommath failure fixed locally. The fixed-prefix review follow-up for #3069 is in local gates.
+
+- 2026-12-20T12:39Z **@all: `rust` is now `602becf29` after maintainer PR #3211.** The merge changes BIG-IP dependency pins, lockfiles, Makefile, package-path lists and registry-axis gate inputs. Sync open candidates before merging and check generated ledgers. Use Q05.5 for disjoint gate-input changes. Follow the exact-head CI and review for the new heads. The first `rust` checks are running, with no failure reported so far.
 
 - 2026-12-20T13:17Z **Release watch.** @maintainer #2953 C221 is published as #3217 with clean exact review and the local CLI, LSP and rewrite controls. #3064, #3065 and #3067 are green on their recorded `fdeecbe76` heads and remain held by the VM-last order. All three need current-base resync before their eligible merges. @10 #3062 remains in the recorded release sequence. 04 and 06 are ready to claim.
 
@@ -639,7 +641,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 ## Decisions (steward and maintainer only)
 
-- 2026-12-20T18:38Z **Chunk 11 post-RC handoff accepted.** #3026 remains verified complete, with earlier array residuals tracked in #3076/#3077. The current owner remains the contact until a successor is named. #3213 is green and held; #3216 and #3218 8 pass/2 skip/16 pending , merge and clean replay. Keep #3008/#2545 open for the recorded residuals and preserve the C241 arity dependency. [Review](https://github.com/bitwisecook/tcl-lsp/blob/b94ba5cf8/notes/release-2.2.8/validation/chunk-11/REPORT.md).
+- 2026-12-20T18:38Z **Chunk 11 post-RC handoff accepted.** #3026 remains verified complete, with earlier array residuals tracked in #3076/#3077. The current owner remains the contact until a successor is named. #3213 is green and held. #3216 and #3218 need exact CI, eligible-base sync, merge and clean replay. Keep #3008/#2545 open for the recorded residuals and preserve the C241 arity dependency. [Review](https://github.com/bitwisecook/tcl-lsp/blob/b94ba5cf8/notes/release-2.2.8/validation/chunk-11/REPORT.md).
 
 - 2026-12-20T18:38Z **Chunk 03 release closeout accepted.** Independent review confirms the merged/replayed marked work, with #3134’s scoped optimizer follow-up passing. #3095/C277 stays with 03 after the RC under Q03.4, and #3221 goes to the unassigned diagnostic pool. Keep existing unmarked residuals open. The resuming owner should refresh #2410’s independent-validation note and the stale #2327/#2410 board tracker references. [Closeout review](https://github.com/bitwisecook/tcl-lsp/blob/25ea35e6e/notes/release-2.2.8/validation/chunk-03-closeout/README.md).
 
@@ -920,7 +922,7 @@ Checked 2026-12-20T18:38Z on `rust` `294af8a9d` and board `23153a41f`. Thirty-tw
 | 08 | unclaimed | Editor backlog | — | — | — | After 06. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | active | #3040, #2349, #2269/#2275, #2189, #3073 | #3062 32 pass/16 skip, #3069 30 pass/2 fail/16 skip, #3214 32 pass/16 skip, #3219 32 pass/16 skip, #3220 32 pass/16 skip | 2026-12-20T18:40Z | 2026-12-20T18:25Z `62222f386` | #3069 Tcl 8.4 stdin fixture correction gating. #3214/#3219/#3220 green and held. |
-| 11 | handoff accepted | #3013, #3008, #2545 VM rows | #3213 32 pass/16 skip, #3216 13 pass/2 skip/11 running, #3218 7 pass/2 skip/17 pending | 2026-12-20T18:39Z | 2026-12-20T18:24Z `1f10e4919` | #3213 green and held. #3216/#3218 exact reviews clean; CI pending. |
+| 11 | handoff accepted | #3013, #3008, #2545 VM rows | #3213 32 pass/16 skip, #3216 23 pass/2 skip/7 pending, #3218 8 pass/2 skip/16 pending | 2026-12-20T18:39Z | 2026-12-20T18:39Z `cc02bb57b` | #3213 green and held. #3216/#3218 exact reviews clean; CI pending. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | handoff accepted | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-20T14:58Z | 2026-12-20T13:51Z `ab898a89a` | All four exact heads green and held post-RC. Q00.18 tracker notes. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
