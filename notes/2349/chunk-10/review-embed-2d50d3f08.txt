@@ -1,0 +1,5 @@
+    Finished `test` profile [unoptimized] target(s) in 1m 36s
+     Running tests/embed_api_e2e.rs (target/debug/build/tcl-vm/2487b771081bd289/out/embed_api_e2e-2487b771081bd289)
+running 23 tests
+test regexp_and_regsub_keep_the_host_store_refusal ... ok
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s

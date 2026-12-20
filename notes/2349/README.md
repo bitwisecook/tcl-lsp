@@ -40,3 +40,5 @@ All eight [required checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/
 On 20 December, merged current `rust` `fdeecbe76` into the confinement review branch at `2d50d3f08`. Exact `make rust-check` passed, including agreement for all 393 command backings. The smoke gate is running before promotion into PR #3062. [Rust gate](chunk-10/rust-check-2d50d3f08.txt)
 
 Both local gates passed on `2d50d3f08`, with all 30 smoke tests. The same head is published on PR #3062. The confinement review thread is resolved and exact-head CI and review were requested. [Smoke gate](chunk-10/prep-pr-2d50d3f08.txt) [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50616385554) [Review follow-up](https://github.com/bitwisecook/tcl-lsp/pull/3062#issuecomment-7885426556)
+
+The published `2d50d3f08` passed all 23 embedding tests, including both regexp commands with scalar and array host confinement on the five Tcl profiles. The fresh CLI exits 0 with the archived W211 hint and one suppressed optimiser entry. [Embedding tests](chunk-10/review-embed-2d50d3f08.txt) [Fresh CLI](chunk-10/review-cli-2d50d3f08.log) [CLI hash](chunk-10/review-cli-2d50d3f08.sha256)
