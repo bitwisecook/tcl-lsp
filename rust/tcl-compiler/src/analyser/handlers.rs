@@ -9292,10 +9292,10 @@ impl Analyser {
     ///   `eval {return}`, `uplevel 1 {return}`: likewise, the completion
     ///   propagates out of the body rather than ending at it.
     ///
-    /// An unknown statement ends the scan with `None`. A complete walk
-    /// returns `Some(false)`, and a proved stop returns `Some(true)`. The
-    /// caller can keep a completed command table and retire an unfinished one
-    /// for ordinary or runtime-selected Tcl scripts.
+    /// An incomplete scan returns `None` when statements or a command
+    /// body may still run. The caller can then retire the incomplete table
+    /// for an ordinary or runtime-selected Tcl script. A terminal plain
+    /// call keeps the untyped walk's conservative completion fallback.
     ///
     /// [`InvocationCompletion::Terminates`]: tcl_registry::registry::InvocationCompletion::Terminates
     /// [`InvocationCompletion::ReturnsResult`]: tcl_registry::registry::InvocationCompletion::ReturnsResult
@@ -9311,7 +9311,8 @@ impl Analyser {
             return None;
         }
         let statements = self.direct_statements_in_span(body_span)?;
-        for seg in statements {
+        let mut pending = statements.into_iter().peekable();
+        while let Some(seg) = pending.next() {
             // A substitution that may not complete stops the body: `eval {set
             // y [error stop]}`.
             if self
@@ -9328,7 +9329,7 @@ impl Analyser {
             }
             let registry = self.registry.as_deref()?;
             let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
-            return matches!(
+            if matches!(
                 registry.invocation_completion(
                     seg.name(),
                     &args,
@@ -9336,8 +9337,13 @@ impl Analyser {
                 ),
                 tcl_registry::registry::InvocationCompletion::Terminates
                     | tcl_registry::registry::InvocationCompletion::ReturnsResult(_)
-            )
-            .then_some(true);
+            ) {
+                return Some(true);
+            }
+            let bodies = self.control_arms_for_segment(&seg);
+            let uncertainty_remains =
+                pending.peek().is_some() || !bodies.complete || !bodies.arms.is_empty();
+            return (!uncertainty_remains).then_some(false);
         }
         Some(false)
     }
