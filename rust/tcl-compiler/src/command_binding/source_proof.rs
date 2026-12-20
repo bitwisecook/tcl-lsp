@@ -80,7 +80,10 @@ fn prove_declarations(
         .map(|command| declaration(command, registry))
         .collect::<Option<_>>()?;
     let mut definitions = parent_declarations.iter().chain(&declarations);
-    let names: BTreeSet<_> = definitions.clone().map(|decl| decl.name.as_str()).collect();
+    let names: BTreeSet<_> = definitions
+        .clone()
+        .map(|decl| unrooted_head(&decl.name))
+        .collect();
     let bodies_preserve_bindings = definitions.all(|decl| {
         commands(&decl.body, registry).is_some_and(|body| {
             body.iter()
@@ -160,8 +163,14 @@ fn stable_call(
 ) -> bool {
     has_static_head(command)
         && command.args().iter().all(|word| !word.contains('['))
-        && (declarations.contains(normalise_qualified_name(command.name()).as_str())
+        && (declarations.contains(unrooted_head(command.name()))
             || registry
                 .get(command.name())
                 .is_some_and(|spec| spec.traits.contains(Traits::PRESERVES_COMMAND_BINDINGS)))
+}
+
+/// Remove a single global prefix without changing the command spelling.
+/// A trailing separator denotes the empty command in that namespace.
+fn unrooted_head(head: &str) -> &str {
+    head.strip_prefix("::").unwrap_or(head)
 }
