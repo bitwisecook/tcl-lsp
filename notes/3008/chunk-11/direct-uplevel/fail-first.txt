@@ -1,0 +1,4 @@
+assertion `left == right` failed: 8.5
+  left: ("source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\nsource 17 script.tcl\n", "", 0)
+ right: ("source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\nsource 15 script.tcl\neval 1 {}\nsource 17 script.tcl\n", "", 0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

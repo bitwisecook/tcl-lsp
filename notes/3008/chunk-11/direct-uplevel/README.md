@@ -1,0 +1,7 @@
+# Literal uplevel with expanded arguments and nested eval
+
+Independent review found that expanding the level word dropped the trailing literal body's location. Tcl 8.5 also preserves the nested literal body through a direct `eval`, while Tcl 8.6 and newer compile that body separately. The quoted dynamic `eval` command exercises the runtime dispatch arm. The literal command exercises the inlined body, where TclVM otherwise kept too much of the file context on 8.6 and newer. The expanded-body control has no literal location on any release.
+
+The regressions are staged at `c54069de4` and `fd2025f1d`. [Fail-first test](fail-first.txt) and [native comparison](red-replay.json) preserve the two newly observed discrepancies. The raw replay uses the test-only `fd2025f1d` tree and the product executable built immediately before that second fixture edit, with identical runtime sources. The raw results use the four applicable primary Tcl pins over file, stdin and explicit-source entry.
+
+The older PR head `36255ab63` also failed the no-libtommath runtime test and Rust doctest build. Standalone retained the filename using an owning reference declared in the optional expression module. The failing compiler annotations name the unconditional interpreter storage and call sites. [Runtime CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50625710282/job/156213474592) · [Doctest CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50625710282/job/156213474560)

@@ -1,0 +1,98 @@
+From c54069de4835c16c0138c34fc368d7cc63562ce9 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 13:07:28 +0000
+Subject: [PATCH 1/2] Pin direct uplevel frames after level expansion and
+ nested eval
+
+---
+ rust/tcl-vm-cli/tests/top_level_e2e.rs | 25 +++++++++++++++----------
+ 1 file changed, 15 insertions(+), 10 deletions(-)
+
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+index 45d0daee2..ff2b1d73a 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -218,24 +218,29 @@ set body {info frame 0}
+ puts [frame_summary [uplevel 0 $body]]
+ proc compiled {} {uplevel #0 {info frame 0}}
+ puts [frame_summary [compiled]]
++set levels 0
++puts [frame_summary [uplevel {*}$levels {info frame 0}]]
++puts [frame_summary [uplevel 0 {*}[list {info frame 0}]]]
++eval {puts [frame_summary [uplevel 0 {info frame 0}]]}
+ ";
+-    let releases = &["8.5", "8.6", "9.0", "9.1"];
++    let file = concat!(
++        "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
++        "source 15 script.tcl\neval 1 {}\n",
++    );
++    let tcl85 = format!("{file}source 17 script.tcl\n");
++    let later = format!("{file}eval 1 {{}}\n");
++    assert_releases(&["8.5"], script, false, (&tcl85, "", 0));
++    assert_releases(&["8.6", "9.0", "9.1"], script, false, (&later, "", 0));
+     assert_releases(
+-        releases,
++        &["8.5", "8.6", "9.0", "9.1"],
+         script,
+-        false,
++        true,
+         (
+-            "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
++            "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+             "",
+             0,
+         ),
+     );
+-    assert_releases(
+-        releases,
+-        script,
+-        true,
+-        ("eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n", "", 0),
+-    );
+ }
+
+ #[test]
+
+From fd2025f1d94644a70673b96012894b8622df001f Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 13:09:40 +0000
+Subject: [PATCH 2/2] Exercise the dynamically dispatched direct eval path
+
+---
+ rust/tcl-vm-cli/tests/top_level_e2e.rs | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+index ff2b1d73a..912995de6 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -222,13 +222,15 @@ set levels 0
+ puts [frame_summary [uplevel {*}$levels {info frame 0}]]
+ puts [frame_summary [uplevel 0 {*}[list {info frame 0}]]]
+ eval {puts [frame_summary [uplevel 0 {info frame 0}]]}
++set evalCmd eval
++puts [frame_summary [$evalCmd {uplevel 0 {info frame 0}}]]
+ ";
+     let file = concat!(
+         "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+         "source 15 script.tcl\neval 1 {}\n",
+     );
+-    let tcl85 = format!("{file}source 17 script.tcl\n");
+-    let later = format!("{file}eval 1 {{}}\n");
++    let tcl85 = format!("{file}source 17 script.tcl\nsource 19 script.tcl\n");
++    let later = format!("{file}eval 1 {{}}\neval 1 {{}}\n");
+     assert_releases(&["8.5"], script, false, (&tcl85, "", 0));
+     assert_releases(&["8.6", "9.0", "9.1"], script, false, (&later, "", 0));
+     assert_releases(
+@@ -236,7 +238,10 @@ eval {puts [frame_summary [uplevel 0 {info frame 0}]]}
+         script,
+         true,
+         (
+-            "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
++            concat!(
++                "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
++                "eval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
++            ),
+             "",
+             0,
+         ),
