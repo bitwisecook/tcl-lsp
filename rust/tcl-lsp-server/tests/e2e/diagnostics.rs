@@ -2826,6 +2826,7 @@ fn w220_requires_current_disk_evidence_for_an_absolute_source() {
             .as_nanos(),
     ));
     std::fs::create_dir_all(&root).expect("create workspace");
+    let root = root.canonicalize().expect("canonical workspace");
     let library = root.join("lib.tcl");
     let main = root.join("main.tcl");
     std::fs::write(&library, CONTROL).expect("write ordinary library");

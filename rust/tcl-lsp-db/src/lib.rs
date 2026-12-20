@@ -1216,14 +1216,15 @@ pub fn file_link_targets(db: &dyn TclDb, file: SourceFile) -> Arc<BTreeSet<Strin
 ///
 /// The normal project source graph contributes literal edges. Relative
 /// spellings may also match files with the same final component elsewhere
-/// because Tcl uses its runtime working directory. Parent traversal can
-/// differ from lexical normalisation through a symlink. A computed operand
-/// has no known target, so it can enter any admitted file.
+/// because Tcl uses its runtime working directory. Computed paths and
+/// absolute paths without an exact admitted identity can enter any file.
+/// Parent traversal through a symlink can differ from lexical normalisation.
 #[salsa::tracked(returns(clone))]
 pub fn project_source_entry_files(db: &dyn TclDb, project: Project) -> Arc<HashSet<SourceFile>> {
     use std::path::{Component, Path};
 
     let files = project.files(db);
+    let admitted = project_files_by_path(db, project);
     let mut paths = HashSet::new();
     let mut relative_names = HashSet::new();
     for &driver in files {
@@ -1232,7 +1233,12 @@ pub fn project_source_entry_files(db: &dyn TclDb, project: Project) -> Arc<HashS
                 return Arc::new(files.iter().copied().collect());
             }
             let path = Path::new(&target.raw_path);
-            if path.is_absolute() && !path.components().any(|part| part == Component::ParentDir) {
+            if path.is_absolute() {
+                if path.components().any(|part| part == Component::ParentDir)
+                    || !admitted.contains_key(&target.raw_path)
+                {
+                    return Arc::new(files.iter().copied().collect());
+                }
                 paths.insert(target.raw_path.clone());
             } else if let Some(name) = path.file_name() {
                 relative_names.insert(name.to_owned());
