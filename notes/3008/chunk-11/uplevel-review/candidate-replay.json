@@ -1,0 +1,173 @@
+{
+  "product": "892883201",
+  "comparisons": [
+    {
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "tclsh": {
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "tclsh": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "8.5.19",
+      "entry": "source",
+      "tclsh": {
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "tclsh": {
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "tclsh": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "8.6.18",
+      "entry": "source",
+      "tclsh": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "tclsh": {
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "tclsh": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "9.0.5",
+      "entry": "source",
+      "tclsh": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "tclsh": {
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "tclsh": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "9.1.0",
+      "entry": "source",
+      "tclsh": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  ]
+}

@@ -50,3 +50,10 @@ same tuple on Tcl 9.0.5 and 9.1.0. Eight full Tcl 9 standalone tuples
 still differ in the separately recorded array-default storage and trace
 cases. See [the exact raw receipt](array-candidate-196f4e1d1.json) and
 [the focused test](standalone-qualified-array-test.txt).
+
+Both local gates and the fresh five-profile diagnostic probe passed on
+`196f4e1d1`. `rust` advanced to `602becf29` before the PR opened. The
+branch merged it at `40eac01c0`. The standalone qualified-ensemble oracle
+passes again on the synced tree and the full gates are rerunning. The
+upstream changes are BIG-IP dependencies and workspace checks with no
+overlap in the array, variable, compiler or registry owners.

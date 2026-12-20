@@ -16,3 +16,9 @@ the existing frame metadata when the caller is evaluating a file directly.
 The refreshed tests and gates are running.
 
 [Review discussion](https://github.com/bitwisecook/tcl-lsp/pull/3216#discussion_r4992974446)
+
+The exact corrected TclVM passed all 39 CLI tests and all 12 file, stdin
+and explicit-source comparisons across the four applicable manifest pins.
+The branch merged current `rust` `602becf29` at `569a9f084`. The upstream
+changes update BIG-IP dependencies and drift checks outside the runtime
+owners. Publication gates are rerunning on the synced tree.
