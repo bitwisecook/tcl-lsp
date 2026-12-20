@@ -7257,6 +7257,19 @@ mod class_factories {
     /// document declares later.
     const ISSUE_3202_ROWS: &[(&str, &str, &str, bool)] = &[
         (
+            "proc ::helper {} {return done}\n\
+             catch {foreach x {} {error stop}; proc ::T::helper {} {error stop}}",
+            "helper",
+            "",
+            false,
+        ),
+        (
+            "proc ::helper {} {return done}\ncatch {set unrelated 1}",
+            "helper",
+            "",
+            true,
+        ),
+        (
             "proc ::T::helper {} {return done}",
             "catch {rename ::T::helper {}; error caught}; eval {helper}",
             "",
