@@ -6596,20 +6596,26 @@ impl Vm {
             // (current namespace's own, else the global namespace's — TIP
             // 181, not inherited, tclsh-pinned) takes the miss first,
             // invoked as `handler… name arg…` and guarded against a handler
-            // whose own head is unresolvable; else Tcl's plain `unknown`
-            // proc as `unknown name arg…` (the basis for auto-loading,
+            // whose own head is unresolvable; else Tcl's global `::unknown`
+            // proc as `::unknown name arg…` (the basis for auto-loading,
             // ensembles, and the iRule command mocks); else a hard error.
-            None if &*name != "unknown" => {
+            None => {
                 let (dispatched, added) = if let Some(handler) = self.ns_unknown_handler() {
+                    let Some(head) = handler.first() else {
+                        return Err(command_lookup_error(&name));
+                    };
+                    if self.lookup_command(&head.to_str()).is_none() {
+                        return Err(command_lookup_error(&name));
+                    }
                     let added = handler.len();
                     let mut handler_words = handler;
                     handler_words.extend_from_slice(words);
                     let dispatched =
                         self.with_ns_unknown_guard(|vm| vm.dispatch_words(f, &handler_words));
                     (dispatched, added)
-                } else if self.lookup_command("unknown").is_some() {
+                } else if self.lookup_command("::unknown").is_some() {
                     let mut unknown_words = Vec::with_capacity(words.len() + 1);
-                    unknown_words.push(Value::string("unknown"));
+                    unknown_words.push(Value::string("::unknown"));
                     unknown_words.extend_from_slice(words);
                     (self.dispatch_words(f, &unknown_words), 1)
                 } else {
@@ -6620,7 +6626,6 @@ impl Vm {
                 }
                 dispatched
             }
-            None => Err(command_lookup_error(&name)),
         }
     }
 
@@ -6893,23 +6898,25 @@ impl Vm {
                     sidecar_handle.filter(|handle| handle.key().as_ref() == sidecar.as_ref());
                 self.invoke_resolved_command_inner(name, command, argv, sidecar, sidecar_handle)
             }
-            None if name != "unknown" => {
+            None => {
                 if let Some(handler) = self.ns_unknown_handler() {
                     let mut handler_words = handler;
                     handler_words.push(Value::string(name));
                     handler_words.extend_from_slice(argv);
-                    let head = handler_words[0].to_str().to_string();
+                    let head = handler_words[0].to_str();
+                    if self.lookup_command(&head).is_none() {
+                        return command_lookup_error(name);
+                    }
                     self.with_ns_unknown_guard(|vm| vm.invoke_command(&head, &handler_words[1..]))
-                } else if self.lookup_command("unknown").is_some() {
+                } else if self.lookup_command("::unknown").is_some() {
                     let mut full = Vec::with_capacity(argv.len() + 1);
                     full.push(Value::string(name));
                     full.extend_from_slice(argv);
-                    self.invoke_command("unknown", &full)
+                    self.invoke_command("::unknown", &full)
                 } else {
                     command_lookup_error(name)
                 }
             }
-            None => command_lookup_error(name),
         }
     }
 
@@ -6972,7 +6979,7 @@ impl Vm {
             Command::Ensemble(e) => self.dispatch_ensemble(name, &e, argv),
             Command::Object(key) => crate::cmd_oo::oo_dispatch(self, key, name, argv),
             // Miss fallback chain (see `dispatch_words`): `namespace unknown`
-            // handler first, then the plain `unknown` proc, then a hard error.
+            // handler first, then the global `::unknown` proc, then a hard error.
         }
     }
 
