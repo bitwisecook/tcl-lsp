@@ -4618,8 +4618,7 @@ impl Interp {
                 .frames
                 .borrow()
                 .table(level)
-                .and_then(|t| t.array_names(&name))
-                .map(|keys| keys.into_iter().map(<[u8]>::to_vec).collect::<Vec<_>>())
+                .and_then(|t| t.physical_array_names(&name))
                 .unwrap_or_default();
             for elem in elements {
                 victims.extend(self.cell_unset_traces(&home, Some(&elem), &name, &elem));
@@ -4808,24 +4807,29 @@ impl Interp {
             && key
                 .as_ref()
                 .is_some_and(|home| home.link_elem.is_none() && self.env_trace_reaches(home));
-        let existed = crate::vars::unset(
+        let result = crate::vars::unset(
             &mut self.frames.borrow_mut(),
             &mut self.namespaces.borrow_mut(),
             self.current_ns.get(),
             name,
             self.runtime_version().traces_recover_linked_array_element(),
         );
-        if existed && unsets_env {
+        if result.is_ok() && unsets_env {
             self.disarm_env_trace();
         }
-        if let Some(home) = key.filter(|home| existed || home.detached.is_some()) {
+        let had_cell = matches!(
+            result,
+            Ok(()) | Err(tcl_cmd_core::VarMiss::UndefinedElement)
+        );
+        if let Some(home) = key.filter(|home| had_cell || home.detached.is_some()) {
+            let first_new_trace = self.traces.borrow().next_var_trace_id;
             let access = self.trace_access(name, &base, elem.as_deref(), &home, true);
-            self.fire_var_trace_resolved(&home, &access, b"unset");
             // Then, for a whole-array unset, each element cell in turn.
             let per_element: Vec<VarTeardownCallback> = elements
                 .iter()
                 .flat_map(|e| self.cell_unset_traces(&home, Some(e), &access.reported, e))
                 .collect();
+            self.fire_var_trace_resolved(&home, &access, b"unset");
             self.fire_unset_callbacks(per_element);
             // The variable (and its traces) go away — drop every trace on it
             // (C frees the Var's trace list on unset). Element unset drops only
@@ -4833,23 +4837,9 @@ impl Interp {
             // alias for an element (`upvar #0 a(k) e; unset e`) is an element
             // unset, so the element comes from the access shape, not the
             // spelling.
-            let mut t = self.traces.borrow_mut();
-            let before = t.traces.len();
-            match access.match_elem.as_deref() {
-                Some(e) => t.traces.retain(|v| {
-                    !(crate::cmd_trace::same_trace_home(v, &home) && v.elem.as_deref() == Some(e))
-                }),
-                None => t
-                    .traces
-                    .retain(|v| !crate::cmd_trace::same_trace_home(v, &home)),
-            }
-            let removed = t.traces.len() != before;
-            drop(t);
-            if removed {
-                self.invalidate_guard_domain(GuardDomain::VariableTrace);
-            }
+            self.retire_unset_traces(&home, access.match_elem.as_deref(), first_new_trace);
         }
-        existed
+        result.is_ok()
     }
 
     /// `unset name(key)` — returns whether it existed.
@@ -4899,20 +4889,32 @@ impl Interp {
                 spelling.push(b')');
                 self.trace_access(&spelling, name, Some(key), &home, true)
             };
+            let first_new_trace = self.traces.borrow().next_var_trace_id;
             self.fire_var_trace_resolved(&home, &access, b"unset");
-            // Drop this element's traces (whole-array traces survive).
-            let mut t = self.traces.borrow_mut();
-            let before = t.traces.len();
-            t.traces.retain(|v| {
-                !(crate::cmd_trace::same_trace_home(v, &home) && v.elem.as_deref() == Some(key))
-            });
-            let removed = t.traces.len() != before;
-            drop(t);
-            if removed {
-                self.invalidate_guard_domain(GuardDomain::VariableTrace);
-            }
+            self.retire_unset_traces(&home, Some(key), first_new_trace);
         }
         result
+    }
+
+    /// Retire registrations on the old binding after its unset callbacks run.
+    fn retire_unset_traces(
+        &self,
+        home: &crate::vars::TraceHome,
+        elem: Option<&[u8]>,
+        first_new_trace: u64,
+    ) {
+        let mut traces = self.traces.borrow_mut();
+        let before = traces.traces.len();
+        traces.traces.retain(|trace| {
+            trace.id >= first_new_trace
+                || !crate::cmd_trace::same_trace_home(trace, home)
+                || elem.is_some_and(|key| trace.elem.as_deref() != Some(key))
+        });
+        let removed = traces.traces.len() != before;
+        drop(traces);
+        if removed {
+            self.invalidate_guard_domain(GuardDomain::VariableTrace);
+        }
     }
 
     /// Invoke every variable trace matching `(base, elem, op)`, as
@@ -4929,6 +4931,9 @@ impl Interp {
         // matches every spelling of the variable it is on (`::v` vs `v`, an
         // `upvar` alias, and the 8.x namespace-scope fallback).
         let home = self.trace_identity(base);
+        if elem.is_some() && home.link_elem.is_some() {
+            return false;
+        }
         let access = self.trace_access(base, base, elem, &home, false);
         self.fire_var_trace_resolved(&home, &access, op)
     }

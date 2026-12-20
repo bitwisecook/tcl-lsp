@@ -665,14 +665,17 @@ fn trace_var_add_remove(interp: &mut Interp, argv: &[*mut TclObj], is_add: bool)
 /// sees the same traces. Matching the registration spelling textually instead
 /// makes `trace info variable alias` report nothing for a trace the very next
 /// `set alias` fires.
-fn var_trace_query(interp: &Interp, name: &[u8]) -> (TraceHome, Option<Vec<u8>>) {
+fn var_trace_query(interp: &Interp, name: &[u8]) -> Option<(TraceHome, Option<Vec<u8>>)> {
     let (base, elem) = split_array_ref(name);
     let home = interp.trace_identity(&base);
     // An alias for an array *element* (`upvar #0 a(k) e`) shows no parentheses,
     // so the element it names comes from the resolution: in C the alias and
     // `a(k)` are the same `Var` and therefore carry the same trace list.
+    if elem.is_some() && home.link_elem.is_some() {
+        return None;
+    }
     let elem = elem.or_else(|| home.link_elem.clone());
-    (home, elem)
+    Some((home, elem))
 }
 
 /// Install or remove one variable trace, shared by `trace add|remove variable`
@@ -744,15 +747,18 @@ fn var_trace_apply(
             elem,
             ops,
             command,
-            frame_level: home.level,
-            ns: home.ns,
+            frame_level: home.level.filter(|_| home.detached.is_none()),
+            ns: home.ns.filter(|_| home.detached.is_none()),
             old_style,
             detached: home.detached,
         });
         drop(table);
         interp.invalidate_guard_domain(tcl_runtime_api::guard::GuardDomain::VariableTrace);
     } else {
-        let (home, q_elem) = var_trace_query(interp, &name);
+        let Some((home, q_elem)) = var_trace_query(interp, &name) else {
+            interp.set_result_bytes(b"");
+            return Code::Ok;
+        };
         let pos = interp
             .traces
             .borrow()
@@ -795,7 +801,10 @@ fn trace_var_info(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"trace info variable name");
     }
     let name = obj_bytes(argv[3]);
-    let (home, q_elem) = var_trace_query(interp, &name);
+    let Some((home, q_elem)) = var_trace_query(interp, &name) else {
+        interp.set_result(crate::list::new_list_obj(&[]));
+        return Code::Ok;
+    };
     let mut entries: Vec<*mut TclObj> = Vec::new();
     for t in interp.traces.borrow().traces.iter().rev() {
         if !same_trace_home(t, &home) || t.elem != q_elem {
@@ -847,7 +856,10 @@ fn legacy_var_info(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"trace vinfo name");
     }
     let name = obj_bytes(argv[2]);
-    let (home, q_elem) = var_trace_query(interp, &name);
+    let Some((home, q_elem)) = var_trace_query(interp, &name) else {
+        interp.set_result(crate::list::new_list_obj(&[]));
+        return Code::Ok;
+    };
     let mut entries: Vec<*mut TclObj> = Vec::new();
     for t in interp.traces.borrow().traces.iter().rev() {
         if !same_trace_home(t, &home) || t.elem != q_elem {

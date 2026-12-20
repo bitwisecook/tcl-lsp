@@ -1002,17 +1002,18 @@ pub(crate) fn unset(
     current_ns: NsId,
     name: &[u8],
     recover_linked_array: bool,
-) -> bool {
+) -> Result<(), tcl_cmd_core::VarMiss> {
+    use tcl_cmd_core::VarMiss;
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) => p,
-        Resolved::NoNamespace | Resolved::DetachedElement => return false,
+        Resolved::NoNamespace => return Err(VarMiss::NoSuchVariable),
+        Resolved::DetachedElement => return Err(VarMiss::Undefined),
     };
     let t = table_mut(frames, ns, place.home);
     match place.elem {
-        Some(elem) => t
-            .remove_elem(&place.name, &elem, recover_linked_array)
-            .is_ok(),
-        None => t.remove(&place.name),
+        Some(elem) => t.remove_elem(&place.name, &elem, recover_linked_array),
+        None if t.remove(&place.name) => Ok(()),
+        None => Err(VarMiss::NoSuchVariable),
     }
 }
 
