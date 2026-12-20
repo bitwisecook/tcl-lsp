@@ -1,0 +1,7 @@
+Head 2d50d3f08f2da81d1613b79dd0806c3550423397
+Base fdeecbe762a4981629f829de5ce46744e757602c
+
+<!-- codex-review-state:v1 {"code_review":{"commit_sha":"2d50d3f08f2da81d1613b79dd0806c3550423397","has_any_findings":false,"has_unresolved_findings":false,"status":"completed"},"security_review":{"commit_sha":null,"has_any_findings":null,"has_unresolved_findings":null,"status":null}} -->
+
+Threads
+true	https://github.com/bitwisecook/tcl-lsp/pull/3062#discussion_r4952406207

@@ -42,3 +42,7 @@ On 20 December, merged current `rust` `fdeecbe76` into the confinement review br
 Both local gates passed on `2d50d3f08`, with all 30 smoke tests. The same head is published on PR #3062. The confinement review thread is resolved and exact-head CI and review were requested. [Smoke gate](chunk-10/prep-pr-2d50d3f08.txt) [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50616385554) [Review follow-up](https://github.com/bitwisecook/tcl-lsp/pull/3062#issuecomment-7885426556)
 
 The published `2d50d3f08` passed all 23 embedding tests, including both regexp commands with scalar and array host confinement on the five Tcl profiles. The fresh CLI exits 0 with the archived W211 hint and one suppressed optimiser entry. [Embedding tests](chunk-10/review-embed-2d50d3f08.txt) [Fresh CLI](chunk-10/review-cli-2d50d3f08.log) [CLI hash](chunk-10/review-cli-2d50d3f08.sha256)
+
+## Ready for ordered merge
+
+PR #3062 at `2d50d3f08` passed all eight required CI contexts. Code review completed clean on that exact head, its review thread is resolved, and `fdeecbe76` is contained in the PR. Both exact local gates passed with all 30 smoke tests. The PR is ready to merge once whiteboard Q10.6 permits the runtime sequence. Clean merged replay remains pending. [CI ledger](chunk-10/ci-2d50d3f08.tsv) [Exact code review receipt](chunk-10/review-state-2d50d3f08.txt) [CI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/50616385554)
