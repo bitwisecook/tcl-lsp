@@ -1,0 +1,128 @@
+[
+  {
+    "fixture": "child-source.tcl",
+    "release": "8.6",
+    "tclsh": {
+      "stdout": "source 2 child-source.tcl\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "proc 1 {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "fixture": "child-source.tcl",
+    "release": "9.0",
+    "tclsh": {
+      "stdout": "source 2 child-source.tcl\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "proc 1 {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "fixture": "child-source.tcl",
+    "release": "9.1",
+    "tclsh": {
+      "stdout": "source 2 child-source.tcl\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "proc 1 {}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "fixture": "compiled-try-subst.tcl",
+    "release": "8.6",
+    "tclsh": {
+      "stdout": "try {depth 2 current source}\nsubst {depth 2 current source}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "try {depth 3 current eval}\nsubst {depth 3 current eval}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "fixture": "compiled-try-subst.tcl",
+    "release": "9.0",
+    "tclsh": {
+      "stdout": "try {depth 2 current source}\nsubst {depth 2 current source}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "try {depth 3 current eval}\nsubst {depth 3 current eval}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "fixture": "compiled-try-subst.tcl",
+    "release": "9.1",
+    "tclsh": {
+      "stdout": "try {depth 2 current source}\nsubst {depth 2 current source}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "try {depth 3 current eval}\nsubst {depth 3 current eval}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "fixture": "proc-rename.tcl",
+    "release": "8.6",
+    "tclsh": {
+      "stdout": "rename ::moved\ndelete 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "rename ::original\ndelete 1\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "fixture": "proc-rename.tcl",
+    "release": "9.0",
+    "tclsh": {
+      "stdout": "rename ::moved\ndelete 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "rename ::original\ndelete 1\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "fixture": "proc-rename.tcl",
+    "release": "9.1",
+    "tclsh": {
+      "stdout": "rename ::moved\ndelete 0\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "rename ::original\ndelete 1\n",
+      "stderr": "",
+      "status": 0
+    }
+  }
+]
