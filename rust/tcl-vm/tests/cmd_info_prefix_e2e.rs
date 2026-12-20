@@ -565,13 +565,13 @@ fn info_dispatch_and_abbreviation() {
     // tclsh (both): unambiguous prefixes resolve.
     assert_eq!(run("info comm set").1, "set"); // commands
     assert_eq!(run("set x 1; info ex x").1, "1"); // exists
+    assert_eq!(run("info frame").1, "1");
 }
 
 /// Subcommands the VM does not implement (no entry in its dispatch) error with
 /// "unknown or ambiguous subcommand". In real tclsh these all WORK:
 ///   info cmdcount   -> an integer
 ///   info hostname   -> the host name
-///   info frame      -> a frame count / dict
 /// UNIMPLEMENTED in the VM (coverage limit, not a correctness bug on supported
 /// input): asserting the VM's actual error so the gap is pinned and visible.
 /// The list is exactly the `info` subcommands the VM's dispatch table lacks;
@@ -584,7 +584,7 @@ fn info_dispatch_and_abbreviation() {
 /// no implementation.
 #[test]
 fn info_unimplemented_subcommands_error() {
-    for sub in ["cmdcount", "hostname", "frame"] {
+    for sub in ["cmdcount", "hostname"] {
         let (ok, msg, _) = run(&format!("info {sub}"));
         assert!(!ok, "VM unexpectedly implemented `info {sub}`: {msg}");
         assert_eq!(
