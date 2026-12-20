@@ -248,6 +248,7 @@ pub(crate) struct ModuleProcedures<'a> {
     procedures: &'a HashMap<String, crate::ir::Procedure>,
     redefined: &'a HashSet<String>,
     mutations: &'a ModuleCommandMutations,
+    has_body_units: bool,
     projection: &'a ProcBindingTrustProjection,
     word_rules: WordValueRules,
     /// The finished summaries, by qualified name.
@@ -351,6 +352,34 @@ pub(crate) struct RerunStance<'s> {
 }
 
 impl<'a> ModuleProcedures<'a> {
+    pub(crate) const fn command_mutations(&self) -> &ModuleCommandMutations {
+        self.mutations
+    }
+
+    /// Whole-module builtin trust for ordered local alias reads in a
+    /// retained root-namespace procedure.
+    pub(crate) fn ordered_alias_mutations(
+        &self,
+        procedure: &str,
+    ) -> Option<&ModuleCommandMutations> {
+        (self
+            .procedures
+            .get(procedure)
+            .is_some_and(|p| p.execution_namespace == "::")
+            && !self.mutations.has_dynamic_mutation()
+            && !self.mutations.changes_command_resolution()
+            && !self.alias_write_may_be_traced())
+        .then_some(self.mutations)
+    }
+
+    pub(crate) const fn alias_write_may_be_traced(&self) -> bool {
+        self.mutations.alias_write_may_be_traced()
+    }
+
+    pub(crate) fn top_level_is_trace_free(&self) -> bool {
+        self.procedures.is_empty() && !self.has_body_units && !self.alias_write_may_be_traced()
+    }
+
     /// The module's procedures with their summaries computed: a procedure
     /// whose summary needs a lattice run only at the deep tier, where its
     /// existence rung runs.
@@ -364,6 +393,7 @@ impl<'a> ModuleProcedures<'a> {
             procedures: &inputs.ir.procedures,
             redefined: &inputs.ir.redefined_procedures,
             mutations: inputs.mutations,
+            has_body_units: !inputs.ir.body_units.is_empty(),
             projection: inputs.projection,
             word_rules: WordValueRules::of_dialect_name(inputs.ir.dialect.as_deref()),
             summaries: RefCell::new(HashMap::new()),
@@ -398,6 +428,7 @@ impl<'a> ModuleProcedures<'a> {
             procedures: &cu.ir_module.procedures,
             redefined: &cu.ir_module.redefined_procedures,
             mutations: &cu.command_mutations,
+            has_body_units: !cu.body_units.is_empty() || !cu.methods.is_empty(),
             projection: &cu.caller_scope.proc_binding_trust,
             word_rules: WordValueRules::of_dialect_name(cu.ir_module.dialect.as_deref()),
             summaries: RefCell::new(cu.transfers.0.clone()),
@@ -1392,10 +1423,25 @@ impl<'a> ModuleProcedures<'a> {
         let mut destroys = false;
         let summaries = self.summaries.borrow();
         for qname in component {
+            let arguments = self.outer_arguments(qname, inputs);
             if let Some(writes) = inputs.outer_writes.get(*qname) {
                 let namespace = inputs.ir.procedures[*qname].execution_namespace.as_str();
+                // A write only a callee's link makes is stated below, from
+                // the callee's summary: an answer from `outer_arguments` lists
+                // every argument naming a place outside the frame (#2410).
+                let argued: BTreeSet<&str> = arguments
+                    .iter()
+                    .flatten()
+                    .flat_map(|argument| argument.places.iter().map(String::as_str))
+                    .collect();
                 for name in &writes.names {
-                    names.extend(outer_places(name, namespace));
+                    let places = outer_places(name, namespace);
+                    if writes.linked.contains(name)
+                        && places.iter().any(|place| argued.contains(place.as_str()))
+                    {
+                        continue;
+                    }
+                    names.extend(places);
                 }
             }
             destroys |= inputs
@@ -1413,7 +1459,7 @@ impl<'a> ModuleProcedures<'a> {
                     .any(|(_, outcome)| *outcome == ExistenceOutcome::Unbind);
                 names.extend(summary.globals.iter().map(|(place, _)| place.name.clone()));
             }
-            for argument in self.outer_arguments(qname, inputs).unwrap_or_default() {
+            for argument in arguments.unwrap_or_default() {
                 let outcomes = summaries.get(&argument.callee).and_then(|summary| {
                     match summary.params.get(argument.param) {
                         Some(ParamRole::Name { outcomes, .. }) => Some(outcomes.clone()),
@@ -1890,6 +1936,7 @@ fn frame_is_closed(frame: &UpvarInfo, params: &[String]) -> bool {
         && frame.frame_reach == FrameReach::NoFurtherThanTheCaller
         && frame.literal_targets.is_empty()
         && frame.args_tail_upvar.is_empty()
+        && frame.caller_name_lists.is_empty()
         && frame.uplevel_literal_writes.is_empty()
         && frame.uplevel_param_writes.is_empty()
         && frame.uplevel_forwarded_calls.is_empty()

@@ -873,7 +873,7 @@ fn package_option_words_resolve_like_tcl_get_index_from_obj() {
 /// and `NRChildCmd`, `tclInterp.c`), so subcommands abbreviate and the empty
 /// word — a prefix of every entry — is `ambiguous option ""`.
 ///
-/// Both lists name only what this engine dispatches (`aliases`, `cancel`, and
+/// Both lists name only what this engine dispatches (`aliases` and
 /// `target` need infrastructure the VM has none of), so the enumeration is
 /// shorter than tclsh's. tclsh 9.0.4, for contrast:
 ///   interp x  -> bad option "x": must be alias, aliases, bgerror, cancel,
@@ -891,7 +891,7 @@ fn package_option_words_resolve_like_tcl_get_index_from_obj() {
 ///   i ev {set x 1}     -> 1    ;  i h / i hi -> ambiguous option "h" / "hi"
 #[test]
 fn interp_subcommand_words_resolve_like_tcl_get_index_from_obj() {
-    const MUST: &str = "must be alias, bgerror, children, create, debug, delete, eval, \
+    const MUST: &str = "must be alias, bgerror, cancel, children, create, debug, delete, eval, \
                         exists, expose, hide, hidden, issafe, invokehidden, limit, \
                         marktrusted, recursionlimit, share, or transfer";
     const CHILD_MUST: &str = "must be debug, eval, expose, hide, hidden, issafe, \

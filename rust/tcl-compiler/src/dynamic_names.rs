@@ -469,7 +469,7 @@ pub fn dynamic_name_barrier_from(
     let declared = &cfg.declared_frame_effects;
     for block in cfg.blocks.values() {
         for stmt in &block.statements {
-            barrier = barrier.union(statement_barrier(stmt, registry, declared, config));
+            barrier = barrier.union(statement_barrier_in_cfg(stmt, cfg, registry, config));
         }
         if let Some(terminator) = &block.terminator {
             barrier = barrier.union(terminator_barrier(terminator, registry, declared, config));
@@ -493,15 +493,44 @@ pub fn statement_barrier(
     declared: &DeclaredFrameEffects,
     config: LexerConfig,
 ) -> DynamicNameBarrier {
+    scan_statement_barrier(stmt, registry, declared, config, true)
+}
+
+/// The statement's computed names, with the CFG's retained-procedure
+/// dispatch proof. The actual argument words still substitute normally.
+pub(crate) fn statement_barrier_in_cfg(
+    stmt: &Statement,
+    cfg: &CfgFunction,
+    registry: &CommandRegistry,
+    config: LexerConfig,
+) -> DynamicNameBarrier {
+    let dispatches_to_procedure = matches!(stmt, Statement::Call { command, .. }
+        if cfg.procedure_calls.get(command).is_some_and(Option::is_some));
+    scan_statement_barrier(
+        stmt,
+        registry,
+        &cfg.declared_frame_effects,
+        config,
+        !dispatches_to_procedure,
+    )
+}
+
+fn scan_statement_barrier(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+    declared: &DeclaredFrameEffects,
+    config: LexerConfig,
+    direct_roles: bool,
+) -> DynamicNameBarrier {
     let commands = Commands { registry, declared };
     let mut barrier = DynamicNameBarrier::default();
-    scan_statement(stmt, commands, &mut barrier, config);
+    scan_statement(stmt, commands, &mut barrier, config, direct_roles);
     // The CFG builder flattens structured control flow, but a non-lowered
     // (glob / regexp / fall-through) `switch` keeps its arm bodies inline;
     // descend through whatever nests.
     for script in crate::ir_helpers::nested_bodies(stmt) {
         crate::ir::for_each_statement(script, &mut |inner| {
-            scan_statement(inner, commands, &mut barrier, config);
+            scan_statement(inner, commands, &mut barrier, config, true);
         });
     }
     barrier
@@ -564,6 +593,7 @@ fn scan_statement(
     commands: Commands<'_>,
     barrier: &mut DynamicNameBarrier,
     config: LexerConfig,
+    direct_roles: bool,
 ) {
     match stmt {
         Statement::Call {
@@ -599,19 +629,23 @@ fn scan_statement(
                 .is_some_and(|kind| {
                     matches!(kind, tcl_lexer::TokenType::Var | tcl_lexer::TokenType::Cmd)
                 });
-            if !head_dynamic {
+            if direct_roles && !head_dynamic {
                 let words = CommandWords {
                     args,
                     braced: braced.as_deref(),
                 };
                 scan_command(command, &words, commands, barrier, (0, config));
             }
-            let regex = crate::ir_helpers::braced_regex_arguments(
-                canonical_command.as_deref().unwrap_or(command.as_str()),
-                args,
-                tokens.as_ref(),
-                commands.registry,
-            );
+            let regex = if direct_roles {
+                crate::ir_helpers::braced_regex_arguments(
+                    canonical_command.as_deref().unwrap_or(command.as_str()),
+                    args,
+                    tokens.as_ref(),
+                    commands.registry,
+                )
+            } else {
+                Vec::new()
+            };
             for (index, arg) in args.iter().enumerate() {
                 if !regex.contains(&index) {
                     scan_text(arg, commands, barrier, 0, config);

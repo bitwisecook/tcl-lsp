@@ -51,7 +51,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use tcl_registry::frame_effect::FrameLevel;
 
-use super::upvar_info::{compose_frame, ir_frame_level, lower_frame_body, selected_frame_context};
+use super::upvar_info::{
+    UpvarInfo, compose_frame, ir_frame_level, lower_frame_body, selected_frame_context,
+};
 
 use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script, Statement};
@@ -67,6 +69,43 @@ use crate::var_observability::{State, stmt_gen};
 pub(super) struct BodySubstitutions<'a> {
     registry: &'a tcl_registry::CommandRegistry,
     entries: FxHashMap<*const Statement, EvaluatedCommandSubstitutions>,
+    links: Option<CallerLinks<'a>>,
+}
+
+/// The composed caller-frame summaries of every procedure, which name the
+/// caller's variables a call writes through the callee's `upvar` link
+/// (`bump ::g` writes `::g` when `bump` does `upvar 1 $name v; incr v`).
+#[derive(Clone, Copy)]
+pub(super) struct CallerLinks<'a> {
+    pub(super) upvar_procs: &'a HashMap<String, UpvarInfo>,
+    pub(super) proc_params: &'a HashMap<String, Vec<String>>,
+}
+
+impl CallerLinks<'_> {
+    fn extend(
+        self,
+        names: &mut Vec<String>,
+        target: &crate::command_binding::ResolvedCommandTarget,
+        words: tcl_registry::InvocationWords<'_>,
+        escapes: tcl_dialect::EscapeSyntax,
+    ) {
+        if target.registry_backed {
+            return;
+        }
+        let Some(info) = self.upvar_procs.get(&target.command) else {
+            return;
+        };
+        let params = self
+            .proc_params
+            .get(&target.command)
+            .map_or(&[][..], Vec::as_slice);
+        // A computed name argument stays the caller-frame barrier's
+        // (`dynamic_names`), as a computed `set $n v` in the body does.
+        names.extend(
+            info.caller_side_effects(words.arguments(), params, escapes)
+                .defs,
+        );
+    }
 }
 
 impl<'a> BodySubstitutions<'a> {
@@ -74,7 +113,45 @@ impl<'a> BodySubstitutions<'a> {
         Self {
             registry,
             entries: FxHashMap::default(),
+            links: None,
         }
+    }
+
+    fn with_links(
+        registry: &'a tcl_registry::CommandRegistry,
+        links: Option<CallerLinks<'a>>,
+    ) -> Self {
+        Self {
+            links,
+            ..Self::new(registry)
+        }
+    }
+
+    /// The caller-frame variables `stmt`'s calls write through a callee's
+    /// link: its own invocation's and those of the commands it substitutes.
+    fn linked_writes(
+        &mut self,
+        stmt: &Statement,
+        aliases: &ModuleCommandBindings,
+        namespace: &str,
+    ) -> Vec<String> {
+        let mut names = Vec::new();
+        let Some(links) = self.links else {
+            return names;
+        };
+        let escapes = self
+            .registry
+            .profile()
+            .map_or_else(tcl_dialect::EscapeSyntax::default, |p| p.grammar.escapes);
+        aliases.for_each_resolved_invocation(stmt, namespace, |target, words| {
+            links.extend(&mut names, target, words, escapes);
+        });
+        for words in self.get(stmt).all_commands() {
+            aliases.for_each_resolved_command_words(words, namespace, |target, invocation| {
+                links.extend(&mut names, target, invocation, escapes);
+            });
+        }
+        names
     }
 
     pub(super) fn get(&mut self, stmt: &Statement) -> &EvaluatedCommandSubstitutions {
@@ -101,6 +178,10 @@ pub struct GlobalWriteInfo {
     /// instead of trusting [`Self::names`] — otherwise O102 forwards a stale
     /// global constant straight across the call.
     pub opaque_global_frame: bool,
+    /// The names among [`Self::names`] only a call writes, through the
+    /// callee's `upvar 1` link to a name argument (`bump ::g`, #2410). The
+    /// interprocedural transfer states those from the callee's summary.
+    pub linked: BTreeSet<String>,
 }
 
 impl GlobalWriteInfo {
@@ -114,6 +195,17 @@ impl GlobalWriteInfo {
         let old_len = self.names.len();
         let old_observed_len = self.observed.len();
         let old_opaque = self.opaque_global_frame;
+        // A name stays linked only while no side writes it of its own.
+        let own =
+            |info: &Self, name: &String| info.names.contains(name) && !info.linked.contains(name);
+        let linked: BTreeSet<String> = self
+            .linked
+            .iter()
+            .chain(&other.linked)
+            .filter(|name| !own(self, name) && !own(other, name))
+            .cloned()
+            .collect();
+        self.linked = linked;
         self.names.extend(other.names.iter().cloned());
         self.observed.extend(other.observed.iter().cloned());
         self.opaque_global_frame |= other.opaque_global_frame;
@@ -167,7 +259,7 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
 ) -> HashMap<String, GlobalWriteInfo> {
-    detect_global_write_procs_observing_bodies(module, registry, aliases, |_, _, _| {})
+    detect_global_write_procs_observing_bodies(module, registry, aliases, None, |_, _, _| {})
 }
 
 /// Share each original procedure's recovered substitutions with the
@@ -176,6 +268,7 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
     module: &'m Module,
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
+    links: Option<CallerLinks<'_>>,
     mut observe_body: impl FnMut(&'m String, &'m crate::ir::Procedure, &mut BodySubstitutions<'_>),
 ) -> HashMap<String, GlobalWriteInfo> {
     let mut own: HashMap<String, GlobalWriteInfo> = HashMap::new();
@@ -193,7 +286,7 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
     let mut entries: Vec<(&String, &crate::ir::Procedure)> = module.procedures.iter().collect();
     entries.sort_by(|a, b| a.0.cmp(b.0));
     for (qname, proc) in &entries {
-        let mut substitutions = BodySubstitutions::new(registry);
+        let mut substitutions = BodySubstitutions::with_links(registry, links);
         let (mut info, calls, calls_opaque) = body_global_writes_and_calls(
             &proc.body,
             &mut substitutions,
@@ -335,6 +428,44 @@ pub(crate) fn own_frame_global_writes(
 /// site, so they must agree on what keys exist.
 fn registered_keys(qname: &str) -> Vec<String> {
     super::qualified_lookup_keys(qname)
+}
+
+/// The locals of the procedure `body` that a scope alias anywhere in it may
+/// link to another cell, or `None` when a runtime-selected local name may be
+/// any of them.
+///
+/// A callee's summary names an outer cell by the spelling its own body used
+/// (`variable n` gives `n`), so a caller's local of that spelling is the
+/// same cell only through a link of the caller's own. This is the same
+/// flow-insensitive scan the summary makes of the callee.
+pub(super) fn linked_locals(
+    body: &Script,
+    registry: &tcl_registry::CommandRegistry,
+    aliases: &ModuleCommandBindings,
+    namespace: &ExecutionNamespace,
+) -> Option<BTreeSet<String>> {
+    let mut state = State::default();
+    let mut renamed_aliases = OuterAliasProjection::default();
+    accumulate_state(
+        body,
+        &mut state,
+        &mut renamed_aliases,
+        &mut BodySubstitutions::new(registry),
+        aliases,
+        namespace,
+    );
+    if renamed_aliases.dynamic_local_opaque || !renamed_aliases.dynamic_local_targets.is_empty() {
+        return None;
+    }
+    Some(
+        state
+            .into_iter()
+            .filter(|(_, flag)| !flag.is_empty())
+            .map(|(name, _)| name)
+            .chain(renamed_aliases.targets.into_keys())
+            .chain(renamed_aliases.opaque_locals)
+            .collect(),
+    )
 }
 
 fn body_global_writes_and_calls(
@@ -877,29 +1008,23 @@ fn collect_write_targets(
                 substitutions.get(stmt),
             );
             info.opaque_global_frame |= opaque;
-            for target in targets {
-                let target = normalise_var_name(&target);
-                if let Some(outers) = renamed_aliases.targets.get(target) {
-                    for outer in outers {
-                        insert_outer_name(&mut info.names, outer);
-                    }
-                }
-                if renamed_aliases.opaque_locals.contains(target) {
-                    info.opaque_global_frame = true;
-                }
-                for outer in &renamed_aliases.dynamic_local_targets {
-                    insert_outer_name(&mut info.names, outer);
-                }
-                info.opaque_global_frame |= renamed_aliases.dynamic_local_opaque;
-                // A `::`-qualified target is outer-scope by its spelling
-                // alone, with no `global`, `variable` or `upvar` in the body:
-                // `set y [incr ::hits]` writes the global `hits` (#2214).
-                if !renamed_aliases.targets.contains_key(target)
-                    && !renamed_aliases.opaque_locals.contains(target)
-                    && (target.starts_with("::")
-                        || state.get(target).is_some_and(|f| f.writes_outer_scope()))
-                {
-                    insert_outer_name(&mut info.names, target);
+            let mut own = BTreeSet::new();
+            for target in &targets {
+                info.opaque_global_frame |=
+                    record_outer_target(target, state, renamed_aliases, &mut own);
+            }
+            let mut linked = BTreeSet::new();
+            for target in substitutions.linked_writes(stmt, aliases, command_namespace) {
+                info.opaque_global_frame |=
+                    record_outer_target(&target, state, renamed_aliases, &mut linked);
+            }
+            for name in own {
+                info.linked.remove(&name);
+                info.names.insert(name);
+            }
+            for name in linked {
+                if info.names.insert(name.clone()) {
+                    info.linked.insert(name);
                 }
             }
         } else if matches!(stmt, Statement::Call { .. } | Statement::Barrier { .. }) {
@@ -927,6 +1052,35 @@ fn collect_write_targets(
 /// call site applies the summary's names as its own definitions, and a
 /// definition of `::hits` alone leaves the caller's `hits` forwarding a
 /// stale constant across the call.
+/// Record the outer names a write to `target` reaches into `names`, and
+/// answer whether it may reach any global.
+fn record_outer_target(
+    target: &str,
+    state: &State,
+    renamed_aliases: &OuterAliasProjection,
+    names: &mut BTreeSet<String>,
+) -> bool {
+    let target = normalise_var_name(target);
+    if let Some(outers) = renamed_aliases.targets.get(target) {
+        for outer in outers {
+            insert_outer_name(names, outer);
+        }
+    }
+    for outer in &renamed_aliases.dynamic_local_targets {
+        insert_outer_name(names, outer);
+    }
+    // A `::`-qualified target is outer-scope by its spelling alone, with no
+    // `global`, `variable` or `upvar` in the body: `set y [incr ::hits]`
+    // writes the global `hits` (#2214).
+    if !renamed_aliases.targets.contains_key(target)
+        && !renamed_aliases.opaque_locals.contains(target)
+        && (target.starts_with("::") || state.get(target).is_some_and(|f| f.writes_outer_scope()))
+    {
+        insert_outer_name(names, target);
+    }
+    renamed_aliases.opaque_locals.contains(target) || renamed_aliases.dynamic_local_opaque
+}
+
 fn insert_outer_name(names: &mut BTreeSet<String>, name: &str) {
     if let Some(relative) = name.strip_prefix("::")
         && !relative.is_empty()

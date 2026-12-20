@@ -187,6 +187,12 @@ pub const TCLLIB_MODULES: &[TcllibModule] = &[
         evidence: "crc/pkgIndex.tcl",
     },
     TcllibModule {
+        package: "clay",
+        trains: &["0.8.8"],
+        core_floor: Some("8.6"),
+        evidence: "clay/pkgIndex.tcl",
+    },
+    TcllibModule {
         package: "cmdline",
         trains: &["1.5.3"],
         core_floor: Some("8.5"),
@@ -1286,6 +1292,12 @@ pub const TCLLIB_MODULES: &[TcllibModule] = &[
         trains: &["1.2.2"],
         core_floor: Some("8.5"),
         evidence: "ntp/pkgIndex.tcl",
+    },
+    TcllibModule {
+        package: "tool",
+        trains: &["0.8"],
+        core_floor: Some("8.6"),
+        evidence: "tool/pkgIndex.tcl",
     },
     TcllibModule {
         package: "uevent",

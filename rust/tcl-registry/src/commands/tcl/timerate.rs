@@ -273,3 +273,15 @@ pub fn spec() -> CommandSpec {
         ..CommandSpec::DEFAULT
     }
 }
+
+/// Tcl 8.6: no `::timerate` until first use, when `tclIndex` imports
+/// `::tcl::unsupported::timerate` (tclsh 8.6.18: `info commands timerate` is
+/// empty, `auto_index(timerate)` exists). Tcl 9.0 installs it at startup.
+pub fn spec_tcl86() -> CommandSpec {
+    let base = spec();
+    CommandSpec {
+        surface: Some(SpecSurface::TCL86),
+        traits: base.traits | Traits::AUTOLOADED_LIBRARY_PROC,
+        ..base
+    }
+}

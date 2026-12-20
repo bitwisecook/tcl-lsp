@@ -1797,7 +1797,8 @@ pub(crate) fn propagate_taints(
                 continue;
             };
             changed |= propagate_phi_taints(&mut taints, ssa_block, *bn, preds, sccp);
-            changed |= propagate_statement_taints(&mut taints, ssa_block, ctx, ssa, rendered_props);
+            changed |=
+                propagate_statement_taints(&mut taints, ssa_block, *bn, ctx, ssa, rendered_props);
             for versions in ssa
                 .value_clobbers
                 .get(bn)
@@ -1971,12 +1972,15 @@ fn propagate_phi_taints(
 fn propagate_statement_taints(
     taints: &mut HashMap<ValueKey, TaintLattice>,
     ssa_block: &crate::ssa::SsaBlock,
+    bn: BlockId,
     ctx: TaintCtx<'_>,
     ssa: &SsaFunction,
     rendered_props: Option<&HashMap<ValueKey, RenderedValueProps>>,
 ) -> bool {
     let mut changed = false;
-    for ssa_stmt in &ssa_block.statements {
+    for (index, ssa_stmt) in ssa_block.statements.iter().enumerate() {
+        changed |= propagate_cell_read_taints(taints, ssa, bn, index);
+        let ssa_stmt = &*ssa.cell_view(bn, index, ssa_stmt);
         let stmt = &ssa_stmt.statement;
         for (&var, &ver) in &ssa_stmt.defs {
             let mut inferred = evaluate_taint_def(stmt, var, &ssa_stmt.uses, &*taints, ctx, ssa);
@@ -2007,6 +2011,42 @@ fn propagate_statement_taints(
                 taints.insert(key, merged);
                 changed = true;
             }
+        }
+    }
+    changed
+}
+
+/// Give each read at statement `index` of `bn` of a cell another spelling
+/// may have written ([`crate::cell_reads`]) the join of its own SSA value
+/// (bar the synthetic global seed) and the writes that may supply it, under
+/// the read's view version. Returns `true` if any changed.
+fn propagate_cell_read_taints(
+    taints: &mut HashMap<ValueKey, TaintLattice>,
+    ssa: &SsaFunction,
+    bn: BlockId,
+    index: usize,
+) -> bool {
+    let mut changed = false;
+    for read in ssa.cell_reads_at(bn, index) {
+        let mut taint = TaintLattice::clean();
+        for source in &read.sources {
+            taint = taint.join(taints.get(source).copied().unwrap_or(TaintLattice::clean()));
+        }
+        // The conservative global-write seed is no taint of its own: a sink
+        // never reports it ([`is_seeded_global_v0`]), so a view must not either.
+        if !is_seeded_global_v0(ssa.var_name(read.symbol), read.version) {
+            taint = taint.join(
+                taints
+                    .get(&(read.symbol, read.version))
+                    .copied()
+                    .unwrap_or(TaintLattice::clean()),
+            );
+        }
+        let key = (read.symbol, read.view);
+        let merged = taints.get(&key).map_or(taint, |&old| old.join(taint));
+        if taints.get(&key) != Some(&merged) {
+            taints.insert(key, merged);
+            changed = true;
         }
     }
     changed
@@ -3807,9 +3847,9 @@ fn find_taint_warnings_impl<
             continue;
         };
 
-        for ssa_stmt in &ssa_block.statements {
+        for (index, ssa_stmt) in ssa_block.statements.iter().enumerate() {
             emit_statement_warnings(
-                ssa_stmt,
+                &ssa.cell_view(bn, index, ssa_stmt),
                 taints,
                 &mut warnings,
                 ssa,
@@ -4303,7 +4343,7 @@ fn expand_constant_outer_uses(
             let Some(contributors) = crate::value_provenance::const_contributors_for_version(
                 context.fu,
                 name,
-                version,
+                ssa.defined_version(symbol, version),
                 tcl_lexer::LexerConfig::for_profile(dialect),
             ) else {
                 continue;
@@ -4413,7 +4453,10 @@ fn ambient_constant_setup(
             continue;
         }
         let Some(contributors) = crate::value_provenance::const_contributors_for_version(
-            context.fu, name, version, config,
+            context.fu,
+            name,
+            ssa.defined_version(symbol, version),
+            config,
         ) else {
             continue;
         };
@@ -4582,12 +4625,15 @@ fn uses_for_names_at_statement(
     // A variable mentioned only in brace-quoted script text is not necessarily
     // a direct SSA use of the generic outer call. Recover its version at this
     // precise statement by replaying definitions from the containing block's
-    // entry. Pointer identity is valid here: callers iterate the statements in
-    // this same `SsaFunction`, rather than passing a clone.
-    for block in ssa.blocks.values() {
+    // entry. Callers pass a statement of this `SsaFunction` or its cell view
+    // ([`SsaFunction::cell_view`]), a clone that only renames some uses.
+    for (&bn, block) in &ssa.blocks {
         let mut versions = block.entry_versions.clone();
-        for candidate in &block.statements {
-            if std::ptr::eq(candidate, statement) {
+        for (index, candidate) in block.statements.iter().enumerate() {
+            if std::ptr::eq(candidate, statement)
+                || (!ssa.cell_reads_at(bn, index).is_empty()
+                    && *ssa.cell_view(bn, index, candidate) == *statement)
+            {
                 for name in names {
                     if let Some(symbol) = ssa.var_symbol(name) {
                         uses.entry(symbol)

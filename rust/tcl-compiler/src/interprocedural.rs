@@ -2434,6 +2434,19 @@ fn scan_call_statement(
     };
     let beyond = facts.impure_beyond_links;
     scan_call_facts(command, args, ctx, facts);
+    // A `[cmd …]` substitution in an argument runs before the command, so the
+    // procedures it calls are reachable from this unit (`log local0. [call
+    // echo $x]`, `puts [helper]`). Only the call edges are kept: a plain
+    // statement's nested effects stay out of the summary, as before. A braced
+    // word is not substituted. Without word tokens every word is scanned: an
+    // extra edge only keeps a procedure reachable (#3010).
+    let mut nested = LocalFacts::default();
+    for (index, arg) in args.iter().enumerate() {
+        if !tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(index)) {
+            scan_value_substitutions(arg, ctx, &mut nested, 0);
+        }
+    }
+    facts.direct_calls.extend(nested.direct_calls);
     // Linking a local to the place a parameter names one frame up does
     // nothing the caller sees by itself: what the body does through the link
     // is what the caller sees.
@@ -4404,6 +4417,29 @@ mod tests {
     /// command name and never reached the real body's own calls, which
     /// would have made `helper` look like dead code (O124) despite being
     /// reachable only from inside the lambda.
+    /// #3010 C149: a `[cmd …]` substitution in an ordinary command's argument
+    /// is a call site, exactly as in an assigned value: `puts [helper]` calls
+    /// `helper`. A braced argument is not substituted and records nothing.
+    #[test]
+    fn call_in_a_command_argument_substitution_is_a_direct_call() {
+        let ia = build(
+            "proc ::helper {} { return 1 }\n\
+             proc ::other {} { return 2 }\n\
+             proc ::f {} { puts [helper]; puts {[other]} }\n",
+        );
+        let s = ia.procedures.get("::f").expect("::f summary");
+        assert!(
+            s.direct_calls.iter().any(|c| c == "::helper"),
+            "expected a direct_calls edge to ::helper; got {:?}",
+            s.direct_calls
+        );
+        assert!(
+            !s.direct_calls.iter().any(|c| c == "::other"),
+            "a braced word is not a call site; got {:?}",
+            s.direct_calls
+        );
+    }
+
     #[test]
     fn call_inside_apply_lambda_body_is_a_direct_call() {
         let ia = build(

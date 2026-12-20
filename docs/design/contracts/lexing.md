@@ -28,6 +28,11 @@ denormalised copy of it.
    `end + 1` overshoots, and a trailing empty `{}` swallows the enclosing
    body's `}`. The accessors detect emptiness from the lexer's content
    geometry and stay correct for backslash-escaped quoted words too.
+   A caller holding the token and its source but no `SourceMap` uses
+   `tcl_lexer::word_closer_offset_in` / `word_span_in`, which give the same
+   answer without building a line index. Building a `SourceMap` per word
+   rescans the whole document each time, which made every word of a large
+   file cost O(file size) (#3174).
    A caller holding source and a byte offset rather than a token uses the
    token-free sibling `tcl_lexer::close_quote_offset` for a `"…"` word — one
    scanner, skipping `\`-escapes and whole `[…]` command substitutions, shared

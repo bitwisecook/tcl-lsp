@@ -1553,7 +1553,11 @@ the existence rung computes as it sweeps.
   (`CommandRegistry::variable_read_projection`) names a destroyer's
   targets beside its `VarRead` words, so a nested `[unset x]` — in an
   argument, a value word, a condition or a `return` — is a use too, and
-  never a W210 value read.
+  never a W210 value read. It is also a definition of each target
+  (`ir_helpers::variable_write_effects_from_commands` adds the destroyed
+  names to `names`), so no read after it is forwarded from the store it
+  destroyed: `proc p {} {set x 1; puts [unset x]; puts $x}` keeps
+  `puts $x` (#2263).
 - **O108 and O109** (`elimination.rs`): a store is removable only when
   no value read *and no existence read* of its version remains; an
   unbind statement is never removed, because the error on an absent

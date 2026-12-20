@@ -2531,6 +2531,13 @@ pub struct AnalysisResult {
     /// on it would drop a genuinely-live command
     /// ([`super::state::Analyser::publish_load_level_destructions`]).
     pub destroyed_commands: HashMap<String, u32>,
+    /// Every load-level offset at which a qualified command name stopped
+    /// being callable, in source order: `rename OLD {}`, `rename OLD NEW`
+    /// (for `OLD`) and a destroying `interp alias {} NAME {}`. Unlike
+    /// [`Self::destroyed_commands`] a name deleted, re-established and
+    /// deleted again keeps both offsets, so a call between a deletion and
+    /// the later re-establishment still finds the name gone (#973).
+    pub retired_commands: HashMap<String, Vec<u32>>,
     /// Namespace `export` records — see [`SignatureNamespaceExport`] for why
     /// they exist (gating wildcard-import bareword resolution).
     pub namespace_exports: Vec<SignatureNamespaceExport>,

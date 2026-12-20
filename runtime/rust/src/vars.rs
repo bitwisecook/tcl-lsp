@@ -42,12 +42,10 @@
 //! [`make_upvar`]). The coordinator borrows both the frame stack and the
 //! namespace tree (the two var-table owners) from the interp.
 
-use std::rc::Rc;
-
 use tcl_runtime_api::{FrameLinkOrigin, VarId};
 use tcl_syntax::naming::{is_qualified, split_element_ref_bytes};
 
-use crate::frame::{FrameStack, Link, Var, VarError, VarHome, VarTable};
+use crate::frame::{FrameStack, Link, LinkHold, Var, VarError, VarHome, VarTable};
 use crate::namespace::{Namespaces, NsId, GLOBAL};
 use crate::obj::{self, TclObj};
 
@@ -394,6 +392,15 @@ pub(crate) fn array_names_at_target(
     table
         .array_names(&target.name)
         .map(|keys| keys.into_iter().map(<[u8]>::to_vec).collect())
+}
+
+pub(crate) fn with_array_state<T>(
+    frames: &FrameStack,
+    ns: &Namespaces,
+    target: &ArrayCellTarget,
+    operation: impl FnOnce(&tcl_cmd_core::array::search::ArrayState, &dyn Fn(&[u8]) -> bool) -> T,
+) -> Option<T> {
+    table(frames, ns, target.home)?.with_array_state(&target.name, target.id, operation)
 }
 
 pub(crate) fn array_target_is_set(
@@ -756,6 +763,7 @@ pub(crate) fn unset_at(
     ns: &mut Namespaces,
     name: &[u8],
     level: usize,
+    recover_linked_array: bool,
 ) -> bool {
     let place = match resolve_at(frames, ns, name, level) {
         Resolved::Place(p) => p,
@@ -763,7 +771,7 @@ pub(crate) fn unset_at(
     };
     let t = table_mut(frames, ns, place.home);
     match place.elem {
-        Some(elem) => t.remove_elem(&place.name, &elem),
+        Some(elem) => t.remove_elem(&place.name, &elem, recover_linked_array),
         None => t.remove(&place.name),
     }
 }
@@ -779,7 +787,7 @@ pub(crate) fn unset_elem_at(
 ) -> bool {
     match resolve_at(frames, ns, name, level) {
         Resolved::Place(p) if p.elem.is_none() => {
-            table_mut(frames, ns, p.home).remove_elem(&p.name, key)
+            table_mut(frames, ns, p.home).remove_elem(&p.name, key, true)
         }
         _ => false,
     }
@@ -856,6 +864,42 @@ pub(crate) fn ensure_array(
     table_mut(frames, ns, place.home).ensure_array(&place.name)
 }
 
+pub(crate) fn ensure_traced_array_element(
+    frames: &mut FrameStack,
+    ns: &mut Namespaces,
+    current_ns: NsId,
+    name: &[u8],
+    key: &[u8],
+) -> Result<(), VarError> {
+    let place = match resolve(frames, ns, current_ns, name) {
+        Resolved::Place(p) => p,
+        Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+    };
+    let table = table_mut(frames, ns, place.home);
+    if let Some(element) = place.elem {
+        if table.is_array(&place.name) {
+            return table.ensure_traced_element(&place.name, &element);
+        }
+        return Ok(());
+    }
+    table.ensure_traced_element(&place.name, key)
+}
+
+pub(crate) fn discard_traced_array_element(
+    frames: &mut FrameStack,
+    ns: &mut Namespaces,
+    current_ns: NsId,
+    name: &[u8],
+) {
+    let (base, element) = crate::frame::split_array_ref(name);
+    let Resolved::Place(place) = resolve(frames, ns, current_ns, &base) else {
+        return;
+    };
+    if let Some(key) = element.or(place.elem) {
+        table_mut(frames, ns, place.home).discard_traced_element(&place.name, &key);
+    }
+}
+
 /// Materialise an unset scalar cell for `trace add variable`.  This uses the
 /// same self-link representation as `variable`: it is observable by traces,
 /// but remains unset until a subsequent write.  A qualified name in a missing
@@ -922,6 +966,7 @@ pub(crate) fn unset(
     ns: &mut Namespaces,
     current_ns: NsId,
     name: &[u8],
+    recover_linked_array: bool,
 ) -> bool {
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) => p,
@@ -929,7 +974,7 @@ pub(crate) fn unset(
     };
     let t = table_mut(frames, ns, place.home);
     match place.elem {
-        Some(elem) => t.remove_elem(&place.name, &elem),
+        Some(elem) => t.remove_elem(&place.name, &elem, recover_linked_array),
         None => t.remove(&place.name),
     }
 }
@@ -946,7 +991,7 @@ pub(crate) fn unset_elem(
         Resolved::Place(p) if p.elem.is_none() => p,
         _ => return false,
     };
-    table_mut(frames, ns, place.home).remove_elem(&place.name, key)
+    table_mut(frames, ns, place.home).remove_elem(&place.name, key, true)
 }
 
 /// Flag the scalar `name` (following links to its home) `const` — the `const`
@@ -1126,19 +1171,27 @@ fn link_local_with_origin(
     if target.home == here && target.elem.is_none() && target.name == local {
         return; // already the same variable — `global`/`variable` is a no-op
     }
-    let hold = hold_target(ns, &target);
+    let hold = hold_target(frames, ns, &target);
     table_mut(frames, ns, here).insert_link_with_origin(local, target, origin, hold);
 }
 
-/// An alias's hold on a namespace target, so the undefined target stays in
-/// the search path while the alias lives (C's `Var.refCount`). A procedure
-/// local has no search path to stay in.
-fn hold_target(ns: &mut Namespaces, target: &Link) -> Option<Rc<()>> {
+/// Keep an alias's element entry alive in either type of variable table.
+/// Scalar frame variables already have stable slots.
+fn hold_target(frames: &mut FrameStack, ns: &mut Namespaces, target: &Link) -> Option<LinkHold> {
+    let resolved = follow_links(
+        frames,
+        ns,
+        Place {
+            home: target.home,
+            name: target.name.clone(),
+            elem: target.elem.clone(),
+        },
+    );
+    if let Some(key) = resolved.elem {
+        return table_mut(frames, ns, resolved.home).hold_element(&resolved.name, &key);
+    }
     match target.home {
-        VarHome::Namespace(id) => Some(
-            ns.var_table_mut(id)
-                .hold(&target.name, target.elem.is_some()),
-        ),
+        VarHome::Namespace(id) => Some(ns.var_table_mut(id).hold(&target.name)),
         VarHome::Frame(_) => None,
     }
 }
@@ -1261,7 +1314,7 @@ pub(crate) fn make_upvar_in(
     tail: &[u8],
     target: Link,
 ) {
-    let hold = hold_target(ns, &target);
+    let hold = hold_target(frames, ns, &target);
     table_mut(frames, ns, VarHome::Namespace(home_ns)).insert_link_with_origin(
         tail,
         target,
@@ -1316,7 +1369,7 @@ mod tests {
             set(f, ns, GLOBAL, b"x", sobj(b"world")).unwrap(); // overwrite releases
             assert_eq!(as_str(get(f, ns, GLOBAL, b"x")), Some(b"world".to_vec()));
             assert!(get(f, ns, GLOBAL, b"x").is_some());
-            assert!(unset(f, ns, GLOBAL, b"x"));
+            assert!(unset(f, ns, GLOBAL, b"x", false));
             assert_eq!(get(f, ns, GLOBAL, b"x"), None);
         });
     }
@@ -1329,7 +1382,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::pinged")), Some(b"1".to_vec()));
             set(f, ns, GLOBAL, b"::pinged", sobj(b"2")).unwrap();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"pinged")), Some(b"2".to_vec()));
-            unset(f, ns, GLOBAL, b"pinged");
+            unset(f, ns, GLOBAL, b"pinged", false);
         });
     }
 
@@ -1341,7 +1394,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::x")), Some(b"5".to_vec()));
             // and it reads as the unqualified `x` *inside* ::a.
             assert_eq!(as_str(get(f, ns, a, b"x")), Some(b"5".to_vec()));
-            unset(f, ns, GLOBAL, b"::a::x");
+            unset(f, ns, GLOBAL, b"::a::x", false);
         });
     }
 
@@ -1373,7 +1426,7 @@ mod tests {
                 Some(b"v".to_vec())
             );
             assert!(is_array(f, ns, GLOBAL, b"::a::arr"));
-            unset(f, ns, GLOBAL, b"::a::arr");
+            unset(f, ns, GLOBAL, b"::a::arr", false);
         });
     }
 
@@ -1399,7 +1452,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::x")), Some(b"99".to_vec()));
             // `unset y` follows the link and unsets the *target* (C Tcl); the link
             // cell remains but now points at an unset var.
-            unset(f, ns, GLOBAL, b"y");
+            unset(f, ns, GLOBAL, b"y", false);
             assert_eq!(get(f, ns, GLOBAL, b"::a::x"), None);
             assert_eq!(get(f, ns, GLOBAL, b"y"), None);
             // the residual link cell owns nothing and is released on table drop.
@@ -1420,7 +1473,7 @@ mod tests {
             set(f, ns, GLOBAL, b"g", sobj(b"updated")).unwrap(); // through the link
             f.pop();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"g")), Some(b"updated".to_vec()));
-            unset(f, ns, GLOBAL, b"g");
+            unset(f, ns, GLOBAL, b"g", false);
         });
     }
 
@@ -1435,7 +1488,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, a, b"v")), Some(b"99".to_vec())); // the local
             f.pop();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::v")), Some(b"10".to_vec())); // untouched
-            unset(f, ns, GLOBAL, b"::a::v");
+            unset(f, ns, GLOBAL, b"::a::v", false);
         });
     }
 
@@ -1448,7 +1501,7 @@ mod tests {
             set(f, ns, a, b"v", sobj(b"7")).unwrap(); // writes through to ::a::v
             f.pop();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::v")), Some(b"7".to_vec()));
-            unset(f, ns, GLOBAL, b"::a::v");
+            unset(f, ns, GLOBAL, b"::a::v", false);
         });
     }
 
@@ -1460,7 +1513,7 @@ mod tests {
             assert_eq!(get(f, ns, GLOBAL, b"g"), None); // still unset, no link installed
             set(f, ns, GLOBAL, b"g", sobj(b"1")).unwrap();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"g")), Some(b"1".to_vec()));
-            unset(f, ns, GLOBAL, b"g");
+            unset(f, ns, GLOBAL, b"g", false);
         });
     }
 }
