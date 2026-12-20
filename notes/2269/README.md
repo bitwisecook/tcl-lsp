@@ -17,3 +17,5 @@ On `a90ab30d1`, 2,004 workspace tests passed, including both WASM coroutine runs
 Merged `rust` `fdeecbe76` and corrected the standalone alias-order test at `db6235927`. The targeted unit test passes with the order shown by all five C Tcl references. Both release gates are running on the synced branch. [Focused result](handoff/alias-order-db6235927.txt)
 
 The separately rebuilt Tcl 9.0.4 reference named by #2275 also prints `store =` for the standalone ordering assertion. [Tcl 9.0.4 output](handoff/alias-order-9.0.4.log)
+
+Exact prep-pr passed all 30 smoke tests on `db6235927`. The owner suites and fresh TclVM and standalone product replay are running. The current matrix includes the original #2275 fixture and the additional Tcl 9.0.4 reference. [Smoke receipt](handoff/prep-pr-db6235927.txt)
