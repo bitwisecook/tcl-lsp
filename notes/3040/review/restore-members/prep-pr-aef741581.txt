@@ -1,0 +1,53 @@
+    Finished `dev` profile [unoptimized] target(s) in 0.38s
+    Finished `dev` profile [unoptimized] target(s) in 0.23s
+    Finished `dev` profile [unoptimized] target(s) in 0.45s
+    Finished `dev` profile [unoptimized] target(s) in 0.41s
+    Finished `dev` profile [unoptimized] target(s) in 0.36s
+    Finished `dev` profile [unoptimized] target(s) in 0.33s
+    Finished `dev` profile [unoptimized] target(s) in 0.36s
+    Finished `dev` profile [unoptimized] target(s) in 0.36s
+    Finished `dev` profile [unoptimized] target(s) in 0.38s
+    Finished `dev` profile [unoptimized] target(s) in 0.39s
+    Finished `dev` profile [unoptimized] target(s) in 0.34s
+    Finished `dev` profile [unoptimized] target(s) in 0.67s
+    Finished `dev` profile [unoptimized] target(s) in 0.38s
+    Finished `dev` profile [unoptimized] target(s) in 0.60s
+    Finished `dev` profile [unoptimized] target(s) in 0.39s
+    Finished `dev` profile [unoptimized] target(s) in 0.78s
+    Finished `dev` profile [unoptimized] target(s) in 0.52s
+ok 1 - published and unsupported platform mappings
+ok 2 - release-stamped version selection
+ok 3 - unsupported platform fails with source-build guidance
+ok 4 - optional installer UI selection
+ok 5 - legacy ownership recognition
+ok 6 - legacy deletion waits for successful native installation
+ok 7 - complete safe main-installer migration cleanup
+ok 8 - Claude prompt cleanup requires a legacy bundle marker
+ok 9 - Codex MCP migration without CLI
+ok 10 - Codex MCP migration through CLI
+ok 11 - supported harness detection
+ok 12 - per-harness registration and project-aware scope planning
+ok 13 - Claude delete/add migration uses an explicit scope
+ok 14 - config-only Claude registration is nonfatal
+ok 15 - Gemini delete/add migration uses an explicit scope
+ok 16 - native-only JSON and YAML MCP config bootstrap
+ok 17 - Hermes YAML migration preserves unrelated configuration
+ok 18 - native-only installer path
+    Finished `dev` profile [unoptimized] target(s) in 0.36s
+==> cargo test --workspace selected smoke targets --no-run
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 123 filtered out; finished in 2.36s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7249 filtered out; finished in 0.04s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.08s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 495 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2421 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1093 filtered out; finished in 0.04s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 50 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 120 filtered out; finished in 0.35s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.44s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.38s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.67s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.25s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s
