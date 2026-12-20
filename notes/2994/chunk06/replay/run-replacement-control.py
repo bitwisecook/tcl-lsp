@@ -13,7 +13,7 @@ receipt = Path(sys.argv[3])
 fixture = root / "class-replacement/class-replacement.tcl"
 probe = repo / ".claude/skills/tcl-probe/tcl_probe.py"
 profiles = ("tcl8.6", "tcl9.0", "tcl9.1")
-expected_lines = [17, 22, 25]
+expected_lines = [19, 24, 27]
 expected_stdout = (
     'hit\n1\ninvalid command name "original"\n'
     'moved\n1\ninvalid command name "relocated"\n'

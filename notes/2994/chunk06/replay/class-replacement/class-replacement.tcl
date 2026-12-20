@@ -10,6 +10,8 @@ proc uncalled {} {proc ::K args {}}
 if {0} {proc K args {}}
 catch {proc K {{a b c}} {}}
 catch {proc K {} [error stop]}
+catch {proc K {*}{ } {}}
+catch {interp alias {} ::K {*}{ } list}
 namespace eval app {
 namespace path ::shim
 puts [original alpha]

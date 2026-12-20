@@ -125,3 +125,13 @@ replacement, invalid formals, an error during argument substitution, and
 replacing the moved class before moving the new procedure again. It also
 covers replacing a class with an alias. [Fixture](replay/class-replacement/class-replacement.tcl)
 [Fresh replay driver](replay/run-replacement-control.py)
+
+Independent review found that an empty expanded operand can make a protected
+procedure or alias declaration fail while the class remains callable. Each of
+the three supported Tcl pins retains the class in both added controls. The
+review also found that walk-local offsets needed to follow the document through
+analyser reuse and snapshot restoration. `86433e99d` declines replacement
+proof for expanded or computed operands, stores proven replacements on the
+analysis result, and checks current execution context before adding a fact.
+The analyser regression reuses the same source offset for an executed
+replacement in one document and a skipped declaration in the next.
