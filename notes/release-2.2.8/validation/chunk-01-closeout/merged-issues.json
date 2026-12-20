@@ -1,0 +1,112 @@
+[
+  {
+    "issue": 2065,
+    "pull": 3048,
+    "merge": "2ae591305af77fe24475b8a4c7c1896f9f8cfa87",
+    "merged_at": "2026-12-16T15:03:31Z",
+    "merged_ancestor": true,
+    "closed_at": "2026-12-16T19:55:29Z",
+    "replay_at": "2026-12-16T19:55:29Z",
+    "replay_url": "https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7783789174",
+    "closed_before_replay": false
+  },
+  {
+    "issue": 973,
+    "pull": 3056,
+    "merge": "eb43eccf5b804be5d5167312a67797d9c209e45d",
+    "merged_at": "2026-12-17T15:21:29Z",
+    "merged_ancestor": true,
+    "closed_at": "2026-12-17T16:14:19Z",
+    "replay_at": "2026-12-17T16:14:18Z",
+    "replay_url": "https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7812336509",
+    "closed_before_replay": false
+  },
+  {
+    "issue": 1956,
+    "pull": 3078,
+    "merge": "c3039519fd846b9b94d6c8fa2dd5f4458573add0",
+    "merged_at": "2026-12-17T10:01:19Z",
+    "merged_ancestor": true,
+    "closed_at": "2026-12-17T16:43:45Z",
+    "replay_at": "2026-12-17T16:43:43Z",
+    "replay_url": "https://github.com/bitwisecook/tcl-lsp/issues/1956#issuecomment-7813237307",
+    "closed_before_replay": false
+  },
+  {
+    "issue": 3070,
+    "pull": 3081,
+    "merge": "67b9a2b73e1976f082ef9c04926aef3213a50891",
+    "merged_at": "2026-12-17T16:16:06Z",
+    "merged_ancestor": true,
+    "closed_at": "2026-12-17T16:43:47Z",
+    "replay_at": "2026-12-17T16:43:44Z",
+    "replay_url": "https://github.com/bitwisecook/tcl-lsp/issues/3070#issuecomment-7813237719",
+    "closed_before_replay": false
+  },
+  {
+    "issue": 2914,
+    "pull": 3088,
+    "merge": "ec03923371284f1a4c4dd44497949122e00e297e",
+    "merged_at": "2026-12-17T11:04:02Z",
+    "merged_ancestor": true,
+    "closed_at": "2026-12-17T12:48:48Z",
+    "replay_at": "2026-12-17T12:48:35Z",
+    "replay_url": "https://github.com/bitwisecook/tcl-lsp/issues/2914#issuecomment-7806439733",
+    "closed_before_replay": false
+  },
+  {
+    "issue": 3110,
+    "pull": 3120,
+    "merge": "45001a833afec6213f9fc63e344674bfa1a1e326",
+    "merged_at": "2026-12-18T20:31:59Z",
+    "merged_ancestor": true,
+    "closed_at": "2026-12-18T20:32:00Z",
+    "replay_at": "2026-12-18T20:57:36Z",
+    "replay_url": "https://github.com/bitwisecook/tcl-lsp/issues/3110#issuecomment-7853163076",
+    "closed_before_replay": true
+  },
+  {
+    "issue": 3109,
+    "pull": 3128,
+    "merge": "cbc8620c5615826a1302f731b837edbdf7849b64",
+    "merged_at": "2026-12-18T21:30:53Z",
+    "merged_ancestor": true,
+    "closed_at": "2026-12-18T21:30:54Z",
+    "replay_at": "2026-12-18T22:40:15Z",
+    "replay_url": "https://github.com/bitwisecook/tcl-lsp/issues/3109#issuecomment-7855369866",
+    "closed_before_replay": true
+  },
+  {
+    "issue": 3175,
+    "pull": 3189,
+    "merge": "7007366cc37165ca65883223c813f92b998e6afb",
+    "merged_at": "2026-12-19T11:10:48Z",
+    "merged_ancestor": true,
+    "closed_at": "2026-12-19T11:10:49Z",
+    "replay_at": "2026-12-19T12:34:54Z",
+    "replay_url": "https://github.com/bitwisecook/tcl-lsp/issues/3175#issuecomment-7867129993",
+    "closed_before_replay": true
+  },
+  {
+    "issue": 1655,
+    "pull": 3107,
+    "merge": "1523225ecad4d17bc9a500d9d9ba8c787c8fd1f0",
+    "merged_at": "2026-12-19T11:39:09Z",
+    "merged_ancestor": true,
+    "closed_at": "2026-12-19T11:39:10Z",
+    "replay_at": "2026-12-19T12:34:55Z",
+    "replay_url": "https://github.com/bitwisecook/tcl-lsp/issues/1655#issuecomment-7867130134",
+    "closed_before_replay": true
+  },
+  {
+    "issue": 3199,
+    "pull": 3201,
+    "merge": "fdeecbe762a4981629f829de5ce46744e757602c",
+    "merged_at": "2026-12-19T12:41:50Z",
+    "merged_ancestor": true,
+    "closed_at": "2026-12-19T12:57:15Z",
+    "replay_at": "2026-12-19T12:57:15Z",
+    "replay_url": "https://github.com/bitwisecook/tcl-lsp/issues/3199#issuecomment-7867425327",
+    "closed_before_replay": false
+  }
+]
