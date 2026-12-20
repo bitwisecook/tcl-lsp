@@ -31,7 +31,7 @@ use tcl_lexer::Span;
 use super::types::AnalysisResult;
 
 /// One instance-creation site captured for the post-graft replay.
-#[derive(Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(super) struct PendingInstanceCreation {
     pub(super) command: String,
     pub(super) args: Vec<String>,

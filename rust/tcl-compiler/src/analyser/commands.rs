@@ -6166,7 +6166,8 @@ impl Analyser {
     ) {
         let site = || site(super::state::DispatchReceiver::InstanceCommand);
         let is_candidate = self.pending_instances.as_ref().is_some_and(|creations| {
-            creations.iter().any(|(_, args, _, _)| {
+            creations.iter().any(|creation| {
+                let args = &creation.args;
                 let Some(method) = args.first() else {
                     return false;
                 };

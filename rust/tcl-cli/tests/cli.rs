@@ -2694,6 +2694,50 @@ fn diag_resolves_tcloo_path_receivers_only_while_established() {
     assert_eq!(unknown_lines, [5, 9], "{rows:?}");
 }
 
+#[test]
+fn diag_path_does_not_revive_destroyed_or_failed_tcloo_instances() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-destruction",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         oo::class create R {method alpha {} {return hit}}\n\
+         oo::class create F {constructor {} {error abort}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::deleted\n\
+         R create ::shim::kept\n\
+         rename K {}\n\
+         rename R Renamed\n\
+         catch {F create ::shim::failed}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             catch {deleted alpha}\n\
+             catch {failed alpha}\n\
+             kept alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [12, 13], "{rows:?}");
+}
+
+#[test]
+fn diag_resolves_a_tcloo_path_receiver_after_a_local_shadow_moves() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-shadow",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         namespace eval app {\n\
+             proc obj {args} {return local}\n\
+             namespace path ::shim\n\
+         }\n\
+         K create ::shim::obj\n\
+         rename ::app::obj ::app::moved\n\
+         namespace eval app {obj alpha}\n",
+    );
+    assert!(!rows.iter().any(|(code, _)| code == "W123"), "{rows:?}");
+}
+
 /// `::tcl::dict::with` reads its dictionary as `dict with` does; only the
 /// private-namespace hint tells the spellings apart (#2247).
 #[test]
