@@ -35,8 +35,8 @@ use jiff::Timestamp;
 use super::remote::auth::{Credentials, ResolveOptions, resolve_credentials, xdg_cache_dir};
 use super::remote::{rest, ssh};
 use bigip_control::api::Error as RestError;
-use bigip_control::appliance::{UcsCollectionError, UcsName};
-use bigip_control::managed::{NativeAppliance, allows_ssh_fallback};
+use bigip_control::managed::allows_ssh_fallback;
+use bigip_control::transport::Error as TransportError;
 
 /// Parameters for [`run_fetch`].
 pub struct FetchArgs<'a> {
@@ -166,39 +166,14 @@ fn via_ssh(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, String>
     })
 }
 
-/// Check REST connectivity before the UCS collection workflow.
-fn rest_appliance(creds: &Credentials, args: &FetchArgs) -> Result<NativeAppliance, RestError> {
+/// Probe connectivity in auto mode so it can fall back to SSH on a connection failure.
+/// The REST client is read-only and cannot save a UCS.
+fn via_rest(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, RestError> {
     let appliance = rest::appliance(creds, args.insecure, args.timeout)?;
     if args.transport == "auto" {
         appliance.version()?;
     }
-    Ok(appliance)
-}
-
-/// Collect a UCS and reconstruct the SCF locally. Live REST mutation
-/// remains disabled while the UCS creation and cleanup contract is qualified.
-fn via_rest(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, RestError> {
-    let fetched_at = Timestamp::now();
-    let name = UcsName::new(fetch_artefact_name(fetched_at))?;
-    let appliance = rest_appliance(creds, args)?;
-    let mut ucs_data = Vec::new();
-    let _receipt = appliance
-        .collect_ucs(&name, &mut ucs_data, 256 * 1024 * 1024)
-        .map_err(|error| match error {
-            UcsCollectionError::Save { source, .. } if allows_ssh_fallback(&source) => source,
-            other => RestError::Response(other.to_string()),
-        })?;
-    let scf_text = tcl_bigip_io::ucs_to_scf(&ucs_data, false)
-        .map_err(|e| RestError::Response(e.to_string()))?;
-    let keep_ucs = matches!(args.fmt, "ucs" | "both");
-    Ok(FetchResult {
-        host: creds.host.clone(),
-        transport: "rest".to_owned(),
-        fmt: args.fmt.to_owned(),
-        fetched_at,
-        scf: scf_text,
-        ucs: keep_ucs.then_some(ucs_data),
-    })
+    Err(TransportError::MutationDisabled.into())
 }
 
 /// Resolve the artefact output directory. An explicit `-o DIR` is created
