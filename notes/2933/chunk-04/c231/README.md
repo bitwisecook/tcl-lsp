@@ -6,4 +6,10 @@ The fail-first CLI test at `380ed8eb6` failed with pinned Tcl 8.4.20. The origin
 
 The registry cell update is shared by the lattice and the loop simulator. Tcl 8.4's command can store a C int where the inline opcode keeps a long. Tcl 9's scalar immediate can wrap where command dispatch widens. The candidate declines the exact cell result at those boundaries and preserves the 8.5 and 8.6 wide result. The compiler model witness checks the conservative Tcl 9 answer alongside its existing in-range and release-specific read controls.
 
-`amount-splice.tcl` is a separate O100 mechanism on the baseline, recorded as whiteboard Q04.1. Tcl 9.0.5 and 9.1.0 print `value=9223372036854775808` with a variable increment amount. Substituting the literal `1` inside the bracket command selects the scalar immediate and prints `value=-9223372036854775808`. That witness does not rely on proving the result of the increment.
+`amount-splice.tcl` is a separate O100 mechanism on the baseline, recorded as whiteboard Q04.1. Tcl 9.0.5 and 9.1.0 print `value=9223372036854775808` with a variable increment amount. Substituting the literal `1` inside the bracket command selects the scalar immediate and prints `value=-9223372036854775808`. The rewrite selects a different opcode before the result is computed.
+
+## Candidate verification
+
+On `480040a73`, all 70 matching-profile and generic comparisons passed. The full matrix matched 192/210. The other 18 comparisons run a release-specific rewrite under a different Tcl release. The Tcl 8.5 and 8.6 local-procedure controls still fold to the positive bignum. The default Tcl 9 local-procedure control keeps the invocation. The in-range control still folds to `41`.
+
+Both focused regressions passed, including `the_three_incr_models_agree`. The CLI regression at `40822da84` batches the same cases into one program per profile to keep the test fast. An independent source review found no blocking issue in the registry change.
