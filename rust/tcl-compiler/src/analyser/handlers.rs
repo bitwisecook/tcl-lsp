@@ -8046,6 +8046,13 @@ impl Analyser {
         let context = self.analysis_context();
         let dialect = Some(context.context().authoring_query());
         for seg in self.direct_statements_in_span(body_span)? {
+            if self
+                .prefix_walk_commands
+                .as_ref()
+                .is_some_and(|walk| walk.lookup_is_unproven(caller_namespace(qname), seg.name()))
+            {
+                return None;
+            }
             if let Some(name) = self.evaluated_formal(&seg) {
                 let value = formals.get(&name).cloned().flatten()?;
                 let completion =
@@ -8284,15 +8291,18 @@ impl Analyser {
         falls_through
     }
 
-    /// Record the command-table changes of a statement the prefix walk has
-    /// just run, from the registry's transitions for it. A name relative to
-    /// `caller`'s namespace is defined there; a rename or deletion of one
-    /// resolves it as Tcl does, in that namespace first and then in `::`.
+    /// Record definite procedure declarations. Other transitions only
+    /// invalidate affected names: this walk cannot prove that a rename,
+    /// alias installation or deletion succeeded.
     fn record_prefix_walk_definitions(&mut self, caller: &str, seg: &SegmentedCommand) {
-        let Some(registry) = self.registry.as_deref() else {
-            return;
+        use tcl_registry::{
+            CommandBindingDefinitionKind, CommandBindingTransition, NamespaceTransition,
+            NamespaceTransitionTarget,
         };
-        let Some(walk) = self.prefix_walk_commands.as_mut() else {
+
+        let (Some(registry), Some(walk)) =
+            (self.registry.as_deref(), self.prefix_walk_commands.as_mut())
+        else {
             return;
         };
         let args = seg.args();
@@ -8301,95 +8311,74 @@ impl Analyser {
             crate::alias::subject_word(subject, args)
                 .filter(|word| !tcl_syntax::naming::is_dynamic_word(word))
         };
-        // `Some(true)`: this interpreter; `Some(false)`: a named child;
-        // `None`: a path only the run time knows.
-        let interpreter_here = |subject: &tcl_registry::TransitionSubject| {
-            subject
-                .literal()
-                .map(|_| crate::alias::is_current_interpreter(subject))
-        };
         let unknown_frame = walk.unknown_frames > 0;
         let place = |word: &str, namespace: &str| prefix_walk_name(word, namespace, unknown_frame);
-        // Tcl's own lookup for a rename or deletion: the namespace, then `::`.
-        let retire =
-            |defined: &mut std::collections::HashMap<String, Span>, word: &str, namespace: &str| {
-                let Some(local) = place(word, namespace) else {
-                    return false;
-                };
-                if defined.remove(&local).is_none() {
-                    defined.remove(&crate::naming::qualify("", word));
-                }
-                true
-            };
-        let alias_namespace = |word: &str| interp_alias_namespace(namespace, word);
-        let mut opaque = false;
-        for transition in command_table_transitions(registry, seg.name(), args).command_bindings() {
+        let transitions = command_table_transitions(registry, seg.name(), args);
+        for transition in transitions.namespace_transitions() {
             match transition {
-                tcl_registry::CommandBindingTransition::Define { name, .. } => {
-                    match literal(name).and_then(|word| place(word, namespace)) {
-                        Some(qname) => {
+                NamespaceTransition::SetPath {
+                    namespace: NamespaceTransitionTarget::Current,
+                    ..
+                } if !unknown_frame => {
+                    walk.unmodelled_paths.insert(namespace.to_owned());
+                }
+                _ if transition.affects_command_resolution() => walk.opaque = true,
+                _ => {}
+            }
+        }
+        for transition in transitions.command_bindings() {
+            match transition {
+                CommandBindingTransition::Define { name, kind } => {
+                    if let Some(qname) = literal(name).and_then(|word| place(word, namespace)) {
+                        if *kind == CommandBindingDefinitionKind::Procedure {
+                            walk.maybe.remove(&qname);
                             walk.defined.insert(qname, seg.span);
+                        } else {
+                            walk.maybe.insert(qname);
                         }
-                        None => opaque = true,
+                    } else {
+                        walk.opaque = true;
                     }
                 }
-                // A child interpreter's alias (`interp alias child NAME …`)
-                // changes nothing here; a dynamic path may be this one.
-                tcl_registry::CommandBindingTransition::Alias {
+                CommandBindingTransition::Move { from, to } => {
+                    walk.note_possible_removal(namespace, literal(from), unknown_frame);
+                    if let Some(to) = literal(to) {
+                        if !to.is_empty() {
+                            walk.invalidate(place(to, namespace));
+                        }
+                    } else {
+                        walk.opaque = true;
+                    }
+                }
+                CommandBindingTransition::Alias {
                     source_interpreter,
                     alias: name,
                     ..
-                } => match (interpreter_here(source_interpreter), literal(name)) {
-                    (Some(false), _) => {}
-                    (Some(true), Some(word)) => match place(word, alias_namespace(word)) {
-                        Some(qname) => {
-                            walk.defined.insert(qname, seg.span);
-                        }
-                        None => opaque = true,
-                    },
-                    _ => opaque = true,
-                },
-                tcl_registry::CommandBindingTransition::Move { from, to } => {
-                    if !literal(from).is_some_and(|word| retire(&mut walk.defined, word, namespace))
+                }
+                | CommandBindingTransition::Delete {
+                    interpreter: Some(source_interpreter),
+                    name,
+                } => {
+                    // A statically named child cannot change this table.
+                    if source_interpreter.literal().is_none()
+                        || crate::alias::is_current_interpreter(source_interpreter)
                     {
-                        opaque = true;
-                    }
-                    match literal(to) {
-                        Some("") => {}
-                        Some(word) => match place(word, namespace) {
-                            Some(qname) => {
-                                walk.defined.insert(qname, seg.span);
-                            }
-                            None => opaque = true,
-                        },
-                        None => opaque = true,
+                        walk.invalidate(
+                            literal(name).and_then(|word| {
+                                place(word, interp_alias_namespace(namespace, word))
+                            }),
+                        );
                     }
                 }
-                tcl_registry::CommandBindingTransition::Delete { interpreter, name } => {
-                    match (
-                        interpreter.as_ref().map_or(Some(true), interpreter_here),
-                        literal(name),
-                    ) {
-                        (Some(false), _) => {}
-                        (Some(true), Some(word)) => {
-                            // `interp alias {} NAME {}` deletes as an alias
-                            // name; `rename NAME {}` as a command name.
-                            let namespace = if interpreter.is_some() {
-                                alias_namespace(word)
-                            } else {
-                                namespace
-                            };
-                            if !retire(&mut walk.defined, word, namespace) {
-                                opaque = true;
-                            }
-                        }
-                        _ => opaque = true,
-                    }
+                CommandBindingTransition::Delete {
+                    interpreter: None,
+                    name,
+                } => {
+                    walk.note_possible_removal(namespace, literal(name), unknown_frame);
                 }
-                tcl_registry::CommandBindingTransition::Unknown { .. } => opaque = true,
+                CommandBindingTransition::Unknown { .. } => walk.opaque = true,
             }
         }
-        walk.opaque |= opaque;
     }
 
     /// The procedure a call in the prefix walk runs, once a statement the
@@ -8399,22 +8388,17 @@ impl Analyser {
         let Some(walk) = self.prefix_walk_commands.as_ref() else {
             return self.resolve_static_proc_name(caller, head);
         };
-        let local = if head.starts_with("::") {
-            crate::naming::qualify("", head)
-        } else {
-            crate::naming::qualify(caller_namespace(caller), head)
-        };
-        // A possible binding at the local name may shadow the global one.
-        if walk.maybe.contains(&local) {
+        let namespace = caller_namespace(caller);
+        if walk.lookup_is_unproven(namespace, head) {
             return None;
         }
-        let qname = if walk.defined.contains_key(&local) {
-            local
-        } else {
-            let global = crate::naming::qualify("", head);
-            (!walk.maybe.contains(&global) && walk.defined.contains_key(&global))
-                .then_some(global)?
-        };
+        let candidates = crate::naming::command_resolution_candidates::<&str>(namespace, &[], head);
+        let qname = candidates
+            .into_iter()
+            .find(|name| walk.maybe.contains(name) || walk.defined.contains_key(name))?;
+        if walk.maybe.contains(&qname) {
+            return None;
+        }
         // The declaration read for its body must be the one that ran.
         let defined_by = walk.defined.get(&qname)?;
         let proc_def = self.result.all_procs.get(&qname)?;
@@ -8431,24 +8415,17 @@ impl Analyser {
             return false;
         };
         let head = seg.name();
-        !walk.opaque
+        let namespace = caller_namespace(caller);
+        !walk.lookup_is_unproven(namespace, head)
             && !tcl_syntax::naming::is_dynamic_word(head)
             && self
                 .registry
                 .as_deref()
                 .is_some_and(|r| r.get(head).is_none())
             && self.resolve_static_proc_name(caller, head).is_some()
-            && {
-                let local = if head.starts_with("::") {
-                    crate::naming::qualify("", head)
-                } else {
-                    crate::naming::qualify(caller_namespace(caller), head)
-                };
-                let global = crate::naming::qualify("", head);
-                ![&local, &global]
-                    .iter()
-                    .any(|name| walk.defined.contains_key(*name) || walk.maybe.contains(*name))
-            }
+            && !crate::naming::command_resolution_candidates::<&str>(namespace, &[], head)
+                .iter()
+                .any(|name| walk.defined.contains_key(name) || walk.maybe.contains(name))
     }
 
     fn static_statement_completes(
@@ -8458,7 +8435,12 @@ impl Analyser {
         depth: u32,
         selection: Option<(&str, &std::collections::HashMap<String, String>)>,
     ) -> bool {
-        if depth >= MAX_UNKNOWN_BODY_DEPTH {
+        if depth >= MAX_UNKNOWN_BODY_DEPTH
+            || self
+                .prefix_walk_commands
+                .as_ref()
+                .is_some_and(|walk| walk.lookup_is_unproven(caller_namespace(caller), seg.name()))
+        {
             return false;
         }
         let Some(registry) = self.registry.as_deref() else {
@@ -8562,6 +8544,26 @@ impl Analyser {
         // walk knows: `uplevel 1 {helper}` may find `::X::helper` from its
         // caller. Its command-table changes are relative to that frame too.
         let script = frame_known && self.definition_grammar(arm.controller.name()).is_none();
+        // A readable script evaluated in the same frame (eval) must actually
+        // complete. An unsupported lookup inside it cannot prove completion.
+        if script
+            && self.prefix_walk_commands.is_some()
+            && self.registry.as_deref().is_some_and(|registry| {
+                registry
+                    .frame_effect(arm.controller.name())
+                    .is_some_and(|effect| {
+                        effect.layout
+                            == tcl_registry::frame_effect::FrameArgLayout::ScriptInCurrentFrame
+                    })
+            })
+        {
+            return !self.static_prefix_falls_through(
+                &arm_caller,
+                arm.body_span,
+                arm.body_span.end(),
+                depth + 1,
+            );
+        }
         let unknown = u32::from(!frame_known);
         if let Some(walk) = self.prefix_walk_commands.as_mut() {
             walk.unknown_frames += unknown;

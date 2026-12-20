@@ -46,6 +46,8 @@ pub(super) struct PrefixWalkCommands {
     /// Some walked statement changed the command table in a way this walk
     /// cannot name, so an undefined name may yet exist.
     pub(super) opaque: bool,
+    /// Relative lookups in these namespaces may use a path the walk cannot model.
+    pub(super) unmodelled_paths: std::collections::HashSet<String>,
     /// How many bodies the walk is inside whose frame is chosen at run
     /// time (`uplevel 1`), where a relative name's namespace is unknown.
     pub(super) unknown_frames: u32,
@@ -56,6 +58,40 @@ pub(super) struct PrefixWalkCommands {
 }
 
 impl PrefixWalkCommands {
+    pub(super) fn invalidate(&mut self, name: Option<String>) {
+        if let Some(name) = name {
+            self.maybe.insert(name);
+        } else {
+            self.opaque = true;
+        }
+    }
+
+    pub(super) fn note_possible_removal(
+        &mut self,
+        namespace: &str,
+        name: Option<&str>,
+        unknown_frame: bool,
+    ) {
+        let Some(name) = name else {
+            self.opaque = true;
+            return;
+        };
+        if !name.starts_with("::") && (unknown_frame || self.unmodelled_paths.contains(namespace)) {
+            self.opaque = true;
+            return;
+        }
+        self.maybe
+            .extend(crate::naming::command_resolution_candidates::<&str>(
+                namespace,
+                &[],
+                name,
+            ));
+    }
+
+    pub(super) fn lookup_is_unproven(&self, namespace: &str, name: &str) -> bool {
+        self.opaque || (!name.starts_with("::") && self.unmodelled_paths.contains(namespace))
+    }
+
     /// Restore the walk to `self`, its state before a body that may not have
     /// run, keeping what that body may have changed as possible bindings.
     pub(super) fn merge_maybe_run(&mut self, after: Self) {
@@ -73,6 +109,7 @@ impl PrefixWalkCommands {
             .collect();
         self.maybe.extend(changed);
         self.maybe.extend(after.maybe);
+        self.unmodelled_paths.extend(after.unmodelled_paths);
         self.opaque |= after.opaque;
     }
 }
