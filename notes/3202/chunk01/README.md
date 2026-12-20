@@ -25,3 +25,25 @@ on `codex/2.2.8-01-3202-namespaces`.
 
 [PR exact-head receipt](https://github.com/bitwisecook/tcl-lsp/pull/3205#issuecomment-7886736004)
 [Issue handoff](https://github.com/bitwisecook/tcl-lsp/issues/3202#issuecomment-7886742140)
+
+## Exact-head review follow-up
+
+[Round seven](https://github.com/bitwisecook/tcl-lsp/pull/3205#discussion_r4992964848)
+found that the prefix walk could stop at a possible error in an empty loop
+inside a `catch` and skip a later definition. Tcl skips the loop, installs
+the namespace-local helper, then errors when the next procedure calls it.
+The overall native factory case errors on Tcl 8.6.18, 9.0.5 and 9.1.0.
+The exact `17c402477` LSP binary nevertheless outlined the manufactured class.
+
+The follow-up branch merges `rust` `602becf29`. The Rust test at
+`c9a53c035` fails for the new row and keeps the normal-completion catch
+control green. The native standalone witnesses also agree on all five pins.
+They return `1 stop` for the unvisited suffix and `0 done` for a normal
+caught body.
+
+Checkpoint `b535df9ee` joins the visited effects and makes further
+command-table lookups unproved if the caught walk could have stopped
+before seeing all effects. All 19 focused Clay tests and the full
+553-test analyser suite pass. The branch is
+`codex/2.2.8-01-3202-checkpoint`. Normal exact gates still precede the next
+push to the existing PR.
