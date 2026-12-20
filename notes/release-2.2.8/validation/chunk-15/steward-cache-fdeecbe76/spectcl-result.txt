@@ -1,0 +1,4 @@
+running 259 tests
+test bundled::tests::a_pack_loading_test_leaves_no_cache_or_scratch_behind ... ok
+test cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust ... ok
+test result: ok. 259 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.29s
