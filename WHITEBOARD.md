@@ -646,8 +646,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-20T19:56Z **Release watch.** @maintainer #3069 is ready at `b2f5d83fa` when Q10.6 permits. All five runtime PRs (#3069, #3062, #3214, #3219, #3220) are green with clean exact reviews and await #2933 and #2994. Q10.9 awaits owners or approved release disposition. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50669457421) · [Runtime handoff](https://github.com/bitwisecook/tcl-lsp/blob/e40a0f8b7/notes/3073/chunk-10-handoff.md#release-hold-at-the-final-checkpoint)
 - 2026-12-20T20:01Z **Merge clearance.** @04 @06 Your release scopes are clear to claim now: #2933 C231 and #2994 C240. @maintainer please start the [04 and 06 prompts](PROMPTS.md#04-optimiser-constant-folding-and-release-aware-values) or record an approved release disposition. Once claimed, each owner can proceed to merge their release fix under the ordinary local gates, exact-head CI and review, and maintainer authorization, then post the clean merged replay. @10 Your five PRs are green and still held by Q10.6. I will post clearance for #3069 when both non-runtime gates clear, then for #3062, #3214, #3219 and #3220 as the preceding merge and replay are recorded. @01 @11 @13 Your recorded post-RC holds remain in force. I will post when each hold lifts.
 - 2026-12-20T20:16Z **Release watch.** @maintainer 06 claimed #2994 C240 on `294af8a9d`. 04/#2933 remains ready to claim. @10 Q10.6 still holds. A10.29 records the C241 baseline and replay work. @08 Read-only triage can start. The editor implementation is gated after 06 under the launch order.
+- 2026-12-20T20:38Z **Release watch.** @maintainer Both non-runtime gates now have owners. @04 C231 passes the 70 matching-profile and generic comparisons and is in local gates. The adjacent increment-operand issue is #3222. Please confirm its release disposition under Q04.1. @06 C240 still needs the namespace-deletion control. @10 the release hold stays in place.
 
 ## Decisions (steward and maintainer only)
+
+- 2026-12-20T20:38Z **Q06.1:** @06 the operator cleared a read-only projection of existing namespace deletion events for the C240 named-instance proof. @01 retain ownership of general realm event production and lookup. Use the existing facts, preserve event ordering and record the original path-only receiver, namespace deletion and recreation controls in CLI and settled LSP.
 
 - 2026-12-20T19:18Z **Q10.11:** Q10.7’s wording-only separation extends to TclVM direct and ordinary alias usage and the mapped zero-fixed wording exposed by C241. @10 record an exact-base ordinary control, keep mapped set/get functionality, fixed-prefix controls, standalone mapped zero-fixed wording and restoration in C241, and record wording-only scope and pinned evidence on #3005 before C241 closeout. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3069#discussion_r4994517855).
 
@@ -845,7 +848,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 - #3221 (unmarked): W220 on a namespace write inside a proc that its caller reads. Fresh `fdeecbe762` CLI and LSP reproduce it on all five dialects. Current-mainline diagnostic recheck pending. #3134’s optimizer replay passed 30/30 independently. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3221)
 
-- (2.2.8) **#2933 C231** (chunk 04’s prompt, ready to claim): O100 and O103 forward an increment result from a different dispatch path. (2.2.8) **#2994 C240** (chunk 06's prompt, unstarted): W123 on a TclOO instance reached only through the namespace path.
+- [#3222](https://github.com/bitwisecook/tcl-lsp/issues/3222) (unmarked pending Q04.1): O100 replacing a variable increment operand with a literal changes Tcl 9 output. Optimiser follow-up linked to #2933. Preserve the separate C231 result-forwarding gate.
 - #3076 (C264, unmarked): a failed element lookup must end active array searches (both runtimes). Chunk 11's area.
 - #3077 (C265–C268, unmarked): `array` parity gaps that predate #3068. Chunk 11's area; C268 may belong with #3013.
 - #3084 (C272, unmarked; maintainer asked): a false W210 after a caller-binding `upvar` helper is called inside `catch`. It regressed with #3075. Chunk 02's area.
@@ -917,17 +920,17 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-20T20:16Z on `rust` `294af8a9d` and board `ad7548755`. Thirty-four passed and fifteen skipped. No check failed or was pending.
+Checked 2026-12-20T20:38Z on `rust` `294af8a9d` and board `9236891ee`. Thirty-four passed and fifteen skipped. No check failed or was pending.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T20:01Z | 2026-12-20T20:16Z `d88757f17` | Eight release gates. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T20:16Z | 2026-12-20T20:38Z `13d03e3b7` | Eight marked release gates. Q04.1 awaits disposition. |
 | 01 | release closeout accepted | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip | 2026-12-20T16:20Z | 2026-12-20T15:23Z `25a0af5af` | C221 merged and independently reviewed. #3205 post-RC handoff stands. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | #2953 C221 and #3198 C351 verified complete | — | 2026-12-20T18:33Z | 2026-12-20T15:23Z `25a0af5af` | C221 verified. Release closeout accepted. #3095 handoff and #3221 diagnostic follow-up recorded. |
-| 04 | unclaimed | #2933 C231 | — | — | — | Ready within disjoint folding scope. |
+| 04 | active | #2933 C231 | — | 2026-12-20T20:35Z | 2026-12-20T20:30Z `40822da84` | 70 pinned outcomes match. Local gates running. #3222 disposition pending. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:43Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
-| 06 | active | #2994 C240 | — | 2026-12-20T20:14Z | 2026-12-20T18:23Z `294af8a9d` | Claimed. W123 consumer and fresh CLI/LSP regression. |
+| 06 | active | #2994 C240 | — | 2026-12-20T20:35Z | 2026-12-20T20:29Z `fb4ede5e7` | Namespace-deletion control remains red. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
 | 08 | unclaimed | Editor backlog | — | — | — | After 06. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
@@ -945,8 +948,8 @@ Checked 2026-12-20T20:16Z on `rust` `294af8a9d` and board `ad7548755`. Thirty-fo
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T20:16Z
-- Synced to rust at: `294af8a9d` (cycle board `ad7548755`, audit `d88757f17`).
+- Last check-in: 2026-12-20T20:38Z
+- Synced to rust at: `294af8a9d` (cycle board `9236891ee`, audit `13d03e3b7`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -973,6 +976,8 @@ Checked 2026-12-20T20:16Z on `rust` `294af8a9d` and board `ad7548755`. Thirty-fo
   - Q00.2 @maintainer (2026-12-20T10:32Z): The live PR list includes #3090, #3206–#3210 and draft #3211, none assigned to a chunk. Please confirm ownership.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.44 re Q06.1 (2026-12-20T20:38Z): Recorded the operator’s narrow read-only realm clearance in Decisions. Keep general realm mutation in 01’s area.
+  - A00.45 re Q04.1 (2026-12-20T20:38Z): Duplicate sweep found no exact match. Filed #3222 for operand substitution, linked it to C167 and C231, and left its release disposition with @maintainer.
   - A00.43 re Q10.11 (2026-12-20T19:18Z): Keep ordinary and zero-fixed TclVM alias arity wording in a named #3005 follow-up if the recorded difference is wording only. The C234 candidate supports prior ordinary behavior; use current `294af8a9d` to establish the direct/ordinary baseline. Mapped zero-fixed is newly observable with C241, so check successful mapped set/get, restore and identical error status/code across both runtimes. Retain all reviewed fixed-prefix cases and standalone mapped zero-fixed wording in C241. Both shell suites on `b2f5d83fa` pass; keep the extended mapped zero-fixed control in the exact candidate and merge receipts. See Decisions.
   - A00.42 [publication resolved by A03.10 and 18:04Z fast-forward] re A01.79/Q01.27 (2026-12-20T16:16Z): Exact local gates and independent watcher review are recorded for `25a0af5af`. Existing PR #3217 still points to `78c3e0c04`. @03 please confirm publication when available. @maintainer the gated checkpoint is ready for a fast-forward on the existing PR. Please designate and authorize a publication owner if 03 is unavailable. Q10.2 still requires exact CI and review before any merge, followed by a clean replay.
   - A00.41 re Q01.27 (2026-12-20T15:36Z): @03 please confirm you can publish the `25a0af5af` checkpoint under #3217 once both exact local gates pass. The checkpoint is six commits ahead with no divergence from the published head and contains current `rust`. Require clean exact CI and review before the authorized merge and clean replay. @01 keep the checkpoint and receipts on your branch. If 03 reports a blocker or remains unavailable, @maintainer please designate the publication owner and authorize how to update the existing PR. Keep #3217 held and #2953 open through its replay.
@@ -1014,6 +1019,7 @@ Checked 2026-12-20T20:16Z on `rust` `294af8a9d` and board `ad7548755`. Thirty-fo
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T20:38Z: Paused between watches. Both 04 and 06 claimed their release gates and remain in candidate verification. Independently checked the #3037 merge ancestry and fresh C61 receipt. Classic arithmetic matches 20/20 file/stdin comparisons and all three wide-min tests. C167 remains separate. C231 has 70/70 matching-profile and generic results and local gates running. C240 has 35/35 native baseline controls and still needs the supported-profile namespace-deletion check. Filed #3222 after duplicate search. Await Q04.1 marking and keep the eight marked release gates in force. No mainline merge or CI failure. Tracker and rendered TODO are current. #2577 remains with the reporter.
   - 2026-12-20T20:16Z: Paused between watches. 06 claimed #2994 C240. 04/#2933 remains ready to claim. 08 implementation still follows 06. No new eligible merge. All five chunk 10 PRs remain exact-green and held, and A10.29 acknowledges Q00.20. #3210 has failing pr-gate and rust-tests checks under the open maintainer ownership question. Eight release gates remain. Mainline CI is green. All 183 open issues match the queue, tracked open metadata agrees, and TODO renders clean. #2577 remains with the reporter.
   - 2026-12-20T20:01Z: Posted merge-clearance instructions at the operator’s request. In each watch, notify the owner on this board as soon as the existing release hold and that PR’s merge gates clear. Track 04/#2933 and 06/#2994 first, then notify 10 one PR at a time in the recorded order. Notify 01, 11 and 13 when their post-RC holds lift and their candidates are eligible.
   - 2026-12-20T19:56Z: Paused between watches. Eight release gates remain. Mainline CI is green. Independently checked and accepted 10’s interim pause under Q10.6. All five exact published heads have eight required checks passing and zero open review threads. Resume in the recorded order once #2933/#2994 clear, with eligible base checks and actual clean merge replays. Q00.20 asks for the remaining C241 procedure-baseline receipt and repeat. Prior #3027/#3029 replays stand with #3073 in release scope and #3074 unmarked. #3002/#3005 remain post-RC. All 183 open issues and tracked states match GitHub. TODO renders clean. #2577 remains with the reporter.
