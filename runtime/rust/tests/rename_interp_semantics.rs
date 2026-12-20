@@ -43,8 +43,8 @@ fn safe_child_clock_uses_the_release_alias_surface() {
             interp.eval_str(
                 br"interp create -safe c
                    set visible [c eval {info commands clock}]
-                   set listed [list [expr {[lsearch -exact [interp aliases c] clock] >= 0}] \
-                                    [expr {[lsearch -exact [c aliases] clock] >= 0}]]
+                   set listed [list [llength [lsearch -all -exact [interp aliases c] clock]] \
+                                    [llength [lsearch -all -exact [c aliases] clock]]]
                    set described [list [interp alias c clock] [c alias clock]]
                    set target_code [catch {interp target c clock} target]
                    set remove_code [catch {interp alias c clock {}} removed]
