@@ -33,6 +33,35 @@ use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
 use std::path::Path;
 use std::process::Command;
 
+/// #2933: a command can store a different value from the inline opcode.
+#[test]
+fn an_increment_whose_result_depends_on_dispatch_is_not_forwarded() {
+    let programs = [
+        "set n 2147483647\nexpr {$n+1}\nincr n\nputs $n\n",
+        "set n -2147483648\nexpr {$n-1}\nincr n -1\nputs $n\n",
+        "proc p {} {\n    set n 9223372036854775807\n    incr n\n    return $n\n}\nputs [p]\n",
+        "proc p {} {\n    set n 9223372036854775807\n    incr n 1\n    return $n\n}\nputs [p]\n",
+        "proc p {} {\n    set n -9223372036854775808\n    incr n -1\n    return $n\n}\nputs [p]\n",
+        "set n 9223372036854775807\nexpr {$n+1}\nincr n\nputs $n\n",
+    ];
+    let in_range = "proc p {} {\n    set n 40\n    incr n\n    return $n\n}\nputs [p]\n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        for program in programs.into_iter().chain([in_range]) {
+            let original = run_tclsh_file(Path::new(&tclsh), program).expect("reference run");
+            for dialect in [series, ""] {
+                let optimised = statements_of(&opt_under(program, dialect));
+                assert_eq!(
+                    run_tclsh_file(Path::new(&tclsh), &optimised),
+                    Some(original.clone()),
+                    "profile tcl{dialect}, Tcl {series}:\n{program}\n---\n{optimised}"
+                );
+            }
+        }
+        let rewritten = rewrite_behaves_alike(in_range, series, &tclsh);
+        assert!(rewritten.contains("puts 41"), "{series}: {rewritten}");
+    }
+}
+
 /// #2305, #2370: at the top level of the root namespace `go`, `::go` and
 /// `::::go` name one variable, so a write through one spelling is seen by a
 /// read through another, by the constant and by a test's narrowing alike.
