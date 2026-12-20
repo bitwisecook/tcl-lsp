@@ -423,12 +423,15 @@ fn class_command_survives(
     offset: u32,
     call_body: Option<Span>,
 ) -> bool {
+    let established = class_command_declaration(result, class)
+        .filter(|definition| definition.name_span.start() < created)
+        .map_or(created, |definition| definition.name_span.start());
     let removes_class_slot = |at| {
-        slot_emptied_after(result, class, created, at)
+        slot_emptied_after(result, class, established, at)
             || namespace_was_removed(
                 realm,
                 tcl_syntax::naming::key_holder_and_tail(class).0,
-                created,
+                established,
                 at,
                 call_body,
             )
@@ -442,8 +445,8 @@ fn class_command_survives(
         )
         .filter(|hop| hop.last_hop == LastHop::Rename && hop.target == class)
     };
-    if removes_class_slot(offset) {
-        return result.renamed_commands.keys().any(|name| {
+    !removes_class_slot(offset)
+        || result.renamed_commands.keys().any(|name| {
             rename_hop(name, offset).is_some_and(|hop| {
                 !removes_class_slot(hop.resolve_at)
                     && !namespace_was_removed(
@@ -454,15 +457,7 @@ fn class_command_survives(
                         call_body,
                     )
             })
-        });
-    }
-    // The creation can have used a class command that was already moved.
-    !result.destroyed_commands.iter().any(|(name, &destroyed)| {
-        created < destroyed
-            && in_effect_within(destroyed, offset, call_body)
-            && result.renamed_commands.contains_key(name)
-            && rename_hop(name, destroyed).is_some()
-    })
+        })
 }
 
 fn namespace_was_removed(

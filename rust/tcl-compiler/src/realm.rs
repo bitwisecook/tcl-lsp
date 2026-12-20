@@ -960,6 +960,27 @@ fn record_segment_bindings(
         let args = &seg.texts[1..];
         let transitions = command_table_transitions(registry, head, args);
         let at = seg.argv[0].span.start();
+        let resolved = map.head_words(head, at).resolved;
+        let rewritten = resolved != head;
+        let resolved_transitions =
+            rewritten.then(|| command_table_transitions(registry, resolved, args));
+        for transition in resolved_transitions
+            .as_ref()
+            .unwrap_or(&transitions)
+            .namespace_transitions()
+        {
+            if let NamespaceTransition::Delete {
+                namespace: NamespaceTransitionTarget::Named(name),
+            } = transition
+                && let Some(written) = static_subject(name)
+                // Aliases can change the namespace used for relative names.
+                && (!rewritten || written.starts_with("::"))
+                && let Some(deleted) = qualify_namespace(namespace, written)
+                && deleted != "::"
+            {
+                map.namespace_deletions.push((deleted, at));
+            }
+        }
         if transitions.command_bindings().next().is_some() {
             // A `proc` declaration is the one binding fact whose *validity*
             // is dialect-gated: iRules restricts `proc` to its shared
@@ -1007,13 +1028,6 @@ fn record_segment_bindings(
                     if let Some(deleted) =
                         static_subject(name).and_then(|name| qualify_namespace(namespace, name))
                     {
-                        if deleted != "::"
-                            && available_spec(registry, head)
-                                .zip(available_spec(registry, map.head_words(head, at).resolved))
-                                .is_some_and(|(written, resolved)| std::ptr::eq(written, resolved))
-                        {
-                            map.namespace_deletions.push((deleted.clone(), at));
-                        }
                         imports.delete_namespace(map, &deleted, at);
                     }
                 }
