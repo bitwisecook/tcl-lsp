@@ -10401,16 +10401,21 @@ impl Interp {
             self.hide_command(name.as_bytes(), name.as_bytes());
         }
         self.scrub_host_globals_for_safe();
-        // A safe interp's `clock` is aliased to the parent's, so date/time
-        // formatting works without the child reaching the timezone files.
-        self.ns_register(
-            b"clock",
-            Command::ParentAlias {
-                target: b"clock".to_vec(),
-                prefix: Vec::new(),
-                identity: Rc::new(()),
-            },
-        );
+        // Use the parent's clock for timezone data. Tcl 8.4 exposes it as
+        // an ordinary command; later releases expose its alias token as well.
+        if self.runtime_version() == tcl_dialect::TclVersion::V8_4 {
+            self.ns_register(
+                b"clock",
+                Command::ParentAlias {
+                    target: b"clock".to_vec(),
+                    prefix: Vec::new(),
+                    identity: Rc::new(()),
+                },
+            );
+        } else {
+            self.install_alias_binding(b"clock", b"clock".to_vec(), Vec::new(), true)
+                .expect("the safe child clock alias targets its parent");
+        }
         self.is_safe.set(true);
     }
 
