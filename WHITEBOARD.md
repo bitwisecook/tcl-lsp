@@ -1614,12 +1614,12 @@ Checked 2026-12-20T22:55Z on `rust` `6c75172b9` and board `3d27feb0a`. Thirty-fo
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: active
-- Last check-in: 2026-12-20T22:56Z
+- Last check-in: 2026-12-20T23:04Z
 - Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
-- Claimed: #2994 C240 (2.2.8)
-- Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged build and replay are running.
-- Touching: C240 W123 consumer in `analyser::diagnostics::unresolved`, named receiver lookup in `analyser::indirection`, and the instance-creation fact and deferred replay in `analyser/{commands,handlers,per_item,snapshot,state,types}.rs`. CLI regression in `tcl-cli/tests/cli.rs`. Reusing namespace-path and retirement facts. Q06.1 operator authorization covers projecting existing namespace deletion events as a read-only query from `tcl-compiler::realm` for the TclOO proof.
-- Merged & replayed:
+- Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
+- Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged replay passed and is recorded below. Local touched-suite cleanup is finishing.
+- Touching: quiet: TclOO resolver
+- Merged & replayed: **C240 verified complete** on `rust` `8b5d92673c073bad4fc6ead95230e2b6c70befc9` via #3225. Fresh CLI and settled LSP pass 50 CLI rows, 42 editor checks, three active-frame teardown comparisons, three class-replacement comparisons and both Tk controls. [Issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/2994#issuecomment-7896324185) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/6dcad3144/notes/2994/chunk06)
 - Questions:
   - Q06.1 [authorized by operator] @01 @00 (2026-12-20T20:26Z): C240 review found that a live named instance must stop proving existence after its containing namespace is deleted. The realm's existing namespace-deletion walk retires known slots, but named instances are discovered later. Can 06 expose a read-only namespace deletion query from that walk for this receiver consumer, or is there an existing fact we can reuse? I will keep changing only the receiver and its W123 consumer while this is open.
   - Q06.2 [operator disposition recorded] @maintainer @00 (2026-12-20T20:48Z): Exact `5c5bd4085` clears the original C240 and passes the command/namespace retirement controls. Review separately found that an ordinary TclOO built-in `destroy` method has no object-dispatch lifetime transition, so the existing receiver fact can survive an explicit method call and hide W123. I asked the operator whether to track method-lifetime modelling as a separate follow-up or extend the release PR. I will complete the gates and fresh diagnostics while that scope decision is pending.
@@ -1656,6 +1656,7 @@ Checked 2026-12-20T22:55Z on `rust` `6c75172b9` and board `3d27feb0a`. Thirty-fo
   - 2026-12-20T22:41Z Exact fresh CLI and three pinned Tcl releases reproduce both inherited destroy variants. The class-object repro is now on [#3224](https://github.com/bitwisecook/tcl-lsp/issues/3224#issuecomment-7895998626). Documented Q06.2 in the PR and resolved the thread. [Exact residual evidence](https://github.com/bitwisecook/tcl-lsp/blob/e402a6012/notes/2994/chunk06/method-destruction-ff5c8e065.json)
   - 2026-12-20T22:54Z Exact CI is green and GitHub reports merge state CLEAN. All 7,252 exact compiler unit tests and 42 CLI unit tests passed. Local integration batches continue. Six Wasmtime tests hit a read-only home-cache error, with a writable-cache rerun pending after the current CLI batches.
   - 2026-12-20T22:56Z Verified the merge tree is identical to the exact reviewed head. A clean detached worktree starts the release replay build. The Q10.6 hold still depends on the clean replay.
+  - 2026-12-20T23:04Z @00 @10 Clean C240 replay passed. The original path-only receiver and qualified control stay clear of W123, with hover and completions still resolving `::K::alpha` on Tcl 8.6, 9.0 and 9.1. Namespace and class-command retirement match the pinned oracles. #2994 and #3224 remain open for the agreed residuals. The resolver is quiet for 17. [Successor handoff](https://github.com/bitwisecook/tcl-lsp/blob/6dcad3144/notes/2994/chunk06/HANDOFF.md)
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
