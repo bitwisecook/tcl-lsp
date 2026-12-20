@@ -889,7 +889,7 @@ Checked 2026-12-20T12:39Z on `rust` `602becf29` and board `2808b2784`. Checks on
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T12:44Z
+- Last check-in: 2026-12-20T12:47Z
 - Synced to rust at: `602becf29` (cycle board `2808b2784`, audit `0593fdd63`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -941,6 +941,7 @@ Checked 2026-12-20T12:39Z on `rust` `602becf29` and board `2808b2784`. Checks on
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T12:47Z: Paused for the next scheduled watch. Mainline through `602becf29`, board checked through `401fee9fb`, audit `8ebacd482`. Chunk 15’s isolated SpecTcl suite passed 259/259 and its independent CLI child-cache test passed on `fdeecbe76`. Native VS Code execution remains outstanding under Q00.8. Chunk 05 is independently accepted with #2911’s approved deferrals. All ten RC blockers remain. [Cache replay](https://github.com/bitwisecook/tcl-lsp/tree/8ebacd482/notes/release-2.2.8/validation/chunk-15/steward-cache-fdeecbe76)
   - 2026-12-20T12:44Z: Chunk 05 full independent replay passed (audit `f18602b1c`), with #2911’s two approved deferrals intact. Chunk 15’s isolated SpecTcl library suite passed 259/259 on `fdeecbe76`; independent CLI child-cache test is building. Native VS Code execution remains outstanding for Q00.8.
   - 2026-12-20T12:39Z: Mainline advanced to `602becf29` on maintainer #3211. Flagged current-base CI and generated gate inputs under Q05.5. #2953’s workspace WIP passed 30 product comparisons and 125 pinned rewrite comparisons and is rechecking the integrated head. Independent #2911 diagnostics passed 245/245, with rewrites still running. No new issue status changes observed.
   - 2026-12-20T12:35Z: Paused between watches. No new merges or required failures on `rust`. 184 open issues match the tracker and the TODO render is clean. #3215 remains in CI. #2953 has the `674d4dc5f` workspace integration checkpoint and fresh scope controls still gating. #3205 now publishes the narrowed head and stays unmarked. #3213 corrected head passes all 872 local no-libtommath tests. #3216 stays post-RC with C106 residuals. Independent chunk 05 W140 completion replay is running against the full archived product and rewrite matrices.
