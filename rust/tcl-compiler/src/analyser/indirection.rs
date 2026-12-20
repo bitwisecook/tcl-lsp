@@ -325,18 +325,16 @@ fn lookup_receiver_slot<'a>(
     use InstanceCommandLookup::OtherCommand;
 
     let slot = |name: &str, at, body| {
-        receiver_slot(result, name, at, body, |binding| {
-            let created = binding.creation_offset;
-            !slot_emptied_after(result, name, created, at)
-                && (!require_established
-                    || binding.definite
-                        && surely_in_effect_within(
-                            created,
-                            result.innermost_definition_body_span(created),
-                            at,
-                            body,
-                        ))
-        })
+        receiver_slot(
+            result,
+            name,
+            at,
+            body,
+            |established| !slot_emptied_after(result, name, established, at),
+            |binding| {
+                !require_established || instance_creation_in_effect(result, binding, at, body)
+            },
+        )
     };
     match slot(name, offset, call_body)? {
         ReceiverSlot::Known(receiver) => Some(receiver),
@@ -359,6 +357,37 @@ fn lookup_receiver_slot<'a>(
     }
 }
 
+fn instance_creation_in_effect(
+    result: &AnalysisResult,
+    binding: &InstanceCommandBinding,
+    offset: u32,
+    call_body: Option<Span>,
+) -> bool {
+    let created = binding.creation_offset;
+    binding.definite
+        && surely_in_effect_within(
+            created,
+            result.innermost_definition_body_span(created),
+            offset,
+            call_body,
+        )
+        && !result.destroyed_commands.iter().any(|(name, &destroyed)| {
+            created < destroyed
+                && in_effect_within(destroyed, offset, call_body)
+                && (*name == binding.class_q
+                    || result.renamed_commands.contains_key(name)
+                        && walk(
+                            result,
+                            name,
+                            destroyed,
+                            &tcl_syntax::naming::normalise_qualified_name,
+                        )
+                        .is_some_and(|hop| {
+                            hop.last_hop == LastHop::Rename && hop.target == binding.class_q
+                        }))
+        })
+}
+
 /// Whether this qualified command slot holds an instance at the call.
 pub(super) fn live_instance_at_slot(
     result: &AnalysisResult,
@@ -367,7 +396,7 @@ pub(super) fn live_instance_at_slot(
     call_body: Option<Span>,
 ) -> bool {
     matches!(
-        receiver_slot(result, name, offset, call_body, |_| true),
+        receiver_slot(result, name, offset, call_body, |_| true, |_| true),
         Some(ReceiverSlot::Known(InstanceCommandLookup::Instance(_)))
     )
 }
@@ -388,6 +417,7 @@ fn receiver_slot<'a>(
     name: &str,
     offset: u32,
     call_body: Option<Span>,
+    slot_is_live: impl Fn(u32) -> bool,
     accepts_creation: impl Fn(&InstanceCommandBinding) -> bool,
 ) -> Option<ReceiverSlot<'a>> {
     use InstanceCommandLookup::{Class, Instance, OtherCommand};
@@ -395,6 +425,7 @@ fn receiver_slot<'a>(
 
     let live = |at| {
         in_effect_within(at, offset, call_body)
+            && slot_is_live(at)
             && result
                 .destroyed_commands
                 .get(name)

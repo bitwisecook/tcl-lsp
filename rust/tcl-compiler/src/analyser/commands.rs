@@ -6379,7 +6379,7 @@ impl Analyser {
                             qualified_name: crate::naming::qualify(creation_ns, name),
                             class_q: class.class_name.to_owned(),
                             creation_offset: site_offset,
-                            definite: self.interpreter_execution.is_definite(),
+                            definite: self.interpreter_execution == InterpreterExecution::Definite,
                         },
                     });
                 return true;
@@ -6945,7 +6945,7 @@ impl Analyser {
             qualified_name: crate::naming::qualify(creation_ns, name),
             class_q,
             creation_offset: site_offset,
-            definite: self.interpreter_execution.is_definite(),
+            definite: self.interpreter_execution == InterpreterExecution::Definite,
         });
         true
     }

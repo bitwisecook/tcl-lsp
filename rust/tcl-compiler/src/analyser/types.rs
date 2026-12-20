@@ -3307,7 +3307,7 @@ pub struct InstanceCommandBinding {
     pub class_q: String,
     /// Byte offset of the command that created the instance.
     pub creation_offset: u32,
-    /// The enclosing script necessarily reaches this creation when it runs.
+    /// Continuing past this creation requires it to complete successfully.
     pub definite: bool,
 }
 

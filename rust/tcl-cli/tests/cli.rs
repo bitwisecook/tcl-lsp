@@ -2738,6 +2738,27 @@ fn diag_resolves_a_tcloo_path_receiver_after_a_local_shadow_moves() {
     assert!(!rows.iter().any(|(code, _)| code == "W123"), "{rows:?}");
 }
 
+#[test]
+fn diag_path_does_not_revive_a_tcloo_instance_in_a_deleted_namespace() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-deleted-namespace",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::obj\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             obj alpha\n\
+         }\n\
+         namespace delete ::shim\n\
+         namespace eval app {obj alpha}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [9], "{rows:?}");
+}
+
 /// `::tcl::dict::with` reads its dictionary as `dict with` does; only the
 /// private-namespace hint tells the spellings apart (#2247).
 #[test]
