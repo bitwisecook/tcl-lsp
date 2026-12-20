@@ -1007,6 +1007,13 @@ impl Analyser {
         self.result.alias_offsets.extend(r.alias_offsets);
         self.result.renamed_commands.extend(r.renamed_commands);
         self.result.rename_offsets.extend(r.rename_offsets);
+        for (name, offsets) in r.command_replacements {
+            self.result
+                .command_replacements
+                .entry(name)
+                .or_default()
+                .extend(offsets);
+        }
         self.result.object_copies.extend(r.object_copies);
         // Per-ensemble union, not a flat `.extend()` — the outer key is the
         // ensemble's own name, and a flat extend would replace one grafted
@@ -1155,12 +1162,6 @@ impl Analyser {
         self.alias_offsets.extend(frag.walk_alias_offsets);
         self.rename_offsets.extend(frag.walk_rename_offsets);
         self.deleted_commands.extend(frag.walk_deleted);
-        for (name, offsets) in frag.command_replacements {
-            self.command_replacements
-                .entry(name)
-                .or_default()
-                .extend(offsets.into_iter().map(|offset| offset + delta));
-        }
         for (name, offsets) in frag.walk_establishments {
             self.command_establishments
                 .entry(name)
@@ -1386,8 +1387,6 @@ pub struct BodyFragment {
     walk_alias_offsets: std::collections::HashMap<String, u32>,
     walk_rename_offsets: std::collections::HashMap<String, u32>,
     walk_deleted: std::collections::HashMap<String, u32>,
-    /// Command replacements, with offsets relative to the body start.
-    command_replacements: std::collections::HashMap<String, Vec<u32>>,
     /// Every offset at which the body established a command by alias, rename
     /// or class, so W123 reads the establishment in effect at a call the same
     /// way on both paths (#973).
@@ -1601,7 +1600,6 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         walk_alias_offsets: a.alias_offsets,
         walk_rename_offsets: a.rename_offsets,
         walk_deleted: a.deleted_commands,
-        command_replacements: a.command_replacements,
         walk_establishments: a.command_establishments,
         const_dispatches: a.pending_const_dispatches,
         instance_class_sites: a.pending_instance_class_sites,
@@ -1861,6 +1859,9 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     }
     for binding in &mut r.instance_command_bindings {
         binding.creation_offset += d;
+    }
+    for offset in r.command_replacements.values_mut().flatten() {
+        *offset += d;
     }
     for records in r.object_methods.values_mut() {
         for om in records {
@@ -2132,6 +2133,7 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
         }
     }
     fix_string_keys(&mut r.instance_classes, fix);
+    fix_string_keys(&mut r.command_replacements, fix);
     for cls in r.instance_classes.values_mut() {
         fix(cls);
     }
@@ -2209,7 +2211,6 @@ fn rebase_pending_names(frag: &mut BodyFragment, fix: &impl Fn(&mut String)) {
     fix_string_keys(&mut frag.walk_rename_offsets, fix);
     fix_string_keys(&mut frag.walk_deleted, fix);
     fix_string_keys(&mut frag.walk_establishments, fix);
-    fix_string_keys(&mut frag.command_replacements, fix);
 }
 
 /// The [`rebase_fragment`] half that shifts the fragment's own *pending*

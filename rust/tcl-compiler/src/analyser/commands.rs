@@ -154,11 +154,21 @@ fn dispatch_arg_words(args: &[String], arg_tokens: &[Token]) -> Vec<(String, tcl
 /// A dispatched call's per-word source facts, parallel to its post-head
 /// words.
 #[derive(Clone, Copy)]
-struct WordFacts<'a> {
+pub(super) struct WordFacts<'a> {
     /// Whether each word is a single token.
-    single: &'a [bool],
+    pub(super) single: &'a [bool],
     /// Whether each word is a `{*}` expansion.
-    expanded: &'a [bool],
+    pub(super) expanded: &'a [bool],
+}
+
+impl WordFacts<'_> {
+    pub(super) fn are_literal(self, tokens: &[Token]) -> bool {
+        tokens.len() == self.single.len()
+            && !self.expanded.iter().any(|&expanded| expanded)
+            && tokens.iter().zip(self.single).all(|(token, &single)| {
+                crate::signature_scan::params::param_word_is_literal(token.kind, single)
+            })
+    }
 }
 
 /// Whether the nested command is in the substitution's command sequence or
@@ -2341,7 +2351,7 @@ impl Analyser {
                 cmd_name,
                 args,
                 arg_tokens,
-                arg_single,
+                words,
                 scope_path,
                 self.written_completion_head(cmd_tok, cmd_name)
                     .filter(|_| !self.profile.is_irules()),
@@ -2432,7 +2442,12 @@ impl Analyser {
                 false
             }
             Hook::InterpAlias => {
-                self.handle_interp_alias(args, scope_path, cmd_tok.span.start());
+                self.handle_interp_alias_with_literal_arguments(
+                    args,
+                    scope_path,
+                    cmd_tok.span.start(),
+                    words.are_literal(arg_tokens),
+                );
                 false
             }
             Hook::OoObjdefine => self.handle_oo_objdefine(args, arg_tokens, arg_single, scope_path),

@@ -2766,6 +2766,8 @@ fn diag_tcloo_path_observes_class_replacement_by_a_procedure() {
          if {0} {proc K args {}}\n\
          catch {proc K {{a b c}} {}}\n\
          catch {proc K {} [error stop]}\n\
+         catch {proc K {*}{ } {}}\n\
+         catch {interp alias {} ::K {*}{ } list}\n\
          namespace eval app {\n\
              namespace path ::shim\n\
              puts [original alpha]\n\
@@ -2785,7 +2787,7 @@ fn diag_tcloo_path_observes_class_replacement_by_a_procedure() {
         .iter()
         .filter_map(|(code, line)| (code == "W123").then_some(*line))
         .collect();
-    assert_eq!(unknown_lines, [17, 22, 25], "{rows:?}");
+    assert_eq!(unknown_lines, [19, 24, 27], "{rows:?}");
 }
 
 #[test]

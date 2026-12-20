@@ -1268,13 +1268,7 @@ impl Analyser {
 
     fn instance_command_exists(&self, name: &str, at: u32) -> bool {
         self.result.created_instance_commands.contains(name)
-            || instance_command_is_established(
-                &self.result,
-                &self.head_identities,
-                &self.command_replacements,
-                name,
-                at,
-            )
+            || instance_command_is_established(&self.result, &self.head_identities, name, at)
     }
 
     /// An absolute head `::ns::name` called at load level after an

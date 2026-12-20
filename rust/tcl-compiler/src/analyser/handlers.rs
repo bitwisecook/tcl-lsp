@@ -53,6 +53,7 @@ use crate::signature_scan::types::ParamDef;
 use crate::signature_scan::types::SignatureCommandAlias;
 use crate::value_transfer::{WordForm, literal_selection};
 
+use super::commands::WordFacts;
 use super::state::{Analyser, InterpPresence, InterpreterExecution};
 use super::types::{
     ClassDef, ClassFactory, DefinedSymbol, FactoryMember, FactoryWord, MetaclassProvenance, ProcDef,
@@ -2094,7 +2095,15 @@ impl Analyser {
         scope_path: &[usize],
     ) -> bool {
         self.handle_proc_command_with_completion_owner(
-            cmd_name, args, arg_tokens, arg_single, scope_path, None,
+            cmd_name,
+            args,
+            arg_tokens,
+            WordFacts {
+                single: arg_single,
+                expanded: &[],
+            },
+            scope_path,
+            None,
         )
     }
 
@@ -2105,10 +2114,11 @@ impl Analyser {
         cmd_name: &str,
         args: &[String],
         arg_tokens: &[Token],
-        arg_single: &[bool],
+        word_facts: WordFacts<'_>,
         scope_path: &[usize],
         completion_owner: Option<Span>,
     ) -> bool {
+        let arg_single = word_facts.single;
         // iRules procedures are declaration-only, exact three-word forms at
         // file scope. An invalid declaration is consumed but deliberately
         // contributes no symbol, binding, scope, or executable body facts.
@@ -2236,25 +2246,18 @@ impl Analyser {
         // name. The full qualified name is still on
         // ``ProcDef.qualified_name`` for callers that need it.
         self.register_proc_definition(&qualified, &proc, name_span);
-        let literal_word = |index: usize| {
-            crate::signature_scan::params::param_word_is_literal(
-                arg_tokens[index].kind,
-                arg_single.get(index).copied().unwrap_or(false),
-            )
-        };
         if self.straight_line_definitions.contains(&name_span.start())
             && args.len() == last + 1
             && words.statics.is_none()
-            && !params_computed
-            && literal_word(words.name)
-            && literal_word(words.body)
+            && word_facts.are_literal(arg_tokens)
             && crate::signature_scan::params::parse_param_list_strict(
                 &args[words.params],
                 self.word_rules(),
             )
             .is_ok()
         {
-            self.command_replacements
+            self.result
+                .command_replacements
                 .entry(qualified.clone())
                 .or_default()
                 .push(name_span.start());
@@ -5250,12 +5253,20 @@ impl Analyser {
                 let arg_single = seg.arg_single_token();
                 match hook {
                     Hook::Proc => {
-                        self.handle_proc_command(
+                        self.handle_proc_command_with_completion_owner(
                             seg.name(),
                             args,
                             arg_tokens,
-                            arg_single,
+                            WordFacts {
+                                single: arg_single,
+                                expanded: seg
+                                    .expand_word
+                                    .as_deref()
+                                    .and_then(|words| words.get(1..))
+                                    .unwrap_or_default(),
+                            },
                             scope_path,
+                            None,
                         );
                     }
                     Hook::Rename => {
@@ -5796,6 +5807,16 @@ impl Analyser {
     /// `interp`'s `alias` subcommand); `args[0]` is still the subcommand
     /// word, which is what selects the alias descriptor.
     pub fn handle_interp_alias(&mut self, args: &[String], scope_path: &[usize], offset: u32) {
+        self.handle_interp_alias_with_literal_arguments(args, scope_path, offset, false);
+    }
+
+    pub(super) fn handle_interp_alias_with_literal_arguments(
+        &mut self,
+        args: &[String],
+        scope_path: &[usize],
+        offset: u32,
+        literal_arguments: bool,
+    ) {
         // What this call did to the command table is registry data, read
         // through the one transition vocabulary. The
         // interpreter *paths* are not — a path may be a tracked
@@ -5862,7 +5883,13 @@ impl Analyser {
                 .filter_map(tcl_registry::TransitionSubject::literal)
                 .map(str::to_owned)
                 .collect();
-            self.record_interp_alias(qualified, target_cmd.to_owned(), prepended, offset);
+            self.record_interp_alias(
+                qualified,
+                target_cmd.to_owned(),
+                prepended,
+                offset,
+                literal_arguments,
+            );
             return;
         }
         // Cross-domain alias: `interp alias PATH name
@@ -5890,7 +5917,7 @@ impl Analyser {
             let qualified = format!("{src_prefix}::{}", alias_name.trim_start_matches(':'));
             let target = format!("{target_prefix}::{}", target_cmd.trim_start_matches(':'));
             let prepended: Vec<String> = args[5..].to_vec();
-            self.record_interp_alias(qualified, target, prepended, offset);
+            self.record_interp_alias(qualified, target, prepended, offset, literal_arguments);
         }
     }
 
@@ -5902,6 +5929,7 @@ impl Analyser {
         target_cmd: String,
         prepended: Vec<String>,
         offset: u32,
+        literal_arguments: bool,
     ) {
         // Binding a second name onto `source` (or another external-unit
         // loader) means calls through that name never reach the `Source` hook,
@@ -5912,8 +5940,12 @@ impl Analyser {
             .insert(qualified.clone(), (target_cmd.clone(), prepended.clone()));
         self.alias_offsets.insert(qualified.clone(), offset);
         self.record_command_establishment(&qualified, offset);
-        if self.control_flow_body_depth == 0 && self.interpreter_execution.is_definite() {
-            self.command_replacements
+        if literal_arguments
+            && self.control_flow_body_depth == 0
+            && self.interpreter_execution.is_definite()
+        {
+            self.result
+                .command_replacements
                 .entry(qualified.clone())
                 .or_default()
                 .push(offset);

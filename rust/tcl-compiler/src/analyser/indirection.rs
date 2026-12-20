@@ -231,30 +231,20 @@ pub fn instance_command_at<'a>(
 pub(super) fn instance_command_is_established(
     result: &AnalysisResult,
     realm: &CommandBindingRealm,
-    command_replacements: &HashMap<String, Vec<u32>>,
     written: &str,
     offset: u32,
 ) -> bool {
-    let proof = InstanceCommandProof {
-        realm,
-        command_replacements,
-    };
     matches!(
-        resolve_instance_command_at(result, written, offset, Some(&proof)),
+        resolve_instance_command_at(result, written, offset, Some(realm)),
         InstanceCommandLookup::Instance(_)
     )
-}
-
-struct InstanceCommandProof<'a> {
-    realm: &'a CommandBindingRealm,
-    command_replacements: &'a HashMap<String, Vec<u32>>,
 }
 
 fn resolve_instance_command_at<'a>(
     result: &'a AnalysisResult,
     written: &str,
     offset: u32,
-    proof: Option<&InstanceCommandProof<'_>>,
+    proof: Option<&CommandBindingRealm>,
 ) -> InstanceCommandLookup<'a> {
     use InstanceCommandLookup::{Instance, OtherCommand, Unrecorded};
 
@@ -292,7 +282,7 @@ fn resolve_instance_command_at<'a>(
                 let path_was_removed = |namespace: &str| {
                     proof.is_some_and(|proof| {
                         namespace_was_removed(
-                            proof.realm,
+                            proof,
                             namespace,
                             written_at,
                             offset,
@@ -352,7 +342,7 @@ fn lookup_receiver_slot<'a>(
     name: &str,
     offset: u32,
     call_body: Option<Span>,
-    proof: Option<&InstanceCommandProof<'_>>,
+    proof: Option<&CommandBindingRealm>,
 ) -> Option<InstanceCommandLookup<'a>> {
     use InstanceCommandLookup::OtherCommand;
 
@@ -366,7 +356,7 @@ fn lookup_receiver_slot<'a>(
                 !slot_emptied_after(result, name, established, at)
                     && proof.is_none_or(|proof| {
                         let namespace = tcl_syntax::naming::key_holder_and_tail(name).0;
-                        !namespace_was_removed(proof.realm, namespace, established, at, body, true)
+                        !namespace_was_removed(proof, namespace, established, at, body, true)
                     })
             },
             |binding| {
@@ -399,7 +389,7 @@ fn lookup_receiver_slot<'a>(
 
 fn instance_creation_in_effect(
     result: &AnalysisResult,
-    proof: &InstanceCommandProof<'_>,
+    proof: &CommandBindingRealm,
     binding: &InstanceCommandBinding,
     offset: u32,
     call_body: Option<Span>,
@@ -439,7 +429,7 @@ fn instance_creation_in_effect(
 /// holds the class command captured before that slot was vacated.
 fn class_command_survives(
     result: &AnalysisResult,
-    proof: &InstanceCommandProof<'_>,
+    proof: &CommandBindingRealm,
     class: &str,
     created: u32,
     offset: u32,
@@ -452,23 +442,26 @@ fn class_command_survives(
         .map_or(0, |definition| definition.name_span.start());
     let replaced_or_removed = |name: &str, from, at, body| {
         namespace_was_removed(
-            proof.realm,
+            proof,
             tcl_syntax::naming::key_holder_and_tail(name).0,
             from,
             at,
             body,
             true,
-        ) || proof.command_replacements.get(name).is_some_and(|offsets| {
-            offsets.iter().any(|&replacement| {
-                from < replacement
-                    && surely_in_effect_within(
-                        replacement,
-                        result.innermost_definition_body_span(replacement),
-                        at,
-                        body,
-                    )
+        ) || result
+            .command_replacements
+            .get(name)
+            .is_some_and(|offsets| {
+                offsets.iter().any(|&replacement| {
+                    from < replacement
+                        && surely_in_effect_within(
+                            replacement,
+                            result.innermost_definition_body_span(replacement),
+                            at,
+                            body,
+                        )
+                })
             })
-        })
     };
     let loses_original_slot = |at, body| {
         slot_emptied_after(result, class, established, at)

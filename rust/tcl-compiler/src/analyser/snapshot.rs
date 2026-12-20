@@ -341,6 +341,31 @@ mod tests {
     }
 
     #[test]
+    fn command_replacement_facts_follow_the_document_and_snapshot() {
+        let basis = "oo::class create K {method alpha {} {return hit}}\n\
+            namespace eval shim {}\nK create ::shim::obj\n";
+        let call = "namespace eval app {namespace path ::shim; obj alpha}";
+        let mut analyser = Analyser::new();
+        let replaced = analyser.analyse(&format!("{basis}proc K args {{}}\n{call}"), "tcl9.1");
+        assert!(
+            replaced
+                .diagnostics
+                .iter()
+                .any(|d| d.code.as_str() == "W123")
+        );
+
+        let live = analyser.analyse(&format!("{basis}set unused 1\n{call}"), "tcl9.1");
+        assert!(!live.diagnostics.iter().any(|d| d.code.as_str() == "W123"));
+        assert!(live.command_replacements.is_empty());
+
+        analyser.result = replaced;
+        let snapshot = analyser.snapshot();
+        analyser.result = live;
+        analyser.restore(snapshot);
+        assert!(analyser.result.command_replacements.contains_key("::K"));
+    }
+
+    #[test]
     fn snapshot_path_round_trips() {
         // Index-path scope addressing — the path stays valid
         // across deep copy because we don't use pointer ids.

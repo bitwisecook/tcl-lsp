@@ -909,9 +909,6 @@ pub struct Analyser {
     /// straight-line body (`control_flow_body_depth == 0`), which run
     /// whenever their script does (#3110).
     pub(crate) straight_line_definitions: HashSet<u32>,
-    /// Positions of straight-line procedure or alias installations that can
-    /// destroy a class command previously occupying the same slot.
-    pub(super) command_replacements: HashMap<String, Vec<u32>>,
     /// Offsets of every post-head word, keyed by the command-name tail its
     /// value spells, and the first word whose value is unknown: a word that
     /// names a command as data may have made or removed it (#3110).
@@ -1972,7 +1969,6 @@ impl Analyser {
             alias_offsets: HashMap::new(),
             command_establishments: HashMap::new(),
             straight_line_definitions: HashSet::new(),
-            command_replacements: HashMap::new(),
             data_word_offsets: HashMap::new(),
             first_unresolved_data_word: None,
             data_strings: Vec::new(),
