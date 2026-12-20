@@ -28,7 +28,7 @@ cd repros/rebound
 tclsh "$PWD/../control/main.tcl"
 ```
 
-With that working directory, even though the entry script is the ordinary-library control, Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 all print `1`, `2`, `2` on separate lines. The workspace precision decision is tracked in Q00.13.
+With that working directory, even though the entry script is the ordinary-library control, Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 all print `1`, `2`, `2` on separate lines. The maintainer instructed 01 to keep C221 open for a separate workspace proof.
 
 ## Fresh product replay
 
@@ -57,3 +57,36 @@ stdout, stderr, exit status, Tcl completion and result.
 | rebound | `1`, `2`, `2`, on separate lines | Retained |
 | ordinary library | `2` | Retained |
 | no source | `2` | Removed |
+
+
+## Native workspace controls
+
+Each test below ran with the same deliberately different working directory,
+`repros/rebound`. The script path given to Tcl was absolute. Tcl 8.4.20,
+8.5.19, 8.6.18, 9.0.5 and 9.1.0 agreed, with exit status 0 and empty stderr.
+
+| Case | Entry and library | Stdout |
+| --- | --- | --- |
+| Absolute ordinary | Source an absolute path to a library containing only `proc peek {} {upvar 1 s v; puts $v}` | `2` |
+| Absolute immediate rebind | Same call shape, library from `repros/rebound` | `1`, `2`, `2` |
+| Absolute delayed rebind | Ordinary library also defines `setup`, which replaces `::set`. The entry invokes `setup` before `p`. | `1`, `2`, `2` |
+| Relative cwd | Start the ordinary script with `source lib.tcl` from the rebound directory | `1`, `2`, `2` |
+| Incoming workspace driver | Incoming driver uses `trace add execution set enter observe` to print the values written to `s`, then sources the absolute ordinary entry | `1`, `2`, `2` |
+
+The delayed control uses this extra declaration:
+
+```tcl
+proc setup {} {
+    rename ::set ::original_set
+    proc ::set {name value} {
+        puts $value
+        uplevel 1 [list ::original_set $name $value]
+    }
+}
+```
+
+A separate path-identity test put `outer/alias` through a symbolic link to
+`dest/sub`. Given the absolute `outer/alias/../lib.tcl` operand, Tcl 8.4.20
+loads `outer/lib.tcl`, while Tcl 8.5.19 through 9.1.0 and the host filesystem
+resolve `dest/lib.tcl`. A stable source proof must decline parent traversal
+in the operand rather than assume the host's interpretation.
