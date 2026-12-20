@@ -40,3 +40,13 @@ pending. The broader standalone default read through a missing element
 alias, pre-trace identity, array-element default setters and their
 structured errors are recorded in the raw receipt for follow-up. The
 qualified and compiler-generated argument spelling still waits for C241.
+
+Fresh products at `196f4e1d1` match all 32 scoped comparisons for
+qualified member inventory, ambiguous prefix and compiled `array for`.
+This covers both runtimes, both entry modes and all eight references.
+The separate standalone native oracle passes the other qualified member
+operations on Tcl 9.0.5, and the fresh standalone binary matches the
+same tuple on Tcl 9.0.5 and 9.1.0. Eight full Tcl 9 standalone tuples
+still differ in the separately recorded array-default storage and trace
+cases. See [the exact raw receipt](array-candidate-196f4e1d1.json) and
+[the focused test](standalone-qualified-array-test.txt).
