@@ -1,0 +1,97 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/workspace/tcl-lsp-c221-entry-code/target/debug/tcl",
+    "mtime": "2026-12-20T15:27:43Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+    "newest_source_mtime": "2026-12-20T15:23:42Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl9.1",
+      "command": "/workspace/tcl-lsp-c221-entry-code/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/c221-workspace-6qz9d52f/absolute-ordinary/main.tcl",
+      "exit_code": 0,
+      "files": [
+        "/tmp/c221-workspace-6qz9d52f/absolute-ordinary/main.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/tmp/c221-workspace-6qz9d52f/absolute-ordinary/main.tcl",
+      "dialect": "tcl9.1",
+      "line1": 2,
+      "col1": 16,
+      "line0": 1,
+      "col0": 15,
+      "severity": "hint",
+      "code": "W220",
+      "message": "Assignment to 's' is never read",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/c221-workspace-6qz9d52f/absolute-ordinary/main.tcl",
+      "dialect": "tcl9.1",
+      "line1": null,
+      "col1": null,
+      "line0": null,
+      "col0": null,
+      "severity": null,
+      "code": null,
+      "message": "optimiser not run on this surface",
+      "suppressed": true,
+      "reason": "optimiser-off",
+      "producer": "optimiser",
+      "codes": [
+        "O101",
+        "O102",
+        "O103",
+        "O104",
+        "O107",
+        "O108",
+        "O109",
+        "O110",
+        "O112",
+        "O113",
+        "O114",
+        "O115",
+        "O116",
+        "O117",
+        "O118",
+        "O119",
+        "O120",
+        "O121",
+        "O122",
+        "O123",
+        "O124",
+        "O125",
+        "O126",
+        "O127",
+        "O128",
+        "O129",
+        "O130"
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "file": "/tmp/c221-workspace-6qz9d52f/absolute-ordinary/main.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 0,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 2
+    }
+  ],
+  "oracle": []
+}
