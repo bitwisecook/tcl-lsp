@@ -14,6 +14,9 @@ enter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
 leave 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
 traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVar valueVar} dictionary script"}
+fixed_arity 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+fixed_value {key value}
+mapped_arity 1 {wrong # args: should be "dict mapped varName key ?key ...? value"} NONE
 ==== 8.5 stdin ====
 read 1 {wrong # args: should be "dict get dictionary ?key key ...?"} NONE
 write 1 {wrong # args: should be "dict incr varName key ?increment?"} NONE
@@ -26,6 +29,9 @@ enter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
 leave 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
 traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVar valueVar} dictionary script"}
+fixed_arity 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+fixed_value {key value}
+mapped_arity 1 {wrong # args: should be "dict mapped varName key ?key ...? value"} NONE
 ==== 8.6 file ====
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
 write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
@@ -38,6 +44,10 @@ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
+fixed_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+fixed_value {key value}
+mapped_arity 1 {wrong # args: should be "dict mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
+parameter_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
 ==== 8.6 stdin ====
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
 write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
@@ -50,6 +60,10 @@ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
+fixed_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+fixed_value {key value}
+mapped_arity 1 {wrong # args: should be "dict mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
+parameter_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
 ==== 9.0 file ====
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
 write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
@@ -62,6 +76,10 @@ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
+fixed_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+fixed_value {key value}
+mapped_arity 1 {wrong # args: should be "dict mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
+parameter_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
 ==== 9.0 stdin ====
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
 write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
@@ -74,6 +92,10 @@ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
+fixed_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+fixed_value {key value}
+mapped_arity 1 {wrong # args: should be "dict mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
+parameter_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
 ==== 9.1 file ====
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
 write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
@@ -86,6 +108,10 @@ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
+fixed_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+fixed_value {key value}
+mapped_arity 1 {wrong # args: should be "dict mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
+parameter_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
 ==== 9.1 stdin ====
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
 write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
@@ -98,3 +124,7 @@ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
+fixed_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+fixed_value {key value}
+mapped_arity 1 {wrong # args: should be "dict mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
+parameter_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}

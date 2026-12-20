@@ -29,4 +29,21 @@ if {[llength [info commands dict]] == 0} {
     puts [list traced_outer $code $message]
     set code [catch {dict for} message]
     puts [list outer $code $message]
+
+    set saved [namespace ensemble configure ::dict -map]
+    namespace ensemble configure ::dict -map [dict replace $saved \
+        fixed {::tcl::dict::set entry} mapped ::tcl::dict::set]
+    set code [catch {dict fixed} message options]
+    puts [list fixed_arity $code $message [dict get $options -errorcode]]
+    puts [list fixed_value [dict fixed key value]]
+    set code [catch {dict mapped} message options]
+    puts [list mapped_arity $code $message [dict get $options -errorcode]]
+    namespace ensemble configure ::dict -map $saved
+
+    if {[package vcompare [info patchlevel] 8.6] >= 0} {
+        namespace ensemble configure ::dict -parameters {varName}
+        set code [catch {dict entry set} message options]
+        namespace ensemble configure ::dict -parameters {}
+        puts [list parameter_arity $code $message [dict get $options -errorcode]]
+    }
 }
