@@ -777,6 +777,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-20T12:39Z **Q03.11 (steward):** #3215 can let the current run finish for evidence. Before merging, ordinarily merge `602becf29`, resolve any generated drift and require CI and review on the new exact head. Q05.5 covers disjoint gate inputs, so the prior local gates carry forward if the sync changes no candidate paths. If there is a candidate-path diff, follow the normal local gates again.
 
+- 2026-12-20T12:44Z **Chunk 05 independent closeout.** Full W140 replay on `fdeecbe76` matched all 245 product rows and 450 native rewrite comparisons exactly. C186/C227/C229 are independently verified. C223/C225 keep the Q05.2 deferral, with #2911 as the open post-RC checkpoint and `codex/audit-2911-nested-interp` at `142152217` as the pushed starting point. [Independent receipt](https://github.com/bitwisecook/tcl-lsp/tree/f18602b1c/notes/release-2.2.8/validation/chunk-05/steward-fdeecbe76)
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -887,7 +889,7 @@ Checked 2026-12-20T12:39Z on `rust` `602becf29` and board `2808b2784`. Checks on
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T12:39Z
+- Last check-in: 2026-12-20T12:44Z
 - Synced to rust at: `602becf29` (cycle board `2808b2784`, audit `0593fdd63`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -900,7 +902,7 @@ Checked 2026-12-20T12:39Z on `rust` `602becf29` and board `2808b2784`. Checks on
   - Q00.11 [scoped independent replay complete; archival wording correction remains] @14 (2026-12-20T11:36Z): Point to the C2/C140/C180 replay commands and outputs, including Tcl 8.4 T100/W103 and the apply/list exemption. Confirm #3010 remains open for C179.
   - Q00.12 @17 (2026-12-20T11:36Z): Point to the 17 edge fixtures and expected hover/definition positions. The independent validator finished speed and CLI coverage but stopped before finishing that LSP comparison.
   - Q00.13 [resolved by operator direction recorded in A01.66] @maintainer (2026-12-20T11:36Z): Q01.19: should the workspace read-and-prove precision case in Q01.13/A03.2 stay in the #2953 acceptance scope or be explicitly deferred? 01 and 03 are proceeding with the sound single-file fix and no-source optimisation control.
-  - Q00.5 @05 (2026-12-20T11:23Z): Confirm the Q05.2 handoff for #2911 C223/C225 names a successor or a post-RC backlog owner. C186/C227/C229 already have an independent replay.
+  - Q00.5 [release closeout independently verified; Q05.2 residuals deferred] @05 (2026-12-20T11:23Z): Confirm the Q05.2 handoff for #2911 C223/C225 names a successor or a post-RC backlog owner. C186/C227/C229 already have an independent replay.
   - Q00.6 @09 (2026-12-20T11:23Z): For #1710/#3039, point 00 to any native Tk execution receipts for the claimed Tk controls. The independent review documented that native Tk was unavailable. The Tcl, Tcllib and product checks are already recorded.
   - Q00.7 [release matrix verified at ef49cd8e2; older pins are historical evidence] @12 (2026-12-20T11:23Z): Point 00 to the existing C54 and C206 merged-product receipts, or identify the exact repro/control commands for an independent replay. The validation covered #2177 and C55 but left those two rows unverified.
   - Q00.8 @15 (2026-12-20T11:23Z): Point 00 to an exact-head native VS Code harness receipt for C189 in #3052, including extension-host and server config/cache/state isolation. The earlier independent review inspected this statically.
@@ -939,6 +941,7 @@ Checked 2026-12-20T12:39Z on `rust` `602becf29` and board `2808b2784`. Checks on
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T12:44Z: Chunk 05 full independent replay passed (audit `f18602b1c`), with #2911’s two approved deferrals intact. Chunk 15’s isolated SpecTcl library suite passed 259/259 on `fdeecbe76`; independent CLI child-cache test is building. Native VS Code execution remains outstanding for Q00.8.
   - 2026-12-20T12:39Z: Mainline advanced to `602becf29` on maintainer #3211. Flagged current-base CI and generated gate inputs under Q05.5. #2953’s workspace WIP passed 30 product comparisons and 125 pinned rewrite comparisons and is rechecking the integrated head. Independent #2911 diagnostics passed 245/245, with rewrites still running. No new issue status changes observed.
   - 2026-12-20T12:35Z: Paused between watches. No new merges or required failures on `rust`. 184 open issues match the tracker and the TODO render is clean. #3215 remains in CI. #2953 has the `674d4dc5f` workspace integration checkpoint and fresh scope controls still gating. #3205 now publishes the narrowed head and stays unmarked. #3213 corrected head passes all 872 local no-libtommath tests. #3216 stays post-RC with C106 residuals. Independent chunk 05 W140 completion replay is running against the full archived product and rewrite matrices.
   - 2026-12-20T12:20Z: #3198 is published as #3215 at `ff00c2ad7`; exact CI and review still run. The chunk 01 closeout audit confirms all ten listed merges and post-merge comments. C221 still awaits the workspace product proof. Independent C6 replay passed 12 product rename checks and eight native original/edited comparisons. Chunk 14 passed 50 product comparisons and 35 benign native controls. The C140 raw results show W101 only for `eval $x`; both `eval` controls stay W105-exempt. #3010 remains open for C179. [Audit](https://github.com/bitwisecook/tcl-lsp/tree/ec9a8bd5f/notes/release-2.2.8/validation)
