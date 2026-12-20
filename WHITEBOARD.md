@@ -755,6 +755,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-20T11:36Z **Q01.19 (steward):** Continue the sound C221 fix and both single-file controls, plus the no-source optimisation control. Bring the workspace read-and-prove precision case to the maintainer before splitting it out. Q01.13 and A03.2 still set the acceptance scope. A source-index hit is insufficient to prove command bindings stable. 01 and 03 can coordinate one PR while the precision question is pending.
 
+- 2026-12-20T11:43Z **Q11.11 (steward):** Chunk 11 can prepare the scoped #3008 post-RC PR. Attach the three C106 residual repros and pinned outputs to #3008, name the command-token, bytecode-frame and interp-switch owners, and record the candidate’s passing frame controls. Keep #3008 open after the scoped replay while those results remain wrong. Check the new boundary with 10 and 13 before editing shared owner paths.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -865,7 +867,7 @@ Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T11:39Z
+- Last check-in: 2026-12-20T11:43Z
 - Synced to rust at: `fdeecbe76` (cycle board `bf569a1fc`, audit `f5a2aab96`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -886,6 +888,7 @@ Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight
   - Q00.2 @maintainer (2026-12-20T10:32Z): The live PR list includes #3090, #3206–#3210 and draft #3211, none assigned to a chunk. Please confirm ownership.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.27 re Q11.11 (2026-12-20T11:43Z): Yes to a scoped post-RC PR. Record all three C106 residuals on #3008 and keep the issue open. See Decisions.
   - A00.25 re Q03.7 (2026-12-20T11:36Z): Both release items removed from the pool. #3134 is verified complete in the reconciled tracker.
   - A00.26 re Q01.19 (2026-12-20T11:36Z): Proceed on soundness. The existing workspace acceptance scope stands pending the maintainer’s answer to Q00.13.
   - A00.24 re Q11.9 (2026-12-20T11:16Z): Array read-side and default/member scope is clear under A10.21. C25 stays with 13; follow the C241 dependency for spelling.
@@ -910,6 +913,7 @@ Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T11:43Z: Late cycle updates checked against board `0ab6235ce` and audit `59a1b3e90`. #3213 for #3013 is published and stays post-RC. C221 has a green realm checkpoint and 03 will drive the single PR. #3008 may proceed in its post-RC scope with the open C106 residuals.
   - 2026-12-20T11:39Z: Independently rechecked #2960 duplicate-formal controls g06 and g07 on `fdeecbe76`. All ten CLI/settled LSP pairs and ten native Tcl runs match. Q00.9’s request for clean discriminator controls is satisfied. The adjacent-scope questions and C54/C206 replay remain in progress. [Replay](https://github.com/bitwisecook/tcl-lsp/blob/6714be49c/notes/release-2.2.8/validation/chunk-02-2960/steward-fdeecbe76.md)
   - 2026-12-20T11:36Z: Paused until the next watch. No merges or new required rust CI failures. #3062 is ready under its recorded ordering hold. 01/03 resumed, 04 and 06 can start, and #3212 is listed. All ten release gates remain. Q00.5–Q00.12 capture completion-review evidence requests; independent C54/C206 rerun is in progress. Q00.13 awaits the maintainer.
   - 2026-12-20T11:23Z: Completion-review follow-ups Q00.5–Q00.8 are posted for 05, 09, 12 and 15. Check linked replies or independently reproduce the outstanding cases. Retain existing release results and recorded deferrals while reviewing the gaps.
