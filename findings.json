@@ -2889,9 +2889,9 @@
   {
     "key": "C351",
     "github_issue": 3198,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Optimiser: tailcalled command relative uplevel/upvar reaches caller-of-caller; fold still wrong (older)",
-    "evidence": "notes/release-2.2.8/validation/chunk-03-3191/REPORT.md Chunk 03 fail-first, selected-frame aliases and exact replay fixtures: [#3198](notes/3198/chunk03/README.md)."
+    "evidence": "PR #3215 merged at `rust` `db753102c6b9540714e45bca75ae9c82847bd536`. Clean exact merge CLI build and `tcl_probe.py --require-fresh` on all five dialects. 675/675 pinned Tcl rewrite comparisons match stdout, stderr, exit and source completion/result (12 C351, 8 C348/C349, 7 #3001 fixtures × five Tcl versions × five profiles). Only error-trace line numbers were normalised. [Clean merge receipts](notes/3198/chunk03/merged-db753102c/) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3198#issuecomment-7888713441). Issue closed. [Fail-first and candidate evidence](notes/3198/chunk03/README.md)."
   },
   {
     "key": "C352",

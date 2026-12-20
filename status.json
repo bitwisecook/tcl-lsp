@@ -2725,9 +2725,9 @@
     "note": "Filed by 01 as the #3128 round-11 alias-history follow-up, deferred per Decision 2026-12-18T13:20Z."
   },
   "3198": {
-    "status": "fixing",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "C351. Filed from the #3195 validation; older (base and b1051336 fold it too). Natural owner 03. 2026-12-18: (2.2.8) by the maintainer, owner chunk 03. 2026-12-20: fail-first regression and selected-frame variants recorded, with fix candidate `ff00c2ad7` pushed. Exact-head static review passed; replay and gates are running. [Receipts](notes/3198/chunk03/README.md)."
+    "note": "C351. 2.2.8 chunk 03. PR #3215 merged at `rust` `db753102c6b9540714e45bca75ae9c82847bd536`. Clean exact merge CLI build and `tcl_probe.py --require-fresh` on all five dialects. 675/675 pinned Tcl rewrite comparisons match stdout, stderr, exit and source completion/result (12 C351, 8 C348/C349, 7 #3001 fixtures × five Tcl versions × five profiles). Only error-trace line numbers were normalised. [Clean merge receipts](notes/3198/chunk03/merged-db753102c/) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3198#issuecomment-7888713441). Issue closed."
   },
   "3199": {
     "status": "verified complete",
