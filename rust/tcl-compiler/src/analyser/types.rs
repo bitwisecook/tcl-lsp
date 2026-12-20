@@ -2686,7 +2686,8 @@ pub struct AnalysisResult {
     pub instance_command_bindings: Vec<InstanceCommandBinding>,
     /// Positions of straight-line procedure or alias installations that can
     /// destroy a class command previously occupying the same slot.
-    pub(super) command_replacements: HashMap<String, Vec<u32>>,
+    #[doc(hidden)]
+    pub command_replacements: HashMap<String, Vec<u32>>,
     /// Names dropped from [`Self::instance_classes`] because a *registry*
     /// object-factory binding (Tk widget path, tcllib naming factory) saw
     /// the same name bound to two different classes somewhere in the file
