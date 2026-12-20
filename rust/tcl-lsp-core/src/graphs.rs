@@ -467,6 +467,7 @@ fn document_unit(
             dialect: Some(profile),
             external_call_sites: None,
             declared_commands: Some(&declared),
+            source_binding_files: None,
         },
     )
 }
