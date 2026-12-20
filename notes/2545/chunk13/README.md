@@ -46,3 +46,12 @@ replay are pending.
 On `d3c1a9239a0e64fff93252725037bfde7983ab3c`, `rust-check` passed and `prep-pr` hit `ENOSPC` during smoke compilation. The failed generated target was cleared. The published #3065 head `bf70d57c6` has all eight required CI checks green. Merge current `rust` into the sync branch, complete the local gates with a clean target, then fast-forward the existing PR branch. The VM rows remain with chunk 11.
 
 [Gate logs and additional receipts](handoff-evidence/)
+
+## 20 December resync
+
+[PR #3065](https://github.com/bitwisecook/tcl-lsp/pull/3065) is at
+`fa8728576` with `rust` `fdeecbe762` merged. Both local gates passed, including
+all 30 smoke tests. Fresh TclVM matched all 30 pinned Tcl executions.
+Both focused CLI regressions passed and all five CLI probes were fresh.
+C25 awaits clean merged replay. C24 was verified on earlier merged `rust`.
+[Exact-head evidence](resume-fa872857/)

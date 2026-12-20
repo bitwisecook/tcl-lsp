@@ -93,3 +93,17 @@ exact-head CI and clean merged replay are pending.
 The published #3067 head is `9793f34919bcf5be6a2e034ef22203f18ea1a997`. A merge preview against `rust` `c9321c731` finds a conflict in `runtime/rust/src/cmd_error.rs` and automatically merges `rust/tcl-vm/src/cmd_try.rs`. Reconcile #3050’s cancellation behavior with the handler validation changes, refresh both local gates, and rerun the eleven pinned comparisons and standalone compiled-try regression before updating the PR.
 
 [Gate logs and additional receipts](handoff-evidence/)
+
+## 20 December resync
+
+[PR #3067](https://github.com/bitwisecook/tcl-lsp/pull/3067) is at
+`827453cd3` with `rust` `fdeecbe762` merged. Both local gates passed,
+including all 30 smoke tests. Fresh TclVM matched all eleven pinned C89
+runs and all five CLI probes were fresh. The focused TclVM and
+standalone suites passed 112 and 13 tests respectively. The original
+five compiled cancellation fixtures and the eval control matched
+stdout, stderr and exit status across the five pinned Tcl releases
+in both runtimes, giving 60 of 60 comparisons. The merge uses the
+existing compiled phase and cancellation paths and reuses the validated
+handler variable lists in compiled admission.
+[Exact-head evidence](resume-827453cd/)
