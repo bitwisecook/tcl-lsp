@@ -1973,10 +1973,10 @@
   {
     "key": "C221",
     "github_issue": 2953,
-    "status": "fixing",
+    "status": "verified complete",
     "owner": "command-table entry proof for sourced code",
     "title": "O126 removes a typed store whose binding a sourced file changed",
-    "evidence": "A fresh build of rust f593e57d4 confirms the same C221 behaviour as the C199 candidate 674d6ac39. Source lib.tcl can replace ::set before a retained procedure runs. The exact original prints 1, 2, 2 and the rewritten script prints 2, 2. The ordinary-library control prints 2 both ways. All five pinned Tcl references report empty stderr, exit 0 and normal completion with empty result. Fresh CLI and settled LSP both report W220 on the first store. The positioned entry-binding proof now protects typed stores after unread sources. Workspace analysis recovers W220 for an ordinary absolute source whose binding effects are proved. [Combined PR #3217](https://github.com/bitwisecook/tcl-lsp/pull/3217) is under exact CI and review. The finding remains fixing through clean merged replay. Repros, commands and evidence: notes/release-2.2.8/c221/README.md. Chunk 03 fail-first and pinned Tcl optimiser integration receipts: [#2953](notes/2953/chunk03/README.md)."
+    "evidence": "[PR #3217](https://github.com/bitwisecook/tcl-lsp/pull/3217) merged at rust `294af8a9d6db35e4033171b8db935f4b7c9775ea` after eight required checks and clean exact review. From a clean build, 225/225 pinned Tcl rewrite comparisons matched stdout, stderr, exit status and source completion/result. 45/45 native workspace runs, 100/100 fresh CLI and settled LSP diagnostics, seven watched-delete tests and the source-evidence e2e passed. The ordinary two-file control retains W220; inherited alias/eval and other opaque workspace entries remain conservative. [Clean merge receipts](notes/2953/chunk03/merged-294af8a9d/) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2953#issuecomment-7892211282). Issue closed. [Baseline and checkpoint evidence](notes/2953/chunk03/README.md)."
   },
   {
     "key": "C222",
