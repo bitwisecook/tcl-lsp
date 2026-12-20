@@ -1,0 +1,40 @@
+stock callback 1 from_callback {from_callback
+    while executing
+"error from_callback"
+    (procedure "callback" line 1)
+    invoked from within
+"callback"
+    invoked from within
+"catch $name message options"}
+noop callback 1 from_callback {from_callback
+    while executing
+"error from_callback"
+    (procedure "callback" line 1)
+    invoked from within
+"callback"
+    invoked from within
+"catch $name message options"}
+changed_unrelated callback 1 from_callback {from_callback
+    while executing
+"error from_callback"
+    (procedure "callback" line 1)
+    invoked from within
+"callback"
+    invoked from within
+"catch $name message options"}
+prefix abbreviated 1 from_callback {from_callback
+    while executing
+"error from_callback"
+    (procedure "abbreviated" line 1)
+    invoked from within
+"abbreviated"
+    invoked from within
+"catch $name message options"}
+restored callback 1 from_callback {from_callback
+    while executing
+"error from_callback"
+    (procedure "callback" line 1)
+    invoked from within
+"callback"
+    invoked from within
+"catch $name message options"}

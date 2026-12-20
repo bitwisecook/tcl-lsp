@@ -1,0 +1,84 @@
+--- Tcl 8.5
++++ tclvm 8.5
+@@ -1,5 +1,5 @@
+ original 1 from_callback 0
+-no_op 1 from_callback 0
++no_op 1 from_callback 1
+ mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+ fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+-restored 1 from_callback 0
++restored 1 from_callback 1
+--- Tcl 8.6
++++ tclvm 8.6
+@@ -1,5 +1,5 @@
+ original 1 from_callback 0
+-no_op 1 from_callback 0
++no_op 1 from_callback 1
+ mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+ fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+-restored 1 from_callback 0
++restored 1 from_callback 1
+--- Tcl 9.0
++++ tclvm 9.0
+@@ -1,5 +1,5 @@
+ original 1 from_callback 0
+-no_op 1 from_callback 0
++no_op 1 from_callback 1
+ mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+ fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+-restored 1 from_callback 0
++restored 1 from_callback 1
+--- Tcl 9.1
++++ tclvm 9.1
+@@ -1,5 +1,5 @@
+ original 1 from_callback 0
+-no_op 1 from_callback 0
++no_op 1 from_callback 1
+ mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+ fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+-restored 1 from_callback 0
++restored 1 from_callback 1
+--- Tcl 8.5
++++ run_script 8.5
+@@ -1,5 +1,5 @@
+ original 1 from_callback 0
+-no_op 1 from_callback 0
+-mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
++no_op 1 from_callback 1
++mapped 1 {wrong # args: should be "dict mapped dictionary ?key key ...?"} NONE
+ fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+-restored 1 from_callback 0
++restored 1 from_callback 1
+--- Tcl 8.6
++++ run_script 8.6
+@@ -1,5 +1,5 @@
+ original 1 from_callback 0
+-no_op 1 from_callback 0
+-mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
++no_op 1 from_callback 1
++mapped 1 {wrong # args: should be "dict mapped dictionary ?key ...?"} {TCL WRONGARGS}
+ fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+-restored 1 from_callback 0
++restored 1 from_callback 1
+--- Tcl 9.0
++++ run_script 9.0
+@@ -1,5 +1,5 @@
+ original 1 from_callback 0
+-no_op 1 from_callback 0
+-mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
++no_op 1 from_callback 1
++mapped 1 {wrong # args: should be "dict mapped dictionary ?key ...?"} {TCL WRONGARGS}
+ fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+-restored 1 from_callback 0
++restored 1 from_callback 1
+--- Tcl 9.1
++++ run_script 9.1
+@@ -1,5 +1,5 @@
+ original 1 from_callback 0
+-no_op 1 from_callback 0
+-mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
++no_op 1 from_callback 1
++mapped 1 {wrong # args: should be "dict mapped dictionary ?key ...?"} {TCL WRONGARGS}
+ fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+-restored 1 from_callback 0
++restored 1 from_callback 1
