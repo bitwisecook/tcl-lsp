@@ -2853,6 +2853,36 @@ fn diag_tcloo_path_observes_retirement_after_a_class_name_is_reused() {
     assert_eq!(unknown_lines, [7], "{rows:?}");
 }
 
+#[test]
+fn diag_tcloo_path_follows_the_release_during_active_namespace_teardown() {
+    let scratch = Scratch::new("tcloo-active-namespace-teardown");
+    scratch.write(
+        "active.tcl",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {\n\
+             K create ::shim::obj\n\
+             namespace eval ::app {\n\
+                 namespace path ::shim\n\
+                 namespace delete ::shim\n\
+                 puts [obj alpha]\n\
+             }\n\
+         }\n\
+         namespace eval app {obj alpha}\n",
+    );
+    for (dialect, expected) in [
+        ("tcl8.6", &[7, 10][..]),
+        ("tcl9.0", &[10][..]),
+        ("tcl9.1", &[10][..]),
+    ] {
+        let rows = diag_rows_in_with(&scratch, &["--dialect", dialect], &["active.tcl"]);
+        let unknown_lines: Vec<_> = rows
+            .iter()
+            .filter_map(|(_, code, line, _)| (code == "W123").then_some(*line))
+            .collect();
+        assert_eq!(unknown_lines, expected, "{dialect}: {rows:?}");
+    }
+}
+
 /// `::tcl::dict::with` reads its dictionary as `dict with` does; only the
 /// private-namespace hint tells the spellings apart (#2247).
 #[test]

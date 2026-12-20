@@ -281,15 +281,20 @@ impl CommandBindingRealm {
         self.facts.is_empty()
     }
 
-    /// Teardown offsets for the namespace, including deletion of its ancestors.
+    /// Deletion offsets for the namespace, optionally delayed until active
+    /// frames unwind. Includes deletions of ancestor namespaces.
     pub(crate) fn namespace_teardowns<'a>(
         &'a self,
         namespace: &'a str,
+        defer_active: bool,
     ) -> impl Iterator<Item = u32> + 'a {
         self.namespace_deletions
             .iter()
             .filter(move |(deleted, _)| namespace_tree_contains(deleted, namespace))
             .map(move |(deleted, at)| {
+                if !defer_active {
+                    return *at;
+                }
                 // Tcl retains a deleted namespace while its frame is active.
                 self.namespaces
                     .iter()

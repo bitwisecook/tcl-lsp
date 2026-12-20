@@ -270,13 +270,25 @@ fn resolve_instance_command_at<'a>(
         return receiver;
     }
     if !written.starts_with("::") {
+        // Tcl 8.6 stops searching a deleted path entry immediately. Tcl 9
+        // still searches it while the target namespace has an active frame.
+        let defer_path_teardown = proof_realm.is_some()
+            && tcl_dialect::TclVersion::from_dialect(Some(&result.dialect))
+                .is_some_and(|version| version >= tcl_dialect::TclVersion::V9_0);
         let mut receivers = result
             .namespace_path_history
             .possible_path_writes(&namespace, offset, call_body)
             .map(|(written_at, path)| {
                 let path_was_removed = |namespace: &str| {
                     proof_realm.is_some_and(|realm| {
-                        namespace_was_removed(realm, namespace, written_at, offset, call_body)
+                        namespace_was_removed(
+                            realm,
+                            namespace,
+                            written_at,
+                            offset,
+                            call_body,
+                            defer_path_teardown,
+                        )
                     })
                 };
                 let candidates = match path {
@@ -344,7 +356,7 @@ fn lookup_receiver_slot<'a>(
                 !slot_emptied_after(result, name, established, at)
                     && proof_realm.is_none_or(|realm| {
                         let namespace = tcl_syntax::naming::key_holder_and_tail(name).0;
-                        !namespace_was_removed(realm, namespace, established, at, body)
+                        !namespace_was_removed(realm, namespace, established, at, body, true)
                     })
             },
             |binding| {
@@ -436,6 +448,7 @@ fn class_command_survives(
                 established,
                 at,
                 call_body,
+                true,
             )
     };
     let rename_hop = |name, at| {
@@ -457,6 +470,7 @@ fn class_command_survives(
                         hop.established,
                         offset,
                         call_body,
+                        true,
                     )
             })
         })
@@ -468,9 +482,10 @@ fn namespace_was_removed(
     from: u32,
     offset: u32,
     call_body: Option<Span>,
+    defer_active: bool,
 ) -> bool {
     realm
-        .namespace_teardowns(namespace)
+        .namespace_teardowns(namespace, defer_active)
         .any(|at| from < at && in_effect_within(at, offset, call_body))
 }
 
