@@ -42,23 +42,28 @@ proc summary {frame} {
     return [list [dict get $frame type] $file [dict get $frame line]]
 }
 C create o
+proc install {body} {oo::define C method procDynamic {} $body}
+install {return [info frame 0]}
+oo::define C self method selfDynamic {} $body
 list [summary [o inlineDynamic]] [summary [o blockDynamic]] \
-    [summary [o blockLiteral]] [summary [o inlineLiteral]] [summary [C objectDynamic]]";
+    [summary [o blockLiteral]] [summary [o inlineLiteral]] [summary [C objectDynamic]] \
+    [summary [o procDynamic]] [summary [C selfDynamic]]";
     for (release, expected) in [
         (
             TclVersion::V8_6,
             "{source provenance.tcl 4} {proc {} 1} {source provenance.tcl 8} \
-             {source provenance.tcl 10} {source provenance.tcl 12}",
+             {source provenance.tcl 10} {source provenance.tcl 12} \
+             {source provenance.tcl 21} {source provenance.tcl 23}",
         ),
         (
             TclVersion::V9_0,
             "{proc {} 1} {proc {} 1} {source provenance.tcl 8} \
-             {source provenance.tcl 11} {proc {} 1}",
+             {source provenance.tcl 11} {proc {} 1} {proc {} 1} {proc {} 1}",
         ),
         (
             TclVersion::V9_1,
             "{proc {} 1} {proc {} 1} {source provenance.tcl 8} \
-             {source provenance.tcl 11} {proc {} 1}",
+             {source provenance.tcl 11} {proc {} 1} {proc {} 1} {proc {} 1}",
         ),
     ] {
         let mut interp = Interp::new();
