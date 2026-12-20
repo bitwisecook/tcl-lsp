@@ -1559,13 +1559,13 @@ Checked 2026-12-20T19:56Z on `rust` `294af8a9d` and board `658249cf5`. Thirty-fo
 <!-- end 05: add lines above this marker -->
 
 ### 06 TclOO navigation and properties
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
-- Branches & PRs:
-- Touching:
+- Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
+- State: active
+- Last check-in: 2026-12-20T20:14Z
+- Synced to rust at: `294af8a9d6db35e4033171b8db935f4b7c9775ea`
+- Claimed: #2994 C240 (2.2.8)
+- Branches & PRs: `codex/2.2.8-06-2994` (created from current rust)
+- Touching: C240 W123 consumer in `tcl-compiler::analyser::diagnostics::unresolved` and CLI diagnostic regression. Reusing the existing TclOO receiver and realm facts.
 - Merged & replayed:
 - Questions:
 - Answers:
