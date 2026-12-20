@@ -5240,6 +5240,7 @@ struct EvidenceHandles {
     live_publication_gate: Arc<Mutex<()>>,
     /// Serialises class-factory oracle changes with standalone index seeds.
     class_factory_generation: Arc<tokio::sync::RwLock<u64>>,
+    store: Arc<dyn vfs::SourceStore>,
 }
 
 struct CrossFileEvidenceSnapshot {
@@ -5250,12 +5251,13 @@ struct CrossFileEvidenceSnapshot {
     revision: salsa::Revision,
 }
 
-type CrossFileEvidenceUpdate = (
-    Uri,
-    tcl_lsp_db::SourceFile,
-    Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
-    bool,
-);
+struct CrossFileEvidenceUpdate {
+    uri: Uri,
+    file: tcl_lsp_db::SourceFile,
+    call_sites: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    source_bindings: Option<tcl_lsp_db::SourceBindingSnapshot>,
+    requires_self_refresh: bool,
+}
 
 #[derive(Default)]
 struct CrossFileEvidenceChanges {
@@ -5275,6 +5277,7 @@ impl EvidenceHandles {
             rehoming_gate: Arc::clone(&inputs.rehoming_gate),
             live_publication_gate: Arc::clone(&inputs.live_publication_gate),
             class_factory_generation: Arc::clone(&inputs.class_factory_generation),
+            store: Arc::clone(&inputs.store),
         }
     }
 }
@@ -5341,15 +5344,27 @@ async fn apply_cross_file_evidence_if_current(
         changed: Vec::with_capacity(pending.len()),
         requires_self_refresh: HashSet::new(),
     };
-    for (uri, file, want, requires_self_refresh) in pending {
-        if call_site_evidence_matches(file.external_call_sites(&*db).as_ref(), want.as_ref()) {
+    for update in pending {
+        let file = update.file;
+        let calls_changed = !call_site_evidence_matches(
+            file.external_call_sites(&*db).as_ref(),
+            update.call_sites.as_ref(),
+        );
+        let bindings_changed = file.source_binding_snapshot(&*db) != &update.source_bindings;
+        if !calls_changed && !bindings_changed {
             continue;
         }
-        file.set_external_call_sites(&mut *db).to(want);
-        if requires_self_refresh {
-            changes.requires_self_refresh.insert(uri.clone());
+        if calls_changed {
+            file.set_external_call_sites(&mut *db).to(update.call_sites);
         }
-        changes.changed.push(uri);
+        if bindings_changed {
+            file.set_source_binding_snapshot(&mut *db)
+                .to(update.source_bindings);
+        }
+        if update.requires_self_refresh || bindings_changed {
+            changes.requires_self_refresh.insert(update.uri.clone());
+        }
+        changes.changed.push(update.uri);
     }
     changes
 }
@@ -5421,26 +5436,46 @@ async fn sync_cross_file_evidence(handles: &EvidenceHandles) -> CrossFileEvidenc
     // `AssertUnwindSafe`: the closure only *reads* the database, and a
     // cancellation unwind discards the whole `pending` list without applying
     // anything, so no torn state can be observed afterwards.
+    let store = Arc::clone(&handles.store);
     let pending = crate::rt::spawn_blocking(move || {
         salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
             let covered = files_with_covered_load_targets(&snapshot, &files, &members);
+            let admitted = tcl_lsp_db::project_files_by_path(&*snapshot, project);
+            let mut disk_reads = HashMap::new();
             files
                 .into_iter()
                 .filter_map(|(uri, file)| {
-                    let want = if members.contains(&uri) {
-                        wanted_call_site_evidence(&snapshot, &uri, file, project, &covered)
-                    } else {
-                        None
-                    };
+                    let is_member = members.contains(&uri);
+                    let call_sites = is_member
+                        .then(|| {
+                            wanted_call_site_evidence(&snapshot, &uri, file, project, &covered)
+                        })
+                        .flatten();
+                    let source_bindings = is_member
+                        .then(|| {
+                            wanted_source_bindings(
+                                &snapshot,
+                                file,
+                                project,
+                                &admitted,
+                                store.as_ref(),
+                                &mut disk_reads,
+                            )
+                        })
+                        .flatten();
                     let have = file.external_call_sites(&*snapshot).as_ref();
                     let requires_self_refresh =
-                        members.contains(&uri) && !covered.contains(&uri) && have.is_some();
-                    (!call_site_evidence_matches(have, want.as_ref())).then_some((
-                        uri,
-                        file,
-                        want,
-                        requires_self_refresh,
-                    ))
+                        is_member && !covered.contains(&uri) && have.is_some();
+                    let bindings_changed =
+                        file.source_binding_snapshot(&*snapshot) != &source_bindings;
+                    (bindings_changed || !call_site_evidence_matches(have, call_sites.as_ref()))
+                        .then_some(CrossFileEvidenceUpdate {
+                            uri,
+                            file,
+                            call_sites,
+                            source_bindings,
+                            requires_self_refresh,
+                        })
                 })
                 .collect::<Vec<_>>()
         }))
@@ -5859,6 +5894,51 @@ fn wanted_call_site_evidence(
     covered
         .contains(uri)
         .then(|| tcl_lsp_db::file_external_call_sites(db, file, project))
+}
+
+/// Read only admitted, exact absolute filenames. An indexed relative edge
+/// uses the editor's project convention, which cannot prove Tcl's runtime
+/// working directory. An unsaved buffer cannot certify different disk bytes.
+fn wanted_source_bindings(
+    db: &tcl_lsp_db::TclDatabase,
+    file: tcl_lsp_db::SourceFile,
+    project: tcl_lsp_db::Project,
+    admitted: &std::collections::BTreeMap<String, tcl_lsp_db::SourceFile>,
+    store: &dyn vfs::SourceStore,
+    disk_reads: &mut HashMap<String, Option<String>>,
+) -> Option<tcl_lsp_db::SourceBindingSnapshot> {
+    let targets = tcl_lsp_db::file_source_targets(db, file);
+    let mut disk_epochs = std::collections::BTreeMap::new();
+    let files: tcl_compiler::command_binding::SourceBindingFiles = targets
+        .iter()
+        .filter_map(|target| {
+            let path = Path::new(&target.raw_path);
+            if !target.is_literal || !path.is_absolute() {
+                return None;
+            }
+            let &source = admitted.get(&target.raw_path)?;
+            if source == file {
+                return None;
+            }
+            let text = disk_reads
+                .entry(target.raw_path.clone())
+                .or_insert_with(|| store.read_to_string(path).ok())
+                .as_ref()?;
+            if source.text(db) != text {
+                return None;
+            }
+            disk_epochs.insert(
+                target.raw_path.clone(),
+                source.source_binding_disk_epoch(db),
+            );
+            Some((target.raw_path.clone(), text.clone()))
+        })
+        .collect();
+    (!files.is_empty()).then(|| tcl_lsp_db::SourceBindingSnapshot {
+        project,
+        files: Arc::new(files),
+        disk_epochs,
+    })
 }
 
 /// Whether a file's stored cross-file evidence already equals what the project
@@ -10116,6 +10196,24 @@ impl Backend {
         }
     }
 
+    /// A disk event must invalidate a previous source proof even while the
+    /// corresponding editor buffer remains unchanged.
+    async fn invalidate_source_binding_disk_files<'a>(
+        &self,
+        uris: impl IntoIterator<Item = &'a Uri>,
+    ) {
+        use salsa::Setter as _;
+
+        let mut db = self.db.lock().await;
+        let files = self.db_files.lock().await;
+        for uri in uris {
+            if let Some(&file) = files.get(uri) {
+                let next = file.source_binding_disk_epoch(&*db).wrapping_add(1);
+                file.set_source_binding_disk_epoch(&mut *db).to(next);
+            }
+        }
+    }
+
     /// Retire the salsa `SourceFile` input for `uri` (on `did_close`).  Lock
     /// order is `db` → `db_files` → `db_tombstones` →
     /// `db_project_members` → `db_project`, matching [`Self::db_set_source`].
@@ -10156,6 +10254,7 @@ impl Backend {
         };
         file.set_text(db).to(String::new());
         file.set_external_call_sites(db).to(None);
+        file.set_source_binding_snapshot(db).to(None);
         tombstones.insert(uri.clone(), file);
         true
     }
@@ -24615,6 +24714,7 @@ impl Backend {
             rehoming_gate: Arc::clone(&self.rehoming_gate),
             live_publication_gate: Arc::clone(&self.live_publication_gate),
             class_factory_generation: Arc::clone(&self.class_factory_generation),
+            store: Arc::clone(&self.store),
         };
         let factory_sync = sync_workspace_class_factories(
             &scan_handles,
@@ -25855,11 +25955,11 @@ impl LanguageServer for Backend {
     #[cfg(not(target_family = "wasm"))]
     async fn did_save(&self, params: DidSaveTextDocumentParams) {
         let uri = params.text_document.uri;
+        self.invalidate_source_binding_disk_files(std::iter::once(&uri))
+            .await;
         self.schedule_workspace_cache_refresh(std::iter::once(&uri))
             .await;
-        if self.index_write_permission().await.is_none() {
-            return;
-        }
+        let persist = self.index_write_permission().await.is_some();
         let edited = self
             .documents
             .lock("did_save: diagnostic revision")
@@ -25868,12 +25968,14 @@ impl LanguageServer for Backend {
             .filter(|doc| doc.decode_report.is_none() && !doc.outside_index())
             .map(|doc| (doc.revision, doc.dialect.clone()));
         if let Some((revision, dialect)) = edited {
-            self.diag_slots
-                .lock()
-                .await
-                .entry(uri.clone())
-                .or_default()
-                .saved_revision = Some(revision);
+            if persist {
+                self.diag_slots
+                    .lock()
+                    .await
+                    .entry(uri.clone())
+                    .or_default()
+                    .saved_revision = Some(revision);
+            }
             self.schedule_diagnostics(uri, dialect).await;
         }
     }
@@ -26433,6 +26535,10 @@ impl LanguageServer for Backend {
                 revived_while_open.push(uri);
             }
         }
+        self.invalidate_source_binding_disk_files(
+            deleted.iter().chain(&changed).chain(&revived_while_open),
+        )
+        .await;
         // Apply the orphan marks before any re-analysis is scheduled, so the
         // publish path (which consults the flag under the `documents` lock)
         // cannot re-add a just-retired path.
@@ -26517,6 +26623,19 @@ impl LanguageServer for Backend {
         // against the new domain.
         if domain_changed || package_changed {
             self.reschedule_all_open_documents().await;
+        } else {
+            // The buffer remains authoritative, but any entry proof derived
+            // from its former disk bytes must be refreshed for its sourcers.
+            let modified: Vec<_> = {
+                let docs = self.documents.lock("source_binding_disk_change").await;
+                revived_while_open
+                    .into_iter()
+                    .filter_map(|uri| docs.get(&uri).map(|doc| (uri, doc.dialect.clone())))
+                    .collect()
+            };
+            for (uri, dialect) in modified {
+                self.reschedule_diagnostics(uri, dialect).await;
+            }
         }
         // Re-read config.ini / .tcl-lsp.ini and re-apply with full precedence,
         // then rebuild the package database (libraryPaths may have changed) and
@@ -40290,6 +40409,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
 
         let first = sync_cross_file_evidence(&handles).await;
@@ -40366,6 +40486,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
         let captured = capture_cross_file_evidence_snapshot(&handles)
             .await
@@ -40409,6 +40530,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
         let initial = sync_cross_file_evidence(&handles).await;
         assert!(initial.changed.contains(&main));
@@ -40468,6 +40590,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
         let slots = Arc::new(Mutex::new(HashMap::from([(
             uri.clone(),
@@ -40510,6 +40633,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
         assert!(
             sync_cross_file_evidence(&handles)
@@ -40573,6 +40697,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
         assert!(
             sync_cross_file_evidence(&handles)
@@ -40596,7 +40721,13 @@ mod tests {
         let changed = apply_cross_file_evidence_if_current(
             &handles,
             captured_revision,
-            vec![(lib.clone(), lib_file, stale_want, false)],
+            vec![CrossFileEvidenceUpdate {
+                uri: lib.clone(),
+                file: lib_file,
+                call_sites: stale_want,
+                source_bindings: None,
+                requires_self_refresh: false,
+            }],
         )
         .await;
         assert!(
@@ -40647,6 +40778,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
 
         let database = backend.db.lock().await;
@@ -40733,6 +40865,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
 
         let publication = backend.live_publication_gate.lock().await;
@@ -43637,6 +43770,7 @@ proc p {} {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
         let (revision, file, factories) = {
             let db = backend.db.lock().await;

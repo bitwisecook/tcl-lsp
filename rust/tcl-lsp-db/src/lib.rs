@@ -195,7 +195,7 @@
 //! The full contract is written up in
 //! `docs/design/rust/salsa-interned-gc.md`.
 
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use tcl_compiler::cfg_builder::build_cfg_procedure_with_upvars_and_config;
@@ -671,6 +671,14 @@ pub struct SourceFile {
     /// — untouched.
     #[returns(ref)]
     pub external_call_sites: Option<Arc<CallSiteEvidence>>,
+    /// Disk contents verified for this document's literal absolute source
+    /// targets. A tracked read rechecks the admitted revision before use.
+    #[returns(ref)]
+    pub source_binding_snapshot: Option<SourceBindingSnapshot>,
+    /// Disk change notifications also invalidate evidence for an open
+    /// document whose editor buffer has not changed.
+    #[returns(copy)]
+    pub source_binding_disk_epoch: u64,
     /// The workspace's user-defined `TclOO` **class factories** (metaclasses),
     /// keyed by qualified name — the oracle that lets this file's walk
     /// classify `::tk::Megawidget create IconList …` when `::tk::Megawidget`
@@ -732,7 +740,7 @@ impl SourceFile {
         dialect: String,
         path: Option<String>,
     ) -> Self {
-        Self::with_call_site_evidence(db, text, dialect, path, None, None, None, None, 0)
+        Self::with_call_site_evidence(db, text, dialect, path, None, None, 0, None, None, None, 0)
     }
 }
 
@@ -975,6 +983,68 @@ pub struct Project {
     /// The project's files (workspace + open documents).
     #[returns(ref)]
     pub files: Vec<SourceFile>,
+}
+
+/// Exact bytes read by the host for literal absolute `source` targets.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SourceBindingSnapshot {
+    /// The admitted sources against which the disk read was checked.
+    pub project: Project,
+    /// The absolute Tcl word value and its strict UTF-8 disk contents.
+    pub files: Arc<tcl_compiler::command_binding::SourceBindingFiles>,
+    /// Watched disk revisions at the time the files were read.
+    pub disk_epochs: BTreeMap<String, u64>,
+}
+
+/// The active project files by exact path. Do not collapse aliases or
+/// reinterpret a relative Tcl path using the editor's source-graph convention.
+#[salsa::tracked(returns(clone))]
+pub fn project_files_by_path(
+    db: &dyn TclDb,
+    project: Project,
+) -> Arc<BTreeMap<String, SourceFile>> {
+    let mut exact = BTreeMap::new();
+    let mut ambiguous = HashSet::new();
+    for &file in project.files(db) {
+        if let Some(path) = file.path(db)
+            && exact.insert(path.clone(), file).is_some()
+        {
+            ambiguous.insert(path.clone());
+        }
+    }
+    exact.retain(|path, _| !ambiguous.contains(path));
+    Arc::new(exact)
+}
+
+/// Discard a disk proof as soon as an admitted file changes or leaves the
+/// project, even before the server has refreshed its published snapshot.
+#[salsa::tracked(returns(clone))]
+pub fn active_source_binding_files(
+    db: &dyn TclDb,
+    file: SourceFile,
+) -> Option<Arc<tcl_compiler::command_binding::SourceBindingFiles>> {
+    let snapshot = file.source_binding_snapshot(db).as_ref()?;
+    let admitted = project_files_by_path(db, snapshot.project);
+    let current = |path: &str, text: &str| {
+        admitted.get(path).is_some_and(|target| {
+            target.text(db).as_str() == text
+                && snapshot.disk_epochs.get(path) == Some(&target.source_binding_disk_epoch(db))
+        })
+    };
+    if snapshot
+        .files
+        .iter()
+        .all(|(path, text)| current(path, text))
+    {
+        return Some(Arc::clone(&snapshot.files));
+    }
+    let files: tcl_compiler::command_binding::SourceBindingFiles = snapshot
+        .files
+        .iter()
+        .filter(|(path, text)| current(path, text))
+        .map(|(path, text)| (path.clone(), text.clone()))
+        .collect();
+    (!files.is_empty()).then(|| Arc::new(files))
 }
 
 /// The project-wide set of declared `proc` qualified names — the cross-file
@@ -3012,10 +3082,19 @@ pub fn proc_taint_solve<'db>(
     let registry: &CommandRegistry = &registry;
     let external = file.external_call_sites(db).clone();
     let declared = declared_command_surface(db, file);
+    let source_binding_files = active_source_binding_files(db, file);
     let (cu, lattice_keys) = build_unit_with_keys(
         db,
         file.text(db),
-        unit_build_options(db, file, cfg, registry, external.as_deref(), &declared),
+        unit_build_options(
+            db,
+            file,
+            cfg,
+            registry,
+            external.as_deref(),
+            &declared,
+            source_binding_files.as_deref(),
+        ),
     );
     let taints = solve_taints(db, &cu, &lattice_keys, registry, &dialect);
 
@@ -3903,6 +3982,7 @@ fn unit_build_options<'a>(
     registry: &'a CommandRegistry,
     external: Option<&'a CallSiteEvidence>,
     declared: &'a DeclaredSurface,
+    source_binding_files: Option<&'a tcl_compiler::command_binding::SourceBindingFiles>,
 ) -> UnitBuildOptions<'a> {
     UnitBuildOptions {
         registry,
@@ -3912,6 +3992,7 @@ fn unit_build_options<'a>(
         external_call_sites: external,
         source_binding_files: None,
         declared_commands: Some(declared),
+        source_binding_files,
     }
 }
 
@@ -3975,10 +4056,19 @@ pub fn compilation_unit<'db>(
     };
     let external = file.external_call_sites(db).clone();
     let declared = declared_command_surface(db, file);
+    let source_binding_files = active_source_binding_files(db, file);
     Some(Arc::new(memoised_compilation_unit(
         db,
         file.text(db),
-        unit_build_options(db, file, cfg, &registry, external.as_deref(), &declared),
+        unit_build_options(
+            db,
+            file,
+            cfg,
+            &registry,
+            external.as_deref(),
+            &declared,
+            source_binding_files.as_deref(),
+        ),
     )))
 }
 
@@ -4457,6 +4547,7 @@ pub fn compiler_check_diagnostics_uncached_with_version(
             external_call_sites,
             source_binding_files: None,
             declared_commands: Some(&declared),
+            source_binding_files: None,
         },
     )
     .with_interprocedural(registry, dialect_opt);

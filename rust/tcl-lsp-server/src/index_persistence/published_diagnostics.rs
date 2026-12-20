@@ -824,12 +824,14 @@ impl Context {
                 format!("{:?}", file.workspace_class_factories(db)),
                 format!("{:?}", file.workspace_subclass_methods(db)),
                 classes,
+                tcl_lsp_db::active_source_binding_files(db, file).as_deref(),
             ));
             let call_sites = fingerprint(&file.external_call_sites(db).as_deref());
             let own_path = file.path(db).as_ref()?.clone();
             let own_dialect = file.dialect(db).clone();
             let document_only_valid = !cross_file
                 && file.external_call_sites(db).is_none()
+                && file.source_binding_snapshot(db).is_none()
                 && file.workspace_class_factories(db).is_none()
                 && file.workspace_subclass_methods(db).is_none()
                 && file.workspace_class_defs(db).is_none();
