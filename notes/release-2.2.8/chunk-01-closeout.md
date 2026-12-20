@@ -52,14 +52,17 @@ at `15aaff049` and the exact CLI replay at `78c3e0c04` showed that an
 alias to `source` or `eval $script` could still report W220 on the first
 observable store on all five dialects. The PR remains held.
 
-The shared correction on `codex/2.2.8-01-2953-entry` at `108c135e8`
+The shared correction on `codex/2.2.8-01-2953-entry` at `25a0af5af`
 requires a closed workspace entry and one exact admitted dependency. The
 compiler continues to check both files' executable effects. An additional
 admitted file invalidates the editor proof, even if the index finds no
-literal incoming source edge. Chunk 01 validates both diagnostic
-surfaces. Chunk 03 retains the combined PR, exact gates, merge and clean
-replay.
+literal incoming source edge. The exact checkpoint also restores the
+watched-delete lock order and passes seven watcher tests, 45 native rows
+and 90 fresh diagnostic rows. It is a fast-forward from the published PR
+head. Chunk 03 retains the combined PR, exact gates, merge and clean
+replay. The checkpoint is held pending publication and the exact checks.
 [Independent exact editor results](c221/repros/inherited-substitution/exact-15aaff049/)
+[Corrected checkpoint receipt](c221/final-entry-25a0af5af/)
 [Candidate receipt](c221/chunk-01-w220.md)
 
 ## Deferred and post-RC checkpoints
