@@ -1,3 +1,10 @@
+foreach name {Tcl tcl TclOO tcl::oo} {
+    set version [package provide $name]
+    set loader {}
+    if {$version ne {}} {set loader [package ifneeded $name $version]}
+    puts [list core $name [expr {$version ne {}}] [package versions $name] $loader]
+}
+
 package ifneeded identity 2.0 {package provide identity 2.0}
 package ifneeded identity 01.0 {error original}
 package ifneeded identity 1.0.0 {package provide identity 1.0}

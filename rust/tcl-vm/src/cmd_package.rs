@@ -893,15 +893,23 @@ mod tests {
                     "{version:?} provides {}",
                     core.name
                 );
+                assert_eq!(
+                    vm.package_ifneeded(core.name, core.version),
+                    core.ifneeded_stub.then_some("# Already present, OK?"),
+                    "{version:?} registers {}",
+                    core.name
+                );
             }
             // FN guard: a name this release does not pre-provide is absent,
             // not left over from the construction-time default pin (9.0).
             if version < TclVersion::V9_0 {
                 assert_eq!(vm.package_version("tcl"), None, "{version:?}");
                 assert_eq!(vm.package_version("tcl::oo"), None, "{version:?}");
+                assert!(vm.package_ifneeded_versions("tcl::oo").is_empty());
             }
             if version < TclVersion::V8_6 {
                 assert_eq!(vm.package_version("TclOO"), None, "{version:?}");
+                assert!(vm.package_ifneeded_versions("TclOO").is_empty());
             }
         }
     }
