@@ -1,0 +1,180 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/workspace/tcl-2953/target/debug/tcl",
+    "mtime": "2026-12-20T11:36:20Z",
+    "stale": false,
+    "newest_source": "specs/sdc_base.tclspec",
+    "newest_source_mtime": "2026-12-20T11:31:17Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.4",
+      "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "exit_code": 0,
+      "files": [
+        "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl8.5",
+      "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "exit_code": 0,
+      "files": [
+        "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl8.6",
+      "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "exit_code": 0,
+      "files": [
+        "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl9.0",
+      "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "exit_code": 0,
+      "files": [
+        "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl9.1",
+      "command": "/workspace/tcl-2953/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "exit_code": 0,
+      "files": [
+        "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [
+      "W220"
+    ],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "dialect": "tcl8.4",
+      "line1": 2,
+      "col1": 16,
+      "line0": 1,
+      "col0": 15,
+      "severity": "hint",
+      "code": "W220",
+      "message": "Assignment to 's' is never read",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "dialect": "tcl8.5",
+      "line1": 2,
+      "col1": 16,
+      "line0": 1,
+      "col0": 15,
+      "severity": "hint",
+      "code": "W220",
+      "message": "Assignment to 's' is never read",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "dialect": "tcl8.6",
+      "line1": 2,
+      "col1": 16,
+      "line0": 1,
+      "col0": 15,
+      "severity": "hint",
+      "code": "W220",
+      "message": "Assignment to 's' is never read",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "dialect": "tcl9.0",
+      "line1": 2,
+      "col1": 16,
+      "line0": 1,
+      "col0": 15,
+      "severity": "hint",
+      "code": "W220",
+      "message": "Assignment to 's' is never read",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "dialect": "tcl9.1",
+      "line1": 2,
+      "col1": 16,
+      "line0": 1,
+      "col0": 15,
+      "severity": "hint",
+      "code": "W220",
+      "message": "Assignment to 's' is never read",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    }
+  ],
+  "summary": [
+    {
+      "file": "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "dialect": "tcl8.4",
+      "exit_code": 0,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "dialect": "tcl8.5",
+      "exit_code": 0,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 0,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "dialect": "tcl9.0",
+      "exit_code": 0,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/workspace/tcl-audit-03/notes/release-2.2.8/c221/repros/rebound/main.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 0,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    }
+  ],
+  "oracle": []
+}

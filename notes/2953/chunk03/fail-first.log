@@ -1,0 +1,25 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 23s
+     Running tests/value_transfers_cli_opt.rs (target/debug/build/tcl-cli/61e9aaeb846b7010/out/value_transfers_cli_opt-61e9aaeb846b7010)
+
+running 1 test
+
+thread 'opt_keeps_stores_after_an_unread_source' (31904) panicked at rust/tcl-cli/tests/value_transfers_cli_opt.rs:2951:17:
+assertion `left == right` failed: tclsh8.4 full:
+source lib.tcl
+proc p {} {; set s 2; peek}
+p
+
+
+  left: Some((true, "2\n2\n"))
+ right: Some((true, "1\n2\n2\n"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test opt_keeps_stores_after_an_unread_source ... FAILED
+
+failures:
+
+failures:
+    opt_keeps_stores_after_an_unread_source
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 2.86s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli_opt`
