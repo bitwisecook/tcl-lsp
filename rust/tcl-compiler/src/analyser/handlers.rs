@@ -232,11 +232,7 @@ enum BodyCaller {
 /// (`""` for `::`), or `None` when the frame is chosen at run time and the
 /// walk cannot place a relative name.
 fn prefix_walk_name(word: &str, namespace: &str, unknown_frame: bool) -> Option<String> {
-    if word.starts_with("::") || namespace.is_empty() {
-        Some(crate::naming::qualify("", word))
-    } else {
-        (!unknown_frame).then(|| crate::naming::qualify(namespace, word))
-    }
+    (word.starts_with("::") || !unknown_frame).then(|| crate::naming::qualify(namespace, word))
 }
 
 /// The namespace an `interp alias` name is relative to (`""` for `::`): an
@@ -8324,14 +8320,17 @@ impl Analyser {
                 .filter(|word| !tcl_syntax::naming::is_dynamic_word(word))
         };
         let definition_name = |subject: &tcl_registry::TransitionSubject| {
-            literal(subject).map(str::to_owned).or_else(|| {
-                let tcl_registry::TransitionSubject::Unknown { argument_index, .. } = subject
-                else {
-                    return None;
-                };
-                let name = Self::simple_formal_word(seg, *argument_index)?;
-                Some(formals?.get(&name)?.as_ref()?.text.clone())
-            })
+            crate::alias::subject_word(subject, args)
+                .filter(|word| !tcl_syntax::naming::is_dynamic_word(word))
+                .map(str::to_owned)
+                .or_else(|| {
+                    let tcl_registry::TransitionSubject::Unknown { argument_index, .. } = subject
+                    else {
+                        return None;
+                    };
+                    let name = Self::simple_formal_word(seg, *argument_index)?;
+                    Some(formals?.get(&name)?.as_ref()?.text.clone())
+                })
         };
         let unknown_frame = walk.unknown_frames > 0;
         let place = |word: &str, namespace: &str| prefix_walk_name(word, namespace, unknown_frame);
@@ -8404,11 +8403,14 @@ impl Analyser {
                     if source_interpreter.literal().is_none()
                         || crate::alias::is_current_interpreter(source_interpreter)
                     {
-                        walk.invalidate(
-                            literal(name).and_then(|word| {
-                                place(word, interp_alias_namespace(namespace, word))
-                            }),
-                        );
+                        walk.invalidate(literal(name).and_then(|word| {
+                            let alias_namespace = interp_alias_namespace(namespace, word);
+                            prefix_walk_name(
+                                word,
+                                alias_namespace,
+                                unknown_frame && !alias_namespace.is_empty(),
+                            )
+                        }));
                     }
                 }
                 CommandBindingTransition::Delete {
