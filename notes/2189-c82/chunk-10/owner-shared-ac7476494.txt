@@ -1,0 +1,17 @@
+    Finished `test` profile [unoptimized] target(s) in 31.92s
+     Running unittests src/lib.rs (target/debug/build/tcl-cmd-core/d8613ba8b2b9905b/out/tcl_cmd_core-d8613ba8b2b9905b)
+test result: ok. 221 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+     Running unittests src/lib.rs (target/debug/build/tcl-dialect/e2d5fc0f58d30162/out/tcl_dialect-e2d5fc0f58d30162)
+test result: ok. 202 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+     Running tests/model_version_set.rs (target/debug/build/tcl-dialect/f641bd2ef3ed9934/out/model_version_set-f641bd2ef3ed9934)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+     Running tests/package_version_oracle.rs (target/debug/build/tcl-dialect/149860feef728dfc/out/package_version_oracle-149860feef728dfc)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+     Running unittests src/lib.rs (target/debug/build/tcl-platform/1256c651dfac1ca2/out/tcl_platform-1256c651dfac1ca2)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests tcl_cmd_core
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+   Doc-tests tcl_dialect
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests tcl_platform
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

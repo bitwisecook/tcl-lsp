@@ -1,0 +1,4 @@
+package.test:	Total	403	Passed	395	Skipped	8	Failed	0
+Number of tests skipped for each constraint:
+	7	testpreferstable
+	1	win
