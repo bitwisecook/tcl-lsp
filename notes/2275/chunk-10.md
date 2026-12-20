@@ -17,3 +17,5 @@ The targeted regression first failed on Tcl 8.5 at `7d08d09e7`. The correction `
 The whole alias matrix also repeats 96/96 exact comparisons with the fresh standalone runner at `3f5787ac1` and the TclVM binary from `db6235927`. TclVM, CLI and shared command source are identical between these commits. [Alias matrix](safe-clock-review/alias-review-pinned-3f5787ac1.json)
 
 A CLI rebuilt by the smoke target at `3f5787ac1` passes `tcl_probe.py --require-fresh` on both issue controls with zero diagnostics. The candidate Rust gate also passes with all 393 command backings. [#2269 fresh CLI](safe-clock-review/alias-cli-2269-3f5787ac1.log) [#2275 fresh CLI](safe-clock-review/alias-cli-2275-3f5787ac1.log) [Rust gate](safe-clock-review/rust-check-3f5787ac1.txt)
+
+Both exact local release gates passed at `3f5787ac1`, including all 30 smoke tests and backing for all 393 commands. [Prep-pr](safe-clock-review/prep-pr-3f5787ac1.txt)
