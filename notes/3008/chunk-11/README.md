@@ -59,3 +59,20 @@ profiles. Exact review and CI are pending under the post-RC runtime hold.
 
 The [settled LSP script control](published-lsp-36255ab63.json) reports zero
 diagnostics from the fresh server on the input [script](lsp-script-context.tcl).
+
+PR #3216 now publishes `1f10e491931f4c5e802fefa6713a48d7d2006d43` on
+mainline `294af8a9d`. Both local gates, 30 smokes, 393 backings, 83
+TclVM info tests and all five fresh CLI profiles passed at `8b5465a9c`.
+The later ordinary sync contained no overlapping paths and left the
+[candidate patch ID](publication-patch-id.txt) identical under Q05.5.
+The old `info_unimplemented_subcommands_error` expectation was
+corrected to cover the implemented `info frame` member. The standalone
+build and witnesses pass with and without libtommath. [Fresh CLI](cli-probe-8b5465a9c.json)
+· [Rust gate](rust-check-8b5465a9c.txt) · [Smoke gate](prep-pr-8b5465a9c.txt)
+
+Fresh products from the exact published head again matched 12/12
+literal-frame comparisons and 238/244 raw results. All six remaining
+differences have matching frame output and exit status, with different
+standalone example-runner stderr. [Frame controls](direct-uplevel/replay-1f10e4919.json)
+· [Broad replay](replay-1f10e4919.json) · [Issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7892100822)
+· [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50662870741)
