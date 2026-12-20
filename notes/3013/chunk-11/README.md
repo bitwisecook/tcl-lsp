@@ -32,7 +32,7 @@ Published [PR #3213](https://github.com/bitwisecook/tcl-lsp/pull/3213)
 at `61e78e28eec78090dcfb5f68cfd843115952ef1f`, synced to `fdeecbe76`.
 `make rust-check` and compact `make prep-pr` passed on that tree,
 including all 30 smoke tests and command backing for 393 commands.
-The selected smoke scope and both local gates ran unchanged. The exact
+The exact
 published diagnostic probe is marked fresh in all five dialects.
 GitHub CI and review are pending. The post-RC runtime order holds the
 merge and clean merged replay.
@@ -50,3 +50,12 @@ The compact rebuild at the exact published `61e78e28e` passed the full
 preceded the workspace-full failure. Its redundant compact rerun was
 stopped after the successful prep-pr to give the remaining touched-crate
 suites disk and CPU capacity.
+
+The full standalone owner suite on `61e78e28e` caught a TclOO `info consts`
+regression (785 unit tests passed, one failed). The archived control
+[tcloo-constant-alias.tcl](tcloo-constant-alias.tcl) returns `{} 1 9` in
+Tcl 9.0.5, Tcl 9.1.0 and TclVM. The published standalone candidate returned
+`X 1 9`, exposing a global alias as an instance constant. Correction
+`af1726ba0` keeps the automatic projection’s direct object cell. The
+corrected standalone suite passed all 1,064 tests. Its exact publication
+gates are running.
