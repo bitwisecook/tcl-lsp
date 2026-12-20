@@ -34,3 +34,18 @@ interpreter and the trace observes both writes.
 
 [Exact #3217 review finding](https://github.com/bitwisecook/tcl-lsp/pull/3217#discussion_r4993264653).
 Chunk 03 owns the single-PR source-target traversal correction.
+
+## Incoming alias control
+
+Replace the last command in the driver with these two lines:
+
+```tcl
+interp alias {} enter {} source
+enter {/absolute/main.tcl}
+```
+
+All five pinned interpreters still print `1`, `2`, `2` with empty
+stderr and exit 0. The same fresh `326248d21` server still emits W220
+([result](alias-candidate-before.json)). This exercises the same
+inherited interpreter state without a literal `source` head in the
+driver's call to the entry. The board tracks it as Q01.23.
