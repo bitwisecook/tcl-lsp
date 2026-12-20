@@ -1,0 +1,292 @@
+[
+  {
+    "case": "delayed-tcl8.4",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "delayed-tcl8.5",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "delayed-tcl8.6",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "delayed-tcl9.0",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "delayed-tcl9.1",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "ordinary-tcl8.4",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:07:52Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": [
+      {
+        "file": "main.tcl",
+        "line0": 1,
+        "col0": 15,
+        "end_line0": 1,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 2,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "ordinary-tcl8.5",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:07:52Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": [
+      {
+        "file": "main.tcl",
+        "line0": 1,
+        "col0": 15,
+        "end_line0": 1,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 2,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "ordinary-tcl8.6",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:07:52Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": [
+      {
+        "file": "main.tcl",
+        "line0": 1,
+        "col0": 15,
+        "end_line0": 1,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 2,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "ordinary-tcl9.0",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:07:52Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": [
+      {
+        "file": "main.tcl",
+        "line0": 1,
+        "col0": 15,
+        "end_line0": 1,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 2,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "ordinary-tcl9.1",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:07:52Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": [
+      {
+        "file": "main.tcl",
+        "line0": 1,
+        "col0": 15,
+        "end_line0": 1,
+        "end_col0": 16,
+        "text": "s",
+        "line1": 2,
+        "col1": 16,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read"
+      }
+    ]
+  },
+  {
+    "case": "rebound-tcl8.4",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:07:52Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "rebound-tcl8.5",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:07:52Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "rebound-tcl8.6",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "rebound-tcl9.0",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "rebound-tcl9.1",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "trailing-tcl8.4",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "trailing-tcl8.5",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "trailing-tcl8.6",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "trailing-tcl9.0",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  },
+  {
+    "case": "trailing-tcl9.1",
+    "binary": {
+      "path": "/workspace/tcl-2953/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T13:09:41Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-f5q.svg",
+      "newest_source_mtime": "2026-12-20T13:05:52Z"
+    },
+    "diagnostics": []
+  }
+]
