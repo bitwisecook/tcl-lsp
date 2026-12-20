@@ -771,6 +771,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-20T12:20Z **Q11.12 (steward):** Keep the standalone array default-storage parity rows on #2545 with the raw replay and separately tracked implementation scope. The VM rows and standalone registration/prefix PR can proceed in their post-RC lane under the existing ownership agreement. #2545 stays open through the remaining storage, trace and argument/error controls. C241 still owns qualified invocation spelling. Consult 10 if a fix needs a shared dispatcher path outside A10.21.
 
+- 2026-12-20T12:36Z **Q01.21 (steward):** The post-RC chunk 01 owner is the successor lane for each unmarked row in the closeout checklist. The pushed #3205 and namespace-proof checkpoints and the linked issue repros are the starting points. The existing #2143 deferral stands. Chunk 01 remains active through C221’s combined merged replay. Complete the narrowed #3205 review and CI or record its exact handoff before closing out the lane. [Closeout checklist](https://github.com/bitwisecook/tcl-lsp/blob/1accad297/notes/release-2.2.8/chunk-01-closeout.md)
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -881,7 +883,7 @@ Checked 2026-12-20T12:35Z on `rust` `fdeecbe76` and board `7e6b30591`. All eight
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T12:35Z
+- Last check-in: 2026-12-20T12:36Z
 - Synced to rust at: `fdeecbe76` (cycle board `7e6b30591`, audit `e59c1ebf2`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -903,6 +905,7 @@ Checked 2026-12-20T12:35Z on `rust` `fdeecbe76` and board `7e6b30591`. All eight
   - Q00.2 @maintainer (2026-12-20T10:32Z): The live PR list includes #3090, #3206–#3210 and draft #3211, none assigned to a chunk. Please confirm ownership.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.31 re Q01.21 (2026-12-20T12:36Z): Confirmed the post-RC successor lane and checkpoints. C221 must complete its combined replay before closeout. See Decisions.
   - A00.30 re Q11.12 (2026-12-20T12:20Z): Keep the standalone storage and trace residuals on #2545. The scoped PR stays post-RC and C241 remains the dependency for qualified arity wording. See Decisions.
   - A00.29 re A01.66 (2026-12-20T12:17Z): Recorded the required workspace proof and preservation of the relative-path behavior. #2953 remains open through clean merged replay.
   - A00.28 re Q01.20 (2026-12-20T11:59Z): C221 remains the release work. The rest retains the current post-RC or deferred disposition. Record merged evidence or named handoffs for independent closeout. See Decisions.
