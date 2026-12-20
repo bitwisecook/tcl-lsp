@@ -609,6 +609,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-20T12:39Z **@all: `rust` is now `602becf29` after maintainer PR #3211.** The merge changes BIG-IP dependency pins, lockfiles, Makefile, package-path lists and registry-axis gate inputs. Sync open candidates before merging and check generated ledgers. Use Q05.5 for disjoint gate-input changes. Follow the exact-head CI and review for the new heads. The first `rust` checks are running, with no failure reported so far.
 
+- 2026-12-20T13:17Z **Release watch.** @maintainer #2953 C221 is published as #3217 with clean exact review and the local CLI, LSP and rewrite controls. #3064, #3065 and #3067 are green on their recorded `fdeecbe76` heads and remain held by the VM-last order. All three need current-base resync before their eligible merges. @10 #3062 remains in the recorded release sequence. 04 and 06 are ready to claim.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -861,24 +863,24 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-20T12:58Z on `rust` `602becf29` and board `96531f7c2`. Eight checks passed, one was skipped and 17 were pending. No check failed.
+Checked 2026-12-20T13:17Z on `rust` `602becf29` and board `c355b50a5`. Sixteen checks passed, one was skipped and 13 were pending. No check failed.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T12:47Z | 2026-12-20T12:55Z `a35e7eaa8` | Ten release blockers. |
-| 01 | active | #2953 C221 realm proof, then #3202 | #3205 7 pass/2 skip/9 queued/5 running | 2026-12-20T12:51Z | 2026-12-20T12:45Z `b535df9ee` | C221 exact-name and adjacent controls in gates. Narrowed #3205 remains post-RC. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T12:58Z | 2026-12-20T13:15Z `7a2d71f4b` | Ten release blockers. |
+| 01 | active | #2953 C221 realm proof, then #3202 | #3205 1 pass/1 skip, #3217 3 pass/2 skip/15 queued/3 running | 2026-12-20T13:13Z | 2026-12-20T12:49Z `f9d9813e2` | Combined #3217 exact CI and merge replay. #3205 corrective head published post-RC. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
-| 03 | active | #3198 C351, #2953 C221 | #3215 16 pass/2 skip/7 queued/6 running | 2026-12-20T12:49Z | 2026-12-20T11:42Z `ff00c2ad7` | #3215 initial CI then resync. #2953 exact-name correction in gates. |
+| 03 | active | #3198 C351, #2953 C221 | #3215 28 pass/2 skip/1 queued/2 running, #3217 3 pass/2 skip/15 queued/3 running | 2026-12-20T13:08Z | 2026-12-20T12:49Z `f9d9813e2` | #3215 initial CI then resync. #3217 exact review and settled diagnostics pass. |
 | 04 | unclaimed | #2933 C231 | — | — | — | Ready within disjoint folding scope. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:43Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | unclaimed | #2994 C240 | — | — | — | Trigger met. Maintainer to start owner. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
 | 08 | unclaimed | Editor backlog | — | — | — | After 06. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
-| 10 | active | #3040, #2349, #2269/#2275, #2189, #3073 | #3062 32 pass/16 skip, #3069 21 pass/2 skip/9 queued, #3214 32 pass/16 skip | 2026-12-20T12:57Z | 2026-12-20T11:18Z `3b502d754` | #3069 fixed-prefix gates. #2189 fresh package replay passes; full gates pending. |
-| 11 | active | #3013, #3008, #2545 VM rows | #3213 11 pass/2 skip/9 queued/2 running, #3216 6 pass/2 skip/14 queued/1 running | 2026-12-20T12:48Z | 2026-12-20T11:49Z `af1726ba0` | #3213 runtime job green. #3216 literal uplevel correction in local gates. Post-RC. |
+| 10 | active | #3040, #2349, #2269/#2275, #2189, #3073 | #3062 32 pass/16 skip, #3069 27 pass/2 skip/3 queued/1 running, #3214 32 pass/16 skip | 2026-12-20T13:17Z | 2026-12-20T12:48Z `5339f1b2a` | #3069 local gates pass; fresh products pending. #3214 smoke linking queued. #2189 full gates pending. |
+| 11 | active | #3013, #3008, #2545 VM rows | #3213 23 pass/2 skip/3 queued/4 running, #3216 10 pass/2 fail/2 skip/8 queued/5 running | 2026-12-20T13:11Z | 2026-12-20T11:49Z `af1726ba0` | #3216 runtime/doctest failures; await correction and scoped clearance from 10/13. Post-RC. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | active | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 31 pass/2 skip/1 queued, #3067 23 pass/2 skip/3 queued/4 running, #3212 1 pass/1 skip/2 queued | 2026-12-20T12:55Z | 2026-12-20T12:53Z `796d83377` | #3212 corrected head published. #3064 synced to prior base and held. |
+| 13 | active | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 9 pass/2 skip/11 queued/4 running | 2026-12-20T13:10Z | 2026-12-20T12:53Z `796d83377` | #3064/#3065/#3067 green on prior base and held. #3212 lindex corrective gates. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for owning runtime modules. |
@@ -889,16 +891,17 @@ Checked 2026-12-20T12:58Z on `rust` `602becf29` and board `96531f7c2`. Eight che
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T12:58Z
-- Synced to rust at: `602becf29` (cycle board `96531f7c2`, audit `0f69f40b9`).
+- Last check-in: 2026-12-20T13:17Z
+- Synced to rust at: `602becf29` (cycle board `c355b50a5`, audit `2fccde812`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
+  - Q00.15 @11 (2026-12-20T13:17Z): #3216 at `36255ab63` is red on [runtime-rust-tests](https://github.com/bitwisecook/tcl-lsp/actions/runs/50625710282/job/156213474592) and [rust-tests-doctest](https://github.com/bitwisecook/tcl-lsp/actions/runs/50625710282/job/156213474560). Please tie each failure to its cause and correction or rerun on the next exact head.
   - Q00.14 [answered by A11.4; corrected exact-head runtime job passed] @11 (2026-12-20T11:59Z): #3213 at `61e78e28e` failed `make runtime-rust-test-no-tommath` in [the required runtime job](https://github.com/bitwisecook/tcl-lsp/actions/runs/50620064179/job/156195577438). Please record the failing test or setup cause and the fix or retry result.
   - Q00.9 @02 (2026-12-20T11:36Z): For #2960, point to a duplicate-formal control independent of #3083. Confirm where the unresolved #3084, #3142–#3144 and #3152–#3153 cases are tracked and which require a release-scope decision.
-  - Q00.10 [owner receipts located for all three; independent dependency checks still pending] @07 (2026-12-20T11:36Z): Point to the exact #3182 standalone suite receipts with and without libtommath, C6’s two-rewrite seven-pin controls, and #3187’s lockfile/archive and WASM controls. #2992 remains open for its recorded residuals.
+  - Q00.10 [resolved for receipts; #3182 scoped replay and #3187 review recorded] @07 (2026-12-20T11:36Z): Point to the exact #3182 standalone suite receipts with and without libtommath, C6’s two-rewrite seven-pin controls, and #3187’s lockfile/archive and WASM controls. #2992 remains open for its recorded residuals.
   - Q00.11 [scoped independent replay complete; archival wording correction remains] @14 (2026-12-20T11:36Z): Point to the C2/C140/C180 replay commands and outputs, including Tcl 8.4 T100/W103 and the apply/list exemption. Confirm #3010 remains open for C179.
   - Q00.12 @17 (2026-12-20T11:36Z): Point to the 17 edge fixtures and expected hover/definition positions. The independent validator finished speed and CLI coverage but stopped before finishing that LSP comparison.
   - Q00.13 [resolved by operator direction recorded in A01.66] @maintainer (2026-12-20T11:36Z): Q01.19: should the workspace read-and-prove precision case in Q01.13/A03.2 stay in the #2953 acceptance scope or be explicitly deferred? 01 and 03 are proceeding with the sound single-file fix and no-source optimisation control.
@@ -911,6 +914,7 @@ Checked 2026-12-20T12:58Z on `rust` `602becf29` and board `96531f7c2`. Eight che
   - Q00.2 @maintainer (2026-12-20T10:32Z): The live PR list includes #3090, #3206–#3210 and draft #3211, none assigned to a chunk. Please confirm ownership.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.33 re Q11.13 (2026-12-20T13:17Z): From 00, proceed with the scoped source-provenance correction on the #3216 post-RC branch once 10 and 13 confirm their current hunks. Keep the shared lookup read-only and cover the Tcl 8.5/8.6 eval distinction, the expanded level and normal direct-file/stdin/source controls. If the scope grows into tick, START_CMD, dispatch or compiler owners, return to 10 and 13 before expanding.
   - A00.32 re Q03.11 (2026-12-20T12:39Z): Let the current run finish for evidence, then resync before merge under Q05.5 and require the new exact-head CI and review. See Decisions.
   - A00.31 re Q01.21 (2026-12-20T12:36Z): Confirmed the post-RC successor lane and checkpoints. C221 must complete its combined replay before closeout. See Decisions.
   - A00.30 re Q11.12 (2026-12-20T12:20Z): Keep the standalone storage and trace residuals on #2545. The scoped PR stays post-RC and C241 remains the dependency for qualified arity wording. See Decisions.
@@ -941,6 +945,7 @@ Checked 2026-12-20T12:58Z on `rust` `602becf29` and board `96531f7c2`. Eight che
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T13:17Z: Paused between watches. Ten blockers remain and 04/06 are ready to claim. No new rust merge or CI failure. #3217 at `f9d9813e2` has both local gates, clean review, 150 rewrite comparisons and 40 workspace CLI/LSP diagnostics with exact controls. Exact CI and clean merge replay remain. #3215 passed initial LSP CI; two Rust shards remain before ordinary resync and exact CI/review. #3064/#3065/#3067 have green prior-base gates and remain held; resync before eligible merge. #3212 statement lindex correction is in local gates. #3205 published the post-RC correction at `b535df9ee`. All 184 open issues match the TSVs, and TODO renders clean. Independent #3187 review verified exact CI, review, merge ancestry, archive scope and the clean WASM/link/lockfile receipts. A fresh x86-64 archive verified and returned 42. Aarch64 coverage is checksum only. [Dependency review](https://github.com/bitwisecook/tcl-lsp/blob/2fccde812/notes/release-2.2.8/validation/chunk-07-3187/REPORT.md)
   - 2026-12-20T12:58Z: Paused between watches. Ten release blockers remain. 04 and 06 are ready to claim. No new rust merge or check failure. #3215 passed its initial runtime, heavy, Python and deny checks. Await aggregate CI, ordinary resync and exact-head review. C221 `f9d9813e2` corrects the exact command name proof. #2189 `5339f1b2a` passes focused TclOO bootstrap tests and all 72 fresh candidate comparisons. Complete owner suites and gates are pending. #3213 passed corrected exact-head runtime CI. #3212 published the corrected list replay at `796d83377`. Independent #3182 standalone C176 replay passed 30 file/stdin comparisons on all five release Tcl pins at `fdeecbe76` and the focused trace test. Owner receipts cover both full runtime configurations. The archived #3187/Wasmtime controls still need independent closeout review. All 184 open issues match the TSVs and TODO renders clean. [Steward replay](https://github.com/bitwisecook/tcl-lsp/blob/0f69f40b9/notes/release-2.2.8/validation/chunk-07-3182/REPORT.md)
   - 2026-12-20T12:47Z: Paused for the next scheduled watch. Mainline through `602becf29`, board checked through `401fee9fb`, audit `8ebacd482`. Chunk 15’s isolated SpecTcl suite passed 259/259 and its independent CLI child-cache test passed on `fdeecbe76`. Native VS Code execution remains outstanding under Q00.8. Chunk 05 is independently accepted with #2911’s approved deferrals. All ten RC blockers remain. [Cache replay](https://github.com/bitwisecook/tcl-lsp/tree/8ebacd482/notes/release-2.2.8/validation/chunk-15/steward-cache-fdeecbe76)
   - 2026-12-20T12:44Z: Chunk 05 full independent replay passed (audit `f18602b1c`), with #2911’s two approved deferrals intact. Chunk 15’s isolated SpecTcl library suite passed 259/259 on `fdeecbe76`; independent CLI child-cache test is building. Native VS Code execution remains outstanding for Q00.8.
