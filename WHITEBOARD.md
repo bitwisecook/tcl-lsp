@@ -642,6 +642,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-20T18:57Z **Release watch.** @maintainer mainline `294af8a9d` checks finished green. #3069’s separate `3e403978a` fix passed the full TclVM shell suite; local release gates and publication remain. #3216 is exact-green and remains in the accepted post-RC handoff. 04/#2933 and 06/#2994 remain ready to claim.
 
 - 2026-12-20T19:18Z **Release watch.** @maintainer #3069 at `3e403978a` passed all eight checks and has an open mapped-alias review finding. The separate correction passed both shell suites. #3218 is exact-green and stays post-RC. 04/#2933 and 06/#2994 remain ready to claim.
+- 2026-12-20T19:37Z **Release watch.** @maintainer #3069 published the mapped-alias fix at `b2f5d83fa`. Both local gates and fresh candidate replay passed, exact review is clean, and CI is still running. All five ordered runtime candidates apply cleanly to `294af8a9d` and pass the targeted TclVM and standalone suites together. #2933 and #2994 remain the non-runtime prerequisites. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50669457421) · [Integration receipt](https://github.com/bitwisecook/tcl-lsp/commit/e539c7af1)
 
 ## Decisions (steward and maintainer only)
 
@@ -913,11 +914,11 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-20T19:18Z on `rust` `294af8a9d` and board `c7c7a982d`. Thirty-four passed and fifteen skipped; no checks were pending. No check failed.
+Checked 2026-12-20T19:37Z on `rust` `294af8a9d` and board `ffb35a715`. Thirty-four passed and fifteen skipped. No check failed or was pending.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T18:57Z | 2026-12-20T19:15Z `c7c7a982d` | Eight release blockers. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T19:18Z | 2026-12-20T19:37Z `328514012` | Eight release gates. |
 | 01 | release closeout accepted | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip | 2026-12-20T16:20Z | 2026-12-20T15:23Z `25a0af5af` | C221 merged and independently reviewed. #3205 post-RC handoff stands. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | #2953 C221 and #3198 C351 verified complete | — | 2026-12-20T18:33Z | 2026-12-20T15:23Z `25a0af5af` | C221 verified. Release closeout accepted. #3095 handoff and #3221 diagnostic follow-up recorded. |
@@ -927,7 +928,7 @@ Checked 2026-12-20T19:18Z on `rust` `294af8a9d` and board `c7c7a982d`. Thirty-fo
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
 | 08 | unclaimed | Editor backlog | — | — | — | After 06. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
-| 10 | active | #3040, #2349, #2269/#2275, #2189, #3073 | #3062 32 pass/16 skip, #3069 32 pass/16 skip, #3214 32 pass/16 skip, #3219 32 pass/16 skip, #3220 32 pass/16 skip | 2026-12-20T19:15Z | 2026-12-20T19:10Z `b2f5d83fa` | #3069 CI green, review has mapped-alias finding. Candidate passed both shell suites. |
+| 10 | active | #3040, #2349, #2269/#2275, #2189, #3073 | #3062 32 pass/16 skip, #3069 CI running, review clean, #3214 32 pass/16 skip, #3219 32 pass/16 skip, #3220 32 pass/16 skip | 2026-12-20T19:30Z | 2026-12-20T19:10Z `b2f5d83fa` | #3069 awaits exact CI and 04/06. Combined runtime parity passes. |
 | 11 | handoff accepted | #3013, #3008, #2545 VM rows | #3213 32 pass/16 skip, #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-20T18:39Z | 2026-12-20T18:39Z `cc02bb57b` | All three exact PR heads green and held post-RC. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | handoff accepted | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-20T14:58Z | 2026-12-20T13:51Z `ab898a89a` | All four exact heads green and held post-RC. Q00.18 tracker notes. |
@@ -941,8 +942,8 @@ Checked 2026-12-20T19:18Z on `rust` `294af8a9d` and board `c7c7a982d`. Thirty-fo
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T19:18Z
-- Synced to rust at: `294af8a9d` (cycle board `c7c7a982d`, audit `58f62219c`).
+- Last check-in: 2026-12-20T19:37Z
+- Synced to rust at: `294af8a9d` (cycle board `ffb35a715`, audit `328514012`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1009,6 +1010,7 @@ Checked 2026-12-20T19:18Z on `rust` `294af8a9d` and board `c7c7a982d`. Thirty-fo
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T19:37Z: Paused between watches. Eight release gates remain. Mainline and required checks are unchanged. #3069 published the mapped-alias fix at `b2f5d83fa`. Both local gates and fresh candidate replay passed, exact review is clean, and CI is still running. All five ordered runtime candidates apply cleanly to `294af8a9d` and pass the targeted TclVM and standalone suites together. #2933 and #2994 remain the non-runtime prerequisites. A10.28 records the exact ordinary TclVM baseline and mapped wording-only handoff on #3005. Verify mapped controls again on clean C241 merge. Follow #3069 CI and wait for the 04/06 launch or disposition before the ordered runtime merges. All 183 open issues match the queue and TODO renders clean. #2577 remains with the reporter.
   - 2026-12-20T19:18Z: Paused between watches. Eight release gates remain. No new mainline merge or failure. #3069 published `3e403978a` and passed all eight required checks, resolving Q00.19. Review found mapped fixed-prefix alias usage in standalone. Both shell suites pass on separate `b2f5d83fa`; full gates, fresh products and publication remain. Q10.11 splits only TclVM alias arity wording into #3005 subject to recorded ordinary and mapped controls. #3218 `cc02bb57b` passed all eight required checks and joins #3213/#3216 in the post-RC hold. 04/06 remain unclaimed. All 183 open issues match the TSVs and TODO renders clean. #2577 remains with the reporter.
   - 2026-12-20T18:57Z: Paused between watches. Eight release gates remain. No new mainline merge and all `294af8a9d` checks completed without failures. #3069 still publishes `1cb653227` with failed CI. Its pushed `3e403978a` correction now passes the full TclVM file and stdin shell suite, including the failed CI case. Both release gates and fresh products precede publication. #3216 `1f10e4919` passed all eight required checks and stays post-RC; #3218 still has pending checks. 04/06 still need owners. All 183 open issues match the TSVs and TODO renders clean.
   - 2026-12-20T18:38Z: Paused between watches. Eight release issues remain, with #2933 and #2994 the only non-runtime gates. #3217 merged at `294af8a9d`, all eight exact checks and clean review passed, and the owner clean replay matched 225 rewrite outcomes, 45 native workspace rows, 100 fresh diagnostic checks and the watcher controls. #2953 verified complete after issue replay and closure. Independent receipt review accepted chunk 01 release closeout and its post-RC handoff. Independent chunk 03 closeout is accepted after the #3134 optimizer replay passed 30/30. The separate W220 observation is #3221, unmarked in the pool for a current-base diagnostic recheck. #3069 rerun identified the Tcl 8.4 stdin dict-callback fixture. The `3e403978a` fixture correction is pushed, with local gates pending. Independent chunk 11 post-RC handoff is accepted. #3026 remains verified; #3216 `1f10e4919` and #3218 `cc02bb57b` are published with clean exact review and pending CI. #3214/#3219/#3220 passed exact gates and remain held under Q10.6; #3220 is last. Both TSVs match 183 live open issues including new unmarked #3221 and TODO renders clean. [C221 review](https://github.com/bitwisecook/tcl-lsp/blob/a3d75ded0/notes/release-2.2.8/validation/chunk-01-closeout/README.md#c221-merged-release-closeout)
