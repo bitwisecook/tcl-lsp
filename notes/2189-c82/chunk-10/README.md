@@ -47,3 +47,5 @@ Fresh products built at `5339f1b2a` match all 72 comparisons on Tcl 8.4.20, 8.5.
 The corrected `5339f1b2a` passes exact `make rust-check`, including agreement across 393 command backings. Its exact `prep-pr` and complete owner suites are running. [Rust gate](rust-check-5339f1b2a.txt)
 
 Exact `prep-pr` also passed on `5339f1b2a`, with all 30 smoke tests. Full touched-workspace and standalone suites are active on the same SHA. [Prep-pr](prep-pr-5339f1b2a.txt)
+
+The complete candidate owner suites at `5339f1b2a` pass 2224 workspace and 1041 standalone tests. This includes both WASM coroutine executions, TclOO package version variables and the pinned startup and package discovery controls. The two release gates, fresh paired product replay and owner suites are complete. [Workspace suites](owner-workspace-5339f1b2a.txt) [Standalone suite](owner-standalone-5339f1b2a.txt)
