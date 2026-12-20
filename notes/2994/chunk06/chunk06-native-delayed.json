@@ -1,0 +1,23 @@
+[
+  {
+    "fixture": "delayed-teardown.tcl",
+    "patchlevel": "8.6.18",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"obj\"\n    while executing\n\"obj alpha\"\n    (in namespace eval \"::app\" script line 4)\n    invoked from within\n\"namespace eval ::app {\n        namespace path ::shim\n        namespace delete ::shim\n        puts [obj alpha]\n    }\"\n    (in namespace eval \"::shim\" script line 3)\n    invoked from within\n\"namespace eval shim {\n    K create ::shim::obj\n    namespace eval ::app {\n        namespace path ::shim\n        namespace delete ::shim\n        puts [...\"\n    (file \"/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl\" line 2)\n"
+  },
+  {
+    "fixture": "delayed-teardown.tcl",
+    "patchlevel": "9.0.5",
+    "exit": 1,
+    "stdout": "hit\n",
+    "stderr": "invalid command name \"obj\"\n    while executing\n\"obj alpha\"\n    (in namespace eval \"::app\" script line 1)\n    invoked from within\n\"namespace eval app {obj alpha}\"\n    (file \"/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl\" line 10)\n"
+  },
+  {
+    "fixture": "delayed-teardown.tcl",
+    "patchlevel": "9.1.0",
+    "exit": 1,
+    "stdout": "hit\n",
+    "stderr": "invalid command name \"obj\"\n    while executing\n\"obj alpha\"\n    (in namespace eval \"::app\" script line 1)\n    invoked from within\n\"namespace eval app {obj alpha}\"\n    (file \"/workspace/scratch/chunk06-replay/delayed-teardown/delayed-teardown.tcl\" line 10)\n"
+  }
+]

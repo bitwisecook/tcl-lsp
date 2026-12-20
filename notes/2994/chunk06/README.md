@@ -74,3 +74,16 @@ The Tcl 9.1 Tk attribute-table analogue remains clear of W123 at both
 calls in fresh CLI and settled LSP. See the [fixture](repros/tk-control.tcl)
 and [receipt](tk-control-f1cada810.json). The unmarked issue scopes and
 their archived controls are indexed in the [handoff](HANDOFF.md).
+
+## Tcl release difference during active teardown
+
+The [active frame fixture](replay/delayed-teardown/delayed-teardown.tcl)
+observes a path pointing to a namespace whose evaluation frame is still
+active when deletion is requested. Tcl 8.6.18 rejects that path call
+immediately. Tcl 9.0.5 and 9.1.0 print `hit` while the frame is active
+and reject the call after it unwinds. The [pinned native output](chunk06-native-delayed.json)
+records the start and end of dispatch on the three releases.
+`463047ac9` passes the ten focused CLI tests, including precise W123
+lines for this case on all three supported releases. The
+[teardown replay driver](replay/run-teardown-control.py) checks this
+release-specific control through fresh CLI and LSP binaries.
