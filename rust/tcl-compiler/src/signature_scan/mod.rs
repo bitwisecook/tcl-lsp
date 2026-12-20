@@ -174,6 +174,17 @@ mod tests {
     }
 
     #[test]
+    fn source_targets_include_command_substitutions() {
+        let r = run("list [source /a.tcl] \"prefix-[list [source /b.tcl]]\" {[source /not.tcl]}");
+        let targets: Vec<_> = r
+            .source_targets
+            .iter()
+            .map(|target| (target.raw_path.as_str(), target.is_literal))
+            .collect();
+        assert_eq!(targets, [("/a.tcl", true), ("/b.tcl", true)]);
+    }
+
+    #[test]
     fn interp_alias_local_recorded() {
         let r = run("interp alias {} myalias {} puts hello");
         assert!(r.command_aliases.contains_key("::myalias"));

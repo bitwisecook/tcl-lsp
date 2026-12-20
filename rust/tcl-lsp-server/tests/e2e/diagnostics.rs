@@ -2882,27 +2882,29 @@ fn w220_requires_current_disk_evidence_for_an_absolute_source() {
     // executes the otherwise clean main script in the same interpreter.
     let driver = root.join("driver.tcl");
     let driver_uri = tower_lsp_server::ls_types::Uri::from_file_path(&driver).expect("driver URI");
-    std::fs::write(
-        &driver,
-        format!(
-            "proc ::observe {{command operation}} {{puts $command}}\n\
-             trace add execution ::set enter ::observe\nsource {{{}}}\n",
-            main.display()
-        ),
-    )
-    .expect("write driver");
-    lsp.notify(
-        "workspace/didChangeWatchedFiles",
-        serde_json::json!({ "changes": [{ "uri": driver_uri.as_str(), "type": 1 }] }),
-    );
-    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, |diags| !dead_first_store(diags));
+    let source = format!("source {{{}}}", main.display());
+    for invocation in [&source, &format!("list [{source}]")] {
+        std::fs::write(
+            &driver,
+            format!(
+                "proc ::observe {{command operation}} {{puts $command}}\n\
+                 trace add execution ::set enter ::observe\n{invocation}\n"
+            ),
+        )
+        .expect("write driver");
+        lsp.notify(
+            "workspace/didChangeWatchedFiles",
+            serde_json::json!({ "changes": [{ "uri": driver_uri.as_str(), "type": 1 }] }),
+        );
+        lsp.await_diagnostics_settled(main_uri.as_str(), timeout, |diags| !dead_first_store(diags));
 
-    std::fs::remove_file(driver).expect("delete driver");
-    lsp.notify(
-        "workspace/didChangeWatchedFiles",
-        serde_json::json!({ "changes": [{ "uri": driver_uri.as_str(), "type": 3 }] }),
-    );
-    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, dead_first_store);
+        std::fs::remove_file(&driver).expect("delete driver");
+        lsp.notify(
+            "workspace/didChangeWatchedFiles",
+            serde_json::json!({ "changes": [{ "uri": driver_uri.as_str(), "type": 3 }] }),
+        );
+        lsp.await_diagnostics_settled(main_uri.as_str(), timeout, dead_first_store);
+    }
     drop(lsp);
     std::fs::remove_dir_all(root).expect("remove workspace");
 }
