@@ -622,19 +622,29 @@ mod tests {
     }
 
     #[test]
-    fn info_script_is_shared_with_coroutines_and_isolated_from_children() {
+    fn info_script_is_shared_with_coroutines() {
+        // Native coroutine threads can replace and release each other's
+        // filename objects, so per-thread allocation counters do not balance.
+        let mut interp = Interp::new();
+        let source = br"info script parent
+            proc inner {} {set started [info script]; info script child; yield $started; info script}
+            set started [coroutine c inner]
+            set caller [info script]
+            info script outer
+            set resumed [c]
+            list $started $caller $resumed [info script]";
+        assert_eq!(run(&mut interp, source), b"parent child outer outer");
+    }
+
+    #[test]
+    fn info_script_is_isolated_from_child_interpreters() {
         leak_free(|i| {
             let source = br"info script parent
-                proc inner {} {set started [info script]; info script child; yield $started; info script}
-                set started [coroutine c inner]
-                set caller [info script]
-                info script outer
-                set resumed [c]
                 interp create child
                 set childBefore [interp eval child {info script}]
                 set childAfter [interp eval child {info script independent}]
-                list $started $caller $resumed $childBefore $childAfter [info script]";
-            assert_eq!(run(i, source), b"parent child outer {} independent outer");
+                list $childBefore $childAfter [info script]";
+            assert_eq!(run(i, source), b"{} independent parent");
         });
     }
 
