@@ -253,7 +253,7 @@ impl Value {
         }
         let (generated, past_cap) = match &*self.0.intrep.borrow() {
             IntRep::Str => (TclText::from(""), false),
-            IntRep::Path(path) => (TclText::from_bytes(path), false),
+            IntRep::Path(path) => (TclText::from_bytes(path.to_vec()), false),
             IntRep::Int(n) => (TclText::utf8(number::print_wide(*n)), false),
             IntRep::Double(f) => (TclText::utf8(number::print_double(*f)), false),
             IntRep::Bool(b) => (TclText::from(if *b { "1" } else { "0" }), false),

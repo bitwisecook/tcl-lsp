@@ -146,11 +146,14 @@ fn vm_output(src: &str, release: TclVersion, entry: Entry) -> String {
 #[test]
 fn host_file_evaluation_restores_the_previous_script_filename() {
     for release in RELEASES {
-        let profile = tcl_registry::model::resolve_environment(release.dialect_name()).unit_profile();
+        let profile =
+            tcl_registry::model::resolve_environment(release.dialect_name()).unit_profile();
         let mut vm = Vm::new();
         vm.set_dialect_profile(profile);
         vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
-        let initial = vm.eval_source("info script prior").expect("initial filename");
+        let initial = vm
+            .eval_source("info script prior")
+            .expect("initial filename");
         assert!(initial.code.is_ok(), "{release:?}");
         for top_level in [false, true] {
             let result = vm.eval_file(

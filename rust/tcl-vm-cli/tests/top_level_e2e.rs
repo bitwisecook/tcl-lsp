@@ -1299,7 +1299,11 @@ puts [list renamed [catch {show script a b} result] $result [show script]]
         RELEASES,
         "puts [list initial [info script]]\nputs [list set [info script contextual] [info script]]\nputs [list again [info script]]\n",
         true,
-        ("initial {}\nset contextual contextual\nagain contextual\n", "", 0),
+        (
+            "initial {}\nset contextual contextual\nagain contextual\n",
+            "",
+            0,
+        ),
     );
     assert_releases(
         RELEASES,
