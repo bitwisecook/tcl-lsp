@@ -11262,7 +11262,11 @@ impl Vm {
 
     /// Normalise the same filename object returned by `info script`.
     pub(crate) fn normalised_script_filename(&self) -> Option<Rc<[u8]>> {
-        let filename = self.script_filename.as_ref()?;
+        self.normalise_filename(self.script_filename.as_ref()?)
+    }
+
+    /// Convert the original filename object to a path while keeping its spelling.
+    pub(crate) fn normalise_filename(&self, filename: &Value) -> Option<Rc<[u8]>> {
         let release = self.runtime_version;
         let host = self.host();
         if let Some(path) = filename

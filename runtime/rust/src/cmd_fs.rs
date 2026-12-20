@@ -70,6 +70,8 @@ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     };
     let filename = words[parsed.file];
     let path = obj_bytes(filename);
+    // C converts the filename object before opening the file.
+    let _ = interp.normalise_filename(filename);
     let path_text = as_str(&path);
     let read = interp
         .host()

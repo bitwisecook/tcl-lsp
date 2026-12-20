@@ -320,6 +320,8 @@ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let filename = args[parsed.file].clone();
     let path = filename.to_str();
+    // C converts the filename object before opening the file.
+    let _ = vm.normalise_filename(&filename);
     let read = vm
         .host()
         .filesystem()

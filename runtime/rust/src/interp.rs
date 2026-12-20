@@ -3839,9 +3839,13 @@ impl Interp {
             .map(crate::expr::Owned::as_ptr)
     }
 
-    /// Normalise the retained filename for a directly evaluated file frame.
+    /// Normalise the retained filename for a source frame.
     fn normalised_script_filename(&self) -> Option<Rc<[u8]>> {
-        let filename = self.current_script()?;
+        self.normalise_filename(self.current_script()?)
+    }
+
+    /// Convert the original filename object to a path while keeping its spelling.
+    pub(crate) fn normalise_filename(&self, filename: *mut TclObj) -> Option<Rc<[u8]>> {
         let release = self.runtime_version();
         let host = self.host();
         if let Some(path) = obj::normalised_path(filename)
