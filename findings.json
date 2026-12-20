@@ -1973,10 +1973,10 @@
   {
     "key": "C221",
     "github_issue": 2953,
-    "status": "deferred",
+    "status": "fixing",
     "owner": "command-table entry proof for sourced code",
     "title": "O126 removes a typed store whose binding a sourced file changed",
-    "evidence": "A fresh build of rust f593e57d4 confirms the same C221 behaviour as the C199 candidate 674d6ac39. Source lib.tcl can replace ::set before a retained procedure runs. The exact original prints 1, 2, 2 and the rewritten script prints 2, 2. The ordinary-library control prints 2 both ways. All five pinned Tcl references report empty stderr, exit 0 and normal completion with empty result. Fresh CLI and settled LSP both report W220 on the first store. Deferred pending a shared entry-binding proof for sourced code that also supports the existing store-observer precision controls. Repros, commands and evidence: notes/release-2.2.8/c221/README.md."
+    "evidence": "A fresh build of rust f593e57d4 confirms the same C221 behaviour as the C199 candidate 674d6ac39. Source lib.tcl can replace ::set before a retained procedure runs. The exact original prints 1, 2, 2 and the rewritten script prints 2, 2. The ordinary-library control prints 2 both ways. All five pinned Tcl references report empty stderr, exit 0 and normal completion with empty result. Fresh CLI and settled LSP both report W220 on the first store. Deferred pending a shared entry-binding proof for sourced code that also supports the existing store-observer precision controls. Repros, commands and evidence: notes/release-2.2.8/c221/README.md. Chunk 03 fail-first and pinned Tcl optimiser integration receipts: [#2953](notes/2953/chunk03/README.md)."
   },
   {
     "key": "C222",
@@ -2889,9 +2889,9 @@
   {
     "key": "C351",
     "github_issue": 3198,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Optimiser: tailcalled command relative uplevel/upvar reaches caller-of-caller; fold still wrong (older)",
-    "evidence": "notes/release-2.2.8/validation/chunk-03-3191/REPORT.md"
+    "evidence": "notes/release-2.2.8/validation/chunk-03-3191/REPORT.md Chunk 03 fail-first, selected-frame aliases and exact replay fixtures: [#3198](notes/3198/chunk03/README.md)."
   },
   {
     "key": "C352",

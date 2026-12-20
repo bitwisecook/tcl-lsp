@@ -1938,8 +1938,9 @@
     "note": "C217 optimiser fix merged via #3047 at c700a85c8. Its clean rewrite replay matched all 75 comparisons. The compiled return fix merged via #3063 at 8fd3a9191 after all eight required CI checks and clean review. A clean TclVM build matched all 20 file and source comparisons against Tcl 8.4.20–9.1.0. Fresh CLI probes and disassembly passed on all five release profiles. [Receipts](notes/2952/chunk13/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2952#issuecomment-7782495092). PR #3063 merged at `rust` `8fd3a919`. On a clean build of the merge, all 20 TclVM comparisons matched Tcl 8.4.20–9.1.0. Both halves are replayed, and the issue closed 2026-12-16. [Merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2952#issuecomment-7782495092)"
   },
   "2953": {
-    "status": "reproduced",
-    "note": "Tracks C221. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18T09:3xZ: the maintainer confirmed every (2.2.8) item in PROMPTS.md stays a release item; the RC waits for this one."
+    "status": "fixing",
+    "note": "Tracks C221. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18T09:3xZ: the maintainer confirmed every (2.2.8) item in PROMPTS.md stays a release item; the RC waits for this one. 2026-12-20: chunk 01 published the binding checkpoint and chunk 03 integrated it at `8b8c01360`. The pinned Tcl CLI test is red on `4a49c9e88` and green on the integration head. Local gates and the workspace precision decision remain pending. [Receipts](notes/2953/chunk03/README.md).",
+    "owner": "2.2.8 chunks 01 and 03"
   },
   "2954": {
     "status": "verified complete",
@@ -2724,9 +2725,9 @@
     "note": "Filed by 01 as the #3128 round-11 alias-history follow-up, deferred per Decision 2026-12-18T13:20Z."
   },
   "3198": {
-    "status": "reproduced",
+    "status": "fixing",
     "owner": "2.2.8 chunk 03",
-    "note": "C351. Filed from the #3195 validation; older (base and b1051336 fold it too). Natural owner 03. 2026-12-18: (2.2.8) by the maintainer, owner chunk 03."
+    "note": "C351. Filed from the #3195 validation; older (base and b1051336 fold it too). Natural owner 03. 2026-12-18: (2.2.8) by the maintainer, owner chunk 03. 2026-12-20: fail-first regression and selected-frame variants recorded, with fix candidate `ff00c2ad7` pushed. Exact-head static review passed; replay and gates are running. [Receipts](notes/3198/chunk03/README.md)."
   },
   "3199": {
     "status": "verified complete",
