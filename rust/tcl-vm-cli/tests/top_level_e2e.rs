@@ -1264,3 +1264,31 @@ fn a_braced_or_escaped_name_before_a_paren_is_not_an_element() {
         );
     }
 }
+
+#[test]
+fn info_locals_follows_compiled_slot_order() {
+    let script = r"set exterior 7
+proc inspect {arg_z arg_a} {
+    set local_y 1
+    array set local_b {k 2}
+    global exterior
+    set gone 0
+    unset gone
+    return [list [info locals] [info locals *_?]]
+}
+puts [inspect 3 4]
+puts [list [info locals]]
+";
+    for stdin in [true, false] {
+        assert_releases(
+            &["8.4", "8.5", "8.6", "9.0", "9.1"],
+            script,
+            stdin,
+            (
+                "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+                "",
+                0,
+            ),
+        );
+    }
+}
