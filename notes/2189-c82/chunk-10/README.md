@@ -49,3 +49,5 @@ The corrected `5339f1b2a` passes exact `make rust-check`, including agreement ac
 Exact `prep-pr` also passed on `5339f1b2a`, with all 30 smoke tests. Full touched-workspace and standalone suites are active on the same SHA. [Prep-pr](prep-pr-5339f1b2a.txt)
 
 The complete candidate owner suites at `5339f1b2a` pass 2224 workspace and 1041 standalone tests. This includes both WASM coroutine executions, TclOO package version variables and the pinned startup and package discovery controls. The two release gates, fresh paired product replay and owner suites are complete. [Workspace suites](owner-workspace-5339f1b2a.txt) [Standalone suite](owner-standalone-5339f1b2a.txt)
+
+All eight required CI checks and clean exact review passed on PR #3219 at `d6bbd9205cc8d5ee87664c2a8acf3c32a5caae0b`. All review threads are resolved. The release merge order still places this after #3040, #2349 and the alias repair. Recheck the base before merging and replay the package controls from a clean build of the resulting merge. [Required checks](core-loader-review/ci-d6bbd9205.tsv) [Exact GitHub review](core-loader-review/pr-3219-github-d6bbd9205.json)

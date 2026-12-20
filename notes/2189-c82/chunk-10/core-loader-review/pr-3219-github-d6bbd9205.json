@@ -1,0 +1,20 @@
+{
+  "headRefOid": "d6bbd9205cc8d5ee87664c2a8acf3c32a5caae0b",
+  "mergeStateStatus": "CLEAN",
+  "reviewDecision": "",
+  "state": "OPEN",
+  "exact_review": {
+    "url": "https://github.com/bitwisecook/tcl-lsp/pull/3219#issuecomment-7888027592",
+    "commit_sha": "d6bbd9205cc8d5ee87664c2a8acf3c32a5caae0b",
+    "has_any_findings": false,
+    "has_unresolved_findings": false,
+    "status": "completed"
+  },
+  "viewerSubscription": "SUBSCRIBED",
+  "reviewThreads": {
+    "pageInfo": {
+      "hasNextPage": false
+    },
+    "nodes": []
+  }
+}
