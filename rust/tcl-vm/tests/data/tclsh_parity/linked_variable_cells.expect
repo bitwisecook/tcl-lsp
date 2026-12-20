@@ -18,6 +18,7 @@ K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
+existing-alias: G
 listing: ::tt::declared
 exists: 0 0
 trace-lookup: ::tt::traced
@@ -37,6 +38,12 @@ rewrite-read: 0 global
 rewrite-global: 0 global
 rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
 replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+unset-events: {direct whole}
 removed 1 {can't read "released": no such variable} NONE
 declared 1 {can't read "reserved": no such variable} NONE
 linked 1 {can't read "target": no such variable} NONE
@@ -61,6 +68,7 @@ K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
+existing-alias: G
 listing: ::tt::declared
 exists: 0 0
 trace-lookup: ::tt::traced
@@ -80,6 +88,12 @@ rewrite-read: 0 global
 rewrite-global: 0 global
 rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
 replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+unset-events: {direct whole}
 removed 1 {can't read "released": no such variable} NONE
 declared 1 {can't read "reserved": no such variable} NONE
 linked 1 {can't read "target": no such variable} NONE
@@ -104,6 +118,7 @@ K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
+existing-alias: G
 listing: ::tt::declared
 exists: 0 0
 trace-lookup: ::tt::traced
@@ -123,6 +138,12 @@ rewrite-read: 0 global
 rewrite-global: 0 global
 rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
 replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+unset-events: {direct whole}
 removed 1 {can't read "released": no such variable} NONE
 declared 1 {can't read "reserved": no such variable} NONE
 linked 1 {can't read "target": no such variable} NONE
@@ -147,6 +168,7 @@ K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
+existing-alias: G
 listing: ::tt::declared
 exists: 0 0
 trace-lookup: ::tt::traced
@@ -166,6 +188,12 @@ rewrite-read: 0 global
 rewrite-global: 0 global
 rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
 replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+unset-events: {direct whole}
 removed 1 {can't read "released": no such variable} NONE
 declared 1 {can't read "reserved": no such variable} NONE
 linked 1 {can't read "target": no such variable} NONE
@@ -190,6 +218,7 @@ K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
+existing-alias: G
 listing: ::tt::declared
 exists: 0 0
 trace-lookup: ::tt::traced
@@ -209,6 +238,12 @@ rewrite-read: 0 global
 rewrite-global: 0 global
 rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
 replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+unset-events: {direct whole}
 removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
 declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
 linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
@@ -233,6 +268,7 @@ K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
+existing-alias: G
 listing: ::tt::declared
 exists: 0 0
 trace-lookup: ::tt::traced
@@ -252,6 +288,12 @@ rewrite-read: 0 global
 rewrite-global: 0 global
 rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
 replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+unset-events: {direct whole}
 removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
 declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
 linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
@@ -276,6 +318,7 @@ K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
+existing-alias: G
 listing: ::tt::declared
 exists: 0 0
 trace-lookup: ::tt::traced
@@ -295,6 +338,12 @@ rewrite-read: 1 {can't read "e(k)": no such variable}
 rewrite-global: 0 global
 rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
 replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+unset-events: {direct whole}
 removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
 declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
 linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
@@ -319,6 +368,7 @@ K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
+existing-alias: G
 listing: ::tt::declared
 exists: 0 0
 trace-lookup: ::tt::traced
@@ -338,6 +388,12 @@ rewrite-read: 1 {can't read "e(k)": no such variable}
 rewrite-global: 0 global
 rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
 replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+unset-events: {direct whole}
 removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
 declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
 linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
@@ -362,6 +418,7 @@ K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
+existing-alias: G
 listing: ::tt::declared
 exists: 0 0
 trace-lookup: ::tt::traced
@@ -381,6 +438,12 @@ rewrite-read: 1 {can't read "e(k)": no such variable}
 rewrite-global: 0 global
 rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
 replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+unset-events: {direct whole}
 removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
 declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
 linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
@@ -405,6 +468,7 @@ K:0:
 Q:1:can't upvar from variable to itself
 U:1:can't upvar from variable to itself
 L:1:can't upvar from variable to itself
+existing-alias: G
 listing: ::tt::declared
 exists: 0 0
 trace-lookup: ::tt::traced
@@ -424,6 +488,12 @@ rewrite-read: 1 {can't read "e(k)": no such variable}
 rewrite-global: 0 global
 rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
 replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+unset-events: {direct whole}
 removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
 declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
 linked 1 {can't read "target": no such variable} {TCL READ VARNAME}

@@ -38,6 +38,8 @@ puts Q:[catch {upvar 0 gx ::gx} m]:$m
 puts U:[catch {upvar 0 selfMissing selfMissing} m]:$m
 upvar #0 gx gxalias
 puts L:[catch {upvar #0 gxalias gx} m]:$m
+upvar 0 gxalias gxalias
+puts "existing-alias: [set gxalias]"
 
 # Trace registration creates a lookup-visible cell without declaring it.
 namespace eval ::tt {}
@@ -96,6 +98,25 @@ show rewrite-global {set ::e(k)}
 array set ::x::e {k replacement}
 show rewrite-created {set elink again}
 show replacement {set ::x::e(k)}
+# Keep this alias and its target in the global namespace. Tcl 9 also
+# attempts to recover the old key when reading a cross-namespace alias.
+array set old_array {k old}
+upvar #0 old_array(k) old_link
+unset old_array
+array set old_array {k replacement}
+show detached-read {set old_link}
+show detached-index-read {set old_link(other)}
+show detached-index-write {set old_link(other) value}
+
+# Unsetting an undefined element still destroys its old trace.
+proc record_unset {label args} {lappend ::unset_events $label}
+set unset_events {}
+trace add variable pending(k) unset {record_unset direct}
+show pending-unset {unset pending(k)}
+puts "pending-traces: [list [trace info variable pending(k)]]"
+trace add variable pending(k) unset {record_unset whole}
+unset pending
+puts "unset-events: [list $unset_events]"
 
 # The last scalar alias release removes its undefined namespace binding.
 proc check_missing {label script} {
