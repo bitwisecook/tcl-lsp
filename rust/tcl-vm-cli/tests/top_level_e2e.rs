@@ -204,6 +204,41 @@ puts [list arity $message]
 }
 
 #[test]
+fn literal_uplevel_reports_its_body_location_only_in_a_direct_file() {
+    let script = r"proc frame_summary {frame} {
+    set file {}
+    if {[dict exists $frame file]} {set file [file tail [dict get $frame file]]}
+    return [list [dict get $frame type] [dict get $frame line] $file]
+}
+puts [frame_summary [uplevel 0 {info frame 0}]]
+puts [frame_summary [uplevel 0 {
+    info frame 0
+}]]
+set body {info frame 0}
+puts [frame_summary [uplevel 0 $body]]
+proc compiled {} {uplevel #0 {info frame 0}}
+puts [frame_summary [compiled]]
+";
+    let releases = &["8.5", "8.6", "9.0", "9.1"];
+    assert_releases(
+        releases,
+        script,
+        false,
+        (
+            "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+            "",
+            0,
+        ),
+    );
+    assert_releases(
+        releases,
+        script,
+        true,
+        ("eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n", "", 0),
+    );
+}
+
+#[test]
 fn info_frame_tracks_source_methods_and_the_current_coroutine_caller() {
     let script = r#"proc describe {frame} {
     set result {}
