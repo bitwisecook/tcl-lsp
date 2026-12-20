@@ -49,6 +49,7 @@ pub struct DiagWorkspace {
     index: WorkspaceIndex,
     keys: Vec<Option<String>>,
     source_binding_files: SourceBindingFiles,
+    sourced_inputs: HashSet<String>,
 }
 
 impl DiagWorkspace {
@@ -78,10 +79,12 @@ impl DiagWorkspace {
         follow_sources(&mut index, &mut dialects);
         (dialects.len() > 1).then(|| {
             let source_binding_files = source_binding_files(&index, &dialects);
+            let sourced_inputs = sourced_inputs(&index, &keys);
             Self {
                 index,
                 keys,
                 source_binding_files,
+                sourced_inputs,
             }
         })
     }
@@ -91,10 +94,41 @@ impl DiagWorkspace {
         self.keys.get(i)?.as_deref().map(|uri| WorkspaceView {
             index: &self.index,
             uri,
-            source_binding_files: (!self.source_binding_files.is_empty())
-                .then_some(&self.source_binding_files),
+            source_binding_files: (!self.source_binding_files.is_empty()
+                && !self.sourced_inputs.contains(uri))
+            .then_some(&self.source_binding_files),
         })
     }
+}
+
+/// A file sourced by another workspace script can inherit that caller's
+/// binding table, even when its own first command is a literal source.
+fn sourced_inputs(index: &WorkspaceIndex, inputs: &[Option<String>]) -> HashSet<String> {
+    let mut absolute = HashSet::new();
+    let mut relative_names = HashSet::new();
+    for source in index.sources() {
+        if !source.is_literal {
+            return inputs.iter().flatten().cloned().collect();
+        }
+        let path = Path::new(&source.raw_path);
+        if path.is_absolute() {
+            absolute.insert(existing_path(path));
+        } else if let Some(tail) = path.file_name() {
+            relative_names.insert(tail.to_ascii_lowercase());
+        }
+    }
+    inputs
+        .iter()
+        .flatten()
+        .filter(|key| {
+            let path = Path::new(key);
+            absolute.contains(&existing_path(path))
+                || path
+                    .file_name()
+                    .is_some_and(|tail| relative_names.contains(&tail.to_ascii_lowercase()))
+        })
+        .cloned()
+        .collect()
 }
 
 /// Read only source targets admitted to this workspace. Unlike discovery,
