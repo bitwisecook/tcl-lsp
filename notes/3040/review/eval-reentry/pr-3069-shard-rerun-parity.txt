@@ -1,0 +1,29 @@
+PR #3069, exact 1cb653227, Rust shard 3/5, attempt 2.
+https://github.com/bitwisecook/tcl-lsp/actions/runs/50637865231/job/156322595247
+
+Decoded GitHub workflow job log excerpt.
+2026-12-20T18:33:39.6895257Z         FAIL [  21.074s] (3511/3557) tcl-vm::tclsh_parity_e2e the_vm_reads_each_script_as_each_tclsh_does
+2026-12-20T18:33:39.6936935Z   stdout ───
+2026-12-20T18:33:39.6937443Z
+2026-12-20T18:33:39.6952179Z     running 1 test
+2026-12-20T18:33:39.6983352Z     test the_vm_reads_each_script_as_each_tclsh_does ... FAILED
+2026-12-20T18:33:39.7013071Z
+2026-12-20T18:33:39.7033354Z     failures:
+2026-12-20T18:33:39.7045281Z
+2026-12-20T18:33:39.7073201Z     failures:
+2026-12-20T18:33:39.7093381Z         the_vm_reads_each_script_as_each_tclsh_does
+2026-12-20T18:33:39.7102937Z
+2026-12-20T18:33:39.7133572Z     test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 21.06s
+2026-12-20T18:33:39.7163278Z
+2026-12-20T18:33:39.7183567Z   stderr ───
+2026-12-20T18:33:39.7192985Z
+2026-12-20T18:33:39.7222889Z     thread 'the_vm_reads_each_script_as_each_tclsh_does' (32407) panicked at rust/tcl-vm/tests/tclsh_parity_e2e.rs:203:17:
+2026-12-20T18:33:39.7243778Z     assertion `left == right` failed: dict_callback_usage on V8_4 from Stdin
+2026-12-20T18:33:39.7244818Z       left: "--- stderr\nwrong # args: should be \"catch command ?varName?\"\n"
+2026-12-20T18:33:39.7245546Z      right: "legacy\n"
+2026-12-20T18:33:39.7245979Z     stack backtrace:
+2026-12-20T18:33:39.7246422Z        0: __rustc::rust_begin_unwind
+2026-12-20T18:34:40.7070309Z      Summary [1270.803s] 3557 tests run: 3556 passed (11 slow), 1 failed, 1 skipped
+2026-12-20T18:34:40.7072253Z         FAIL [  21.074s] (3511/3557) tcl-vm::tclsh_parity_e2e the_vm_reads_each_script_as_each_tclsh_does
+2026-12-20T18:34:40.7147110Z error: test run failed
+2026-12-20T18:34:40.7175906Z ##[error]Process completed with exit code 100.

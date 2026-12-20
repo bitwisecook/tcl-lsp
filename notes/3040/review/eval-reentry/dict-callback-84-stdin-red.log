@@ -1,0 +1,8 @@
+Native Tcl 8.4 file
+legacy
+Native Tcl 8.4 stdin
+legacy
+TclVM 1cb653227 Tcl 8.4 file
+legacy
+TclVM 1cb653227 Tcl 8.4 stdin
+wrong # args: should be "catch command ?varName?"
