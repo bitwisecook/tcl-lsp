@@ -44,7 +44,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3126](https://github.com/bitwisecook/tcl-lsp/issues/3126) | C298 | W210 false negative: read-before-write missed for some writers and inside expressions (older) |
 | [#3131](https://github.com/bitwisecook/tcl-lsp/issues/3131) | C299 | Miscompile: O126 deletes a caller store read through upvar 1 inside apply (older) |
 | [#3132](https://github.com/bitwisecook/tcl-lsp/issues/3132) | C300 | Miscompile: O126 deletes a store read by an escaped \[set x\] in a quoted script (older) |
-| [#3134](https://github.com/bitwisecook/tcl-lsp/issues/3134) | C301 | Miscompile: O126 deletes a store to a relatively qualified namespace variable in a proc (older) |
+| [#3134](https://github.com/bitwisecook/tcl-lsp/issues/3134) | C301 | Verified complete on `0071107e` after #3197 and the O108 fix-forward #3200 |
 | [#3135](https://github.com/bitwisecook/tcl-lsp/issues/3135) | C302 | Issue reports still carry external content: hover text from outside definitions, guessable fingerprints (older) |
 | [#3136](https://github.com/bitwisecook/tcl-lsp/issues/3136) | C303 | tcl report --replay fails on unchanged reports with relative or outside-linked library paths (older) |
 | [#3138](https://github.com/bitwisecook/tcl-lsp/issues/3138) | C304 | Tcllib virtchannel classes: wrong subcommand, events constructor args and oo::define method arity no longer checked (new with #3127) |
@@ -172,6 +172,12 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#2989](https://github.com/bitwisecook/tcl-lsp/issues/2989) | P63 | Reuse branch and join facts during bytecode return emission |
 | [#2990](https://github.com/bitwisecook/tcl-lsp/issues/2990) | P64, C109, C110, C111, C112, C113, C114 | Use retained word parts for interpolation escape checks |
 | [#2991](https://github.com/bitwisecook/tcl-lsp/issues/2991) | P67 | Explain diagnostic build differences after workspace test runs |
+
+## External packaging request
+
+| Issue | Finding | Scope |
+| --- | --- | --- |
+| [#3203](https://github.com/bitwisecook/tcl-lsp/issues/3203) | — | Nix packaging request. No duplicate found in open and closed issues. Unassigned and outside the 2.2.8 release scope. |
 
 ## Existing GitHub issues
 
