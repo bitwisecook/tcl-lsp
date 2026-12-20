@@ -159,7 +159,11 @@ fn dispatch_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &str, usage: 
 }
 
 fn dict_usage_prefix(interp: &Interp, command: *mut TclObj) -> Vec<u8> {
-    let Some(rewrite) = interp.ensemble_rewrite() else {
+    // The member supplies only its command name to Tcl_WrongNumArgs.
+    let Some(rewrite) = interp
+        .ensemble_rewrite()
+        .filter(|usage| usage.inserted == 1)
+    else {
         return obj_bytes(command);
     };
     let mut usage = Vec::new();

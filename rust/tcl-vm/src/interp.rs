@@ -5983,22 +5983,27 @@ impl Vm {
                 );
                 full.extend_from_slice(params);
                 full.extend_from_slice(rest);
-                let target = if mapped.is_some() && token.shipped_name().is_some() {
-                    format!("::{}", full[0].to_str())
+                let target = full[0].to_str();
+                let target = if mapped.is_some()
+                    && token.shipped_name().is_some()
+                    && !target.starts_with("::")
+                {
+                    format!("::{target}")
                 } else {
-                    full[0].to_str().to_string()
+                    target.to_string()
                 };
                 let target_was_missing = mapped.is_none()
                     && self
                         .resolve_command_fqn(self.current_ns(), &target)
                         .is_none();
                 let target_args = &full[1..];
-                let mut completion = if token.shipped_name().is_some() {
-                    let mut source = Vec::with_capacity(2 + params.len());
-                    source.push(Value::string(ens_name));
-                    source.extend_from_slice(params);
-                    source.push(Value::string(resolved.as_str()));
-                    self.with_ensemble_usage(target_args, source, 2 + params.len(), |vm| {
+                // The member's usage replaces only its command name. A map
+                // prefix or ensemble parameters may insert additional words.
+                let mut completion = if token.shipped_name().is_some()
+                    && full.len() == rest.len() + 1
+                {
+                    let source = vec![Value::string(ens_name), Value::string(resolved.as_str())];
+                    self.with_ensemble_usage(target_args, source, 2, |vm| {
                         vm.invoke_command(&target, target_args)
                     })
                 } else {
