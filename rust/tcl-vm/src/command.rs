@@ -324,7 +324,17 @@ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         .map_or(Err(tcl_platform::HostError::NotFound), |fs| fs.read(&path));
     let bytes = match read {
         Ok(bytes) => bytes,
-        Err(error) => return err(format!("couldn't read file \"{path}\": {}", error.reason())),
+        Err(error) => {
+            let reason = error.reason();
+            let message = format!("couldn't read file \"{path}\": {reason}");
+            return if let Some(code) =
+                tcl_cmd_core::platform::host_posix_error_code(&error, &reason)
+            {
+                err_with_code(message, &code)
+            } else {
+                err(message)
+            };
+        }
     };
     if !parsed.nopkg {
         vm.note_package_file(&path);
