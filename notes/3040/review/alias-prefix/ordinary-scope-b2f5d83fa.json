@@ -1,0 +1,192 @@
+[
+  {
+    "pin": "8.4",
+    "mode": "file",
+    "C": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "legacy\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.4",
+    "mode": "stdin",
+    "C": {
+      "stdout": "",
+      "stderr": "wrong # args: should be \"catch command ?varName?\"\n",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "",
+      "stderr": "wrong # args: should be \"catch command ?varName?\"\n",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "",
+      "stderr": "wrong # args: should be \"catch command ?varName?\"\n",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.5",
+    "mode": "file",
+    "C": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} NONE\ndict 1 {wrong # args: should be \"dict mapped x\"} NONE\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "custom 1 {wrong # args: should be \"value x\"} NONE\ndict 1 {wrong # args: should be \"dict mapped x\"} NONE\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} NONE\ndict 1 {wrong # args: should be \"dict mapped x\"} NONE\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.5",
+    "mode": "stdin",
+    "C": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} NONE\ndict 1 {wrong # args: should be \"dict mapped x\"} NONE\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "custom 1 {wrong # args: should be \"value x\"} NONE\ndict 1 {wrong # args: should be \"dict mapped x\"} NONE\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} NONE\ndict 1 {wrong # args: should be \"dict mapped x\"} NONE\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.6",
+    "mode": "file",
+    "C": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "8.6",
+    "mode": "stdin",
+    "C": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "9.0",
+    "mode": "file",
+    "C": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "9.0",
+    "mode": "stdin",
+    "C": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "9.1",
+    "mode": "file",
+    "C": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  {
+    "pin": "9.1",
+    "mode": "stdin",
+    "C": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "TclVM": {
+      "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+      "stderr": "",
+      "status": 0
+    }
+  }
+]
