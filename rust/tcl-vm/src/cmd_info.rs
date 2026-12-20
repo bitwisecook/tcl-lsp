@@ -25,7 +25,7 @@
 
 use tcl_runtime_api::Completion;
 
-use crate::interp::{Vm, err, ok};
+use crate::interp::{Vm, err, err_wrong_args, ok};
 use crate::value::Value;
 
 pub(crate) fn register(vm: &mut Vm) {
@@ -288,7 +288,17 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             Some(v) if !v.to_str().is_empty() => ok(v),
             _ => err("no library has been specified for Tcl"),
         },
-        "script" => ok(Value::string(vm.current_script())),
+        "script" => match rest {
+            [] => ok(vm.current_script()),
+            [filename] => {
+                vm.set_current_script(filename.clone());
+                ok(filename.clone())
+            }
+            _ => {
+                let invoked = vm.invoked_name().unwrap_or("info");
+                err_wrong_args(&format!("{invoked} script ?filename?"))
+            }
+        },
         "nameofexecutable" => ok(Value::empty()),
         // TclOO introspection — dispatched into the object system.
         "object" => crate::cmd_oo::info_object(vm, rest),

@@ -1400,9 +1400,8 @@ pub struct InterpState {
     channels: HashMap<String, crate::cmd_chan::Channel>,
     /// Monotonic counter for minting fresh channel ids.
     chan_counter: u32,
-    /// Stack of file paths currently being evaluated by `source`. The top is
-    /// what `info script` returns; empty when not inside a `source`.
-    script_stack: Vec<String>,
+    /// The filename object reported by `info script`.
+    script_filename: Option<Value>,
     /// Active call-nesting depth — C Tcl's `interp recursionlimit`. Bounds proc
     /// recursion so an infinite loop is a *catchable* error rather than a native
     /// stack overflow (the trampoline avoids host-stack growth for a *single*
@@ -1578,7 +1577,6 @@ pub(crate) struct ParkedFlow {
     error_stack: ErrorStack<Value>,
     error_line: u32,
     invoked_name: Option<String>,
-    script_stack: Vec<String>,
     oo: crate::cmd_oo::OoExec,
 }
 
@@ -2465,7 +2463,7 @@ impl InterpState {
             invoked_sidecar: None,
             channels: HashMap::new(),
             chan_counter: 2,
-            script_stack: Vec::new(),
+            script_filename: None,
             recursion_depth: 0,
             control_fallback_depth: 0,
             oo_dispatch_depth: 0,
@@ -8801,9 +8799,9 @@ impl Vm {
     /// Register a loader, remembering the current `info script` as the file
     /// that registered it.
     pub(crate) fn set_package_ifneeded(&mut self, name: &str, version: &str, script: &str) {
-        let index = Some(self.current_script())
-            .filter(|path| !path.is_empty())
-            .map(str::to_owned);
+        let current_script = self.current_script();
+        let path = current_script.to_str();
+        let index = (!path.is_empty()).then(|| path.to_string());
         self.package_state
             .package_ifneeded
             .entry(name.to_owned())
@@ -11216,21 +11214,14 @@ impl Vm {
         }
     }
 
-    /// Push the path of a file being `source`d; the matching [`Self::pop_script`]
-    /// restores the previous one. Drives `info script`.
-    pub(crate) fn push_script(&mut self, path: String) {
-        self.script_stack.push(path);
+    /// The filename object reported by `info script`.
+    pub(crate) fn current_script(&self) -> Value {
+        self.script_filename.clone().unwrap_or_else(Value::empty)
     }
 
-    /// Pop the current `source` path (see [`Self::push_script`]).
-    pub(crate) fn pop_script(&mut self) {
-        self.script_stack.pop();
-    }
-
-    /// The path of the file currently being `source`d (`info script`); empty
-    /// when evaluation is not inside a `source`.
-    pub(crate) fn current_script(&self) -> &str {
-        self.script_stack.last().map_or("", String::as_str)
+    /// Replace the filename reported by `info script`.
+    pub(crate) fn set_current_script(&mut self, name: Value) {
+        self.script_filename = Some(name);
     }
 
     /// The `tailcall` scheduled on the current procedure frame (see
@@ -11310,9 +11301,9 @@ impl Vm {
     /// namespace (`ns_stack[0]`/`ns_id_stack[0]`) stay in place — only the
     /// supra-global tails move — so globals, `uplevel #0`, and `::x` stay
     /// coherent across flows and each coroutine roots at frame level 1.
-    /// Everything else (error trace, script stack, OO call/def stacks) swaps
+    /// The remaining flow state (error trace, OO call/def stacks) swaps
     /// wholesale. Registries, channels, commands, etc. are shared and untouched
-    /// (they are not part of a flow).
+    /// (they are not part of a flow), as is the filename for `info script`.
     ///
     /// Modelled on [`Self::enter_level`]'s split-off/restore of `frames` +
     /// both namespace stacks + `recursion_depth`.
@@ -11337,7 +11328,6 @@ impl Vm {
         std::mem::swap(&mut self.error_stack, &mut p.error_stack);
         std::mem::swap(&mut self.error_line, &mut p.error_line);
         std::mem::swap(&mut self.invoked_name, &mut p.invoked_name);
-        std::mem::swap(&mut self.script_stack, &mut p.script_stack);
         self.oo.swap_exec(&mut p.oo);
     }
 
@@ -14101,21 +14091,23 @@ impl Vm {
     /// evaluated as [`Self::eval_source_directly`] does, and a completion
     /// leaving one is settled as C settles one at `numLevels == 0`.
     pub fn eval_file(&mut self, path: &str, src: &str, top_level: bool) -> Completion<Value> {
-        self.eval_file_with_input(path, src, top_level, None)
+        self.eval_file_with_input(path, Value::string(path), src, top_level, None)
     }
 
     pub(crate) fn eval_sourced_file(
         &mut self,
         path: &str,
+        filename: Value,
         src: &str,
         bytes: &[u8],
     ) -> Completion<Value> {
-        self.eval_file_with_input(path, src, false, Some(FileCompileInput { path, bytes }))
+        self.eval_file_with_input(path, filename, src, false, Some(FileCompileInput { path, bytes }))
     }
 
     fn eval_file_with_input(
         &mut self,
         path: &str,
+        filename: Value,
         src: &str,
         top_level: bool,
         file: Option<FileCompileInput<'_>>,
@@ -14141,9 +14133,11 @@ impl Vm {
                 crate::exec::ActivationRole::Plain,
             )
         };
+        let previous_filename = self.script_filename.replace(filename);
         let mut c = self
             .eval_source_in_role(src, evaluation, role, file)
             .unwrap_or_else(|e| err(e.message));
+        self.script_filename = previous_filename;
         // An error the `return` settles to names no file, as C's `else if`.
         if c.code == Code::Return {
             self.update_return_info(&mut c);

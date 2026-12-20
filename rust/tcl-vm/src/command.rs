@@ -316,7 +316,8 @@ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(parsed) => parsed,
         Err(error) => return completion_from_cmd_error(error),
     };
-    let path = args[parsed.file].to_str();
+    let filename = args[parsed.file].clone();
+    let path = filename.to_str();
     let read = vm
         .host()
         .filesystem()
@@ -339,11 +340,7 @@ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(text) => text,
         Err(error) => return completion_from_cmd_error(error),
     };
-    // Track the path so `info script` resolves relative to this file.
-    vm.push_script(path.to_string());
-    let result = contents.with_unicode(|text| vm.eval_sourced_file(&path, text, &bytes));
-    vm.pop_script();
-    result
+    contents.with_unicode(|text| vm.eval_sourced_file(&path, filename.clone(), text, &bytes))
 }
 
 /// `tcl::build-info ?option?` — report build-time configuration. With no
