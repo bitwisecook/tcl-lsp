@@ -20,6 +20,14 @@ The corrected preflight on the #2438 candidate covered all 28 external reports. 
 
 The RC adds the default directory and explicit directory branches of #2555. All ten native Tcl runs wrote `foo bar` plus a newline and exited zero. The diagnostic replay checks all five profiles for the exact script. [File-output reference runs](rc-diagnostic-controls/2555-reference.json)
 
-Refresh the list before the RC, including any newly fixed external reports and any issues opened after this inventory. The catalogued receipts are pre-RC evidence.
+## Expectations for the next RC
+
+The 20 December GitHub sweep found one additional closed external report since the 14 December replay. Include #940 with the 28 historical cases. Its reporter cases and positive controls passed on `fdeecbe76`. Re-run them on the eventual RC. [#940 witnesses and fresh replay](940/steward-fdeecbe76/README.md)
+
+- #2117: both early-read controls now expect W210 at CLI 8:23 and settled LSP 7:22. The missing-variable control expects W210 at CLI 9:53 and LSP 8:52. Both original spellings remain clear. Use the five pinned profiles. [Merged #3066 product rows](tcltest-baseline/merged-e8bf0787/product.tsv)
+- #2576: the short-list a3 fixture now expects unsuppressed W210 at CLI 18:12 and settled LSP 17:11 on each profile. The complete-list a0 fixture stays clear. Native a3 still reports the missing variable. [Merged #3075 results](../2960/chunk02-product/merged-d8f42ef3/README.md)
+- #3137 and #3203 are new open external reports, already reconciled with GitHub. Keep them in the issue sweep. [#3137](https://github.com/bitwisecook/tcl-lsp/issues/3137) [#3203](https://github.com/bitwisecook/tcl-lsp/issues/3203)
+
+Reconstruct scratch paths from the archived fixtures, issue bodies and pinned sources above. The historical diagnostic receipt contains 255 rows including the ten former #2117 gaps. Combine it with the 52 editor rows, seven #2181 lifecycle checks, 78 #2733 completion checks and 23 #2288 case-file checks, then add the #940 rows. Repeat the live issue sweep at the final build SHA.
 
 The clean local RC at `c66259ff8` completed the 28-report replay on 14 December 2026. [Build, comparisons and known controls](rc-verification/README.md)

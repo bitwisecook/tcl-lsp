@@ -1,0 +1,457 @@
+[
+  {
+    "patchlevel": "8.4.20",
+    "case": "a-font-braced.tcl",
+    "exit": 0,
+    "stdout": "10.0\n12.0\n16.0\n24.0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.4.20",
+    "case": "b-font-list.tcl",
+    "exit": 0,
+    "stdout": "10.0\n12.0\n16.0\n24.0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.4.20",
+    "case": "c-accum-uncond.tcl",
+    "exit": 0,
+    "stdout": "{2 4 6} {{1 2} {3 4} {5 6}}\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.4.20",
+    "case": "d-accum-cond.tcl",
+    "exit": 0,
+    "stdout": "{4 6} {{3 4} {5 6}}\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.4.20",
+    "case": "e-s102-positive.tcl",
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.4.20",
+    "case": "f-s100-positive.tcl",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.4.20",
+    "case": "g-s102-positive.tcl",
+    "exit": 0,
+    "stdout": "1, 2, 3,\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.4.20",
+    "case": "h-cond-no-loop.tcl",
+    "exit": 0,
+    "stdout": "\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.4.20",
+    "case": "i-genuine-loop-exit.tcl",
+    "exit": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.4.20",
+    "case": "j-genuine-oscillate.tcl",
+    "exit": 0,
+    "stdout": "s\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.4.20",
+    "case": "k.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.4.20",
+    "case": "l.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.4.20",
+    "case": "m.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "a-font-braced.tcl",
+    "exit": 0,
+    "stdout": "10.0\n12.0\n16.0\n24.0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "b-font-list.tcl",
+    "exit": 0,
+    "stdout": "10.0\n12.0\n16.0\n24.0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "c-accum-uncond.tcl",
+    "exit": 0,
+    "stdout": "{2 4 6} {{1 2} {3 4} {5 6}}\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "d-accum-cond.tcl",
+    "exit": 0,
+    "stdout": "{4 6} {{3 4} {5 6}}\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "e-s102-positive.tcl",
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "f-s100-positive.tcl",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "g-s102-positive.tcl",
+    "exit": 0,
+    "stdout": "1, 2, 3,\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "h-cond-no-loop.tcl",
+    "exit": 0,
+    "stdout": "\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "i-genuine-loop-exit.tcl",
+    "exit": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "j-genuine-oscillate.tcl",
+    "exit": 0,
+    "stdout": "s\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "k.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "l.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.5.19",
+    "case": "m.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "a-font-braced.tcl",
+    "exit": 0,
+    "stdout": "10.0\n12.0\n16.0\n24.0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "b-font-list.tcl",
+    "exit": 0,
+    "stdout": "10.0\n12.0\n16.0\n24.0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "c-accum-uncond.tcl",
+    "exit": 0,
+    "stdout": "{2 4 6} {{1 2} {3 4} {5 6}}\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "d-accum-cond.tcl",
+    "exit": 0,
+    "stdout": "{4 6} {{3 4} {5 6}}\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "e-s102-positive.tcl",
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "f-s100-positive.tcl",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "g-s102-positive.tcl",
+    "exit": 0,
+    "stdout": "1, 2, 3,\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "h-cond-no-loop.tcl",
+    "exit": 0,
+    "stdout": "\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "i-genuine-loop-exit.tcl",
+    "exit": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "j-genuine-oscillate.tcl",
+    "exit": 0,
+    "stdout": "s\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "k.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "l.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "8.6.18",
+    "case": "m.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "a-font-braced.tcl",
+    "exit": 0,
+    "stdout": "10.0\n12.0\n16.0\n24.0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "b-font-list.tcl",
+    "exit": 0,
+    "stdout": "10.0\n12.0\n16.0\n24.0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "c-accum-uncond.tcl",
+    "exit": 0,
+    "stdout": "{2 4 6} {{1 2} {3 4} {5 6}}\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "d-accum-cond.tcl",
+    "exit": 0,
+    "stdout": "{4 6} {{3 4} {5 6}}\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "e-s102-positive.tcl",
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "f-s100-positive.tcl",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "g-s102-positive.tcl",
+    "exit": 0,
+    "stdout": "1, 2, 3,\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "h-cond-no-loop.tcl",
+    "exit": 0,
+    "stdout": "\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "i-genuine-loop-exit.tcl",
+    "exit": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "j-genuine-oscillate.tcl",
+    "exit": 0,
+    "stdout": "s\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "k.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "l.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.0.5",
+    "case": "m.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "a-font-braced.tcl",
+    "exit": 0,
+    "stdout": "10.0\n12.0\n16.0\n24.0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "b-font-list.tcl",
+    "exit": 0,
+    "stdout": "10.0\n12.0\n16.0\n24.0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "c-accum-uncond.tcl",
+    "exit": 0,
+    "stdout": "{2 4 6} {{1 2} {3 4} {5 6}}\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "d-accum-cond.tcl",
+    "exit": 0,
+    "stdout": "{4 6} {{3 4} {5 6}}\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "e-s102-positive.tcl",
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "f-s100-positive.tcl",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "g-s102-positive.tcl",
+    "exit": 0,
+    "stdout": "1, 2, 3,\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "h-cond-no-loop.tcl",
+    "exit": 0,
+    "stdout": "\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "i-genuine-loop-exit.tcl",
+    "exit": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "j-genuine-oscillate.tcl",
+    "exit": 0,
+    "stdout": "s\n",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "k.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "l.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "patchlevel": "9.1.0",
+    "case": "m.tcl",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

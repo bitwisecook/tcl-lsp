@@ -1,0 +1,92 @@
+surface	profile	fixture	shimmer diagnostics
+CLI	tcl8.4	a-font-braced.tcl	
+CLI	tcl8.5	a-font-braced.tcl	
+CLI	tcl8.6	a-font-braced.tcl	
+CLI	tcl9.0	a-font-braced.tcl	
+CLI	tcl9.1	a-font-braced.tcl	
+CLI	tcl8.4	b-font-list.tcl	
+CLI	tcl8.5	b-font-list.tcl	
+CLI	tcl8.6	b-font-list.tcl	
+CLI	tcl9.0	b-font-list.tcl	
+CLI	tcl9.1	b-font-list.tcl	
+CLI	tcl8.4	c-accum-uncond.tcl	
+CLI	tcl8.5	c-accum-uncond.tcl	
+CLI	tcl8.6	c-accum-uncond.tcl	
+CLI	tcl9.0	c-accum-uncond.tcl	
+CLI	tcl9.1	c-accum-uncond.tcl	
+CLI	tcl8.4	d-accum-cond.tcl	
+CLI	tcl8.5	d-accum-cond.tcl	
+CLI	tcl8.6	d-accum-cond.tcl	
+CLI	tcl9.0	d-accum-cond.tcl	
+CLI	tcl9.1	d-accum-cond.tcl	
+CLI	tcl8.4	e-s102-positive.tcl	S101@1:44
+CLI	tcl8.5	e-s102-positive.tcl	S101@1:44
+CLI	tcl8.6	e-s102-positive.tcl	S101@1:44
+CLI	tcl9.0	e-s102-positive.tcl	S101@1:44
+CLI	tcl9.1	e-s102-positive.tcl	S101@1:44
+CLI	tcl8.4	f-s100-positive.tcl	S100@2:14
+CLI	tcl8.5	f-s100-positive.tcl	S100@2:14
+CLI	tcl8.6	f-s100-positive.tcl	S100@2:14
+CLI	tcl9.0	f-s100-positive.tcl	S100@2:14
+CLI	tcl9.1	f-s100-positive.tcl	S100@2:14
+CLI	tcl8.4	g-s102-positive.tcl	S102@1:63
+CLI	tcl8.5	g-s102-positive.tcl	S102@1:63
+CLI	tcl8.6	g-s102-positive.tcl	S102@1:63
+CLI	tcl9.0	g-s102-positive.tcl	S102@1:63
+CLI	tcl9.1	g-s102-positive.tcl	S102@1:63
+CLI	tcl8.4	h-cond-no-loop.tcl	
+CLI	tcl8.5	h-cond-no-loop.tcl	
+CLI	tcl8.6	h-cond-no-loop.tcl	
+CLI	tcl9.0	h-cond-no-loop.tcl	
+CLI	tcl9.1	h-cond-no-loop.tcl	
+CLI	tcl8.4	i-genuine-loop-exit.tcl	S100@1:1
+CLI	tcl8.5	i-genuine-loop-exit.tcl	S100@1:1
+CLI	tcl8.6	i-genuine-loop-exit.tcl	S100@1:1
+CLI	tcl9.0	i-genuine-loop-exit.tcl	S100@1:1
+CLI	tcl9.1	i-genuine-loop-exit.tcl	S100@1:1
+CLI	tcl8.4	j-genuine-oscillate.tcl	S100@1:1,S101@5:9,S101@5:9,S102@5:9
+CLI	tcl8.5	j-genuine-oscillate.tcl	S100@1:1,S101@5:9,S101@5:9,S102@5:9
+CLI	tcl8.6	j-genuine-oscillate.tcl	S100@1:1,S101@5:9,S101@5:9,S102@5:9
+CLI	tcl9.0	j-genuine-oscillate.tcl	S100@1:1,S101@5:9,S101@5:9,S102@5:9
+CLI	tcl9.1	j-genuine-oscillate.tcl	S100@1:1,S101@5:9,S101@5:9,S102@5:9
+CLI	tcl8.4	k.tcl	S100@2:5
+CLI	tcl8.5	k.tcl	S100@2:5
+CLI	tcl8.6	k.tcl	S100@2:5
+CLI	tcl9.0	k.tcl	S100@2:5
+CLI	tcl9.1	k.tcl	S100@2:5
+CLI	tcl8.4	l.tcl	S100@2:5,S101@4:18,S101@4:18,S102@4:18
+CLI	tcl8.5	l.tcl	S100@2:5,S101@4:18,S101@4:18,S102@4:18
+CLI	tcl8.6	l.tcl	S100@2:5,S101@4:18,S101@4:18,S102@4:18
+CLI	tcl9.0	l.tcl	S100@2:5,S101@4:18,S101@4:18,S102@4:18
+CLI	tcl9.1	l.tcl	S100@2:5,S101@4:18,S101@4:18,S102@4:18
+CLI	tcl8.4	m.tcl	
+CLI	tcl8.5	m.tcl	
+CLI	tcl8.6	m.tcl	
+CLI	tcl9.0	m.tcl	
+CLI	tcl9.1	m.tcl	
+settled LSP	tcl8.6	a-font-braced.tcl	
+settled LSP	tcl8.6	b-font-list.tcl	
+settled LSP	tcl8.6	c-accum-uncond.tcl	
+settled LSP	tcl8.6	d-accum-cond.tcl	
+settled LSP	tcl8.6	e-s102-positive.tcl	S101@0:43
+settled LSP	tcl8.6	f-s100-positive.tcl	S100@1:13
+settled LSP	tcl8.6	g-s102-positive.tcl	S102@0:62
+settled LSP	tcl8.6	h-cond-no-loop.tcl	
+settled LSP	tcl8.6	i-genuine-loop-exit.tcl	S100@0:0
+settled LSP	tcl8.6	j-genuine-oscillate.tcl	S100@0:0,S101@4:8,S101@4:8,S102@4:8
+settled LSP	tcl8.6	k.tcl	S100@1:4
+settled LSP	tcl8.6	l.tcl	S100@1:4,S101@3:17,S101@3:17,S102@3:17
+settled LSP	tcl8.6	m.tcl	
+settled LSP	tcl9.0	a-font-braced.tcl	
+settled LSP	tcl9.0	b-font-list.tcl	
+settled LSP	tcl9.0	c-accum-uncond.tcl	
+settled LSP	tcl9.0	d-accum-cond.tcl	
+settled LSP	tcl9.0	e-s102-positive.tcl	S101@0:43
+settled LSP	tcl9.0	f-s100-positive.tcl	S100@1:13
+settled LSP	tcl9.0	g-s102-positive.tcl	S102@0:62
+settled LSP	tcl9.0	h-cond-no-loop.tcl	
+settled LSP	tcl9.0	i-genuine-loop-exit.tcl	S100@0:0
+settled LSP	tcl9.0	j-genuine-oscillate.tcl	S100@0:0,S101@4:8,S101@4:8,S102@4:8
+settled LSP	tcl9.0	k.tcl	S100@1:4
+settled LSP	tcl9.0	l.tcl	S100@1:4,S101@3:17,S101@3:17,S102@3:17
+settled LSP	tcl9.0	m.tcl	
