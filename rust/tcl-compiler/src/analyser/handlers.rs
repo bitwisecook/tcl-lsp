@@ -9344,7 +9344,7 @@ impl Analyser {
         Some(false)
     }
 
-    /// Stock relation declarations and deferred callables affect TclOO
+    /// Stock relation declarations and deferred callables affect `TclOO`
     /// dispatch. The prefix walk can inspect subsequent statements without
     /// treating those declarations as ordinary command-table writes.
     fn prefix_walk_tcloo_member(
