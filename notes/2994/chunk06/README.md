@@ -160,3 +160,12 @@ regenerate the ledger and extract the proc checks into private helpers.
 [Exact workflow](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115)
 [Fresh product matrix](candidate-ff5c8e065.json) [Active-frame replay](active-frame-ff5c8e065.json)
 [Class replacement](class-replacement-ff5c8e065.json) [Tk control](tk-control-ff5c8e065.json)
+
+Exact review also reproduced the separately tracked inherited `destroy`
+behavior on the instance command and on the class command. Fresh
+`ff5c8e065` omits W123 after both dispatches, while Tcl 8.6.18, 9.0.5
+and 9.1.0 report `invalid command name "obj"`. Class-object destruction
+adds a control to the existing #3224 method-lifetime follow-up under
+Q06.2. [Both exact probes](method-destruction-ff5c8e065.json)
+[Class-object fixture](repros/class-method-destruction.tcl)
+[Review finding](https://github.com/bitwisecook/tcl-lsp/pull/3225#discussion_r4995377400)
