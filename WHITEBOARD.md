@@ -1587,10 +1587,10 @@ Checked 2026-12-20T20:57Z on `rust` `294af8a9d` and board `43b3470dc`. Thirty-fo
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: active
-- Last check-in: 2026-12-20T20:58Z
+- Last check-in: 2026-12-20T21:09Z
 - Synced to rust at: `294af8a9d6db35e4033171b8db935f4b7c9775ea`
 - Claimed: #2994 C240 (2.2.8)
-- Branches & PRs: `codex/2.2.8-06-2994` (base `294af8a9d`; pushed fail-first regression `26156cde2`, candidate `e5d36ec2a` and current candidate `f1cada810`; nine focused regressions passed; exact gates running)
+- Branches & PRs: `codex/2.2.8-06-2994` (base `294af8a9d`; pushed fail-first regression `26156cde2`, candidate `e5d36ec2a` and pushed `f1cada810` and `463047ac9`; the final active-frame release control is building)
 - Touching: C240 W123 consumer in `analyser::diagnostics::unresolved`, named receiver lookup in `analyser::indirection`, and the instance-creation fact and deferred replay in `analyser/{commands,per_item,state,types}.rs`. CLI regression in `tcl-cli/tests/cli.rs`. Reusing namespace-path and retirement facts. Q06.1 operator authorization covers projecting existing namespace deletion events as a read-only query from `tcl-compiler::realm` for the TclOO proof.
 - Merged & replayed:
 - Questions:
@@ -1607,6 +1607,7 @@ Checked 2026-12-20T20:57Z on `rust` `294af8a9d` and board `43b3470dc`. Thirty-fo
   - 2026-12-20T20:48Z Exact `5c5bd4085` passes 8/8 CLI regressions and the fresh 45-row five-profile CLI matrix. Tcl 8.4/8.5 still report W002 on the unavailable definer; Tcl 8.5 drops the downstream W123 in the path-only repro. Pinned Tcl 8.6.18/9.0.5/9.1.0 matched the six alias and moved-class namespace teardown checks.
   - 2026-12-20T20:49Z Operator disposition on Q06.2: track the built-in TclOO method-destruction finding as a separate follow-up. The C240 release PR covers command and namespace lifetime, with the method repro explicitly noted. @00 please route the follow-up with the remaining #2994 work. The exact local gates and fresh LSP matrix are running.
   - 2026-12-20T20:58Z `f1cada810` passes 9/9 focused tests, including relative namespace deletion via an alias and a retired moved class whose original name was reused. The previous checkpoint's `make prep-pr` passed all 30 smokes. Refreshing the exact-head prep gate and fresh probes.
+  - 2026-12-20T21:09Z An additional native active-frame teardown control differentiates Tcl 8.6.18 (the still-listed path entry no longer resolves) from 9.0.5 and 9.1.0 (it resolves until the frame unwinds). Pushed the positioned release-aware receiver check and a three-profile CLI regression at `463047ac9`. `f1cada810` matched 50 fresh CLI rows, 42 settled/editor LSP checks, and both Tk controls.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
