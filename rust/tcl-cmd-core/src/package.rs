@@ -35,6 +35,7 @@ struct Registration<L> {
     version: Rc<str>,
     loader: L,
     active: bool,
+    bootstrap: bool,
 }
 
 impl<L> Default for PackageLoaders<L> {
@@ -51,14 +52,23 @@ impl<L> PackageLoaders<L> {
     /// when the version already identifies an active entry.
     pub fn register(&mut self, version: &str, loader: L, release: TclVersion) {
         let key = package_version_key_for(version, release);
-        self.insert(Rc::from(version), loader, key);
+        self.insert(Rc::from(version), loader, key, false);
     }
 
-    fn insert(&mut self, version: Rc<str>, loader: L, key: Option<String>) {
+    /// Seed a release's built-in loader while preserving explicit registrations.
+    pub fn register_bootstrap(&mut self, version: &str, loader: L, release: TclVersion) {
+        let key = package_version_key_for(version, release);
+        self.insert(Rc::from(version), loader, key, true);
+    }
+
+    fn insert(&mut self, version: Rc<str>, loader: L, key: Option<String>, bootstrap: bool) {
         let active = key.is_some();
         if let Some(key) = key {
             if let Some(&index) = self.active.get(key.as_str()) {
-                self.entries[index].loader = loader;
+                if !bootstrap {
+                    self.entries[index].loader = loader;
+                    self.entries[index].bootstrap = false;
+                }
                 return;
             }
             let key = if key == *version {
@@ -72,6 +82,7 @@ impl<L> PackageLoaders<L> {
             version,
             loader,
             active,
+            bootstrap,
         });
     }
 
@@ -90,14 +101,24 @@ impl<L> PackageLoaders<L> {
             .map(|entry| (entry.version.as_ref(), &entry.loader))
     }
 
-    /// Rebuild access for the new pin while retaining registrations it cannot
-    /// parse. Replaying only the recorded entries preserves their first
-    /// spelling and makes the last equivalent loader win in the new release.
+    /// Whether any registrations remain, including dormant ones.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    /// Rebuild explicit registrations for the new pin and discard the old
+    /// release's bootstrap loaders. Replaying the entries retains registrations
+    /// the new release cannot parse and preserves the first spelling when the
+    /// last equivalent loader wins.
     pub fn repin(&mut self, release: TclVersion) {
         self.active.clear();
-        for entry in std::mem::take(&mut self.entries) {
+        for entry in std::mem::take(&mut self.entries)
+            .into_iter()
+            .filter(|entry| !entry.bootstrap)
+        {
             let key = package_version_key_for(&entry.version, release);
-            self.insert(entry.version, entry.loader, key);
+            self.insert(entry.version, entry.loader, key, false);
         }
     }
 }

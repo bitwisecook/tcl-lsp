@@ -2045,9 +2045,10 @@ impl Vm {
         self.command_surface = command_surface;
         let version = profile.vm_runtime_version;
         if self.runtime_version != version {
-            for loaders in self.package_state.package_ifneeded.values_mut() {
+            self.package_state.package_ifneeded.retain(|_, loaders| {
                 loaders.repin(version);
-            }
+                !loaders.is_empty()
+            });
         }
         self.runtime_version = version;
         // Standard channels are VM-wide handles shared by the interpreter
@@ -8776,6 +8777,25 @@ impl Vm {
     /// The provided version of a package, if any.
     pub(crate) fn package_version(&self, name: &str) -> Option<&str> {
         self.package_state.packages.get(name).map(String::as_str)
+    }
+
+    pub(crate) fn provide_core_package(&mut self, core: tcl_dialect::CorePackage) {
+        self.provide_package(core.name, core.version);
+        if let Some(script) = core.ifneeded_script() {
+            let release = self.runtime_version();
+            self.package_state
+                .package_ifneeded
+                .entry(core.name.to_owned())
+                .or_default()
+                .register_bootstrap(
+                    core.version,
+                    PackageLoader {
+                        script: script.to_owned(),
+                        index: None,
+                    },
+                    release,
+                );
+        }
     }
 
     /// Names of all provided packages.

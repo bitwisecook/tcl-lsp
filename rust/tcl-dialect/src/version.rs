@@ -258,6 +258,16 @@ pub struct CorePackage {
 }
 
 impl CorePackage {
+    /// The built-in loader registered for this package, when the release has one.
+    #[must_use]
+    pub const fn ifneeded_script(self) -> Option<&'static str> {
+        if self.ifneeded_stub {
+            Some("# Already present, OK?")
+        } else {
+            None
+        }
+    }
+
     /// A core entry C provides but registers no `ifneeded` stub for
     /// (`Tcl`, `tcl`).
     const fn core(name: &'static str, version: &'static str) -> Self {

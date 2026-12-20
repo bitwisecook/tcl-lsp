@@ -60,7 +60,7 @@ pub(crate) fn provide_core_packages(vm: &mut Vm) {
         }
     }
     for core in vm.runtime_version().core_provided_packages() {
-        vm.provide_package(core.name, core.version);
+        vm.provide_core_package(*core);
     }
 }
 
@@ -895,7 +895,7 @@ mod tests {
                 );
                 assert_eq!(
                     vm.package_ifneeded(core.name, core.version),
-                    core.ifneeded_stub.then_some("# Already present, OK?"),
+                    core.ifneeded_script(),
                     "{version:?} registers {}",
                     core.name
                 );
@@ -912,6 +912,19 @@ mod tests {
                 assert!(vm.package_ifneeded_versions("TclOO").is_empty());
             }
         }
+    }
+
+    #[test]
+    fn repinning_preserves_an_explicit_core_package_loader() {
+        let mut vm = Vm::new();
+        vm.set_runtime_version(TclVersion::V9_0);
+        vm.set_package_ifneeded("TclOO", "1.3.1", "custom");
+        vm.set_runtime_version(TclVersion::V8_6);
+        assert_eq!(vm.package_ifneeded_versions("TclOO"), ["1.3.1", "1.1.0"]);
+        assert_eq!(vm.package_ifneeded("TclOO", "1.3.1"), Some("custom"));
+        vm.set_runtime_version(TclVersion::V9_0);
+        assert_eq!(vm.package_ifneeded_versions("TclOO"), ["1.3.1"]);
+        assert_eq!(vm.package_ifneeded("TclOO", "1.3.1"), Some("custom"));
     }
 
     /// `package require Tcl 8.5` means `[8.5, 9)`: satisfied on 8.5 and 8.6,

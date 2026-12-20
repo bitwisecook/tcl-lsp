@@ -113,15 +113,18 @@ impl PackageState {
         for core in version.core_provided_packages() {
             let (name, provided) = (core.name.as_bytes(), core.version.as_bytes());
             self.provided.insert(name.to_vec(), provided.to_vec());
-            if core.ifneeded_stub {
-                self.ifneeded.entry(name.to_vec()).or_default().register(
-                    core.version,
-                    Loader {
-                        script: b"# Already present, OK?".to_vec(),
-                        index: None,
-                    },
-                    version,
-                );
+            if let Some(script) = core.ifneeded_script() {
+                self.ifneeded
+                    .entry(name.to_vec())
+                    .or_default()
+                    .register_bootstrap(
+                        core.version,
+                        Loader {
+                            script: script.as_bytes().to_vec(),
+                            index: None,
+                        },
+                        version,
+                    );
             }
         }
     }
