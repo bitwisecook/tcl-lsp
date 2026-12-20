@@ -1579,8 +1579,8 @@ mod tests {
             i.eval_str(b"interp alias {} = {} set");
             i.eval_str(b"interp alias {} store {} set k");
             assert_eq!(i.eval_str(b"interp aliases {}"), Code::Ok);
-            // BTreeMap order → sorted by name.
-            assert_eq!(i.result_bytes(), b"= store");
+            // The pinned Tcl shells enumerate these tokens in hash-table order.
+            assert_eq!(i.result_bytes(), b"store =");
         });
     }
 
