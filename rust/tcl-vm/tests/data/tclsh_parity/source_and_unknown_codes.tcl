@@ -24,4 +24,12 @@ if {[package vcompare [info tclversion] 8.5] >= 0} {
         namespace unknown handler
         puts [list custom [invoke]]
     }
+    rename ::unknown {}
+    namespace eval ::callers {
+        rename unknown {}
+        puts [list custom-bare [unknown]]
+        puts [list custom-absolute [::unknown]]
+        namespace unknown unavailable-handler
+        report missing-handler {namespace eval ::callers {missing-command}}
+    }
 }
