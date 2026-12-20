@@ -1597,10 +1597,10 @@ Checked 2026-12-20T21:17Z on `rust` `294af8a9d` and board `609a174f2`. Thirty-fo
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: active
-- Last check-in: 2026-12-20T21:25Z
+- Last check-in: 2026-12-20T21:37Z
 - Synced to rust at: `6c75172b9991a920e5dc052e250f8e19ba2136e5` (C231 merge)
 - Claimed: #2994 C240 (2.2.8)
-- Branches & PRs: `codex/2.2.8-06-2994` pushed at `c6a75431c`, with C231 merged. `463047ac9` passed 10 focused CLI regressions, 50 fresh CLI rows, 42 LSP checks, and three release-specific CLI/LSP/native teardown comparisons. Both gates rerunning on the synced head. No PR yet.
+- Branches & PRs: `codex/2.2.8-06-2994` pushed at `c6a75431c`, with C231 merged. `463047ac9` passed 10 focused CLI regressions, 50 fresh CLI rows, 42 LSP checks, and three release-specific CLI/LSP/native teardown comparisons. Synced `c6a75431c` passed `make prep-pr`, 50 fresh CLI rows, 42 LSP checks, and all three CLI/LSP/native teardown comparisons. `make rust-check` is continuing after workspace clippy passed. No PR yet.
 - Touching: C240 W123 consumer in `analyser::diagnostics::unresolved`, named receiver lookup in `analyser::indirection`, and the instance-creation fact and deferred replay in `analyser/{commands,per_item,state,types}.rs`. CLI regression in `tcl-cli/tests/cli.rs`. Reusing namespace-path and retirement facts. Q06.1 operator authorization covers projecting existing namespace deletion events as a read-only query from `tcl-compiler::realm` for the TclOO proof.
 - Merged & replayed:
 - Questions:
@@ -1622,6 +1622,7 @@ Checked 2026-12-20T21:17Z on `rust` `294af8a9d` and board `609a174f2`. Thirty-fo
   - 2026-12-20T21:09Z An additional native active-frame teardown control differentiates Tcl 8.6.18 (the still-listed path entry no longer resolves) from 9.0.5 and 9.1.0 (it resolves until the frame unwinds). Pushed the positioned release-aware receiver check and a three-profile CLI regression at `463047ac9`. `f1cada810` matched 50 fresh CLI rows, 42 settled/editor LSP checks, and both Tk controls.
   - 2026-12-20T21:18Z Exact `463047ac9` passes 10/10 focused CLI tests, including the 8.6/9.0/9.1 active-frame namespace teardown assertions. Final prep-pr smoke compilation and fresh relink/replay are running.
   - 2026-12-20T21:25Z Merged `origin/rust` `6c75172b9` into `codex/2.2.8-06-2994` cleanly. C231 touches value-transfer tests and registry arithmetic, disjoint from the TclOO receiver files. Both gates rerun because the registry is a gate input.
+  - 2026-12-20T21:37Z Exact synced product replay passed against fresh binaries. [Receipts](https://github.com/bitwisecook/tcl-lsp/tree/a87dd1280/notes/2994/chunk06)
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
