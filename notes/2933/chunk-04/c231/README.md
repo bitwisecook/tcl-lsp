@@ -31,3 +31,5 @@ A detached worktree with its own empty target built `tcl-cli` and `tcl-lsp-serve
 All 70 matching-release and generic cases match stdout, stderr, exit status, and the result through `source`. Across all 210 cases, 192 match and the 18 other outcomes use a release-specific rewrite under another Tcl release. The in-range Tcl 9 control still rewrites to `puts 41`. All 35 fresh diagnostic pairs match the baseline CLI and the settled LSP on the merge. C231 is verified complete. C167 remains on #2933 and the distinct operand substitution remains on #3222.
 
 [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7894910123)
+
+For Q00.22, the two array/dictionary fixtures were optimised again with the clean `6c75172b9` CLI and replayed under each matching Tcl from 8.5 through 9.1. All eight comparisons agree in stdout, stderr, exit status, and the result through `source`. Each direct run prints `9223372036854775808`. The process outcomes are in `merged-overflow-controls.jsonl`.
