@@ -7256,6 +7256,28 @@ mod class_factories {
     /// definition body (`superclass oo::class`) completes whatever the
     /// document declares later.
     const ISSUE_3202_ROWS: &[(&str, &str, &str, bool)] = &[
+        (
+            "foreach x {} {proc ::T::helper {} {error stop}}
+             proc ::T::helper {} {return done}",
+            "helper",
+            "",
+            true,
+        ),
+        (
+            "namespace eval ::X {proc helper {} {return done}}
+             namespace eval ::T {namespace path ::X}",
+            "eval {helper}",
+            "proc ::T::helper {} {return done}",
+            false,
+        ),
+        (
+            "proc ::helper {} {return done}
+             namespace eval ::X {proc helper {} {error stop}}
+             namespace eval ::T {namespace path ::X}",
+            "eval {helper}",
+            "",
+            false,
+        ),
         ("", "apply {{required} {return done}} {*}{}", "", false),
         (
             "proc ::T::needs {a} {return}",
