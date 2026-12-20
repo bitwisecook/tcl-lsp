@@ -75,3 +75,9 @@ The [exact diagnostic probe](cli-probe-af1726ba0.json) and
 [settled alias probe](lsp-probe-af1726ba0.json) used fresh binaries.
 The latter publishes zero diagnostics. Exact-head review and CI were
 requested again. The runtime merge and clean replay follow post-RC order.
+
+`make runtime-rust-test-no-tommath` at `af1726ba0` passed all 872 tests.
+The previously failing `info_consts_includes_only_tcloo_instance_links`
+passes in that same CI build configuration. Exact-head Codex review is
+clean. [No-libtommath results](no-tommath-af1726ba0.txt) ·
+[Corrective CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50624564963)
