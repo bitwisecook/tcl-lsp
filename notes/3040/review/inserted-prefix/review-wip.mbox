@@ -1,0 +1,199 @@
+From 435c0172fce3f18935f238197e4ac9fb2477f520 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sun, 20 Dec 2026 12:21:24 +0000
+Subject: [PATCH 1/2] Pin dict usage with fixed map words and ensemble
+ parameters
+
+---
+ .../tclsh_parity/dict_callback_usage.expect   | 30 +++++++++++++++++++
+ .../data/tclsh_parity/dict_callback_usage.tcl | 17 +++++++++++
+ 2 files changed, 47 insertions(+)
+
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.expect b/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.expect
+index 206132bd7..48196ec74 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.expect
++++ b/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.expect
+@@ -14,6 +14,9 @@ enter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+ leave 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+ traced_outer 0 {}
+ outer 1 {wrong # args: should be "dict for {keyVar valueVar} dictionary script"}
++fixed_arity 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
++fixed_value {key value}
++mapped_arity 1 {wrong # args: should be "dict mapped varName key ?key ...? value"} NONE
+ ==== 8.5 stdin ====
+ read 1 {wrong # args: should be "dict get dictionary ?key key ...?"} NONE
+ write 1 {wrong # args: should be "dict incr varName key ?increment?"} NONE
+@@ -26,6 +29,9 @@ enter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+ leave 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+ traced_outer 0 {}
+ outer 1 {wrong # args: should be "dict for {keyVar valueVar} dictionary script"}
++fixed_arity 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
++fixed_value {key value}
++mapped_arity 1 {wrong # args: should be "dict mapped varName key ?key ...? value"} NONE
+ ==== 8.6 file ====
+ read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+@@ -38,6 +44,10 @@ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ traced_outer 0 {}
+ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
++fixed_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
++fixed_value {key value}
++mapped_arity 1 {wrong # args: should be "dict mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
++parameter_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ ==== 8.6 stdin ====
+ read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+@@ -50,6 +60,10 @@ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ traced_outer 0 {}
+ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
++fixed_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
++fixed_value {key value}
++mapped_arity 1 {wrong # args: should be "dict mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
++parameter_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ ==== 9.0 file ====
+ read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+@@ -62,6 +76,10 @@ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ traced_outer 0 {}
+ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
++fixed_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
++fixed_value {key value}
++mapped_arity 1 {wrong # args: should be "dict mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
++parameter_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ ==== 9.0 stdin ====
+ read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+@@ -74,6 +92,10 @@ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ traced_outer 0 {}
+ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
++fixed_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
++fixed_value {key value}
++mapped_arity 1 {wrong # args: should be "dict mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
++parameter_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ ==== 9.1 file ====
+ read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+@@ -86,6 +108,10 @@ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ traced_outer 0 {}
+ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
++fixed_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
++fixed_value {key value}
++mapped_arity 1 {wrong # args: should be "dict mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
++parameter_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+ ==== 9.1 stdin ====
+ read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+@@ -98,3 +124,7 @@ enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+ traced_outer 0 {}
+ outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
++fixed_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
++fixed_value {key value}
++mapped_arity 1 {wrong # args: should be "dict mapped dictVarName key ?key ...? value"} {TCL WRONGARGS}
++parameter_arity 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.tcl b/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.tcl
+index 4e7683315..ad56cb8f8 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.tcl
++++ b/rust/tcl-vm/tests/data/tclsh_parity/dict_callback_usage.tcl
+@@ -29,4 +29,21 @@ if {[llength [info commands dict]] == 0} {
+     puts [list traced_outer $code $message]
+     set code [catch {dict for} message]
+     puts [list outer $code $message]
++
++    set saved [namespace ensemble configure ::dict -map]
++    namespace ensemble configure ::dict -map [dict replace $saved \
++        fixed {::tcl::dict::set entry} mapped ::tcl::dict::set]
++    set code [catch {dict fixed} message options]
++    puts [list fixed_arity $code $message [dict get $options -errorcode]]
++    puts [list fixed_value [dict fixed key value]]
++    set code [catch {dict mapped} message options]
++    puts [list mapped_arity $code $message [dict get $options -errorcode]]
++    namespace ensemble configure ::dict -map $saved
++
++    if {[package vcompare [info patchlevel] 8.6] >= 0} {
++        namespace ensemble configure ::dict -parameters {varName}
++        set code [catch {dict entry set} message options]
++        namespace ensemble configure ::dict -parameters {}
++        puts [list parameter_arity $code $message [dict get $options -errorcode]]
++    }
+ }
+-- 
+2.52.0
+
+
+From 1f4fe3f6ca17d3a7940e3ac96ca4f4fe40a8174e Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sun, 20 Dec 2026 12:22:49 +0000
+Subject: [PATCH 2/2] Keep native dict usage for inserted ensemble arguments
+
+---
+ runtime/rust/src/cmd_dict.rs |  6 +++++-
+ rust/tcl-vm/src/interp.rs    | 23 ++++++++++++++---------
+ 2 files changed, 19 insertions(+), 10 deletions(-)
+
+diff --git a/runtime/rust/src/cmd_dict.rs b/runtime/rust/src/cmd_dict.rs
+index 0649cae62..c6db6343a 100644
+--- a/runtime/rust/src/cmd_dict.rs
++++ b/runtime/rust/src/cmd_dict.rs
+@@ -159,7 +159,11 @@ fn dispatch_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &str, usage:
+ }
+ 
+ fn dict_usage_prefix(interp: &Interp, command: *mut TclObj) -> Vec<u8> {
+-    let Some(rewrite) = interp.ensemble_rewrite() else {
++    // The member supplies only its command name to Tcl_WrongNumArgs.
++    let Some(rewrite) = interp
++        .ensemble_rewrite()
++        .filter(|usage| usage.inserted == 1)
++    else {
+         return obj_bytes(command);
+     };
+     let mut usage = Vec::new();
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index fb544adbd..3f34e3333 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -5983,22 +5983,27 @@ impl Vm {
+                 );
+                 full.extend_from_slice(params);
+                 full.extend_from_slice(rest);
+-                let target = if mapped.is_some() && token.shipped_name().is_some() {
+-                    format!("::{}", full[0].to_str())
++                let target = full[0].to_str();
++                let target = if mapped.is_some()
++                    && token.shipped_name().is_some()
++                    && !target.starts_with("::")
++                {
++                    format!("::{target}")
+                 } else {
+-                    full[0].to_str().to_string()
++                    target.to_string()
+                 };
+                 let target_was_missing = mapped.is_none()
+                     && self
+                         .resolve_command_fqn(self.current_ns(), &target)
+                         .is_none();
+                 let target_args = &full[1..];
+-                let mut completion = if token.shipped_name().is_some() {
+-                    let mut source = Vec::with_capacity(2 + params.len());
+-                    source.push(Value::string(ens_name));
+-                    source.extend_from_slice(params);
+-                    source.push(Value::string(resolved.as_str()));
+-                    self.with_ensemble_usage(target_args, source, 2 + params.len(), |vm| {
++                // The member's usage replaces only its command name. A map
++                // prefix or ensemble parameters may insert additional words.
++                let mut completion = if token.shipped_name().is_some()
++                    && full.len() == rest.len() + 1
++                {
++                    let source = vec![Value::string(ens_name), Value::string(resolved.as_str())];
++                    self.with_ensemble_usage(target_args, source, 2, |vm| {
+                         vm.invoke_command(&target, target_args)
+                     })
+                 } else {
+-- 
+2.52.0
+
