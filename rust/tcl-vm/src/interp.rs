@@ -11028,6 +11028,25 @@ impl Vm {
             .is_some_and(|frame| frame.context.direct_source)
     }
 
+    pub(crate) fn direct_literal_body_location(
+        &self,
+        body: &Value,
+    ) -> Option<crate::cmd_frames::FrameOrigin> {
+        let frame = self.command_frame.as_ref()?;
+        if !frame.context.direct_source {
+            return None;
+        }
+        let eval_runs_directly = tcl_registry::release_compilation::evaluates_script_directly(
+            self.runtime_version,
+            "eval",
+            1,
+        );
+        if !eval_runs_directly && frame.in_inlined_eval() {
+            return None;
+        }
+        frame.literal_argument(self.lexer_config(), 0, body)
+    }
+
     pub(crate) fn literal_argument_location(
         &self,
         from_end: usize,

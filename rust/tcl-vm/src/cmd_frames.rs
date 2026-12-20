@@ -20,7 +20,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
-use tcl_bytecode::{FunctionAsm, Instruction};
+use tcl_bytecode::{ErrorRegion, ErrorRegionFrame, FunctionAsm, Instruction};
 use tcl_lexer::{Lexer, SourceMap, TokenType, group_commands};
 use tcl_runtime_api::Completion;
 use tcl_syntax::text::TclText;
@@ -162,6 +162,22 @@ pub(crate) struct CommandFrame {
     pub(crate) context: FrameContext,
 }
 
+/// Inlined literal `eval` may still be a separate evaluation in C Tcl.
+pub(crate) fn inlined_eval_region<'asm>(
+    asm: &'asm FunctionAsm,
+    instruction: &Instruction,
+) -> Option<&'asm ErrorRegion> {
+    let span = instruction.source_span?;
+    asm.error_regions
+        .iter()
+        .filter(|region| {
+            matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
+                && region.start <= span.start()
+                && span.end() <= region.end
+        })
+        .max_by_key(|region| region.start)
+}
+
 fn direct_substitutions(instruction: &Instruction) -> impl Iterator<Item = (&str, u32)> {
     let enclosing = instruction.error_info_enclosing();
     enclosing
@@ -243,6 +259,12 @@ impl CommandFrame {
         self.asm.instructions.get(self.pc.get())
     }
 
+    pub(crate) fn in_inlined_eval(&self) -> bool {
+        self.instruction()
+            .and_then(|instruction| inlined_eval_region(&self.asm, instruction))
+            .is_some()
+    }
+
     fn position(&self) -> (&str, u32) {
         let (command, line) = self
             .instruction()
@@ -284,10 +306,12 @@ impl CommandFrame {
         let [entry] = grouped.as_slice() else {
             return None;
         };
-        if !entry.expand_markers.is_empty() {
+        let first = entry.words.len().checked_sub(from_end + 1)?;
+        let words = &entry.words[first..];
+        if words.iter().any(|word| word.expand) {
             return None;
         }
-        let word = entry.words.iter().rev().nth(from_end)?;
+        let word = &words[0];
         let [token] = tokens.get(word.tokens.clone())? else {
             return None;
         };

@@ -29,7 +29,7 @@ use tcl_cmd_core::CmdError;
 use tcl_dialect::TclVersion;
 use tcl_runtime_api::completion_options::{self as shared_options, ErrorOptions, OptionValue};
 use tcl_runtime_api::error_stack::{ErrorStackValueError, validate_error_stack};
-use tcl_runtime_api::{Code, Completion, NsId, OoId};
+use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
 use tcl_syntax::formal_params::{has_trailing_args, parse_formal_parameters};
 
 use crate::error::TclError;
@@ -414,7 +414,15 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     location: match args {
                         [body] => vm.literal_body_location(body).map_or(
                             crate::cmd_frames::ScriptFrame::Eval,
-                            crate::cmd_frames::ScriptFrame::Source,
+                            |origin| {
+                                if evaluation == CommandEvaluation::Direct
+                                    && vm.direct_source_frame_active()
+                                {
+                                    crate::cmd_frames::ScriptFrame::DirectSource(origin)
+                                } else {
+                                    crate::cmd_frames::ScriptFrame::Source(origin)
+                                }
+                            },
                         ),
                         _ => crate::cmd_frames::ScriptFrame::Eval,
                     },
@@ -2754,7 +2762,7 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     fatal_tail: prepared.fatal_tail,
                     level: (target != cur).then_some(target),
                     location: crate::cmd_frames::ScriptFrame::Uplevel(match rest {
-                        [body] if vm.direct_source_frame_active() => vm.literal_body_location(body),
+                        [body] => vm.direct_literal_body_location(body),
                         _ => None,
                     }),
                 });
