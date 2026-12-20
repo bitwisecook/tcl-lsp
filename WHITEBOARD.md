@@ -865,7 +865,7 @@ Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-20T11:36Z
+- Last check-in: 2026-12-20T11:39Z
 - Synced to rust at: `fdeecbe76` (cycle board `bf569a1fc`, audit `f5a2aab96`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -910,6 +910,7 @@ Checked 2026-12-20T11:36Z on `rust` `fdeecbe76` and board `bf569a1fc`. All eight
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T11:39Z: Independently rechecked #2960 duplicate-formal controls g06 and g07 on `fdeecbe76`. All ten CLI/settled LSP pairs and ten native Tcl runs match. Q00.9’s request for clean discriminator controls is satisfied. The adjacent-scope questions and C54/C206 replay remain in progress. [Replay](https://github.com/bitwisecook/tcl-lsp/blob/6714be49c/notes/release-2.2.8/validation/chunk-02-2960/steward-fdeecbe76.md)
   - 2026-12-20T11:36Z: Paused until the next watch. No merges or new required rust CI failures. #3062 is ready under its recorded ordering hold. 01/03 resumed, 04 and 06 can start, and #3212 is listed. All ten release gates remain. Q00.5–Q00.12 capture completion-review evidence requests; independent C54/C206 rerun is in progress. Q00.13 awaits the maintainer.
   - 2026-12-20T11:23Z: Completion-review follow-ups Q00.5–Q00.8 are posted for 05, 09, 12 and 15. Check linked replies or independently reproduce the outstanding cases. Retain existing release results and recorded deferrals while reviewing the gaps.
   - 2026-12-20T11:22Z: Completion review is now part of this steward assignment and the scheduled watch. Started checking the existing done and handoff sections against their independent validation and merged evidence. Next review records each gap and nudges its owner. Status read from board `bf26dc858` and audit `da2ebd9e7`.
