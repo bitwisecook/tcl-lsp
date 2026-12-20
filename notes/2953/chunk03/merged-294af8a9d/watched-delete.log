@@ -1,0 +1,76 @@
+   Compiling zeroize v1.9.2
+   Compiling serde_json v1.0.157
+   Compiling cc v1.13.0
+   Compiling rustix v1.1.6
+   Compiling hybrid-array v0.4.15
+   Compiling der v0.8.3
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling crypto-bigint v0.7.12
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling sha1 v0.11.0
+   Compiling spki v0.8.1
+   Compiling hmac v0.13.0
+   Compiling pkcs8 v0.11.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-cmd-core)
+   Compiling sec1 v0.8.1
+   Compiling signature v3.0.0
+   Compiling ring v0.17.14
+   Compiling pkcs1 v0.8.0
+   Compiling bigip-object v0.1.0 (/workspace/tcl-2953-merged/rust/.deps/bigip-conf-tree-rs/crates/bigip-object)
+   Compiling primefield v0.14.0
+   Compiling elliptic-curve v0.14.3
+   Compiling wnaf v0.14.1
+   Compiling rfc6979 v0.6.0
+   Compiling crypto-primes v0.7.2
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-regex)
+   Compiling primeorder v0.14.0
+   Compiling ecdsa v0.17.1
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-registry)
+   Compiling rsa v0.10.0
+   Compiling p256 v0.14.0
+   Compiling p384 v0.14.0
+   Compiling x509-parser v0.18.1
+   Compiling cyclonedx-bom v0.9.0
+   Compiling tcl-cache v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-cache)
+   Compiling serde-reflection v0.7.0
+   Compiling tcl-pkg-model v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-pkg-model)
+   Compiling tokio v1.54.1
+   Compiling tcl-version v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-version)
+   Compiling parking_lot v0.12.5
+   Compiling ls-types v0.0.6
+   Compiling tokio-util v0.7.20
+   Compiling temp-env v0.3.6
+   Compiling tower-lsp-server v0.23.0
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-vm)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-spec-hooks)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-2953-merged/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-diagram v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/workspace/tcl-2953-merged/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-lsp-db)
+   Compiling tcl-explorer v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized] target(s) in 1m 57s
+     Running unittests src/lib.rs (target/debug/build/tcl-lsp-server/526bb3e2c29706ec/out/tcl_lsp_server-526bb3e2c29706ec)
+
+running 7 tests
+test tests::watched_delete_clears_closed_file_badge ... ok
+test tests::watched_delete_keeps_pending_buffer_below_salsa_readiness_1854 ... ok
+test tests::watched_delete_then_create_reuses_source_input ... ok
+test tests::watched_delete_cancels_a_queued_open_index_seed_1854 ... ok
+test tests::stale_watched_delete_preserves_reopened_source_1854 ... ok
+test tests::watched_delete_transaction_precedes_later_revive_1854 ... ok
+test tests::watched_delete_cancels_queued_live_source_publications_1854 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 656 filtered out; finished in 0.26s
+

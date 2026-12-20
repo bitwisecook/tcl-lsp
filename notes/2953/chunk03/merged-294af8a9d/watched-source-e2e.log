@@ -1,0 +1,10 @@
+   Compiling tcl-version v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-version)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-2953-merged/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized] target(s) in 30.02s
+     Running tests/e2e.rs (target/debug/build/tcl-lsp-server/afbe16bb1e9680ec/out/e2e-afbe16bb1e9680ec)
+
+running 1 test
+test diagnostics::w220_requires_current_disk_evidence_for_an_absolute_source ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1932 filtered out; finished in 6.70s
+

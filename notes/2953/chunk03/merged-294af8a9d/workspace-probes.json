@@ -1,0 +1,6532 @@
+{
+  "tcl8.4-absolute-delayed-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.4-absolute-delayed-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-delayed",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.4-absolute-ordinary-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.4-absolute-ordinary-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-ordinary",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "main.tcl",
+          "line0": 1,
+          "col0": 15,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "s",
+          "line1": 2,
+          "col1": 16,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read"
+        }
+      ]
+    }
+  },
+  "tcl8.4-absolute-rebound-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.4-absolute-rebound-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-rebound",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.4-incoming-alias-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl /tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl8.4",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.4-incoming-alias-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-alias",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.4-incoming-direct-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl /tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl8.4",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.4-incoming-direct-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-direct",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.4-incoming-eval-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl /tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "exit_code": 1,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl8.4",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl8.4",
+        "line1": 4,
+        "col1": 6,
+        "line0": 3,
+        "col0": 5,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 1,
+        "diagnostics": 2,
+        "suppressed": 1,
+        "shown_after_filter": 3
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 1,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.4-incoming-eval-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-eval",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.4-incoming-procedure-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl /tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl8.4",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.4-incoming-procedure-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-procedure",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.4-incoming-substitution-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl /tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl8.4",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.4-incoming-substitution-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-substitution",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.4-relative-ordinary-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.4",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "dialect": "tcl8.4",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "dialect": "tcl8.4",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.4-relative-ordinary-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/relative-ordinary",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.5-absolute-delayed-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.5-absolute-delayed-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-delayed",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.5-absolute-ordinary-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.5-absolute-ordinary-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-ordinary",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "main.tcl",
+          "line0": 1,
+          "col0": 15,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "s",
+          "line1": 2,
+          "col1": 16,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read"
+        }
+      ]
+    }
+  },
+  "tcl8.5-absolute-rebound-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.5-absolute-rebound-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-rebound",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.5-incoming-alias-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl /tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl8.5",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.5-incoming-alias-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-alias",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.5-incoming-direct-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl /tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl8.5",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.5-incoming-direct-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-direct",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.5-incoming-eval-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl /tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "exit_code": 1,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl8.5",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl8.5",
+        "line1": 4,
+        "col1": 6,
+        "line0": 3,
+        "col0": 5,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 1,
+        "diagnostics": 2,
+        "suppressed": 1,
+        "shown_after_filter": 3
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 1,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.5-incoming-eval-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-eval",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.5-incoming-procedure-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl /tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl8.5",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.5-incoming-procedure-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-procedure",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.5-incoming-substitution-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl /tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl8.5",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.5-incoming-substitution-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-substitution",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.5-relative-ordinary-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.5",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "dialect": "tcl8.5",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "dialect": "tcl8.5",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.5-relative-ordinary-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/relative-ordinary",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.6-absolute-delayed-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.6-absolute-delayed-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-delayed",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.6-absolute-ordinary-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.6-absolute-ordinary-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-ordinary",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "main.tcl",
+          "line0": 1,
+          "col0": 15,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "s",
+          "line1": 2,
+          "col1": 16,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read"
+        }
+      ]
+    }
+  },
+  "tcl8.6-absolute-rebound-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.6-absolute-rebound-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-rebound",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.6-incoming-alias-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl /tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl8.6",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.6-incoming-alias-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-alias",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.6-incoming-direct-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl /tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl8.6",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.6-incoming-direct-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-direct",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.6-incoming-eval-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl /tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "exit_code": 1,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl8.6",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl8.6",
+        "line1": 4,
+        "col1": 6,
+        "line0": 3,
+        "col0": 5,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 1,
+        "diagnostics": 2,
+        "suppressed": 1,
+        "shown_after_filter": 3
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 1,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.6-incoming-eval-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-eval",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.6-incoming-procedure-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl /tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl8.6",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.6-incoming-procedure-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-procedure",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.6-incoming-substitution-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl /tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl8.6",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.6-incoming-substitution-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-substitution",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl8.6-relative-ordinary-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl8.6",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "dialect": "tcl8.6",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "dialect": "tcl8.6",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl8.6-relative-ordinary-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/relative-ordinary",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.0-absolute-delayed-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.0-absolute-delayed-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-delayed",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.0-absolute-ordinary-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.0-absolute-ordinary-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-ordinary",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "main.tcl",
+          "line0": 1,
+          "col0": 15,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "s",
+          "line1": 2,
+          "col1": 16,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read"
+        }
+      ]
+    }
+  },
+  "tcl9.0-absolute-rebound-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.0-absolute-rebound-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-rebound",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.0-incoming-alias-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl /tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl9.0",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.0-incoming-alias-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-alias",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.0-incoming-direct-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl /tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl9.0",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.0-incoming-direct-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-direct",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.0-incoming-eval-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl /tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "exit_code": 1,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl9.0",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl9.0",
+        "line1": 4,
+        "col1": 6,
+        "line0": 3,
+        "col0": 5,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 1,
+        "diagnostics": 2,
+        "suppressed": 1,
+        "shown_after_filter": 3
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 1,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.0-incoming-eval-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-eval",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.0-incoming-procedure-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl /tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl9.0",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.0-incoming-procedure-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-procedure",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.0-incoming-substitution-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl /tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl9.0",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.0-incoming-substitution-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-substitution",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.0-relative-ordinary-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.0",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "dialect": "tcl9.0",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "dialect": "tcl9.0",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.0-relative-ordinary-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/relative-ordinary",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.1-absolute-delayed-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-delayed/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.1-absolute-delayed-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-delayed",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.1-absolute-ordinary-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": 2,
+        "col1": 16,
+        "line0": 1,
+        "col0": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 's' is never read",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-ordinary/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.1-absolute-ordinary-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-ordinary",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "main.tcl",
+          "line0": 1,
+          "col0": 15,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "s",
+          "line1": 2,
+          "col1": 16,
+          "severity": "hint",
+          "code": "W220",
+          "message": "Assignment to 's' is never read"
+        }
+      ]
+    }
+  },
+  "tcl9.1-absolute-rebound-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/absolute-rebound/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.1-absolute-rebound-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/absolute-rebound",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.1-incoming-alias-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl /tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl9.1",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/driver.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-alias/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.1-incoming-alias-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-alias",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.1-incoming-direct-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl /tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl9.1",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/driver.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-direct/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.1-incoming-direct-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-direct",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.1-incoming-eval-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl /tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "exit_code": 1,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl9.1",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl9.1",
+        "line1": 4,
+        "col1": 6,
+        "line0": 3,
+        "col0": 5,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/driver.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 1,
+        "diagnostics": 2,
+        "suppressed": 1,
+        "shown_after_filter": 3
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-eval/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 1,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.1-incoming-eval-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-eval",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.1-incoming-procedure-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl /tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl9.1",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/driver.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-procedure/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.1-incoming-procedure-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-procedure",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.1-incoming-substitution-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl /tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+          "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl9.1",
+        "line1": 1,
+        "col1": 23,
+        "line0": 0,
+        "col0": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::observe' is unused",
+        "suppressed": false,
+        "reason": null,
+        "producer": null,
+        "codes": null
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/driver.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 1,
+        "suppressed": 1,
+        "shown_after_filter": 2
+      },
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/incoming-substitution/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.1-incoming-substitution-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/incoming-substitution",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  },
+  "tcl9.1-relative-ordinary-CLI": {
+    "tool": "tcl-probe diag",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+    "runs": [
+      {
+        "dialect": "tcl9.1",
+        "command": "/workspace/tcl-2953-merged/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "exit_code": 0,
+        "files": [
+          "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl"
+        ]
+      }
+    ],
+    "filters": {
+      "codes": [],
+      "severities": []
+    },
+    "diagnostics": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "file": "/tmp/c221-workspace-erpst9ph/relative-ordinary/main.tcl",
+        "dialect": "tcl9.1",
+        "exit_code": 0,
+        "diagnostics": 0,
+        "suppressed": 1,
+        "shown_after_filter": 1
+      }
+    ],
+    "oracle": []
+  },
+  "tcl9.1-relative-ordinary-LSP": {
+    "tool": "tcl-probe lsp diagnostics",
+    "binary": {
+      "path": "/workspace/tcl-2953-merged/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-20T18:25:25Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-20T18:23:15Z"
+    },
+    "warnings": [],
+    "server_dir": "/tmp/c221-workspace-erpst9ph/relative-ordinary",
+    "file": "main.tcl",
+    "position_encoding": "utf-16",
+    "position": null,
+    "result": {
+      "count": 0,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": []
+    }
+  }
+}
