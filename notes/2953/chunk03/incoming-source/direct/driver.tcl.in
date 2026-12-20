@@ -1,0 +1,3 @@
+proc observe {command op} {if {[lindex $command 1] eq "s"} {puts [lindex $command 2]}}
+trace add execution set enter observe
+source {@MAIN@}

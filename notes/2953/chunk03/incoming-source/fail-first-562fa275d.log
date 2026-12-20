@@ -1,0 +1,29 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-2953/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-2953/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-2953/rust/tcl-sslictcl)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-2953/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-2953/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-2953/rust/tcl-spec-hooks)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-2953/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-2953/rust/tcl-lsp-core)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-2953/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized] target(s) in 3m 10s
+     Running unittests src/lib.rs (target/debug/build/tcl-compiler/bd44a6eb26c9d193/out/tcl_compiler-bd44a6eb26c9d193)
+
+running 1 test
+
+thread 'signature_scan::tests::source_targets_include_command_substitutions' (323070) panicked at rust/tcl-compiler/src/signature_scan/mod.rs:184:9:
+assertion `left == right` failed
+  left: []
+ right: [("/a.tcl", true), ("/b.tcl", true)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test signature_scan::tests::source_targets_include_command_substitutions ... FAILED
+
+failures:
+
+failures:
+    signature_scan::tests::source_targets_include_command_substitutions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7253 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p tcl-compiler --lib`
