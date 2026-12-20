@@ -1663,7 +1663,7 @@ impl CodegenCtx<'_> {
                     && (self.compiles_locals()
                         || self.vm_release().compiles_list_outside_procedure()) =>
             {
-                self.emit_inline_list(&inline_args, tokens);
+                self.emit_inline_list(&inline_args, tokens, true);
             }
             InlineCodegenHookId::Lindex if inline_args.len() >= 2 => {
                 self.emit_inline_lindex(&inline_args);
@@ -1942,6 +1942,7 @@ impl CodegenCtx<'_> {
                     tokens.filter(|tokens| {
                         tokens.spells(parts.iter().map(|(word, _)| word.as_str()))
                     }),
+                    false,
                 );
             }
             Some((InlineCodegenHookId::Array, _)) if args.len() >= 2 => {
@@ -2493,16 +2494,22 @@ impl CodegenCtx<'_> {
         );
     }
 
-    fn emit_inline_list(&mut self, args: &[(String, bool)], tokens: Option<&CommandTokens>) {
+    fn emit_inline_list(
+        &mut self,
+        args: &[(String, bool)],
+        tokens: Option<&CommandTokens>,
+        statement_position: bool,
+    ) {
         self.used_inline_cmd_subst = true;
         for (index, (word, braced)) in args.iter().enumerate() {
-            let source = tokens
-                .and_then(|tokens| tokens.words().get(index + 1))
-                .filter(|source| source.command_substitution_site().is_some());
-            if let Some(source) = source {
-                self.emit_word_from_source(word, *braced, Some(source));
+            let source = tokens.and_then(|tokens| tokens.words().get(index + 1));
+            let site = source.and_then(crate::ir::WordExpr::command_substitution_site);
+            if site.is_some() && (statement_position || !has_command_separator(word)) {
+                self.emit_word_from_source(word, *braced, source);
             } else {
-                self.emit_cmd_subst_arg(word, *braced);
+                // Keep the value path's explicit eval for a multi-command
+                // substitution so it can suspend and retain its source line.
+                self.emit_cmd_subst_arg_at(word, *braced, site);
             }
         }
         self.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(args.len()))]);

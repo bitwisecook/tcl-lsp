@@ -32,7 +32,7 @@ use crate::cfg::Function as CfgFunction;
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::ir::Statement;
 
-use super::cmd_subst::{parse_cmd_parts, parse_cmd_parts_expand};
+use super::cmd_subst::{is_pure_cmd_subst, parse_cmd_parts, parse_cmd_parts_expand};
 use super::values::is_qualified;
 use super::{CodegenCtx, Op, Operand, bytecode_imm};
 
@@ -1374,7 +1374,7 @@ impl CodegenCtx<'_> {
                 | InlineCodegenHookId::Lreplace,
             ) if self.try_emit_compiled_index_command(body_cmd, body_args) => {}
             Some(InlineCodegenHookId::Set) if local_set => {
-                self.emit_cmd_subst_arg(&body_args[1].0, body_args[1].1);
+                self.emit_catch_set_value(&body_args[1], sc_label.is_some());
                 self.store_var(&body_args[0].0);
             }
             Some(InlineCodegenHookId::Return) => self.emit_catch_return(body_args),
@@ -1429,6 +1429,21 @@ impl CodegenCtx<'_> {
 
         if let Some(label) = sc_label {
             self.place_label(&label);
+        }
+    }
+
+    fn emit_catch_set_value(&mut self, word: &(String, bool), has_set_boundary: bool) {
+        let (value, braced) = word;
+        if has_set_boundary && !braced && is_pure_cmd_subst(value) {
+            // The substitution starts on the set command's marker. Replaying
+            // it at that point also performs the pending store exactly once.
+            let end = self.begin_nested_compiled_command(value);
+            self.emit_inline_cmd_subst_at(value, None);
+            if let Some(end) = end {
+                self.place_label(&end);
+            }
+        } else {
+            self.emit_cmd_subst_arg(value, *braced);
         }
     }
 
@@ -2334,25 +2349,32 @@ mod tests {
         assert!(!ops.contains(&Op::EVAL_STK), "{ops:?}");
         assert!(ops.contains(&Op::END_CATCH), "{ops:?}");
         assert!(
-            ops.iter().filter(|&&op| op == Op::INVOKE_STK1).count() >= 2,
-            "the nested yield and enclosing set must retain distinct invokes: {ops:?}"
+            ops.windows(2)
+                .any(|pair| pair == [Op::INVOKE_STK1, Op::STORE_SCALAR1]),
+            "the nested yield must finish before the local store: {ops:?}"
+        );
+        let markers: Vec<_> = ctx
+            .instructions
+            .iter()
+            .filter(|instruction| instruction.op == Op::START_CMD)
+            .map(|instruction| {
+                (
+                    instruction.source_cmd_text.as_str(),
+                    instruction.operands.get(1),
+                )
+            })
+            .collect();
+        assert_eq!(
+            markers,
+            [
+                ("set x [yield a]", Some(&Operand::Imm(2))),
+                ("error \"boom-$x\"", Some(&Operand::Imm(1))),
+            ]
         );
         assert!(
             ctx.literals.entries().iter().all(|literal| literal != ";"),
             "the command separator must not become an argument: {:?}",
             ctx.literals.entries()
-        );
-        assert!(
-            ctx.instructions.iter().any(|instruction| {
-                instruction.op == Op::START_CMD
-                    && instruction.source_cmd_text == "error \"boom-$x\""
-            }),
-            "nested replay text must retain the quoted last word: {:?}",
-            ctx.instructions
-                .iter()
-                .filter(|instruction| instruction.op == Op::START_CMD)
-                .map(|instruction| instruction.source_cmd_text.as_str())
-                .collect::<Vec<_>>()
         );
     }
 
