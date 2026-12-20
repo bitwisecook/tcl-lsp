@@ -1,0 +1,9 @@
+8.6	local-over-path	native	0	symbol	False
+8.6	definite	native	0	symbol	True
+8.6	path-error	native	1	symbol	False
+9.0	definite	native	0	symbol	True
+9.0	local-over-path	native	0	symbol	False
+9.0	path-error	native	1	symbol	False
+9.1	definite	native	0	symbol	True
+9.1	path-error	native	1	symbol	False
+9.1	local-over-path	native	0	symbol	False

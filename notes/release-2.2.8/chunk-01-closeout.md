@@ -61,7 +61,7 @@ are the checkpoints for work without a candidate.
 
 | Issue and finding | Checkpoint |
 | --- | --- |
-| #3202 §1 and F3 | [PR #3205](https://github.com/bitwisecook/tcl-lsp/pull/3205), narrowed candidate `17c402477` on `codex/2.2.8-01-3202-checkpoint`, exact gates in progress. The existing PR head is `097ea9e1c`. |
+| #3202 §1 and F3 | [PR #3205](https://github.com/bitwisecook/tcl-lsp/pull/3205), narrowed exact head `17c402477` on `claude/01-3202`. Local gates and [fresh candidate replay](../../3202/chunk01/README.md) passed. Exact CI and review pending at this checkpoint. |
 | #3202 namespace existence and F4 | `f561cd89c` on `codex/2.2.8-01-3202-namespaces` has the namespace regression. Reuse the command-binding lattice's namespace transfer and intersection rules at actual prefix-body entry. F4 is the unset-variable read through a bound script. [Validator report](validation/chunk-01-1655/REPORT.md) |
 | #3204, C353 | Start from `fdeecbe76` with the native stock-command sweep. Preserve package/auto-load controls, runtime retirement, and namespace deletion and recreation. [Validator report](validation/chunk-01-3199/REPORT.md) |
 | #3108 | Load-level and factory-body command-substitution completion. [Issue repros](https://github.com/bitwisecook/tcl-lsp/issues/3108) |
