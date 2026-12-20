@@ -115,6 +115,17 @@ rows restore exactly one W220 for the overwritten first store. The 30
 immediate-rebind, delayed-rebind and relative-cwd rows report zero W220.
 [Raw matrix](workspace-candidate-326248d21.tsv)
 
+The same candidate also passed all 27 W220 compiler unit tests, both
+computed-source CLI tests, and 23 settled LSP tests for W220, watched
+files, persisted indexing, and deleted rename targets.
+
+Chunk 03’s integration review found one additional case after this
+candidate replay. Tcl treats `hello::` as a distinct name and may
+autoload it even when `hello` is declared. The autoload body can
+replace the builtin store. The integration branch pins that witness in
+`88fe15b6a` and tightens its source-certificate comparison in
+`f9d9813e2` to the declared name or its unambiguous global form.
+
 Run the portable replay from the audit worktree after building the candidate
 or merged `rust` products in a separate worktree.
 
