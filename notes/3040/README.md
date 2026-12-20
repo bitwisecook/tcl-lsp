@@ -67,3 +67,5 @@ Fresh TclVM and standalone at `aef741581` match 38 of 40 pinned comparisons by s
 ## Scoped TclVM usage
 
 The [exact-head review](https://github.com/bitwisecook/tcl-lsp/pull/3069#discussion_r4992650974) found that an inner qualified dict member and a callback returning matching custom error text both had their results rewritten. The shared fail-first fixture at `ac8cc438b` reproduces both on freshly built TclVM `aef741581` on Tcl 8.5 through 9.1. The standalone runner agrees with the pinned Tcl results. [Fail-first replay](review/invocation-scope/pinned-red-aef741581.log)
+
+The correction at `92323a810` supplies the replaced invocation prefix directly to the TclVM native dict member. The argument-vector identity keeps nested invocations independent. The fresh TclVM build and the prior fresh standalone build match all 30 expanded callback, config and cancellation comparisons. The standalone source is identical between those commits. Both local gates are being refreshed. [Green matrix](review/invocation-scope/pinned-green-92323a810.json)
