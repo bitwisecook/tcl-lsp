@@ -702,6 +702,23 @@ fn codes_for_dialect(src: &str, dialect: &str) -> Vec<String> {
 }
 
 #[test]
+fn tool_option_member_needs_no_tk_issue_3175() {
+    // `option` in a `tool::define` body declares a Tool option, not Tk's
+    // `option` command: tcllib's tool defines it as a class member.
+    for body in [
+        "option color {default red}",
+        "option o {default 1}\n    method m {} {return [my cget o]}",
+    ] {
+        let src = format!("package require tool\ntool::define Foo {{\n    {body}\n}}\n");
+        let codes = codes_for_dialect(&src, "tcl8.6");
+        assert!(!codes.iter().any(|c| c == "W120"), "{body}: {codes:?}");
+    }
+    // Control: Tk's own `option` outside a definition body still needs Tk.
+    let codes = codes_for_dialect("option add *Foo.bar red\n", "tcl8.6");
+    assert!(codes.iter().any(|c| c == "W120"), "{codes:?}");
+}
+
+#[test]
 fn w146_validates_modern_trace_operation_lists_by_registry_declared_type() {
     for (invalid, valid) in [
         (
@@ -3528,17 +3545,32 @@ fn e003_proc_body_call_not_order_gated() {
 
 #[test]
 fn e003_static_rename_onto_builtin_name_suppresses_arity() {
-    // `rename OLD NEW` moves OLD's identity onto NEW — `rename myimpl
-    // close` makes `close` a real command backed by `myimpl`'s own
-    // 3-parameter signature, not the registry `close` builtin (max 2), so
-    // a 3-argument call must not fire E003.  Order-gated the same way as a
-    // proc: the rename statement must lexically precede a top-level call.
-    let src = "proc myimpl {a b c} { return $a }\nrename myimpl close\nclose 1 2 3\n";
+    // Once `close` is deleted, `rename myimpl close` makes `close` a real
+    // command backed by `myimpl`'s own 3-parameter signature, not the
+    // registry `close` builtin (max 2), so a 3-argument call must not fire
+    // E003.  Order-gated the same way as a proc: the rename statement must
+    // lexically precede a top-level call.
+    let src =
+        "proc myimpl {a b c} { return $a }\nrename close {}\nrename myimpl close\nclose 1 2 3\n";
     let mut a = Analyser::new();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::E003),
         "no E003 expected — close was renamed onto myimpl's 3-arg signature, got {:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
+fn e003_fires_after_a_failed_rename_onto_a_live_builtin_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: `can't rename to "close": command already
+    // exists`, so `close 1 2 3` still reaches the builtin: wrong # args.
+    let src = "proc myimpl {a b c} { return 1 }\ncatch {rename myimpl close}\nclose 1 2 3\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl8.6");
+    assert!(
+        r.diagnostics.iter().any(|d| d.code == DiagCode::E003),
+        "E003 expected — the rename fails and close stays the builtin, got {:?}",
         r.diagnostics
     );
 }
@@ -10326,6 +10358,79 @@ fn w307_suppressed_for_method_return_captured_handle() {
     );
 }
 
+const NAMESPACE_BODY_OBJECT_RECEIVER: &str = "namespace eval ::ScopeProbe {
+    oo::class create ::ScopeProbe::Sample {
+        method read {} {return sample}
+    }
+    set object [::ScopeProbe::Sample new]
+    puts [$object read]
+}
+";
+
+#[test]
+fn namespace_body_object_receiver_accepts_known_method() {
+    assert_eq!(
+        w30x_codes(NAMESPACE_BODY_OBJECT_RECEIVER),
+        Vec::<String>::new(),
+        "a receiver constructed in the same namespace body has a known class"
+    );
+}
+
+#[test]
+fn namespace_body_object_receiver_checks_method_in_its_own_scope() {
+    let source = NAMESPACE_BODY_OBJECT_RECEIVER.replace("$object read", "$object missing");
+    assert_eq!(
+        w30x_codes(&source),
+        ["W308"],
+        "a missing method on a receiver constructed in a namespace body draws W308"
+    );
+
+    let source = source + "namespace eval ::Other {set object puts; $object sample}\n";
+    let call = u32::try_from(source.rfind("$object").expect("the other namespace's call"))
+        .expect("the fixture offset fits in u32");
+    let result = crate::analyser::Analyser::new().analyse(&source, "tcl8.6");
+    assert!(
+        result
+            .object_handle_facts
+            .classes_in_scope(call, "object")
+            .is_none()
+    );
+}
+
+/// A `namespace eval` body reads its namespace's variables, so a body in
+/// `::` sees the top level's receivers and a second body in one namespace
+/// sees the first's. A lambda keeps its own frame.
+#[test]
+fn namespace_bodies_share_their_namespace_receivers() {
+    let src = "oo::class create A { method make {} { ::return [::B new] } }\n\
+               oo::class create B { method greet {} { ::return \"hi\" } }\n\
+               set a [A new]\n\
+               set b [$a make]\n\
+               namespace eval :: {$b greet}\n\
+               namespace eval ::n {set c [::B new]}\n\
+               namespace eval ::n {$c greet}\n\
+               apply {{} {$b greet}}\n";
+    let result = crate::analyser::Analyser::new().analyse(src, "tcl8.6");
+    let facts = &result.object_handle_facts;
+    let at = |needle: &str| u32::try_from(src.find(needle).expect(needle)).expect("offset");
+    let classes = |offset, var| {
+        facts
+            .classes_in_scope(offset, var)
+            .map(|set| set.iter().cloned().collect::<Vec<_>>())
+    };
+    assert_eq!(
+        classes(at("$b greet}\nnamespace"), "b"),
+        Some(vec!["::B".to_owned()])
+    );
+    assert_eq!(classes(at("$c greet"), "c"), Some(vec!["::B".to_owned()]));
+    assert_eq!(classes(at("$b greet}}"), "b"), None);
+    assert_eq!(
+        w30x_codes(&src.replace("{$b greet}\n", "{$b fly}\n")),
+        ["W308"],
+        "the namespace body's receiver is checked against its class"
+    );
+}
+
 #[test]
 fn w308_fires_for_bogus_method_on_method_return_captured_handle() {
     // The positive half of the same edge: once `b` is provably a ::B, an
@@ -11898,6 +12003,126 @@ fn analyse_no_w123_for_user_proc() {
         w123s.is_empty(),
         "W123 must not fire on user-defined proc call; got {:?}",
         r.diagnostics,
+    );
+}
+
+#[test]
+fn w123_fires_between_a_deletion_and_a_later_recreation_issue_973() {
+    // tclsh 8.4.20 to 9.1.0 print `first`, `1`, `revived`: the caught call
+    // runs after the deletion and before the procedure is recreated.
+    let src = "proc helper {} {return first}\nputs [helper]\nrename helper {}\n\
+               puts [catch {helper}]\nproc helper {} {return revived}\nputs [helper]\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl");
+    let lines: Vec<u32> = r
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == DiagCode::W123)
+        .map(|d| d.span.start())
+        .map(|at| u32::try_from(src[..at as usize].matches('\n').count()).unwrap())
+        .collect();
+    assert_eq!(
+        lines,
+        vec![3],
+        "only the deleted interval is unknown: {:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
+fn w123_fires_at_a_vacated_absolute_name_issue_973() {
+    // tclsh 8.4.20 to 9.1.0 catch `invalid command name` at both vacated
+    // slots and at `::Sample new` before the class is recreated; the live
+    // calls, the recreated `::Sample` and `::again` run, and the
+    // never-retired `::ns::other` stays unproven.
+    let src = "proc helper {v} {return $v}\nrename ::helper ::saved\nputs [::saved a]\n\
+               rename ::saved ::current\nputs [::current b]\nputs [catch {::saved c}]\n\
+               rename ::current {}\nputs [catch {::current d}]\n\
+               oo::class create ::Sample {}\nrename ::Sample {}\nputs [catch {::Sample new}]\n\
+               oo::class create ::Sample {}\n::Sample new\n::ns::other\n\
+               proc ::again {} {}\nrename ::again {}\nproc ::again {} {}\n::again\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl9.0");
+    let lines: Vec<u32> = r
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == DiagCode::W123)
+        .map(|d| d.span.start())
+        .map(|at| u32::try_from(src[..at as usize].matches('\n').count()).unwrap())
+        .collect();
+    assert_eq!(
+        lines,
+        vec![5, 7, 10],
+        "vacated absolute names: {:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
+fn w123_spares_a_recreated_ensemble_issue_973() {
+    // tclsh 8.5.19 to 9.1.0 print `p`: `namespace ensemble create` makes the
+    // `::e` command again after `rename ::e {}`.
+    let src = "namespace eval e {proc p {} {return p}; namespace export p; namespace ensemble create}\n\
+               rename ::e {}\nnamespace eval e {namespace ensemble create}\nputs [::e p]\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl9.0");
+    assert!(
+        !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+        "{:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
+fn w123_spares_a_recreated_object_issue_973() {
+    // tclsh 8.6.18 to 9.1.0: `C create obj` makes the `::obj` command again
+    // after `rename obj {}`, so `::obj destroy` succeeds.
+    let src = "oo::class create C {}\nC create obj\nrename obj {}\nC create obj\n::obj destroy\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl9.0");
+    assert!(
+        !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+        "{:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
+fn w123_reads_a_body_alias_on_the_per_item_path_issue_973() {
+    // tclsh 8.4.20 to 9.1.0 print `target`: `caller` re-establishes the
+    // deleted alias before it calls `a`. Both analysis paths must agree.
+    let src = "proc target {} {return target}\ninterp alias {} a {} target\nrename a {}\n\
+               proc caller {} {interp alias {} a {} target; a}\nputs [caller]\n";
+    for per_item in [false, true] {
+        let mut a = Analyser::new();
+        let r = if per_item {
+            a.analyse_per_item(src, "tcl8.6")
+        } else {
+            a.analyse(src, "tcl8.6")
+        };
+        assert!(
+            !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+            "per_item={per_item}: {:?}",
+            r.diagnostics
+        );
+    }
+}
+
+#[test]
+fn w123_reads_the_alias_or_rename_in_effect_at_the_call_issue_973() {
+    // tclsh 8.4.20 to 9.1.0 print `ok`, `u`, `v`: each call follows a
+    // recreation that a later rebinding of the same name supersedes.
+    let src = "proc target {} {return ok}\ninterp alias {} a {} target\nrename a {}\n\
+               interp alias {} a {} target\nputs [a]\ninterp alias {} a {} target\n\
+               proc t {} {return t}\nrename t m\nrename m {}\nproc u {} {return u}\n\
+               rename u m\nputs [m]\nproc v {} {return v}\nrename m {}\nrename v m\n\
+               puts [m]\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl");
+    assert!(
+        !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+        "every call follows a live establishment: {:?}",
+        r.diagnostics
     );
 }
 
@@ -15566,6 +15791,21 @@ proc caller {} { short }
 }
 
 #[test]
+fn w123_fp_issue_973_alias_recreated_after_the_body_resolves() {
+    // The body runs after the load recreated `a`, so the alias in effect is
+    // the later one, though the earlier one precedes the call in the text.
+    let src = "\
+proc target {} {}
+interp alias {} a {} target
+rename a {}
+proc caller {} {a}
+interp alias {} a {} target
+caller
+";
+    assert_eq!(w123_codes(src), Vec::<String>::new());
+}
+
+#[test]
 fn w123_tp_issue_973_rename_to_new_name_call_to_old_name_stays_unknown() {
     // A rename that *moves* the name (not a deletion) leaves the old name
     // permanently gone — must stay unknown.
@@ -16858,6 +17098,7 @@ fn a_read_after_code_the_module_cannot_see_is_no_read_before_set() {
         "foo\nwhile {1} {\n puts $g\n if {$g == 1} break\n set g 1\n}\n",
         "foo\nforeach i {1 2} {\n puts $g\n set g $i\n}\n",
         "foo\nif {$argc} {set g 1}\nputs $g\n",
+        "if {$argc} {set g 1}\nfoo\nputs $g\n",
         "proc p {} {\n source other.tcl\n puts $g\n}\n",
         "proc p {} {\n foo g\n puts $g\n}\n",
     ] {
@@ -16872,7 +17113,6 @@ fn a_read_after_code_the_module_cannot_see_is_no_read_before_set() {
         "foo $g\n",
         "proc foo {} {}\nfoo\nputs $g\n",
         "if {$argc} {foo}\nputs $g\n",
-        "if {$argc} {set g 1}\nfoo\nputs $g\n",
         "proc p {} {\n foo\n puts $g\n}\n",
         "while {1} {\n puts $g\n foo\n if {$g == 1} break\n set g 1\n}\n",
         "foo\nunset -nocomplain g\nwhile {1} {\n puts $g\n if {$g == 1} break\n set g 1\n}\n",
@@ -17143,4 +17383,346 @@ fn jim_shapes_hold_under_jim_only() {
         "jim",
         "E002"
     ));
+}
+
+#[test]
+fn a_procedure_defined_after_a_package_load_or_glob_import_is_seen_issue_2914() {
+    let call = "set q [Make new]\nputs $absent\n";
+    let make = "proc Make {args} {return obj}\n";
+    for prelude in [
+        "",
+        "package require tcltest\n",
+        "package require tcltest\nnamespace import ::tcltest::*\n",
+        "package ifneeded AuditLocal 1.0 {package provide AuditLocal 1.0}\npackage require AuditLocal\n",
+        "namespace eval ::src {proc decoy {} {}; namespace export decoy}\nnamespace import ::src::*\n",
+    ] {
+        let src = format!("{prelude}{make}{call}");
+        assert!(w210_fires_for(&src, "absent"), "{src:?}");
+    }
+    // A package load is no unnameable rebinding: a procedure declared before
+    // it, or reached by the global fallback from a namespace, is still the
+    // one the call runs.
+    for src in [
+        format!("{make}package require tcltest\n{call}"),
+        format!("package require tcltest\n{make}namespace eval n {{Make new}}\nputs $absent\n"),
+    ] {
+        assert!(w210_fires_for(&src, "absent"), "{src:?}");
+    }
+    let unseen = format!(
+        "rename proc ::saved\ninterp alias {{}} [string trim {{ proc }}] {{}} ::saved\n{make}{call}"
+    );
+    assert!(!w210_fires_for(&unseen, "absent"), "{unseen:?}");
+}
+
+#[test]
+fn w123_spares_the_source_of_a_rename_onto_an_existing_command_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: each caught `rename` fails with `can't rename
+    // to "…": command already exists` and leaves `a` callable.
+    for (destination, prelude) in [
+        ("a", ""),
+        ("b", "proc b {} {return 2}\n"),
+        ("::b", "proc b {} {return 2}\n"),
+        ("set", ""),
+    ] {
+        let src = format!(
+            "proc a {{}} {{return 1}}\n{prelude}catch {{rename a {destination}}}\nputs [a]\n"
+        );
+        assert_eq!(w123_codes(&src), Vec::<String>::new(), "{destination}");
+    }
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_free_name_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: the rename succeeds, so the caught `a` is
+    // `invalid command name`.
+    let src = "proc a {} {return 1}\ncatch {rename a c}\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_name_only_a_branch_declares_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: `if {0}` never declares `b`, so the rename
+    // succeeds and `a` is `invalid command name`.
+    let src = "proc a {} {return 1}\nif {0} {proc b {} {return 2}}\nrename a b\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_name_in_a_deleted_namespace_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: `namespace delete n` takes `n::b` with it, so
+    // the rename succeeds and `a` is `invalid command name`.
+    let src = "namespace eval n {proc b {} {return 2}}\nnamespace delete n\nnamespace eval n {}\nproc a {} {return 1}\nrename a n::b\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}
+
+/// Destinations the registry knows but a stock tclsh of `dialect` does not
+/// hold: a debug-build command, a Windows package, idiom and manual-page
+/// entries, and commands from a later Tcl.
+const RENAME_DESTINATIONS_A_STOCK_TCLSH_LACKS: &[(&str, &str)] = &[
+    ("memory", "tcl8.6"),
+    ("registry", "tcl8.6"),
+    ("re_quote", "tcl8.6"),
+    ("regex_quote", "tcl9.0"),
+    ("disabled_in_irules", "tcl8.6"),
+    ("filename", "tcl8.6"),
+    ("http", "tcl9.0"),
+    ("unload", "tcl8.4"),
+    ("timerate", "tcl8.6"),
+];
+
+#[test]
+fn a_rename_onto_a_name_a_stock_tclsh_lacks_succeeds_issue_3199() {
+    // tclsh 8.4.20 to 9.1.0 (`unload` 8.4.20, `timerate` 8.4.20 to 8.6.18):
+    // the rename succeeds and the destination runs the procedure (`ok`).
+    for &(destination, dialect) in RENAME_DESTINATIONS_A_STOCK_TCLSH_LACKS {
+        let src = format!(
+            "proc myx {{}} {{return ok}}\nrename myx {destination}\nputs [{destination}]\n"
+        );
+        let errors: Vec<DiagCode> = Analyser::new()
+            .analyse(&src, dialect)
+            .diagnostics
+            .into_iter()
+            .filter(|d| matches!(d.code, DiagCode::E001 | DiagCode::E002 | DiagCode::E003))
+            .map(|d| d.code)
+            .collect();
+        assert_eq!(errors, Vec::<DiagCode>::new(), "{destination} on {dialect}");
+    }
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_name_a_stock_tclsh_lacks_issue_3199() {
+    // tclsh as above: `src` is `invalid command name` after the rename.
+    for &(destination, dialect) in RENAME_DESTINATIONS_A_STOCK_TCLSH_LACKS {
+        let src = format!("proc src {{}} {{}}\nrename src {destination}\nputs [catch {{src}}]\n");
+        let w123 = Analyser::new()
+            .analyse(&src, dialect)
+            .diagnostics
+            .into_iter()
+            .filter(|d| d.code == DiagCode::W123)
+            .count();
+        assert_eq!(w123, 1, "{destination} on {dialect}");
+    }
+}
+
+#[test]
+fn a_rename_onto_a_command_of_this_release_still_fails_issue_3199() {
+    // tclsh: `unload` from 8.5.19 and `timerate` from 9.0.5 already exist,
+    // so the rename fails and `src` stays callable.
+    for (destination, dialect) in [
+        ("unload", "tcl8.5"),
+        ("timerate", "tcl9.0"),
+        ("puts", "tcl8.4"),
+    ] {
+        let src = format!("proc src {{}} {{}}\ncatch {{rename src {destination}}}\nputs [src]\n");
+        let w123 = Analyser::new()
+            .analyse(&src, dialect)
+            .diagnostics
+            .into_iter()
+            .filter(|d| d.code == DiagCode::W123)
+            .count();
+        assert_eq!(w123, 0, "{destination} on {dialect}");
+    }
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_destroyed_class_issue_3110() {
+    // tclsh 8.6.18 to 9.1.0: `B destroy` removes the command, so the rename
+    // succeeds and `a` is `invalid command name`.
+    let src =
+        "oo::class create B {}\nB destroy\nproc a {} {return 1}\nrename a B\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_hidden_builtin_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: `interp hide {} close` frees the name, so the
+    // rename succeeds and `a` is gone.
+    let src = "proc a {} {return 1}\ninterp hide {} close\nrename a close\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_forgotten_forced_import_issue_3110() {
+    // tclsh 8.4.20, 8.6.18 and 9.1.0: the forced import replaces `close`, and
+    // forgetting it, or deleting its source namespace, frees the name.
+    for undo in ["namespace forget n::close", "namespace delete n"] {
+        let src = format!(
+            "namespace eval n {{namespace export close; proc close {{}} {{}}}}\n\
+             namespace import -force n::close\n{undo}\n\
+             proc a {{}} {{return 1}}\nrename a close\nputs [catch {{a}}]\n"
+        );
+        assert_eq!(w123_codes(&src), vec!["W123".to_owned()], "{undo}");
+    }
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_name_an_interpreter_took_issue_3110() {
+    // tclsh 8.4.20, 8.6.18 and 9.1.0: `interp create` replaces the command,
+    // and `interp delete` then frees the name, builtin or procedure alike.
+    for (before, dest) in [("", "close"), ("proc b {} {return 2}\n", "b")] {
+        let src = format!(
+            "proc a {{}} {{return 1}}\n{before}interp create {dest}\n\
+             interp delete {dest}\nrename a {dest}\nputs [catch {{a}}]\n"
+        );
+        assert_eq!(w123_codes(&src), vec!["W123".to_owned()], "{dest}");
+    }
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_name_spelled_with_an_escape_issue_3110() {
+    // tclsh 8.6.18 to 9.1.0: the coroutine `cl\ose` replaces `close` and
+    // finishes at once, freeing the name; a name the walk cannot resolve may
+    // have done the same.
+    for word in ["cl\\ose", "$n"] {
+        let src = format!(
+            "proc a {{}} {{return 1}}\ncoroutine {word} apply {{{{}} {{}}}}\n\
+             rename a close\nputs [catch {{a}}]\n"
+        );
+        assert_eq!(w123_codes(&src), vec!["W123".to_owned()], "{word}");
+    }
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_name_a_substitution_took_issue_3110() {
+    // tclsh 8.6.18 to 9.1.0: the coroutine made inside the condition's
+    // command substitution replaces `close` and finishes, freeing the name.
+    let src = "proc a {} {return 1}\n\
+               if {[coroutine close apply {{} {}}] eq {}} {}\n\
+               rename a close\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_an_unloaded_library_command_issue_3110() {
+    // tclsh 8.4.20, 8.6.18 and 9.1.0: `parray` autoloads on first use, so a
+    // fresh interpreter has no `parray` and the rename succeeds.
+    let src = "proc a {} {return 1}\nrename a parray\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_an_application_defined_callback_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: a plain interpreter defines no `bgerror`, so the
+    // rename succeeds.
+    let src = "proc a {} {return 1}\nrename a bgerror\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_declaration_a_catch_skipped_issue_3110() {
+    // tclsh 8.4.20, 8.6.18 and 9.1.0: the error stops the `catch` body before
+    // `proc b`, so the rename succeeds. The control declares `b` as the body's
+    // first command, which runs, so that rename fails and `a` stays.
+    let src =
+        "proc a {} {return 1}\ncatch {error stop; proc b {} {}}\nrename a b\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+    let control =
+        "proc a {} {return 1}\ncatch {proc b {} {}}\ncatch {rename a b}\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(control), Vec::<String>::new());
+}
+
+/// Whether `a` gets an unknown-command W123 under `dialect`.
+fn w123_on_a(src: &str, dialect: &str) -> bool {
+    let mut analyser = Analyser::new();
+    analyser
+        .analyse(src, dialect)
+        .diagnostics
+        .iter()
+        .any(|d| d.code == DiagCode::W123 && d.message.starts_with("Unknown command 'a'"))
+}
+
+#[test]
+fn w123_fires_after_a_script_word_deleted_the_destination_issue_3110() {
+    // tclsh 8.6.18 and 9.0.5: each line deletes `b`, so `rename a b` succeeds
+    // and `a` is gone.
+    for line in [
+        "eval \"rename b {}\"",
+        "uplevel #0 \"rename b {}\"",
+        "namespace eval :: \"rename b {}\"",
+        "catch \"rename b {}\"",
+        "if 1 \"rename b {}\"",
+        "time \"rename b {}\"",
+        "interp eval {} \"rename b {}\"",
+        "set s \"rename b {}\"; eval $s",
+        "subst {[rename b {}]}",
+        "proc k {} \"rename b {}\"; k",
+    ] {
+        let src = format!(
+            "proc a {{}} {{return A}}\nproc b {{}} {{return B}}\n{line}\nrename a b\nputs [a]\n"
+        );
+        assert!(w123_on_a(&src, "tcl8.6"), "{line}");
+    }
+}
+
+#[test]
+fn w123_spares_a_rename_onto_a_live_command_after_plain_strings_issue_3110() {
+    // tclsh 8.6.18 and 9.0.5 refuse the rename; the strings and lists before
+    // it name nothing that runs.
+    let src = "proc a {} {return A}\nproc b {x y} {return B}\nputs \"hello world\"\n\
+               set l {one two}\ncatch {rename a b}\nputs [a]\n";
+    assert!(!w123_on_a(src, "tcl8.6"));
+}
+
+#[test]
+fn rename_onto_a_name_a_fresh_interpreter_lacks_succeeds_issue_3110() {
+    // tclsh 8.6.18 and 9.0.5 print `ok`: none of these is a global command in
+    // a fresh interpreter.
+    for name in [
+        "my",
+        "next",
+        "nextto",
+        "self",
+        "callback",
+        "mymethod",
+        "classvariable",
+        "link",
+        "+",
+        "-",
+        "*",
+    ] {
+        let src = format!("proc myx {{}} {{return ok}}\nrename myx {name}\nputs [{name}]\n");
+        let mut analyser = Analyser::new();
+        let codes: Vec<String> = analyser
+            .analyse(&src, "tcl9.0")
+            .diagnostics
+            .iter()
+            .filter(|d| matches!(d.code, DiagCode::W123 | DiagCode::E001))
+            .map(|d| d.code.to_string())
+            .collect();
+        assert_eq!(codes, Vec::<String>::new(), "{name}");
+    }
+}
+
+#[test]
+fn w123_fires_after_a_self_rename_in_a_namespace_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: inside `n`, the destination `a` is `::n::a`, so
+    // `::a` moves there.
+    let src = "proc a {} {return A}\nnamespace eval n { rename a a }\nputs [a]\n";
+    assert!(w123_on_a(src, "tcl8.6"));
+}
+
+#[test]
+fn w123_fires_after_code_from_outside_the_document_ran_issue_3110() {
+    // tclsh 8.6.18 and 9.0.5: the sourced file, or a procedure it declared,
+    // may delete `b`; with `rename b {}` in `lib.tcl` both print `invalid
+    // command name "a"`.
+    for line in ["source lib.tcl", "kill"] {
+        let src = format!(
+            "proc a {{}} {{return A}}\nproc b {{}} {{return B}}\n{line}\nrename a b\nputs [a]\n"
+        );
+        assert!(w123_on_a(&src, "tcl8.6"), "{line}");
+    }
+}
+
+#[test]
+fn w123_spares_a_failed_rename_onto_a_command_called_earlier_issue_3110() {
+    // Calling the destination is no hint that it went away: tclsh 8.4.20 to
+    // 9.1.0 refuse both renames and `a` stays.  A word the walk cannot resolve,
+    // such as `close $f`'s `$f` or `puts [b]`'s `[b]`, would end the proof.
+    for src in [
+        "proc a {} {return 1}\nproc b {} {return 2}\nb\nb\ncatch {rename a b}\na\n",
+        "proc a {} {return 1}\ncatch {close nosuch}\ncatch {rename a close}\na\n",
+    ] {
+        assert_eq!(w123_codes(src), Vec::<String>::new(), "{src}");
+    }
 }

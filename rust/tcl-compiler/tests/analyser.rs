@@ -6797,6 +6797,489 @@ mod class_factories {
     }
 
     #[test]
+    fn clay_prefix_accepts_a_normal_conditional_return() {
+        let prefix = "proc ::T::known {} {}\n\
+                      proc ::T::prefix {name} {\n\
+                          if {[info commands $name] ne {}} return\n\
+                          set after 1\n\
+                      }\n\
+                      ::T::prefix ::T::known\n\
+                      ::T::mkdialect ::T::D\n";
+        let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", prefix);
+        assert!(
+            analysis(&source, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "expected a factory after a successful return from the prefix procedure"
+        );
+        let fallthrough = source.replace("::T::prefix ::T::known\n", "::T::prefix ::T::absent\n");
+        assert!(
+            analysis(&fallthrough, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "the branch that falls through also reaches the factory"
+        );
+        let control = source.replace("}} return\n", "}} {return -code error stop}\n");
+        assert!(
+            !analysis(&control, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "an error completion stops execution before the factory"
+        );
+    }
+
+    #[test]
+    fn clay_prefix_proves_an_eval_with_its_default_script() {
+        let prefix = "proc ::T::prefix {{ninja {}}} { eval $ninja }\n\
+                      ::T::prefix\n\
+                      ::T::mkdialect ::T::D\n";
+        let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", prefix);
+        assert!(
+            analysis(&source, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "expected a factory after evaluating the empty default script"
+        );
+        let control = source.replace("::T::prefix\n", "::T::prefix {error stop}\n");
+        assert!(
+            !analysis(&control, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "an error from the supplied script stops execution before the factory"
+        );
+    }
+
+    #[test]
+    fn clay_prefix_proves_an_eval_with_a_supplied_ensemble_script() {
+        let prefix = "proc ::T::audit_value {} {return value}\n\
+                      proc ::T::prefix {ninja} { eval $ninja }\n\
+                      ::T::prefix {\n\
+                          namespace ensemble configure dict -map [dict replace \
+                              [namespace ensemble configure dict -map] audit_value ::T::audit_value]\n\
+                      }\n\
+                      ::T::mkdialect ::T::D\n";
+        let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", prefix);
+        assert!(
+            analysis(&source, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "expected a factory after evaluating the supplied ensemble script"
+        );
+    }
+
+    #[test]
+    fn clay_prefix_bound_script_uses_the_current_formal_value() {
+        let prefix = "proc ::T::prefix {{ninja {}}} {%s; eval $ninja}\n\
+                          ::T::prefix\n\
+                          ::T::mkdialect ::T::D\n";
+        for (statement, reaches_factory) in [
+            ("set other 1", true),
+            ("set ninja {error replaced}", false),
+            ("upvar 0 ninja alias; set alias {error replaced}", false),
+        ] {
+            let prefix = prefix.replace("%s", statement);
+            let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix);
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{statement}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_bound_script_propagates_its_own_completion() {
+        let prefix = "proc ::T::prefix {ninja} {eval $ninja; error unreachable}\n\
+                          ::T::prefix {%s}\n\
+                          ::T::mkdialect ::T::D\n";
+        for (script, reaches_factory) in [("return done", true), ("return {done}junk", false)] {
+            let prefix = prefix.replace("%s", script);
+            let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix);
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_bound_script_follows_a_guarded_declaration() {
+        let prefix = "proc ::T::prefix {name arglist body {ninja {}}} {\n\
+                              if {[info commands $name] ne {}} return\n\
+                              proc $name $arglist $body\n\
+                              eval $ninja\n\
+                          }\n\
+                          ::T::prefix ::T::unseen {} {}\n\
+                          ::T::mkdialect ::T::D\n";
+        let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", prefix);
+        assert!(
+            analysis(&source, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "expected the default script to survive the guarded declaration"
+        );
+        let error = source.replace("[info commands $name]", "[error stop]");
+        assert!(
+            !analysis(&error, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "an error during the guard prevents the factory call"
+        );
+    }
+
+    #[test]
+    fn clay_prefix_keeps_errors_from_a_return_operand() {
+        let prefix = "proc ::T::prefix {} {return %s}\n\
+                          ::T::prefix\n\
+                          ::T::mkdialect ::T::D\n";
+        for (result, reaches_factory) in [("done", true), ("[error stop]", false)] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", result));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{result}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_checks_only_the_condition_substitutions_that_run() {
+        let prefix = "proc ::T::prefix {} {%s}\n\
+                          ::T::prefix\n\
+                          ::T::mkdialect ::T::D\n";
+        for (body, reaches_factory) in [
+            ("if {0 && [error stop]} {set x 1}", true),
+            ("if {1 || [error stop]} {set x 1}", true),
+            ("if {1 ? 1 : [error stop]} {set x 1}", true),
+            ("if {1} {set x 1} elseif {[error stop]} {set x 2}", true),
+            ("if {1 && [error stop]} {set x 1}", false),
+            ("if {0} {set x 1} elseif {[error stop]} {set x 2}", false),
+            ("if {1 && [set y 1]} {set x 1}", true),
+            ("if {0} {set x 1} elseif {[set y 1]} {set x 2}", true),
+            ("if {[string length [set y ab]] == 2} {set x 1}", true),
+        ] {
+            let source =
+                COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", body));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{body}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_proves_the_body_a_substituted_command_runs() {
+        let prefix = "proc ::T::prefix {ninja} {eval $ninja}\n\
+                          ::T::prefix {%s}\n\
+                          ::T::mkdialect ::T::D\n";
+        for (script, reaches_factory) in [
+            ("return [eval {set x 1}]", true),
+            ("return [eval {error stop}]", false),
+        ] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", script));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_walks_a_bound_script_only_as_tcl_reads_it() {
+        let prefix = "proc ::T::prefix {ninja} {eval $ninja}\n\
+                          ::T::prefix %s\n\
+                          ::T::mkdialect ::T::D\n";
+        for (word, reaches_factory) in [
+            ("\"set x 1;set y 2\"", true),
+            ("{set x [set y 1]}", true),
+            ("\"set x 1\\;error\\ stop\"", false),
+            ("{set x [error stop]}", false),
+        ] {
+            let source =
+                COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", word));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{word}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_forgets_a_formal_a_substitution_writes() {
+        let prefix = "proc ::T::prefix {{ninja {}}} {%s; eval $ninja}\n\
+                          ::T::prefix\n\
+                          ::T::mkdialect ::T::D\n";
+        for (statement, reaches_factory) in [
+            ("set x [set other 1]", true),
+            ("set x [set ninja {error stop}]", false),
+            ("if {[set ninja {error stop}] ne {}} {set z 1}", false),
+        ] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", statement));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{statement}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_checks_a_substituted_procedure_call_s_own_words() {
+        let prefix = "proc ::T::identity {x} {return $x}\n\
+                      proc ::T::prefix {ninja} {eval $ninja}\n\
+                          ::T::prefix {%s}\n\
+                          ::T::mkdialect ::T::D\n";
+        for (script, reaches_factory) in [
+            ("return [::T::identity [set q 1]]", true),
+            ("return [::T::identity [error stop]]", false),
+        ] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", script));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_forgets_a_formal_a_nested_body_writes() {
+        // tclsh 8.4.20 to 9.1.0: the caught `set` rebinds `ninja`, so `eval
+        // $ninja` raises `stop`.
+        for (body, reaches_factory) in [
+            ("catch {set other 1}; eval $ninja", true),
+            ("catch {set ninja {error stop}}; eval $ninja", false),
+            ("foreach ninja {{error stop}} {}; eval $ninja", false),
+        ] {
+            let prefix = format!(
+                "proc ::T::prefix {{{{ninja {{}}}}}} {{{body}}}\n::T::prefix\n::T::mkdialect ::T::D\n"
+            );
+            let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix);
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{body}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_checks_expression_words_of_any_command() {
+        // tclsh 8.4.20 to 9.1.0: `expr {[error stop]}` raises `stop`; under
+        // `1 ||` the substitution never runs.
+        let prefix = "proc ::T::prefix {ninja} {eval $ninja}\n\
+                          ::T::prefix {%s}\n\
+                          ::T::mkdialect ::T::D\n";
+        for (script, reaches_factory) in [
+            ("expr {1 || [error stop]}", true),
+            ("expr {[set q 1]}", true),
+            ("expr {[error stop]}", false),
+            ("set x [expr {[error stop]}]", false),
+        ] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", script));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_forgets_a_formal_a_dynamic_unset_destroys() {
+        // tclsh 8.4.20 to 9.1.0: `can't read "ninja": no such variable`; the
+        // control unsets another variable and runs the empty default.
+        for (body, reaches_factory) in [
+            ("unset $name; eval $ninja", false),
+            ("unset other; eval $ninja", true),
+        ] {
+            let source = COMPUTED_METACLASS.replace(
+                "::T::mkdialect ::T::D\n",
+                &format!(
+                    "proc ::T::prefix {{{{ninja {{}}}} {{name ninja}}}} {{set other 1; {body}}}\n\
+                     ::T::prefix\n\
+                     ::T::mkdialect ::T::D\n"
+                ),
+            );
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{body}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_checks_substitutions_in_a_loop_body() {
+        // tclsh 8.4.20 to 9.1.0: the loop or `eval` body's `[error stop]`
+        // raises `stop`. tclsh 8.6.18 and 9.1.0: a lambda's `return` ends
+        // only its `apply`, which completes normally, and only once `apply`
+        // has bound the lambda's formals (`wrong # args` otherwise).
+        let prefix = "proc ::T::prefix {ninja} {eval $ninja}\n\
+                          ::T::prefix {%s}\n\
+                          ::T::mkdialect ::T::D\n";
+        for (script, reaches_factory) in [
+            ("foreach x {1} {set y [set q 1]}", true),
+            ("foreach x {1} {set y [error stop]}", false),
+            ("eval {set y [set q 1]}", true),
+            ("eval {set y [error stop]}", false),
+            ("uplevel 0 {set y [error stop]}", false),
+            ("eval {set q [apply {{} {return done}}]}", true),
+            ("eval {set q [apply {{} {error stop}}]}", false),
+            ("eval {set q [apply {{required} {return done}}]}", false),
+            ("eval {set q [apply {{required} {return done}} 1]}", true),
+        ] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", script));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_resolves_loop_body_calls_in_the_procedure_namespace() {
+        // tclsh 8.4.20, 8.6.18 and 9.1.0: `helper` inside `::T::prefix`'s
+        // loop and `eval` bodies resolves to `::T::helper` and completes.
+        // tclsh 8.5.19 to 9.1.0: a lambda runs in its namespace element,
+        // relative to `::`, or `::` without one; a missing namespace, or a
+        // parameter list `apply` rejects, raises an error. tclsh 8.4.20 to
+        // 9.1.0: a `namespace eval` or `namespace inscope` body resolves in
+        // its target namespace (relative to the caller's, `::` as fallback),
+        // `inscope` needs that namespace to exist, and `uplevel #0` resolves
+        // in `::`. tclsh 8.5.19 to 9.1.0: a lambda of four elements is
+        // refused before its body runs.
+        //
+        // `apply` and `inscope` refuse a missing namespace, and a declaration
+        // elsewhere in the document is no proof it exists here (tclsh 8.5.19
+        // and 9.1.0: `::Missing`, declared only in the never-called `setup`,
+        // is `not found`). This walk has no path-sensitive namespace-existence
+        // fact, so a namespace other than `::` that the command does not
+        // itself create abstains, even where Tcl completes (`::T`, `::Empty`).
+        for (prefix_name, body, reaches_factory) in [
+            ("::T::prefix", "apply {{} {return done} ::Missing}", false),
+            ("::T::prefix", "foreach x {1} {set y [helper]}", true),
+            ("::T::prefix", "eval {set y [helper]}", true),
+            ("::T::prefix", "foreach x {1} {helper}", true),
+            ("::T::prefix", "foreach x {1} {set y [stopper]}", false),
+            ("::T::prefix", "apply {{x y} {set q 1}} 1 2", true),
+            ("::T::prefix", "apply {{{x y z}} {set q 1}} 1", false),
+            ("::T::prefix", "apply {{} {set q [helper]} ::T}", false),
+            ("::T::prefix", "apply {{} {set q [helper]} T}", false),
+            ("::T::prefix", "apply {{} {set q [helper]}}", false),
+            ("::T::prefix", "apply {{} {set q 1} ::Nope}", false),
+            ("::prefix", "namespace eval ::T {set q [helper]}", true),
+            ("::prefix", "namespace eval T {set q [helper]}", true),
+            ("::T::prefix", "namespace eval ::U {set q [helper]}", false),
+            (
+                "::T::prefix",
+                "namespace inscope ::T {set q [helper]}",
+                false,
+            ),
+            ("::prefix", "namespace inscope ::Nope {set q 1}", false),
+            ("::T::prefix", "uplevel #0 {set q [helper2]}", true),
+            ("::T::prefix", "uplevel #0 {set q [helper]}", false),
+            ("::T::prefix", "apply {{} {set q 1} ::Empty}", false),
+            ("::T::prefix", "namespace inscope ::Empty {set q 1}", false),
+            (
+                "::T::prefix",
+                "namespace inscope :: {set q [helper2]}",
+                true,
+            ),
+            ("::T::prefix", "apply {{} {return done} ::}", true),
+            ("::T::prefix", "apply {{} {return done} :: extra}", false),
+        ] {
+            let prefix = format!(
+                "namespace eval ::Empty {{}}\n\
+                 proc ::setup {{}} {{namespace eval ::Missing {{}}}}\n\
+                 proc ::T::helper {{}} {{return done}}\n\
+                 proc ::helper2 {{}} {{return done}}\n\
+                 proc ::T::stopper {{}} {{error stop}}\n\
+                 proc {prefix_name} {{}} {{{body}}}\n\
+                 {prefix_name}\n\
+                 ::T::mkdialect ::T::D\n"
+            );
+            let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix);
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{prefix_name}: {body}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_uses_the_default_to_select_the_dialect_branch() {
+        let source = COMPUTED_METACLASS
+            .replace(
+                "proc ::T::mkdialect {name}",
+                "proc ::T::mkdialect {name {parent {}}}",
+            )
+            .replace(
+                "::T::Mother create ${NSPACE}::class",
+                "if {$parent eq \"\"} {\n\
+                     set ancestors {}\n\
+                 } else {\n\
+                     apply [list parent {error unreachable_parent} ::T] $parent\n\
+                 }\n\
+                 ::T::Mother create ${NSPACE}::class",
+            );
+        assert!(
+            analysis(&source, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "the default must select the branch that reaches the factory"
+        );
+        let with_parent = source.replace(
+            "::T::mkdialect ::T::D\n",
+            "::T::mkdialect ::T::D ::T::named\n",
+        );
+        assert!(
+            !analysis(&with_parent, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "the supplied parent selects a branch that prevents factory creation"
+        );
+    }
+
+    #[test]
     fn full_tcllib_clay_dialect_metaclass_resolves_when_the_corpus_is_available() {
         // Exact tcllib 2.0 corpus oracle. Developer/bootstrap environments
         // fetch this source under tmp; a source-only distribution may omit it.

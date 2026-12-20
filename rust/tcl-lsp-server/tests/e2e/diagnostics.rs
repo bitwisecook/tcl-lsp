@@ -1397,7 +1397,7 @@ fn imported_tcltest_body_reads_its_setup_end_to_end() {
     let diags = lsp.open_ready(&unique_uri("tcl"), &missing);
     assert_eq!(
         on_line(&diags, "W210"),
-        BTreeSet::from([2]),
+        BTreeSet::from([5]),
         "{:?}",
         codes(&diags)
     );
@@ -2482,6 +2482,171 @@ fn switch_flat_unpaired_pattern_is_checked() {
 // One canary per analysis family, locked to the server's published output.
 
 // W210: read of a possibly-unset variable.
+
+fn assert_w210_reads(source: &str, expected: &[(&str, i64, i64)]) {
+    let mut lsp = Lsp::tcl();
+    let diagnostics = lsp.open_ready(&unique_uri("test"), source);
+    let warnings = with_code(&diagnostics, "W210");
+    let reads: Vec<_> = warnings
+        .iter()
+        .map(|warning| {
+            let ((line, column), _) = diag_range(warning);
+            (warning["message"].as_str().unwrap(), line, column)
+        })
+        .collect();
+    assert_eq!(reads, expected, "{source}");
+    for (warning, &(message, line, column)) in warnings.iter().zip(expected) {
+        let name = message.split('\'').nth(1).unwrap();
+        let width = i64::try_from(name.encode_utf16().count()).unwrap() + 1;
+        assert_eq!(diag_range(warning).1, (line, column + width), "{source}");
+    }
+}
+
+#[test]
+fn tcltest_w210_points_at_the_read_2912() {
+    assert_w210_reads(
+        "package require tcltest\nnamespace import ::tcltest::*\n\
+         test anchor-1 {} -setup {\n    set a 1\n} -body {\n    list $a $absent\n\
+         } -cleanup {\n    unset a\n} -result {}\n",
+        &[("Variable 'absent' is read before it is set", 5, 12)],
+    );
+}
+
+#[test]
+fn tcltest_w210_checks_a_second_imported_test_2913() {
+    assert_w210_reads(
+        "package require tcltest\nnamespace import ::tcltest::*\n\
+         test first-1 {} -body {set z 1} -result 1\n\
+         test second-1 {} -body {list $absent} -result {}\n",
+        &[("Variable 'absent' is read before it is set", 3, 29)],
+    );
+}
+
+#[test]
+fn tcltest_w210_checks_a_qualified_test_2915() {
+    assert_w210_reads(
+        "package require tcltest\n\
+         ::tcltest::test qualified-1 {} -body {list $absent} -result {}\n",
+        &[("Variable 'absent' is read before it is set", 1, 43)],
+    );
+}
+
+#[test]
+fn tcltest_w210_binds_selected_handler_variables_2959() {
+    let source = |handler, tail| {
+        format!(
+            "package require tcltest\n\
+             ::tcltest::test handler {{handler}} -body {{\n\
+             try {{error fail}} {handler} {{message options}} {{list $message $options {tail}}}\n}}\n"
+        )
+    };
+    let mut lsp = Lsp::tcl();
+    for handler in ["on error", "trap {}"] {
+        let uri = unique_uri("tcl");
+        let diags = lsp.open_ready(&uri, &source(handler, ""));
+        assert!(!has_code(&diags, "W210"), "{handler}: {:?}", codes(&diags));
+        let uri = unique_uri("tcl");
+        let diags = lsp.open_ready(&uri, &source(handler, "$absent"));
+        let warnings: Vec<_> = diags.iter().filter(|d| d["code"] == "W210").collect();
+        assert_eq!(warnings.len(), 1, "{handler}: {warnings:?}");
+        assert!(
+            warnings[0]["message"].as_str().unwrap().contains("absent"),
+            "{handler}: {warnings:?}"
+        );
+    }
+}
+
+#[test]
+fn tcltest_w210_preserves_the_order_of_nested_catch_outputs_2959() {
+    let body = r#"package require tcltest
+namespace import tcltest::test
+
+TEST test1 {
+    activate and expire store nothing outside of a trafficsign
+} -body {
+    foreach {key funcThatErrors} {key1 val1 key2 val2} {
+        set rc [catch {someProc} err]
+        assert {$rc == 0} "$key failed with <$err>"
+    }
+    return "Success"
+} -result {Success}
+"#;
+    for head in ["test", "tcltest::test", "::tcltest::test"] {
+        let source = body.replace("TEST", head);
+        assert_w210_reads(&source, &[]);
+        let early = source.replace(
+            "        set rc",
+            "        set premature $err\n        set rc",
+        );
+        assert_w210_reads(
+            &early,
+            &[("Variable 'err' is read before it is set", 7, 22)],
+        );
+        let missing = source.replace("<$err>", "<$err>: $missing");
+        assert_w210_reads(
+            &missing,
+            &[("Variable 'missing' is read before it is set", 8, 52)],
+        );
+    }
+}
+
+#[test]
+fn tcltest_w210_preserves_word_branch_and_phase_order_2959() {
+    let body = r"package require tcltest
+namespace import tcltest::test
+TEST same-command-before {} -body {
+    list $sameBefore [catch {error fail} sameBefore]
+} -result {fail 1}
+TEST same-command-after {} -body {
+    list [catch {error fail} sameAfter] $sameAfter
+} -result {1 fail}
+TEST skipped-branch {} -body {
+    if {0} {set rc [catch {error fail} skipped]}
+    list $skipped
+} -result fail
+TEST setup-phase {} -body {
+    list $fromSetup
+} -setup {
+    set rc [catch {error fail} fromSetup]
+} -cleanup {
+    unset fromSetup
+} -result fail
+";
+    for head in ["test", "::tcltest::test"] {
+        assert_w210_reads(
+            &body.replace("TEST", head),
+            &[
+                ("Variable 'sameBefore' is read before it is set", 3, 9),
+                ("Variable 'skipped' is read before it is set", 10, 9),
+            ],
+        );
+    }
+}
+
+#[test]
+fn tcltest_w210_distinguishes_eager_words_and_selected_scripts_2959() {
+    assert_w210_reads(
+        r#"package require tcltest
+set caller 1
+::tcltest::test setup-1 {} -setup "set prepared 1" -body {
+    list $caller $prepared [info exists notSet]
+} -result {1 1 0}
+::tcltest::test duplicate-1 {} -body {list $ignored} -body {
+    list [expr {0 && $shortCircuited}] {$data}
+} -result {0 {$data}}
+::tcltest::test missing-1 {} -body {expr {$missing}} -result 0
+::tcltest::test quoted-1 {} -body {expr {"$quotedOperand"}} -result 0
+::tcltest::test array-1 {} -body {set a(k) 1; puts $a($arrayKey)} -result 0
+::tcltest::test eager-1 {} -body {set target 1} -result "$target"
+"#,
+        &[
+            ("Variable 'missing' is read before it is set", 8, 42),
+            ("Variable 'quotedOperand' is read before it is set", 9, 42),
+            ("Variable 'arrayKey' is read before it is set", 10, 54),
+            ("Variable 'target' is read before it is set", 11, 57),
+        ],
+    );
+}
 
 #[test]
 fn w210_read_before_set_on_path_merge() {
@@ -6469,13 +6634,10 @@ fn argparse_injected_locals_draw_no_false_read_before_set_end_to_end() {
     );
 }
 
-/// A helper whose `upvar` target is a loop variable over a list it is handed
-/// may write any of its caller's variables, so `W210` is silent for the whole
-/// caller: a `return` of a name only one branch sets, as a statement read of
-/// it (#2576). tclsh 8.6.18 / 9.0.5: `infoErrorProc "a\nb"` returns
-/// `some text`, `infoErrorProc ""` the empty string.
+/// The helper binds both names in the #2576 follow-up. Omitting `msg`
+/// from the literal list leaves the read on the empty-input path unbound.
 #[test]
-fn a_computed_upvar_target_silences_a_return_read_end_to_end() {
+fn loop_selected_caller_writes_match_the_actual_list_end_to_end_2960() {
     let helper = "proc ldset {varList to default} {\n    foreach var $varList {\n        \
                   upvar $var variable\n        set variable $default\n    }\n}\n";
     let body = "    ldset {opts msg} -to {}\n    foreach line [split $body \"\\n\"] {\n        \
@@ -6488,6 +6650,20 @@ fn a_computed_upvar_target_silences_a_return_read_end_to_end() {
         let diags = lsp.open_ready(&uri, &src);
         assert!(!has_code(&diags, "W210"), "{src}: {:?}", codes(&diags));
     }
+    let uri = unique_uri("tcl");
+    let missing = body.replace("{opts msg}", "{opts}");
+    let src = format!("{helper}proc infoErrorProc {{body}} {{\n{missing}    return $msg\n}}\n");
+    let diags = lsp.open_ready(&uri, &src);
+    let read = src
+        .lines()
+        .position(|line| line == "    return $msg")
+        .unwrap();
+    assert_eq!(
+        on_line(&diags, "W210"),
+        BTreeSet::from([i64::try_from(read).unwrap()]),
+        "{src}"
+    );
+
     // With no such helper, a `return` of a name only one branch sets is one.
     let uri = unique_uri("tcl");
     let src = "proc p {c} {\n    if {$c} {\n        set msg x\n    }\n    return $msg\n}\n";
@@ -6498,6 +6674,54 @@ fn a_computed_upvar_target_silences_a_return_read_end_to_end() {
         "{:?}",
         codes(&diags)
     );
+}
+
+#[test]
+fn same_frame_alias_word_order_end_to_end_2658() {
+    let source = |words| {
+        format!("proc p {{}} {{\n    upvar 0 target alias\n    puts [list {words}]\n}}\np\n")
+    };
+    let mut lsp = Lsp::tcl();
+    let safe = source("[set alias 7] $target");
+    let diags = lsp.open_ready(&unique_uri("tcl"), &safe);
+    assert!(!has_code(&diags, "W210"), "{:?}", codes(&diags));
+    let reverse = source("$target [set alias 7]");
+    let diags = lsp.open_ready(&unique_uri("tcl"), &reverse);
+    assert_eq!(on_line(&diags, "W210"), BTreeSet::from([2]));
+
+    let imported = format!(
+        "namespace eval replacement {{proc set {{args}} {{return ignored}}; namespace export set}}\n\
+         namespace import -force ::replacement::set\n{safe}"
+    );
+    let diags = lsp.open_ready(&unique_uri("tcl"), &imported);
+    assert!(on_line(&diags, "W210").contains(&4), "{:?}", codes(&diags));
+}
+
+#[test]
+fn computed_trace_subcommands_guard_same_frame_alias_proof_2658() {
+    let mut lsp = Lsp::tcl();
+    for registration in [
+        "trace $operation execution set leave clear_target",
+        "list [trace $operation execution set leave clear_target]",
+        "interp alias {} installTrace {} trace\ninstallTrace $operation execution set leave clear_target",
+        "interp alias {} installTrace {} trace\nlist [installTrace $operation execution set leave clear_target]",
+    ] {
+        let src = format!(
+            "proc clear_target {{args}} {{upvar 1 target target; unset -nocomplain target}}\n\
+             set operation add\n{registration}\n\
+             proc p {{}} {{\n    upvar 0 target alias\n    puts [list [set alias 7] $target]\n}}\np\n"
+        );
+        let read_line = src
+            .lines()
+            .position(|line| line.contains("$target"))
+            .unwrap();
+        let diags = lsp.open_ready(&unique_uri("tcl"), &src);
+        assert!(
+            on_line(&diags, "W210").contains(&i64::try_from(read_line).unwrap()),
+            "{src}: {:?}",
+            codes(&diags)
+        );
+    }
 }
 
 /// A helper whose caller-frame script spells the one name it writes

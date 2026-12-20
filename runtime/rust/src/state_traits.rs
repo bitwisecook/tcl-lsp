@@ -173,6 +173,22 @@ impl VarStore for Interp {
     }
 }
 
+impl tcl_cmd_core::array::search::ArraySearchStore for Interp {
+    fn with_array_state<T>(
+        &self,
+        target: &ArrayTarget,
+        operation: impl FnOnce(&tcl_cmd_core::array::search::ArrayState, &dyn Fn(&[u8]) -> bool) -> T,
+    ) -> Option<T> {
+        let target = self.array_operation_target(target)?;
+        crate::vars::with_array_state(
+            &self.frames.borrow(),
+            &self.namespaces(),
+            &target,
+            operation,
+        )
+    }
+}
+
 /// Runtime introspection backing the `info` family (`info level`/`info level N`).
 ///
 /// The handle-free role trait that fits *both* runtime models as drafted, so

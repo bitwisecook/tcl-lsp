@@ -24,12 +24,17 @@ use crate::common::{run_tcl, run_tclsh};
 /// `tcl opt --profile full` over `source` under `series`' dialect: the
 /// rewritten program, with the report the verb appends as comments.
 pub fn opt_under(source: &str, series: &str) -> String {
+    opt_under_profile(source, series, "full")
+}
+
+/// [`opt_under`] under the named `--profile`.
+pub fn opt_under_profile(source: &str, series: &str, profile: &str) -> String {
     run_tcl(&[
         "opt",
         "--source",
         source,
         "--profile",
-        "full",
+        profile,
         "--dialect",
         &format!("tcl{series}"),
     ])
@@ -47,7 +52,17 @@ pub fn statements_of(optimised: &str) -> String {
 /// `source` and its `opt` rewrite under `tclsh`: both exit alike and print
 /// alike — a fold never turns the program's error into a value.
 pub fn rewrite_behaves_alike(source: &str, series: &str, tclsh: &str) -> String {
-    let optimised = statements_of(&opt_under(source, series));
+    rewrite_behaves_alike_under(source, series, tclsh, "full")
+}
+
+/// [`rewrite_behaves_alike`] under the named `--profile`.
+pub fn rewrite_behaves_alike_under(
+    source: &str,
+    series: &str,
+    tclsh: &str,
+    profile: &str,
+) -> String {
+    let optimised = statements_of(&opt_under_profile(source, series, profile));
     assert_eq!(
         run_tclsh(tclsh, source),
         run_tclsh(tclsh, &optimised),

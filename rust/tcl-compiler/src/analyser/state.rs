@@ -124,6 +124,24 @@ pub(super) struct PendingEnsembleSubcommand {
     pub argc: Option<usize>,
 }
 
+#[derive(Debug, Clone, Default)]
+pub(super) struct LoadTimeEnsembleMap {
+    /// Keys proved by the last map write. `None` means no reachable map write.
+    pub added_keys: Option<HashSet<String>>,
+    /// A reachable assignment may limit dispatch to explicit subcommands.
+    pub possibly_restricted: bool,
+    /// A reachable assignment may place parameter words before the subcommand.
+    pub possibly_parameterised: bool,
+    /// A reachable assignment may disable matching abbreviated subcommands.
+    pub possibly_prefixless: bool,
+}
+
+impl LoadTimeEnsembleMap {
+    pub(super) fn allows_map_evidence(&self) -> bool {
+        !self.possibly_restricted && !self.possibly_parameterised
+    }
+}
+
 /// One W315 candidate from an `oo::objdefine` walk, held
 /// until the whole document is walked so
 /// [`Analyser::flush_objdefine_abort_diagnostics`] can consult
@@ -879,6 +897,21 @@ pub struct Analyser {
     /// calls are not order-gated (the whole file loads, establishing
     /// every alias, before any proc body runs).
     pub alias_offsets: HashMap<String, u32>,
+    /// Every offset at which an alias, a rename target or a class
+    /// established each qualified name, in source order (#973).
+    pub(crate) command_establishments: HashMap<String, Vec<u32>>,
+    /// Name offsets of the procedure and class declarations made in a
+    /// straight-line body (`control_flow_body_depth == 0`), which run
+    /// whenever their script does (#3110).
+    pub(crate) straight_line_definitions: HashSet<u32>,
+    /// Offsets of every post-head word, keyed by the command-name tail its
+    /// value spells, and the first word whose value is unknown: a word that
+    /// names a command as data may have made or removed it (#3110).
+    pub(crate) data_word_offsets: HashMap<String, Vec<u32>>,
+    pub(crate) first_unresolved_data_word: Option<u32>,
+    /// Strings with whitespace, which may later run as scripts: a name they
+    /// contain anywhere counts as named.
+    pub(crate) data_strings: Vec<(u32, String)>,
     /// Byte offset of the `rename` command token that established each
     /// [`Self::renamed_commands`] entry (keyed by `new_qname`) — the
     /// same order-gating role as [`Self::alias_offsets`], kept parallel
@@ -1027,6 +1060,8 @@ pub struct Analyser {
     /// ...` → target) is still flagged, mirroring a literal call to the
     /// target.
     pub ensemble_command_maps: HashMap<String, HashMap<String, String>>,
+    /// Map additions and dispatch restrictions that W001 reads during load.
+    pub(super) load_time_ensemble_maps: HashMap<String, LoadTimeEnsembleMap>,
     /// Vars where ``oo::objdefine`` was applied — the per-instance
     /// method table may extend the class definition.
     pub objdefined_vars: HashSet<String>,
@@ -1055,6 +1090,9 @@ pub struct Analyser {
     /// existence is then unknowable and the W140 unknown-interpreter
     /// diagnostic abstains file-wide.
     pub(super) dynamic_interp_ops: bool,
+    /// An `interp hide` of the main interpreter has been walked, so a
+    /// command name may no longer be visible there (#3110).
+    pub(super) main_interp_hides: bool,
     /// Creations of each named child in a procedure, method or conditional
     /// script, with their positions in the load-time deletion history.
     pub(super) possible_interp_creates: HashMap<String, Vec<PossibleInterpCreation>>,
@@ -1440,6 +1478,9 @@ pub struct Analyser {
     /// DFS had at that walk point.  `None` on the whole-file path
     /// (instances resolve inline).
     pub(super) pending_instances: Option<Vec<PendingInstanceCreation>>,
+    /// Constructor bindings from the walk or per-item replay, keyed by
+    /// source offset so the diagnostic tail can assign synthetic body scopes.
+    pub(super) positioned_variable_constructors: std::collections::BTreeMap<u32, (String, String)>,
     pub(super) subcommand_instance_creations: Vec<SubcommandInstanceCreation>,
     /// Post-graft instance-creation replay queue for
     /// [`Self::replay_deferred_instances`]: `(site offset, from a method
@@ -1923,6 +1964,11 @@ impl Analyser {
             command_aliases: HashMap::new(),
             renamed_commands: HashMap::new(),
             alias_offsets: HashMap::new(),
+            command_establishments: HashMap::new(),
+            straight_line_definitions: HashSet::new(),
+            data_word_offsets: HashMap::new(),
+            first_unresolved_data_word: None,
+            data_strings: Vec::new(),
             rename_offsets: HashMap::new(),
             deleted_commands: HashMap::new(),
             reachable_call_offsets: HashMap::new(),
@@ -1938,6 +1984,7 @@ impl Analyser {
             class_command_sites: Vec::new(),
             ensemble_namespaces: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
+            load_time_ensemble_maps: HashMap::new(),
             ensemble_record_offsets: HashMap::new(),
             export_ensembles: Vec::new(),
             export_word_references: HashSet::new(),
@@ -1948,6 +1995,7 @@ impl Analyser {
             objdefine_unresolved_receiver: false,
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
+            main_interp_hides: false,
             possible_interp_creates: HashMap::new(),
             interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),
@@ -1989,6 +2037,7 @@ impl Analyser {
             pending_w143: Vec::new(),
             pending_var_literal_checks: Vec::new(),
             pending_instances: None,
+            positioned_variable_constructors: std::collections::BTreeMap::new(),
             subcommand_instance_creations: Vec::new(),
             deferred_instance_replays: Vec::new(),
             pending_bareword_dispatch_sites: None,
@@ -3390,6 +3439,14 @@ impl Analyser {
             .into_iter()
             .filter(|&(_, off)| !self.result.offset_is_inside_any_definition_body(off))
             .collect();
+        let retired = std::mem::take(&mut self.result.retired_commands);
+        self.result.retired_commands = retired
+            .into_iter()
+            .filter_map(|(name, mut offsets)| {
+                offsets.retain(|&off| !self.result.offset_is_inside_any_definition_body(off));
+                (!offsets.is_empty()).then_some((name, offsets))
+            })
+            .collect();
     }
 
     /// Record the packages a declared edge says the document's own `package
@@ -3808,6 +3865,7 @@ impl Analyser {
         self.created_interp_keys.clear();
         self.deferred_diagnostics.pending_w140.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
+        self.load_time_ensemble_maps.clear();
         self.context = None;
         self.environment = None;
         self.command_trust = None;
@@ -3820,6 +3878,7 @@ impl Analyser {
         self.recovery_known_commands.clear();
         self.minted_synthetic_names.clear();
         self.pending_instances = None;
+        self.positioned_variable_constructors.clear();
         self.subcommand_instance_creations.clear();
         self.namespace_path_writes.clear();
         self.deferred_instance_replays.clear();

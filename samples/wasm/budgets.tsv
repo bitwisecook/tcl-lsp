@@ -114,10 +114,10 @@ t6-tcloo	61_inheritance_next	default	10	0	0	0
 t6-tcloo	61_inheritance_next	analysis	5	0	11	0
 t6-tcloo	61_inheritance_next	native	0	0	16	0
 t6-tcloo	62_mixin_filter_forward	default	12	0	0	0
-t6-tcloo	62_mixin_filter_forward	analysis	4	0	12	0
+t6-tcloo	62_mixin_filter_forward	analysis	3	0	13	0
 t6-tcloo	62_mixin_filter_forward	native	0	0	16	0
 t6-tcloo	63_objects_in_data	default	11	0	0	0
-t6-tcloo	63_objects_in_data	analysis	7	0	9	0
+t6-tcloo	63_objects_in_data	analysis	6	0	10	0
 t6-tcloo	63_objects_in_data	native	11	0	0	0
 t7-dynamic	70_var_traces	default	16	0	0	0
 t7-dynamic	70_var_traces	analysis	3	0	7	0

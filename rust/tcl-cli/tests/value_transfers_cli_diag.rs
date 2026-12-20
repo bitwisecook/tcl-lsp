@@ -28,6 +28,395 @@ mod program_four;
 use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
 
+#[test]
+fn same_frame_alias_reads_follow_word_evaluation_2658() {
+    let source = |words| {
+        format!("proc p {{}} {{\n    upvar 0 target alias\n    puts [list {words}]\n}}\np\n")
+    };
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let w210 = |script: &str| {
+            diagnostics_at(script, dialect, &[])
+                .into_iter()
+                .filter(|(_, _, code)| code == "W210")
+                .map(|(line, column, _)| (line, column))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            w210(&source("$target [set alias 7]")),
+            [(3, 16)],
+            "{dialect}"
+        );
+        for words in [
+            "[set target] [set alias 7] $target",
+            "$target [set alias 7] $target",
+            "[set alias $target] $target",
+        ] {
+            assert!(
+                w210(&source(words)).iter().any(|(line, _)| *line == 3),
+                "{dialect}: {words}"
+            );
+        }
+        assert!(
+            w210(&source("[set alias 7] $target")).is_empty(),
+            "{dialect}"
+        );
+    }
+}
+
+fn w210_positions(source: &str, profile: &str) -> Vec<(u64, u64)> {
+    diagnostics_at(source, profile, &["W210"])
+        .into_iter()
+        .filter_map(|(line, column, code)| (code == "W210").then_some((line, column)))
+        .collect()
+}
+
+#[test]
+fn w210_ordered_reads_keep_bound_array_indices_3121() {
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for source in [
+            "set k 1\nputs [set a($k) 1]\n",
+            "proc p {} {\n    set key a\n    puts [incr cnt($key)]\n}\np\n",
+        ] {
+            assert!(
+                w210_positions(source, &dialect).is_empty(),
+                "{dialect}: {source}"
+            );
+        }
+        let source = "puts [set a($k) 1]\nset k 1\n";
+        assert_eq!(w210_positions(source, &dialect), [(1, 13)], "{dialect}");
+        let same_call = "puts [list $k [set a($k) 1] [set k 1]]\n";
+        assert_eq!(w210_positions(same_call, &dialect), [(1, 12)], "{dialect}");
+    }
+}
+
+#[test]
+fn w210_ordered_reads_keep_reaching_bindings_3122() {
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for source in [
+            "proc p {l} {\n    set n 0\n    foreach a $l {\n        puts [list $a [incr n]]\n    }\n}\np {x y}\n",
+            "proc p {b} {\n    set n 0\n    binary scan $b H32 hex\n    puts [list $hex [incr n]]\n}\np 0123456789abcdef0123456789abcdef\n",
+            "proc p {b} {\n    set n 0\n    scan $b %s hex\n    puts [list $hex [incr n]]\n}\np abcd\n",
+            "proc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        set start [lindex $start 0]\n        break\n    }\n}\np abc\n",
+        ] {
+            assert!(
+                w210_positions(source, &dialect).is_empty(),
+                "{dialect}: {source}"
+            );
+        }
+        let source = "proc p {} {\n    puts [list $a [incr n]]\n    set a 1\n}\np\n";
+        assert_eq!(w210_positions(source, &dialect), [(2, 16)], "{dialect}");
+        let other = "proc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        puts [list $start $other]\n        break\n    }\n}\np abc\n";
+        assert_eq!(w210_positions(other, &dialect), [(3, 27)], "{dialect}");
+        let after = "proc p {line} {\n    puts [list [eval {if {[regexp {(a)} $line -> start]} {}; puts $start}] [set dummy 1]]\n}\np b\n";
+        assert_eq!(w210_positions(after, &dialect), [(2, 67)], "{dialect}");
+        let unmatched =
+            "proc p {line} {\n    regexp {a} $line m\n    puts [list $m [set n 1]]\n}\np b\n";
+        assert_eq!(w210_positions(unmatched, &dialect), [(3, 16)], "{dialect}");
+        let rebound = "proc noout args {return 1}\nset target noout\ninterp alias {} regexp {} $target\nproc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        set start [lindex $start 0]\n        break\n    }\n}\np abc\n";
+        assert_eq!(w210_positions(rebound, &dialect), [(6, 27)], "{dialect}");
+    }
+}
+
+#[test]
+fn w210_ordered_reads_keep_channel_binding_after_callback_3123() {
+    let source = "proc p {} {\n    set s [socket -async 127.0.0.1 9]\n    chan event $s writable [info coroutine]\n    while {[chan configure $s -connecting]} {\n        update\n    }\n}\np\n";
+    for release in &RELEASES[2..] {
+        let dialect = format!("tcl{release}");
+        assert!(w210_positions(source, &dialect).is_empty(), "{dialect}");
+        let missing = "proc p {} {\n    set ch [socket -async 127.0.0.1 9]\n    chan event $ch writable [info coroutine]\n    while {[chan configure $s -connecting]} {\n        update\n    }\n    set s $ch\n}\np\n";
+        assert_eq!(w210_positions(missing, &dialect), [(4, 28)], "{dialect}");
+    }
+}
+
+fn check_tcltest_reads(body: &str, expected: &[(u64, u64)]) {
+    let source = format!("package require tcltest\nnamespace import ::tcltest::*\n{body}\n");
+    let qualified = source.replace("test t", "::tcltest::test t");
+    let qualified_expected: Vec<_> = expected
+        .iter()
+        .map(|&(line, column)| (line, column + 11))
+        .collect();
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        assert_eq!(
+            w210_positions(&source, &dialect),
+            expected,
+            "{dialect}: {source}"
+        );
+        assert_eq!(
+            w210_positions(&qualified, &dialect),
+            qualified_expected,
+            "{dialect}: {qualified}"
+        );
+    }
+}
+
+#[test]
+fn w210_tcltest_checks_eager_words_at_the_call_3102() {
+    check_tcltest_reads("set n 5\ntest t$n {d} -body {}", &[]);
+    check_tcltest_reads("foreach i {1 2} {\n    test t$i {d} -body {}\n}", &[]);
+    check_tcltest_reads("test t$n {d} -body {}\nset n 5", &[(3, 7)]);
+}
+
+#[test]
+fn w210_tcltest_sees_bindings_from_prior_tests_3103() {
+    for first in ["-body {set x 1} -result 1", "-setup {set x 1} -body {}"] {
+        check_tcltest_reads(
+            &format!("test t1 {{d}} {first}\ntest t2 {{d}} -body {{puts $x}}"),
+            &[],
+        );
+    }
+    check_tcltest_reads(
+        "test t1 {d} -constraints {neverRegistered} -body {set x 1}\n\
+         test t2 {d} -body {puts $x}",
+        &[(4, 25)],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {set x 1}\nunset x\ntest t2 {d} -body {puts $x}",
+        &[(5, 25)],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {set a(k) 1}\ntest t2 {d} -body {puts $a(z)}",
+        &[(4, 25)],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -setup {array set a {k 1}} -body {error stopped} -returnCodes error\n\
+         test t2 {d} -body {puts $a(k)}",
+        &[],
+    );
+}
+
+#[test]
+fn w210_tcltest_whole_array_unset_invalidates_earlier_element_3103() {
+    check_tcltest_reads(
+        "test t1 {d} -body {set a(k) 1} -result 1\n\
+         test t2 {d} -body {unset -nocomplain a}\n\
+         test t3 {d} -body {puts $a(k)}",
+        &[(5, 25)],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {set a(k) 1} -result 1\n\
+         test t2 {d} -body {set a(j) 2} -result 2\n\
+         test t3 {d} -body {puts $a(k)}",
+        &[],
+    );
+}
+
+#[test]
+fn w210_tcltest_counts_script_output_variables_3104() {
+    for body in [
+        "test t1 {d} -body {regexp {a} a m; puts $m}",
+        "test t1 {d} -setup {regexp {a} a m} -body {puts $m}",
+        "test t1 {d} -setup {scan 12 %d m} -body {puts $m}",
+        "test t1 {d} -body {binary scan a c m; puts $m}",
+        "test t1 {d} -body {regexp {a} a m} -cleanup {puts $m}",
+    ] {
+        check_tcltest_reads(body, &[]);
+    }
+    check_tcltest_reads("test t1 {d} -body {regexp {a} b m; puts $m}", &[(3, 41)]);
+    for release in &RELEASES[1..] {
+        let dialect = format!("tcl{release}");
+        for (dictionary, expected) in [("a 1", vec![]), ("", vec![(2, 58)])] {
+            let source = format!(
+                "package require tcltest\n::tcltest::test t1 {{d}} -body {{dict for {{k v}} {{{dictionary}}} {{}}; puts $v}}\n"
+            );
+            assert_eq!(
+                w210_positions(&source, &dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn w210_tcltest_literal_output_establishes_scalar_kind_3104() {
+    check_tcltest_reads(
+        "test t1 {d} -body {set m 0; regexp {a} a m; puts $m(k)}",
+        &[(3, 50)],
+    );
+    check_tcltest_reads("test t1 {d} -body {regexp {a} a m; puts $m(k)}", &[(3, 41)]);
+    check_tcltest_reads("test t1 {d} -body {regexp {a} a m(k); puts $m(k)}", &[]);
+    check_tcltest_reads(
+        "test t1 {d} -body {set m(k) 0; regexp {a} a m; puts $m(k)}",
+        &[],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {set a(k) 1; regexp {(a)} a a m; puts $m(k)}",
+        &[],
+    );
+    check_tcltest_reads("test t1 {d} -body {regexp {(a)} a m(k) m; puts $m(j)}", &[]);
+}
+
+#[test]
+fn w210_tcltest_does_not_read_future_bindings_3105() {
+    check_tcltest_reads("test t1 {d} -body {puts $x}\nset x 1", &[(3, 25)]);
+    check_tcltest_reads("set x 1\ntest t1 {d} -body {puts $x}", &[]);
+}
+
+#[test]
+fn w210_accounts_for_opaque_procedure_effects_3098() {
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for prelude in [
+            "",
+            "package require tcltest\n",
+            "namespace eval imported {}; namespace import ::imported::*\n",
+        ] {
+            for procedure in [
+                "set ::c uplevel\nproc Make {args} {$::c #0 {set absent 1}}",
+                "set ::code {set ::absent 1}\nproc Make {args} {eval $::code}",
+            ] {
+                let source = format!("{prelude}{procedure}\nMake new\nputs $absent\n");
+                assert!(
+                    w210_positions(&source, &dialect).is_empty(),
+                    "{dialect}: {source}"
+                );
+            }
+        }
+        let source = "package require tcltest\nrename proc ::saved\n\
+                      interp alias {} [string trim { proc }] {} ::saved\n\
+                      proc Make {args} {uplevel 1 {set absent 1}}\n\
+                      proc run {} {Make new; puts $absent}\nrun\n";
+        assert!(w210_positions(source, &dialect).is_empty(), "{dialect}");
+
+        let control = "package require tcltest\nproc Make {args} {return 1}\n\
+                       Make new\nputs $absent\n";
+        assert_eq!(w210_positions(control, &dialect), [(4, 6)], "{dialect}");
+        let later_call = "proc Make {body} {uplevel #0 $body}\n\
+                          puts $absent\nMake {set absent 1}\n";
+        assert_eq!(w210_positions(later_call, &dialect), [(2, 6)], "{dialect}");
+        let local = "proc Make {body} {uplevel #0 $body}\n\
+                     proc run {} {Make {set ::absent 1}; puts $absent}\nrun\n";
+        assert_eq!(w210_positions(local, &dialect), [(2, 42)], "{dialect}");
+        let unrelated = "interp alias {} [string trim { unrelated }] {} list\n\
+                         proc run {} {puts hi; puts $absent}\nrun\n";
+        assert_eq!(w210_positions(unrelated, &dialect), [(2, 28)], "{dialect}");
+        let quiet_proc = "proc Quiet {} {return 1}\n\
+                          interp alias {} [string trim { unrelated }] {} list\n\
+                          proc run {} {Quiet; puts $absent}\nrun\n";
+        assert_eq!(w210_positions(quiet_proc, &dialect), [(3, 26)], "{dialect}");
+        let eager = "proc Make {body} {uplevel #0 $body}\nMake $absent\n";
+        assert_eq!(w210_positions(eager, &dialect), [(2, 6)], "{dialect}");
+    }
+}
+
+#[test]
+fn w210_uses_the_resolved_command_for_name_roles_2954() {
+    let rebound = "proc incr {args} {puts side; return 0}\nincr z\n";
+    assert!(w210_positions(rebound, "tcl8.4").is_empty());
+    assert_eq!(w210_positions("incr z\n", "tcl8.4"), [(1, 1)]);
+    assert!(w210_positions("incr z\n", "tcl8.5").is_empty());
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        assert_eq!(
+            w210_positions(&rebound.replace("incr z", "incr $absent"), &dialect),
+            [(2, 6)],
+            "{dialect}"
+        );
+    }
+    assert_eq!(
+        w210_positions(&rebound.replace("incr z", "incr z $amount"), "tcl8.4"),
+        [(2, 8)],
+    );
+}
+
+#[test]
+fn w210_ignores_the_library_role_for_a_namespace_local_parray_2954() {
+    let local = "rename unknown _unknown\n\
+                 proc unknown {args} {uplevel 1 {set x 99}; return}\n\
+                 namespace eval box {\n    proc parray {name} {puts local}\n    \
+                 proc p {} {set x 1; parray a; return $x}\n}\nputs [box::p]\n";
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        assert!(w210_positions(local, &dialect).is_empty(), "{dialect}");
+    }
+}
+
+#[test]
+fn w210_checks_the_read_at_its_place_in_substitution_order_2954() {
+    let cases: &[(&str, &[(u64, u64)])] = &[
+        ("puts \"[eval {set x 1}] $x\"", &[]),
+        ("puts \"[uplevel 0 {set x 1}] $x\"", &[]),
+        ("puts \"$x [eval {set x 1}]\"", &[(2, 11)]),
+        ("puts \"[uplevel #0 {set x 1}] $x\"", &[(2, 34)]),
+        ("set a(k) 1; puts \"$a(j) [set a(j) 1]\"", &[(2, 23)]),
+    ];
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        let actual: Vec<_> = cases
+            .iter()
+            .map(|(body, _)| {
+                w210_positions(&format!("proc p {{}} {{\n    {body}\n}}\np\n"), &dialect)
+            })
+            .collect();
+        let expected: Vec<_> = cases.iter().map(|(_, expected)| *expected).collect();
+        assert_eq!(actual, expected, "{dialect}");
+    }
+}
+
+#[test]
+fn w210_distinguishes_an_unseen_call_after_a_merge_from_an_unset_2954() {
+    let before_read = "if {$argc} {set g 1}; foo; puts $g\n";
+    let after_read = "if {$argc} {set g 1}; puts $g; foo\n";
+    let after_unset = "foo; if {$argc} {unset -nocomplain g}; puts $g\n";
+    assert!(w210_positions(before_read, "tcl8.6").is_empty());
+    assert_eq!(w210_positions(after_read, "tcl8.6").len(), 1);
+    assert_eq!(w210_positions(after_unset, "tcl8.6").len(), 1);
+}
+
+#[test]
+fn w210_distinguishes_an_existence_query_in_a_frozen_loop_2954() {
+    let script = "proc p {opt} {\n    if {$opt eq \"m\"} {set x 1}\n    \
+                  while {[set err [gets stdin l]]} { if {[info exists x]} { break } }\n}\n";
+    assert!(w210_positions(script, "tcl8.6").is_empty());
+    let value_read = script.replace("{ break }", "{ break }; puts $x");
+    assert_eq!(w210_positions(&value_read, "tcl8.6").len(), 1);
+}
+
+#[test]
+fn w210_distinguishes_an_existence_query_inside_nested_words_2954() {
+    let query = "proc p {} {\n    puts [list [info exists missing]]\n    return ok\n}\np\n";
+    let read = query.replace("[info exists missing]", "$missing");
+    let mixed = query.replace("[info exists missing]", "[info exists missing] $missing");
+    for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        assert!(w210_positions(query, profile).is_empty(), "{profile}");
+        assert_eq!(w210_positions(&read, profile), [(2, 16)], "{profile}");
+        assert_eq!(w210_positions(&mixed, profile), [(2, 38)], "{profile}");
+    }
+}
+
+#[test]
+fn w210_keeps_eager_reads_when_script_dispatch_is_uncertain_2954() {
+    let bodies = [
+        r#"puts "[rename eval saved_eval][proc eval args {return ok}][eval {set x 1}] $x""#,
+        r#"puts "[rename set saved_set][proc set args {return ok}][eval {set x 1}] $x""#,
+        r#"puts "[eval set\ unlike\ 1] $x""#,
+    ];
+    let counts = bodies.map(|body| {
+        let source = format!("proc p {{}} {{\n    {body}\n}}\np\n");
+        w210_positions(&source, "tcl8.6").len()
+    });
+    assert_eq!(counts, [1, 1, 1]);
+}
+
+#[test]
+fn w210_carries_the_existence_guard_into_a_frozen_loop_2954() {
+    let source = |condition, body| {
+        format!("proc p {{}} {{\n    while {{{condition}}} {{{body}; break}}\n}}\np\n")
+    };
+    let present = "[info exists x]";
+    let absent = "![info exists x]";
+    assert_eq!(
+        w210_positions(&source(absent, "puts $x"), "tcl8.6").len(),
+        1
+    );
+    let seeded = source(present, "unset x; puts $x").replace("    while", "    set x 1\n    while");
+    assert_eq!(w210_positions(&seeded, "tcl8.6").len(), 1);
+    assert!(w210_positions(&source(present, "puts $x"), "tcl8.6").is_empty());
+}
+
 /// The route tally, read from `tcl explore --show sccp`: two fused
 /// `expr` statements are two expression entries, one nesting a
 /// direct-routed `string length`, so `direct 1 · expression 2 ·
@@ -1299,9 +1688,8 @@ fn diag_seeds_no_procedure_only_its_own_library_calls() {
 ///   `can't read "g": no such variable` at `puts $g` (#2871);
 /// - after `ldset`, whose `upvar` target is computed, the `return $msg`,
 ///   `puts $msg` and `set r $msg; return $r` forms all run (a2, a5, a6 of
-///   #2885). a3, which hands `ldset` only `opts`, raises `can't read "msg"`
-///   on its second call, and stays silent by design: the computed target may
-///   write any local, and W210 does not read which names the helper is given.
+///   #2885). The a3 shape hands `ldset` only `opts`, so the return raises
+///   `can't read "msg"` and draws W210 at the read (#2960).
 #[test]
 fn w210_shapes_the_five_fixes_left_untested() {
     let w210 = |source: &str, dialect: &str| -> Vec<(u64, u64)> {
@@ -1344,7 +1732,7 @@ fn w210_shapes_the_five_fixes_left_untested() {
         (info_error("opts msg", "return $msg"), &[]),
         (info_error("opts msg", "puts $msg"), &[]),
         (info_error("opts msg", "set r $msg; return $r"), &[]),
-        (info_error("opts", "return $msg"), &[]),
+        (info_error("opts", "return $msg"), &[(12, 12)]),
     ];
     for dialect in ["tcl8.6", "tcl9.0"] {
         for (source, expected) in &cases {

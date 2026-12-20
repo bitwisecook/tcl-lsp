@@ -177,9 +177,12 @@ fn consider_sink_at(
     if observers.names().observes(&var) {
         return;
     }
-    // The document's `${…}` close rule, threaded into every textual use scan
-    // below so they agree with the spans the lexer produced.
-    let braced_var = ctx.braced_var();
+    // The document's `${…}` close rule and bare-name rule, threaded into every
+    // textual use scan below so they agree with the spans the lexer produced.
+    let names = VarNames {
+        braced: ctx.braced_var(),
+        bare: ctx.var_syntax(),
+    };
     // A variable that carries state across `when <event>` boundaries
     // (iRules) is observable after this event handler returns, so its
     // definition must not be sunk into a branch that may not run.
@@ -200,18 +203,18 @@ fn consider_sink_at(
     if !is_decision(decision) {
         return;
     }
-    if decision_condition_uses_var(decision, &var, braced_var) {
+    if decision_condition_uses_var(decision, &var, names) {
         return;
     }
     if decision_condition_substitution_touches_var(decision, &var, ctx.registry) {
         return;
     }
-    if !any_decision_body_uses_var(decision, &var, depth, braced_var) {
+    if !any_decision_body_uses_var(decision, &var, depth, names) {
         return;
     }
     if stmts[i + 2..]
         .iter()
-        .any(|later| statement_uses_var(later, &var, depth, braced_var))
+        .any(|later| statement_uses_var(later, &var, depth, names))
     {
         return;
     }
@@ -224,13 +227,16 @@ fn consider_sink_at(
     if sink_rhs_clobbered_by_decision(
         stmt,
         decision,
-        braced_var,
+        names,
         ctx.dialect
             .map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar),
     ) {
         return;
     }
-    let Some(targets) = decision_sink_targets(decision, &var, braced_var) else {
+    let registry = ctx
+        .registry
+        .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
+    let Some(targets) = decision_sink_targets(decision, &var, names, registry) else {
         return;
     };
     // A `Barrier` / `UpFrame` answers "uses every variable", which is the
@@ -332,11 +338,12 @@ fn emit_sink(
 fn decision_sink_targets<'a>(
     decision: &'a Statement,
     var: &str,
-    braced_var: tcl_dialect::BracedVarStyle,
+    names: VarNames,
+    registry: &tcl_registry::CommandRegistry,
 ) -> Option<Vec<&'a Statement>> {
     let mut targets = Vec::new();
     for body in decision_branch_bodies(decision) {
-        targets.extend(find_deepest_targets(body, var, 0, braced_var)?);
+        targets.extend(find_deepest_targets(body, var, 0, names, registry)?);
     }
     Some(targets)
 }
@@ -377,8 +384,10 @@ fn decision_branch_bodies(decision: &Statement) -> Vec<&Script> {
 /// uses `var`, and that statement is itself a decision the var's condition
 /// does not read, descend into its branches; otherwise anchor at the first
 /// using statement of this body. `None` when a statement before that first
-/// use writes `var`: `set a 2; puts $a` reads the later store, so a sunk
-/// store placed at the read would replace it.
+/// use may write `var`, at any depth ([`statement_may_write_var`]):
+/// `set a 2; puts $a` reads the later store, and so does
+/// `catch {set a 2}; puts $a`, so a sunk store placed at the read would
+/// replace it.
 ///
 /// `depth` is this recursion's own nesting level — independent of
 /// `walk_script`'s (a decision `walk_script` reached within its cap can
@@ -390,13 +399,14 @@ fn find_deepest_targets<'a>(
     body: &'a Script,
     var: &str,
     depth: u32,
-    braced_var: tcl_dialect::BracedVarStyle,
+    names: VarNames,
+    registry: &tcl_registry::CommandRegistry,
 ) -> Option<Vec<&'a Statement>> {
     let using: Vec<usize> = body
         .statements
         .iter()
         .enumerate()
-        .filter(|(_, s)| statement_uses_var(s, var, depth, braced_var))
+        .filter(|(_, s)| statement_uses_var(s, var, depth, names))
         .map(|(i, _)| i)
         .collect();
     let Some(&first) = using.first() else {
@@ -404,14 +414,15 @@ fn find_deepest_targets<'a>(
     };
     if body.statements[..first]
         .iter()
-        .any(|s| stmt_defined_vars(s).contains(&var))
+        .any(|s| statement_may_write_var(s, var, depth, registry))
     {
         return None;
     }
     if using.len() == 1
         && !super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth)
         && is_decision(&body.statements[first])
-        && let Some(deeper) = try_deeper_sink(&body.statements[first], var, depth + 1, braced_var)
+        && let Some(deeper) =
+            try_deeper_sink(&body.statements[first], var, depth + 1, names, registry)
         && !deeper.is_empty()
     {
         return Some(deeper);
@@ -427,16 +438,74 @@ fn try_deeper_sink<'a>(
     stmt: &'a Statement,
     var: &str,
     depth: u32,
-    braced_var: tcl_dialect::BracedVarStyle,
+    names: VarNames,
+    registry: &tcl_registry::CommandRegistry,
 ) -> Option<Vec<&'a Statement>> {
-    if decision_condition_uses_var(stmt, var, braced_var) {
+    if decision_condition_uses_var(stmt, var, names) {
         return Some(Vec::new());
     }
     let mut targets = Vec::new();
     for body in decision_branch_bodies(stmt) {
-        targets.extend(find_deepest_targets(body, var, depth, braced_var)?);
+        targets.extend(find_deepest_targets(body, var, depth, names, registry)?);
     }
     Some(targets)
+}
+
+/// Whether running `stmt` may write `var` (#2327): at its own level, through
+/// a `catch` or `try` result variable, in a command substitution it evaluates
+/// (a loop condition's `[incr x]`, a bare `expr {[incr x]}`), or anywhere in
+/// a nested body. A write to an element of `var`, an unnameable write, a
+/// barrier and a walk past the depth cap all answer `true`.
+fn statement_may_write_var(
+    stmt: &Statement,
+    var: &str,
+    depth: u32,
+    registry: &tcl_registry::CommandRegistry,
+) -> bool {
+    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return true;
+    }
+    let base = array_base(var);
+    let names = |name: &str| array_base(name) == base;
+    let own = match stmt {
+        Statement::Barrier { .. } | Statement::UpFrame { .. } => return true,
+        Statement::Catch {
+            result_var,
+            options_var,
+            ..
+        } => [result_var, options_var]
+            .into_iter()
+            .flatten()
+            .any(|n| names(n)),
+        Statement::Try { handlers, .. } => handlers
+            .iter()
+            .flat_map(|h| [&h.var_name, &h.options_var])
+            .flatten()
+            .any(|n| names(n)),
+        _ => false,
+    };
+    if own || stmt_defined_vars(stmt).into_iter().any(names) {
+        return true;
+    }
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    let writes =
+        crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry);
+    if embedded.opaque || writes.opaque || writes.names.iter().any(|n| names(n)) {
+        return true;
+    }
+    crate::ir_helpers::nested_bodies(stmt)
+        .into_iter()
+        .any(|body| {
+            body.statements
+                .iter()
+                .any(|s| statement_may_write_var(s, var, depth + 1, registry))
+        })
+}
+
+/// The array a variable name selects an element of, or the name itself, by
+/// the shared resolved-name rule ([`crate::naming::split_element_ref`]).
+fn array_base(name: &str) -> &str {
+    crate::naming::split_element_ref(name).map_or(name, |(array, _)| array)
 }
 
 /// The variables a single statement writes at its own level (not recursing
@@ -468,7 +537,7 @@ fn stmt_defined_vars(stmt: &Statement) -> Vec<&str> {
 fn sink_rhs_clobbered_by_decision(
     sink: &Statement,
     decision: &Statement,
-    braced_var: tcl_dialect::BracedVarStyle,
+    names: VarNames,
     grammar: tcl_dialect::LexerGrammar,
 ) -> bool {
     if assignment_reads_any_var(sink, grammar) && decision_condition_has_command_subst(decision) {
@@ -476,7 +545,7 @@ fn sink_rhs_clobbered_by_decision(
     }
     decision_branch_bodies(decision)
         .iter()
-        .any(|body| script_redefines_sink_read(body, sink, 0, braced_var))
+        .any(|body| script_redefines_sink_read(body, sink, 0, names))
 }
 
 /// Whether the assignment `sink` reads at least one variable in its RHS.
@@ -510,12 +579,12 @@ fn script_redefines_sink_read(
     script: &Script,
     sink: &Statement,
     depth: u32,
-    braced_var: tcl_dialect::BracedVarStyle,
+    names: VarNames,
 ) -> bool {
     script
         .statements
         .iter()
-        .any(|s| stmt_redefines_sink_read(s, sink, depth, braced_var))
+        .any(|s| stmt_redefines_sink_read(s, sink, depth, names))
 }
 
 /// `depth` is this recursion's own nesting level (independent of
@@ -529,14 +598,14 @@ fn stmt_redefines_sink_read(
     stmt: &Statement,
     sink: &Statement,
     depth: u32,
-    braced_var: tcl_dialect::BracedVarStyle,
+    names: VarNames,
 ) -> bool {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return true;
     }
     if stmt_defined_vars(stmt)
         .iter()
-        .any(|d| statement_uses_var(sink, d, 0, braced_var))
+        .any(|d| statement_uses_var(sink, d, 0, names))
     {
         return true;
     }
@@ -548,38 +617,36 @@ fn stmt_redefines_sink_read(
         } => {
             clauses
                 .iter()
-                .any(|c| script_redefines_sink_read(&c.body, sink, depth + 1, braced_var))
+                .any(|c| script_redefines_sink_read(&c.body, sink, depth + 1, names))
                 || else_body
                     .as_ref()
-                    .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, braced_var))
+                    .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, names))
         }
         Statement::For {
             init, next, body, ..
         } => {
-            script_redefines_sink_read(init, sink, depth + 1, braced_var)
-                || script_redefines_sink_read(next, sink, depth + 1, braced_var)
-                || script_redefines_sink_read(body, sink, depth + 1, braced_var)
+            script_redefines_sink_read(init, sink, depth + 1, names)
+                || script_redefines_sink_read(next, sink, depth + 1, names)
+                || script_redefines_sink_read(body, sink, depth + 1, names)
         }
         Statement::While { body, .. }
         | Statement::Foreach { body, .. }
         | Statement::Catch { body, .. }
         | Statement::UpFrame { body, .. }
-        | Statement::Block { body, .. } => {
-            script_redefines_sink_read(body, sink, depth + 1, braced_var)
-        }
+        | Statement::Block { body, .. } => script_redefines_sink_read(body, sink, depth + 1, names),
         Statement::Try {
             body,
             handlers,
             finally_body,
             ..
         } => {
-            script_redefines_sink_read(body, sink, depth + 1, braced_var)
+            script_redefines_sink_read(body, sink, depth + 1, names)
                 || handlers
                     .iter()
-                    .any(|h| script_redefines_sink_read(&h.body, sink, depth + 1, braced_var))
+                    .any(|h| script_redefines_sink_read(&h.body, sink, depth + 1, names))
                 || finally_body
                     .as_ref()
-                    .is_some_and(|fb| script_redefines_sink_read(fb, sink, depth + 1, braced_var))
+                    .is_some_and(|fb| script_redefines_sink_read(fb, sink, depth + 1, names))
         }
         Statement::Switch {
             arms, default_body, ..
@@ -587,10 +654,10 @@ fn stmt_redefines_sink_read(
             arms.iter().any(|a| {
                 a.body
                     .as_ref()
-                    .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, braced_var))
+                    .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, names))
             }) || default_body
                 .as_ref()
-                .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, braced_var))
+                .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, names))
         }
         _ => false,
     }
@@ -692,36 +759,27 @@ fn decision_condition_substitution_touches_var(
 
 /// Return `true` when the decision's *condition* (or switch
 /// subject) textually references `$var`.
-fn decision_condition_uses_var(
-    stmt: &Statement,
-    var: &str,
-    braced_var: tcl_dialect::BracedVarStyle,
-) -> bool {
+fn decision_condition_uses_var(stmt: &Statement, var: &str, names: VarNames) -> bool {
     match stmt {
         Statement::If { clauses, .. } => clauses
             .iter()
             .any(|c| expr_references_var(&c.condition, var)),
-        Statement::Switch { subject, .. } => text_references_var(subject, var, braced_var),
+        Statement::Switch { subject, .. } => text_references_var(subject, var, names),
         _ => false,
     }
 }
 
-fn any_decision_body_uses_var(
-    stmt: &Statement,
-    var: &str,
-    depth: u32,
-    braced_var: tcl_dialect::BracedVarStyle,
-) -> bool {
+fn any_decision_body_uses_var(stmt: &Statement, var: &str, depth: u32, names: VarNames) -> bool {
     match stmt {
         Statement::If {
             clauses, else_body, ..
         } => {
             clauses
                 .iter()
-                .any(|c| script_uses_var(&c.body, var, depth, braced_var))
+                .any(|c| script_uses_var(&c.body, var, depth, names))
                 || else_body
                     .as_ref()
-                    .is_some_and(|b| script_uses_var(b, var, depth, braced_var))
+                    .is_some_and(|b| script_uses_var(b, var, depth, names))
         }
         Statement::Switch {
             arms, default_body, ..
@@ -729,10 +787,10 @@ fn any_decision_body_uses_var(
             arms.iter().any(|a| {
                 a.body
                     .as_ref()
-                    .is_some_and(|b| script_uses_var(b, var, depth, braced_var))
+                    .is_some_and(|b| script_uses_var(b, var, depth, names))
             }) || default_body
                 .as_ref()
-                .is_some_and(|b| script_uses_var(b, var, depth, braced_var))
+                .is_some_and(|b| script_uses_var(b, var, depth, names))
         }
         _ => false,
     }
@@ -746,7 +804,7 @@ fn any_decision_body_uses_var(
 /// resolved for this command; an argument holding a nested command
 /// substitution is not decomposed into statements, so the bareword scan covers
 /// its words instead.
-fn call_uses_var(stmt: &Statement, var: &str, braced_var: tcl_dialect::BracedVarStyle) -> bool {
+fn call_uses_var(stmt: &Statement, var: &str, names: VarNames) -> bool {
     let Statement::Call {
         args,
         reads,
@@ -757,7 +815,7 @@ fn call_uses_var(stmt: &Statement, var: &str, braced_var: tcl_dialect::BracedVar
     else {
         return false;
     };
-    args.iter().any(|a| text_references_var(a, var, braced_var))
+    args.iter().any(|a| text_references_var(a, var, names))
         || reads.iter().any(|r| r == var)
         || (*reads_own_defs && defs.iter().any(|d| d == var))
         || args
@@ -765,16 +823,11 @@ fn call_uses_var(stmt: &Statement, var: &str, braced_var: tcl_dialect::BracedVar
             .any(|a| a.contains('[') && bareword_occurrences(a, var) > 0)
 }
 
-fn script_uses_var(
-    script: &Script,
-    var: &str,
-    depth: u32,
-    braced_var: tcl_dialect::BracedVarStyle,
-) -> bool {
+fn script_uses_var(script: &Script, var: &str, depth: u32, names: VarNames) -> bool {
     script
         .statements
         .iter()
-        .any(|s| statement_uses_var(s, var, depth, braced_var))
+        .any(|s| statement_uses_var(s, var, depth, names))
 }
 
 /// Inspect an IR statement for a textual `$var` / `${var}` use.
@@ -789,12 +842,7 @@ fn script_uses_var(
 /// query uses a `true` answer to *decline* an optimisation (skip a sink, or
 /// treat a variable as still-needed), so an unresolved deep answer must
 /// lean toward "don't touch it", never toward "safe to rewrite".
-fn statement_uses_var(
-    stmt: &Statement,
-    var: &str,
-    depth: u32,
-    braced_var: tcl_dialect::BracedVarStyle,
-) -> bool {
+fn statement_uses_var(stmt: &Statement, var: &str, depth: u32, names: VarNames) -> bool {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return true;
     }
@@ -808,7 +856,7 @@ fn statement_uses_var(
         // evaluates in a *different* frame that can reach this one, so it
         // gets the same conservative answer rather than a body recursion.
         Statement::Barrier { .. } | Statement::UpFrame { .. } => true,
-        Statement::AssignValue { value, .. } => text_references_var(value, var, braced_var),
+        Statement::AssignValue { value, .. } => text_references_var(value, var, names),
         Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
             expr_references_var(expr, var)
         }
@@ -818,24 +866,24 @@ fn statement_uses_var(
             name == var
                 || amount
                     .as_deref()
-                    .is_some_and(|a| text_references_var(a, var, braced_var))
+                    .is_some_and(|a| text_references_var(a, var, names))
         }
         Statement::Return { value, expr, .. } => {
             value
                 .as_deref()
-                .is_some_and(|v| text_references_var(v, var, braced_var))
+                .is_some_and(|v| text_references_var(v, var, names))
                 || expr.as_ref().is_some_and(|e| expr_references_var(e, var))
         }
-        Statement::Call { .. } => call_uses_var(stmt, var, braced_var),
+        Statement::Call { .. } => call_uses_var(stmt, var, names),
         Statement::If {
             clauses, else_body, ..
         } => {
             clauses.iter().any(|c| {
                 expr_references_var(&c.condition, var)
-                    || script_uses_var(&c.body, var, depth + 1, braced_var)
+                    || script_uses_var(&c.body, var, depth + 1, names)
             }) || else_body
                 .as_ref()
-                .is_some_and(|b| script_uses_var(b, var, depth + 1, braced_var))
+                .is_some_and(|b| script_uses_var(b, var, depth + 1, names))
         }
         Statement::For {
             init,
@@ -844,26 +892,24 @@ fn statement_uses_var(
             body,
             ..
         } => {
-            script_uses_var(init, var, depth + 1, braced_var)
+            script_uses_var(init, var, depth + 1, names)
                 || expr_references_var(condition, var)
-                || script_uses_var(next, var, depth + 1, braced_var)
-                || script_uses_var(body, var, depth + 1, braced_var)
+                || script_uses_var(next, var, depth + 1, names)
+                || script_uses_var(body, var, depth + 1, names)
         }
         Statement::While {
             condition, body, ..
-        } => {
-            expr_references_var(condition, var) || script_uses_var(body, var, depth + 1, braced_var)
-        }
+        } => expr_references_var(condition, var) || script_uses_var(body, var, depth + 1, names),
         Statement::Foreach {
             iterators, body, ..
         } => {
             iterators
                 .iter()
-                .any(|it| text_references_var(&it.list_arg, var, braced_var))
-                || script_uses_var(body, var, depth + 1, braced_var)
+                .any(|it| text_references_var(&it.list_arg, var, names))
+                || script_uses_var(body, var, depth + 1, names)
         }
         Statement::Catch { body, .. } | Statement::Block { body, .. } => {
-            script_uses_var(body, var, depth + 1, braced_var)
+            script_uses_var(body, var, depth + 1, names)
         }
         Statement::Try {
             body,
@@ -871,13 +917,13 @@ fn statement_uses_var(
             finally_body,
             ..
         } => {
-            script_uses_var(body, var, depth + 1, braced_var)
+            script_uses_var(body, var, depth + 1, names)
                 || handlers
                     .iter()
-                    .any(|h| script_uses_var(&h.body, var, depth + 1, braced_var))
+                    .any(|h| script_uses_var(&h.body, var, depth + 1, names))
                 || finally_body
                     .as_ref()
-                    .is_some_and(|fb| script_uses_var(fb, var, depth + 1, braced_var))
+                    .is_some_and(|fb| script_uses_var(fb, var, depth + 1, names))
         }
         Statement::Switch {
             subject,
@@ -885,30 +931,39 @@ fn statement_uses_var(
             default_body,
             ..
         } => {
-            text_references_var(subject, var, braced_var)
+            text_references_var(subject, var, names)
                 || arms.iter().any(|a| {
                     a.body
                         .as_ref()
-                        .is_some_and(|b| script_uses_var(b, var, depth + 1, braced_var))
+                        .is_some_and(|b| script_uses_var(b, var, depth + 1, names))
                 })
                 || default_body
                     .as_ref()
-                    .is_some_and(|db| script_uses_var(db, var, depth + 1, braced_var))
+                    .is_some_and(|db| script_uses_var(db, var, depth + 1, names))
         }
     }
+}
+
+/// The document's reference rules every textual use scan reads a name by: the
+/// `${…}` close rule and the bare `$name` rule (#2996).
+#[derive(Clone, Copy)]
+struct VarNames {
+    braced: tcl_dialect::BracedVarStyle,
+    bare: tcl_dialect::VarSyntax,
 }
 
 /// Scan a raw Tcl-source word for `$name` / `${name}`
 /// references and return `true` when any matches `var`.
 ///
-/// `braced_var` is the document's `${…}` close rule, resolved through the
-/// shared owner [`tcl_lexer::braced_var_name_end`]. A `false` here *permits* a
+/// `names` carries the document's `${…}` close rule and bare-name rule,
+/// resolved through the shared owners [`tcl_lexer::braced_var_name_end`] and
+/// [`tcl_lexer::bare_var_name_end`]. A `false` here *permits* a
 /// sink, so a name this scan fails to recognise moves a statement past a real
 /// read — a miscompile, not a lost opportunity. A first-`}` walk compares
 /// `a{b` against the `a{b}c` the rest of the pipeline uses, so under the
 /// default (9.x) rule `set v 1; if {…} {puts ${a{b}c}$v}` sees no use of a
 /// variable the branch does read.
-fn text_references_var(text: &str, var: &str, braced_var: tcl_dialect::BracedVarStyle) -> bool {
+fn text_references_var(text: &str, var: &str, names: VarNames) -> bool {
     let bytes = text.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
@@ -923,7 +978,7 @@ fn text_references_var(text: &str, var: &str, braced_var: tcl_dialect::BracedVar
         if bytes[i] == b'{' {
             // The name starts just past the `${`.
             let start = i + 1;
-            let close = match tcl_lexer::braced_var_name_end(bytes, start, braced_var) {
+            let close = match tcl_lexer::braced_var_name_end(bytes, start, names.braced) {
                 tcl_lexer::BracedVarEnd::Closed(end) => end,
                 // No closer: there is no reference to compare. Resume after the
                 // `{` so the remainder of the word is still scanned.
@@ -941,16 +996,7 @@ fn text_references_var(text: &str, var: &str, braced_var: tcl_dialect::BracedVar
             continue;
         }
         let start = i;
-        while i < bytes.len() {
-            let b = bytes[i];
-            if b.is_ascii_alphanumeric() || b == b'_' {
-                i += 1;
-            } else if b == b':' && i + 1 < bytes.len() && bytes[i + 1] == b':' {
-                i += 2;
-            } else {
-                break;
-            }
-        }
+        i = tcl_lexer::bare_var_name_end(bytes, i, names.bare);
         if let Ok(name) = std::str::from_utf8(&bytes[start..i])
             && name == var
         {
@@ -1264,13 +1310,69 @@ mod tests {
     #[test]
     fn text_references_var_follows_the_release_close_rule() {
         use tcl_dialect::BracedVarStyle::{FirstClose, Tcl9Nesting};
-        assert!(text_references_var("puts ${a{b}c}", "a{b}c", Tcl9Nesting));
-        assert!(!text_references_var("puts ${a{b}c}", "a{b", Tcl9Nesting));
-        assert!(text_references_var("puts ${a{b}c}", "a{b", FirstClose));
-        assert!(!text_references_var("puts ${a{b}c}", "a{b}c", FirstClose));
+        let rule = |braced| VarNames {
+            braced,
+            bare: tcl_dialect::VarSyntax::Tcl,
+        };
+        assert!(text_references_var(
+            "puts ${a{b}c}",
+            "a{b}c",
+            rule(Tcl9Nesting)
+        ));
+        assert!(!text_references_var(
+            "puts ${a{b}c}",
+            "a{b",
+            rule(Tcl9Nesting)
+        ));
+        assert!(text_references_var(
+            "puts ${a{b}c}",
+            "a{b",
+            rule(FirstClose)
+        ));
+        assert!(!text_references_var(
+            "puts ${a{b}c}",
+            "a{b}c",
+            rule(FirstClose)
+        ));
         // An unterminated reference names nothing, but must not hide a later
         // ordinary reference in the same word.
-        assert!(text_references_var("${a{b $x", "x", Tcl9Nesting));
+        assert!(text_references_var("${a{b $x", "x", rule(Tcl9Nesting)));
+    }
+
+    /// A bare `$name` ends where the lexer ends it (#2996): `$a:::b` reads
+    /// `a:::b` under every rule, and under 8.4 `$م` followed by `ت` reads
+    /// `م` (tclsh 8.4.20), where from 8.5 the `$` is text.
+    #[test]
+    fn text_references_var_ends_a_bare_name_by_the_release_rule() {
+        use tcl_dialect::VarSyntax;
+        let rule = |bare| VarNames {
+            braced: tcl_dialect::BracedVarStyle::Tcl9Nesting,
+            bare,
+        };
+        for bare in [VarSyntax::Tcl, VarSyntax::Tcl84, VarSyntax::Jim] {
+            assert!(text_references_var("puts $a:::b", "a:::b", rule(bare)));
+            assert!(!text_references_var("puts $a:::b", "a::", rule(bare)));
+        }
+        assert!(text_references_var(
+            "puts $م\u{62a}",
+            "م",
+            rule(VarSyntax::Tcl84)
+        ));
+        assert!(!text_references_var(
+            "puts $م\u{62a}",
+            "م",
+            rule(VarSyntax::Tcl)
+        ));
+        assert!(text_references_var(
+            "puts $café",
+            "café",
+            rule(VarSyntax::Jim)
+        ));
+        assert!(!text_references_var(
+            "puts $café",
+            "café",
+            rule(VarSyntax::Tcl)
+        ));
     }
 
     /// The conservative direction directly: a `Barrier` (and
@@ -1290,7 +1392,10 @@ mod tests {
             &barrier,
             "x",
             0,
-            tcl_dialect::BracedVarStyle::default()
+            VarNames {
+                braced: tcl_dialect::BracedVarStyle::default(),
+                bare: tcl_dialect::VarSyntax::default(),
+            }
         ));
     }
 
