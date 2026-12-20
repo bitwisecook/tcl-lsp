@@ -7259,6 +7259,7 @@ mod class_factories {
         (
             "proc ::helper {} {return done}\n\
              oo::class create ::T::Other {\n\
+                 supe oo::class\n\
                  forward echo list\n\
                  export sample\n\
                  self method sample {} {return sample}\n\

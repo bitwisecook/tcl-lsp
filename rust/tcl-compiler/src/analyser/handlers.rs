@@ -43,6 +43,7 @@ use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::definer::{
     CallableRole, DefinerFamily, DefinitionBodyGrammar, MemberEffect, TclOoDefinitionSide,
 };
+use tcl_registry::{InvocationArguments, InvocationWord};
 use tcl_syntax::list::find_element;
 
 use crate::alias::{command_table_transitions, is_current_interpreter, resolve_alias};
@@ -8613,8 +8614,8 @@ impl Analyser {
         // ordinary script's calls can be undefined, and only in a frame the
         // walk knows: `uplevel 1 {helper}` may find `::X::helper` from its
         // caller. Its command-table changes are relative to that frame too.
-        let definition = self.definition_grammar(arm.controller.name());
-        let script = frame_known && definition.is_none();
+        let grammar = self.definition_grammar(arm.controller.name());
+        let script = frame_known && grammar.is_none();
         // A readable script evaluated in the same frame (eval) must actually
         // complete. An unsupported lookup inside it cannot prove completion.
         if script
@@ -8639,6 +8640,13 @@ impl Analyser {
         if let Some(walk) = self.prefix_walk_commands.as_mut() {
             walk.unknown_frames += unknown;
         }
+        let definition = grammar.map(|grammar| {
+            let side = self
+                .resolve_analyser_hook(arm.controller.name(), arm.controller.args())
+                .and_then(TclOoDefinitionSide::for_hook)
+                .unwrap_or(TclOoDefinitionSide::Class);
+            (grammar, side)
+        });
         let blocks =
             self.untyped_body_blocks(&arm_caller, arm.body_span, script, definition, depth + 1);
         if let Some(walk) = self.prefix_walk_commands.as_mut() {
@@ -9297,7 +9305,7 @@ impl Analyser {
         caller: &str,
         body_span: Span,
         script: bool,
-        definition: Option<&DefinitionBodyGrammar>,
+        definition: Option<(&DefinitionBodyGrammar, TclOoDefinitionSide)>,
         depth: u32,
     ) -> Option<bool> {
         if depth >= MAX_UNKNOWN_BODY_DEPTH || self.registry.is_none() {
@@ -9314,8 +9322,16 @@ impl Analyser {
             {
                 return Some(true);
             }
-            if definition.is_some_and(|grammar| self.prefix_walk_tcloo_member(grammar, &seg)) {
-                continue;
+            if let Some(definition) = definition
+                && self.prefix_walk_tcloo_member(definition, &seg)
+            {
+                // The declarations do not execute scripts, but may raise an
+                // error. Only a wholly declarative suffix can be skipped:
+                // walking arbitrary following code could install a binding
+                // from a statement that was never reached.
+                return pending
+                    .all(|member| self.prefix_walk_tcloo_member(definition, &member))
+                    .then_some(false);
             }
             if self.static_statement_falls_through(caller, &seg, depth, None) {
                 continue;
@@ -9344,37 +9360,63 @@ impl Analyser {
         Some(false)
     }
 
-    /// Stock relation declarations and deferred callables affect `TclOO`
-    /// dispatch. The prefix walk can inspect subsequent statements without
-    /// treating those declarations as ordinary command-table writes.
+    /// Stock declarative `TclOO` members affect dispatch without changing
+    /// ordinary command slots or executing a member script.
     fn prefix_walk_tcloo_member(
         &self,
-        grammar: &DefinitionBodyGrammar,
+        definition: (&DefinitionBodyGrammar, TclOoDefinitionSide),
         seg: &SegmentedCommand,
     ) -> bool {
-        grammar.family == DefinerFamily::TclOo
-            && seg.expand_word.is_none()
-            && matches!(
-                grammar.member(seg.name()).map(|member| member.effect),
-                Some(
-                    MemberEffect::Relation { .. }
-                        | MemberEffect::Callable {
-                            role: CallableRole::Method
-                                | CallableRole::Constructor
-                                | CallableRole::Destructor,
-                            ..
-                        }
-                )
-            )
-            && self.prefix_walk_commands.as_ref().is_some_and(|walk| {
-                !walk.opaque
-                    && walk.unknown_frames == 0
-                    && walk.unmodelled_paths.is_empty()
-                    && !walk.defined.keys().chain(&walk.maybe).any(|name| {
-                        name.starts_with("::oo::")
-                            || tcl_syntax::naming::key_tail(name) == seg.name()
-                    })
-            })
+        let (grammar, _) = definition;
+        if grammar.family != DefinerFamily::TclOo || seg.expand_word.is_some() || seg.is_partial {
+            return false;
+        }
+        let canonical = self.canonical_definition_words(definition, &seg.texts);
+        let words = super::oo::member_statement_words(&canonical, &seg.argv);
+        if words
+            .iter()
+            .any(|word| !matches!(word, InvocationWord::Literal(_)))
+        {
+            return false;
+        }
+        let context = self.analysis_context();
+        let dialect = context.context().authoring_query();
+        let Some(row) =
+            grammar.member_row(0, InvocationArguments::structured(&words), Some(dialect))
+        else {
+            return false;
+        };
+        if row
+            .surface
+            .is_some_and(|surface| !surface_admits(surface, Some(&dialect)))
+            || (seg.name() != canonical[0] && context.commands().declares_command_at(seg.name()))
+        {
+            return false;
+        }
+        matches!(
+            row.effect,
+            MemberEffect::Relation { .. }
+                | MemberEffect::Forward { .. }
+                | MemberEffect::Visibility
+                | MemberEffect::Retraction
+                | MemberEffect::StateDeclaration { .. }
+                | MemberEffect::Callable {
+                    role: CallableRole::Method
+                        | CallableRole::Constructor
+                        | CallableRole::Destructor,
+                    ..
+                }
+        ) && self.prefix_walk_commands.as_ref().is_some_and(|walk| {
+            !walk.opaque
+                && walk.unknown_frames == 0
+                && walk.unmodelled_paths.is_empty()
+                && !walk.defined.keys().chain(&walk.maybe).any(|name| {
+                    name.starts_with("::oo::")
+                        || seg.texts[..=row.keyword_index]
+                            .iter()
+                            .any(|word| word == tcl_syntax::naming::key_tail(name))
+                })
+        })
     }
 
     fn control_arms_for_segment(&self, seg: &SegmentedCommand) -> ControlArms {
