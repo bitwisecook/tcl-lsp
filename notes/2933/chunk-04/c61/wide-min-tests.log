@@ -1,0 +1,11 @@
+   Compiling tcl-runtime v0.1.0 (/workspace/wt-04-c61/runtime/rust)
+    Finished `test` profile [unoptimized] target(s) in 1.45s
+     Running tests/wide_min_spelling.rs (target/debug/build/tcl-runtime/cfdf8483ec243757/out/wide_min_spelling-cfdf8483ec243757)
+
+running 3 tests
+test int64_min_is_spelled_as_each_release_spells_it ... ok
+test int64_min_reads_as_each_release_reads_it ... ok
+test classic_wide_operations_wrap_under_tcl_8_4 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+

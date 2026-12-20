@@ -1,0 +1,103 @@
+8.4.20 file  classic-dynamic-expr.tcl    match
+8.4.20 stdin classic-dynamic-expr.tcl    match
+8.4.20 file  classic-incr-after-expr.tcl diff
+--- reference stdout
++++ standalone stdout
+@@ -1,3 +1,3 @@
+ direct -8 -8
+ -8
+-after-expr 0 0
++after-expr -8 -8
+8.4.20 stdin classic-incr-after-expr.tcl match
+8.4.20 file  classic-incr-dispatch.tcl   diff
+--- reference stdout
++++ standalone stdout
+@@ -1,5 +1,5 @@
+ direct -8
+-read 0
+-dynamic 0
+-trace 0
+-compiled -8 -8 -8 0
++read -8
++dynamic -8
++trace -8
++compiled -8 -8 -8 -8
+8.4.20 stdin classic-incr-dispatch.tcl   diff
+--- reference stdout
++++ standalone stdout
+@@ -1,5 +1,5 @@
+ direct -8
+ read -8
+-dynamic 0
+-trace 0
+-compiled -8 -8 -8 0
++dynamic -8
++trace -8
++compiled -8 -8 -8 -8
+8.4.20 file  classic-wide.tcl            match
+8.4.20 stdin classic-wide.tcl            match
+8.5.19 file  classic-dynamic-expr.tcl    match
+8.5.19 stdin classic-dynamic-expr.tcl    match
+8.5.19 file  classic-incr-after-expr.tcl match
+8.5.19 stdin classic-incr-after-expr.tcl match
+8.5.19 file  classic-incr-dispatch.tcl   match
+8.5.19 stdin classic-incr-dispatch.tcl   match
+8.5.19 file  classic-wide.tcl            match
+8.5.19 stdin classic-wide.tcl            match
+8.6.18 file  classic-dynamic-expr.tcl    match
+8.6.18 stdin classic-dynamic-expr.tcl    match
+8.6.18 file  classic-incr-after-expr.tcl match
+8.6.18 stdin classic-incr-after-expr.tcl match
+8.6.18 file  classic-incr-dispatch.tcl   match
+8.6.18 stdin classic-incr-dispatch.tcl   match
+8.6.18 file  classic-wide.tcl            match
+8.6.18 stdin classic-wide.tcl            match
+9.0.5  file  classic-dynamic-expr.tcl    match
+9.0.5  stdin classic-dynamic-expr.tcl    match
+9.0.5  file  classic-incr-after-expr.tcl match
+9.0.5  stdin classic-incr-after-expr.tcl match
+9.0.5  file  classic-incr-dispatch.tcl   diff
+--- reference stdout
++++ standalone stdout
+@@ -2,4 +2,4 @@
+ read 9223372036854775808
+ dynamic 9223372036854775808
+ trace 9223372036854775808
+-compiled -9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
++compiled 9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
+9.0.5  stdin classic-incr-dispatch.tcl   diff
+--- reference stdout
++++ standalone stdout
+@@ -2,4 +2,4 @@
+ read 9223372036854775808
+ dynamic 9223372036854775808
+ trace 9223372036854775808
+-compiled -9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
++compiled 9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
+9.0.5  file  classic-wide.tcl            match
+9.0.5  stdin classic-wide.tcl            match
+9.1.0  file  classic-dynamic-expr.tcl    match
+9.1.0  stdin classic-dynamic-expr.tcl    match
+9.1.0  file  classic-incr-after-expr.tcl match
+9.1.0  stdin classic-incr-after-expr.tcl match
+9.1.0  file  classic-incr-dispatch.tcl   diff
+--- reference stdout
++++ standalone stdout
+@@ -2,4 +2,4 @@
+ read 9223372036854775808
+ dynamic 9223372036854775808
+ trace 9223372036854775808
+-compiled -9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
++compiled 9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
+9.1.0  stdin classic-incr-dispatch.tcl   diff
+--- reference stdout
++++ standalone stdout
+@@ -2,4 +2,4 @@
+ read 9223372036854775808
+ dynamic 9223372036854775808
+ trace 9223372036854775808
+-compiled -9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
++compiled 9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
+9.1.0  file  classic-wide.tcl            match
+9.1.0  stdin classic-wide.tcl            match
+33/40 exact process matches
