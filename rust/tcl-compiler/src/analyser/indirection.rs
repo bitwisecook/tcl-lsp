@@ -92,6 +92,7 @@ use std::collections::HashMap;
 use tcl_lexer::Span;
 
 use super::types::{AnalysisResult, InstanceCommandBinding};
+use crate::realm::CommandBindingRealm;
 
 /// Maximum command-name hops [`walk`] follows.
 pub const MAX_COMMAND_NAME_HOPS: u8 = 8;
@@ -223,17 +224,18 @@ pub fn instance_command_at<'a>(
     written: &str,
     offset: u32,
 ) -> InstanceCommandLookup<'a> {
-    resolve_instance_command_at(result, written, offset, false)
+    resolve_instance_command_at(result, written, offset, None)
 }
 
 /// Whether call-site lookup establishes that a named instance command exists.
 pub(super) fn instance_command_is_established(
     result: &AnalysisResult,
+    realm: &CommandBindingRealm,
     written: &str,
     offset: u32,
 ) -> bool {
     matches!(
-        resolve_instance_command_at(result, written, offset, true),
+        resolve_instance_command_at(result, written, offset, Some(realm)),
         InstanceCommandLookup::Instance(_)
     )
 }
@@ -242,14 +244,14 @@ fn resolve_instance_command_at<'a>(
     result: &'a AnalysisResult,
     written: &str,
     offset: u32,
-    require_established: bool,
+    proof_realm: Option<&CommandBindingRealm>,
 ) -> InstanceCommandLookup<'a> {
     use InstanceCommandLookup::{Instance, OtherCommand, Unrecorded};
 
     let legacy = result
         .instance_classes
         .get(written)
-        .filter(|_| !require_established && result.created_instance_commands.contains(written));
+        .filter(|_| proof_realm.is_none() && result.created_instance_commands.contains(written));
     if result.instance_command_bindings.is_empty() {
         return legacy.map_or(Unrecorded, Instance);
     }
@@ -262,8 +264,7 @@ fn resolve_instance_command_at<'a>(
     let base_candidates =
         tcl_syntax::naming::command_resolution_candidates::<String>(&namespace, &[], written);
     let call_body = result.innermost_definition_body_span(offset);
-    let lookup =
-        |name: &str| lookup_receiver_slot(result, name, offset, call_body, require_established);
+    let lookup = |name: &str| lookup_receiver_slot(result, name, offset, call_body, proof_realm);
     // A namespace-local slot also takes precedence over a computed path.
     if let Some(receiver) = base_candidates.first().and_then(|name| lookup(name)) {
         return receiver;
@@ -271,21 +272,30 @@ fn resolve_instance_command_at<'a>(
     if !written.starts_with("::") {
         let mut receivers = result
             .namespace_path_history
-            .possible_paths(&namespace, offset, call_body)
-            .map(|path| match path {
-                Some([]) => base_candidates
+            .possible_path_writes(&namespace, offset, call_body)
+            .map(|(written_at, path)| {
+                let path_was_removed = |namespace: &str| {
+                    proof_realm.is_some_and(|realm| {
+                        namespace_was_removed(realm, namespace, written_at, offset, call_body)
+                    })
+                };
+                let candidates = match path {
+                    _ if path_was_removed(&namespace) => &base_candidates,
+                    Some([]) => &base_candidates,
+                    Some(path) => &tcl_syntax::naming::command_resolution_candidates(
+                        &namespace, path, written,
+                    ),
+                    None => return OtherCommand,
+                };
+                candidates
                     .iter()
                     .skip(1)
+                    .filter(|name| {
+                        base_candidates.contains(name)
+                            || !path_was_removed(tcl_syntax::naming::key_holder_and_tail(name).0)
+                    })
                     .find_map(|name| lookup(name))
-                    .unwrap_or(Unrecorded),
-                Some(path) => {
-                    tcl_syntax::naming::command_resolution_candidates(&namespace, path, written)
-                        .iter()
-                        .skip(1)
-                        .find_map(|name| lookup(name))
-                        .unwrap_or(Unrecorded)
-                }
-                None => OtherCommand,
+                    .unwrap_or(Unrecorded)
             });
         if let Some(first) = receivers.next() {
             if !receivers.all(|receiver| receiver == first) {
@@ -320,7 +330,7 @@ fn lookup_receiver_slot<'a>(
     name: &str,
     offset: u32,
     call_body: Option<Span>,
-    require_established: bool,
+    proof_realm: Option<&CommandBindingRealm>,
 ) -> Option<InstanceCommandLookup<'a>> {
     use InstanceCommandLookup::OtherCommand;
 
@@ -330,9 +340,17 @@ fn lookup_receiver_slot<'a>(
             name,
             at,
             body,
-            |established| !slot_emptied_after(result, name, established, at),
+            |established| {
+                !slot_emptied_after(result, name, established, at)
+                    && proof_realm.is_none_or(|realm| {
+                        let namespace = tcl_syntax::naming::key_holder_and_tail(name).0;
+                        !namespace_was_removed(realm, namespace, established, at, body)
+                    })
+            },
             |binding| {
-                !require_established || instance_creation_in_effect(result, binding, at, body)
+                proof_realm.is_none_or(|realm| {
+                    instance_creation_in_effect(result, realm, binding, at, body)
+                })
             },
         )
     };
@@ -359,6 +377,7 @@ fn lookup_receiver_slot<'a>(
 
 fn instance_creation_in_effect(
     result: &AnalysisResult,
+    realm: &CommandBindingRealm,
     binding: &InstanceCommandBinding,
     offset: u32,
     call_body: Option<Span>,
@@ -368,6 +387,13 @@ fn instance_creation_in_effect(
         && surely_in_effect_within(
             created,
             result.innermost_definition_body_span(created),
+            offset,
+            call_body,
+        )
+        && !namespace_was_removed(
+            realm,
+            tcl_syntax::naming::key_holder_and_tail(&binding.class_q).0,
+            created,
             offset,
             call_body,
         )
@@ -386,6 +412,18 @@ fn instance_creation_in_effect(
                             hop.last_hop == LastHop::Rename && hop.target == binding.class_q
                         }))
         })
+}
+
+fn namespace_was_removed(
+    realm: &CommandBindingRealm,
+    namespace: &str,
+    from: u32,
+    offset: u32,
+    call_body: Option<Span>,
+) -> bool {
+    realm
+        .namespace_teardowns(namespace)
+        .any(|at| from < at && in_effect_within(at, offset, call_body))
 }
 
 /// Whether this qualified command slot holds an instance at the call.

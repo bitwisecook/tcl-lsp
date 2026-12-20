@@ -2282,6 +2282,17 @@ impl NamespacePathHistory {
         at: u32,
         body: Option<Span>,
     ) -> impl Iterator<Item = Option<&[String]>> {
+        self.possible_path_writes(namespace, at, body)
+            .map(|(_, path)| path)
+    }
+
+    /// Path alternatives with their installation offsets to check lifetime.
+    pub(super) fn possible_path_writes(
+        &self,
+        namespace: &str,
+        at: u32,
+        body: Option<Span>,
+    ) -> impl Iterator<Item = (u32, Option<&[String]>)> {
         let writes = self.0.get(namespace).map_or(&[][..], Vec::as_slice);
         let last_local = writes
             .iter()
@@ -2294,8 +2305,8 @@ impl NamespacePathHistory {
                 write.definition_body.is_none() && write.at < span.start() && !write.conditional
             })
         });
-        let initial =
-            (last_local.is_none() && last_before_definition.is_none()).then_some(Some(&[][..]));
+        let initial = (last_local.is_none() && last_before_definition.is_none())
+            .then_some((0, Some(&[][..])));
         initial.into_iter().chain(
             writes
                 .iter()
@@ -2309,7 +2320,7 @@ impl NamespacePathHistory {
                         body.is_some() || write.at < at
                     }
                 })
-                .map(|write| write.entries.as_deref()),
+                .map(|write| (write.at, write.entries.as_deref())),
         )
     }
 }

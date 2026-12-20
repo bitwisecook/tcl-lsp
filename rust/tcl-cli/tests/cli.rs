@@ -2750,13 +2750,20 @@ fn diag_path_does_not_revive_a_tcloo_instance_in_a_deleted_namespace() {
              obj alpha\n\
          }\n\
          namespace delete ::shim\n\
-         namespace eval app {obj alpha}\n",
+         namespace eval app {catch {obj alpha}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::obj\n\
+         namespace eval app {\n\
+             catch {obj alpha}\n\
+             namespace path ::shim\n\
+             obj alpha\n\
+         }\n",
     );
     let unknown_lines: Vec<_> = rows
         .iter()
         .filter_map(|(code, line)| (code == "W123").then_some(*line))
         .collect();
-    assert_eq!(unknown_lines, [9], "{rows:?}");
+    assert_eq!(unknown_lines, [9, 13], "{rows:?}");
 }
 
 /// `::tcl::dict::with` reads its dictionary as `dict with` does; only the

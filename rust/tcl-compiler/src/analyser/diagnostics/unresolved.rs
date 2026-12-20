@@ -1252,7 +1252,12 @@ impl Analyser {
         // unknown. Named instances can also be found through the call's
         // namespace path even when their written creation name differs.
         if self.result.created_instance_commands.contains(name)
-            || instance_command_is_established(&self.result, name, range.start())
+            || instance_command_is_established(
+                &self.result,
+                &self.head_identities,
+                name,
+                range.start(),
+            )
         {
             return BindingKnowledge::Must(BindingTarget::document(name));
         }

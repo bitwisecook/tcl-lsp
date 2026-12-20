@@ -256,6 +256,8 @@ pub struct CommandBindingRealm {
     namespace_names: Vec<String>,
     /// The `namespace eval` bodies the scan descended into, in source order.
     namespaces: Vec<NamespaceScope>,
+    /// Namespace removals also affect commands discovered after this scan.
+    namespace_deletions: Vec<(String, u32)>,
 }
 
 /// The shared empty map, for a consumer that has no document to scan (an
@@ -277,6 +279,32 @@ impl CommandBindingRealm {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.facts.is_empty()
+    }
+
+    /// Teardown offsets for the namespace, including deletion of its ancestors.
+    pub(crate) fn namespace_teardowns<'a>(
+        &'a self,
+        namespace: &'a str,
+    ) -> impl Iterator<Item = u32> + 'a {
+        self.namespace_deletions
+            .iter()
+            .filter(move |(deleted, _)| namespace_tree_contains(deleted, namespace))
+            .map(move |(deleted, at)| {
+                // Tcl retains a deleted namespace while its frame is active.
+                self.namespaces
+                    .iter()
+                    .filter(|scope| scope.start <= *at && *at < scope.end)
+                    .filter(|scope| {
+                        self.scope_name(Some(scope.namespace))
+                            .is_some_and(|active| {
+                                namespace_tree_contains(deleted, active)
+                                    && namespace_tree_contains(active, namespace)
+                            })
+                    })
+                    .map(|scope| scope.end)
+                    .max()
+                    .unwrap_or(*at)
+            })
     }
 
     /// The effective identity of `head` invoked at byte offset `at`.
@@ -979,6 +1007,13 @@ fn record_segment_bindings(
                     if let Some(deleted) =
                         static_subject(name).and_then(|name| qualify_namespace(namespace, name))
                     {
+                        if deleted != "::"
+                            && available_spec(registry, head)
+                                .zip(available_spec(registry, map.head_words(head, at).resolved))
+                                .is_some_and(|(written, resolved)| std::ptr::eq(written, resolved))
+                        {
+                            map.namespace_deletions.push((deleted.clone(), at));
+                        }
                         imports.delete_namespace(map, &deleted, at);
                     }
                 }
@@ -987,6 +1022,13 @@ fn record_segment_bindings(
         }
         descend_into_namespace_body(map, imports, source, seg, walk, config, registry);
     }
+}
+
+fn namespace_tree_contains(root: &str, namespace: &str) -> bool {
+    namespace == root
+        || namespace
+            .strip_prefix(root)
+            .is_some_and(|rest| rest.starts_with("::"))
 }
 
 /// Descend into `seg`'s body when it evaluates one in a namespace.
@@ -1836,12 +1878,7 @@ impl ImportScan {
         if deleted == "::" {
             return;
         }
-        let within = |namespace: &str| {
-            namespace == deleted
-                || namespace
-                    .strip_prefix(deleted)
-                    .is_some_and(|rest| rest.starts_with("::"))
-        };
+        let within = |namespace: &str| namespace_tree_contains(deleted, namespace);
         let mut gone: FxHashSet<String> = FxHashSet::default();
         for (head, facts) in &map.facts {
             for fact in facts {
