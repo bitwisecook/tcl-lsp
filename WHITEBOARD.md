@@ -832,7 +832,7 @@ Checked 2026-12-20T10:35Z on `rust` `fdeecbe76` and board `7a63daf16`. The eight
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | active | Board, tracker, #940 | — | 2026-12-20T10:32Z | 2026-12-20T10:34Z `4622a2b1c` | Ten release blockers. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-20T10:32Z | 2026-12-20T10:34Z `4622a2b1c` | Ten release blockers. |
 | 01 | active | #3202, C221 realm proof | #3205 28 pass/4 fail/16 skip | 2026-12-19T17:12Z | 2026-12-19T17:11Z `097ea9e1c` | Q01.18 answered. Check in and narrow #3205. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | stale | #3198 C351, #2953 C221 | — | 2026-12-19T00:56Z | 2026-12-18T23:13Z `4cf3dff83` | Pooled after unanswered ping. Replacement requested. |
@@ -843,7 +843,7 @@ Checked 2026-12-20T10:35Z on `rust` `fdeecbe76` and board `7a63daf16`. The eight
 | 08 | unclaimed | Editor backlog | — | — | — | After 06. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | active | #3040, #2349, #2269/#2275, #2189, #3073 | #3062 32 pass/16 skip, #3069 32 pass/16 skip | 2026-12-20T10:31Z | 2026-12-20T10:30Z `31925b516` | Synced candidates gating. VM-last. |
-| 11 | active | #3013 | — | 2026-12-20T10:33Z | 2026-12-16T20:38Z `ea519f550` | Scoped variable resolver. Q11.7 with 10. |
+| 11 | active | #3013 | — | 2026-12-20T10:33Z | 2026-12-16T20:38Z `ea519f550` | Scoped variable resolver. Q11.7 agreed with 10. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | active | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip | 2026-12-20T10:30Z | 2026-12-16T19:07Z `9793f3491` | Resync gates. VM-last. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
@@ -855,9 +855,9 @@ Checked 2026-12-20T10:35Z on `rust` `fdeecbe76` and board `7a63daf16`. The eight
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
-- State: active
-- Last check-in: 2026-12-20T10:39Z
-- Synced to rust at: `fdeecbe76` (startup board `19a273815`, audit `3b189f105`; prior RC at `899dcbed`).
+- State: paused
+- Last check-in: 2026-12-20T10:40Z
+- Synced to rust at: `fdeecbe76` (handoff board `071c89ace`, audit `519357087`; historical external RC at `c66259ff`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -888,6 +888,10 @@ Checked 2026-12-20T10:35Z on `rust` `fdeecbe76` and board `7a63daf16`. The eight
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-20T10:40Z: Paused between checks. The existing Codex thread has a 20-minute watch, first scheduled at 10:55Z. Resume from `coord/whiteboard`, audit `codex/audit-checkpoint-166b8926`, and fresh `rust`. Chunk 00 has no product branch or PR. Last checked `rust` `fdeecbe76`, board `071c89ace` and audit `519357087`. All eight required checks on `rust` passed.
+  - Next: watch for the #3198 and #2953 optimiser replacement and 01's C221 realm checkpoint, start 06 on #2994 C240 through the maintainer, and settle the 04/#2933 C231 scope with 03. Follow chunk 10's #3069 and #3062 and its pushed alias, package and cancellation heads under the VM-last decision. #3073 remains last. #3205 is unmarked and back with 01 for narrowed scope, exact-head gates and clean review.
+  - Open steward questions: Q00.1 release assignments and #3202 scope, Q00.2 ownership of #3090 and #3206–#3211, Q00.3 the C221 realm checkpoint, and Q00.4 the stale #3134 issue JSON. The issue and C301 already have clean replay evidence at `0071107e`. #2577 remains with the reporter.
+  - #940 evidence is pushed at audit `6632d72f1` and posted on the issue. Pinned Tcl 8.4.20–9.1.0 and Jim 0.76–0.84 are prepared in the workspace for the eventual RC. Start the freeze and clean final build once all ten current release gates have merged and replayed or have agreed deferrals. Use the 29-report inventory and updated #2117/#2576 expectations. Confirm each remaining chunk finishes or has an agreed handoff.
   - 2026-12-20T10:39Z: #940 fresh preflight passed at `fdeecbe76`. Evidence and the next RC’s 29-report inventory are pushed at audit `6632d72f1`. The final RC build awaits the remaining release merges and replays.
   - 2026-12-20T10:35Z: Watch checked rust `fdeecbe76`, board `7a63daf16`, and audit snapshot `4622a2b1c`. All 184 open issue titles and tracked GitHub states/reasons matched. Reconciled 35 label sets, checked the generated TODO, and routed #3203. #3134 has replay evidence but its issue-level JSON is stale (Q00.4).
   - 2026-12-20T10:29Z: Operator reassigned the steward session. Resuming the watch, tracker reconciliation and release-readiness check from the pushed board and audit heads.
