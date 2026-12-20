@@ -2246,7 +2246,7 @@ impl Analyser {
         // name. The full qualified name is still on
         // ``ProcDef.qualified_name`` for callers that need it.
         self.register_proc_definition(&qualified, &proc, name_span);
-        if self.straight_line_definitions.contains(&name_span.start())
+        if self.in_straight_line_script()
             && args.len() == last + 1
             && words.statics.is_none()
             && word_facts.are_literal(arg_tokens)
@@ -5940,10 +5940,7 @@ impl Analyser {
             .insert(qualified.clone(), (target_cmd.clone(), prepended.clone()));
         self.alias_offsets.insert(qualified.clone(), offset);
         self.record_command_establishment(&qualified, offset);
-        if literal_arguments
-            && self.control_flow_body_depth == 0
-            && self.interpreter_execution.is_definite()
-        {
+        if literal_arguments && self.in_straight_line_script() {
             self.result
                 .command_replacements
                 .entry(qualified.clone())
@@ -6051,9 +6048,13 @@ impl Analyser {
     /// no earlier command of a protected body may have stopped it
     /// (`catch {error stop; proc b {} {}}`).
     fn note_straight_line_definition(&mut self, name_off: u32) {
-        if self.control_flow_body_depth == 0 && self.interpreter_execution.is_definite() {
+        if self.in_straight_line_script() {
             self.straight_line_definitions.insert(name_off);
         }
+    }
+
+    fn in_straight_line_script(&self) -> bool {
+        self.control_flow_body_depth == 0 && self.interpreter_execution.is_definite()
     }
 
     /// Whether a load-level `rename OLD NEW` at `offset` certainly fails

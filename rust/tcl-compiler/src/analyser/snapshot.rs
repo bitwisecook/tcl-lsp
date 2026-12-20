@@ -346,7 +346,10 @@ mod tests {
             namespace eval shim {}\nK create ::shim::obj\n";
         let call = "namespace eval app {namespace path ::shim; obj alpha}";
         let mut analyser = Analyser::new();
-        let replaced = analyser.analyse(&format!("{basis}proc K args {{}}\n{call}"), "tcl9.1");
+        let replaced = analyser.analyse(
+            &format!("{basis}        proc K args {{}}\n{call}"),
+            "tcl9.1",
+        );
         assert!(
             replaced
                 .diagnostics
@@ -354,7 +357,12 @@ mod tests {
                 .any(|d| d.code.as_str() == "W123")
         );
 
-        let live = analyser.analyse(&format!("{basis}set unused 1\n{call}"), "tcl9.1");
+        // The skipped declaration has the same source offset as the one in
+        // the earlier document, but only the earlier replacement ran.
+        let live = analyser.analyse(
+            &format!("{basis}if {{0}} {{proc K args {{}}}}\n{call}"),
+            "tcl9.1",
+        );
         assert!(!live.diagnostics.iter().any(|d| d.code.as_str() == "W123"));
         assert!(live.command_replacements.is_empty());
 
