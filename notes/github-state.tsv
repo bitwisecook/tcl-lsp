@@ -643,7 +643,7 @@ issue	github_state	state_reason	labels	audit_status
 3191	closed	completed		verified complete
 3192	open			reproduced
 3196	open			reported
-3198	open			fixing
+3198	closed	completed		verified complete
 3199	closed	completed		verified complete
 3202	open			reproduced
 3203	open			untriaged

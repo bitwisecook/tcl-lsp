@@ -178,7 +178,6 @@
 3186	Standalone runtime: array set on a scalar names the wrong variable in its error
 3192	tcl symbols output order is nondeterministic for procs defined in a foreach loop
 3196	Import fallback misses an alias that a later alias on the same slot overwrote
-3198	Optimiser: a tailcalled command's relative uplevel/upvar reaches the caller's caller, whose read is still folded (2.2.8)
 3202	Class-factory fall-through walk abstains on an existing apply/inscope namespace (follow-up to #1655)
 3203	nix support
 3204	Rename onto a namespaced or init.tcl stock command (tclLog, ::tcl::mathop::+, ::oo::define) still retires the source

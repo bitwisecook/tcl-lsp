@@ -1,0 +1,7 @@
+# Independent C351 completion review
+
+PR #3215 merged at `db753102c6b9540714e45bca75ae9c82847bd536`. The merge tree matches exact head `ec9c6a6265085e545c49212b4a39bb93047c4b0d`. All eight required checks and exact review passed, with zero unresolved review threads. The diff stays in the compiler's frame effects and command bindings and the CLI optimiser regression. [PR](https://github.com/bitwisecook/tcl-lsp/pull/3215) · [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50631954307) · [Review](https://github.com/bitwisecook/tcl-lsp/pull/3215#issuecomment-7887667308)
+
+The audit's fresh detached build at the merge SHA recorded 675 matching rewrites and five fresh CLI profiles. The independent review checked the count as 12 C351, eight earlier tailcall and seven #3001 fixtures across five pinned Tcl patchlevels and five optimiser profiles. The replay checks stdout, stderr, status and the caught source result. Controls include no-frame usage, selected-frame reads and writes, embedded and namespace alias cases, and Tcl 8.4/8.5 legacy behavior. The archived aggregate has no per-row manifest. The steward inspected the owner replay and did not run a second build this cycle. [Build and replay](../../../3198/chunk03/README.md)
+
+The GitHub replay was posted before closure at 14:45:54Z. Issue and finding JSON rows are verified complete and TODO renders clean. The remaining C221 source-entry cases stay with chunks 01 and 03. [Issue receipt](https://github.com/bitwisecook/tcl-lsp/issues/3198#issuecomment-7888713441)
