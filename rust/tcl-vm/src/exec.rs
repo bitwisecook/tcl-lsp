@@ -1754,9 +1754,23 @@ impl Vm {
                         if parent.subst.is_none()
                             && parent.each_loop.as_ref().is_none_or(|state| state.compiled)
                         {
+                            let direct_subst = parent
+                                .asm
+                                .instructions
+                                .get(parent.pc.saturating_sub(1))
+                                .is_some_and(|instruction| {
+                                    instruction.op == Op::EVAL_STK
+                                        && instruction.evaluation == CommandEvaluation::Direct
+                                });
+                            let display_file = if direct_subst && self.direct_source_frame_active()
+                            {
+                                self.normalised_script_filename()
+                            } else {
+                                None
+                            };
                             frame.script_frame = ScriptFrame::Substitution {
                                 first_line: Some(frame.script_line_base.saturating_add(1)),
-                                display_file: None,
+                                display_file,
                             };
                         }
                     }

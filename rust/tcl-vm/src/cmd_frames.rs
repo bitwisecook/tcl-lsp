@@ -112,6 +112,7 @@ impl ScriptFrame {
                         .saturating_add(first_line.saturating_sub(1));
                 }
                 if let Some(file) = display_file {
+                    context.origin.file = Some(Rc::clone(file));
                     context.display_file = Some(Rc::clone(file));
                 }
             }
