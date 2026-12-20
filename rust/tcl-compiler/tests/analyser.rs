@@ -7259,6 +7259,16 @@ mod class_factories {
         (
             "proc ::helper {} {return done}\n\
              oo::class create ::T::Other {\n\
+                 superclass oo::class\n\
+                 method sample {} {return sample}\n\
+             }",
+            "helper",
+            "proc ::T::helper {} {error stop}",
+            true,
+        ),
+        (
+            "proc ::helper {} {return done}\n\
+             oo::class create ::T::Other {\n\
                  foreach x {} {error stop}\n\
                  proc ::T::helper {} {error stop}\n\
              }",
