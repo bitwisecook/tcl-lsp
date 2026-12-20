@@ -73,3 +73,9 @@ from that terminal-call completion fallback. All 19 focused Clay
 tests pass. The checkpoint is pushed to
 `codex/2.2.8-01-3202-checkpoint`; the PR retains its last gated head
 until the exact local gates are complete.
+
+`95c21bac8` passed both exact local gates on `rust` `602becf29`
+and all 553 analyser tests. The [fresh candidate replay](runtime-uplevel-95c21bac8.tsv) matches native Tcl for all six comparisons
+on Tcl 8.6.18, 9.0.5 and 9.1.0, including the positive body control.
+[PR #3205](https://github.com/bitwisecook/tcl-lsp/pull/3205#issuecomment-7887767594)
+now publishes that checkpoint for exact CI and review.
