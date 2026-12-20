@@ -17,7 +17,7 @@ def outcome(process):
     return process.returncode, process.stdout, stderr
 
 
-def compare(shell, binary, fixture, series, profile, directory):
+def compare(shell, binary, fixture, series, profile, directory, rewritten=None):
     source = directory / "main.tcl"
     source.write_bytes(fixture.read_bytes())
     library = fixture.with_name("lib.tcl")
@@ -34,15 +34,41 @@ def compare(shell, binary, fixture, series, profile, directory):
         )
 
     original = run()
-    rewrite = subprocess.run(
-        [binary, "opt", "--dialect", f"tcl{series}", "--profile", profile, "main.tcl"],
-        cwd=directory,
-        capture_output=True,
-        check=True,
-    )
-    source.write_bytes(rewrite.stdout)
+    if rewritten is None:
+        rewritten = subprocess.run(
+            [binary, "opt", "--dialect", f"tcl{series}", "--profile", profile, "main.tcl"],
+            cwd=directory,
+            capture_output=True,
+            check=True,
+        ).stdout
+    source.write_bytes(rewritten)
     optimised = run()
     return original, optimised
+
+
+def batch_rewrites(binary, fixtures, series, profile):
+    # The CLI analyses each input independently and concatenates the rewrites.
+    # Place a Tcl comment before each input so we can split that output again.
+    marker = b"# c351-replay-fixture\n"
+    with tempfile.TemporaryDirectory() as work:
+        directory = Path(work)
+        inputs = []
+        for index, fixture in enumerate(fixtures):
+            path = directory / f"fixture-{index:04d}.tcl"
+            path.write_bytes(marker + fixture.read_bytes())
+            inputs.append(path)
+        output = directory / "rewrites.tcl"
+        subprocess.run(
+            [binary, "opt", "--dialect", f"tcl{series}", "--profile", profile,
+             "-o", output, *inputs],
+            cwd=directory,
+            capture_output=True,
+            check=True,
+        )
+        prelude, *rewrites = output.read_bytes().split(marker)
+    if prelude.strip() or len(rewrites) != len(fixtures):
+        raise ValueError("rewrites do not contain exactly one marker per fixture")
+    return rewrites
 
 
 def main():
@@ -50,6 +76,7 @@ def main():
     parser.add_argument("binary", type=Path)
     parser.add_argument("tcl_bin_dir", type=Path)
     parser.add_argument("fixture", type=Path, nargs="+")
+    parser.add_argument("--batch", action="store_true", help="use one opt call per profile and dialect")
     args = parser.parse_args()
     binary = args.binary.resolve()
     matches = failures = 0
@@ -60,10 +87,17 @@ def main():
         ).stdout.strip()
         if actual != patchlevel:
             raise SystemExit(f"{shell}: expected {patchlevel}, found {actual}")
-        for fixture in args.fixture:
-            for profile in PROFILES:
+        for profile in PROFILES:
+            rewrites = (
+                batch_rewrites(binary, args.fixture, series, profile)
+                if args.batch
+                else [None] * len(args.fixture)
+            )
+            for fixture, rewritten in zip(args.fixture, rewrites, strict=True):
                 with tempfile.TemporaryDirectory() as work:
-                    original, rewrite = compare(shell, binary, fixture, series, profile, Path(work))
+                    original, rewrite = compare(
+                        shell, binary, fixture, series, profile, Path(work), rewritten
+                    )
                 if original == rewrite:
                     matches += 1
                 else:

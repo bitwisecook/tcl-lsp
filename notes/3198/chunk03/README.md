@@ -17,5 +17,5 @@ cargo test --locked -p tcl-cli --test value_transfers_cli_opt opt_keeps_ancestor
 Pass the worktree's freshly built CLI and the manifest Tcl bin directory to the audit replay script. It checks the exact patch levels, all five optimisation profiles, and the original versus rewritten exit status, stdout, stderr and Tcl completion code/result. Tcl 8.4 and 8.5 are pre-`tailcall` controls. The script normalises line numbers in error traces.
 
 ```bash
-python3 notes/3198/chunk03/replay.py "$TCL_BIN" "$TCL_LSP_TCL_BIN_DIR" notes/3198/chunk03/repros/*.tcl
+python3 notes/3198/chunk03/replay.py "$TCL_BIN" "$TCL_LSP_TCL_BIN_DIR" --batch notes/3198/chunk03/repros/*.tcl
 ```
