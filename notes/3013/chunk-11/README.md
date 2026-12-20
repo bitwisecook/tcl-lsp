@@ -36,3 +36,11 @@ The selected smoke scope and both local gates ran unchanged. The exact
 published diagnostic probe is marked fresh in all five dialects.
 GitHub CI and review are pending. The post-RC runtime order holds the
 merge and clean merged replay.
+
+Exact-head Codex review on `61e78e28e` completed with zero findings.
+The settled LSP probe returned zero diagnostics for the focused qualified
+alias control from the same fresh server. The longer runtime witness
+exceeded the probe's 15-second diagnostics window both in the fixture
+folder and in isolation, so LSP only has a settled result for the focused
+control. All five CLI/native oracle runs for the longer witness complete
+successfully.
