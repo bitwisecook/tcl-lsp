@@ -7,3 +7,11 @@ C95’s original command lookup and the stale-import control agree in both engin
 The source/unknown fixture reproduces C96 and C171 in both runtimes across the five pinned releases. The C97 main script witness agrees in standalone and differs in TclVM. The script identity, direct source, method provenance and continued procedure controls confirm the remaining release and entry-mode distinctions. Controls that use newer commands can produce an expected refusal on older releases. See the raw rows for those differences.
 
 The product branch is `codex/2.2.8-11-3008`.
+
+The candidate patch at `4ed28782c` includes C106 command-frame transport,
+C97/C104 retained filename objects, and direct substitutions for C105/C108.
+The exact standalone focused info suite passed 23 tests before the final
+VM-only integration. The standalone provenance worktree matched C107 and
+C230 in all 24 native file, stdin and source comparisons. The isolated
+TclVM frame worktree matched 12 pinned comparisons and passed all 64 CLI
+tests before integration. The combined compact rebuild is in progress.

@@ -20,3 +20,10 @@ The final controls also cover retaining an existing scalar alias through a
 redundant upvar, detached element trace identity, and unset callbacks for
 undefined cells, including replacement registration. C268 tracks Tcl 9's
 callback name spelling and is separate in #3077.
+
+The local publication candidate `61e78e28e` adds existing test assertions
+for the typed unset result. Its product code is identical to the replayed
+`e49e7d93f`. The exact rust-check passed before the initial prep-pr smoke
+build exhausted the executor disk. The local targets were cleaned. The
+compact rerun uses `CARGO_PROFILE_TEST_DEBUG=0`; all tests and checks remain
+enabled.

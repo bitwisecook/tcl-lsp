@@ -1,0 +1,3791 @@
+From ed2ac0c5ef8ab3127ee7998fdf8435f9d1200601 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 10:30:21 +0000
+Subject: [PATCH 1/9] Cover qualified and linked variable cells across Tcl
+ releases
+
+---
+ .../tclsh_parity/linked_variable_cells.expect | 400 ++++++++++++++++++
+ .../tclsh_parity/linked_variable_cells.tcl    | 110 +++++
+ 2 files changed, 510 insertions(+)
+ create mode 100644 rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
+ create mode 100644 rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
+
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
+new file mode 100644
+index 000000000..fe5ba429f
+--- /dev/null
++++ b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
+@@ -0,0 +1,400 @@
++==== 8.4 file ====
++upvar-missing-child: 0 rootrel
++upvar-empty-child: 0 {rootrel 0}
++create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
++write-empty-child: 0 {W 0}
++create-empty-child: 0 {1 0}
++element: 0 ak
++nested: 0 subq
++exists: 0 {1 1}
++proc-read: 0 W
++array: 0 k
++upvar-zero: 0 W
++unset: 0 0
++F:1:can't upvar from variable to itself
++G:1:can't upvar from variable to itself
++H:1:can't upvar from variable to itself
++K:0:
++Q:1:can't upvar from variable to itself
++U:1:can't upvar from variable to itself
++L:1:can't upvar from variable to itself
++listing: ::tt::declared
++exists: 0 0
++elem-read: 0 global
++elem-which: 0 {}
++elem-exists: 0 0
++elemonly-read: 1 {can't read "b(k)": no such element in array}
++elemonly-which: 0 ::x::b
++scalar-read: 1 {can't read "c": no such variable}
++scalar-which: 0 ::x::c
++fresh-read: 1 {can't read "d(k)": no such element in array}
++fresh-which: 0 ::x::d
++rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
++rewrite-read: 0 global
++rewrite-global: 0 global
++rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
++replacement: 0 replacement
++removed 1 {can't read "released": no such variable} NONE
++declared 1 {can't read "reserved": no such variable} NONE
++linked 1 {can't read "target": no such variable} NONE
++held 1 {can't read "unseen": no such variable} NONE
++==== 8.4 stdin ====
++upvar-missing-child: 0 rootrel
++upvar-empty-child: 0 {rootrel 0}
++create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
++write-empty-child: 0 {W 0}
++create-empty-child: 0 {1 0}
++element: 0 ak
++nested: 0 subq
++exists: 0 {1 1}
++proc-read: 0 W
++array: 0 k
++upvar-zero: 0 W
++unset: 0 0
++F:1:can't upvar from variable to itself
++G:1:can't upvar from variable to itself
++H:1:can't upvar from variable to itself
++K:0:
++Q:1:can't upvar from variable to itself
++U:1:can't upvar from variable to itself
++L:1:can't upvar from variable to itself
++listing: ::tt::declared
++exists: 0 0
++elem-read: 0 global
++elem-which: 0 {}
++elem-exists: 0 0
++elemonly-read: 1 {can't read "b(k)": no such element in array}
++elemonly-which: 0 ::x::b
++scalar-read: 1 {can't read "c": no such variable}
++scalar-which: 0 ::x::c
++fresh-read: 1 {can't read "d(k)": no such element in array}
++fresh-which: 0 ::x::d
++rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
++rewrite-read: 0 global
++rewrite-global: 0 global
++rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
++replacement: 0 replacement
++removed 1 {can't read "released": no such variable} NONE
++declared 1 {can't read "reserved": no such variable} NONE
++linked 1 {can't read "target": no such variable} NONE
++held 1 {can't read "unseen": no such variable} NONE
++==== 8.5 file ====
++upvar-missing-child: 0 rootrel
++upvar-empty-child: 0 {rootrel 0}
++create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
++write-empty-child: 0 {W 0}
++create-empty-child: 0 {1 0}
++element: 0 ak
++nested: 0 subq
++exists: 0 {1 1}
++proc-read: 0 W
++array: 0 k
++upvar-zero: 0 W
++unset: 0 0
++F:1:can't upvar from variable to itself
++G:1:can't upvar from variable to itself
++H:1:can't upvar from variable to itself
++K:0:
++Q:1:can't upvar from variable to itself
++U:1:can't upvar from variable to itself
++L:1:can't upvar from variable to itself
++listing: ::tt::declared
++exists: 0 0
++elem-read: 0 global
++elem-which: 0 {}
++elem-exists: 0 0
++elemonly-read: 1 {can't read "b(k)": no such element in array}
++elemonly-which: 0 ::x::b
++scalar-read: 1 {can't read "c": no such variable}
++scalar-which: 0 ::x::c
++fresh-read: 1 {can't read "d(k)": no such element in array}
++fresh-which: 0 ::x::d
++rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
++rewrite-read: 0 global
++rewrite-global: 0 global
++rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
++replacement: 0 replacement
++removed 1 {can't read "released": no such variable} NONE
++declared 1 {can't read "reserved": no such variable} NONE
++linked 1 {can't read "target": no such variable} NONE
++held 1 {can't read "unseen": no such variable} NONE
++==== 8.5 stdin ====
++upvar-missing-child: 0 rootrel
++upvar-empty-child: 0 {rootrel 0}
++create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
++write-empty-child: 0 {W 0}
++create-empty-child: 0 {1 0}
++element: 0 ak
++nested: 0 subq
++exists: 0 {1 1}
++proc-read: 0 W
++array: 0 k
++upvar-zero: 0 W
++unset: 0 0
++F:1:can't upvar from variable to itself
++G:1:can't upvar from variable to itself
++H:1:can't upvar from variable to itself
++K:0:
++Q:1:can't upvar from variable to itself
++U:1:can't upvar from variable to itself
++L:1:can't upvar from variable to itself
++listing: ::tt::declared
++exists: 0 0
++elem-read: 0 global
++elem-which: 0 {}
++elem-exists: 0 0
++elemonly-read: 1 {can't read "b(k)": no such element in array}
++elemonly-which: 0 ::x::b
++scalar-read: 1 {can't read "c": no such variable}
++scalar-which: 0 ::x::c
++fresh-read: 1 {can't read "d(k)": no such element in array}
++fresh-which: 0 ::x::d
++rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
++rewrite-read: 0 global
++rewrite-global: 0 global
++rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
++replacement: 0 replacement
++removed 1 {can't read "released": no such variable} NONE
++declared 1 {can't read "reserved": no such variable} NONE
++linked 1 {can't read "target": no such variable} NONE
++held 1 {can't read "unseen": no such variable} NONE
++==== 8.6 file ====
++upvar-missing-child: 0 rootrel
++upvar-empty-child: 0 {rootrel 0}
++create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
++write-empty-child: 0 {W 0}
++create-empty-child: 0 {1 0}
++element: 0 ak
++nested: 0 subq
++exists: 0 {1 1}
++proc-read: 0 W
++array: 0 k
++upvar-zero: 0 W
++unset: 0 0
++F:1:can't upvar from variable to itself
++G:1:can't upvar from variable to itself
++H:1:can't upvar from variable to itself
++K:0:
++Q:1:can't upvar from variable to itself
++U:1:can't upvar from variable to itself
++L:1:can't upvar from variable to itself
++listing: ::tt::declared
++exists: 0 0
++elem-read: 0 global
++elem-which: 0 {}
++elem-exists: 0 0
++elemonly-read: 1 {can't read "b(k)": no such element in array}
++elemonly-which: 0 ::x::b
++scalar-read: 1 {can't read "c": no such variable}
++scalar-which: 0 ::x::c
++fresh-read: 1 {can't read "d(k)": no such element in array}
++fresh-which: 0 ::x::d
++rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
++rewrite-read: 0 global
++rewrite-global: 0 global
++rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
++replacement: 0 replacement
++removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
++declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
++linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
++held 1 {can't read "unseen": no such variable} {TCL LOOKUP VARNAME unseen}
++==== 8.6 stdin ====
++upvar-missing-child: 0 rootrel
++upvar-empty-child: 0 {rootrel 0}
++create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
++write-empty-child: 0 {W 0}
++create-empty-child: 0 {1 0}
++element: 0 ak
++nested: 0 subq
++exists: 0 {1 1}
++proc-read: 0 W
++array: 0 k
++upvar-zero: 0 W
++unset: 0 0
++F:1:can't upvar from variable to itself
++G:1:can't upvar from variable to itself
++H:1:can't upvar from variable to itself
++K:0:
++Q:1:can't upvar from variable to itself
++U:1:can't upvar from variable to itself
++L:1:can't upvar from variable to itself
++listing: ::tt::declared
++exists: 0 0
++elem-read: 0 global
++elem-which: 0 {}
++elem-exists: 0 0
++elemonly-read: 1 {can't read "b(k)": no such element in array}
++elemonly-which: 0 ::x::b
++scalar-read: 1 {can't read "c": no such variable}
++scalar-which: 0 ::x::c
++fresh-read: 1 {can't read "d(k)": no such element in array}
++fresh-which: 0 ::x::d
++rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
++rewrite-read: 0 global
++rewrite-global: 0 global
++rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
++replacement: 0 replacement
++removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
++declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
++linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
++held 1 {can't read "unseen": no such variable} {TCL LOOKUP VARNAME unseen}
++==== 9.0 file ====
++upvar-missing-child: 1 {can't access "rel::q": parent namespace doesn't exist}
++upvar-empty-child: 1 {can't read "alias": no such variable}
++create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
++write-empty-child: 0 {rootrel 1}
++create-empty-child: 0 {1 0}
++element: 1 {can't read "rel::a(k)": no such variable}
++nested: 1 {can't read "rel::sub::q": no such variable}
++exists: 0 {0 1}
++proc-read: 1 {can't read "rel::q": no such variable}
++array: 0 {}
++upvar-zero: 1 {can't access "rel::q": parent namespace doesn't exist}
++unset: 1 {can't unset "rel::q": no such variable}
++F:1:can't upvar from variable to itself
++G:1:can't upvar from variable to itself
++H:1:can't upvar from variable to itself
++K:0:
++Q:1:can't upvar from variable to itself
++U:1:can't upvar from variable to itself
++L:1:can't upvar from variable to itself
++listing: ::tt::declared
++exists: 0 0
++elem-read: 1 {can't read "a(k)": no such variable}
++elem-which: 0 {}
++elem-exists: 0 0
++elemonly-read: 1 {can't read "b(k)": no such element in array}
++elemonly-which: 0 ::x::b
++scalar-read: 1 {can't read "c": no such variable}
++scalar-which: 0 ::x::c
++fresh-read: 1 {can't read "d(k)": no such element in array}
++fresh-which: 0 ::x::d
++rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
++rewrite-read: 1 {can't read "e(k)": no such variable}
++rewrite-global: 0 global
++rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
++replacement: 0 replacement
++removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
++declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
++linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
++held 1 {can't read "unseen": no such variable} {TCL LOOKUP VARNAME unseen}
++==== 9.0 stdin ====
++upvar-missing-child: 1 {can't access "rel::q": parent namespace doesn't exist}
++upvar-empty-child: 1 {can't read "alias": no such variable}
++create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
++write-empty-child: 0 {rootrel 1}
++create-empty-child: 0 {1 0}
++element: 1 {can't read "rel::a(k)": no such variable}
++nested: 1 {can't read "rel::sub::q": no such variable}
++exists: 0 {0 1}
++proc-read: 1 {can't read "rel::q": no such variable}
++array: 0 {}
++upvar-zero: 1 {can't access "rel::q": parent namespace doesn't exist}
++unset: 1 {can't unset "rel::q": no such variable}
++F:1:can't upvar from variable to itself
++G:1:can't upvar from variable to itself
++H:1:can't upvar from variable to itself
++K:0:
++Q:1:can't upvar from variable to itself
++U:1:can't upvar from variable to itself
++L:1:can't upvar from variable to itself
++listing: ::tt::declared
++exists: 0 0
++elem-read: 1 {can't read "a(k)": no such variable}
++elem-which: 0 {}
++elem-exists: 0 0
++elemonly-read: 1 {can't read "b(k)": no such element in array}
++elemonly-which: 0 ::x::b
++scalar-read: 1 {can't read "c": no such variable}
++scalar-which: 0 ::x::c
++fresh-read: 1 {can't read "d(k)": no such element in array}
++fresh-which: 0 ::x::d
++rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
++rewrite-read: 1 {can't read "e(k)": no such variable}
++rewrite-global: 0 global
++rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
++replacement: 0 replacement
++removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
++declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
++linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
++held 1 {can't read "unseen": no such variable} {TCL LOOKUP VARNAME unseen}
++==== 9.1 file ====
++upvar-missing-child: 1 {can't access "rel::q": parent namespace doesn't exist}
++upvar-empty-child: 1 {can't read "alias": no such variable}
++create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
++write-empty-child: 0 {rootrel 1}
++create-empty-child: 0 {1 0}
++element: 1 {can't read "rel::a(k)": no such variable}
++nested: 1 {can't read "rel::sub::q": no such variable}
++exists: 0 {0 1}
++proc-read: 1 {can't read "rel::q": no such variable}
++array: 0 {}
++upvar-zero: 1 {can't access "rel::q": parent namespace doesn't exist}
++unset: 1 {can't unset "rel::q": no such variable}
++F:1:can't upvar from variable to itself
++G:1:can't upvar from variable to itself
++H:1:can't upvar from variable to itself
++K:0:
++Q:1:can't upvar from variable to itself
++U:1:can't upvar from variable to itself
++L:1:can't upvar from variable to itself
++listing: ::tt::declared
++exists: 0 0
++elem-read: 1 {can't read "a(k)": no such variable}
++elem-which: 0 {}
++elem-exists: 0 0
++elemonly-read: 1 {can't read "b(k)": no such element in array}
++elemonly-which: 0 ::x::b
++scalar-read: 1 {can't read "c": no such variable}
++scalar-which: 0 ::x::c
++fresh-read: 1 {can't read "d(k)": no such element in array}
++fresh-which: 0 ::x::d
++rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
++rewrite-read: 1 {can't read "e(k)": no such variable}
++rewrite-global: 0 global
++rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
++replacement: 0 replacement
++removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
++declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
++linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
++held 1 {can't read "unseen": no such variable} {TCL LOOKUP VARNAME unseen}
++==== 9.1 stdin ====
++upvar-missing-child: 1 {can't access "rel::q": parent namespace doesn't exist}
++upvar-empty-child: 1 {can't read "alias": no such variable}
++create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
++write-empty-child: 0 {rootrel 1}
++create-empty-child: 0 {1 0}
++element: 1 {can't read "rel::a(k)": no such variable}
++nested: 1 {can't read "rel::sub::q": no such variable}
++exists: 0 {0 1}
++proc-read: 1 {can't read "rel::q": no such variable}
++array: 0 {}
++upvar-zero: 1 {can't access "rel::q": parent namespace doesn't exist}
++unset: 1 {can't unset "rel::q": no such variable}
++F:1:can't upvar from variable to itself
++G:1:can't upvar from variable to itself
++H:1:can't upvar from variable to itself
++K:0:
++Q:1:can't upvar from variable to itself
++U:1:can't upvar from variable to itself
++L:1:can't upvar from variable to itself
++listing: ::tt::declared
++exists: 0 0
++elem-read: 1 {can't read "a(k)": no such variable}
++elem-which: 0 {}
++elem-exists: 0 0
++elemonly-read: 1 {can't read "b(k)": no such element in array}
++elemonly-which: 0 ::x::b
++scalar-read: 1 {can't read "c": no such variable}
++scalar-which: 0 ::x::c
++fresh-read: 1 {can't read "d(k)": no such element in array}
++fresh-which: 0 ::x::d
++rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
++rewrite-read: 1 {can't read "e(k)": no such variable}
++rewrite-global: 0 global
++rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
++replacement: 0 replacement
++removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
++declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
++linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
++held 1 {can't read "unseen": no such variable} {TCL LOOKUP VARNAME unseen}
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
+new file mode 100644
+index 000000000..bea72456d
+--- /dev/null
++++ b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
+@@ -0,0 +1,110 @@
++# Relative qualified names use the Tcl 8 alternate namespace path.
++namespace eval ::rel {variable q rootrel; variable a; array set a {k ak}}
++namespace eval ::rel::sub {variable q subq}
++namespace eval ::x {proc caller {} {::rootlink}}
++namespace eval ::y {namespace eval rel {}; proc caller {} {::rootlink}}
++proc ::rootlink {} {upvar 1 rel::q alias; return $alias}
++namespace eval ::x {proc rd {} {set rel::q}}
++set out {}
++proc row {label script} {
++    set code [catch {uplevel #0 $script} m]
++    lappend ::out "$label: $code [list $m]"
++}
++row upvar-missing-child {::x::caller}
++row upvar-empty-child {list [::y::caller] [info exists ::y::rel::q]}
++row create-missing-child {namespace eval ::x {set rel::new N}}
++row write-empty-child {namespace eval ::y {set rel::q W}; list $::rel::q [info exists ::y::rel::q]}
++row create-empty-child {namespace eval ::y {set rel::fresh F}; list [info exists ::y::rel::fresh] [info exists ::rel::fresh]}
++row element {namespace eval ::x {set rel::a(k)}}
++row nested {namespace eval ::y {set rel::sub::q}}
++row exists {list [namespace eval ::x {info exists rel::q}] [namespace eval ::y {info exists rel::q}]}
++row proc-read {::x::rd}
++row array {namespace eval ::x {array names rel::a}}
++row upvar-zero {namespace eval ::x {upvar 0 rel::q lq; set lq}}
++row unset {namespace eval ::x {unset rel::q}; info exists ::rel::q}
++set out [join $out \n]
++puts $out
++
++# An upvar to the same cell fails, even if the spellings differ.
++set gx G
++puts F:[catch {upvar 0 gx gx} m]:$m
++namespace eval ::ns {set z nsz}
++puts G:[catch {namespace eval ::ns {upvar 0 z z}} m]:$m
++proc ps {} {set a 1; upvar 0 a a}
++puts H:[catch ps m]:$m
++proc pu {} {upvar 1 gx gx}
++puts K:[catch pu m]:$m
++puts Q:[catch {upvar 0 gx ::gx} m]:$m
++puts U:[catch {upvar 0 selfMissing selfMissing} m]:$m
++upvar #0 gx gxalias
++puts L:[catch {upvar #0 gxalias gx} m]:$m
++
++# Trace registration creates a lookup-visible cell without declaring it.
++namespace eval ::tt {}
++trace add variable ::tt::traced write {apply {args {}}}
++namespace eval ::tt {variable declared}
++puts "listing: [lsort [info vars ::tt::*]]"
++puts "exists: [info exists ::tt::traced] [info exists ::tt::declared]"
++
++# Element aliases keep the original element cell across array changes.
++proc show {label script} {
++    set code [catch {uplevel #0 $script} res]
++    puts "$label: [list $code $res]"
++}
++# Codex's case: element alias, then the whole array is unset.
++array set a {k global}
++namespace eval ::x {variable a; array set a {k local}}
++upvar #0 ::x::a(k) link
++unset ::x::a
++show elem-read {namespace eval ::x {set a(k)}}
++show elem-which {namespace which -variable ::x::a}
++show elem-exists {info exists ::x::a}
++# Element alias, only the element unset.
++array set b {k global}
++namespace eval ::x {variable b; array set b {k local}}
++upvar #0 ::x::b(k) blink
++unset ::x::b(k)
++show elemonly-read {namespace eval ::x {set b(k)}}
++show elemonly-which {namespace which -variable ::x::b}
++# Scalar alias, target unset (the #2311 hold).
++set c global
++namespace eval ::x {variable c local}
++upvar #0 ::x::c clink
++unset ::x::c
++show scalar-read {namespace eval ::x {set c}}
++show scalar-which {namespace which -variable ::x::c}
++# Element alias whose array was never created in ::x.
++array set d {k global}
++upvar #0 ::x::d(k) dlink
++show fresh-read {namespace eval ::x {set d(k)}}
++show fresh-which {namespace which -variable ::x::d}
++# Element alias, array unset, then the alias written again.
++array set e {k global}
++namespace eval ::x {variable e; array set e {k local}}
++upvar #0 ::x::e(k) elink
++unset ::x::e
++show rewrite-set {set elink again}
++show rewrite-read {namespace eval ::x {set e(k)}}
++show rewrite-global {set ::e(k)}
++array set ::x::e {k replacement}
++show rewrite-created {set elink again}
++show replacement {set ::x::e(k)}
++
++# The last scalar alias release removes its undefined namespace binding.
++proc check_missing {label script} {
++    set status [catch {uplevel 1 $script} result]
++    puts [list $label $status $result $::errorCode]
++}
++set released 1
++unset released
++check_missing removed {set released}
++namespace eval ::cells {
++    variable reserved
++    check_missing declared {set reserved}
++}
++proc check_links {} {
++    upvar #0 unseen target
++    check_missing linked {set target}
++}
++check_links
++check_missing held {set unseen}
+-- 
+2.52.0
+
+
+From 770e0ff1903e0763b5ee312dd6efa3a1f106b9a0 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 10:36:43 +0000
+Subject: [PATCH 2/9] Exercise trace-only variable release and declaration
+ promotion
+
+---
+ .../tclsh_parity/linked_variable_cells.expect | 30 +++++++++++++++++++
+ .../tclsh_parity/linked_variable_cells.tcl    |  7 +++++
+ 2 files changed, 37 insertions(+)
+
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
+index fe5ba429f..6a90412aa 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
++++ b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
+@@ -20,6 +20,9 @@ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
+ listing: ::tt::declared
+ exists: 0 0
++trace-lookup: ::tt::traced
++trace-released: {}
++trace-promoted: ::tt::declared ::tt::promoted
+ elem-read: 0 global
+ elem-which: 0 {}
+ elem-exists: 0 0
+@@ -60,6 +63,9 @@ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
+ listing: ::tt::declared
+ exists: 0 0
++trace-lookup: ::tt::traced
++trace-released: {}
++trace-promoted: ::tt::declared ::tt::promoted
+ elem-read: 0 global
+ elem-which: 0 {}
+ elem-exists: 0 0
+@@ -100,6 +106,9 @@ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
+ listing: ::tt::declared
+ exists: 0 0
++trace-lookup: ::tt::traced
++trace-released: {}
++trace-promoted: ::tt::declared ::tt::promoted
+ elem-read: 0 global
+ elem-which: 0 {}
+ elem-exists: 0 0
+@@ -140,6 +149,9 @@ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
+ listing: ::tt::declared
+ exists: 0 0
++trace-lookup: ::tt::traced
++trace-released: {}
++trace-promoted: ::tt::declared ::tt::promoted
+ elem-read: 0 global
+ elem-which: 0 {}
+ elem-exists: 0 0
+@@ -180,6 +192,9 @@ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
+ listing: ::tt::declared
+ exists: 0 0
++trace-lookup: ::tt::traced
++trace-released: {}
++trace-promoted: ::tt::declared ::tt::promoted
+ elem-read: 0 global
+ elem-which: 0 {}
+ elem-exists: 0 0
+@@ -220,6 +235,9 @@ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
+ listing: ::tt::declared
+ exists: 0 0
++trace-lookup: ::tt::traced
++trace-released: {}
++trace-promoted: ::tt::declared ::tt::promoted
+ elem-read: 0 global
+ elem-which: 0 {}
+ elem-exists: 0 0
+@@ -260,6 +278,9 @@ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
+ listing: ::tt::declared
+ exists: 0 0
++trace-lookup: ::tt::traced
++trace-released: {}
++trace-promoted: ::tt::declared ::tt::promoted
+ elem-read: 1 {can't read "a(k)": no such variable}
+ elem-which: 0 {}
+ elem-exists: 0 0
+@@ -300,6 +321,9 @@ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
+ listing: ::tt::declared
+ exists: 0 0
++trace-lookup: ::tt::traced
++trace-released: {}
++trace-promoted: ::tt::declared ::tt::promoted
+ elem-read: 1 {can't read "a(k)": no such variable}
+ elem-which: 0 {}
+ elem-exists: 0 0
+@@ -340,6 +364,9 @@ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
+ listing: ::tt::declared
+ exists: 0 0
++trace-lookup: ::tt::traced
++trace-released: {}
++trace-promoted: ::tt::declared ::tt::promoted
+ elem-read: 1 {can't read "a(k)": no such variable}
+ elem-which: 0 {}
+ elem-exists: 0 0
+@@ -380,6 +407,9 @@ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
+ listing: ::tt::declared
+ exists: 0 0
++trace-lookup: ::tt::traced
++trace-released: {}
++trace-promoted: ::tt::declared ::tt::promoted
+ elem-read: 1 {can't read "a(k)": no such variable}
+ elem-which: 0 {}
+ elem-exists: 0 0
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
+index bea72456d..425b8d85c 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
++++ b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
+@@ -45,6 +45,13 @@ trace add variable ::tt::traced write {apply {args {}}}
+ namespace eval ::tt {variable declared}
+ puts "listing: [lsort [info vars ::tt::*]]"
+ puts "exists: [info exists ::tt::traced] [info exists ::tt::declared]"
++puts "trace-lookup: [list [namespace which -variable ::tt::traced]]"
++trace remove variable ::tt::traced write {apply {args {}}}
++puts "trace-released: [list [namespace which -variable ::tt::traced]]"
++trace add variable ::tt::promoted write {apply {args {}}}
++namespace eval ::tt {variable promoted}
++trace remove variable ::tt::promoted write {apply {args {}}}
++puts "trace-promoted: [lsort [info vars ::tt::*]]"
+ 
+ # Element aliases keep the original element cell across array changes.
+ proc show {label script} {
+-- 
+2.52.0
+
+
+From 665bfeb6f4e12b93779d5f1ed6cfc2b4fffc5cbd Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 10:41:34 +0000
+Subject: [PATCH 3/9] Match qualified and linked Tcl variable cells
+
+---
+ docs/design/runtime/namespace-tree.md |  47 +++---
+ runtime/rust/src/builtins.rs          |  13 +-
+ runtime/rust/src/cmd_namespace.rs     |   4 +-
+ runtime/rust/src/cmd_trace.rs         |  14 +-
+ runtime/rust/src/cmd_var.rs           |  11 +-
+ runtime/rust/src/frame.rs             |  71 ++++++++-
+ runtime/rust/src/interp.rs            |  24 ++-
+ runtime/rust/src/state_traits.rs      |  12 +-
+ runtime/rust/src/vars.rs              | 201 ++++++++++++++++----------
+ rust/tcl-cmd-core/src/error.rs        |   4 +
+ rust/tcl-vm/src/command.rs            |   3 +
+ rust/tcl-vm/src/interp.rs             | 191 +++++++++++++-----------
+ rust/tcl-vm/src/vars.rs               |  30 +++-
+ 13 files changed, 401 insertions(+), 224 deletions(-)
+
+diff --git a/docs/design/runtime/namespace-tree.md b/docs/design/runtime/namespace-tree.md
+index 81d2e4afe..684b3a8b7 100644
+--- a/docs/design/runtime/namespace-tree.md
++++ b/docs/design/runtime/namespace-tree.md
+@@ -587,29 +587,25 @@ It is one classification plus one link walk.
+    a level-0 frame target is canonicalised to `VarHome::Namespace(GLOBAL)` at
+    the link site.
+ 
+-`Namespaces::var_home` performs the qualified split, and it is deliberately
+-**not** `home_of`: variable resolution has no existence-checked fall-through,
+-so it commits to the first namespace the qualifier resolves to rather than
+-continuing to search. That asymmetry is the C behaviour.
+-
+-**The link walk.** `global`, `variable`, and `upvar` all install the same
+-shape: a `Var::Link { home, name, elem }` in the current home table. Resolution
+-follows links to a concrete `Place` (a table, a simple name, and an optional
+-array element), bounded by `LINK_LIMIT` so a pathological alias cycle cannot
+-spin forever. Because the link stores a *path* rather than a pointer, the
+-target may be created after the link (C's lazy `upvar` behaviour), and a target
+-table reallocating cannot dangle it.
+-
+-`variable` also uses a self-link as its declared-but-undefined marker: a `Link`
+-whose `name` equals its own key and has no element is exactly the undefined
+-`Var` that the first write turns into a real `Scalar` or `Array`.
+-
+-**One dialect switch lives here.** Tcl 8.x resolves an unqualified variable at
+-namespace scope to the *global* variable when the namespace has none but the
+-global namespace does; 9.0 removed that fallback (TIP 278,
+-`TCL_NAMESPACE_ONLY`). `Namespaces::ns_var_global_fallback` defaults to the 9.0
+-behaviour and is flipped by an 8.x embedding through
+-`Interp::set_runtime_version`.
++`Namespaces::var_home` performs the qualified split. Ordinary variable lookup
++uses the namespace's variable table as well as the namespace path. Tcl 8.x
++tries a relative name in the current namespace first, then uses an existing
++binding at the corresponding global path. This covers unqualified names
++outside a proc and relative qualified names. If neither binding exists,
++creation uses the primary namespace. Tcl 9 uses the primary namespace only.
++`variable` and `namespace upvar` address their selected namespace directly.
++
++**The link walk.** `global`, `variable`, and `upvar` all install a
++`Var::Link { home, name, elem }`. Resolution follows links to a concrete
++`Place` bounded by `LINK_LIMIT`. Element links retain the original array
++entry. Unsetting the whole array detaches those entries, and a replacement
++array at the same path cannot receive writes through the old aliases.
++`upvar` rejects a destination that is itself the resolved scalar target.
++
++An undefined namespace binding declared by `variable` is visible to
++`info vars` even before its first write. An undefined binding created only
++for a trace participates in lookup and trace dispatch but stays hidden from
++variable listings. Removing its last trace releases that binding.
+ 
+ ## 6. Implementation map
+ 
+@@ -798,9 +794,8 @@ installs a `Var::Link` with `home: VarHome::Namespace` in the current frame.
+ ### 8.6 `upvar` into a namespace variable
+ 
+ The same `Link { home, name, elem }` shape covers it, with `VarHome::Namespace`
+-as the home. Because the link is a path rather than a pointer, the target
+-variable need not exist when `upvar` runs — it is created by the first write
+-through the alias, which is C's lazy behaviour.
++as the home. An undefined scalar target can receive its first value through
++the alias. An element link retains the entry in its original array (§5.3).
+ 
+ ### 8.7 `namespace current` inside `uplevel`
+ 
+diff --git a/runtime/rust/src/builtins.rs b/runtime/rust/src/builtins.rs
+index 304b38913..795769136 100644
+--- a/runtime/rust/src/builtins.rs
++++ b/runtime/rust/src/builtins.rs
+@@ -184,12 +184,22 @@ pub(crate) fn var_error(interp: &mut Interp, name: &[u8], e: VarError) -> Code {
+     if e == VarError::Confined {
+         return interp.confined_store_error(name);
+     }
++    if e == VarError::DetachedElement {
++        return interp.report_variable_miss(
++            tcl_cmd_core::VarOp::Set,
++            name,
++            None,
++            tcl_cmd_core::VarMiss::DetachedElement,
++        );
++    }
+     let verb = match e {
+         VarError::IsArray => &b"\": variable is array"[..],
+         VarError::IsScalar => &b"\": variable isn't array"[..],
+         VarError::NoSuchNamespace => &b"\": parent namespace doesn't exist"[..],
+         VarError::IsConstant => &b"\": variable is a constant"[..],
+-        VarError::TraceError | VarError::Confined => unreachable!("handled above"),
++        VarError::TraceError | VarError::Confined | VarError::DetachedElement => {
++            unreachable!("handled above")
++        }
+     };
+     let mut msg = b"can't set \"".to_vec();
+     msg.extend_from_slice(name);
+@@ -213,6 +223,7 @@ pub(crate) fn split_store_error(
+         VarError::IsScalar => VarMiss::NotArray,
+         VarError::NoSuchNamespace => VarMiss::ParentNamespace,
+         VarError::IsConstant => VarMiss::Constant,
++        VarError::DetachedElement => VarMiss::DetachedElement,
+         VarError::TraceError | VarError::Confined => return var_error(interp, name, error),
+     };
+     interp.report_variable_miss(VarOp::Set, base, index, miss)
+diff --git a/runtime/rust/src/cmd_namespace.rs b/runtime/rust/src/cmd_namespace.rs
+index 51d165712..a5135fb64 100644
+--- a/runtime/rust/src/cmd_namespace.rs
++++ b/runtime/rust/src/cmd_namespace.rs
+@@ -755,7 +755,9 @@ fn ns_upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+             name: simple,
+             elem,
+         };
+-        interp.make_upvar(link, &local);
++        if !interp.make_upvar(link, &local) {
++            return crate::cmd_var::self_upvar_error(interp);
++        }
+         i += 2;
+     }
+     interp.set_result_bytes(b"");
+diff --git a/runtime/rust/src/cmd_trace.rs b/runtime/rust/src/cmd_trace.rs
+index e059f0ef8..b2078fddd 100644
+--- a/runtime/rust/src/cmd_trace.rs
++++ b/runtime/rust/src/cmd_trace.rs
+@@ -377,6 +377,7 @@ fn trace_var_error(interp: &mut Interp, name: &[u8], error: VarError) -> Code {
+         VarError::IsArray => b"variable is array".as_slice(),
+         VarError::NoSuchNamespace => b"parent namespace doesn't exist".as_slice(),
+         VarError::IsConstant => b"variable is a constant".as_slice(),
++        VarError::DetachedElement => tcl_cmd_core::VarMiss::DetachedElement.reason().as_bytes(),
+         VarError::TraceError => b"trace callback failed".as_slice(),
+         VarError::Confined => b"stores are confined to the activation".as_slice(),
+     };
+@@ -756,16 +757,15 @@ fn var_trace_apply(
+                     && t.command == command
+             });
+         if let Some(i) = pos {
+-            let last_element_trace = {
++            let last_trace = {
+                 let mut table = interp.traces.borrow_mut();
+                 table.traces.remove(i);
+-                q_elem.is_some()
+-                    && !table.traces.iter().any(|trace| {
+-                        trace.elem == q_elem && same_variable(trace, &q_base, q_ns, q_level)
+-                    })
++                !table.traces.iter().any(|trace| {
++                    trace.elem == q_elem && same_variable(trace, &q_base, q_ns, q_level)
++                })
+             };
+-            if last_element_trace {
+-                interp.discard_traced_array_element(&name);
++            if last_trace {
++                interp.discard_trace_binding(&name);
+             }
+             interp.invalidate_guard_domain(tcl_runtime_api::guard::GuardDomain::VariableTrace);
+         }
+diff --git a/runtime/rust/src/cmd_var.rs b/runtime/rust/src/cmd_var.rs
+index 76dacf533..3fb5fca01 100644
+--- a/runtime/rust/src/cmd_var.rs
++++ b/runtime/rust/src/cmd_var.rs
+@@ -317,7 +317,7 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+         }
+         // A qualified local name (`ns::lnk`) creates a namespace link variable
+         // rather than a frame local; its namespace must exist.
+-        if is_qualified(&local) {
++        let installed = if is_qualified(&local) {
+             match interp.resolve_var_target(interp.current_ns(), &local) {
+                 Some((target_ns, tail)) => interp.make_upvar_in(target_ns, &tail, link),
+                 None => {
+@@ -330,7 +330,10 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+                 }
+             }
+         } else {
+-            interp.make_upvar(link, &local);
++            interp.make_upvar(link, &local)
++        };
++        if !installed {
++            return self_upvar_error(interp);
+         }
+         i += 2;
+     }
+@@ -338,6 +341,10 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+     Code::Ok
+ }
+ 
++pub(crate) fn self_upvar_error(interp: &mut Interp) -> Code {
++    interp.error_with_code(b"can't upvar from variable to itself", b"TCL UPVAR SELF")
++}
++
+ pub(crate) use tcl_cmd_core::frame::FrameLevel;
+ 
+ /// Resolve a `?level?` word as C's `TclObjGetFrame` does
+diff --git a/runtime/rust/src/frame.rs b/runtime/rust/src/frame.rs
+index f3d434803..0121c39ed 100644
+--- a/runtime/rust/src/frame.rs
++++ b/runtime/rust/src/frame.rs
+@@ -36,14 +36,15 @@
+ //! - **Links resolved by path** ([`Link`] = `{home, name, elem}`), not Tcl's
+ //!   direct `linkPtr`, so a target map reallocating can't dangle a pointer. The
+ //!   `home` ([`VarHome`]) is either a frame level or a namespace — `global` /
+-//!   `variable` / `upvar` all produce one shape.
++//!   `variable` / `upvar` all produce one shape. Element links retain the
++//!   original array entry so another array at the same path cannot retarget them.
+ //! - **`VarTable` releases on `Drop`** (matches `TclFreeVar` and keeps every
+ //!   refcount move visible to the leak counters, `crate::counters`) — so a
+ //!   dropped frame *or* namespace never leaks, with no hand-written cleanup.
+ //!
+ //! Refcount discipline (`memory-management.md` MM-B, `refcount-contract.md`):
+ //! a scalar cell / array element owns **+1** of its object; storing retains,
+-//! overwriting/unsetting/dropping releases. Links own nothing.
++//! overwriting/unsetting/dropping releases. Links own no object references.
+ 
+ use std::cell::RefCell;
+ use std::collections::BTreeMap;
+@@ -127,6 +128,8 @@ pub enum VarError {
+     /// *create* path raises this; reads/unsets of the same name report
+     /// `no such variable` instead.
+     NoSuchNamespace,
++    /// The alias's target was an element of a deleted array.
++    DetachedElement,
+     /// A write trace's callback errored: the set fails with `can't set "name":
+     /// <msg>`, the trace message carried out-of-band in `TraceTable::pending_err`
+     /// (kept unit so `VarError` stays `Copy`; the `var_error` callers propagate
+@@ -173,6 +176,12 @@ pub(crate) struct ElementAlias {
+     id: VarId,
+ }
+ 
++impl ElementAlias {
++    pub(crate) fn is_detached(&self) -> bool {
++        self.released.strong_count() == 0
++    }
++}
++
+ impl Drop for ElementAlias {
+     fn drop(&mut self) {
+         if let Some(released) = self.released.upgrade() {
+@@ -185,7 +194,7 @@ impl Drop for ElementAlias {
+ 
+ pub(crate) enum LinkHold {
+     Variable { _token: Rc<()> },
+-    Element { _token: Rc<ElementAlias> },
++    Element { token: Rc<ElementAlias> },
+ }
+ 
+ #[derive(Default)]
+@@ -215,7 +224,7 @@ impl ArrayBindings {
+             binding.alias = Rc::downgrade(&token);
+             token
+         });
+-        LinkHold::Element { _token: token }
++        LinkHold::Element { token }
+     }
+ 
+     fn collect_undefined(&mut self, values: &BTreeMap<Vec<u8>, *mut TclObj>, key: &[u8]) {
+@@ -273,6 +282,8 @@ struct Cell {
+     /// constant`. On the cell rather than in a side set so a compiled slot's
+     /// write check is the same O(1) index as the write itself.
+     constant: bool,
++    /// A trace created an undefined cell without declaring the variable.
++    trace_only: bool,
+     /// Why a link occupies this frame cell. `TclOO`'s automatic instance
+     /// projections participate in `info consts`; ordinary aliases do not.
+     link_origin: FrameLinkOrigin,
+@@ -359,6 +370,7 @@ impl VarTable {
+             operation_refs: 0,
+             array: None,
+             constant: false,
++            trace_only: false,
+             link_origin: FrameLinkOrigin::Ordinary,
+             holders: None,
+             hold: None,
+@@ -407,6 +419,7 @@ impl VarTable {
+         let slot = self.slot_for(name);
+         let cell = &mut self.cells[slot];
+         cell.link_origin = FrameLinkOrigin::Ordinary;
++        cell.trace_only = false;
+         cell.hold = None;
+         if cell.binding_id.is_none() {
+             cell.binding_id = Some(fresh_var_id());
+@@ -432,6 +445,7 @@ impl VarTable {
+             cell.binding_id = None;
+         }
+         cell.hold = None;
++        cell.trace_only = false;
+         cell.array = None;
+         cell.var.take()
+     }
+@@ -457,6 +471,43 @@ impl VarTable {
+         Some(array.hold_element(key))
+     }
+ 
++    pub(crate) fn element_alias(&self, name: &[u8]) -> Option<&Rc<ElementAlias>> {
++        let cell = &self.cells[*self.slots.get(name)?];
++        match cell.hold.as_ref()? {
++            LinkHold::Element { token } => Some(token),
++            LinkHold::Variable { .. } => None,
++        }
++    }
++
++    /// Reserve an undefined cell for a declaration or trace. A declaration
++    /// makes an existing trace-only cell visible to variable enumeration.
++    pub(crate) fn ensure_undefined(&mut self, name: &[u8], home: VarHome, trace_only: bool) {
++        let slot = self.slot_for(name);
++        if self.cells[slot].var.is_none() {
++            self.insert_link(
++                name,
++                Link {
++                    home,
++                    name: name.to_vec(),
++                    elem: None,
++                },
++            );
++            self.cells[slot].trace_only = trace_only;
++        } else if !trace_only {
++            self.cells[slot].trace_only = false;
++        }
++    }
++
++    pub(crate) fn discard_trace_marker(&mut self, name: &[u8]) {
++        if self
++            .slots
++            .get(name)
++            .is_some_and(|slot| self.cells[*slot].trace_only)
++        {
++            let _ = self.take(name);
++        }
++    }
++
+     /// Whether name lookup finds a variable at `name`: one that is defined or
+     /// declared, or an undefined one an alias still holds.
+     pub(crate) fn holds(&self, name: &[u8]) -> bool {
+@@ -899,6 +950,7 @@ impl VarTable {
+         let slot = self.slot_for(name);
+         let cell = &mut self.cells[slot];
+         cell.link_origin = origin;
++        cell.trace_only = false;
+         cell.hold = hold;
+         if cell.binding_id.is_none() {
+             cell.binding_id = Some(fresh_var_id());
+@@ -927,6 +979,14 @@ impl VarTable {
+         self.iter().map(|(name, _)| name).collect()
+     }
+ 
++    /// Names that Tcl exposes through `info vars` and `info globals`.
++    pub(crate) fn listed_names(&self) -> impl Iterator<Item = &[u8]> {
++        self.slots.iter().filter_map(|(name, slot)| {
++            let cell = &self.cells[*slot];
++            (cell.var.is_some() && !cell.trace_only).then_some(name.as_slice())
++        })
++    }
++
+     /// Names of the table's *direct* variables (scalars/arrays), excluding
+     /// links (`global`/`upvar`/`variable` / auto-linked instance vars) — for
+     /// `info locals`, which lists only true locals.
+@@ -1280,8 +1340,7 @@ impl FrameStack {
+             .map(|i| {
+                 self.frames[i]
+                     .table
+-                    .names()
+-                    .into_iter()
++                    .listed_names()
+                     .map(<[u8]>::to_vec)
+                     .collect()
+             })
+diff --git a/runtime/rust/src/interp.rs b/runtime/rust/src/interp.rs
+index 1ee77db7f..f3de38766 100644
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -4499,8 +4499,8 @@ impl Interp {
+         )
+     }
+ 
+-    pub(crate) fn discard_traced_array_element(&self, name: &[u8]) {
+-        crate::vars::discard_traced_array_element(
++    pub(crate) fn discard_trace_binding(&self, name: &[u8]) {
++        crate::vars::discard_trace_binding(
+             &mut self.frames.borrow_mut(),
+             &mut self.namespaces.borrow_mut(),
+             self.current_ns.get(),
+@@ -6548,15 +6548,19 @@ impl Interp {
+     }
+ 
+     /// `upvar` — link `local` in the current frame to the resolved `target`.
+-    pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) {
+-        self.note_variable_link(local, &target.name);
+-        crate::vars::make_upvar(
++    pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) -> bool {
++        let target_name = target.name.clone();
++        let installed = crate::vars::make_upvar(
+             &mut self.frames.borrow_mut(),
+             &mut self.namespaces.borrow_mut(),
+             self.current_ns.get(),
+             target,
+             local,
+         );
++        if installed {
++            self.note_variable_link(local, &target_name);
++        }
++        installed
+     }
+ 
+     /// The storage resolver's lifetime check for an `upvar` alias.
+@@ -6572,15 +6576,19 @@ impl Interp {
+ 
+     /// `upvar … target ns::tail` — install the link as namespace variable
+     /// `home_ns::tail` (a qualified local name).
+-    pub(crate) fn make_upvar_in(&mut self, home_ns: NsId, tail: &[u8], target: Link) {
+-        self.note_variable_link(tail, &target.name);
+-        crate::vars::make_upvar_in(
++    pub(crate) fn make_upvar_in(&mut self, home_ns: NsId, tail: &[u8], target: Link) -> bool {
++        let target_name = target.name.clone();
++        let installed = crate::vars::make_upvar_in(
+             &mut self.frames.borrow_mut(),
+             &mut self.namespaces.borrow_mut(),
+             home_ns,
+             tail,
+             target,
+         );
++        if installed {
++            self.note_variable_link(tail, &target_name);
++        }
++        installed
+     }
+ 
+     // result
+diff --git a/runtime/rust/src/state_traits.rs b/runtime/rust/src/state_traits.rs
+index 290123a39..b2012ff7a 100644
+--- a/runtime/rust/src/state_traits.rs
++++ b/runtime/rust/src/state_traits.rs
+@@ -518,9 +518,9 @@ impl Namespaces for Interp {
+ 
+     fn vars_in(&self, ns: NsId) -> Vec<String> {
+         self.namespaces()
+-            .var_names(ns.0 as usize)
+-            .iter()
+-            .map(|s| String::from_utf8_lossy(s).into_owned())
++            .var_table(ns.0 as usize)
++            .listed_names()
++            .map(|name| String::from_utf8_lossy(name).into_owned())
+             .collect()
+     }
+ 
+@@ -567,7 +567,11 @@ impl Namespaces for Interp {
+     }
+ 
+     fn vars_in_bytes(&self, ns: NsId) -> Vec<Vec<u8>> {
+-        self.namespaces().var_names(ns.0 as usize)
++        self.namespaces()
++            .var_table(ns.0 as usize)
++            .listed_names()
++            .map(<[u8]>::to_vec)
++            .collect()
+     }
+ 
+     fn consts_in_bytes(&self, ns: NsId) -> Vec<Vec<u8>> {
+diff --git a/runtime/rust/src/vars.rs b/runtime/rust/src/vars.rs
+index 31862746d..76dbdf705 100644
+--- a/runtime/rust/src/vars.rs
++++ b/runtime/rust/src/vars.rs
+@@ -42,10 +42,12 @@
+ //! [`make_upvar`]). The coordinator borrows both the frame stack and the
+ //! namespace tree (the two var-table owners) from the interp.
+ 
++use std::rc::Rc;
++
+ use tcl_runtime_api::{FrameLinkOrigin, VarId};
+ use tcl_syntax::naming::{is_qualified, split_element_ref_bytes};
+ 
+-use crate::frame::{FrameStack, Link, LinkHold, Var, VarError, VarHome, VarTable};
++use crate::frame::{ElementAlias, FrameStack, Link, LinkHold, Var, VarError, VarHome, VarTable};
+ use crate::namespace::{Namespaces, NsId, GLOBAL};
+ use crate::obj::{self, TclObj};
+ 
+@@ -69,6 +71,23 @@ enum Resolved {
+     /// A qualified name whose namespace does not exist. Writes raise
+     /// `parent namespace doesn't exist`; reads/unsets treat it as not-found.
+     NoNamespace,
++    /// An alias still holds an element of an array that has been deleted.
++    DetachedElement,
++}
++
++struct LinkedPlace<'a> {
++    place: Place,
++    alias: Option<&'a Rc<ElementAlias>>,
++}
++
++impl LinkedPlace<'_> {
++    fn into_resolved(self) -> Resolved {
++        if self.alias.is_some_and(|alias| alias.is_detached()) {
++            Resolved::DetachedElement
++        } else {
++            Resolved::Place(self.place)
++        }
++    }
+ }
+ 
+ /// One resolved standalone variable binding selected by stable identity.
+@@ -190,12 +209,21 @@ fn qualified_home(ns: &Namespaces, context: NsId, name: &[u8]) -> Option<(NsId,
+ }
+ 
+ /// Follow `global`/`variable`/`upvar` links from `place` to the concrete cell.
+-fn follow_links(frames: &FrameStack, ns: &Namespaces, mut place: Place) -> Place {
++fn follow_links<'a>(
++    frames: &'a FrameStack,
++    ns: &'a Namespaces,
++    mut place: Place,
++) -> LinkedPlace<'a> {
++    let mut alias = None;
+     for _ in 0..LINK_LIMIT {
+-        let link = match table(frames, ns, place.home).and_then(|t| t.cell(&place.name)) {
+-            Some(Var::Link(l)) => l.clone(),
+-            _ => break,
++        let Some(table) = table(frames, ns, place.home) else {
++            break;
++        };
++        let Some(Var::Link(link)) = table.cell(&place.name) else {
++            break;
+         };
++        let link = link.clone();
++        alias = alias.or_else(|| table.element_alias(&place.name));
+         // A self-link is the declared-but-undefined marker — stop here; the
+         // cell reads as missing.
+         if link.home == place.home && link.name == place.name && link.elem.is_none() {
+@@ -213,7 +241,7 @@ fn follow_links(frames: &FrameStack, ns: &Namespaces, mut place: Place) -> Place
+             elem,
+         };
+     }
+-    place
++    LinkedPlace { place, alias }
+ }
+ 
+ /// Whether installing `local` in the current context would make a namespace
+@@ -243,13 +271,13 @@ pub(crate) fn upvar_would_invert(
+             elem: target.elem.clone(),
+         },
+     );
+-    matches!(target.home, VarHome::Frame(level) if frames.is_proc_at(level))
++    matches!(target.place.home, VarHome::Frame(level) if frames.is_proc_at(level))
+ }
+ 
+ /// Classify then follow `global`/`variable`/`upvar` links to the concrete cell.
+ fn resolve(frames: &FrameStack, ns: &Namespaces, current_ns: NsId, name: &[u8]) -> Resolved {
+     match classify(frames, ns, current_ns, name) {
+-        Resolved::Place(p) => Resolved::Place(follow_links(frames, ns, p)),
++        Resolved::Place(p) => follow_links(frames, ns, p).into_resolved(),
+         other => other,
+     }
+ }
+@@ -350,7 +378,7 @@ pub(crate) fn upvar_target_at(
+ /// frame (`FrameId`-addressed access), then follow links.
+ fn resolve_at(frames: &FrameStack, ns: &Namespaces, name: &[u8], level: usize) -> Resolved {
+     match classify_at(frames, ns, name, level) {
+-        Resolved::Place(p) => Resolved::Place(follow_links(frames, ns, p)),
++        Resolved::Place(p) => follow_links(frames, ns, p).into_resolved(),
+         other => other,
+     }
+ }
+@@ -524,7 +552,7 @@ pub(crate) fn trace_home(
+         }
+         // Unresolvable (a qualified name into a missing namespace): keep the
+         // caller's spelling so `trace info` still round-trips it.
+-        Resolved::NoNamespace => TraceHome {
++        Resolved::NoNamespace | Resolved::DetachedElement => TraceHome {
+             ns: None,
+             level: None,
+             base: name.to_vec(),
+@@ -605,6 +633,7 @@ pub(crate) fn set(
+     let place = match resolve(frames, ns, current_ns, name) {
+         Resolved::Place(p) => p,
+         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
++        Resolved::DetachedElement => return Err(VarError::DetachedElement),
+     };
+     let t = table_mut(frames, ns, place.home);
+     match place.elem {
+@@ -625,6 +654,7 @@ pub(crate) fn set_elem(
+     let place = match resolve(frames, ns, current_ns, name) {
+         Resolved::Place(p) => p,
+         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
++        Resolved::DetachedElement => return Err(VarError::DetachedElement),
+     };
+     if place.elem.is_some() {
+         // `a(b)(c)` — the resolved place is already an element.
+@@ -648,7 +678,7 @@ pub(crate) fn get(
+                 None => t.load_scalar(&p.name),
+             }
+         }
+-        Resolved::NoNamespace => None,
++        Resolved::NoNamespace | Resolved::DetachedElement => None,
+     }
+ }
+ 
+@@ -662,8 +692,10 @@ pub(crate) fn read_or_miss(
+ ) -> Result<*mut TclObj, tcl_cmd_core::VarMiss> {
+     use tcl_cmd_core::VarMiss;
+ 
+-    let Resolved::Place(place) = resolve(frames, ns, current_ns, name) else {
+-        return Err(VarMiss::ParentNamespace);
++    let place = match resolve(frames, ns, current_ns, name) {
++        Resolved::Place(place) => place,
++        Resolved::NoNamespace => return Err(VarMiss::ParentNamespace),
++        Resolved::DetachedElement => return Err(VarMiss::DetachedElement),
+     };
+     let vars = table(frames, ns, place.home).ok_or(VarMiss::NoSuchVariable)?;
+     if place.elem.is_some() && key.is_some() {
+@@ -699,7 +731,7 @@ pub(crate) fn get_at(
+                 None => t.load_scalar(&p.name),
+             }
+         }
+-        Resolved::NoNamespace => None,
++        Resolved::NoNamespace | Resolved::DetachedElement => None,
+     }
+ }
+ 
+@@ -731,6 +763,7 @@ pub(crate) fn set_at(
+     let place = match resolve_at(frames, ns, name, level) {
+         Resolved::Place(p) => p,
+         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
++        Resolved::DetachedElement => return Err(VarError::DetachedElement),
+     };
+     let t = table_mut(frames, ns, place.home);
+     match place.elem {
+@@ -753,6 +786,7 @@ pub(crate) fn set_elem_at(
+         Resolved::Place(p) if p.elem.is_none() => p,
+         Resolved::Place(_) => return Err(VarError::IsScalar),
+         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
++        Resolved::DetachedElement => return Err(VarError::DetachedElement),
+     };
+     table_mut(frames, ns, place.home).store_elem(&place.name, key, obj)
+ }
+@@ -767,7 +801,7 @@ pub(crate) fn unset_at(
+ ) -> bool {
+     let place = match resolve_at(frames, ns, name, level) {
+         Resolved::Place(p) => p,
+-        Resolved::NoNamespace => return false,
++        Resolved::NoNamespace | Resolved::DetachedElement => return false,
+     };
+     let t = table_mut(frames, ns, place.home);
+     match place.elem {
+@@ -802,7 +836,7 @@ pub(crate) fn exists_at(frames: &FrameStack, ns: &Namespaces, name: &[u8], level
+         Resolved::Place(p) => table(frames, ns, p.home)
+             .and_then(|t| p.elem.as_ref().map(|e| t.load_elem(&p.name, e).is_some()))
+             .unwrap_or(false),
+-        Resolved::NoNamespace => false,
++        Resolved::NoNamespace | Resolved::DetachedElement => false,
+     }
+ }
+ 
+@@ -838,6 +872,7 @@ pub(crate) fn set_array_default(
+     let place = match resolve(frames, ns, current_ns, name) {
+         Resolved::Place(p) if p.elem.is_none() => p,
+         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
++        Resolved::DetachedElement => return Err(VarError::DetachedElement),
+         _ => return Err(VarError::IsScalar),
+     };
+     let t = table_mut(frames, ns, place.home);
+@@ -859,6 +894,7 @@ pub(crate) fn ensure_array(
+     let place = match resolve(frames, ns, current_ns, name) {
+         Resolved::Place(p) if p.elem.is_none() => p,
+         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
++        Resolved::DetachedElement => return Err(VarError::DetachedElement),
+         _ => return Err(VarError::IsScalar),
+     };
+     table_mut(frames, ns, place.home).ensure_array(&place.name)
+@@ -874,6 +910,7 @@ pub(crate) fn ensure_traced_array_element(
+     let place = match resolve(frames, ns, current_ns, name) {
+         Resolved::Place(p) => p,
+         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
++        Resolved::DetachedElement => return Err(VarError::DetachedElement),
+     };
+     let table = table_mut(frames, ns, place.home);
+     if let Some(element) = place.elem {
+@@ -885,7 +922,7 @@ pub(crate) fn ensure_traced_array_element(
+     table.ensure_traced_element(&place.name, key)
+ }
+ 
+-pub(crate) fn discard_traced_array_element(
++pub(crate) fn discard_trace_binding(
+     frames: &mut FrameStack,
+     ns: &mut Namespaces,
+     current_ns: NsId,
+@@ -895,8 +932,11 @@ pub(crate) fn discard_traced_array_element(
+     let Resolved::Place(place) = resolve(frames, ns, current_ns, &base) else {
+         return;
+     };
++    let table = table_mut(frames, ns, place.home);
+     if let Some(key) = element.or(place.elem) {
+-        table_mut(frames, ns, place.home).discard_traced_element(&place.name, &key);
++        table.discard_traced_element(&place.name, &key);
++    } else {
++        table.discard_trace_marker(&place.name);
+     }
+ }
+ 
+@@ -913,21 +953,10 @@ pub(crate) fn ensure_undefined(
+     let place = match resolve(frames, ns, current_ns, name) {
+         Resolved::Place(p) if p.elem.is_none() => p,
+         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
++        Resolved::DetachedElement => return Err(VarError::DetachedElement),
+         _ => return Err(VarError::IsScalar),
+     };
+-    let home = place.home;
+-    let key = place.name;
+-    let table = table_mut(frames, ns, home);
+-    if table.cell(&key).is_none() {
+-        table.insert_link(
+-            &key,
+-            Link {
+-                home,
+-                name: key.clone(),
+-                elem: None,
+-            },
+-        );
+-    }
++    table_mut(frames, ns, place.home).ensure_undefined(&place.name, place.home, true);
+     Ok(())
+ }
+ 
+@@ -970,7 +999,7 @@ pub(crate) fn unset(
+ ) -> bool {
+     let place = match resolve(frames, ns, current_ns, name) {
+         Resolved::Place(p) => p,
+-        Resolved::NoNamespace => return false,
++        Resolved::NoNamespace | Resolved::DetachedElement => return false,
+     };
+     let t = table_mut(frames, ns, place.home);
+     match place.elem {
+@@ -1083,7 +1112,7 @@ pub(crate) fn exists(frames: &FrameStack, ns: &Namespaces, current_ns: NsId, nam
+         Resolved::Place(p) => table(frames, ns, p.home)
+             .and_then(|t| p.elem.as_ref().map(|e| t.load_elem(&p.name, e).is_some()))
+             .unwrap_or(false),
+-        Resolved::NoNamespace => false,
++        Resolved::NoNamespace | Resolved::DetachedElement => false,
+     }
+ }
+ 
+@@ -1139,26 +1168,6 @@ pub(crate) fn resolve_var_bytes(
+ 
+ // link installation (global / variable / upvar)
+ 
+-/// Install a link from the current context's `local` name to `target`, unless it
+-/// would be a self-link (already that exact cell — the no-op `global`/`variable`
+-/// at namespace scope produces).
+-fn link_local(
+-    frames: &mut FrameStack,
+-    ns: &mut Namespaces,
+-    current_ns: NsId,
+-    local: &[u8],
+-    target: Link,
+-) {
+-    link_local_with_origin(
+-        frames,
+-        ns,
+-        current_ns,
+-        local,
+-        target,
+-        FrameLinkOrigin::Ordinary,
+-    );
+-}
+-
+ fn link_local_with_origin(
+     frames: &mut FrameStack,
+     ns: &mut Namespaces,
+@@ -1171,13 +1180,18 @@ fn link_local_with_origin(
+     if target.home == here && target.elem.is_none() && target.name == local {
+         return; // already the same variable — `global`/`variable` is a no-op
+     }
+-    let hold = hold_target(frames, ns, &target);
++    let mut target = target;
++    let hold = hold_target(frames, ns, &mut target);
+     table_mut(frames, ns, here).insert_link_with_origin(local, target, origin, hold);
+ }
+ 
+ /// Keep an alias's element entry alive in either type of variable table.
+ /// Scalar frame variables already have stable slots.
+-fn hold_target(frames: &mut FrameStack, ns: &mut Namespaces, target: &Link) -> Option<LinkHold> {
++fn hold_target(
++    frames: &mut FrameStack,
++    ns: &mut Namespaces,
++    target: &mut Link,
++) -> Option<LinkHold> {
+     let resolved = follow_links(
+         frames,
+         ns,
+@@ -1187,8 +1201,24 @@ fn hold_target(frames: &mut FrameStack, ns: &mut Namespaces, target: &Link) -> O
+             elem: target.elem.clone(),
+         },
+     );
+-    if let Some(key) = resolved.elem {
+-        return table_mut(frames, ns, resolved.home).hold_element(&resolved.name, &key);
++    if let Some(key) = resolved.place.elem {
++        let home = resolved.place.home;
++        let name = resolved.place.name;
++        let hold = if let Some(alias) = resolved.alias {
++            Some(LinkHold::Element {
++                token: Rc::clone(alias),
++            })
++        } else {
++            table_mut(frames, ns, home).hold_element(&name, &key)
++        };
++        if hold.is_some() {
++            *target = Link {
++                home,
++                name,
++                elem: Some(key),
++            };
++        }
++        return hold;
+     }
+     match target.home {
+         VarHome::Namespace(id) => Some(ns.var_table_mut(id).hold(&target.name)),
+@@ -1268,16 +1298,8 @@ fn make_variable_mapped_with_origin(
+     // under the 8.x semantics, it blocks the namespace-scope global
+     // fallback exactly as C's undefined Var does.  An existing value is
+     // never clobbered.
+-    if ns.var_table(target_ns).cell(target).is_none() {
+-        ns.var_table_mut(target_ns).insert_link(
+-            target,
+-            Link {
+-                home: VarHome::Namespace(target_ns),
+-                name: target.to_vec(),
+-                elem: None,
+-            },
+-        );
+-    }
++    ns.var_table_mut(target_ns)
++        .ensure_undefined(target, VarHome::Namespace(target_ns), false);
+     link_local_with_origin(
+         frames,
+         ns,
+@@ -1292,35 +1314,58 @@ fn make_variable_mapped_with_origin(
+     );
+ }
+ 
+-/// `upvar` — link the current context's `local` to the variable `(home, name,
+-/// elem)`.
++/// Install an upvar in the local context. False means the destination is the
++/// target cell itself.
+ pub(crate) fn make_upvar(
+     frames: &mut FrameStack,
+     ns: &mut Namespaces,
+     current_ns: NsId,
+     target: Link,
+     local: &[u8],
+-) {
+-    link_local(frames, ns, current_ns, local, target);
++) -> bool {
++    let home = current_home(frames, current_ns);
++    install_upvar(frames, ns, home, local, target)
+ }
+ 
+-/// `upvar … target ns::tail` — install the link as the namespace variable
+-/// `home_ns::tail` (a qualified local name names a namespace link var, not a
+-/// frame local; C's `MakeUpvar` with a `::`-containing local name).
++/// Install an upvar as a variable in a specified namespace.
+ pub(crate) fn make_upvar_in(
+     frames: &mut FrameStack,
+     ns: &mut Namespaces,
+     home_ns: NsId,
+     tail: &[u8],
+     target: Link,
+-) {
+-    let hold = hold_target(frames, ns, &target);
+-    table_mut(frames, ns, VarHome::Namespace(home_ns)).insert_link_with_origin(
+-        tail,
++) -> bool {
++    install_upvar(frames, ns, VarHome::Namespace(home_ns), tail, target)
++}
++
++fn install_upvar(
++    frames: &mut FrameStack,
++    ns: &mut Namespaces,
++    home: VarHome,
++    local: &[u8],
++    mut target: Link,
++) -> bool {
++    let resolved = follow_links(
++        frames,
++        ns,
++        Place {
++            home: target.home,
++            name: target.name.clone(),
++            elem: target.elem.clone(),
++        },
++    )
++    .place;
++    if resolved.home == home && resolved.name == local && resolved.elem.is_none() {
++        return false;
++    }
++    let hold = hold_target(frames, ns, &mut target);
++    table_mut(frames, ns, home).insert_link_with_origin(
++        local,
+         target,
+         FrameLinkOrigin::Ordinary,
+         hold,
+     );
++    true
+ }
+ 
+ #[cfg(test)]
+diff --git a/rust/tcl-cmd-core/src/error.rs b/rust/tcl-cmd-core/src/error.rs
+index 4960c55ad..5934683d0 100644
+--- a/rust/tcl-cmd-core/src/error.rs
++++ b/rust/tcl-cmd-core/src/error.rs
+@@ -188,6 +188,7 @@ impl CmdError {
+                 | VarMiss::UndefinedElement
+                 | VarMiss::IsArray
+                 | VarMiss::NoSuchElement
++                | VarMiss::DetachedElement
+                 | VarMiss::Constant,
+                 _,
+             ) => (op.access_code(), None),
+@@ -267,6 +268,8 @@ pub enum VarMiss {
+     NoSuchElement,
+     /// The element was found (a traced cell) but holds no value.
+     UndefinedElement,
++    /// An alias to an element of a deleted array.
++    DetachedElement,
+     /// A scalar access of an array.
+     IsArray,
+     /// An element access of a scalar.
+@@ -302,6 +305,7 @@ impl VarMiss {
+         match self {
+             Self::NoSuchVariable | Self::Undefined => "no such variable",
+             Self::NoSuchElement | Self::UndefinedElement => "no such element in array",
++            Self::DetachedElement => "upvar refers to element in deleted array",
+             Self::IsArray => "variable is array",
+             Self::NotArray => "variable isn't array",
+             Self::ParentNamespace => "parent namespace doesn't exist",
+diff --git a/rust/tcl-vm/src/command.rs b/rust/tcl-vm/src/command.rs
+index 414ebd3ef..8860fad93 100644
+--- a/rust/tcl-vm/src/command.rs
++++ b/rust/tcl-vm/src/command.rs
+@@ -2593,6 +2593,9 @@ pub(crate) fn upvar_link_error(
+             format!("can't create \"{local}\": parent namespace doesn't exist"),
+             &lookup_var_error_code(local),
+         ),
++        crate::interp::UpvarLinkError::SelfLink => {
++            err_with_code("can't upvar from variable to itself", "TCL UPVAR SELF")
++        }
+         crate::interp::UpvarLinkError::Exists => err_with_code(
+             format!("variable \"{local}\" already exists"),
+             "TCL UPVAR EXISTS",
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 9e61b3613..456eab823 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -105,6 +105,8 @@ pub(crate) enum UpvarLinkError {
+     LocalElement,
+     /// The alias names an absent namespace.
+     LocalNamespace,
++    /// The alias and the target are the same cell.
++    SelfLink,
+     /// The alias already names a defined scalar or array cell.
+     Exists,
+     /// The alias owns traces, which cannot be discarded by link installation.
+@@ -9361,6 +9363,8 @@ impl Vm {
+                 .map(|(parent, element)| (parent, element.to_owned()))
+             {
+                 self.discard_undefined_array_shell(parent, &element, key);
++            } else {
++                self.discard_undefined_variable(key);
+             }
+         }
+         if removed {
+@@ -10165,20 +10169,27 @@ impl Vm {
+         {
+             return Some(ArrayOperationBinding::Element);
+         }
+-        for (level, frame) in self.frames.iter().enumerate() {
+-            if let Some((name, _)) = frame.locals.iter().find(|(_, raw)| **raw == id) {
+-                return Some(ArrayOperationBinding::Variable(VarBinding {
+-                    owner: VarTableOwner::Frame(level),
+-                    name: name.clone(),
+-                }));
+-            }
+-        }
+-        for (&ns, table) in &self.ns_vars {
++        self.find_variable_binding(id)
++            .map(ArrayOperationBinding::Variable)
++    }
++
++    fn find_variable_binding(&self, id: VarId) -> Option<VarBinding> {
++        let tables = self
++            .frames
++            .iter()
++            .enumerate()
++            .map(|(level, frame)| (VarTableOwner::Frame(level), &frame.locals))
++            .chain(
++                self.ns_vars
++                    .iter()
++                    .map(|(ns, table)| (VarTableOwner::Namespace(*ns), table)),
++            );
++        for (owner, table) in tables {
+             if let Some((name, _)) = table.iter().find(|(_, raw)| **raw == id) {
+-                return Some(ArrayOperationBinding::Variable(VarBinding {
+-                    owner: VarTableOwner::Namespace(ns),
++                return Some(VarBinding {
++                    owner,
+                     name: name.clone(),
+-                }));
++                });
+             }
+         }
+         None
+@@ -10192,16 +10203,20 @@ impl Vm {
+             // parent teardown removes it.
+             return;
+         };
+-        let discard = self.var_arena.is_final_operation_ref(id)
+-            && matches!(
+-                self.var_arena.get(id).map(crate::vars::VarCell::state),
+-                Some(Local::Undefined)
+-            )
+-            && !self.var_arena.has_link_refs(id)
+-            && !self.var_traces.contains_key(&id);
+-        if !discard {
+-            return;
++        if self.var_arena.discardable_variable(id, 1) {
++            self.remove_variable_binding(binding, id);
++        }
++    }
++
++    fn discard_undefined_variable(&mut self, id: VarId) {
++        if self.var_arena.discardable_variable(id, 0)
++            && let Some(binding) = self.find_variable_binding(id)
++        {
++            self.remove_variable_binding(&binding, id);
+         }
++    }
++
++    fn remove_variable_binding(&mut self, binding: &VarBinding, id: VarId) {
+         let removed = self
+             .var_table_mut(binding.owner)
+             .and_then(|table| {
+@@ -11389,11 +11404,13 @@ impl Vm {
+             f.locals
+                 .iter()
+                 .filter(|(_, id)| {
+-                    include_links
+-                        || matches!(
+-                            self.var_arena.get(**id).map(crate::vars::VarCell::state),
+-                            Some(Local::Scalar(_) | Local::Array(_))
+-                        )
++                    self.var_arena.get(**id).is_some_and(|cell| {
++                        if include_links {
++                            cell.is_listed()
++                        } else {
++                            matches!(cell.state(), Local::Scalar(_) | Local::Array(_))
++                        }
++                    })
+                 })
+                 .map(|(n, _)| n.clone())
+                 .collect()
+@@ -11511,6 +11528,7 @@ impl Vm {
+         let Some(target) = target else {
+             return Err(UpvarLinkError::TargetNamespace);
+         };
++        self.var_arena.declare_namespace_variable(target);
+         if self.current_level() == 0 && owner == ROOT_NS && local == target_binding.name {
+             return Ok(());
+         }
+@@ -11536,10 +11554,6 @@ impl Vm {
+     ) -> Result<(), UpvarLinkError> {
+         let (other_base, other_key) =
+             elem_ref(other).map_or((other, None), |(base, key)| (base, Some(key)));
+-        if !self.var_parent_exists_from(target_level, other_base) {
+-            return Err(UpvarLinkError::TargetNamespace);
+-        }
+-
+         let Some(binding) = self.var_binding_from(other_base, target_level) else {
+             return Err(UpvarLinkError::TargetNamespace);
+         };
+@@ -11550,9 +11564,7 @@ impl Vm {
+                 .is_some_and(|frame| frame.proc_name.is_some()),
+             VarTableOwner::Namespace(_) => false,
+         };
+-        let target_name =
+-            other_key.map_or_else(|| other.to_owned(), |key| format!("{other_base}({key})"));
+-        let Some(target) = self.ensure_target_var_from(&target_name, target_level) else {
++        let Some(target) = self.ensure_target_var_at_binding(&binding, other_key) else {
+             return Err(UpvarLinkError::TargetNamespace);
+         };
+         self.install_upvar_link(target, owner_is_proc, local)
+@@ -11655,6 +11667,10 @@ impl Vm {
+             .and_then(|table| table.get(&binding.name))
+             .copied()
+         {
++            if raw == target {
++                self.discard_undefined_variable(target);
++                return Err(UpvarLinkError::SelfLink);
++            }
+             match self.var_arena.get(raw).map(crate::vars::VarCell::state) {
+                 Some(Local::Link(_)) => {}
+                 Some(Local::Undefined) => {
+@@ -11755,13 +11771,30 @@ impl Vm {
+                 qualifiers.pop();
+             }
+             let context = self.ns_id_stack.get(start).copied().unwrap_or(ROOT_NS);
+-            let mut parent = if name.starts_with("::") {
++            let absolute = name.starts_with("::");
++            let mut parent = if absolute {
+                 Vec::new()
+             } else {
+                 self.ns_path(context)
+             };
++            let context_length = parent.len();
+             parent.extend(qualifiers);
+-            let id = self.namespace_var_token(start, &parent, name.starts_with("::"))?;
++            let primary = self.namespace_var_token(start, &parent, absolute);
++            let holds = |id| {
++                self.var_table(VarTableOwner::Namespace(id))
++                    .is_some_and(|table| table.contains_key(&tail))
++            };
++            let id = if !absolute
++                && context_length != 0
++                && self.ns_var_global_fallback()
++                && !primary.is_some_and(holds)
++            {
++                self.namespace_var_token(start, &parent[context_length..], true)
++                    .filter(|id| holds(*id))
++                    .or(primary)?
++            } else {
++                primary?
++            };
+             return Some(VarBinding {
+                 owner: VarTableOwner::Namespace(id),
+                 name: tail,
+@@ -11986,15 +12019,12 @@ impl Vm {
+             resolved.base_id.filter(|_| resolved.elem.is_some()),
+             recover_linked_array,
+         );
+-        if matches!(
+-            self.var_arena.get(id).map(crate::vars::VarCell::state),
+-            Some(Local::Array(_))
+-        ) {
+-            // This storage-only path runs no child unset callbacks, so release
+-            // the detached table and its bindings immediately.
+-            let _ = self.var_arena.replace_state(id, Local::Undefined);
+-        } else {
+-            let _ = self.var_arena.unset_state(id);
++        // This storage-only path runs no child unset callbacks, so release
++        // the detached table and its bindings immediately.
++        if let Some(Local::Array(elements)) = self.var_arena.unset_state(id) {
++            for element in elements.into_values() {
++                self.var_arena.unbind(element);
++            }
+         }
+ 
+         let raw = if let Some(key) = &resolved.elem {
+@@ -12050,30 +12080,9 @@ impl Vm {
+     /// than creating it implicitly. `key` is the element word of a write to
+     /// `name(key)`.
+     fn validate_var_parent(&self, name: &str, key: Option<&str>) -> Result<(), Completion<Value>> {
+-        if !tcl_syntax::naming::is_qualified(name.as_bytes()) {
+-            return Ok(());
+-        }
+-        let simple =
+-            String::from_utf8_lossy(tcl_syntax::naming::written_command_tail(name.as_bytes()))
+-                .into_owned();
+-        let mut qualifiers = tcl_syntax::naming::qualifier_segments_owned(name);
+-        if !simple.is_empty() {
+-            qualifiers.pop();
+-        }
+-        let context = self.current_ns_id();
+-        let mut parent = if name.starts_with("::") {
+-            Vec::new()
+-        } else {
+-            self.ns_path(context)
+-        };
+-        parent.extend(qualifiers);
+-        // A namespace being torn down is unpublished (`namespace exists` is
+-        // false) but its variable table remains addressable from unset trace
+-        // callbacks until `TclDeleteNamespaceVars` finishes.
+-        let exact_dying_parent = self
+-            .namespace_var_token(self.current_level(), &parent, name.starts_with("::"))
+-            .is_some_and(|id| self.dying_namespaces.contains(&id));
+-        if !self.namespace_exists_path(&parent) && !exact_dying_parent {
++        if tcl_syntax::naming::is_qualified(name.as_bytes())
++            && self.var_binding_from(name, self.current_level()).is_none()
++        {
+             return Err(completion_from_cmd_error(CmdError::variable(
+                 VarOp::Set,
+                 name,
+@@ -12210,10 +12219,13 @@ impl Vm {
+             .and_then(|resolved| resolved.id)
+             .is_some_and(|id| !self.var_arena.element_is_attached(id))
+         {
+-            return Err(crate::command::err_with_code(
+-                format!("can't set \"{name}\": upvar refers to element in deleted array"),
+-                "TCL WRITE VARNAME",
+-            ));
++            return Err(completion_from_cmd_error(CmdError::variable(
++                VarOp::Set,
++                name,
++                None,
++                VarMiss::DetachedElement,
++                VarLookup::Name,
++            )));
+         }
+         if self.is_constant(name) {
+             return Err(completion_from_cmd_error(CmdError::variable(
+@@ -12340,11 +12352,12 @@ impl Vm {
+     /// installed traces. Array children are purged recursively; link cells are
+     /// unbound without touching their targets.
+     fn purge_variable_cell(&mut self, raw_id: VarId) {
+-        if matches!(
+-            self.var_arena.get(raw_id).map(crate::vars::VarCell::state),
+-            Some(Local::Link(_))
+-        ) {
++        if let Some(Local::Link(target)) =
++            self.var_arena.get(raw_id).map(crate::vars::VarCell::state)
++        {
++            let target = *target;
+             let _ = self.var_arena.replace_state(raw_id, Local::Undefined);
++            self.discard_undefined_variable(target);
+             return;
+         }
+         let Some(id) = self.var_arena.resolve(raw_id) else {
+@@ -12738,15 +12751,13 @@ impl Vm {
+         written_name: &str,
+         resolved_name: &str,
+     ) -> Result<(), Completion<Value>> {
+-        if resolved_name.contains("::") {
+-            let namespace = canonical_ns_name(str_slice(tcl_cmd_core::namespace::qualifiers(
+-                resolved_name.as_bytes(),
++        if self
++            .var_binding_from(resolved_name, self.current_level())
++            .is_none()
++        {
++            return Err(err(format!(
++                "can't trace \"{written_name}\": parent namespace doesn't exist"
+             )));
+-            if !self.namespace_exists(&namespace) {
+-                return Err(err(format!(
+-                    "can't trace \"{written_name}\": parent namespace doesn't exist"
+-                )));
+-            }
+         }
+         Ok(())
+     }
+@@ -14987,7 +14998,17 @@ impl Namespaces for Vm {
+ 
+     fn vars_in(&self, ns: NsId) -> Vec<String> {
+         self.var_table(VarTableOwner::Namespace(ns))
+-            .map_or_else(Vec::new, |table| table.keys().cloned().collect())
++            .map_or_else(Vec::new, |table| {
++                table
++                    .iter()
++                    .filter(|(_, id)| {
++                        self.var_arena
++                            .get(**id)
++                            .is_some_and(crate::vars::VarCell::is_listed)
++                    })
++                    .map(|(name, _)| name.clone())
++                    .collect()
++            })
+     }
+ 
+     fn consts_in(&self, ns: NsId) -> Vec<String> {
+diff --git a/rust/tcl-vm/src/vars.rs b/rust/tcl-vm/src/vars.rs
+index 9a26a9d7f..ca610ff8f 100644
+--- a/rust/tcl-vm/src/vars.rs
++++ b/rust/tcl-vm/src/vars.rs
+@@ -56,6 +56,7 @@ pub(crate) struct VarCell {
+     array_revision: u64,
+     array_state: Option<Box<ArrayState>>,
+     link_origin: FrameLinkOrigin,
++    namespace_declared: bool,
+ }
+ 
+ impl VarCell {
+@@ -67,6 +68,10 @@ impl VarCell {
+         self.link_origin
+     }
+ 
++    pub(crate) const fn is_listed(&self) -> bool {
++        self.namespace_declared || !matches!(self.state, VarState::Undefined)
++    }
++
+     pub(crate) fn array_state(&self) -> Option<&ArrayState> {
+         self.array_state.as_deref()
+     }
+@@ -143,6 +148,7 @@ impl VarArena {
+                 operation_refs: 0,
+                 array_revision: 0,
+                 link_origin,
++                namespace_declared: false,
+             },
+         );
+         if let Some(target) = link
+@@ -247,6 +253,23 @@ impl VarArena {
+         matches!(cell.state, VarState::Array(_)).then_some(cell.array_revision)
+     }
+ 
++    pub(crate) fn declare_namespace_variable(&mut self, id: VarId) {
++        if let Some(cell) = self.cells.get_mut(&id) {
++            cell.namespace_declared = true;
++        }
++    }
++
++    pub(crate) fn discardable_variable(&self, id: VarId, operation_refs: u64) -> bool {
++        self.cells.get(&id).is_some_and(|cell| {
++            matches!(cell.state, VarState::Undefined)
++                && !cell.namespace_declared
++                && cell.parent.is_none()
++                && cell.link_refs == 0
++                && cell.pins == 0
++                && cell.operation_refs == operation_refs
++        })
++    }
++
+     pub(crate) fn has_link_refs(&self, id: VarId) -> bool {
+         self.cells.get(&id).is_some_and(|cell| cell.link_refs != 0)
+     }
+@@ -337,6 +360,7 @@ impl VarArena {
+     /// remaining old cells.
+     pub(crate) fn take_state(&mut self, id: VarId) -> Option<VarState> {
+         let cell = self.cells.get_mut(&id)?;
++        cell.namespace_declared = false;
+         let old = std::mem::replace(&mut cell.state, VarState::Undefined);
+         if matches!(old, VarState::Array(_)) {
+             cell.array_state = None;
+@@ -445,12 +469,6 @@ impl VarArena {
+             .is_some_and(|cell| cell.operation_refs != 0)
+     }
+ 
+-    pub(crate) fn is_final_operation_ref(&self, id: VarId) -> bool {
+-        self.cells
+-            .get(&id)
+-            .is_some_and(|cell| cell.operation_refs == 1)
+-    }
+-
+     fn release_link(&mut self, target: VarId) {
+         let Some(cell) = self.cells.get_mut(&target) else {
+             return;
+-- 
+2.52.0
+
+
+From 85fff62a2de1b4ca56bcfadf95378a3b2cbd4783 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 10:43:00 +0000
+Subject: [PATCH 4/9] Pin stale alias access and undefined element trace
+ teardown
+
+---
+ .../tclsh_parity/linked_variable_cells.expect | 70 +++++++++++++++++++
+ .../tclsh_parity/linked_variable_cells.tcl    | 21 ++++++
+ 2 files changed, 91 insertions(+)
+
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
+index 6a90412aa..5712dd135 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
++++ b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
+@@ -18,6 +18,7 @@ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
++existing-alias: G
+ listing: ::tt::declared
+ exists: 0 0
+ trace-lookup: ::tt::traced
+@@ -37,6 +38,12 @@ rewrite-read: 0 global
+ rewrite-global: 0 global
+ rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+ replacement: 0 replacement
++detached-read: 1 {can't read "old_link": no such variable}
++detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
++detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++pending-unset: 1 {can't unset "pending(k)": no such element in array}
++pending-traces: {}
++unset-events: {direct whole}
+ removed 1 {can't read "released": no such variable} NONE
+ declared 1 {can't read "reserved": no such variable} NONE
+ linked 1 {can't read "target": no such variable} NONE
+@@ -61,6 +68,7 @@ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
++existing-alias: G
+ listing: ::tt::declared
+ exists: 0 0
+ trace-lookup: ::tt::traced
+@@ -80,6 +88,12 @@ rewrite-read: 0 global
+ rewrite-global: 0 global
+ rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+ replacement: 0 replacement
++detached-read: 1 {can't read "old_link": no such variable}
++detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
++detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++pending-unset: 1 {can't unset "pending(k)": no such element in array}
++pending-traces: {}
++unset-events: {direct whole}
+ removed 1 {can't read "released": no such variable} NONE
+ declared 1 {can't read "reserved": no such variable} NONE
+ linked 1 {can't read "target": no such variable} NONE
+@@ -104,6 +118,7 @@ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
++existing-alias: G
+ listing: ::tt::declared
+ exists: 0 0
+ trace-lookup: ::tt::traced
+@@ -123,6 +138,12 @@ rewrite-read: 0 global
+ rewrite-global: 0 global
+ rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+ replacement: 0 replacement
++detached-read: 1 {can't read "old_link": no such variable}
++detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
++detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++pending-unset: 1 {can't unset "pending(k)": no such element in array}
++pending-traces: {}
++unset-events: {direct whole}
+ removed 1 {can't read "released": no such variable} NONE
+ declared 1 {can't read "reserved": no such variable} NONE
+ linked 1 {can't read "target": no such variable} NONE
+@@ -147,6 +168,7 @@ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
++existing-alias: G
+ listing: ::tt::declared
+ exists: 0 0
+ trace-lookup: ::tt::traced
+@@ -166,6 +188,12 @@ rewrite-read: 0 global
+ rewrite-global: 0 global
+ rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+ replacement: 0 replacement
++detached-read: 1 {can't read "old_link": no such variable}
++detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
++detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++pending-unset: 1 {can't unset "pending(k)": no such element in array}
++pending-traces: {}
++unset-events: {direct whole}
+ removed 1 {can't read "released": no such variable} NONE
+ declared 1 {can't read "reserved": no such variable} NONE
+ linked 1 {can't read "target": no such variable} NONE
+@@ -190,6 +218,7 @@ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
++existing-alias: G
+ listing: ::tt::declared
+ exists: 0 0
+ trace-lookup: ::tt::traced
+@@ -209,6 +238,12 @@ rewrite-read: 0 global
+ rewrite-global: 0 global
+ rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+ replacement: 0 replacement
++detached-read: 1 {can't read "old_link": no such variable}
++detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
++detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++pending-unset: 1 {can't unset "pending(k)": no such element in array}
++pending-traces: {}
++unset-events: {direct whole}
+ removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+ declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+ linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+@@ -233,6 +268,7 @@ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
++existing-alias: G
+ listing: ::tt::declared
+ exists: 0 0
+ trace-lookup: ::tt::traced
+@@ -252,6 +288,12 @@ rewrite-read: 0 global
+ rewrite-global: 0 global
+ rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+ replacement: 0 replacement
++detached-read: 1 {can't read "old_link": no such variable}
++detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
++detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++pending-unset: 1 {can't unset "pending(k)": no such element in array}
++pending-traces: {}
++unset-events: {direct whole}
+ removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+ declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+ linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+@@ -276,6 +318,7 @@ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
++existing-alias: G
+ listing: ::tt::declared
+ exists: 0 0
+ trace-lookup: ::tt::traced
+@@ -295,6 +338,12 @@ rewrite-read: 1 {can't read "e(k)": no such variable}
+ rewrite-global: 0 global
+ rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+ replacement: 0 replacement
++detached-read: 1 {can't read "old_link": no such variable}
++detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
++detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++pending-unset: 1 {can't unset "pending(k)": no such element in array}
++pending-traces: {}
++unset-events: {direct whole}
+ removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+ declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+ linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+@@ -319,6 +368,7 @@ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
++existing-alias: G
+ listing: ::tt::declared
+ exists: 0 0
+ trace-lookup: ::tt::traced
+@@ -338,6 +388,12 @@ rewrite-read: 1 {can't read "e(k)": no such variable}
+ rewrite-global: 0 global
+ rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+ replacement: 0 replacement
++detached-read: 1 {can't read "old_link": no such variable}
++detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
++detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++pending-unset: 1 {can't unset "pending(k)": no such element in array}
++pending-traces: {}
++unset-events: {direct whole}
+ removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+ declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+ linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+@@ -362,6 +418,7 @@ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
++existing-alias: G
+ listing: ::tt::declared
+ exists: 0 0
+ trace-lookup: ::tt::traced
+@@ -381,6 +438,12 @@ rewrite-read: 1 {can't read "e(k)": no such variable}
+ rewrite-global: 0 global
+ rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+ replacement: 0 replacement
++detached-read: 1 {can't read "old_link": no such variable}
++detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
++detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++pending-unset: 1 {can't unset "pending(k)": no such element in array}
++pending-traces: {}
++unset-events: {direct whole}
+ removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+ declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+ linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+@@ -405,6 +468,7 @@ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
+ L:1:can't upvar from variable to itself
++existing-alias: G
+ listing: ::tt::declared
+ exists: 0 0
+ trace-lookup: ::tt::traced
+@@ -424,6 +488,12 @@ rewrite-read: 1 {can't read "e(k)": no such variable}
+ rewrite-global: 0 global
+ rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+ replacement: 0 replacement
++detached-read: 1 {can't read "old_link": no such variable}
++detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
++detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++pending-unset: 1 {can't unset "pending(k)": no such element in array}
++pending-traces: {}
++unset-events: {direct whole}
+ removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+ declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+ linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
+index 425b8d85c..2881f8039 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
++++ b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
+@@ -38,6 +38,8 @@ puts Q:[catch {upvar 0 gx ::gx} m]:$m
+ puts U:[catch {upvar 0 selfMissing selfMissing} m]:$m
+ upvar #0 gx gxalias
+ puts L:[catch {upvar #0 gxalias gx} m]:$m
++upvar 0 gxalias gxalias
++puts "existing-alias: [set gxalias]"
+ 
+ # Trace registration creates a lookup-visible cell without declaring it.
+ namespace eval ::tt {}
+@@ -96,6 +98,25 @@ show rewrite-global {set ::e(k)}
+ array set ::x::e {k replacement}
+ show rewrite-created {set elink again}
+ show replacement {set ::x::e(k)}
++# Keep this alias and its target in the global namespace. Tcl 9 also
++# attempts to recover the old key when reading a cross-namespace alias.
++array set old_array {k old}
++upvar #0 old_array(k) old_link
++unset old_array
++array set old_array {k replacement}
++show detached-read {set old_link}
++show detached-index-read {set old_link(other)}
++show detached-index-write {set old_link(other) value}
++
++# Unsetting an undefined element still destroys its old trace.
++proc record_unset {label args} {lappend ::unset_events $label}
++set unset_events {}
++trace add variable pending(k) unset {record_unset direct}
++show pending-unset {unset pending(k)}
++puts "pending-traces: [list [trace info variable pending(k)]]"
++trace add variable pending(k) unset {record_unset whole}
++unset pending
++puts "unset-events: [list $unset_events]"
+ 
+ # The last scalar alias release removes its undefined namespace binding.
+ proc check_missing {label script} {
+-- 
+2.52.0
+
+
+From 9b319a313fc302955d473524d7547a279d244d73 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 10:47:04 +0000
+Subject: [PATCH 5/9] Keep alias access and unset callbacks on the original
+ cell
+
+---
+ runtime/rust/src/builtins.rs                  |  16 ++-
+ runtime/rust/src/cmd_trace.rs                 |  86 ++++++++-------
+ runtime/rust/src/frame.rs                     |  35 ++++--
+ runtime/rust/src/interp.rs                    |  55 ++++++----
+ runtime/rust/src/vars.rs                      | 101 ++++++++++++------
+ rust/tcl-vm/src/interp.rs                     |   4 +-
+ .../tclsh_parity/linked_variable_cells.expect |  30 ++++++
+ .../tclsh_parity/linked_variable_cells.tcl    |   6 ++
+ 8 files changed, 231 insertions(+), 102 deletions(-)
+
+diff --git a/runtime/rust/src/builtins.rs b/runtime/rust/src/builtins.rs
+index 795769136..58ed89d0f 100644
+--- a/runtime/rust/src/builtins.rs
++++ b/runtime/rust/src/builtins.rs
+@@ -704,11 +704,17 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+             msg.extend_from_slice(b"\": variable is a constant");
+             return interp.set_error(&msg);
+         }
+-        let existed = match &elem {
+-            Some(k) => interp.var_unset_elem(&base, k),
+-            None => interp.var_unset(&base),
+-        };
+-        if !existed && !nocomplain {
++        if let Some(key) = elem.as_deref() {
++            let result = interp.var_unset_elem_result(&base, None, key);
++            if let (Err(miss), false) = (result, nocomplain) {
++                return interp.report_variable_miss(
++                    tcl_cmd_core::VarOp::Unset,
++                    &base,
++                    Some(key),
++                    miss,
++                );
++            }
++        } else if !interp.var_unset(&base) && !nocomplain {
+             let mut msg = b"can't unset \"".to_vec();
+             msg.extend_from_slice(&name);
+             msg.extend_from_slice(b"\": no such variable");
+diff --git a/runtime/rust/src/cmd_trace.rs b/runtime/rust/src/cmd_trace.rs
+index b2078fddd..1111410bd 100644
+--- a/runtime/rust/src/cmd_trace.rs
++++ b/runtime/rust/src/cmd_trace.rs
+@@ -43,13 +43,16 @@
+ //! dropped them, so the option word is resolved against the option set the
+ //! registry declares for the emulated release rather than a fixed list.
+ 
++use std::rc::Weak;
++
+ use tcl_cmd_core::trace as core_trace;
+ use tcl_dialect::model::surface_admits;
+ 
+-use crate::frame::{split_array_ref, VarError};
++use crate::frame::{split_array_ref, ElementAlias, VarError};
+ use crate::interp::{new_string, obj_bytes, Code, Interp};
+ use crate::namespace::NsId;
+ use crate::obj::TclObj;
++use crate::vars::TraceHome;
+ 
+ /// One registered variable trace.
+ pub struct VarTrace {
+@@ -92,6 +95,7 @@ pub struct VarTrace {
+     /// part of the `trace remove` / `trace vdelete` match, exactly as C masks
+     /// the flag out there.
+     pub old_style: bool,
++    detached: Option<Weak<ElementAlias>>,
+ }
+ 
+ /// The operations a command/execution trace fires on, as a bitset (mirrors C's
+@@ -183,21 +187,22 @@ pub struct VarTraceScope {
+     elem: Option<Vec<u8>>,
+     frame_level: Option<usize>,
+     ns: Option<NsId>,
++    detached: Option<tcl_runtime_api::VarId>,
+ }
+ 
+ impl VarTraceScope {
+     /// The cell an access to `(base, elem)` at this home reaches.
+-    pub(crate) fn cell(
+-        base: &[u8],
+-        elem: Option<&[u8]>,
+-        ns: Option<NsId>,
+-        frame_level: Option<usize>,
+-    ) -> Self {
++    pub(crate) fn cell(home: &TraceHome, elem: Option<&[u8]>) -> Self {
+         Self {
+-            base: base.to_vec(),
++            base: home.base.clone(),
+             elem: elem.map(<[u8]>::to_vec),
+-            frame_level,
+-            ns,
++            frame_level: home.level,
++            ns: home.ns,
++            detached: home
++                .detached
++                .as_ref()
++                .and_then(Weak::upgrade)
++                .map(|alias| alias.id()),
+         }
+     }
+ 
+@@ -314,23 +319,26 @@ pub fn same_variable(
+     access_ns: Option<NsId>,
+     access_frame_level: Option<usize>,
+ ) -> bool {
+-    t.base == base && t.ns == access_ns && t.frame_level == access_frame_level
++    t.detached.is_none()
++        && t.base == base
++        && t.ns == access_ns
++        && t.frame_level == access_frame_level
+ }
+ 
+-/// Whether `t` fires for a `(base, elem)` access doing operation `op`.
+-pub fn matches(
+-    t: &VarTrace,
+-    base: &[u8],
+-    elem: Option<&[u8]>,
+-    op: &[u8],
+-    access_ns: Option<NsId>,
+-    access_frame_level: Option<usize>,
+-) -> bool {
+-    if !same_variable(t, base, access_ns, access_frame_level) {
++pub(crate) fn same_trace_home(trace: &VarTrace, home: &TraceHome) -> bool {
++    match (&trace.detached, &home.detached) {
++        (Some(left), Some(right)) => left.ptr_eq(right),
++        (_, None) => same_variable(trace, &home.base, home.ns, home.level),
++        (None, Some(_)) => false,
++    }
++}
++
++/// Whether `t` fires for an access doing operation `op`.
++pub(crate) fn matches(t: &VarTrace, home: &TraceHome, elem: Option<&[u8]>, op: &[u8]) -> bool {
++    if !same_trace_home(t, home) {
+         return false;
+     }
+     if let Some(te) = &t.elem {
+-        // Element-specific trace: only that element.
+         if elem != Some(te.as_slice()) {
+             return false;
+         }
+@@ -657,16 +665,14 @@ fn trace_var_add_remove(interp: &mut Interp, argv: &[*mut TclObj], is_add: bool)
+ /// sees the same traces. Matching the registration spelling textually instead
+ /// makes `trace info variable alias` report nothing for a trace the very next
+ /// `set alias` fires.
+-fn var_trace_query(
+-    interp: &Interp,
+-    name: &[u8],
+-) -> (Option<NsId>, Option<usize>, Vec<u8>, Option<Vec<u8>>) {
++fn var_trace_query(interp: &Interp, name: &[u8]) -> (TraceHome, Option<Vec<u8>>) {
+     let (base, elem) = split_array_ref(name);
+     let home = interp.trace_identity(&base);
+     // An alias for an array *element* (`upvar #0 a(k) e`) shows no parentheses,
+     // so the element it names comes from the resolution: in C the alias and
+     // `a(k)` are the same `Var` and therefore carry the same trace list.
+-    (home.ns, home.level, home.base, elem.or(home.link_elem))
++    let elem = elem.or_else(|| home.link_elem.clone());
++    (home, elem)
+ }
+ 
+ /// Install or remove one variable trace, shared by `trace add|remove variable`
+@@ -725,6 +731,12 @@ fn var_trace_apply(
+         let mut table = interp.traces.borrow_mut();
+         let id = table.next_var_trace_id;
+         table.next_var_trace_id += 1;
++        table.traces.retain(|trace| {
++            trace
++                .detached
++                .as_ref()
++                .is_none_or(|alias| alias.strong_count() != 0)
++        });
+         table.traces.push(VarTrace {
+             id,
+             name,
+@@ -735,11 +747,12 @@ fn var_trace_apply(
+             frame_level: home.level,
+             ns: home.ns,
+             old_style,
++            detached: home.detached,
+         });
+         drop(table);
+         interp.invalidate_guard_domain(tcl_runtime_api::guard::GuardDomain::VariableTrace);
+     } else {
+-        let (q_ns, q_level, q_base, q_elem) = var_trace_query(interp, &name);
++        let (home, q_elem) = var_trace_query(interp, &name);
+         let pos = interp
+             .traces
+             .borrow()
+@@ -751,7 +764,7 @@ fn var_trace_apply(
+             // absent from the match, as C masks `TCL_TRACE_OLD_STYLE` out
+             // here.
+             .rposition(|t| {
+-                same_variable(t, &q_base, q_ns, q_level)
++                same_trace_home(t, &home)
+                     && t.elem == q_elem
+                     && t.ops == ops
+                     && t.command == command
+@@ -760,9 +773,10 @@ fn var_trace_apply(
+             let last_trace = {
+                 let mut table = interp.traces.borrow_mut();
+                 table.traces.remove(i);
+-                !table.traces.iter().any(|trace| {
+-                    trace.elem == q_elem && same_variable(trace, &q_base, q_ns, q_level)
+-                })
++                !table
++                    .traces
++                    .iter()
++                    .any(|trace| trace.elem == q_elem && same_trace_home(trace, &home))
+             };
+             if last_trace {
+                 interp.discard_trace_binding(&name);
+@@ -781,10 +795,10 @@ fn trace_var_info(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+         return interp.wrong_args(b"trace info variable name");
+     }
+     let name = obj_bytes(argv[3]);
+-    let (q_ns, q_level, q_base, q_elem) = var_trace_query(interp, &name);
++    let (home, q_elem) = var_trace_query(interp, &name);
+     let mut entries: Vec<*mut TclObj> = Vec::new();
+     for t in interp.traces.borrow().traces.iter().rev() {
+-        if !same_variable(t, &q_base, q_ns, q_level) || t.elem != q_elem {
++        if !same_trace_home(t, &home) || t.elem != q_elem {
+             continue;
+         }
+         let op_objs: Vec<*mut TclObj> = t.ops.iter().map(|o| new_string(o)).collect();
+@@ -833,10 +847,10 @@ fn legacy_var_info(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+         return interp.wrong_args(b"trace vinfo name");
+     }
+     let name = obj_bytes(argv[2]);
+-    let (q_ns, q_level, q_base, q_elem) = var_trace_query(interp, &name);
++    let (home, q_elem) = var_trace_query(interp, &name);
+     let mut entries: Vec<*mut TclObj> = Vec::new();
+     for t in interp.traces.borrow().traces.iter().rev() {
+-        if !same_variable(t, &q_base, q_ns, q_level) || t.elem != q_elem {
++        if !same_trace_home(t, &home) || t.elem != q_elem {
+             continue;
+         }
+         let letters = new_string(core_trace::legacy_ops_letters(&t.ops).as_bytes());
+diff --git a/runtime/rust/src/frame.rs b/runtime/rust/src/frame.rs
+index 0121c39ed..f12500801 100644
+--- a/runtime/rust/src/frame.rs
++++ b/runtime/rust/src/frame.rs
+@@ -177,6 +177,10 @@ pub(crate) struct ElementAlias {
+ }
+ 
+ impl ElementAlias {
++    pub(crate) fn id(&self) -> VarId {
++        self.id
++    }
++
+     pub(crate) fn is_detached(&self) -> bool {
+         self.released.strong_count() == 0
+     }
+@@ -898,22 +902,30 @@ impl VarTable {
+         }
+     }
+ 
+-    /// Remove one array element `name(key)`; returns whether it existed.
++    /// Remove one array element `name(key)`; distinguishes an undefined cell from a missing one.
+     pub(crate) fn remove_elem(
+         &mut self,
+         name: &[u8],
+         key: &[u8],
+         invalidate_searches: bool,
+-    ) -> bool {
++    ) -> Result<(), tcl_cmd_core::VarMiss> {
++        use tcl_cmd_core::var::{classify_miss, VarShape};
++        use tcl_cmd_core::{VarMiss, VarOp};
+         let Some(slot) = self.slots.get(name).copied() else {
+-            return false;
++            return Err(classify_miss(VarOp::Unset, VarShape::Missing, Some(false)));
+         };
+         let cell = &mut self.cells[slot];
+         let (Some(Var::Array(map)), Some(array)) = (&mut cell.var, &mut cell.array) else {
+-            return false;
++            let shape = if matches!(cell.var, Some(Var::Scalar(_))) {
++                VarShape::Scalar
++            } else {
++                VarShape::Undefined
++            };
++            return Err(classify_miss(VarOp::Unset, shape, Some(false)));
+         };
+         let array = array.get_mut();
+         array.collect_released(map);
++        let present = array.elements.contains_key(key);
+         if let Some(binding) = array.elements.get_mut(key) {
+             binding.traced = false;
+             if binding.is_retained() {
+@@ -926,11 +938,11 @@ impl VarTable {
+             }
+         }
+         let Some(old) = map.remove(key) else {
+-            return false;
++            return Err(classify_miss(VarOp::Unset, VarShape::Array, Some(present)));
+         };
+         // SAFETY: the array element owned a +1; releasing balances it.
+         unsafe { obj::decr_ref_count(old) };
+-        true
++        Ok(())
+     }
+ 
+     /// Install `link` under `name`, releasing any cell it replaces.
+@@ -1006,6 +1018,17 @@ impl VarTable {
+         }
+     }
+ 
++    /// Attached array entries, including entries held by a trace without a value.
++    pub(crate) fn physical_array_names(&self, name: &[u8]) -> Option<Vec<Vec<u8>>> {
++        let cell = &self.cells[*self.slots.get(name)?];
++        let (Some(Var::Array(values)), Some(array)) = (&cell.var, &cell.array) else {
++            return None;
++        };
++        let mut array = array.borrow_mut();
++        array.collect_released(values);
++        Some(array.elements.keys().cloned().collect())
++    }
++
+     pub(crate) fn with_array_state<T>(
+         &self,
+         name: &[u8],
+diff --git a/runtime/rust/src/interp.rs b/runtime/rust/src/interp.rs
+index f3de38766..0a5ed9b5a 100644
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -4611,6 +4611,7 @@ impl Interp {
+                 level: Some(level),
+                 base: name.clone(),
+                 link_elem: None,
++                detached: None,
+             };
+             victims.extend(self.cell_unset_traces(&home, None, &name, b""));
+             let elements = self
+@@ -4791,7 +4792,13 @@ impl Interp {
+         // (tclVar.c). The elements have to be read while the array is still
+         // there.
+         let elements = if !self.traces.borrow().traces.is_empty() && elem.is_none() {
+-            self.array_names(&base).unwrap_or_default()
++            crate::vars::physical_array_names(
++                &self.frames.borrow(),
++                &self.namespaces.borrow(),
++                self.current_ns.get(),
++                &base,
++            )
++            .unwrap_or_default()
+         } else {
+             Vec::new()
+         };
+@@ -4811,7 +4818,7 @@ impl Interp {
+         if existed && unsets_env {
+             self.disarm_env_trace();
+         }
+-        if let (true, Some(home)) = (existed, key) {
++        if let Some(home) = key.filter(|home| existed || home.detached.is_some()) {
+             let access = self.trace_access(name, &base, elem.as_deref(), &home, true);
+             self.fire_var_trace_resolved(&home, &access, b"unset");
+             // Then, for a whole-array unset, each element cell in turn.
+@@ -4830,12 +4837,11 @@ impl Interp {
+             let before = t.traces.len();
+             match access.match_elem.as_deref() {
+                 Some(e) => t.traces.retain(|v| {
+-                    !(crate::cmd_trace::same_variable(v, &home.base, home.ns, home.level)
+-                        && v.elem.as_deref() == Some(e))
+-                }),
+-                None => t.traces.retain(|v| {
+-                    !crate::cmd_trace::same_variable(v, &home.base, home.ns, home.level)
++                    !(crate::cmd_trace::same_trace_home(v, &home) && v.elem.as_deref() == Some(e))
+                 }),
++                None => t
++                    .traces
++                    .retain(|v| !crate::cmd_trace::same_trace_home(v, &home)),
+             }
+             let removed = t.traces.len() != before;
+             drop(t);
+@@ -4848,7 +4854,7 @@ impl Interp {
+ 
+     /// `unset name(key)` — returns whether it existed.
+     pub(crate) fn var_unset_elem(&mut self, name: &[u8], key: &[u8]) -> bool {
+-        self.var_unset_elem_reported(name, None, key)
++        self.var_unset_elem_result(name, None, key).is_ok()
+     }
+ 
+     /// [`Self::var_unset_elem`], with `reported` (when given) as the name the
+@@ -4861,18 +4867,29 @@ impl Interp {
+         reported: Option<&[u8]>,
+         key: &[u8],
+     ) -> bool {
++        self.var_unset_elem_result(name, reported, key).is_ok()
++    }
++
++    pub(crate) fn var_unset_elem_result(
++        &mut self,
++        name: &[u8],
++        reported: Option<&[u8]>,
++        key: &[u8],
++    ) -> Result<(), tcl_cmd_core::VarMiss> {
+         // Resolved before the removal — see [`Self::var_unset`].
+         let trace_key = self
+             .traces_may_observe(name)
+             .then(|| self.trace_identity(name));
+-        let existed = crate::vars::unset_elem(
++        let result = crate::vars::unset_elem(
+             &mut self.frames.borrow_mut(),
+             &mut self.namespaces.borrow_mut(),
+             self.current_ns.get(),
+             name,
+             key,
+         );
+-        if let (true, Some(home)) = (existed, trace_key) {
++        if let (Ok(()) | Err(tcl_cmd_core::VarMiss::UndefinedElement), Some(home)) =
++            (result, trace_key)
++        {
+             let access = if let Some(reported) = reported {
+                 self.trace_access(reported, reported, Some(key), &home, true)
+             } else {
+@@ -4887,8 +4904,7 @@ impl Interp {
+             let mut t = self.traces.borrow_mut();
+             let before = t.traces.len();
+             t.traces.retain(|v| {
+-                !(crate::cmd_trace::same_variable(v, &home.base, home.ns, home.level)
+-                    && v.elem.as_deref() == Some(key))
++                !(crate::cmd_trace::same_trace_home(v, &home) && v.elem.as_deref() == Some(key))
+             });
+             let removed = t.traces.len() != before;
+             drop(t);
+@@ -4896,7 +4912,7 @@ impl Interp {
+                 self.invalidate_guard_domain(GuardDomain::VariableTrace);
+             }
+         }
+-        existed
++        result
+     }
+ 
+     /// Invoke every variable trace matching `(base, elem, op)`, as
+@@ -4957,7 +4973,7 @@ impl Interp {
+                 match_elem: Some(k.to_vec()),
+                 report_elem: recover.then(|| k.to_vec()),
+                 spelling_elem: None,
+-                whole_array: recover,
++                whole_array: recover && home.detached.is_none(),
+             },
+             (None, None) => TraceAccess {
+                 reported: base.to_vec(),
+@@ -4978,12 +4994,11 @@ impl Interp {
+         access: &TraceAccess,
+         op: &[u8],
+     ) -> bool {
+-        let (access_ns, access_frame_level, base) = (home.ns, home.level, home.base.as_slice());
+         let elem = access.match_elem.as_deref();
+         let reported = access.reported.as_slice();
+         // The cell this access reaches, and the array cell containing it — C's
+         // `varPtr` and `arrayPtr`, each with its own `VAR_TRACE_ACTIVE`.
+-        let cell = crate::cmd_trace::VarTraceScope::cell(base, elem, access_ns, access_frame_level);
++        let cell = crate::cmd_trace::VarTraceScope::cell(home, elem);
+         let traces = self.traces.borrow();
+         // "If there are already similar trace functions active for the
+         // variable, don't call them again" — C's early return on
+@@ -5001,7 +5016,7 @@ impl Interp {
+         let whole_array = access.whole_array && !array_active;
+         let any = traces.traces.iter().any(|trace| {
+             (trace.elem.is_some() || whole_array)
+-                && crate::cmd_trace::matches(trace, base, elem, op, access_ns, access_frame_level)
++                && crate::cmd_trace::matches(trace, home, elem, op)
+         });
+         drop(traces);
+         if !(any || (whole_array && self.env_trace_reaches(home))) {
+@@ -5036,9 +5051,7 @@ impl Interp {
+                 .iter()
+                 .rev()
+                 .filter(|trace| trace.elem.is_none() == whole_array_group)
+-                .filter(|trace| {
+-                    crate::cmd_trace::matches(trace, base, elem, op, access_ns, access_frame_level)
+-                })
++                .filter(|trace| crate::cmd_trace::matches(trace, home, elem, op))
+                 .map(|trace| trace.id)
+                 .collect();
+             for id in order {
+@@ -7390,7 +7403,7 @@ impl Interp {
+             .borrow()
+             .traces
+             .iter()
+-            .any(|t| crate::cmd_trace::matches(t, &home.base, None, b"write", home.ns, home.level))
++            .any(|t| crate::cmd_trace::matches(t, &home, None, b"write"))
+     }
+ 
+     /// Append the `(procedure "NAME" line N)` / `(lambda term "..." line N)`
+diff --git a/runtime/rust/src/vars.rs b/runtime/rust/src/vars.rs
+index 76dbdf705..fca12e6df 100644
+--- a/runtime/rust/src/vars.rs
++++ b/runtime/rust/src/vars.rs
+@@ -42,7 +42,7 @@
+ //! [`make_upvar`]). The coordinator borrows both the frame stack and the
+ //! namespace tree (the two var-table owners) from the interp.
+ 
+-use std::rc::Rc;
++use std::rc::{Rc, Weak};
+ 
+ use tcl_runtime_api::{FrameLinkOrigin, VarId};
+ use tcl_syntax::naming::{is_qualified, split_element_ref_bytes};
+@@ -529,6 +529,7 @@ pub(crate) struct TraceHome {
+     /// direct access — an explicit `a(k)` spelling is split by the caller and
+     /// never appears here.
+     pub(crate) link_elem: Option<Vec<u8>>,
++    pub(crate) detached: Option<Weak<ElementAlias>>,
+ }
+ 
+ pub(crate) fn trace_home(
+@@ -537,27 +538,29 @@ pub(crate) fn trace_home(
+     current_ns: NsId,
+     name: &[u8],
+ ) -> TraceHome {
+-    match resolve(frames, ns, current_ns, name) {
+-        Resolved::Place(p) => {
+-            let (home_ns, level) = match p.home {
+-                VarHome::Namespace(id) => (Some(id), None),
+-                VarHome::Frame(level) => (None, Some(level)),
+-            };
+-            TraceHome {
+-                ns: home_ns,
+-                level,
+-                base: p.name,
+-                link_elem: p.elem,
+-            }
+-        }
+-        // Unresolvable (a qualified name into a missing namespace): keep the
+-        // caller's spelling so `trace info` still round-trips it.
+-        Resolved::NoNamespace | Resolved::DetachedElement => TraceHome {
++    let Resolved::Place(place) = classify(frames, ns, current_ns, name) else {
++        return TraceHome {
+             ns: None,
+             level: None,
+             base: name.to_vec(),
+             link_elem: None,
+-        },
++            detached: None,
++        };
++    };
++    let resolved = follow_links(frames, ns, place);
++    let (home_ns, level) = match resolved.place.home {
++        VarHome::Namespace(id) => (Some(id), None),
++        VarHome::Frame(level) => (None, Some(level)),
++    };
++    TraceHome {
++        ns: home_ns,
++        level,
++        base: resolved.place.name,
++        link_elem: resolved.place.elem,
++        detached: resolved
++            .alias
++            .filter(|alias| alias.is_detached())
++            .map(Rc::downgrade),
+     }
+ }
+ 
+@@ -654,7 +657,7 @@ pub(crate) fn set_elem(
+     let place = match resolve(frames, ns, current_ns, name) {
+         Resolved::Place(p) => p,
+         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+-        Resolved::DetachedElement => return Err(VarError::DetachedElement),
++        Resolved::DetachedElement => return Err(VarError::IsScalar),
+     };
+     if place.elem.is_some() {
+         // `a(b)(c)` — the resolved place is already an element.
+@@ -695,7 +698,8 @@ pub(crate) fn read_or_miss(
+     let place = match resolve(frames, ns, current_ns, name) {
+         Resolved::Place(place) => place,
+         Resolved::NoNamespace => return Err(VarMiss::ParentNamespace),
+-        Resolved::DetachedElement => return Err(VarMiss::DetachedElement),
++        Resolved::DetachedElement if key.is_some() => return Err(VarMiss::NotArray),
++        Resolved::DetachedElement => return Err(VarMiss::Undefined),
+     };
+     let vars = table(frames, ns, place.home).ok_or(VarMiss::NoSuchVariable)?;
+     if place.elem.is_some() && key.is_some() {
+@@ -786,7 +790,7 @@ pub(crate) fn set_elem_at(
+         Resolved::Place(p) if p.elem.is_none() => p,
+         Resolved::Place(_) => return Err(VarError::IsScalar),
+         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+-        Resolved::DetachedElement => return Err(VarError::DetachedElement),
++        Resolved::DetachedElement => return Err(VarError::IsScalar),
+     };
+     table_mut(frames, ns, place.home).store_elem(&place.name, key, obj)
+ }
+@@ -805,7 +809,9 @@ pub(crate) fn unset_at(
+     };
+     let t = table_mut(frames, ns, place.home);
+     match place.elem {
+-        Some(elem) => t.remove_elem(&place.name, &elem, recover_linked_array),
++        Some(elem) => t
++            .remove_elem(&place.name, &elem, recover_linked_array)
++            .is_ok(),
+         None => t.remove(&place.name),
+     }
+ }
+@@ -820,9 +826,9 @@ pub(crate) fn unset_elem_at(
+     level: usize,
+ ) -> bool {
+     match resolve_at(frames, ns, name, level) {
+-        Resolved::Place(p) if p.elem.is_none() => {
+-            table_mut(frames, ns, p.home).remove_elem(&p.name, key, true)
+-        }
++        Resolved::Place(p) if p.elem.is_none() => table_mut(frames, ns, p.home)
++            .remove_elem(&p.name, key, true)
++            .is_ok(),
+         _ => false,
+     }
+ }
+@@ -910,7 +916,7 @@ pub(crate) fn ensure_traced_array_element(
+     let place = match resolve(frames, ns, current_ns, name) {
+         Resolved::Place(p) => p,
+         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+-        Resolved::DetachedElement => return Err(VarError::DetachedElement),
++        Resolved::DetachedElement => return Ok(()),
+     };
+     let table = table_mut(frames, ns, place.home);
+     if let Some(element) = place.elem {
+@@ -1003,24 +1009,47 @@ pub(crate) fn unset(
+     };
+     let t = table_mut(frames, ns, place.home);
+     match place.elem {
+-        Some(elem) => t.remove_elem(&place.name, &elem, recover_linked_array),
++        Some(elem) => t
++            .remove_elem(&place.name, &elem, recover_linked_array)
++            .is_ok(),
+         None => t.remove(&place.name),
+     }
+ }
+ 
+-/// `unset name(key)` — remove one array element. Returns whether it existed.
++/// Remove one explicitly named array element and preserve Tcl's failure stage.
+ pub(crate) fn unset_elem(
+     frames: &mut FrameStack,
+     ns: &mut Namespaces,
+     current_ns: NsId,
+     name: &[u8],
+     key: &[u8],
+-) -> bool {
+-    let place = match resolve(frames, ns, current_ns, name) {
+-        Resolved::Place(p) if p.elem.is_none() => p,
+-        _ => return false,
++) -> Result<(), tcl_cmd_core::VarMiss> {
++    use tcl_cmd_core::var::{classify_miss, VarShape};
++    use tcl_cmd_core::VarOp;
++    match resolve(frames, ns, current_ns, name) {
++        Resolved::Place(p) if p.elem.is_none() => {
++            table_mut(frames, ns, p.home).remove_elem(&p.name, key, true)
++        }
++        Resolved::NoNamespace => Err(classify_miss(VarOp::Unset, VarShape::Missing, Some(false))),
++        Resolved::Place(_) | Resolved::DetachedElement => {
++            Err(classify_miss(VarOp::Unset, VarShape::Scalar, Some(false)))
++        }
++    }
++}
++
++pub(crate) fn physical_array_names(
++    frames: &FrameStack,
++    ns: &Namespaces,
++    current_ns: NsId,
++    name: &[u8],
++) -> Option<Vec<Vec<u8>>> {
++    let Resolved::Place(p) = resolve(frames, ns, current_ns, name) else {
++        return None;
+     };
+-    table_mut(frames, ns, place.home).remove_elem(&place.name, key, true)
++    if p.elem.is_some() {
++        return None;
++    }
++    table(frames, ns, p.home)?.physical_array_names(&p.name)
+ }
+ 
+ /// Flag the scalar `name` (following links to its home) `const` — the `const`
+@@ -1220,6 +1249,8 @@ fn hold_target(
+         }
+         return hold;
+     }
++    target.home = resolved.place.home;
++    target.name = resolved.place.name;
+     match target.home {
+         VarHome::Namespace(id) => Some(ns.var_table_mut(id).hold(&target.name)),
+         VarHome::Frame(_) => None,
+@@ -1356,8 +1387,12 @@ fn install_upvar(
+     )
+     .place;
+     if resolved.home == home && resolved.name == local && resolved.elem.is_none() {
++        table_mut(frames, ns, home).ensure_undefined(local, home, true);
+         return false;
+     }
++    if target.home == home && target.name == local && target.elem.is_none() {
++        return true;
++    }
+     let hold = hold_target(frames, ns, &mut target);
+     table_mut(frames, ns, home).insert_link_with_origin(
+         local,
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 456eab823..5f66cd74f 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -11668,7 +11668,6 @@ impl Vm {
+             .copied()
+         {
+             if raw == target {
+-                self.discard_undefined_variable(target);
+                 return Err(UpvarLinkError::SelfLink);
+             }
+             match self.var_arena.get(raw).map(crate::vars::VarCell::state) {
+@@ -13076,6 +13075,9 @@ impl Vm {
+         let Some((_, base_id)) = self.ensure_base_var_from(name, start) else {
+             return Err(miss(VarMiss::NoSuchVariable));
+         };
++        if self.var_arena.element_parent(base_id).is_some() {
++            return Err(miss(VarMiss::NotArray));
++        }
+         match self.var_arena.get(base_id).map(crate::vars::VarCell::state) {
+             Some(Local::Scalar(_)) => return Err(miss(VarMiss::NotArray)),
+             Some(Local::Undefined) => {
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
+index 5712dd135..bf3c70225 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
++++ b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
+@@ -17,6 +17,7 @@ H:1:can't upvar from variable to itself
+ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
++self-missing: ::selfMissing {}
+ L:1:can't upvar from variable to itself
+ existing-alias: G
+ listing: ::tt::declared
+@@ -41,6 +42,8 @@ replacement: 0 replacement
+ detached-read: 1 {can't read "old_link": no such variable}
+ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++detached-traces: {{write list}} {}
++detached-untraced: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+ unset-events: {direct whole}
+@@ -67,6 +70,7 @@ H:1:can't upvar from variable to itself
+ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
++self-missing: ::selfMissing {}
+ L:1:can't upvar from variable to itself
+ existing-alias: G
+ listing: ::tt::declared
+@@ -91,6 +95,8 @@ replacement: 0 replacement
+ detached-read: 1 {can't read "old_link": no such variable}
+ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++detached-traces: {{write list}} {}
++detached-untraced: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+ unset-events: {direct whole}
+@@ -117,6 +123,7 @@ H:1:can't upvar from variable to itself
+ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
++self-missing: ::selfMissing {}
+ L:1:can't upvar from variable to itself
+ existing-alias: G
+ listing: ::tt::declared
+@@ -141,6 +148,8 @@ replacement: 0 replacement
+ detached-read: 1 {can't read "old_link": no such variable}
+ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++detached-traces: {{write list}} {}
++detached-untraced: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+ unset-events: {direct whole}
+@@ -167,6 +176,7 @@ H:1:can't upvar from variable to itself
+ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
++self-missing: ::selfMissing {}
+ L:1:can't upvar from variable to itself
+ existing-alias: G
+ listing: ::tt::declared
+@@ -191,6 +201,8 @@ replacement: 0 replacement
+ detached-read: 1 {can't read "old_link": no such variable}
+ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++detached-traces: {{write list}} {}
++detached-untraced: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+ unset-events: {direct whole}
+@@ -217,6 +229,7 @@ H:1:can't upvar from variable to itself
+ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
++self-missing: ::selfMissing {}
+ L:1:can't upvar from variable to itself
+ existing-alias: G
+ listing: ::tt::declared
+@@ -241,6 +254,8 @@ replacement: 0 replacement
+ detached-read: 1 {can't read "old_link": no such variable}
+ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++detached-traces: {{write list}} {}
++detached-untraced: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+ unset-events: {direct whole}
+@@ -267,6 +282,7 @@ H:1:can't upvar from variable to itself
+ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
++self-missing: ::selfMissing {}
+ L:1:can't upvar from variable to itself
+ existing-alias: G
+ listing: ::tt::declared
+@@ -291,6 +307,8 @@ replacement: 0 replacement
+ detached-read: 1 {can't read "old_link": no such variable}
+ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++detached-traces: {{write list}} {}
++detached-untraced: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+ unset-events: {direct whole}
+@@ -317,6 +335,7 @@ H:1:can't upvar from variable to itself
+ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
++self-missing: ::selfMissing {}
+ L:1:can't upvar from variable to itself
+ existing-alias: G
+ listing: ::tt::declared
+@@ -341,6 +360,8 @@ replacement: 0 replacement
+ detached-read: 1 {can't read "old_link": no such variable}
+ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++detached-traces: {{write list}} {}
++detached-untraced: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+ unset-events: {direct whole}
+@@ -367,6 +388,7 @@ H:1:can't upvar from variable to itself
+ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
++self-missing: ::selfMissing {}
+ L:1:can't upvar from variable to itself
+ existing-alias: G
+ listing: ::tt::declared
+@@ -391,6 +413,8 @@ replacement: 0 replacement
+ detached-read: 1 {can't read "old_link": no such variable}
+ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++detached-traces: {{write list}} {}
++detached-untraced: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+ unset-events: {direct whole}
+@@ -417,6 +441,7 @@ H:1:can't upvar from variable to itself
+ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
++self-missing: ::selfMissing {}
+ L:1:can't upvar from variable to itself
+ existing-alias: G
+ listing: ::tt::declared
+@@ -441,6 +466,8 @@ replacement: 0 replacement
+ detached-read: 1 {can't read "old_link": no such variable}
+ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++detached-traces: {{write list}} {}
++detached-untraced: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+ unset-events: {direct whole}
+@@ -467,6 +494,7 @@ H:1:can't upvar from variable to itself
+ K:0:
+ Q:1:can't upvar from variable to itself
+ U:1:can't upvar from variable to itself
++self-missing: ::selfMissing {}
+ L:1:can't upvar from variable to itself
+ existing-alias: G
+ listing: ::tt::declared
+@@ -491,6 +519,8 @@ replacement: 0 replacement
+ detached-read: 1 {can't read "old_link": no such variable}
+ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
++detached-traces: {{write list}} {}
++detached-untraced: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+ unset-events: {direct whole}
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
+index 2881f8039..d490dc09f 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
++++ b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
+@@ -36,6 +36,7 @@ proc pu {} {upvar 1 gx gx}
+ puts K:[catch pu m]:$m
+ puts Q:[catch {upvar 0 gx ::gx} m]:$m
+ puts U:[catch {upvar 0 selfMissing selfMissing} m]:$m
++puts "self-missing: [list [namespace which -variable selfMissing] [info vars selfMissing]]"
+ upvar #0 gx gxalias
+ puts L:[catch {upvar #0 gxalias gx} m]:$m
+ upvar 0 gxalias gxalias
+@@ -107,6 +108,11 @@ array set old_array {k replacement}
+ show detached-read {set old_link}
+ show detached-index-read {set old_link(other)}
+ show detached-index-write {set old_link(other) value}
++upvar 0 old_link old_link_copy
++trace add variable old_link write list
++puts "detached-traces: [list [trace info variable old_link_copy] [trace info variable old_array(k)]]"
++trace remove variable old_link_copy write list
++puts "detached-untraced: [list [trace info variable old_link]]"
+ 
+ # Unsetting an undefined element still destroys its old trace.
+ proc record_unset {label args} {lappend ::unset_events $label}
+-- 
+2.52.0
+
+
+From 84d8fd39d0b2c8734bab3e6efdc31044bb309ffd Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 10:47:23 +0000
+Subject: [PATCH 6/9] Remove unused unset classification import
+
+---
+ runtime/rust/src/frame.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/runtime/rust/src/frame.rs b/runtime/rust/src/frame.rs
+index f12500801..71d2fde0a 100644
+--- a/runtime/rust/src/frame.rs
++++ b/runtime/rust/src/frame.rs
+@@ -910,7 +910,7 @@ impl VarTable {
+         invalidate_searches: bool,
+     ) -> Result<(), tcl_cmd_core::VarMiss> {
+         use tcl_cmd_core::var::{classify_miss, VarShape};
+-        use tcl_cmd_core::{VarMiss, VarOp};
++        use tcl_cmd_core::VarOp;
+         let Some(slot) = self.slots.get(name).copied() else {
+             return Err(classify_miss(VarOp::Unset, VarShape::Missing, Some(false)));
+         };
+-- 
+2.52.0
+
+
+From 4aebbcd3900f3888602f7c0d403e179e8659ac05 Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 10:55:04 +0000
+Subject: [PATCH 7/9] Pin unset trace re-registration and detached trace
+ ownership
+
+---
+ .../tclsh_parity/linked_variable_cells.expect | 60 +++++++++++++++----
+ .../tclsh_parity/linked_variable_cells.tcl    | 20 +++++++
+ 2 files changed, 70 insertions(+), 10 deletions(-)
+
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
+index bf3c70225..0d78a0770 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
++++ b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.expect
+@@ -44,9 +44,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+ detached-traces: {{write list}} {}
+ detached-untraced: {}
++detached-owner-traces: {{unset list}}
++detached-invalid-traces: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+-unset-events: {direct whole}
++pending-alias-unset: 1 {can't unset "pending_link": no such variable}
++rearmed-traces: {{write {record_unset rearmed}}}
++unset-events: {direct whole alias frame rearmed}
+ removed 1 {can't read "released": no such variable} NONE
+ declared 1 {can't read "reserved": no such variable} NONE
+ linked 1 {can't read "target": no such variable} NONE
+@@ -97,9 +101,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+ detached-traces: {{write list}} {}
+ detached-untraced: {}
++detached-owner-traces: {{unset list}}
++detached-invalid-traces: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+-unset-events: {direct whole}
++pending-alias-unset: 1 {can't unset "pending_link": no such variable}
++rearmed-traces: {{write {record_unset rearmed}}}
++unset-events: {direct whole alias frame rearmed}
+ removed 1 {can't read "released": no such variable} NONE
+ declared 1 {can't read "reserved": no such variable} NONE
+ linked 1 {can't read "target": no such variable} NONE
+@@ -150,9 +158,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+ detached-traces: {{write list}} {}
+ detached-untraced: {}
++detached-owner-traces: {{unset list}}
++detached-invalid-traces: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+-unset-events: {direct whole}
++pending-alias-unset: 1 {can't unset "pending_link": no such variable}
++rearmed-traces: {{write {record_unset rearmed}}}
++unset-events: {direct whole alias frame rearmed}
+ removed 1 {can't read "released": no such variable} NONE
+ declared 1 {can't read "reserved": no such variable} NONE
+ linked 1 {can't read "target": no such variable} NONE
+@@ -203,9 +215,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+ detached-traces: {{write list}} {}
+ detached-untraced: {}
++detached-owner-traces: {{unset list}}
++detached-invalid-traces: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+-unset-events: {direct whole}
++pending-alias-unset: 1 {can't unset "pending_link": no such variable}
++rearmed-traces: {{write {record_unset rearmed}}}
++unset-events: {direct whole alias frame rearmed}
+ removed 1 {can't read "released": no such variable} NONE
+ declared 1 {can't read "reserved": no such variable} NONE
+ linked 1 {can't read "target": no such variable} NONE
+@@ -256,9 +272,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+ detached-traces: {{write list}} {}
+ detached-untraced: {}
++detached-owner-traces: {{unset list}}
++detached-invalid-traces: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+-unset-events: {direct whole}
++pending-alias-unset: 1 {can't unset "pending_link": no such variable}
++rearmed-traces: {{write {record_unset rearmed}}}
++unset-events: {direct whole alias frame rearmed}
+ removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+ declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+ linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+@@ -309,9 +329,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+ detached-traces: {{write list}} {}
+ detached-untraced: {}
++detached-owner-traces: {{unset list}}
++detached-invalid-traces: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+-unset-events: {direct whole}
++pending-alias-unset: 1 {can't unset "pending_link": no such variable}
++rearmed-traces: {{write {record_unset rearmed}}}
++unset-events: {direct whole alias frame rearmed}
+ removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+ declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+ linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+@@ -362,9 +386,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+ detached-traces: {{write list}} {}
+ detached-untraced: {}
++detached-owner-traces: {{unset list}}
++detached-invalid-traces: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+-unset-events: {direct whole}
++pending-alias-unset: 1 {can't unset "pending_link": no such variable}
++rearmed-traces: {{write {record_unset rearmed}}}
++unset-events: {direct whole alias frame rearmed}
+ removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+ declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+ linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+@@ -415,9 +443,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+ detached-traces: {{write list}} {}
+ detached-untraced: {}
++detached-owner-traces: {{unset list}}
++detached-invalid-traces: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+-unset-events: {direct whole}
++pending-alias-unset: 1 {can't unset "pending_link": no such variable}
++rearmed-traces: {{write {record_unset rearmed}}}
++unset-events: {direct whole alias frame rearmed}
+ removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+ declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+ linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+@@ -468,9 +500,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+ detached-traces: {{write list}} {}
+ detached-untraced: {}
++detached-owner-traces: {{unset list}}
++detached-invalid-traces: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+-unset-events: {direct whole}
++pending-alias-unset: 1 {can't unset "pending_link": no such variable}
++rearmed-traces: {{write {record_unset rearmed}}}
++unset-events: {direct whole alias frame rearmed}
+ removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+ declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+ linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+@@ -521,9 +557,13 @@ detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+ detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+ detached-traces: {{write list}} {}
+ detached-untraced: {}
++detached-owner-traces: {{unset list}}
++detached-invalid-traces: {}
+ pending-unset: 1 {can't unset "pending(k)": no such element in array}
+ pending-traces: {}
+-unset-events: {direct whole}
++pending-alias-unset: 1 {can't unset "pending_link": no such variable}
++rearmed-traces: {{write {record_unset rearmed}}}
++unset-events: {direct whole alias frame rearmed}
+ removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+ declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+ linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
+index d490dc09f..2c3caf431 100644
+--- a/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
++++ b/rust/tcl-vm/tests/data/tclsh_parity/linked_variable_cells.tcl
+@@ -113,6 +113,14 @@ trace add variable old_link write list
+ puts "detached-traces: [list [trace info variable old_link_copy] [trace info variable old_array(k)]]"
+ trace remove variable old_link_copy write list
+ puts "detached-untraced: [list [trace info variable old_link]]"
++namespace eval ::detached_owner {array set a {k value}}
++upvar #0 ::detached_owner::a(k) detached_owner_link
++unset ::detached_owner::a
++trace add variable detached_owner_link unset list
++namespace delete ::detached_owner
++puts "detached-owner-traces: [list [trace info variable detached_owner_link]]"
++puts "detached-invalid-traces: [list [trace info variable detached_owner_link(k)]]"
++trace remove variable detached_owner_link unset list
+ 
+ # Unsetting an undefined element still destroys its old trace.
+ proc record_unset {label args} {lappend ::unset_events $label}
+@@ -122,6 +130,18 @@ show pending-unset {unset pending(k)}
+ puts "pending-traces: [list [trace info variable pending(k)]]"
+ trace add variable pending(k) unset {record_unset whole}
+ unset pending
++upvar #0 pending_alias(k) pending_link
++trace add variable pending_link unset {record_unset alias}
++show pending-alias-unset {unset pending_link}
++proc local_trace {} {
++    trace add variable unfinished(k) unset {record_unset frame}
++}
++local_trace
++proc rearm args {trace add variable ::pending(k) write {record_unset rearmed}}
++trace add variable pending(k) unset rearm
++catch {unset pending(k)}
++puts "rearmed-traces: [list [trace info variable pending(k)]]"
++set pending(k) new
+ puts "unset-events: [list $unset_events]"
+ 
+ # The last scalar alias release removes its undefined namespace binding.
+-- 
+2.52.0
+
+
+From e49e7d93f30675e8c37b70ac7d69974d4fa0853b Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 10:57:12 +0000
+Subject: [PATCH 8/9] Retain newly installed traces during variable teardown
+
+---
+ runtime/rust/src/cmd_trace.rs | 26 +++++++++----
+ runtime/rust/src/interp.rs    | 71 +++++++++++++++++++----------------
+ runtime/rust/src/vars.rs      | 13 ++++---
+ 3 files changed, 64 insertions(+), 46 deletions(-)
+
+diff --git a/runtime/rust/src/cmd_trace.rs b/runtime/rust/src/cmd_trace.rs
+index 1111410bd..7d351f80d 100644
+--- a/runtime/rust/src/cmd_trace.rs
++++ b/runtime/rust/src/cmd_trace.rs
+@@ -665,14 +665,17 @@ fn trace_var_add_remove(interp: &mut Interp, argv: &[*mut TclObj], is_add: bool)
+ /// sees the same traces. Matching the registration spelling textually instead
+ /// makes `trace info variable alias` report nothing for a trace the very next
+ /// `set alias` fires.
+-fn var_trace_query(interp: &Interp, name: &[u8]) -> (TraceHome, Option<Vec<u8>>) {
++fn var_trace_query(interp: &Interp, name: &[u8]) -> Option<(TraceHome, Option<Vec<u8>>)> {
+     let (base, elem) = split_array_ref(name);
+     let home = interp.trace_identity(&base);
+     // An alias for an array *element* (`upvar #0 a(k) e`) shows no parentheses,
+     // so the element it names comes from the resolution: in C the alias and
+     // `a(k)` are the same `Var` and therefore carry the same trace list.
++    if elem.is_some() && home.link_elem.is_some() {
++        return None;
++    }
+     let elem = elem.or_else(|| home.link_elem.clone());
+-    (home, elem)
++    Some((home, elem))
+ }
+ 
+ /// Install or remove one variable trace, shared by `trace add|remove variable`
+@@ -744,15 +747,18 @@ fn var_trace_apply(
+             elem,
+             ops,
+             command,
+-            frame_level: home.level,
+-            ns: home.ns,
++            frame_level: home.level.filter(|_| home.detached.is_none()),
++            ns: home.ns.filter(|_| home.detached.is_none()),
+             old_style,
+             detached: home.detached,
+         });
+         drop(table);
+         interp.invalidate_guard_domain(tcl_runtime_api::guard::GuardDomain::VariableTrace);
+     } else {
+-        let (home, q_elem) = var_trace_query(interp, &name);
++        let Some((home, q_elem)) = var_trace_query(interp, &name) else {
++            interp.set_result_bytes(b"");
++            return Code::Ok;
++        };
+         let pos = interp
+             .traces
+             .borrow()
+@@ -795,7 +801,10 @@ fn trace_var_info(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+         return interp.wrong_args(b"trace info variable name");
+     }
+     let name = obj_bytes(argv[3]);
+-    let (home, q_elem) = var_trace_query(interp, &name);
++    let Some((home, q_elem)) = var_trace_query(interp, &name) else {
++        interp.set_result(crate::list::new_list_obj(&[]));
++        return Code::Ok;
++    };
+     let mut entries: Vec<*mut TclObj> = Vec::new();
+     for t in interp.traces.borrow().traces.iter().rev() {
+         if !same_trace_home(t, &home) || t.elem != q_elem {
+@@ -847,7 +856,10 @@ fn legacy_var_info(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+         return interp.wrong_args(b"trace vinfo name");
+     }
+     let name = obj_bytes(argv[2]);
+-    let (home, q_elem) = var_trace_query(interp, &name);
++    let Some((home, q_elem)) = var_trace_query(interp, &name) else {
++        interp.set_result(crate::list::new_list_obj(&[]));
++        return Code::Ok;
++    };
+     let mut entries: Vec<*mut TclObj> = Vec::new();
+     for t in interp.traces.borrow().traces.iter().rev() {
+         if !same_trace_home(t, &home) || t.elem != q_elem {
+diff --git a/runtime/rust/src/interp.rs b/runtime/rust/src/interp.rs
+index 0a5ed9b5a..8e758a89c 100644
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -4618,8 +4618,7 @@ impl Interp {
+                 .frames
+                 .borrow()
+                 .table(level)
+-                .and_then(|t| t.array_names(&name))
+-                .map(|keys| keys.into_iter().map(<[u8]>::to_vec).collect::<Vec<_>>())
++                .and_then(|t| t.physical_array_names(&name))
+                 .unwrap_or_default();
+             for elem in elements {
+                 victims.extend(self.cell_unset_traces(&home, Some(&elem), &name, &elem));
+@@ -4808,24 +4807,29 @@ impl Interp {
+             && key
+                 .as_ref()
+                 .is_some_and(|home| home.link_elem.is_none() && self.env_trace_reaches(home));
+-        let existed = crate::vars::unset(
++        let result = crate::vars::unset(
+             &mut self.frames.borrow_mut(),
+             &mut self.namespaces.borrow_mut(),
+             self.current_ns.get(),
+             name,
+             self.runtime_version().traces_recover_linked_array_element(),
+         );
+-        if existed && unsets_env {
++        if result.is_ok() && unsets_env {
+             self.disarm_env_trace();
+         }
+-        if let Some(home) = key.filter(|home| existed || home.detached.is_some()) {
++        let had_cell = matches!(
++            result,
++            Ok(()) | Err(tcl_cmd_core::VarMiss::UndefinedElement)
++        );
++        if let Some(home) = key.filter(|home| had_cell || home.detached.is_some()) {
++            let first_new_trace = self.traces.borrow().next_var_trace_id;
+             let access = self.trace_access(name, &base, elem.as_deref(), &home, true);
+-            self.fire_var_trace_resolved(&home, &access, b"unset");
+             // Then, for a whole-array unset, each element cell in turn.
+             let per_element: Vec<VarTeardownCallback> = elements
+                 .iter()
+                 .flat_map(|e| self.cell_unset_traces(&home, Some(e), &access.reported, e))
+                 .collect();
++            self.fire_var_trace_resolved(&home, &access, b"unset");
+             self.fire_unset_callbacks(per_element);
+             // The variable (and its traces) go away — drop every trace on it
+             // (C frees the Var's trace list on unset). Element unset drops only
+@@ -4833,23 +4837,9 @@ impl Interp {
+             // alias for an element (`upvar #0 a(k) e; unset e`) is an element
+             // unset, so the element comes from the access shape, not the
+             // spelling.
+-            let mut t = self.traces.borrow_mut();
+-            let before = t.traces.len();
+-            match access.match_elem.as_deref() {
+-                Some(e) => t.traces.retain(|v| {
+-                    !(crate::cmd_trace::same_trace_home(v, &home) && v.elem.as_deref() == Some(e))
+-                }),
+-                None => t
+-                    .traces
+-                    .retain(|v| !crate::cmd_trace::same_trace_home(v, &home)),
+-            }
+-            let removed = t.traces.len() != before;
+-            drop(t);
+-            if removed {
+-                self.invalidate_guard_domain(GuardDomain::VariableTrace);
+-            }
++            self.retire_unset_traces(&home, access.match_elem.as_deref(), first_new_trace);
+         }
+-        existed
++        result.is_ok()
+     }
+ 
+     /// `unset name(key)` — returns whether it existed.
+@@ -4899,22 +4889,34 @@ impl Interp {
+                 spelling.push(b')');
+                 self.trace_access(&spelling, name, Some(key), &home, true)
+             };
++            let first_new_trace = self.traces.borrow().next_var_trace_id;
+             self.fire_var_trace_resolved(&home, &access, b"unset");
+-            // Drop this element's traces (whole-array traces survive).
+-            let mut t = self.traces.borrow_mut();
+-            let before = t.traces.len();
+-            t.traces.retain(|v| {
+-                !(crate::cmd_trace::same_trace_home(v, &home) && v.elem.as_deref() == Some(key))
+-            });
+-            let removed = t.traces.len() != before;
+-            drop(t);
+-            if removed {
+-                self.invalidate_guard_domain(GuardDomain::VariableTrace);
+-            }
++            self.retire_unset_traces(&home, Some(key), first_new_trace);
+         }
+         result
+     }
+ 
++    /// Retire registrations on the old binding after its unset callbacks run.
++    fn retire_unset_traces(
++        &self,
++        home: &crate::vars::TraceHome,
++        elem: Option<&[u8]>,
++        first_new_trace: u64,
++    ) {
++        let mut traces = self.traces.borrow_mut();
++        let before = traces.traces.len();
++        traces.traces.retain(|trace| {
++            trace.id >= first_new_trace
++                || !crate::cmd_trace::same_trace_home(trace, home)
++                || elem.is_some_and(|key| trace.elem.as_deref() != Some(key))
++        });
++        let removed = traces.traces.len() != before;
++        drop(traces);
++        if removed {
++            self.invalidate_guard_domain(GuardDomain::VariableTrace);
++        }
++    }
++
+     /// Invoke every variable trace matching `(base, elem, op)`, as
+     /// `command base element op`. A running callback suppresses nested traces
+     /// on the same resolved variable cell, while traces on unrelated cells
+@@ -4929,6 +4931,9 @@ impl Interp {
+         // matches every spelling of the variable it is on (`::v` vs `v`, an
+         // `upvar` alias, and the 8.x namespace-scope fallback).
+         let home = self.trace_identity(base);
++        if elem.is_some() && home.link_elem.is_some() {
++            return false;
++        }
+         let access = self.trace_access(base, base, elem, &home, false);
+         self.fire_var_trace_resolved(&home, &access, op)
+     }
+diff --git a/runtime/rust/src/vars.rs b/runtime/rust/src/vars.rs
+index fca12e6df..8cf513d3a 100644
+--- a/runtime/rust/src/vars.rs
++++ b/runtime/rust/src/vars.rs
+@@ -1002,17 +1002,18 @@ pub(crate) fn unset(
+     current_ns: NsId,
+     name: &[u8],
+     recover_linked_array: bool,
+-) -> bool {
++) -> Result<(), tcl_cmd_core::VarMiss> {
++    use tcl_cmd_core::VarMiss;
+     let place = match resolve(frames, ns, current_ns, name) {
+         Resolved::Place(p) => p,
+-        Resolved::NoNamespace | Resolved::DetachedElement => return false,
++        Resolved::NoNamespace => return Err(VarMiss::NoSuchVariable),
++        Resolved::DetachedElement => return Err(VarMiss::Undefined),
+     };
+     let t = table_mut(frames, ns, place.home);
+     match place.elem {
+-        Some(elem) => t
+-            .remove_elem(&place.name, &elem, recover_linked_array)
+-            .is_ok(),
+-        None => t.remove(&place.name),
++        Some(elem) => t.remove_elem(&place.name, &elem, recover_linked_array),
++        None if t.remove(&place.name) => Ok(()),
++        None => Err(VarMiss::NoSuchVariable),
+     }
+ }
+ 
+-- 
+2.52.0
+
+
+From 61e78e28eec78090dcfb5f68cfd843115952ef1f Mon Sep 17 00:00:00 2001
+From: None None <openai@bragi0.com>
+Date: Sun, 20 Dec 2026 10:59:10 +0000
+Subject: [PATCH 9/9] Assert the typed unset result in storage tests
+
+---
+ runtime/rust/src/vars.rs | 18 +++++++++---------
+ 1 file changed, 9 insertions(+), 9 deletions(-)
+
+diff --git a/runtime/rust/src/vars.rs b/runtime/rust/src/vars.rs
+index 8cf513d3a..01bb43083 100644
+--- a/runtime/rust/src/vars.rs
++++ b/runtime/rust/src/vars.rs
+@@ -1450,7 +1450,7 @@ mod tests {
+             set(f, ns, GLOBAL, b"x", sobj(b"world")).unwrap(); // overwrite releases
+             assert_eq!(as_str(get(f, ns, GLOBAL, b"x")), Some(b"world".to_vec()));
+             assert!(get(f, ns, GLOBAL, b"x").is_some());
+-            assert!(unset(f, ns, GLOBAL, b"x", false));
++            assert!(unset(f, ns, GLOBAL, b"x", false).is_ok());
+             assert_eq!(get(f, ns, GLOBAL, b"x"), None);
+         });
+     }
+@@ -1463,7 +1463,7 @@ mod tests {
+             assert_eq!(as_str(get(f, ns, GLOBAL, b"::pinged")), Some(b"1".to_vec()));
+             set(f, ns, GLOBAL, b"::pinged", sobj(b"2")).unwrap();
+             assert_eq!(as_str(get(f, ns, GLOBAL, b"pinged")), Some(b"2".to_vec()));
+-            unset(f, ns, GLOBAL, b"pinged", false);
++            let _ = unset(f, ns, GLOBAL, b"pinged", false);
+         });
+     }
+ 
+@@ -1475,7 +1475,7 @@ mod tests {
+             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::x")), Some(b"5".to_vec()));
+             // and it reads as the unqualified `x` *inside* ::a.
+             assert_eq!(as_str(get(f, ns, a, b"x")), Some(b"5".to_vec()));
+-            unset(f, ns, GLOBAL, b"::a::x", false);
++            let _ = unset(f, ns, GLOBAL, b"::a::x", false);
+         });
+     }
+ 
+@@ -1507,7 +1507,7 @@ mod tests {
+                 Some(b"v".to_vec())
+             );
+             assert!(is_array(f, ns, GLOBAL, b"::a::arr"));
+-            unset(f, ns, GLOBAL, b"::a::arr", false);
++            let _ = unset(f, ns, GLOBAL, b"::a::arr", false);
+         });
+     }
+ 
+@@ -1533,7 +1533,7 @@ mod tests {
+             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::x")), Some(b"99".to_vec()));
+             // `unset y` follows the link and unsets the *target* (C Tcl); the link
+             // cell remains but now points at an unset var.
+-            unset(f, ns, GLOBAL, b"y", false);
++            let _ = unset(f, ns, GLOBAL, b"y", false);
+             assert_eq!(get(f, ns, GLOBAL, b"::a::x"), None);
+             assert_eq!(get(f, ns, GLOBAL, b"y"), None);
+             // the residual link cell owns nothing and is released on table drop.
+@@ -1554,7 +1554,7 @@ mod tests {
+             set(f, ns, GLOBAL, b"g", sobj(b"updated")).unwrap(); // through the link
+             f.pop();
+             assert_eq!(as_str(get(f, ns, GLOBAL, b"g")), Some(b"updated".to_vec()));
+-            unset(f, ns, GLOBAL, b"g", false);
++            let _ = unset(f, ns, GLOBAL, b"g", false);
+         });
+     }
+ 
+@@ -1569,7 +1569,7 @@ mod tests {
+             assert_eq!(as_str(get(f, ns, a, b"v")), Some(b"99".to_vec())); // the local
+             f.pop();
+             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::v")), Some(b"10".to_vec())); // untouched
+-            unset(f, ns, GLOBAL, b"::a::v", false);
++            let _ = unset(f, ns, GLOBAL, b"::a::v", false);
+         });
+     }
+ 
+@@ -1582,7 +1582,7 @@ mod tests {
+             set(f, ns, a, b"v", sobj(b"7")).unwrap(); // writes through to ::a::v
+             f.pop();
+             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::v")), Some(b"7".to_vec()));
+-            unset(f, ns, GLOBAL, b"::a::v", false);
++            let _ = unset(f, ns, GLOBAL, b"::a::v", false);
+         });
+     }
+ 
+@@ -1594,7 +1594,7 @@ mod tests {
+             assert_eq!(get(f, ns, GLOBAL, b"g"), None); // still unset, no link installed
+             set(f, ns, GLOBAL, b"g", sobj(b"1")).unwrap();
+             assert_eq!(as_str(get(f, ns, GLOBAL, b"g")), Some(b"1".to_vec()));
+-            unset(f, ns, GLOBAL, b"g", false);
++            let _ = unset(f, ns, GLOBAL, b"g", false);
+         });
+     }
+ }
+-- 
+2.52.0
+
