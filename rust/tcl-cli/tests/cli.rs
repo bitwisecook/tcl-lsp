@@ -1464,6 +1464,11 @@ fn diag_workspace_requires_an_entry_for_source_binding_evidence() {
         &format!("list [{load_main}]"),
         &format!("if {{(\"x {{[{load_main}]}}\") ne \"\"}} {{}}"),
         &format!("proc run {{}} {{{load_main}}}; run"),
+        &format!(
+            "interp alias {{}} enter {{}} source; enter {{{}}}",
+            main.display()
+        ),
+        &format!("set script {{{load_main}}}; eval $script"),
     ] {
         scratch.write(
             "driver.tcl",

@@ -2888,6 +2888,11 @@ fn w220_requires_current_disk_evidence_for_an_absolute_source() {
         &format!("list [{source}]"),
         &format!("if {{(\"x {{[{source}]}}\") ne \"\"}} {{}}"),
         &format!("proc run {{}} {{{source}}}; run"),
+        &format!(
+            "interp alias {{}} enter {{}} source; enter {{{}}}",
+            main.display()
+        ),
+        &format!("set script {{{source}}}; eval $script"),
     ] {
         std::fs::write(
             &driver,
