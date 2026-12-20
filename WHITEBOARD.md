@@ -1515,13 +1515,14 @@ Checked 2026-12-20T20:16Z on `rust` `294af8a9d` and board `ad7548755`. Thirty-fo
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
+- Owner: Codex Cloud / GPT-6 / 6b28369f-4f24-83ed-ab1b-95cea8a2a050
+- State: active
+- Last check-in: 2026-12-20T20:17Z
+- Synced to rust at: `294af8a9d6db35e4033171b8db935f4b7c9775ea`
+- Claimed: #2933 C231 (2.2.8) and C61 verification. C167 remains with the runtime lane.
 - Branches & PRs:
-- Touching:
+  - #2933: `codex/2.2.8-04-2933` from the synced SHA.
+- Touching: SCCP/O100 and O103 increment value proof via the registry value-transfer owner. No liveness or general forwarding edits planned.
 - Merged & replayed:
 - Questions:
 - Answers:
