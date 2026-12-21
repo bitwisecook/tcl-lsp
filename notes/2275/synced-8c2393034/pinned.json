@@ -1,0 +1,1161 @@
+{
+  "head": "8c2393034a7b1b3617d55a1c3e159fd493ea1390",
+  "binary_hashes": {
+    "target/debug/tclvm": "1379f3a18c8b8780b84d5a4e38a0b1a44c30f7e0ae99a80f65ec784050412169",
+    "target/debug/examples/run_script": "8e701ea7066741214a3a9dc8e3cf8cc5b8e7dfa273c9b06dee6c1eec6ee61b96"
+  },
+  "rows": [
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/describe-prefix.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/describe-prefix.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/describe-prefix.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/describe-prefix.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/describe-prefix.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/describe-prefix.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "lindex {a b c}\nb\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/child-aliases.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/child-aliases.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/child-aliases.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/child-aliases.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/child-aliases.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/child-aliases.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "foo\nfoo\nx y\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/qualified-describe.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/qualified-describe.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/qualified-describe.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/qualified-describe.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/qualified-describe.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/qualified-describe.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "lindex\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/renamed-alias.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/renamed-alias.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/renamed-alias.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/renamed-alias.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/renamed-alias.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/renamed-alias.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "foo\nlist prefix\nprefix x\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/qualified-creation.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/qualified-creation.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/qualified-creation.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/qualified-creation.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/qualified-creation.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/engine-reference/2269-2275/qualified-creation.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1\nb\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/alias_registration_tokens.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::aliasProbe::such original {list second}\nafter_retire 1 {list second} current {list second}\nafter_replace {}\nreentrant ::aliasProbe::active {list latest} ::aliasProbe::republished {}\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::aliasProbe::such original {list second}\nafter_retire 1 {list second} current {list second}\nafter_replace {}\nreentrant ::aliasProbe::active {list latest} ::aliasProbe::republished {}\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::aliasProbe::such original {list second}\nafter_retire 1 {list second} current {list second}\nafter_replace {}\nreentrant ::aliasProbe::active {list latest} ::aliasProbe::republished {}\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/alias_registration_tokens.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/alias_registration_tokens.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/alias_registration_tokens.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/alias_registration_tokens.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/alias_registration_tokens.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "token ::aliasProbe::such describe {list {a b} {}} relative {}\nafter_rename {list {a b} {}} at_new_name {}\nreused ::::aliasProbe::such original {list {a b} {}}\nafter_retire 0 {} current {list second}\nafter_replace {}\nreentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active\nlexical inner::alias 1 0 {nested ok}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_alias_tokens.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?args..?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code NONE\npath_code NONE\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?args..?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code NONE\npath_code NONE\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?args..?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code NONE\npath_code NONE\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_alias_tokens.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?args..?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?args..?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?args..?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_alias_tokens.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_alias_tokens.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_alias_tokens.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_alias_tokens.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\nchild-delete-original-token: 0 {}\nchild-aliased-command-retired: 0 {}\nchild-delete-missing: 1 {alias \"missing\" not found}\naliases-missing-interpreter: 1 {could not find interpreter \"missing\"}\nchild-delete-via-interp: 0 fn\nchild-delete-via-interp: 0 {}\nchild-list-after-delete: 0 {}\nalias_code {TCL LOOKUP ALIAS missing}\npath_code {TCL LOOKUP INTERP missing}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/probe.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?args..?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?args..?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?args..?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/probe.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?args..?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?args..?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?args..?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/probe.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/probe.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/probe.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/probe.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "issue-alias: 0 foo\nissue-aliases: 0 foo\nissue-eval: 0 {x y}\ninterp-alias-describe: 0 list\ninterp-aliases: 0 foo\ninterp-aliases-top: 0 {}\nchild-alias-describe: 0 list\nchild-alias-prefix: 0 bar\nchild-eval-bar: 0 {p q r}\nchild-aliases-2: 0 {bar foo}\nchild-alias-delete: 0 {}\nchild-aliases-3: 0 bar\nchild-eval-foo-gone: 1 {invalid command name \"foo\"}\nchild-alias-describe-missing: 0 {}\nchild-alias-args: 1 {wrong # args: should be \"child alias aliasName ?targetName? ?arg ...?\"}\nchild-rename: 0 {}\nchild-aliases-renamed: 0 bar\nchild-baz: 0 {p q s}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-compiler)
+    Finished `test` profile [unoptimized] target(s) in 1.22s
+     Running tests/chunk10_c71_matched_wasm.rs (target/debug/build/tcl-compiler/da5e197260ceb1fb/out/chunk10_c71_matched_wasm-da5e197260ceb1fb)
+
+running 1 test
+Runtime /workspace/tcl-lsp-chunk-10-3040-base/target/tcl_reserved_runtime/wasm32-wasip1/debug/tcl_runtime.wasm
+C Tcl stdout:
+relative 1 0
+missing_rename 1 {can't rename "::absent": command doesn't exist} 0
+
+WASM stdout:
+relative 1 0
+missing_rename 1 {can't rename "::absent": command doesn't exist} 1
+
+test chunk10_c71_relative_alias_runs_in_the_matched_wasm_runtime ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 8.76s

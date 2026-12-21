@@ -1,0 +1,95 @@
+{
+  "head": "8c2393034a7b1b3617d55a1c3e159fd493ea1390",
+  "rows": [
+    {
+      "pin": "8.4.20",
+      "C": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.5.19",
+      "C": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.6.18",
+      "C": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "9.0.5",
+      "C": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "9.1.0",
+      "C": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 1\n",
+        "stderr": ""
+      }
+    }
+  ]
+}
