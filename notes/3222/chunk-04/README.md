@@ -4,6 +4,8 @@ The baseline `fcdd6e7e4d80b32c6e5aba38ec47f59e747242c2` changes the variable amo
 
 The compiler's O100 interpolation code keeps the original bracket script when substitution could enable scalar immediate `incr`. Tcl 9 can wrap in that instruction where the stack form widens. Command identity comes from the registry's `CellUpdate::Increment` descriptor and module rebinding facts. The existing compiler source-word adapter determines whether the proposed name and amount can use the immediate path. The S1 `NumberRead` owner supplies the numeric value. The pinned C dispatch tests the interval `-127..=127` in `TclCompileIncrCmd`; an amount of zero cannot overflow a wide integer. A namespace-local rename retains the native compile callback, so the release guard uses the module's renamed-tail facts where the executing namespace is unproven.
 
+Pinned [native disassembly](disassembly.txt) shows `incrScalar1` changing to `incrScalar1Imm` on Tcl 9.0.5 and `incrScalar` changing to `incrScalarImm` on Tcl 9.1.0. Both immediate forms wrap while both stack-amount forms widen. Run `disassemble.tcl` with either native pin to repeat the observation.
+
 The independent release matrix and runner are in [chunk-03-baseline](../chunk-03-baseline/README.md). [Chunk 06's controls](../chunk06/README.md) compare both operand spellings directly against the five native pins.
 
 ## Coordination with 03

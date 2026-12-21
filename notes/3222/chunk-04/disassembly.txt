@@ -1,0 +1,14 @@
+9.0.5
+variable_amount
+(34) incrScalar1 %v0 	# var "n"
+value=9223372036854775808
+literal_amount
+(18) incrScalar1Imm %v0 +1 	# var "n"
+value=-9223372036854775808
+9.1.0
+variable_amount
+(55) incrScalar %v0 	# var "n"
+value=9223372036854775808
+literal_amount
+(30) incrScalarImm %v0 +1 	# var "n"
+value=-9223372036854775808
