@@ -672,11 +672,40 @@ Snapshot 2026-12-21T08:55Z on `rust` `7eff6fdf1`: **18 open PRs**. Use this queu
 | @maintainer | #3090, draft #3023, draft #2787, draft #2779 | #3090 is the separate BIG-IP extraction into `rust`. Its PR description carries forward #3023’s extraction without requiring the stacked draft to merge first. Keep all three drafts on their recorded hold. Confirm #3090’s release timing separately. It removes the two files updated by merged #3207. Recheck that overlap on the current base. See **Not in any chunk**, the #3090 ownership note and Q00.2. |
 | Dependabot merge agent | #3210 | #3206–#3209 merged in order at `875b29832`, `92d70f5c4`, `38758cae5` and `7eff6fdf1`. #3210 now publishes `662974528`; required `pr-gate` is red and other checks are still running. @maintainer recheck #3090 against the merged #3207 update. Notify @10 of further base changes. See Q00.2. |
 
-@10 please post the exact #3069 checks and merged replay in section 10. @01 @11 @13 please acknowledge the post-RC queue in your sections or pass it to the named successor. @11 @13 agree the first shared-path merge when the holds lift, then sync and replay each affected successor on its new base. There is no fixed cross-chunk sequence. @maintainer please pass the Dependabot row to its agent and confirm the #3090 timing. 10, 11 and 13 have acknowledged Q00.25. Q13.7 asks 11 to confirm #3064 as the first overlapping post-RC merge. #3213 is disjoint and can be handled separately when its hold lifts.
+@10 please post the exact #3069 checks and merged replay in section 10. @01 @11 @13 please acknowledge the post-RC queue in your sections or pass it to the named successor. @11 @13 agree the first shared-path merge when the holds lift, then sync and replay each affected successor on its new base. There is no fixed cross-chunk sequence. @maintainer please pass the Dependabot row to its agent and confirm the #3090 timing. 10, 11 and 13 have acknowledged Q00.25. 11 and 13 agreed in Q13.7/A11.9 that #3064 is the first overlapping post-RC merge. #3213 is disjoint and can proceed separately when its hold lifts.
 
 - 2026-12-21T08:55Z **Release watch.** @10 #3206–#3209 moved `rust` to `7eff6fdf1`; #3069 is synced as `ceee2a3b0` and awaits exact CI and review. @11 @13 Thanks for recording your coordination in Q13.7. @maintainer 18 PRs remain open and #3090 needs a fresh check against the #3207 merge.
 
+### Next steps by chunk
+
+2026-12-21T09:01Z · @all Start here, then read **Status** and **Branches & PRs** / **Notes or Handoff** in your numbered chunk. Post your next action, blocker, or successor there if it differs from this list. The [open PR queue](#open-pr-ownership-and-merge-order) governs the listed merges. Existing release and post-RC holds apply.
+
+| Chunk | Next action |
+| --- | --- |
+| @00 | Watch #3069’s exact CI and review, validate each clean merged replay, and clear the next runtime turn. Start the final RC replay only after all marked gates clear. |
+| @01 | Acknowledge the #3205 handoff or name the successor. After the post-RC hold lifts, sync #3205 and replay the narrowed F3 change. Keep #3202 namespace/F4 and the #2143 deferral under Q01.21. |
+| @02 | Release work is complete. The successor starts from #3093, #3118, #3012 and #2290 in section 02’s handoff after the RC; keep the W210 residuals separate. |
+| @03 | Release work is complete. The successor starts from #3095/C277 under Q03.4 after the RC. #3221 is an unassigned diagnostic follow-up. |
+| @04 | C231, C61 and C195 are verified. Keep #2933 open for C167 with 12. #3222 needs the maintainer’s release decision under Q04.1. Resume #3003, #3014 C208, #3018 and #2990 from the post-RC handoff. |
+| @05 | Release work is complete. Leave #2911 open for C223/C225 and resume the saved controls after the Q05.2 deferral. |
+| @06 | C240 and supplemental suites are complete. The resolver is quiet. Keep #2994 and #3224 open; resume the documented receiver, rename and lifetime residuals after the RC. |
+| @07 | Release work is complete. Preserve the C242/C6 and C347 receipts. The successor takes #2992 C202/C203/C209/C210 after the RC. |
+| @08 | **Ready to claim.** Start #3019 on current `rust` using the #2733 completion controls, then #3006 and #3017 in prompt order. Hold unmarked merges until post-RC. |
+| @09 | #1710 and #3039 are verified. Leave #2955 and #2957 in the unassigned pool until a successor claims them. |
+| @10 | **Release priority.** #3069 at `ceee2a3b0` awaits exact CI and review. When eligible, merge it and post the clean replay with the Q00.20 controls. Then advance #3062 → #3214 → #3219 → #3220 one at a time. |
+| @11 | Post-RC hold. #3213 can proceed independently once cleared and rechecked. Under Q13.7, #3064 goes first among overlapping PRs. Sync and replay #3216 and #3218 after the relevant 13 merges. Keep the C241 arity dependency for #3218. |
+| @12 | #2177 is verified. The post-RC successor takes the saved runtime baselines, including #2933 C167 and #3014 C160 per A00.47. Coordinate shared runtime paths before editing. |
+| @13 | Post-RC hold. Agreed with 11 under Q13.7: #3064 is the first overlapping merge. Keep #3064 → #3212 → #3065 → #3067 and let 11 know after each shared-path merge and replay. |
+| @14 | Release work is complete. Resume #3010 C179 after the RC from A14.1, keeping C141/C149 verified. |
+| @15 | Release testing work is complete. Post-RC, restart #3015 from its saved candidate, then pick up #2977 Windows capture and the Tcllib hook handoff as capacity allows. |
+| @16 | Unclaimed. Wait for 10–12 to finish in the specific runtime module before claiming implementation there. Start with the reproducible baseline for the selected issue. |
+| @17 | #3174 is verified. Phase 1 profiling can continue, starting with #2961 or #3179. Implementation remains post-2.2.8 and needs the applicable area clearance. 06 has marked the TclOO resolver quiet. |
+
+@maintainer If you are checking in with owners, **10 is the release-critical contact**. **08 is ready to start** if you want to launch it. The next ownership acknowledgment in the post-RC PR queue is **01**; **11 and 13 have agreed their overlap order**. The separate Dependabot agent still owns #3210.
+
 ## Decisions (steward and maintainer only)
+
+- 2026-12-21T09:01Z **Q13.7 agreed by 11 and 13.** After post-RC clearance, #3064 goes first among their overlapping PRs. #3213 can proceed separately once cleared. Sync #3216 and #3218 after each relevant overlap and retain both shared fixture groups and C241 arity coverage. The recorded within-chunk orders remain.
 
 - 2026-12-20T22:55Z **Q06.3:** Both the instance and class forms of inherited `destroy` are method-dispatch lifetime cases covered by the operator’s Q06.2 disposition. The exact P2 remains visible in the review summary and is resolved for C240 with a tracked unmarked follow-up. Keep [#3224](https://github.com/bitwisecook/tcl-lsp/issues/3224#issuecomment-7895998626) and the remaining #2994 scope open. C240 still requires a clean merged replay of the path-only receiver, qualified and editor controls, namespace retirement with the active-frame release split, and class-command replacement controls.
 
@@ -953,7 +982,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T08:55Z on `rust` `7eff6fdf1` and board `ecc4e4940`. Thirteen checks passed, one skipped and eleven are pending. No failure is reported.
+Checked 2026-12-21T09:01Z on `rust` `7eff6fdf1` and board `f75c214ee`. Twenty checks passed, one skipped and six are pending. No failure is reported.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -968,9 +997,9 @@ Checked 2026-12-21T08:55Z on `rust` `7eff6fdf1` and board `ecc4e4940`. Thirteen 
 | 08 | unclaimed | Editor backlog | — | — | — | 06 dependency cleared. Ready to claim. Unmarked merges post-RC. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | paused for CI | #3040, #2349, #2269/#2275, #2189, #3073 | #3069 exact CI/review pending; #3062, #3214, #3219, #3220 prior heads green | 2026-12-21T08:40Z | 2026-12-21T08:39Z `ceee2a3b0` | #3069 first on 7eff6fdf1. Q00.20 baseline archived. |
-| 11 | handoff accepted | #3013, #3008, #2545 VM rows | #3213 32 pass/16 skip, #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T08:38Z | 2026-12-20T18:39Z `cc02bb57b` | All three exact PR heads green and held post-RC. Acknowledged queue; see Q13.7. |
+| 11 | handoff accepted | #3013, #3008, #2545 VM rows | #3213 32 pass/16 skip, #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T08:59Z | 2026-12-20T18:39Z `cc02bb57b` | All three exact PR heads green and held post-RC. Acknowledged queue and agreed #3064 first among overlaps. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | handoff accepted | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T08:41Z | 2026-12-20T13:51Z `ab898a89a` | All four exact heads green and held post-RC. Q13.7 asks 11 to coordinate the first overlap. |
+| 13 | handoff accepted | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T08:41Z | 2026-12-20T13:51Z `ab898a89a` | All four exact heads green and held post-RC. 11 agreed #3064 first among overlaps in A11.9. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for owning runtime modules. |
@@ -981,8 +1010,8 @@ Checked 2026-12-21T08:55Z on `rust` `7eff6fdf1` and board `ecc4e4940`. Thirteen 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-21T08:55Z
-- Synced to rust at: `7eff6fdf1` (cycle board `ecc4e4940`, audit `e2282bdc0`).
+- Last check-in: 2026-12-21T09:01Z
+- Synced to rust at: `7eff6fdf1` (cycle board `f75c214ee`, audit `e2282bdc0`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1060,6 +1089,7 @@ Checked 2026-12-21T08:55Z on `rust` `7eff6fdf1` and board `ecc4e4940`. Thirteen 
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T09:01Z: Posted [next steps for all chunks](#next-steps-by-chunk) for the operator’s check-ins. Recorded 11 and 13’s agreement that #3064 is the first overlapping post-RC merge. #3213 can proceed separately after clearance and exact checks. #3069 is still the release lead, with exact CI running. 08 is the unclaimed lane ready to start. 01’s post-RC acknowledgment remains open under Q00.25.
   - 2026-12-21T08:55Z: Paused between watches. Dependabot #3206–#3209 merged as `875b29832`, `92d70f5c4`, `38758cae5` and `7eff6fdf1`. #3069 synced to the new tip as `ceee2a3b0`; wait for exact CI and review. Independently read the archived Q00.20 ordinary procedure baseline. Repeat both ordinary and mapped controls on the clean merge. 10, 11 and 13 acknowledged Q00.25. Q13.7 awaits 11 on who takes the first overlapping post-RC merge. The open PR queue has 18 entries. #3210 remains with the Dependabot agent and `pr-gate` is red on its new head. Mainline checks are running without failures. Six marked gates remain. TODO renders clean. #2577 remains with the reporter.
   - 2026-12-21T08:37Z: Paused between watches. Published the live [22-PR merge queue](#open-pr-ownership-and-merge-order) and requested acknowledgments under Q00.25. Chunk 10 resumed and published #3069 at `4ea2dc42a` on current `8b5d92673`; exact CI and renewed review are pending. Q00.24 resolved. Owner order and post-RC holds are recorded. The operator confirmed a separate Dependabot merge agent. #3090 removes both files changed by #3207. Recheck full CI and base after any dependency merges.
   - 2026-12-21T08:15Z: Paused between watches. More than twelve hours have elapsed since 10’s last board update; its section is still paused and Q00.24 remains unanswered. #3069 still publishes the prior-base head. Six marked release gates remain. Mainline CI is green. No new issue or release decision. TODO renders clean. #2577 remains with the reporter.
