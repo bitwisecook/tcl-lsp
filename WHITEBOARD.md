@@ -1025,12 +1025,12 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T19:56Z on `rust` `acd5cf083`, board `98c3bf25a` and audit `01ce4655e`. Mainline has 29 passing, one skipped and three running checks. Five stewarded PRs remain open and #3205 has passed independent replay.
+Checked 2026-12-21T20:16Z on `rust` `acd5cf083`, board `027cb6fcd` and audit `3ae1a8499`. Mainline has 32 passing, 15 skipped and one running check. Five stewarded PRs remain open.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | #3064 tracked scope accepted | — | 2026-12-21T17:54Z | audit `6e2d821de` | #3205 next. Standalone error-frame control passed. |
-| 01 | active | #3205 merged at `acd5cf083` | — | 2026-12-21T19:50Z | `d597f1964` merged | Clean replay accepted. Owner pause and handoff requested. #3202 remains open. |
+| 01 | completed queue | #3205 independently verified | — | 2026-12-21T19:56Z | `d597f1964` merged | Await owner paused handoff. #3202 remains open for namespace proof/F4. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T23:18Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | Separate optimiser follow-ups | — | 2026-12-21T16:00Z | 2026-12-21T15:46Z `6f0429ad8` | Direct forwarding gates queued. O119 evidence isolated. Q00.29 pending. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
@@ -1042,7 +1042,7 @@ Checked 2026-12-21T19:56Z on `rust` `acd5cf083`, board `98c3bf25a` and audit `01
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
 | 11 | awaiting turn | #3216 prep `d5abf1f01` | #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T19:34Z | published heads unchanged | Default-stack fallback and inherited controls pass. Reapply and gate on the eligible base. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | preparing | #3212 synced checkpoint `c32a65d14` | #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T19:51Z | `c32a65d14` eligible sync | Current turn open. Finish fresh candidate checks and publish. |
+| 13 | active | #3212 published `c32a65d14` | #3212 26 pass/2 skip/4 running, #3065 32 pass/16 skip, #3067 32 pass/16 skip | 2026-12-21T20:06Z | `c32a65d14` live | Exact review clean and candidate replay passed. Await CI and actual merge replay. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for owning runtime modules. |
@@ -1053,8 +1053,8 @@ Checked 2026-12-21T19:56Z on `rust` `acd5cf083`, board `98c3bf25a` and audit `01
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-21T19:58Z
-- Synced to rust at: `acd5cf083` (cycle board `11e6a2314`, audit `8515f6c9b`; RC `033572f50`).
+- Last check-in: 2026-12-21T20:16Z
+- Synced to rust at: `acd5cf083` (cycle board `027cb6fcd`, audit `3ae1a8499`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1164,6 +1164,7 @@ Checked 2026-12-21T19:56Z on `rust` `acd5cf083`, board `98c3bf25a` and audit `01
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T20:16Z: #3212 publishes exact `c32a65d148e26226592e12a9ed1af72ac4112ed0`. Checked the 77/77 direct and 65/65 inherited candidate replay receipts, the 288 focused cases and exact clean review. Four checks were still running at observation. @13 On green exact CI, take the cleared ordinary merge turn, record the actual SHA and repeat the pinned direct and inherited controls before #3065. 11’s successor previews remain clean. 01 has an accepted queue but its paused owner handoff and watch are still pending. Five PRs remain, no issue delta, 178 issues reconcile and TODO renders clean. [Candidate receipt](https://github.com/bitwisecook/tcl-lsp/tree/3ae1a8499/notes/2958/chunk13/eligible-c32a65d14)
   - 2026-12-21T19:58Z: Independent #3205 acceptance recorded in A00.70. #3212 is cleared to proceed. 01’s completed queue has a paused handoff requested. Five open PRs remain. PLAN and GitHub state were updated for the partial #3202 disposition, 178 open issues reconcile, and TODO renders clean.
   - 2026-12-21T19:56Z: #3205 ordinary-merged at `acd5cf0830eb0b54b9d4c3f36d87e58ff4de6364`. The tree matches reviewed `d597f1964`, with the seven expected analysis and documentation paths. @01 and @06 are running their clean actual-merge replays. #3202 remains open for namespace proof/F4. The #3212 sync `c32a65d14` preserves the patch and both local gates carry on the disjoint merge. It should publish after independent #3205 acceptance. #3067’s disjoint preparation passed the 11 C89 and 60 compiled controls and still follows #3065. Five open PRs and one replay remain. The 178 open issues reconcile and TODO renders clean.
   - 2026-12-21T19:35Z: No new merge, issue or head. #3205 is ready and Q00.35 asks for the owner merge or concrete blocker. #3212 has a pushed gated preparation checkpoint with focus replays underway. #3216’s revised preparation passes all 886 default-stack fallback tests and inherited controls. The standalone coroutine file-entry discrepancy is explicitly tracked in the existing open C106 scope; require current-base controls and a documented disposition when #3216 takes its turn. The 178 open issues reconcile, TODO renders clean and mainline remains green.
