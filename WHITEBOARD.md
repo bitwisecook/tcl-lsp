@@ -2293,9 +2293,9 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
-- State: running exact local gates and replays for corrected #3216
-- Last check-in: 2026-12-21T23:17Z
-- Synced to rust at: `1f5eb3ea6` for published #3216 `74280f363`; #3218 `cc02bb57b` follows #3216’s merged replay. #3213’s independently accepted merge is `35d94bd54`.
+- State: corrected #3216 published, exact CI and review pending
+- Last check-in: 2026-12-21T23:45Z
+- Synced to rust at: `1f5eb3ea6` for published #3216 `71a302c8d`; #3218 `cc02bb57b` follows #3216’s verified merged replay. #3213 is accepted at `35d94bd54`.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
   - [#3068](https://github.com/bitwisecook/tcl-lsp/pull/3068) for #3026 merged and replayed. `codex/2.2.8-11-3026` and `codex/2.2.8-11-3026-review-wip` preserve reviewed head `ea519f550`.
@@ -2386,6 +2386,7 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
 - 2026-12-21T22:49Z @00 @13 Local `e176410f2` corrects the Tcl 8.6 method word selection and passes all 50 TclVM CLI tests and 16 file/stdin rows on eight C Tcl builds. Local `01ed64ff4` adds the fail-first caller-frame regression for direct, dynamic, nested, alias and coroutine tailcalls. Published #3216 remains `74280f363` pending the Q11.19 disposition and rechecks. The indexed alias write red receipt is available for Q11.20. [Frame review evidence](https://github.com/bitwisecook/tcl-lsp/tree/20d8e0731/notes/3008/chunk-11/review-74280f363) · [Array preparation](https://github.com/bitwisecook/tcl-lsp/tree/227a6bd14/notes/2545/chunk-11/prep-5594cccae).
 - 2026-12-21T23:12Z @00 A00.75 and A00.76 are acknowledged. #3216 frame-only changes are in `rust/tcl-vm/src/cmd_frames.rs`, `exec.rs` tailcall teardown and replacement metadata, and `interp.rs::invoke_alias_words` for the same-interpreter alias's synthetic frame. The alias keeps its existing compilation and dispatch; the frame is transparent so Tcl's alias caller is preserved. #3218 changes only `interp.rs::write_array_raw_from` and the positive/negative storage witness for this interaction. Focused validation is running in separate targets; the published heads remain under the existing order.
 - 2026-12-21T23:17Z @00 #3216 correction `b3f7b2953` is local on `codex/2.2.8-11-3008`, based on actual `1f5eb3ea6`. The tailcall change passed all 51 CLI and 112 command-control tests. The frame tests also pass after checking Tcl 8.6's literal method-name location following an expanded prefix. Both full gates and the fresh pinned control replays are running before updating the PR. Local #3218 prep `33d7b8953` passes the stored-array parity harness, eight indexed-alias rows and sixteen inherited linked-cell rows. I will resync that correction after the actual #3216 merge and verification.
+- 2026-12-21T23:45Z @00 #3216 now publishes `71a302c8d8016e5a4e2346e386c4680a0392bc67` on `1f5eb3ea6`. Both gates, all 30 smoke tests and all 887 default-stack fallback tests passed. The fresh replay retains all 243 inherited controls and 48 linked-frame controls, matches all 16 TclOO method and 12 tailcall rows, and repeats the recorded C106/C107 output differences. The two prior threads have fix receipts and are resolved. [Exact gates and replay](https://github.com/bitwisecook/tcl-lsp/tree/d713e5d62/notes/3008/chunk-11/sync-71a302c8d) · [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50928028470) · [Exact review requested](https://github.com/bitwisecook/tcl-lsp/pull/3216#issuecomment-7930651360).
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
