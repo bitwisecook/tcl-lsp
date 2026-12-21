@@ -1,0 +1,196 @@
+{
+  "baseline_sha256": "29181a360292df2432f7f126f08d5a171b6dbff37ad281717acc5983434477d6",
+  "candidate_sha256": "df14fa29f383e1401b52a667b55c49d4bbcce92c4cc22cc12f299563857a9456",
+  "rows": [
+    {
+      "pin": "8.4.20",
+      "fixture": "lazy-rewrite-usage.tcl",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "baseline": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.4.20",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "baseline": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.5.19",
+      "fixture": "lazy-rewrite-usage.tcl",
+      "C": {
+        "status": 0,
+        "stdout": "abbreviation 1 {wrong # args: should be \"dict size dictionary\"}\nnested 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nnested_abbreviation 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nsupplied {accepted value}\n",
+        "stderr": ""
+      },
+      "baseline": {
+        "status": 0,
+        "stdout": "abbreviation 1 {wrong # args: should be \"dict size dictionary\"}\nnested 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nnested_abbreviation 1 {wrong # args: should be \"::replayOuter dispatch exe operand\"}\nsupplied {accepted value}\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "status": 0,
+        "stdout": "abbreviation 1 {wrong # args: should be \"dict size dictionary\"}\nnested 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nnested_abbreviation 1 {wrong # args: should be \"::replayOuter dispatch exe operand\"}\nsupplied {accepted value}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.5.19",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "C": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} NONE\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "baseline": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} NONE\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} NONE\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.6.18",
+      "fixture": "lazy-rewrite-usage.tcl",
+      "C": {
+        "status": 0,
+        "stdout": "abbreviation 1 {wrong # args: should be \"dict size dictionary\"}\nnested 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nnested_abbreviation 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nsupplied {accepted value}\n",
+        "stderr": ""
+      },
+      "baseline": {
+        "status": 0,
+        "stdout": "abbreviation 1 {wrong # args: should be \"dict size dictionary\"}\nnested 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nnested_abbreviation 1 {wrong # args: should be \"::replayOuter dispatch exe operand\"}\nsupplied {accepted value}\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "status": 0,
+        "stdout": "abbreviation 1 {wrong # args: should be \"dict size dictionary\"}\nnested 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nnested_abbreviation 1 {wrong # args: should be \"::replayOuter dispatch exe operand\"}\nsupplied {accepted value}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.6.18",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "C": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "baseline": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "9.0.5",
+      "fixture": "lazy-rewrite-usage.tcl",
+      "C": {
+        "status": 0,
+        "stdout": "abbreviation 1 {wrong # args: should be \"dict size dictionary\"}\nnested 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nnested_abbreviation 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nsupplied {accepted value}\n",
+        "stderr": ""
+      },
+      "baseline": {
+        "status": 0,
+        "stdout": "abbreviation 1 {wrong # args: should be \"dict size dictionary\"}\nnested 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nnested_abbreviation 1 {wrong # args: should be \"::replayOuter dispatch exe operand\"}\nsupplied {accepted value}\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "status": 0,
+        "stdout": "abbreviation 1 {wrong # args: should be \"dict size dictionary\"}\nnested 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nnested_abbreviation 1 {wrong # args: should be \"::replayOuter dispatch exe operand\"}\nsupplied {accepted value}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "9.0.5",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "C": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "baseline": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "9.1.0",
+      "fixture": "lazy-rewrite-usage.tcl",
+      "C": {
+        "status": 0,
+        "stdout": "abbreviation 1 {wrong # args: should be \"dict size dictionary\"}\nnested 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nnested_abbreviation 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nsupplied {accepted value}\n",
+        "stderr": ""
+      },
+      "baseline": {
+        "status": 0,
+        "stdout": "abbreviation 1 {wrong # args: should be \"dict size dictionary\"}\nnested 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nnested_abbreviation 1 {wrong # args: should be \"::replayOuter dispatch exe operand\"}\nsupplied {accepted value}\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "status": 0,
+        "stdout": "abbreviation 1 {wrong # args: should be \"dict size dictionary\"}\nnested 1 {wrong # args: should be \"::replayOuter dispatch execute operand\"}\nnested_abbreviation 1 {wrong # args: should be \"::replayOuter dispatch exe operand\"}\nsupplied {accepted value}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "9.1.0",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "C": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "baseline": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "candidate": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      }
+    }
+  ]
+}

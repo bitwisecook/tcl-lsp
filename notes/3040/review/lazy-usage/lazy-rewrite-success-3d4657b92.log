@@ -1,0 +1,27 @@
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/runtime/rust)
+    Finished `test` profile [unoptimized] target(s) in 1.12s
+     Running tests/chunk_10_lazy_rewrite_probe.rs (target/debug/build/tcl-runtime/70a38e3165604a1f/out/chunk_10_lazy_rewrite_probe-70a38e3165604a1f)
+
+running 1 test
+V8_6 dict before=true after=true
+V8_6 forward before=true after=false
+V9_0 dict before=true after=true
+V9_0 forward before=true after=false
+V9_1 dict before=true after=true
+V9_1 forward before=true after=false
+
+thread 'successful_dispatch_preserves_cached_dictionary' (1006742) panicked at tests/chunk_10_lazy_rewrite_probe.rs:32:5:
+assertion `left == right` failed
+  left: [true, false, true, false, true, false]
+ right: [true, true, true, true, true, true]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test successful_dispatch_preserves_cached_dictionary ... FAILED
+
+failures:
+
+failures:
+    successful_dispatch_preserves_cached_dictionary
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+error: test failed, to rerun pass `--test chunk_10_lazy_rewrite_probe`
