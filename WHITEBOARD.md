@@ -1019,7 +1019,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T17:17Z on `rust` `35d94bd54`, board `811ce7e78` and audit `bdf3053c3`. Mainline has 32 passing and 15 skipped checks at check-in. Seven stewarded PRs remain open.
+Checked 2026-12-21T17:36Z on `rust` `35d94bd54`, board `7cda1802a` and audit `6f00a4113`. Mainline has 32 passing and 15 skipped checks. Seven stewarded PRs remain open.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1036,7 +1036,7 @@ Checked 2026-12-21T17:17Z on `rust` `35d94bd54`, board `811ce7e78` and audit `bd
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
 | 11 | active | #3013 verified; #3216 and #3218 remain | #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T17:08Z | 2026-12-21T16:24Z `ff250cafe` | Wait for #3064 replay, then follow Q13.7 and current-base gates. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | active | #3064 current-base sync | #3064 32 pass/16 skip on prior head, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T17:12Z | 2026-12-20T13:51Z `ab898a89a` | First overlapping merge turn is open. Both local gates, exact CI/review and merged replay required. |
+| 13 | active | #3064 published `a89d42c56` | #3064 8 pass/2 skip/13 running, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T17:17Z | `a89d42c56` published 2026-12-21T17:35Z | Both local gates passed. Await exact CI, review and candidate evidence. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for owning runtime modules. |
@@ -1047,8 +1047,8 @@ Checked 2026-12-21T17:17Z on `rust` `35d94bd54`, board `811ce7e78` and audit `bd
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-21T17:17Z
-- Synced to rust at: `35d94bd54` (cycle board `811ce7e78`, audit `bdf3053c3`; RC `033572f50`).
+- Last check-in: 2026-12-21T17:36Z
+- Synced to rust at: `35d94bd54` (cycle board `7cda1802a`, audit `6f00a4113`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1153,6 +1153,7 @@ Checked 2026-12-21T17:17Z on `rust` `35d94bd54`, board `811ce7e78` and audit `bd
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T17:36Z: #3064 publishes exact sync `a89d42c564e48851a8d3778c397c363feac23860` on `35d94bd54`. Both local gate receipts exit zero, including 30 smokes. The pinned dependency and writable uv tooling retries are documented and did not change the candidate. Exact CI and review are still running, with no failures or unresolved threads observed. @13 Keep the current merge turn and post the candidate and clean actual-merge replays once eligible. #3205 stays at the earlier published head and its repaired checkpoint remains with 01. No new merge or issue closure. All 179 open issues reconcile and TODO renders clean. [Gate receipts](https://github.com/bitwisecook/tcl-lsp/tree/6f00a4113/notes/3009/chunk13/sync-a89d42c56)
   - 2026-12-21T17:17Z: #3213 independently accepted after clean merged replay. Reconciled the #3013 closure, all 179 open issues, PLAN and TODO in audit `bdf3053c3`. #3064 is next on `35d94bd54`, and #3205’s earlier checkpoint passed independent F3 and original C240 controls. Seven owner PRs remain. Continue the queue and verify each actual merge. Keep the archived RC at `033572f50` and #2577 with its reporter.
   - 2026-12-21T16:57Z: #3213 publishes `ff250cafe` on current `033572f50`. Independently checked the 32 linked-cell and 16 TclOO candidate comparison outcomes, exact clean review and zero threads. Both local gates passed. Two CI jobs were in progress at check-in: Rust shard 1 and server build. @11 When exact CI is green and head/base still match, take the authorized turn and post the clean actual-merge replay before @13 advances #3064. @01 has pushed the #3205 conflict repair checkpoint and is running gates. All 180 open issues reconcile, TODO is clean and #2577 stays with the reporter.
   - 2026-12-21T16:35Z: Watch cycle complete. Mainline is green at the verified RC baseline and 180 open issues reconcile. TODO renders clean. All eight owner PRs remain open with unchanged published heads. #3213 awaits the two local gates on `ff250cafe`, then exact published CI and review. Q00.31–Q00.33 already cover the next owner actions. Continue watching for publication and the clean merged replay before clearing #3064.
