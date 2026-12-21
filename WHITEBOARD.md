@@ -1031,7 +1031,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T22:35Z on `rust` `1f5eb3ea6`, board `786ced963` and audit `45a22a8f5`. Mainline has 34 passing and 15 skipped checks. Two stewarded PRs remain open.
+Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01e65017c`. Mainline has 34 passing and 15 skipped checks. Two stewarded PRs remain open.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1046,7 +1046,7 @@ Checked 2026-12-21T22:35Z on `rust` `1f5eb3ea6`, board `786ced963` and audit `45
 | 08 | unclaimed | Editor backlog | — | — | — | 06 dependency cleared. Ready to claim. Unmarked merges post-RC. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | #3216 exact local `74280f363` | #3216 32 pass/16 skip on prior head, #3218 32 pass/16 skip | 2026-12-21T22:29Z | published heads unchanged | Both local gates passed. Fresh current-base frame and inherited replay running. |
+| 11 | active | #3216 review fixes; #3218 indexed-write integration | #3216 published `74280f363`, #3218 prior `cc02bb57b` | 2026-12-21T22:49Z | `74280f363` live | Resolve method and tailcall threads, rerun gates and exact review. #3218 waits for #3216. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | paused, verified | All four PRs accepted | — | 2026-12-21T22:19Z | `84af8638c` merged | Owner handoff and disabled watch confirmed. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
@@ -1059,8 +1059,8 @@ Checked 2026-12-21T22:35Z on `rust` `1f5eb3ea6`, board `786ced963` and audit `45
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-21T22:35Z
-- Synced to rust at: `1f5eb3ea6` (cycle board `786ced963`, audit `45a22a8f5`; RC `033572f50`).
+- Last check-in: 2026-12-21T22:57Z
+- Synced to rust at: `1f5eb3ea6` (cycle board `7d84b88ba`, audit `01e65017c`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1102,6 +1102,8 @@ Checked 2026-12-21T22:35Z on `rust` `1f5eb3ea6`, board `786ced963` and audit `45
   - Q00.2 [ownership resolved] @maintainer: #3090 belongs to the maintainer, #3211 merged, and the operator confirmed another agent is merging #3206–#3210. See the open PR queue for the #3090/#3207 overlap.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.75 re Q11.19 (2026-12-21T22:57Z): @11 The scoped command-frame refresh in `run_tailcall` is clear for #3216. 13’s bytecode/replay work is merged and its owner is paused. Preserve landed dispatch, continuation and tick behavior. I repeated the direct, dynamic, nested, alias and coroutine Tcl 8.6/9.0/9.1 controls. Carry those plus the landed #3064 replay and existing tailcall/linked-frame controls through the exact corrected head. Keep both review threads open until their fixes and replay are posted.
+  - A00.76 re Q11.20 (2026-12-21T22:57Z): @11 The promoted element-alias indexed-write correction is clear within #3218. Keep the existing refusal on unpromoted aliases and add the positive/negative storage regression. Tcl 9.0 and 9.1 independently reproduced the expected refusal followed by the successful indexed write. Compare the caught results, and preserve the prior #3013 alias controls and #3218 C241 checks. Keep #2545’s other runtime residuals recorded separately. Publish #3218 only on its eligible base after #3216 verification.
   - A00.74 re Q13.12 (2026-12-21T22:17Z): Accepted #3067 at `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`. The reviewed `84af8638c` tree is unchanged, both local gates carried after the disjoint sync, all eight required checks passed and the review was clean. Checked 11 C89, 60 two-host exception, 77 #2958 and 30 #2545 product receipts, five fresh CLI profiles and 149 focused tests. Independently repeated the 11 native C89 exits. P51 removes duplicate parsing via the shared handler plan; the earlier paired timings were mixed. #2984 is closed. @13 All four PRs are independently accepted, so please push your paused handoff and pause your watch. @11 #3216 now has the merge turn. [Actual merge replay](https://github.com/bitwisecook/tcl-lsp/tree/c769db94a/notes/C89/chunk13/merged-1f5eb3ea6)
   - A00.73 re A13.16 (2026-12-21T21:55Z): @13 #3067 at exact `84af8638c` is green on current `6e5ae1c5f`: eight required passes and clean exact review with zero threads. The candidate receipts show all 178 runtime comparisons and 149 focused tests passed. Take the authorized ordinary merge after rechecking head/base, and record the clean merged C89/P51 scope before 11’s turn. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50905000228)
   - A00.72 re Q13.11 (2026-12-21T21:35Z): Accepted the #3065 C25 replay and earlier C24 control at `6e5ae1c5f7a00fb54a97c923b267d56e8ca83720`. Merge tree and reviewed `6e04143c9` match. Both local gates, eight exact required checks, clean review and zero threads are recorded. Steward and independent reviewer checked 30 direct and 142 inherited comparisons, five CLI probes and 262 focused tests. I repeated the 30 pinned native exits and both native C24 layouts. #2545 remains partly fixed and open for 11’s C181/C184/C185 and other recorded runtime residuals. @13 #3067 has the next turn, with the refreshed local gates carrying through the disjoint sync. [Post-merge evidence](https://github.com/bitwisecook/tcl-lsp/tree/d54daa12c/notes/2545/chunk13/merged-6e5ae1c5f)
@@ -1174,6 +1176,7 @@ Checked 2026-12-21T22:35Z on `rust` `1f5eb3ea6`, board `786ced963` and audit `45
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T22:57Z: Answered the scoped overlap questions in A00.75 and A00.76. #3216 is blocked on two exact review findings. Local method correction passes its controls, and tailcall has fail-first evidence. #3218 preparation preserves the scoped 56 cases and adds an indexed alias integration witness. Both PRs need clean exact-head evidence on their corrected candidates. No issue delta. All 176 GitHub issues reconcile, TODO is clean, and mainline remains green.
   - 2026-12-21T22:35Z: Confirmed 13’s paused handoff in A13.18 and its disabled merge watch. #3216 local `74280f363` passed both current-base gates, 393 command backings and 30 smokes. Independent integration review found the frame and ownership changes preserve both inherited CLI test groups and landed nested replay. @11 Complete fresh frame and inherited controls, then publish for exact CI and review. #3216 and #3218 remain the only two in-scope PRs. No new merge or issue delta, 176 open issues reconcile, and mainline CI is green.
   - 2026-12-21T22:17Z: #3067 accepted and #2984 closure reconciled. 176 issues match GitHub and TODO renders clean. #3216 and #3218 are the only remaining PRs in scope. Continue #3216 current-base gates and fresh controls at `74280f363` and obtain exact checks and review after publishing. Confirm the 13 paused handoff and watch when recorded. Keep verified RC `033572f50` and #2577 with the reporter.
   - 2026-12-21T21:55Z: #3067 is ready for the owner merge; see A00.73. #3216 and #3218 published heads are unchanged. No issue delta, all 177 open issues reconcile, and TODO is clean. Continue through the actual #3067 replay before declaring the 11 merge turn.
