@@ -1,0 +1,13 @@
+{
+  "revision": "033572f50c298ed5e0fb90f63aa8b43221aa874e",
+  "tree": "2385a24d7a5eb083e019f1198e681f74b9992224",
+  "source_clean": true,
+  "version": "tcl 2.2.8-rc.1+g033572f5",
+  "build": "GIT_HASH=033572f5 TCL_LSP_VERSION=2.2.8-rc.1 CARGO_BUILD_JOBS=4 cargo build --locked --release -p tcl-cli -p tcl-lsp-server",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "environment": "isolated detached checkout, fresh target, scripts/dev/agent-build-env.sh and pinned BIG-IP dependencies",
+  "products": {
+    "target/release/tcl": "104ec0b6e7440939ad54a92321de0849c2c2290d4ebf9fb842ef9d3e79a8194f",
+    "target/release/tcl-lsp-server": "7731c86dc67c946a9d2ca751c9c0bcf5b0bd46da55407109ad4a36218017d99b"
+  }
+}

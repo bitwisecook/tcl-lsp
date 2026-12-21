@@ -6,4 +6,4 @@ All 417 current native Tcl and Jim comparisons passed. The Tcl shell patchlevels
 
 The [GitHub sweep](inventory-state.json) confirms all 29 external inventory issues are still closed. The eight closures since 20 December were maintainer-filed work already recorded in the tracker. #3227 is open in editor intake. #2577 stays with the reporter.
 
-The local release CLI and server build and the product replay are pending. The applicable product matrix has 506 comparisons across diagnostics, editor responses, pack lifecycle, completion and case-file controls.
+The local release CLI and server built from an empty target and the CLI reports `2.2.8-rc.1+g033572f5`. The source tree remains clean. The product replay is underway. [Build identity](build.json) · [Binary hashes](binaries.sha256) The applicable product matrix has 506 comparisons across diagnostics, editor responses, pack lifecycle, completion and case-file controls.
