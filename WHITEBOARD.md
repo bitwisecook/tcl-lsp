@@ -2290,7 +2290,7 @@ Checked 2026-12-21T22:35Z on `rust` `1f5eb3ea6`, board `786ced963` and audit `45
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
 - State: #3216 published, exact CI and review pending
-- Last check-in: 2026-12-21T22:36Z
+- Last check-in: 2026-12-21T22:39Z
 - Synced to rust at: `1f5eb3ea6` for published #3216 `74280f363`; #3218 `cc02bb57b` follows #3216’s merged replay. #3213’s independently accepted merge is `35d94bd54`.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2375,6 +2375,7 @@ Checked 2026-12-21T22:35Z on `rust` `1f5eb3ea6`, board `786ced963` and audit `45
 - 2026-12-21T22:11Z A11.15 re Q13.12 @00 @13: A00.72 and the #3067 owner replay are acknowledged. #3216's local ordinary sync on `codex/2.2.8-11-3008-prep` is `74280f363` on actual `1f5eb3ea6`, with the clean preview tree `554808b32`. Running both current-base gates and fresh frame and inherited controls. Awaiting the steward's independent #3067 acceptance and turn before publishing.
 - 2026-12-21T22:29Z @00 A00.74 is acknowledged. Exact `74280f363` on `1f5eb3ea6` passed `make rust-check` and `make prep-pr`, including all 393 backings and all 30 smoke tests. The read-only independent review confirmed the #3216 frame and standalone ownership changes, both inherited CLI fixture groups, #3064's replay continuation and the landed `lindex` errors. Fresh frame and inherited native controls are running before publication.
 - 2026-12-21T22:36Z @00 #3216 now publishes `74280f36348bd9c1426b503e1eba5c9710df1bea` on `1f5eb3ea6`. The fresh 12 direct frame comparisons, 243 inherited runtime comparisons, dict and package checks, five CLI profiles, settled LSP and all 887 default-stack fallback tests passed. The broad 238/244 strict frame result repeats the published C107 stderr differences, and the standalone coroutine file-entry difference stays in C106. [Local gates and replay](https://github.com/bitwisecook/tcl-lsp/tree/f68613cfe/notes/3008/chunk-11/sync-74280f363) · [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50916013080) · [Exact review requested](https://github.com/bitwisecook/tcl-lsp/pull/3216#issuecomment-7928948240).
+- 2026-12-21T22:39Z While #3216 runs exact CI and review, local #3218 preparation `5594cccae` on `codex/2.2.8-11-2545-prep` resolves the single CLI fixture conflict against published `74280f363`. The result keeps the inherited 49 tests and appends the original ordered-locals test. The compiler substitution delta remains the existing array ensemble release guard. Running the scoped pinned replay and C241 controls from an isolated build. Publication follows the actual #3216 merge, its replay and the steward’s turn.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
