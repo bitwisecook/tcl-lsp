@@ -637,6 +637,7 @@ fn unit_of(
             dialect: Some(profile),
             external_call_sites,
             declared_commands: Some(&declared),
+            source_binding_files: None,
         },
     )
 }
