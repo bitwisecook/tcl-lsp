@@ -20,15 +20,12 @@
 //! [`NativeLowering::CellReadModifyWrite`](crate::native_lowering::NativeLowering):
 //! one place, read then written; the possible failure is the operation's.
 //!
-//! All three operations have a registry-owned direct route, and each is
-//! the value computation the runtime adapters call — `ValueOps::int_add`,
-//! `var::append_bytes`, `var::lappend_value` — over [`ConstOps`], with the
-//! lattice write as the compile-time store. The release rules are the
-//! adapter's: the increment's base and step are read under the target's
-//! numeral grammar (`010` is 9 up to 8.6 and 11 from 9.0), an overflow
-//! widens from 8.5 and declines under 8.4 or an unnamed release, and a
-//! list append over a value that is not a list is the program's error,
-//! which is never a value.
+//! All three operations have a registry-owned direct route over
+//! [`ConstOps`], with the lattice write as the compile-time store. The
+//! increment's base and step are read under the target's numeral grammar
+//! and the route declines if possible dispatch paths disagree on the store.
+//! Appends use the runtime's value computations, `var::append_bytes` and
+//! `var::lappend_value`.
 //!
 //! A place the existence rung proves unbound is an absent cell
 //! (`docs/design/compiler/value-transfers.md` § *Existence*, the release
@@ -40,7 +37,6 @@
 
 use tcl_dialect::TclVersion;
 use tcl_dialect::model::{Family, SpecSurface, SurfaceQuery, surface_admits};
-use tcl_syntax::value::ValueOps;
 
 use crate::completion::{CompletionCode, CompletionCodeDomain};
 use crate::native_lowering::CellUpdate;
@@ -63,9 +59,8 @@ use super::route::{EvalRoute, NativeEvalId};
 
 const NORMAL: &[CompletionCode] = &[CompletionCode::Ok];
 
-/// The revision of the registry-owned cell-update evaluators: 2 is the
-/// shared cores over `ConstOps`; 1 was the checked arithmetic they replaced.
-const REVISION: u64 = 2;
+/// The revision of the registry-owned cell-update evaluators.
+const REVISION: u64 = 3;
 
 /// Whether a read-modify-write command whose spec declares `safe_on_uninit`
 /// surfaces `rows` creates an absent cell under `release` — the release rule
@@ -243,8 +238,7 @@ impl CellUpdateSemantics {
                     .first()
                     .cloned()
                     .unwrap_or_else(|| ConstValue::int(1));
-                ops.int_add(current.as_ref(), &step)
-                    .map_err(|error| ops.decline_value(&error))
+                ops.increment_cell(current.as_ref(), &step, !place.is_element())
             }
             CellUpdate::Append => Ok(tcl_cmd_core::var::append_bytes(&mut ops, current, &values)),
             CellUpdate::ListAppend => tcl_cmd_core::var::lappend_value(&mut ops, current, &values)

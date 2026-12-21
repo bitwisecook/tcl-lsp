@@ -2282,6 +2282,17 @@ impl NamespacePathHistory {
         at: u32,
         body: Option<Span>,
     ) -> impl Iterator<Item = Option<&[String]>> {
+        self.possible_path_writes(namespace, at, body)
+            .map(|(_, path)| path)
+    }
+
+    /// Path alternatives with their installation offsets to check lifetime.
+    pub(super) fn possible_path_writes(
+        &self,
+        namespace: &str,
+        at: u32,
+        body: Option<Span>,
+    ) -> impl Iterator<Item = (u32, Option<&[String]>)> {
         let writes = self.0.get(namespace).map_or(&[][..], Vec::as_slice);
         let last_local = writes
             .iter()
@@ -2294,8 +2305,8 @@ impl NamespacePathHistory {
                 write.definition_body.is_none() && write.at < span.start() && !write.conditional
             })
         });
-        let initial =
-            (last_local.is_none() && last_before_definition.is_none()).then_some(Some(&[][..]));
+        let initial = (last_local.is_none() && last_before_definition.is_none())
+            .then_some((0, Some(&[][..])));
         initial.into_iter().chain(
             writes
                 .iter()
@@ -2309,7 +2320,7 @@ impl NamespacePathHistory {
                         body.is_some() || write.at < at
                     }
                 })
-                .map(|write| write.entries.as_deref()),
+                .map(|write| (write.at, write.entries.as_deref())),
         )
     }
 }
@@ -2673,6 +2684,10 @@ pub struct AnalysisResult {
     /// creations by different classes at the same qualified name, which the
     /// rename safety gate treats as ambiguous.
     pub instance_command_bindings: Vec<InstanceCommandBinding>,
+    /// Positions of straight-line procedure or alias installations that can
+    /// destroy a class command previously occupying the same slot.
+    #[doc(hidden)]
+    pub command_replacements: HashMap<String, Vec<u32>>,
     /// Names dropped from [`Self::instance_classes`] because a *registry*
     /// object-factory binding (Tk widget path, tcllib naming factory) saw
     /// the same name bound to two different classes somewhere in the file
@@ -3307,6 +3322,8 @@ pub struct InstanceCommandBinding {
     pub class_q: String,
     /// Byte offset of the command that created the instance.
     pub creation_offset: u32,
+    /// Continuing past this creation requires it to complete successfully.
+    pub definite: bool,
 }
 
 /// Which `auto_path` mutation wrote an [`AutoPathEntry`].

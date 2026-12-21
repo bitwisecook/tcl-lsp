@@ -42,7 +42,7 @@ pub type EnsembleMap = Vec<(Vec<u8>, Vec<Vec<u8>>)>;
 
 /// An ensemble command's configuration (the payload of
 /// [`Command::Ensemble`](crate::interp::Command)).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EnsembleConfig {
     /// The namespace subcommands dispatch into (default targets are
     /// `<ns>::<sub>`); the ns `namespace ensemble create` ran in.

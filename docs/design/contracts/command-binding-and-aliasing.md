@@ -178,6 +178,21 @@ to a command that neither the registry nor this document declares. Packages
 loaded by `package require` are assumed not to delete global commands. A
 self-rename is judged only once both names resolve from `::` (#3110).
 
+The compiler's typed command-binding sites also track whether `source` or a
+native extension initializer may execute code outside the analysed module
+before the site runs. The positioned state carries this fact into later
+procedure entries. A store whose original command may have been replaced
+cannot be removed as a builtin assignment (#2953). A package load retains
+its existing, more general command-domain opacity.
+
+Workspace diagnostics may prove an initial absolute source against the exact
+file bytes the host read. The proof models a project entry in a stock Tcl
+interpreter. It requires a declaration-only library and checks the entry
+script and every declared body for calls that preserve the binding table.
+An unread library, a relative source path, or a known workspace caller
+that may supply an inherited interpreter state keeps the typed sites
+conservative. Single-file optimisation does not supply workspace evidence.
+
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
 dispatch, anchored at the global namespace**, and prepends the frozen prefix
@@ -212,9 +227,13 @@ An ensemble command maps `ens sub …` → a target: default `::ens::sub`, or vi
 `-prefix 0`; `-subcommands` restricts the set; `-unknown` handles misses.
 Treat ensemble subcommand dispatch as a **resolution step declared in the
 registry**, so `string cat`, `dict get`, `info exists` resolve uniformly. The
-compiler rewrites `dict for`/`dict map` to the canonical
-`::tcl::dict::for` / `::tcl::dict::map` (an interpreter barrier) — that
-rewrite *is* the ensemble alias; generalise it rather than special-casing each.
+two runtimes install `::dict` as a configurable ensemble on Tcl 8.5 and
+later. Its initial map comes from the registry's subcommands for the active
+release and points to the `::tcl::dict::*` implementations. The TclVM
+compiled `dict for` and `dict map` paths check the live ensemble and target
+before using the built-in loop. A configured target otherwise runs through
+ordinary ensemble dispatch. The same check keeps intrinsic guards tied to
+the shipped map and its live backing commands.
 
 ## AOT compiler implications — the binding lattice
 

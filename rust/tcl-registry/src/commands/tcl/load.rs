@@ -90,7 +90,8 @@ pub fn spec() -> CommandSpec {
             // loaded package's own initialisation script can call straight
             // back into whatever this file has defined, so this file's
             // visible call sites are no longer the complete caller set.
-            | Traits::LOADS_EXTERNAL_UNIT,
+            | Traits::LOADS_EXTERNAL_UNIT
+            | Traits::LOADS_NATIVE_EXTENSION,
         // Positional-argument count only: 1 (fileName alone) to 3
         // (fileName + prefix/packageName + interp) in every version.
         // `check_simple_arity` (tcl-compiler) skips leading words that
