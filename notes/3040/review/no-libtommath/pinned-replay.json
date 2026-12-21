@@ -1,0 +1,1111 @@
+{
+  "head": "074c504f8603328e6bcc0193cafe7144a967cbf8",
+  "sha256": {
+    "tclvm": "a1d2557d0bd34914de55bb0986c3270c8d68f91ccd03d332bc4b48162a3d32dd",
+    "examples/run_script": "787afd523498ff412e08581fdf89898efa9477697f3c8b12b73a2d246e8e81f1",
+    "tcl": "7515a22e94998e37452d256af2a4259f8347e404a74a147f93366fab68c162f1"
+  },
+  "rows": [
+    {
+      "version": "8.4.20",
+      "fixture": "builtin_dict_ensemble.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.5.19",
+      "fixture": "builtin_dict_ensemble.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\ntarget ::tcl::dict::size\nmembers {append create exists filter for get incr info keys lappend merge remove replace set size unset update values with}\narity 1 {wrong # args: should be \"dict size dictionary\"}\nqualified 1 {wrong # args: should be \"::tcl::dict::size dictionary\"}\n{dict set d} 1 {wrong # args: should be \"dict set varName key ?key ...? value\"} NONE\n{dict unset d} 1 {wrong # args: should be \"dict unset varName key ?key ...?\"} NONE\n{dict incr d} 1 {wrong # args: should be \"dict incr varName key ?increment?\"} NONE\n{dict append d} 1 {wrong # args: should be \"dict append varName key ?value ...?\"} NONE\n{dict lappend d} 1 {wrong # args: should be \"dict lappend varName key ?value ...?\"} NONE\n{::tcl::dict::set d} 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\n{::tcl::dict::unset d} 1 {wrong # args: should be \"::tcl::dict::unset varName key ?key ...?\"} NONE\ninitial 1\nadded {supplied sample} remapped {supplied {a 1}}\nrestored 1 size 1\nonly_size 1 {unknown or ambiguous subcommand \"get\": must be size}\nrestored_members {} 1\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\ntarget ::tcl::dict::size\nmembers {append create exists filter for get incr info keys lappend merge remove replace set size unset update values with}\narity 1 {wrong # args: should be \"dict size dictionary\"}\nqualified 1 {wrong # args: should be \"::tcl::dict::size dictionary\"}\n{dict set d} 1 {wrong # args: should be \"dict set varName key ?key ...? value\"} NONE\n{dict unset d} 1 {wrong # args: should be \"dict unset varName key ?key ...?\"} NONE\n{dict incr d} 1 {wrong # args: should be \"dict incr varName key ?increment?\"} NONE\n{dict append d} 1 {wrong # args: should be \"dict append varName key ?value ...?\"} NONE\n{dict lappend d} 1 {wrong # args: should be \"dict lappend varName key ?value ...?\"} NONE\n{::tcl::dict::set d} 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\n{::tcl::dict::unset d} 1 {wrong # args: should be \"::tcl::dict::unset varName key ?key ...?\"} NONE\ninitial 1\nadded {supplied sample} remapped {supplied {a 1}}\nrestored 1 size 1\nonly_size 1 {unknown or ambiguous subcommand \"get\": must be size}\nrestored_members {} 1\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\ntarget ::tcl::dict::size\nmembers {append create exists filter for get incr info keys lappend merge remove replace set size unset update values with}\narity 1 {wrong # args: should be \"dict size dictionary\"}\nqualified 1 {wrong # args: should be \"::tcl::dict::size dictionary\"}\n{dict set d} 1 {wrong # args: should be \"dict set varName key ?key ...? value\"} NONE\n{dict unset d} 1 {wrong # args: should be \"dict unset varName key ?key ...?\"} NONE\n{dict incr d} 1 {wrong # args: should be \"dict incr varName key ?increment?\"} NONE\n{dict append d} 1 {wrong # args: should be \"dict append varName key ?value ...?\"} NONE\n{dict lappend d} 1 {wrong # args: should be \"dict lappend varName key ?value ...?\"} NONE\n{::tcl::dict::set d} 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\n{::tcl::dict::unset d} 1 {wrong # args: should be \"::tcl::dict::unset varName key ?key ...?\"} NONE\ninitial 1\nadded {supplied sample} remapped {supplied {a 1}}\nrestored 1 size 1\nonly_size 1 {unknown or ambiguous subcommand \"get\": must be size}\nrestored_members {} 1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.6.18",
+      "fixture": "builtin_dict_ensemble.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\ntarget ::tcl::dict::size\nmembers {append create exists filter for get incr info keys lappend map merge remove replace set size unset update values with}\narity 1 {wrong # args: should be \"dict size dictionary\"}\nqualified 1 {wrong # args: should be \"::tcl::dict::size dictionary\"}\n{dict set d} 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{dict unset d} 1 {wrong # args: should be \"dict unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\n{dict incr d} 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\n{dict append d} 1 {wrong # args: should be \"dict append dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{dict lappend d} 1 {wrong # args: should be \"dict lappend dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{::tcl::dict::set d} 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{::tcl::dict::unset d} 1 {wrong # args: should be \"::tcl::dict::unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\ninitial 1\nadded {supplied sample} remapped {supplied {a 1}}\nrestored 1 size 1\nonly_size 1 {unknown or ambiguous subcommand \"get\": must be size}\nrestored_members {} 1\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\ntarget ::tcl::dict::size\nmembers {append create exists filter for get incr info keys lappend map merge remove replace set size unset update values with}\narity 1 {wrong # args: should be \"dict size dictionary\"}\nqualified 1 {wrong # args: should be \"::tcl::dict::size dictionary\"}\n{dict set d} 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{dict unset d} 1 {wrong # args: should be \"dict unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\n{dict incr d} 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\n{dict append d} 1 {wrong # args: should be \"dict append dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{dict lappend d} 1 {wrong # args: should be \"dict lappend dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{::tcl::dict::set d} 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{::tcl::dict::unset d} 1 {wrong # args: should be \"::tcl::dict::unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\ninitial 1\nadded {supplied sample} remapped {supplied {a 1}}\nrestored 1 size 1\nonly_size 1 {unknown or ambiguous subcommand \"get\": must be size}\nrestored_members {} 1\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\ntarget ::tcl::dict::size\nmembers {append create exists filter for get incr info keys lappend map merge remove replace set size unset update values with}\narity 1 {wrong # args: should be \"dict size dictionary\"}\nqualified 1 {wrong # args: should be \"::tcl::dict::size dictionary\"}\n{dict set d} 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{dict unset d} 1 {wrong # args: should be \"dict unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\n{dict incr d} 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\n{dict append d} 1 {wrong # args: should be \"dict append dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{dict lappend d} 1 {wrong # args: should be \"dict lappend dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{::tcl::dict::set d} 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{::tcl::dict::unset d} 1 {wrong # args: should be \"::tcl::dict::unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\ninitial 1\nadded {supplied sample} remapped {supplied {a 1}}\nrestored 1 size 1\nonly_size 1 {unknown or ambiguous subcommand \"get\": must be size}\nrestored_members {} 1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.0.5",
+      "fixture": "builtin_dict_ensemble.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\ntarget ::tcl::dict::size\nmembers {append create exists filter for get getdef getwithdefault incr info keys lappend map merge remove replace set size unset update values with}\narity 1 {wrong # args: should be \"dict size dictionary\"}\nqualified 1 {wrong # args: should be \"::tcl::dict::size dictionary\"}\n{dict set d} 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{dict unset d} 1 {wrong # args: should be \"dict unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\n{dict incr d} 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\n{dict append d} 1 {wrong # args: should be \"dict append dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{dict lappend d} 1 {wrong # args: should be \"dict lappend dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{::tcl::dict::set d} 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{::tcl::dict::unset d} 1 {wrong # args: should be \"::tcl::dict::unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\ninitial 1\nadded {supplied sample} remapped {supplied {a 1}}\nrestored 1 size 1\nonly_size 1 {unknown or ambiguous subcommand \"get\": must be size}\nrestored_members {} 1\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\ntarget ::tcl::dict::size\nmembers {append create exists filter for get getdef getwithdefault incr info keys lappend map merge remove replace set size unset update values with}\narity 1 {wrong # args: should be \"dict size dictionary\"}\nqualified 1 {wrong # args: should be \"::tcl::dict::size dictionary\"}\n{dict set d} 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{dict unset d} 1 {wrong # args: should be \"dict unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\n{dict incr d} 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\n{dict append d} 1 {wrong # args: should be \"dict append dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{dict lappend d} 1 {wrong # args: should be \"dict lappend dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{::tcl::dict::set d} 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{::tcl::dict::unset d} 1 {wrong # args: should be \"::tcl::dict::unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\ninitial 1\nadded {supplied sample} remapped {supplied {a 1}}\nrestored 1 size 1\nonly_size 1 {unknown or ambiguous subcommand \"get\": must be size}\nrestored_members {} 1\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\ntarget ::tcl::dict::size\nmembers {append create exists filter for get getdef getwithdefault incr info keys lappend map merge remove replace set size unset update values with}\narity 1 {wrong # args: should be \"dict size dictionary\"}\nqualified 1 {wrong # args: should be \"::tcl::dict::size dictionary\"}\n{dict set d} 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{dict unset d} 1 {wrong # args: should be \"dict unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\n{dict incr d} 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\n{dict append d} 1 {wrong # args: should be \"dict append dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{dict lappend d} 1 {wrong # args: should be \"dict lappend dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{::tcl::dict::set d} 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{::tcl::dict::unset d} 1 {wrong # args: should be \"::tcl::dict::unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\ninitial 1\nadded {supplied sample} remapped {supplied {a 1}}\nrestored 1 size 1\nonly_size 1 {unknown or ambiguous subcommand \"get\": must be size}\nrestored_members {} 1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.1.0",
+      "fixture": "builtin_dict_ensemble.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\ntarget ::tcl::dict::size\nmembers {append create exists filter for get getdef getwithdefault incr info keys lappend map merge remove replace set size unset update values with}\narity 1 {wrong # args: should be \"dict size dictionary\"}\nqualified 1 {wrong # args: should be \"::tcl::dict::size dictionary\"}\n{dict set d} 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{dict unset d} 1 {wrong # args: should be \"dict unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\n{dict incr d} 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\n{dict append d} 1 {wrong # args: should be \"dict append dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{dict lappend d} 1 {wrong # args: should be \"dict lappend dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{::tcl::dict::set d} 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{::tcl::dict::unset d} 1 {wrong # args: should be \"::tcl::dict::unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\ninitial 1\nadded {supplied sample} remapped {supplied {a 1}}\nrestored 1 size 1\nonly_size 1 {unknown or ambiguous subcommand \"get\": must be size}\nrestored_members {} 1\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\ntarget ::tcl::dict::size\nmembers {append create exists filter for get getdef getwithdefault incr info keys lappend map merge remove replace set size unset update values with}\narity 1 {wrong # args: should be \"dict size dictionary\"}\nqualified 1 {wrong # args: should be \"::tcl::dict::size dictionary\"}\n{dict set d} 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{dict unset d} 1 {wrong # args: should be \"dict unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\n{dict incr d} 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\n{dict append d} 1 {wrong # args: should be \"dict append dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{dict lappend d} 1 {wrong # args: should be \"dict lappend dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{::tcl::dict::set d} 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{::tcl::dict::unset d} 1 {wrong # args: should be \"::tcl::dict::unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\ninitial 1\nadded {supplied sample} remapped {supplied {a 1}}\nrestored 1 size 1\nonly_size 1 {unknown or ambiguous subcommand \"get\": must be size}\nrestored_members {} 1\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\ntarget ::tcl::dict::size\nmembers {append create exists filter for get getdef getwithdefault incr info keys lappend map merge remove replace set size unset update values with}\narity 1 {wrong # args: should be \"dict size dictionary\"}\nqualified 1 {wrong # args: should be \"::tcl::dict::size dictionary\"}\n{dict set d} 1 {wrong # args: should be \"dict set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{dict unset d} 1 {wrong # args: should be \"dict unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\n{dict incr d} 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\n{dict append d} 1 {wrong # args: should be \"dict append dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{dict lappend d} 1 {wrong # args: should be \"dict lappend dictVarName key ?value ...?\"} {TCL WRONGARGS}\n{::tcl::dict::set d} 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n{::tcl::dict::unset d} 1 {wrong # args: should be \"::tcl::dict::unset dictVarName key ?key ...?\"} {TCL WRONGARGS}\ninitial 1\nadded {supplied sample} remapped {supplied {a 1}}\nrestored 1 size 1\nonly_size 1 {unknown or ambiguous subcommand \"get\": must be size}\nrestored_members {} 1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.4.20",
+      "fixture": "builtin-dict-ensemble.tcl",
+      "mode": "file",
+      "C": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "bad option \"ensemble\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n    while executing\n\"namespace ensemble create -command ::probe::table -map {read ::probe::value}\"\n    (in namespace eval \"::probe\" script line 3)\n    invoked from within\n\"namespace eval ::probe {\n    proc value {key} { return [list supplied $key] }\n    namespace ensemble create -command ::probe::table -map {read ::probe...\"\n    (file \"/workspace/tcl-lsp-chunk-10-3040/tmp/chunk-10/builtin-dict-ensemble.tcl\" line 1)\n"
+      },
+      "TclVM": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "unknown or ambiguous subcommand \"ensemble\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n    while executing\n\"namespace ensemble create -command ::probe::table -map {read ::probe::value}\"\n    (in namespace eval \"::probe\" script line 3)\n    invoked from within\n\"namespace eval ::probe {\n    proc value {key} { return [list supplied $key] }\n    namespace ensemble create -command ::probe::table -map {read ::probe...\"\n    (file \"/workspace/tcl-lsp-chunk-10-3040/tmp/chunk-10/builtin-dict-ensemble.tcl\" line 1)\n"
+      },
+      "standalone": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "error: bad option \"ensemble\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n"
+      }
+    },
+    {
+      "version": "8.5.19",
+      "fixture": "builtin-dict-ensemble.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.6.18",
+      "fixture": "builtin-dict-ensemble.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.0.5",
+      "fixture": "builtin-dict-ensemble.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.1.0",
+      "fixture": "builtin-dict-ensemble.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.4.20",
+      "fixture": "dict_callback_usage.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.5.19",
+      "fixture": "dict_callback_usage.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\nwrite 1 {wrong # args: should be \"dict incr varName key ?increment?\"} NONE\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVar valueVar} dictionary script\"} NONE\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVar valueVar} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped varName key ?key ...? value\"} NONE\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\nwrite 1 {wrong # args: should be \"dict incr varName key ?increment?\"} NONE\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVar valueVar} dictionary script\"} NONE\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVar valueVar} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped varName key ?key ...? value\"} NONE\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\nwrite 1 {wrong # args: should be \"dict incr varName key ?increment?\"} NONE\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVar valueVar} dictionary script\"} NONE\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVar valueVar} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped varName key ?key ...? value\"} NONE\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.6.18",
+      "fixture": "dict_callback_usage.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.0.5",
+      "fixture": "dict_callback_usage.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.1.0",
+      "fixture": "dict_callback_usage.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.4.20",
+      "fixture": "interp_cancel_inline_stack.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.5.19",
+      "fixture": "interp_cancel_inline_stack.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.6.18",
+      "fixture": "interp_cancel_inline_stack.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.0.5",
+      "fixture": "interp_cancel_inline_stack.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.1.0",
+      "fixture": "interp_cancel_inline_stack.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.4.20",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.5.19",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} NONE\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} NONE\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} NONE\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.6.18",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.0.5",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.1.0",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.4.20",
+      "fixture": "dict_callback_usage.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.5.19",
+      "fixture": "dict_callback_usage.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\nwrite 1 {wrong # args: should be \"dict incr varName key ?increment?\"} NONE\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVar valueVar} dictionary script\"} NONE\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVar valueVar} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped varName key ?key ...? value\"} NONE\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\nwrite 1 {wrong # args: should be \"dict incr varName key ?increment?\"} NONE\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVar valueVar} dictionary script\"} NONE\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVar valueVar} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped varName key ?key ...? value\"} NONE\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\nwrite 1 {wrong # args: should be \"dict incr varName key ?increment?\"} NONE\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVar valueVar} dictionary script\"} NONE\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVar valueVar} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped varName key ?key ...? value\"} NONE\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.6.18",
+      "fixture": "dict_callback_usage.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.0.5",
+      "fixture": "dict_callback_usage.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.1.0",
+      "fixture": "dict_callback_usage.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "read 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\nwrite 1 {wrong # args: should be \"dict incr dictVarName key ?increment?\"} {TCL WRONGARGS}\nqualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nsame_member 1 {wrong # args: should be \"::tcl::dict::for {keyVarName valueVarName} dictionary script\"} {TCL WRONGARGS}\nusage_text 1 {wrong # args: should be \"::tcl::dict::for custom text\"} CUSTOM\nfilter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ncompiled 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nenter 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\nleave 1 {wrong # args: should be \"dict get dictionary ?key ...?\"}\ntraced_outer 0 {}\nouter 1 {wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"}\nfixed_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nfixed_value {key value}\nmapped_arity 1 {wrong # args: should be \"dict mapped dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nparameter_arity 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.4.20",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.5.19",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} NONE\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} NONE\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} NONE\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key key ...?\"} NONE\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.6.18",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.0.5",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.1.0",
+      "fixture": "dict_reconfigured_callbacks.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "original 1 from_callback 0\nno_op 1 from_callback 0\nchanged_map replaced {a 1 b 2} {a 1 b 2}\nmapped 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nfixed 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\ntarget_arity 1 {wrong # args: should be \"dict mapped\"} {TCL WRONGARGS}\neval_qualified 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_ensemble 1 {wrong # args: should be \"dict get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_list 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nalias_fixed 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_forwarded 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_wrapper 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nalias_eval 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\neval_success 2\neval_list_success 3\nalias_success {key value}\nrestored 1 from_callback 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.4.20",
+      "fixture": "dict-mapped-zero-fixed-control.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.4.20",
+      "fixture": "dict-mapped-zero-fixed-control.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.5.19",
+      "fixture": "dict-mapped-zero-fixed-control.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set varName key ?key ...? value\"} NONE\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key key ...?\"} NONE\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set varName key ?key ...? value\"} NONE\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key key ...?\"} NONE\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.5.19",
+      "fixture": "dict-mapped-zero-fixed-control.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set varName key ?key ...? value\"} NONE\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key key ...?\"} NONE\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set varName key ?key ...? value\"} NONE\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key key ...?\"} NONE\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set varName key ?key ...? value\"} NONE\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key key ...?\"} NONE\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.6.18",
+      "fixture": "dict-mapped-zero-fixed-control.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.6.18",
+      "fixture": "dict-mapped-zero-fixed-control.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.0.5",
+      "fixture": "dict-mapped-zero-fixed-control.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.0.5",
+      "fixture": "dict-mapped-zero-fixed-control.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.1.0",
+      "fixture": "dict-mapped-zero-fixed-control.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.1.0",
+      "fixture": "dict-mapped-zero-fixed-control.tcl",
+      "mode": "stdin",
+      "C": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"::tcl::dict::get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "missing_set 1 {wrong # args: should be \"dict mapped_set dictVarName key ?key ...? value\"} {TCL WRONGARGS}\nmissing_get 1 {wrong # args: should be \"dict mapped_get dictionary ?key ...?\"} {TCL WRONGARGS}\nvalid_set {red value}\nvalid_get value\nrestored 1 1 value\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.4.20",
+      "fixture": "ordinary-procedure-baseline.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.5.19",
+      "fixture": "ordinary-procedure-baseline.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} NONE\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"value x\"} NONE\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} NONE\nsupplied {ok word}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.6.18",
+      "fixture": "ordinary-procedure-baseline.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.0.5",
+      "fixture": "ordinary-procedure-baseline.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.1.0",
+      "fixture": "ordinary-procedure-baseline.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.4.20",
+      "fixture": "ensemble-procedure-arity-control.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.5.19",
+      "fixture": "ensemble-procedure-arity-control.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} NONE\ndict 1 {wrong # args: should be \"dict mapped x\"} NONE\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"value x\"} NONE\ndict 1 {wrong # args: should be \"dict mapped x\"} NONE\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} NONE\ndict 1 {wrong # args: should be \"dict mapped x\"} NONE\nsupplied {ok word}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "8.6.18",
+      "fixture": "ensemble-procedure-arity-control.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.0.5",
+      "fixture": "ensemble-procedure-arity-control.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      }
+    },
+    {
+      "version": "9.1.0",
+      "fixture": "ensemble-procedure-arity-control.tcl",
+      "mode": "file",
+      "C": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\ndict 1 {wrong # args: should be \"dict mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      }
+    }
+  ],
+  "failed_comparisons": []
+}
