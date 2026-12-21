@@ -547,7 +547,7 @@ issue	github_state	state_reason	labels	audit_status
 3027	closed	completed		verified complete
 3029	closed	completed		verified complete
 3039	closed	completed	bug	verified complete
-3040	open		bug	behaviour verified
+3040	closed	completed	bug	verified complete
 3059	closed	completed	bug,cli,lsp	verified complete
 3060	closed	completed	bug,registry	verified complete
 3070	closed	completed	bug,compiler	verified complete

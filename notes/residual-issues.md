@@ -131,7 +131,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3027](https://github.com/bitwisecook/tcl-lsp/issues/3027) | C234 | Verified complete and closed: #3050 merged at `c9321c73` |
 | [#3029](https://github.com/bitwisecook/tcl-lsp/issues/3029) | C235 | Verified complete and closed: #3054 merged at `5fef6418a` |
 | [#3039](https://github.com/bitwisecook/tcl-lsp/issues/3039) | [Tcllib package providers](3039/README.md) | Verified complete and closed: #3055 merged at `df34b7b46` |
-| [#3040](https://github.com/bitwisecook/tcl-lsp/issues/3040) | C241 | Support configuration of the built-in dict ensemble in TclVM |
+| [#3040](https://github.com/bitwisecook/tcl-lsp/issues/3040) | C241 | Verified complete and closed after #3069 merged at `a38f84a5e`. Ordinary user-ensemble usage and compiler precision remain tracked under #3005. |
 
 ## Performance and tooling
 
