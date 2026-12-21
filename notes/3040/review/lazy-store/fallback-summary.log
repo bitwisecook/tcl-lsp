@@ -1,0 +1,61 @@
+warning: tcl-runtime@0.1.0: libtommath source not found; bignum backend disabled
+     Running unittests src/lib.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/99a10bd43a7b7417/out/tcl_runtime-99a10bd43a7b7417)
+test cmd_dict::tests::dict_set_in_a_proc_keeps_the_value_unstringified ... ok
+test result: ok. 689 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.49s
+     Running tests/array_trace_oracle.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/380dc793a6bdfc04/out/array_trace_oracle-380dc793a6bdfc04)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+     Running tests/capi_surface.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/e7f20ad544699437/out/capi_surface-e7f20ad544699437)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+     Running tests/character_units.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/7646f5162debceb8/out/character_units-7646f5162debceb8)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/engine.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/02ef9976455c134b/out/engine-02ef9976455c134b)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/ensemble_release_surface.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/9de31210cdd8f00e/out/ensemble_release_surface-9de31210cdd8f00e)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+     Running tests/expanded_invoke_semantics.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/e7ff41099632da17/out/expanded_invoke_semantics-e7ff41099632da17)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+     Running tests/expr_operand_substitution.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/067d08d2ca9bcbd5/out/expr_operand_substitution-067d08d2ca9bcbd5)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/extension_commands.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/67eba3baadec8974/out/extension_commands-67eba3baadec8974)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+     Running tests/header_refcount.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/ded72789714d648e/out/header_refcount-ded72789714d648e)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/incr_absent_release.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/3eef04081bf63ece/out/incr_absent_release-3eef04081bf63ece)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+     Running tests/integer_argument_reads.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/01c0dd69056d6399/out/integer_argument_reads-01c0dd69056d6399)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/integer_reads_release.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/6bd2fda9878ab4b4/out/integer_reads_release-6bd2fda9878ab4b4)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+     Running tests/list_option_release_surface.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/02a2050a1f19d520/out/list_option_release_surface-02a2050a1f19d520)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+     Running tests/literal_index_encoding.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/2a4f3457a668a63b/out/literal_index_encoding-2a4f3457a668a63b)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+     Running tests/numeric_tower_semantics.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/851fdb8affc8c461/out/numeric_tower_semantics-851fdb8affc8c461)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/out_of_range_strings.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/44859de294ed1be6/out/out_of_range_strings-44859de294ed1be6)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/parse_cut_agreement.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/2531cea47ab764ba/out/parse_cut_agreement-2531cea47ab764ba)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/parser_gaps.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/e2070b39d40e73bf/out/parser_gaps-e2070b39d40e73bf)
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+     Running tests/pkga_extension.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/f68edc6921a1df28/out/pkga_extension-f68edc6921a1df28)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+     Running tests/qualified_var_release.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/9db4b6f10a1e0b10/out/qualified_var_release-9db4b6f10a1e0b10)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+     Running tests/rename_interp_semantics.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/135f36d82f28ad0a/out/rename_interp_semantics-135f36d82f28ad0a)
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+     Running tests/run_script_builtin_surface.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/2c5b515a2892060f/out/run_script_builtin_surface-2c5b515a2892060f)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/script_completion_bytes.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/49d56916167a168c/out/script_completion_bytes-49d56916167a168c)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+     Running tests/tcl9_smoke.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/42b55ee123a5eea6/out/tcl9_smoke-42b55ee123a5eea6)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+     Running tests/tclsh_parity.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/6a2f7b491f17950b/out/tclsh_parity-6a2f7b491f17950b)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/tcltest_channel_output.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/8fbf87a41107752d/out/tcltest_channel_output-8fbf87a41107752d)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/trace_semantics.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/10acc8c711f572ae/out/trace_semantics-10acc8c711f572ae)
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+     Running tests/wide_min_spelling.rs (/workspace/tcl-lsp-chunk-10-3040-base/target/debug/build/tcl-runtime/2d86fe27151e0716/out/wide_min_spelling-2d86fe27151e0716)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
