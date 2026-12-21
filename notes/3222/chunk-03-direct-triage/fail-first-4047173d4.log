@@ -1,0 +1,23 @@
+running 1 test
+
+thread 'renamed_nested_increment_preserves_liveness' (543883) panicked at rust/tcl-cli/tests/value_transfers_cli_opt.rs:97:13:
+assertion `left == right` failed: tclsh8.4:
+namespace eval ns {}
+rename incr ns::plus
+proc ::ns::p {} {set n 41; puts [plus n]; puts 41}
+ns::p
+
+
+  left: ScriptOutcome { exit_code: Some(0), stdout: [52, 50, 10, 52, 49, 10], stderr: [] }
+ right: ScriptOutcome { exit_code: Some(0), stdout: [52, 50, 10, 52, 50, 10], stderr: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test renamed_nested_increment_preserves_liveness ... FAILED
+
+failures:
+
+failures:
+    renamed_nested_increment_preserves_liveness
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 68 filtered out; finished in 3.00s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli_opt`
