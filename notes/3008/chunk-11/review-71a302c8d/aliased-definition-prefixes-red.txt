@@ -1,0 +1,42 @@
+8.6 native
+plain source 3 1
+fixedClassBody source 8 1
+chainedBody source 13 1
+fixedBody proc 1 0
+dynamicBody source 17 1
+forwardedBody proc 1 0
+8.6 published standalone
+plain proc 1 0
+fixedClassBody proc 1 0
+chainedBody proc 1 0
+fixedBody proc 1 0
+dynamicBody proc 1 0
+forwardedBody proc 1 0
+9.0 native
+plain source 5 1
+fixedClassBody source 9 1
+chainedBody source 13 1
+fixedBody proc 1 0
+dynamicBody proc 1 0
+forwardedBody proc 1 0
+9.0 published standalone
+plain proc 1 0
+fixedClassBody proc 1 0
+chainedBody proc 1 0
+fixedBody proc 1 0
+dynamicBody proc 1 0
+forwardedBody proc 1 0
+9.1 native
+plain source 5 1
+fixedClassBody source 9 1
+chainedBody source 13 1
+fixedBody proc 1 0
+dynamicBody proc 1 0
+forwardedBody proc 1 0
+9.1 published standalone
+plain proc 1 0
+fixedClassBody proc 1 0
+chainedBody proc 1 0
+fixedBody proc 1 0
+dynamicBody proc 1 0
+forwardedBody proc 1 0

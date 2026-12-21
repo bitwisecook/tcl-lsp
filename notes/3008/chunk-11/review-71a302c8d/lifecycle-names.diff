@@ -1,0 +1,125 @@
+diff --git a/runtime/rust/src/interp.rs b/runtime/rust/src/interp.rs
+index 056999d9e..4aeae0ca1 100644
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -289 +289 @@ struct CmdFrame {
+-    /// `method-name` is empty for a constructor/destructor.
++    /// Lifecycle methods use their display names, `<constructor>` and `<destructor>`.
+@@ -11258 +11258,2 @@ impl Interp {
+-                    MethodFrameWhat::Constructor | MethodFrameWhat::Destructor => Vec::new(),
++                    MethodFrameWhat::Constructor => b"<constructor>".to_vec(),
++                    MethodFrameWhat::Destructor => b"<destructor>".to_vec(),
+diff --git a/rust/tcl-vm/src/cmd_frames.rs b/rust/tcl-vm/src/cmd_frames.rs
+index 4352e984b..b9cf91aac 100644
+--- a/rust/tcl-vm/src/cmd_frames.rs
++++ b/rust/tcl-vm/src/cmd_frames.rs
+@@ -136 +136 @@ pub(crate) enum FrameOwner {
+-        name: Option<String>,
++        name: String,
+@@ -419,3 +418,0 @@ impl CommandFrame {
+-                if let Some(name) = name {
+-                    words.extend([Value::string("method"), Value::string(name.as_str())]);
+-                }
+@@ -422,0 +420,2 @@ impl CommandFrame {
++                    Value::string("method"),
++                    Value::string(name.as_str()),
+diff --git a/rust/tcl-vm/src/cmd_oo.rs b/rust/tcl-vm/src/cmd_oo.rs
+index 81e7dc4b6..987bec17e 100644
+--- a/rust/tcl-vm/src/cmd_oo.rs
++++ b/rust/tcl-vm/src/cmd_oo.rs
+@@ -220 +220,5 @@ impl OoFrame {
+-        let name = (!matches!(name, "" | "<destructor>")).then(|| name.to_owned());
++        let name = if name.is_empty() {
++            "<constructor>"
++        } else {
++            name
++        };
+@@ -222 +226 @@ impl OoFrame {
+-            name,
++            name: name.to_owned(),
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/info_frame_lifecycle_methods.expect b/rust/tcl-vm/tests/data/tclsh_parity/info_frame_lifecycle_methods.expect
+new file mode 100644
+index 000000000..4dd237259
+--- /dev/null
++++ b/rust/tcl-vm/tests/data/tclsh_parity/info_frame_lifecycle_methods.expect
+@@ -0,0 +1,50 @@
++==== 8.4 file ====
++legacy
++==== 8.4 stdin ====
++legacy
++==== 8.5 file ====
++legacy
++==== 8.5 stdin ====
++legacy
++==== 8.6 file ====
++1 <constructor> ::C 0
++1 control ::C 0
++1 <destructor> ::C 0
++1 <constructor> ::C 0
++1 control ::C 0
++1 <destructor> ::C 0
++==== 8.6 stdin ====
++1 <constructor> ::C 0
++1 control ::C 0
++1 <destructor> ::C 0
++1 <constructor> ::C 0
++1 control ::C 0
++1 <destructor> ::C 0
++==== 9.0 file ====
++1 <constructor> ::C 0
++1 control ::C 0
++1 <destructor> ::C 0
++1 <constructor> ::C 0
++1 control ::C 0
++1 <destructor> ::C 0
++==== 9.0 stdin ====
++1 <constructor> ::C 0
++1 control ::C 0
++1 <destructor> ::C 0
++1 <constructor> ::C 0
++1 control ::C 0
++1 <destructor> ::C 0
++==== 9.1 file ====
++1 <constructor> ::C 0
++1 control ::C 0
++1 <destructor> ::C 0
++1 <constructor> ::C 0
++1 control ::C 0
++1 <destructor> ::C 0
++==== 9.1 stdin ====
++1 <constructor> ::C 0
++1 control ::C 0
++1 <destructor> ::C 0
++1 <constructor> ::C 0
++1 control ::C 0
++1 <destructor> ::C 0
+diff --git a/rust/tcl-vm/tests/data/tclsh_parity/info_frame_lifecycle_methods.tcl b/rust/tcl-vm/tests/data/tclsh_parity/info_frame_lifecycle_methods.tcl
+new file mode 100644
+index 000000000..00b236c0d
+--- /dev/null
++++ b/rust/tcl-vm/tests/data/tclsh_parity/info_frame_lifecycle_methods.tcl
+@@ -0,0 +1,24 @@
++switch [llength [info commands ::oo::class]] {
++    0 {puts legacy}
++    default {
++        proc describe {frame} {
++            set method {}
++            switch [dict exists $frame method] {
++                1 {set method [dict get $frame method]}
++            }
++            puts [list [dict exists $frame method] $method [dict get $frame class] [dict exists $frame proc]]
++        }
++        oo::class create C {
++            constructor {} {describe [info frame 0]}
++            destructor {describe [info frame 0]}
++            method control {} {describe [info frame 0]}
++        }
++        C create o
++        o control
++        o destroy
++        oo::class create Kid {superclass C}
++        Kid create child
++        child control
++        child destroy
++    }
++}

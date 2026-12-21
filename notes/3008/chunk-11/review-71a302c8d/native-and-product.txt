@@ -1,0 +1,42 @@
+8.6 aliased-definition-frame.tcl native / standalone / TclVM
+literal source 4 1
+dynamic source 6 1
+literal proc 1 0
+dynamic proc 1 0
+literal source 4 1
+dynamic source 6 1
+8.6 lifecycle-method-frame.tcl native / standalone / TclVM
+ctor <constructor>
+dtor <destructor>
+ctor {}
+dtor {}
+ctor {}
+dtor {}
+9.0 aliased-definition-frame.tcl native / standalone / TclVM
+literal source 4 1
+dynamic proc 1 0
+literal proc 1 0
+dynamic proc 1 0
+literal source 4 1
+dynamic proc 1 0
+9.0 lifecycle-method-frame.tcl native / standalone / TclVM
+ctor <constructor>
+dtor <destructor>
+ctor {}
+dtor {}
+ctor {}
+dtor {}
+9.1 aliased-definition-frame.tcl native / standalone / TclVM
+literal source 4 1
+dynamic proc 1 0
+literal proc 1 0
+dynamic proc 1 0
+literal source 4 1
+dynamic proc 1 0
+9.1 lifecycle-method-frame.tcl native / standalone / TclVM
+ctor <constructor>
+dtor <destructor>
+ctor {}
+dtor {}
+ctor {}
+dtor {}
