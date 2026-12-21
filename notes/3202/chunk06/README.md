@@ -13,3 +13,5 @@ python3 notes/3202/chunk06/replay.py \
 ```
 
 The runner keeps each fixture in a separate directory and calls `tcl_probe.py lsp symbols --require-fresh`. The result contains the pinned interpreter outcome and the full symbol response for each row.
+
+The same 15-row fail-first check on fresh final-release-baseline `033572f50c298ed5e0fb90f63aa8b43221aa874e` agrees with the earlier baseline. The nine native-success cases have no manufactured class symbol, and all six error cases keep the class absent. The server digest matches the [independent C240 release-baseline build](../../2994/chunk06/release-guard-033572f50/README.md), which passed all 98 C240 product and release-profile checks. [F3 results on the final release baseline](baseline-033572f50.json.gz)
