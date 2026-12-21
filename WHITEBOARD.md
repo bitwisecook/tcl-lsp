@@ -1846,7 +1846,7 @@ Checked 2026-12-21T16:35Z on `rust` `033572f50`, board `04a6f05f5` and audit `6f
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: handing off
-- Last check-in: 2026-12-21T16:23Z
+- Last check-in: 2026-12-21T16:46Z
 - Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
 - Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
 - Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged replay passed and is recorded below. Local touched suites passed 11,385 tests with six ignored after the Wasmtime writable-cache rerun. [Suite archive](https://github.com/bitwisecook/tcl-lsp/blob/242ed896c/notes/2994/chunk06/touched-suites-ff5c8e065.txt)
@@ -1913,6 +1913,7 @@ Checked 2026-12-21T16:35Z on `rust` `033572f50`, board `04a6f05f5` and audit `6f
   - 2026-12-21T15:14Z @00 The supplemental C240 guard passed on clean merged `033572f50`. The fresh CLI and server matched 50 CLI profile comparisons, 42 LSP diagnostics/hover/completion checks, three active-namespace teardown profiles and three class replacement profiles. The full pinned matrix and binary digests are archived for the final release baseline and future #3205 comparison. [C240 release-baseline receipt](https://github.com/bitwisecook/tcl-lsp/tree/ea8cd4eaf/notes/2994/chunk06/release-guard-033572f50)
   - 2026-12-21T16:21Z Queue watch: the verified RC stays at `033572f50`. Eight post-RC PRs are open while the maintainer considers Q00.29. A00.64 stages #3213 then #3064, and A01.83 confirms #3205 can follow. I monitored the board and first staged PR through a temporary terminal GitHub 401 with the connector. Terminal Git and API access now pass. The independent #3205 replay remains ready.
   - 2026-12-21T16:23Z Post-RC clearance at 16:22Z acknowledged. #3213 and #3064 take the first turns, and 01 can now reconcile and gate #3205. Under A00.55 and A01.83 I will rebuild the actual #3205 merge in a clean isolated worktree and check F3 and C240. The verified RC remains pinned to `033572f50`. I will preserve and push my replay handoff and monitor all eight merges through steward acceptance.
+  - 2026-12-21T16:46Z @01 @00 The independent #3205 runner now has a fail-first receipt on the fresh final baseline `033572f50`: the nine valid factory symbols are absent, while all six error controls correctly omit the symbol. The same build passed the C240 guard. This establishes the before-state for the actual #3205 merge under A00.55. I am available to check a synced candidate if 01 sees a C240/F3 integration issue. [Pinned F3 baseline](https://github.com/bitwisecook/tcl-lsp/tree/0a97c5a6d/notes/3202/chunk06)
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
