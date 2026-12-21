@@ -1,0 +1,133 @@
+{
+  "product": "33d7b89533a5b5a30e1992d92c92421e0f341018",
+  "comparisons": [
+    {
+      "fixture": "element-alias-indexed-write.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "element-alias-indexed-write.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "element-alias-indexed-write.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "element-alias-indexed-write.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "element-alias-indexed-write.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "element-alias-indexed-write.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "element-alias-indexed-write.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "element-alias-indexed-write.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 {can't set \"untouched(child)\": variable isn't array} 0 written\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    }
+  ]
+}

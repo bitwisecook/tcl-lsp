@@ -1,0 +1,33 @@
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index ef98358fd..3a7b89d69 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -13505,3 +13504,0 @@ impl Vm {
+-        if self.var_arena.element_parent(base_id).is_some() {
+-            return Err(miss(VarMiss::NotArray));
+-        }
+@@ -13510,0 +13508,3 @@ impl Vm {
++                if self.var_arena.element_parent(base_id).is_some() {
++                    return Err(miss(VarMiss::NotArray));
++                }
+diff --git a/rust/tcl-vm/tests/data/array_default_storage.expect b/rust/tcl-vm/tests/data/array_default_storage.expect
+index 35bcc8164..a8cec71c2 100644
+--- a/rust/tcl-vm/tests/data/array_default_storage.expect
++++ b/rust/tcl-vm/tests/data/array_default_storage.expect
+@@ -29,0 +30,4 @@ missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace
++unpromoted-alias-write 1 {can't set "unpromotedAlias(child)": variable isn't array} {TCL LOOKUP VARNAME unpromotedAlias}
++promoted-alias-default 0 {} {}
++promoted-alias-indexed-write 0 written {}
++promoted-alias-indexed-read 0 written {}
+diff --git a/rust/tcl-vm/tests/data/array_default_storage.tcl b/rust/tcl-vm/tests/data/array_default_storage.tcl
+index 216f0460d..225a72ecf 100644
+--- a/rust/tcl-vm/tests/data/array_default_storage.tcl
++++ b/rust/tcl-vm/tests/data/array_default_storage.tcl
+@@ -58,0 +59,7 @@ row missing-parent {array default set noSuchNamespace::a value}
++upvar #0 unpromoted(k) unpromotedAlias
++row unpromoted-alias-write {set unpromotedAlias(child) premature}
++upvar #0 promoted(k) promotedAlias
++row promoted-alias-default {array default set promotedAlias fallback}
++row promoted-alias-indexed-write {set promotedAlias(child) written}
++row promoted-alias-indexed-read {set promotedAlias(child)}
++
