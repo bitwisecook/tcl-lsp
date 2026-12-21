@@ -40,6 +40,91 @@ pub(super) struct PendingInstanceCreation {
     pub(super) execution: InterpreterExecution,
 }
 
+/// The commands a class-factory prefix walk has seen defined, in the order
+/// its statements run. A command counts only once a statement the walk has
+/// already passed defines it.
+#[derive(Debug, Clone, Default)]
+pub(super) struct PrefixWalkCommands {
+    /// Each defined command's fully-qualified name, mapped to the span of
+    /// the statement that defined it.
+    pub(super) defined: HashMap<String, Span>,
+    /// Some walked statement changed the command table in a way this walk
+    /// cannot name, so an undefined name may yet exist.
+    pub(super) opaque: bool,
+    /// Relative lookups in these namespaces may use a path the walk cannot model.
+    pub(super) unmodelled_paths: std::collections::HashSet<String>,
+    /// How many bodies the walk is inside whose frame is chosen at run
+    /// time (`uplevel 1`), where a relative name's namespace is unknown.
+    pub(super) unknown_frames: u32,
+    /// Names a body that may not have run defined, redefined or removed:
+    /// each may or may not be bound, so neither it nor a fallback past it
+    /// resolves.
+    pub(super) maybe: std::collections::HashSet<String>,
+}
+
+impl PrefixWalkCommands {
+    pub(super) fn invalidate(&mut self, name: Option<String>) {
+        if let Some(name) = name {
+            self.maybe.insert(name);
+        } else {
+            self.opaque = true;
+        }
+    }
+
+    pub(super) fn note_possible_removal(
+        &mut self,
+        namespace: &str,
+        name: Option<&str>,
+        unknown_frame: bool,
+    ) {
+        let Some(name) = name else {
+            self.opaque = true;
+            return;
+        };
+        if !name.starts_with("::") && (unknown_frame || self.unmodelled_paths.contains(namespace)) {
+            self.opaque = true;
+            return;
+        }
+        self.maybe
+            .extend(crate::naming::command_resolution_candidates::<&str>(
+                namespace,
+                &[],
+                name,
+            ));
+    }
+
+    pub(super) fn can_shadow_registry(&self, namespace: &str, name: &str) -> bool {
+        crate::naming::command_resolution_candidates::<&str>(namespace, &[], name)
+            .iter()
+            .any(|key| self.defined.contains_key(key) || self.maybe.contains(key))
+    }
+
+    pub(super) fn lookup_is_unproven(&self, namespace: &str, name: &str) -> bool {
+        self.opaque || (!name.starts_with("::") && self.unmodelled_paths.contains(namespace))
+    }
+
+    /// Restore the walk to `self`, its state before a body that may not have
+    /// run, keeping what that body may have changed as possible bindings.
+    pub(super) fn merge_maybe_run(&mut self, after: Self) {
+        let changed: Vec<String> = after
+            .defined
+            .iter()
+            .filter(|(name, span)| self.defined.get(*name) != Some(span))
+            .map(|(name, _)| name.clone())
+            .chain(
+                self.defined
+                    .keys()
+                    .filter(|name| !after.defined.contains_key(*name))
+                    .cloned(),
+            )
+            .collect();
+        self.maybe.extend(changed);
+        self.maybe.extend(after.maybe);
+        self.unmodelled_paths.extend(after.unmodelled_paths);
+        self.opaque |= after.opaque;
+    }
+}
+
 /// A registry subcommand can name an instance only if the factory head
 /// still resolves to that registry command at the creation site.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -560,6 +645,8 @@ fn shift_span(span: Span, delta: u32) -> Span {
 pub struct Analyser {
     pub(super) capture_event_substitutions: bool,
     pub(super) original_event_bodies: Vec<tcl_lexer::Span>,
+    /// Set while a class-factory prefix walk runs: see [`PrefixWalkCommands`].
+    pub(super) prefix_walk_commands: Option<PrefixWalkCommands>,
     /// Set once the run's substitution capture is withdrawn (an iRules
     /// runtime eval, an unknown binding in an unfinished event): nothing
     /// further is captured for the rest of the run.
@@ -1912,6 +1999,7 @@ impl Analyser {
             result: AnalysisResult::default(),
             capture_event_substitutions: false,
             original_event_bodies: Vec::new(),
+            prefix_walk_commands: None,
             event_capture_revoked: false,
             event_control_owner: None,
             event_control_body: None,

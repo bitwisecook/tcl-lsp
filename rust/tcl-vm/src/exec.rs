@@ -4113,7 +4113,7 @@ impl Vm {
                 let l = pop(f);
                 match tcl_cmd_core::list::lindex(self, &l, std::slice::from_ref(&idx)) {
                     Ok(v) => f.stack.push(v),
-                    Err(e) => return Tick::Return(err(e.into_message())),
+                    Err(e) => return Tick::Return(self.cmd_error(e)),
                 }
             }
             Op::LIST_INDEX_IMM => {
@@ -5716,7 +5716,7 @@ impl Vm {
                 };
                 match tcl_cmd_core::list::lindex_flat(self, list, idxs) {
                     Ok(v) => f.stack.push(v),
-                    Err(e) => return Tick::Return(err(e.into_message())),
+                    Err(e) => return Tick::Return(self.cmd_error(e)),
                 }
             }
             // `string replace $s $first $last $new` — C Tcl `INST_STR_REPLACE`.

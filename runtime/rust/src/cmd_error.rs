@@ -271,8 +271,8 @@ struct Handler {
     is_trap: bool,
     /// The `trap` errorcode prefix (a list); empty for `on`.
     pattern: Vec<u8>,
-    /// The `[resultVar ?optionsVar?]` bind list.
-    vars: Vec<u8>,
+    /// The parsed `[resultVar ?optionsVar?]` binding names.
+    vars: Vec<Vec<u8>>,
     /// The handler body, or `-` (see `is_dash`).
     script: *mut TclObj,
     /// Whether the body is the fall-through marker `-`.
@@ -312,6 +312,12 @@ fn errorcode_prefix_match(pattern: &[u8], errorcode: &[u8]) -> bool {
 /// arity, as it is in C (`try {} x` → `bad handler type "x"`).
 const HANDLER_TYPES: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
     tcl_cmd_core::prefix::OptionTable::abbreviating("handler type", &[b"finally", b"on", b"trap"]);
+
+/// Parse and validate a handler's binding list before the `try` body runs.
+fn parse_handler_variables(interp: &mut Interp, obj: *mut TclObj) -> Result<Vec<Vec<u8>>, Code> {
+    let source = obj_bytes(obj);
+    crate::parse::split_list(&source).map_err(|error| interp.report_list_error(&source, error))
+}
 
 /// `try body ?handler ...? ?finally script?` — structured exception handling
 /// (TIP 329). Handlers are `on code varList script` and `trap pattern varList
@@ -356,12 +362,16 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     Some(c) => c,
                     None => return bad_completion_code(interp, &obj_bytes(argv[j + 1])),
                 };
+                let vars = match parse_handler_variables(interp, argv[j + 2]) {
+                    Ok(vars) => vars,
+                    Err(code) => return code,
+                };
                 let script = argv[j + 3];
                 handlers.push(Handler {
                     code,
                     is_trap: false,
                     pattern: Vec::new(),
-                    vars: obj_bytes(argv[j + 2]),
+                    vars,
                     script,
                     is_dash: obj_bytes(script).as_slice() == b"-",
                 });
@@ -380,12 +390,16 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     m.extend_from_slice(b"': must be a list");
                     return interp.set_error(&m);
                 }
+                let vars = match parse_handler_variables(interp, argv[j + 2]) {
+                    Ok(vars) => vars,
+                    Err(code) => return code,
+                };
                 let script = argv[j + 3];
                 handlers.push(Handler {
                     code: 1,
                     is_trap: true,
                     pattern,
-                    vars: obj_bytes(argv[j + 2]),
+                    vars,
                     script,
                     is_dash: obj_bytes(script).as_slice() == b"-",
                 });
@@ -408,7 +422,7 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.set_error(b"last non-finally clause must not have a body of \"-\"");
     }
 
-    let literal_if_compiled = try_compiled_body(interp, argv);
+    let literal_if_compiled = try_compiled_body(interp, argv, &handlers);
     let literal_phase = literal_if_compiled.map(|_| true);
     if literal_if_compiled == Some(false) {
         crate::list::read_as_other_type(body);
@@ -517,9 +531,10 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// variable list literal, at most two plain variable names, a `trap` selector
 /// a non-empty list, every handler and `finally` script literal, and a
 /// handler only in a procedure body, whose compile makes its locals.
-fn try_compiled_body(interp: &Interp, argv: &[*mut TclObj]) -> Option<bool> {
+fn try_compiled_body(interp: &Interp, argv: &[*mut TclObj], handlers: &[Handler]) -> Option<bool> {
     let literal = interp.compiled_exception_words(argv)?;
     let mut j = 2;
+    let mut handlers = handlers.iter();
     while j < argv.len() {
         let Ok(kind) = HANDLER_TYPES.index_of(&obj_bytes(argv[j])) else {
             return None;
@@ -534,16 +549,14 @@ fn try_compiled_body(interp: &Interp, argv: &[*mut TclObj]) -> Option<bool> {
         if !interp.compiles_locals() || !literal[j..].iter().take(4).all(|&word| word) {
             return None;
         }
-        let (Some(&selector), Some(&vars)) = (argv.get(j + 1), argv.get(j + 2)) else {
+        let (Some(&selector), Some(handler)) = (argv.get(j + 1), handlers.next()) else {
             return None;
         };
-        let names = crate::parse::split_list(&obj_bytes(vars));
         let selector_ok = HANDLER_TYPES.names()[kind] != b"trap"
             || crate::parse::split_list(&obj_bytes(selector)).is_ok_and(|codes| !codes.is_empty());
         if !selector_ok
-            || !names.is_ok_and(|names| {
-                names.len() <= 2 && names.iter().all(|name| is_local_scalar_name(name))
-            })
+            || handler.vars.len() > 2
+            || !handler.vars.iter().all(|name| is_local_scalar_name(name))
         {
             return None;
         }
@@ -568,12 +581,11 @@ fn bad_completion_code(interp: &mut Interp, word: &[u8]) -> Code {
 /// leaves the result variable assigned (error-19.11).
 fn bind_handler_vars(
     interp: &mut Interp,
-    vars: &[u8],
+    vars: &[Vec<u8>],
     body_result: &[u8],
     body_opts: *mut TclObj,
 ) -> Result<(), ()> {
-    let names = crate::parse::split_list(vars).unwrap_or_default();
-    if let Some(rv) = names.first() {
+    if let Some(rv) = vars.first() {
         if !rv.is_empty() {
             let o = new_string(body_result);
             if let Err(e) = set_var_or_elem(interp, rv, o) {
@@ -583,7 +595,7 @@ fn bind_handler_vars(
             }
         }
     }
-    if let Some(ov) = names.get(1) {
+    if let Some(ov) = vars.get(1) {
         if let Err(e) = set_var_or_elem(interp, ov, body_opts) {
             crate::builtins::var_error(interp, ov, e);
             return Err(());
@@ -812,6 +824,68 @@ mod tests {
             );
             i.eval_str(b"unset -nocomplain ::errorInfo ::errorCode");
         });
+    }
+
+    #[test]
+    fn try_validates_handler_variable_lists_before_evaluating_body() {
+        use tcl_dialect::TclVersion;
+
+        for release in [TclVersion::V8_6, TclVersion::V9_0] {
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                run(i, b"set variables \"message \\{options\"; proc run {variables} {set ::visited no; set status [catch {try {set ::visited yes; error boom} on error $variables {return $message}} result]; list $status $result $::visited}");
+                assert_eq!(
+                    run(i, b"run $variables"),
+                    br#"1 {unmatched open brace in list} no"#,
+                    "{release:?}: malformed on list"
+                );
+                assert_eq!(
+                    run(i, b"run {message options}"),
+                    b"2 boom yes",
+                    "{release:?}: valid two-name control"
+                );
+            });
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(
+                    run(i, b"set vars \"message \\{options\"; set side no; set rc [catch {try {set side yes; set side} on error $vars {set ::selected yes}} result]; list $rc $result $side [info exists selected]"),
+                    br#"1 {unmatched open brace in list} no 0"#,
+                    "{release:?}: malformed unmatched handler",
+                );
+            });
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(
+                    run(i, b"set vars \"message \\{options\"; set side no; set fin no; set rc [catch {try {set side yes; error boom {} {MY ERR}} trap {MY ERR} $vars {set ::selected yes} finally {set ::fin yes}} result]; list $rc $result $side [info exists selected] $fin"),
+                    br#"1 {unmatched open brace in list} no 0 no"#,
+                    "{release:?}: malformed trap prevents finally",
+                );
+            });
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(
+                    run(i, b"set side no; set fin no; set rc [catch {try {set side yes; error boom {} {MY ERR}} trap {MY ERR} {message options extra} {list $message [info exists extra]} finally {set ::fin yes}} result]; list $rc $result $side [info exists extra] $fin"),
+                    b"0 {boom 0} yes 0 yes",
+                    "{release:?}: trap/finally with more than two names",
+                );
+            });
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(
+                    run(i, b"set side no; set rc [catch {try {set side yes; error boom} on error {message options extra} {list $message [info exists extra]}} result]; list $rc $result $side [info exists extra]"),
+                    b"0 {boom 0} yes 0",
+                    "{release:?}: on accepts extra list names",
+                );
+            });
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(
+                    run(i, b"set side no; set rc [catch {try {set side yes; error boom} on error \"message \\{options\" {set ::selected yes}} result]; list $rc $result $side [info exists selected]"),
+                    br#"1 {unmatched open brace in list} no 0"#,
+                    "{release:?}: malformed literal handler list",
+                );
+            });
+        }
     }
 
     #[test]

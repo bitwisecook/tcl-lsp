@@ -21,18 +21,20 @@
 //! Extends [`CodegenCtx`] with methods for emitting `beginCatch4`/`endCatch`
 //! bytecodes for `catch` and `try` commands.
 
+use std::borrow::Cow;
+
 use tcl_bytecode::ErrorStackContext;
 use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::{InlineCodegenHookId, LoweringHookId};
 use tcl_registry::release_compilation::CompileWord;
-use tcl_registry::{CommandRegistry, Traits, TryClauseKind};
+use tcl_registry::{CommandRegistry, Traits, TryClauseKind, TryControlInvocation};
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
 use crate::cfg::Function as CfgFunction;
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::ir::Statement;
 
-use super::cmd_subst::{parse_cmd_parts, parse_cmd_parts_expand};
+use super::cmd_subst::{is_pure_cmd_subst, parse_cmd_parts, parse_cmd_parts_expand};
 use super::values::is_qualified;
 use super::{CodegenCtx, Op, Operand, bytecode_imm};
 
@@ -106,12 +108,11 @@ enum InlineBodyEmitter {
     TryHandler,
 }
 
-#[derive(Debug, Clone)]
-struct TryHandlerBindings {
+struct TryHandlerBindings<'word> {
     body_index: usize,
     handler_body_index: usize,
-    result_var: Option<String>,
-    options_var: Option<String>,
+    result_var: Option<Cow<'word, str>>,
+    options_var: Option<Cow<'word, str>>,
 }
 
 /// Whether a value already resolved by Tcl's word/list grammar can safely use
@@ -283,11 +284,11 @@ impl CodegenCtx<'_> {
                 mask
             }
             Some(LoweringHookId::Try) => {
-                let compiled = self.release_compiles_try(command, &words, &arg_refs);
-                if compiled {
-                    self.intern_try_variables(command, &arg_refs);
-                }
-                compiled.then_some(0)
+                let invocation = self.try_control_invocation_for_codegen(command, &arg_refs)?;
+                self.release_compiles_try(&words, &invocation).then(|| {
+                    self.intern_try_variables(&invocation, &arg_refs);
+                    0
+                })
             }
             // `TclCompileSwitchCmd` compiles each body of a form it takes,
             // making its locals, and the command logs no error of its own.
@@ -402,23 +403,37 @@ impl CodegenCtx<'_> {
         Some((2..2 + vars.len()).fold(0, |mask, word| mask | 1 << word))
     }
 
+    fn try_control_invocation_for_codegen<'word>(
+        &self,
+        command: &str,
+        args: &[&'word str],
+    ) -> Option<TryControlInvocation<'word>> {
+        let mut invocation = self.registry.try_control_invocation(
+            command,
+            args,
+            self.registry.own_surface_query(),
+        )?;
+        // The registry validates inherited Tcl clause grammar. A dialect
+        // with lenient lists can decode different names from the same words.
+        if self.word_rules.list == tcl_dialect::ListParse::Lenient {
+            for clause in &mut invocation.clauses {
+                if let Some(index) = clause.variable_list_index {
+                    clause.variable_names = self.word_rules.split_list(args[index]).ok()?;
+                }
+            }
+        }
+        Some(invocation)
+    }
+
     /// `TclCompileTryCmd`: every handler's selector and variable list known,
     /// its variables procedure locals and its script one literal, the
     /// `finally` script one literal, and a handler needs procedure locals of
     /// its own for the result and options.
     fn release_compiles_try(
         &self,
-        command: &str,
         words: &[ReleaseWord<'_>],
-        arg_refs: &[&str],
+        invocation: &TryControlInvocation<'_>,
     ) -> bool {
-        let Some(invocation) = self.registry.try_control_invocation(
-            command,
-            arg_refs,
-            self.registry.own_surface_query(),
-        ) else {
-            return false;
-        };
         let word = |index: usize| words.get(index).copied();
         invocation.clauses.iter().all(|clause| {
             let body = word(clause.body_index).is_some_and(ReleaseWord::simple);
@@ -428,55 +443,32 @@ impl CodegenCtx<'_> {
             let selector = clause
                 .selector_index
                 .and_then(word)
-                .is_some_and(|selector| {
-                    selector.known()
-                        && (clause.kind != TryClauseKind::Trap
-                            || self
-                                .word_rules
-                                .split_list(selector.text)
-                                .is_ok_and(|codes| !codes.is_empty()))
-                });
+                .is_some_and(ReleaseWord::known);
             let variables = clause
                 .variable_list_index
                 .and_then(word)
-                .is_some_and(|list| {
-                    list.known()
-                        && self.word_rules.split_list(list.text).is_ok_and(|names| {
-                            names.len() <= 2
-                                && names.iter().all(|name| is_release_local_scalar_name(name))
-                        })
-                });
-            self.compiles_locals() && body && selector && variables
+                .is_some_and(ReleaseWord::known)
+                && clause.variable_names.len() <= 2
+                && clause
+                    .variable_names
+                    .iter()
+                    .all(|name| is_release_local_scalar_name(name));
+            self.compiles_locals() && body && selector && !clause.empty_trap_prefix && variables
         })
     }
 
     /// Make each handler variable of a `try` compiled locals, as
     /// `TclCompileTryCmd` does in a procedure body.
-    fn intern_try_variables(&mut self, command: &str, arg_refs: &[&str]) {
-        let Some(invocation) = self.registry.try_control_invocation(
-            command,
-            arg_refs,
-            self.registry.own_surface_query(),
-        ) else {
-            return;
-        };
-        let names: Vec<String> = invocation
-            .clauses
-            .iter()
-            .filter_map(|clause| clause.variable_list_index)
-            .filter_map(|index| arg_refs.get(index))
-            .filter_map(|list| self.word_rules.split_list(list).ok())
-            .flatten()
-            .map(|name| name.to_string())
-            .collect();
-        for name in names {
-            self.intern_compiled_local(&name);
+    fn intern_try_variables(&mut self, invocation: &TryControlInvocation<'_>, arg_refs: &[&str]) {
+        for clause in &invocation.clauses {
+            for name in &clause.variable_names {
+                self.intern_compiled_local(name);
+            }
         }
         // Then it compiles the body and each handler with it.
-        let scripts: Vec<&str> = std::iter::once(invocation.body_index)
+        let scripts = std::iter::once(invocation.body_index)
             .chain(invocation.clauses.iter().map(|clause| clause.body_index))
-            .filter_map(|index| arg_refs.get(index).copied())
-            .collect();
+            .filter_map(|index| arg_refs.get(index).copied());
         for script in scripts {
             self.intern_script_locals(script);
         }
@@ -507,20 +499,14 @@ impl CodegenCtx<'_> {
     /// body and handler must be closed braced script values, and bound names
     /// must fit procedure-local scalar bytecodes. Anything else declines to
     /// the generic, yield-aware runtime `try` implementation.
-    fn try_on_error_inline_bindings(
+    fn try_on_error_inline_bindings<'word>(
         &self,
         command: &str,
-        args: &[(String, bool)],
-    ) -> Option<TryHandlerBindings> {
+        args: &'word [(String, bool)],
+    ) -> Option<TryHandlerBindings<'word>> {
         let arg_refs: Vec<&str> = args.iter().map(|(arg, _)| arg.as_str()).collect();
-        let invocation = self.registry.try_control_invocation(
-            command,
-            &arg_refs,
-            self.registry.own_surface_query(),
-        )?;
-        let [clause] = invocation.clauses.as_slice() else {
-            return None;
-        };
+        let invocation = self.try_control_invocation_for_codegen(command, &arg_refs)?;
+        let [clause]: [_; 1] = invocation.clauses.try_into().ok()?;
         if clause.kind != TryClauseKind::On(CompletionCode::Error)
             || clause.fallthrough
             || !args[invocation.body_index].1
@@ -537,17 +523,11 @@ impl CodegenCtx<'_> {
             return None;
         }
 
-        let names = self
-            .word_rules
-            .split_list(&args[variable_list_index].0)
-            .ok()?;
-        let result_var = names
-            .first()
-            .filter(|name| !name.is_empty())
-            .map(ToString::to_string);
+        let mut names = clause.variable_names.into_iter();
+        let result_var = names.next().filter(|name| !name.is_empty());
         // Tcl suppresses an empty first result name, but a present empty
         // second name is still a real options-variable name.
-        let options_var = names.get(1).map(ToString::to_string);
+        let options_var = names.next();
         if result_var
             .iter()
             .chain(options_var.iter().filter(|name| !name.is_empty()))
@@ -1339,8 +1319,14 @@ impl CodegenCtx<'_> {
             .get(body_cmd)
             .filter(|s| super::cmd_subst::names_builtin(body_cmd, s.name));
 
-        // Commands that need startCommand wrapping.
-        let needs_start_cmd = spec.is_some_and(|s| s.traits.contains(Traits::NEEDS_START_CMD));
+        let hook = self.inline_cmd_subst_hook(body_cmd, body_args);
+        let local_set = hook == Some(InlineCodegenHookId::Set)
+            && self.compiles_locals()
+            && matches!(body_args, [(name, _), _]
+                if is_release_local_scalar_name(name)
+                    && crate::value_shapes::is_static_var_word(name));
+        let needs_start_cmd = spec.is_some_and(|s| s.traits.contains(Traits::NEEDS_START_CMD))
+            || (local_set && self.vm_release().revalidates_running_bytecode());
 
         let sc_label = if needs_start_cmd {
             let label = self.fresh_label("catch_body_end");
@@ -1360,13 +1346,17 @@ impl CodegenCtx<'_> {
         // literal index read apart, …, which only the value-position
         // dispatcher in `cmd_subst` emits inline) fall to the generic invoke
         // arm, as do guard failures.
-        match self.inline_cmd_subst_hook(body_cmd, body_args) {
+        match hook {
             Some(
                 InlineCodegenHookId::String
                 | InlineCodegenHookId::Lrange
                 | InlineCodegenHookId::Linsert
                 | InlineCodegenHookId::Lreplace,
             ) if self.try_emit_compiled_index_command(body_cmd, body_args) => {}
+            Some(InlineCodegenHookId::Set) if local_set => {
+                self.emit_catch_set_value(&body_args[1], sc_label.is_some());
+                self.store_var(&body_args[0].0);
+            }
             Some(InlineCodegenHookId::Return) => self.emit_catch_return(body_args),
             // The inline form throws with empty options, so only the
             // one-word `error msg` takes it; `error msg info code` keeps its
@@ -1390,10 +1380,7 @@ impl CodegenCtx<'_> {
                 self.emit_compiled_expr(&node);
             }
             Some(InlineCodegenHookId::Try) if self.is_proc => {
-                if self
-                    .try_on_error_inline_bindings(body_cmd, body_args)
-                    .is_some()
-                {
+                if let Some(bindings) = self.try_on_error_inline_bindings(body_cmd, body_args) {
                     let try_sc = self.fresh_label("catch_body_end");
                     self.emit_comment(
                         Op::START_CMD,
@@ -1401,7 +1388,7 @@ impl CodegenCtx<'_> {
                         "",
                     );
                     self.cmd_index += 1;
-                    self.emit_try_on_error_inline(body_cmd, body_args, &try_sc);
+                    self.emit_try_on_error_with_bindings(body_args, &try_sc, &bindings);
                     self.place_label(&try_sc);
                     self.seen_generic_invoke = true;
                 } else {
@@ -1419,6 +1406,21 @@ impl CodegenCtx<'_> {
 
         if let Some(label) = sc_label {
             self.place_label(&label);
+        }
+    }
+
+    fn emit_catch_set_value(&mut self, word: &(String, bool), has_set_boundary: bool) {
+        let (value, braced) = word;
+        if has_set_boundary && !braced && is_pure_cmd_subst(value) {
+            // The substitution starts on the set command's marker. Replaying
+            // it at that point also performs the pending store exactly once.
+            let end = self.begin_nested_compiled_command(value);
+            self.emit_inline_cmd_subst_at(value, None);
+            if let Some(end) = end {
+                self.place_label(&end);
+            }
+        } else {
+            self.emit_cmd_subst_arg(value, *braced);
         }
     }
 
@@ -1570,7 +1572,7 @@ impl CodegenCtx<'_> {
     /// this helper owns their bytecode transfer from the shared temp slots.
     fn emit_try_error_bindings(
         &mut self,
-        bindings: &TryHandlerBindings,
+        bindings: &TryHandlerBindings<'_>,
         result_slot: Option<i32>,
         options_slot: Option<i32>,
         temp_result_slot: i32,
@@ -1614,6 +1616,15 @@ impl CodegenCtx<'_> {
         let bindings = self
             .try_on_error_inline_bindings(command, args)
             .expect("caller proved the typed literal try/on-error shape");
+        self.emit_try_on_error_with_bindings(args, normal_exit, &bindings);
+    }
+
+    fn emit_try_on_error_with_bindings(
+        &mut self,
+        args: &[(String, bool)],
+        normal_exit: &str,
+        bindings: &TryHandlerBindings<'_>,
+    ) {
         let try_body_text = &args[bindings.body_index].0;
         let handler_body_text = &args[bindings.handler_body_index].0;
 
@@ -1686,7 +1697,7 @@ impl CodegenCtx<'_> {
         // Matched error handler (code == 1)
         self.emit(Op::POP, vec![]);
         self.emit_try_error_bindings(
-            &bindings,
+            bindings,
             msg_slot,
             handler_opts_slot,
             temp_result_slot,
@@ -2324,25 +2335,32 @@ mod tests {
         assert!(!ops.contains(&Op::EVAL_STK), "{ops:?}");
         assert!(ops.contains(&Op::END_CATCH), "{ops:?}");
         assert!(
-            ops.iter().filter(|&&op| op == Op::INVOKE_STK1).count() >= 2,
-            "the nested yield and enclosing set must retain distinct invokes: {ops:?}"
+            ops.windows(2)
+                .any(|pair| pair == [Op::INVOKE_STK1, Op::STORE_SCALAR1]),
+            "the nested yield must finish before the local store: {ops:?}"
+        );
+        let markers: Vec<_> = ctx
+            .instructions
+            .iter()
+            .filter(|instruction| instruction.op == Op::START_CMD)
+            .map(|instruction| {
+                (
+                    instruction.source_cmd_text.as_str(),
+                    instruction.operands.get(1),
+                )
+            })
+            .collect();
+        assert_eq!(
+            markers,
+            [
+                ("set x [yield a]", Some(&Operand::Imm(2))),
+                ("error \"boom-$x\"", Some(&Operand::Imm(1))),
+            ]
         );
         assert!(
             ctx.literals.entries().iter().all(|literal| literal != ";"),
             "the command separator must not become an argument: {:?}",
             ctx.literals.entries()
-        );
-        assert!(
-            ctx.instructions.iter().any(|instruction| {
-                instruction.op == Op::START_CMD
-                    && instruction.source_cmd_text == "error \"boom-$x\""
-            }),
-            "nested replay text must retain the quoted last word: {:?}",
-            ctx.instructions
-                .iter()
-                .filter(|instruction| instruction.op == Op::START_CMD)
-                .map(|instruction| instruction.source_cmd_text.as_str())
-                .collect::<Vec<_>>()
         );
     }
 
@@ -2396,6 +2414,24 @@ mod tests {
             "the complete prefix must not be replayed by runtime eval: {:?}",
             ctx.literals.entries()
         );
+    }
+
+    #[test]
+    fn lenient_try_variable_list_can_exceed_the_compiled_binding_limit() {
+        let registry = CommandRegistry::build_default();
+        let mut ctx = CodegenCtx::new(true, &[], &registry);
+        let args = [
+            ("error x", true),
+            ("on", false),
+            ("error", false),
+            ("a\\\n b c", true),
+            ("set done yes", true),
+        ];
+        assert!(ctx.release_compiled("try", &args).is_some());
+
+        let mut jim = CodegenCtx::new(true, &[], &registry);
+        jim.word_rules = tcl_syntax::word_rules::WordValueRules::JIM;
+        assert!(jim.release_compiled("try", &args).is_none());
     }
 
     #[test]
