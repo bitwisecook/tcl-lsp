@@ -1,0 +1,185 @@
+{
+  "product": "71a302c8d8016e5a4e2346e386c4680a0392bc67",
+  "comparisons": [
+    {
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "native": {
+        "status": 0,
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\nsource 15 script.tcl\neval 1 {}\nsource 17 script.tcl\nsource 19 script.tcl\nsource 20 script.tcl\n",
+        "stderr": ""
+      },
+      "vm": {
+        "status": 0,
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\nsource 15 script.tcl\neval 1 {}\nsource 17 script.tcl\nsource 19 script.tcl\nsource 20 script.tcl\n",
+        "stderr": ""
+      },
+      "match": true
+    },
+    {
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "native": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "vm": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "match": true
+    },
+    {
+      "patchlevel": "8.5.19",
+      "entry": "source",
+      "native": {
+        "status": 0,
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\nsource 15 script.tcl\neval 1 {}\nsource 17 script.tcl\nsource 19 script.tcl\nsource 20 script.tcl\n",
+        "stderr": ""
+      },
+      "vm": {
+        "status": 0,
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\nsource 15 script.tcl\neval 1 {}\nsource 17 script.tcl\nsource 19 script.tcl\nsource 20 script.tcl\n",
+        "stderr": ""
+      },
+      "match": true
+    },
+    {
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "native": {
+        "status": 0,
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\nsource 15 script.tcl\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "vm": {
+        "status": 0,
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\nsource 15 script.tcl\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "match": true
+    },
+    {
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "native": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "vm": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "match": true
+    },
+    {
+      "patchlevel": "8.6.18",
+      "entry": "source",
+      "native": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "vm": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "match": true
+    },
+    {
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "native": {
+        "status": 0,
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\nsource 15 script.tcl\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "vm": {
+        "status": 0,
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\nsource 15 script.tcl\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "match": true
+    },
+    {
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "native": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "vm": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "match": true
+    },
+    {
+      "patchlevel": "9.0.5",
+      "entry": "source",
+      "native": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "vm": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "match": true
+    },
+    {
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "native": {
+        "status": 0,
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\nsource 15 script.tcl\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "vm": {
+        "status": 0,
+        "stdout": "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\nsource 15 script.tcl\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "match": true
+    },
+    {
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "native": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "vm": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "match": true
+    },
+    {
+      "patchlevel": "9.1.0",
+      "entry": "source",
+      "native": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "vm": {
+        "status": 0,
+        "stdout": "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+        "stderr": ""
+      },
+      "match": true
+    }
+  ]
+}

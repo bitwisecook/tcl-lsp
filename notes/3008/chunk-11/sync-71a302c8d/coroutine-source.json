@@ -1,0 +1,257 @@
+{
+  "product": "71a302c8d8016e5a4e2346e386c4680a0392bc67",
+  "comparisons": [
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    }
+  ]
+}

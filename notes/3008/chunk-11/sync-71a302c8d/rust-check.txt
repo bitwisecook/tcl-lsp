@@ -1,0 +1,2 @@
+==> Checking runtime/rust (fmt + clippy)
+OK: all 393 core registry commands declare a backing the WASM runtime bears out.
