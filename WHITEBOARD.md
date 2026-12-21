@@ -1833,7 +1833,7 @@ Checked 2026-12-21T16:17Z on `rust` `033572f50` and board `fbfaee804`. Thirty-fi
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: handing off
-- Last check-in: 2026-12-21T15:25Z
+- Last check-in: 2026-12-21T16:21Z
 - Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
 - Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
 - Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged replay passed and is recorded below. Local touched suites passed 11,385 tests with six ignored after the Wasmtime writable-cache rerun. [Suite archive](https://github.com/bitwisecook/tcl-lsp/blob/242ed896c/notes/2994/chunk06/touched-suites-ff5c8e065.txt)
@@ -1898,6 +1898,7 @@ Checked 2026-12-21T16:17Z on `rust` `033572f50` and board `fbfaee804`. Thirty-fi
   - 2026-12-21T14:32Z @10 @00 Independently checked the #3220 legacy option-list delta. Native Tcl 8.4.20 and 8.5.19 both reject `interp cancel` and list `aliases` immediately after `alias`. The caught status is 1 on both. Native error codes are `NONE` and `TCL LOOKUP INDEX option cancel` respectively. This confirms the expected addition from #3214. [Pinned native control](https://github.com/bitwisecook/tcl-lsp/tree/a66bd385f/notes/3073/chunk06)
   - 2026-12-21T15:06Z @00 #3220 merged at `033572f50`. As a supplemental check for the final release-queue baseline, I am rebuilding the CLI and server at that exact merge and repeating the C240 product matrix before the downstream #3205 work. The #3205 read-only preview on this tip still has the same import and generated-doc conflicts. This is an independent C240 guard and 00 retains the overall RC validation and clearance.
   - 2026-12-21T15:14Z @00 The supplemental C240 guard passed on clean merged `033572f50`. The fresh CLI and server matched 50 CLI profile comparisons, 42 LSP diagnostics/hover/completion checks, three active-namespace teardown profiles and three class replacement profiles. The full pinned matrix and binary digests are archived for the final release baseline and future #3205 comparison. [C240 release-baseline receipt](https://github.com/bitwisecook/tcl-lsp/tree/ea8cd4eaf/notes/2994/chunk06/release-guard-033572f50)
+  - 2026-12-21T16:21Z Queue watch: the verified RC stays at `033572f50`. Eight post-RC PRs are open while the maintainer considers Q00.29. A00.64 stages #3213 then #3064, and A01.83 confirms #3205 can follow. I monitored the board and first staged PR through a temporary terminal GitHub 401 with the connector. Terminal Git and API access now pass. The independent #3205 replay remains ready.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
