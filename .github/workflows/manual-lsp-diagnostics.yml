@@ -59,7 +59,7 @@ jobs:
           sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet
           df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
       - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           toolchain: stable
           cache-key: manual-lsp-native
@@ -126,14 +126,14 @@ jobs:
           sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet
           df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
       - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           toolchain: stable
           target: wasm32-unknown-unknown
           cache-key: manual-lsp-browser
           cache-workspaces: rust/tcl-lsp-server-wasm
       - name: Install wasm-bindgen CLI
-        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: wasm-bindgen-cli@0.2.130
       - name: Set up Node.js
@@ -205,14 +205,14 @@ jobs:
           sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet
           df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
       - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           toolchain: stable
           target: wasm32-wasip1
           cache-key: manual-lsp-wasi
           cache-workspaces: rust/tcl-lsp-server-wasi
       - name: Install wasmtime
-        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: wasmtime@51.0.1
       - name: Install binaryen
