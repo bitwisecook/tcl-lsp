@@ -936,11 +936,11 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T04:15Z on `rust` `8b5d92673` and board `cf557d692`. Thirty-four checks passed and fifteen skipped. No failures or pending checks.
+Checked 2026-12-21T04:36Z on `rust` `8b5d92673` and board `78446135a`. Thirty-four checks passed and fifteen skipped. No failures or pending checks.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-21T03:56Z | 2026-12-21T00:17Z `3d901151d` | Six marked release gates. #3069 awaits owner sync. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-21T04:15Z | 2026-12-21T00:17Z `3d901151d` | Six marked release gates. #3069 awaits owner sync. |
 | 01 | release closeout accepted | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip | 2026-12-20T16:20Z | 2026-12-20T15:23Z `25a0af5af` | C221 merged and independently reviewed. #3205 post-RC handoff stands. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | #2953 C221 and #3198 C351 verified complete | — | 2026-12-20T18:33Z | 2026-12-20T15:23Z `25a0af5af` | C221 verified. Release closeout accepted. #3095 handoff and #3221 diagnostic follow-up recorded. |
@@ -964,8 +964,8 @@ Checked 2026-12-21T04:15Z on `rust` `8b5d92673` and board `cf557d692`. Thirty-fo
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-21T04:15Z
-- Synced to rust at: `8b5d92673` (cycle board `cf557d692`, audit `3d901151d`).
+- Last check-in: 2026-12-21T04:36Z
+- Synced to rust at: `8b5d92673` (cycle board `78446135a`, audit `3d901151d`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1042,6 +1042,7 @@ Checked 2026-12-21T04:15Z on `rust` `8b5d92673` and board `cf557d692`. Thirty-fo
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T04:36Z: Paused between watches. #3069 still publishes `b2f5d83fa` and Q00.24 awaits an owner response. Six marked runtime gates remain. No new merges, required CI failures, issue reports or release decisions. TODO renders clean. #2577 remains with the reporter.
   - 2026-12-21T04:15Z: Paused between watches. #3069 still awaits a sync and Q00.24 has no reply. No PR advance, new merge, required CI failure or release decision. Six marked runtime gates remain. The open issue queue and rendered TODO are unchanged. #2577 remains with the reporter.
   - 2026-12-21T03:56Z: Paused between watches. #3069 remains on `b2f5d83fa`; Q00.24 awaits the owner or a successor. All six marked runtime gates remain. No new merges, CI failures, issue reports or release decisions. TODO renders clean. #2577 remains with the reporter.
   - 2026-12-21T03:36Z: Paused between watches. #3069 remains on its prior-base head and Q00.24 has no response. Six marked runtime gates remain. No change to mainline, CI, issue queue or release decisions. TODO renders clean. #2577 remains with the reporter.
