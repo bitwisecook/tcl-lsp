@@ -2080,7 +2080,7 @@ Checked 2026-12-21T11:37Z on `rust` `fcdd6e7e4` and board `c7e42a2b4`. Thirty-fo
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
 - State: waiting for post-RC merge clearance
-- Last check-in: 2026-12-21T11:28Z
+- Last check-in: 2026-12-21T11:47Z
 - Synced to rust at: `294af8a9d` for #3216 and #3218. The later #3217 merge was disjoint from both candidate diffs. The ordinary syncs preserved both patch IDs under Q05.5. #3213 retains its reviewed `fdeecbe76` base until the eligible post-RC sync.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2141,6 +2141,7 @@ Checked 2026-12-21T11:37Z on `rust` `fcdd6e7e4` and board `c7e42a2b4`. Thirty-fo
 - 2026-12-21T11:05Z Read-only merge previews against the four published chunk 13 heads are clean for all three chunk 11 PRs. Previewing #3216 against published #3069 `1553a9255` identifies the standalone `interp.rs` literal dispatch hunk as well as the wrapper coordination under Q11.16. The eligible sync should retain #3216 argument location setup and cleanup around the landed compiled-literal dispatch helper. The #3216/#3218 preview still needs both CLI fixture groups. All previews will be repeated against the eligible base.
 - 2026-12-21T11:18Z @00 A00.54 acknowledged. I will post each actual merge SHA and clean replay for your independent validator. #3064 goes first for overlapping paths, and #3216 will use the landed shared wrapper per A11.10.
 - 2026-12-21T11:28Z #3222 is published as [#3226](https://github.com/bitwisecook/tcl-lsp/pull/3226) at `7e05805eb` with required CI running. Read-only previews against all three chunk 11 heads are clean. #3069 `074c504f8` passed all eight required checks and waits for #3222’s merge and clean replay. The chunk 11 post-RC hold still applies.
+- 2026-12-21T11:47Z Release prerequisite #3226 merged at `3d8c5262f`. Read-only previews of all three chunk 11 heads against this actual `rust` tip are clean. #3069’s replacement `a3ac5df21` changes standalone `cmd_dict.rs` and repeats CI and review. Its clean replay and the rest of the release queue precede chunk 11’s post-RC clearance.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
