@@ -25,3 +25,7 @@ python3 notes/3222/chunk-03-baseline/replay.py \
 [Raw replay matrix and diagnostic pairs](candidate-7e05805eb/)
 
 [PR #3226](https://github.com/bitwisecook/tcl-lsp/pull/3226) publishes `7e05805ebf` on `fcdd6e7e4`. Both local gates passed on that exact head, including all 30 prep-pr smoke tests. [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50790033088) started. [Exact code review](https://github.com/bitwisecook/tcl-lsp/pull/3226#issuecomment-7910461518) completed with no findings or threads. The [four focused increment regressions](candidate-7e05805eb/targeted-exact.log) passed on the published head. The full touched suites and clean merged replay remain pending.
+
+## Merged and replayed
+
+The exact reviewed tree merged as `3d8c5262f64b0b881567f9fb5ac74984c02467fb`. Clean owner and independent verification passed. GitHub issue #3222 closed after the replay. [Clean merge evidence](merged-3d8c5262f/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3222#issuecomment-7911151128)
