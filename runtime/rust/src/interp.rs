@@ -8898,14 +8898,21 @@ impl Interp {
         } else {
             &[]
         };
-        let keep = self.push_arg_locations(&argv, &arg_lines, file.as_ref(), located);
+        let pushed = located.len();
+        if pushed > 0 {
+            self.push_arg_locations(&argv, &arg_lines, file.as_ref(), located);
+        }
         *self.arg_lines.borrow_mut() = arg_lines;
         let code = if literals.is_empty() {
             self.dispatch(&argv)
         } else {
             self.dispatch_with_literals(&argv, literals.into_iter())
         };
-        self.arg_locs.borrow_mut().truncate(keep);
+        if pushed > 0 {
+            let mut locs = self.arg_locs.borrow_mut();
+            let keep = locs.len() - pushed;
+            locs.truncate(keep);
+        }
         // Safe to release argv now: a command that made an argv element its
         // result did so via set_obj_result, which holds an independent +1.
         release_all(&argv);
@@ -8919,9 +8926,8 @@ impl Interp {
         arg_lines: &[u32],
         file: Option<&Rc<[u8]>>,
         indices: &[usize],
-    ) -> usize {
+    ) {
         let mut locations = self.arg_locs.borrow_mut();
-        let keep = locations.len();
         let argv_end = argv.as_ptr_range().end;
         locations.extend(indices.iter().map(|&index| ArgLoc {
             obj: argv[index],
@@ -8930,7 +8936,6 @@ impl Interp {
             argv_end,
             index,
         }));
-        keep
     }
 
     fn dispatch_with_literals(
