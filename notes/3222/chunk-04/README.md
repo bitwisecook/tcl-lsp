@@ -9,3 +9,15 @@ The independent release matrix and runner are in [chunk-03-baseline](../chunk-03
 ## Coordination with 03
 
 [Direct renamed call](repros/alias-statement.tcl) and [direct computed head](repros/computed-head-statement.tcl) both widen on Tcl 9.0.5 before the rewrite. Running `tcl opt --profile off --enable O102 --dialect tcl9.0` against either fixture changes output to the wrapped value on the baseline. [Nested namespace rename](repros/alias-ns-visible.tcl) isolates an O100 mismatch with `--profile off --enable O100`; the full baseline additionally applies O109 and forwards the stale `n` with O102. Q04.3/A03.13 routes direct forwarding and liveness to 03 and keeps this O100 interpolation fix with 04.
+
+## Candidate `7e05805ebf`
+
+A fresh `tcl` and `tcl-lsp-server` build passed all 20 CLI and settled LSP diagnostic pairs (`--require-fresh`, with `--show-suppressed` for CLI). The pinned product replay matches stdout, stderr, exit status and `source` completion and result in all 40 matching-release and generic cases. The full cross-profile matrix is 114/120. The six mismatches apply an explicit Tcl 8 rewrite on Tcl 9 to the overflow witness. The candidate also retains widening under Tcl 9.0.5 on a [relative-qualified namespace rename](repros/alias-relative.tcl). The named CLI tests cover both signed edges, literal and variable amounts, a compound and quoted amount, the `-128` boundary, ordinary interpolation and both bare and relative-qualified renamed heads.
+
+```sh
+python3 notes/3222/chunk-03-baseline/replay.py \
+  --binary "$TCL_WORKTREE/target/debug/tcl" \
+  --tcl-bin "$PINNED_TCL_BIN" --output "$REPLAY_DIR/replay.jsonl"
+```
+
+[Raw replay matrix and diagnostic pairs](candidate-7e05805eb/)
