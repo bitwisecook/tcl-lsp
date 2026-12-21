@@ -1,0 +1,23 @@
+   Compiling serde_core v1.0.230
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-lexer)
+   Compiling sha2 v0.11.3
+   Compiling cobs v0.3.0
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-host-native)
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-test-support)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-syntax)
+   Compiling serde v1.0.230
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-runtime-api)
+   Compiling postcard v1.2.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-bytecode)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-vm)
+    Finished `test` profile [unoptimized] target(s) in 1m 01s
+     Running tests/cmd_oo_e2e.rs (target/debug/build/tcl-vm/560f6b8ec247b728/out/cmd_oo_e2e-560f6b8ec247b728)
+
+running 1 test
+test tcl_oo_package_and_version_vars ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 73 filtered out; finished in 0.74s

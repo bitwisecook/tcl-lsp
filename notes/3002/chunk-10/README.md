@@ -12,3 +12,5 @@ The [baseline](baseline.json) records stdout, stderr and process status from Tcl
 | C118 | Tcl 8.5–9.1 supports `package prefer`. Standalone returns the unsupported error from the C101-era adapter. C82 now has a candidate for the underlying preference latch and loader selection. Use that latch for the public getter and setter, following the release-specific arity, validation and error codes in the baseline. |
 
 The release package work is in `codex/2.2.8-10-2189` and documented in the [C82, C83 and C87 receipt](../../2189-c82/chunk-10/README.md). Branch for this issue from current `rust` after checking the merged package changes. These comparisons leave #3002 open.
+
+On clean merged `7d0474922` (#3219), the C82 standalone loader-selection control matches C Tcl. The separate C118 public `package prefer` still returns the documented unsupported error on the 18 direct original and lifecycle probes. TclVM now matches the pinned references on those same probes. The archived results retain stdout, stderr and exit status for both entry modes. [Merged package replay](../../2189-c82/chunk-10/merged-7d0474922/README.md)
