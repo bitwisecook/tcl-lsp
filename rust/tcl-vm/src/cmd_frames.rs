@@ -250,8 +250,12 @@ impl CommandFrame {
             .replace(caller.map_or_else(Weak::new, Rc::downgrade));
     }
 
+    pub(crate) fn physical_caller(&self) -> Option<Rc<Self>> {
+        self.caller.borrow().upgrade()
+    }
+
     fn caller(&self) -> Option<Rc<Self>> {
-        let mut caller = self.caller.borrow().upgrade();
+        let mut caller = self.physical_caller();
         if self.context.shared {
             while caller.as_ref().is_some_and(|frame| frame.context.shared) {
                 caller = caller.and_then(|frame| frame.caller.borrow().upgrade());

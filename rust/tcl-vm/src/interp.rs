@@ -5900,7 +5900,14 @@ impl Vm {
                 return settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED);
             }
             let script = crate::exec::alias_invoke_script(argv);
-            let evaled = self.eval_source(&script);
+            // The assembled target words belong to the alias's command frame.
+            let evaled = self.eval_source_in_role(
+                &script,
+                CommandEvaluation::Compiled,
+                crate::exec::ActivationRole::Plain,
+                None,
+                crate::cmd_frames::ScriptFrame::Transparent,
+            );
             self.pop_ns();
             let completion = match evaled {
                 Ok(c) => c,

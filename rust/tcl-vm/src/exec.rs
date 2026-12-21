@@ -2880,6 +2880,9 @@ impl Vm {
             }
         }
         let scheduled_tailcall = self.current_frame_tailcall().and_then(Option::take);
+        if scheduled_tailcall.is_some() {
+            self.retire_tailcall_command_frame(act);
+        }
         self.pop_call_frame();
         self.pop_ns();
         if c.code == Code::Return {
@@ -7216,6 +7219,7 @@ impl Vm {
         // command, removed below when its lambda has tailcalled through it.
         while acts.len() > proc_index + 1 {
             let mut frame = acts.pop().expect("transparent tailcall frame present");
+            self.retire_tailcall_command_frame(&frame);
             if let Some(previous) = frame.replay_namespace_restore.take() {
                 self.leave_replay_namespace(previous);
             }
@@ -7235,6 +7239,7 @@ impl Vm {
         // C fires its leave trace with OK/empty before the target's enter trace.
         // A leave failure prevents target dispatch altogether.
         let mut issuer = acts.pop().expect("tailcall procedure activation present");
+        self.retire_tailcall_command_frame(&issuer);
         self.pop_call_frame();
         self.pop_ns();
         let issuer_completion = self.settle_exec_leaves(&mut issuer.exec_leave, ok(Value::empty()));
@@ -7316,6 +7321,12 @@ impl Vm {
         }
     }
 
+    fn retire_tailcall_command_frame(&mut self, frame: &Frame) {
+        if let Some(location) = &frame.command_location {
+            self.command_frame = location.physical_caller();
+        }
+    }
+
     /// Log a tailcalled command that failed as it was dispatched: its words,
     /// then the call of the procedure it replaced, which a scheduled
     /// replacement activation logs as it unwinds.
@@ -7378,6 +7389,7 @@ impl Vm {
         let unit = self.compiled_unit(Rc::new(FunctionAsm::default()), self.current_ns());
         let mut frame = Frame::new_script(unit, None);
         frame.role = ActivationRole::TailcallReplacement;
+        frame.location = ScriptFrame::Transparent;
         frame.body_invocation = Some((invocation, 1));
         frame.deferred_tailcall = Some((namespace, words));
         frame
