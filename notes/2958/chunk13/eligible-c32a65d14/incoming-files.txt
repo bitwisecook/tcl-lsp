@@ -1,0 +1,7 @@
+docs/design/analysis/name-resolution.md
+docs/generated/registry-axes.md
+rust/tcl-compiler/src/analyser/handlers.rs
+rust/tcl-compiler/src/analyser/oo.rs
+rust/tcl-compiler/src/analyser/state.rs
+rust/tcl-compiler/src/realm.rs
+rust/tcl-compiler/tests/analyser.rs
