@@ -1,0 +1,265 @@
+=== list-expand-concat: all versions ===
+
+  tclsh 8.4:  MISMATCH  ours:  8 instrs  8.4:  0 instrs  (+8)
+  tclsh 8.5:  MISMATCH  ours:  8 instrs  8.5: 12 instrs  (-4)
+  tclsh 8.6:  MATCH  ours:  8 instrs  8.6:  8 instrs
+  tclsh 9.0:  MATCH  ours:  8 instrs  9.0:  8 instrs
+  tclsh 9.1:  MATCH  ours:  8 instrs  9.1:  8 instrs
+
+--- diff vs tclsh 8.4 ---
+list-expand-concat:
+  --- 8.4/list-expand-concat
+  +++ ours/list-expand-concat
+  @@ -0,0 +1,8 @@
+  +(0) push1 0
+  +(2) push1 1
+  +(4) loadStk
+  +(5) push1 2
+  +(7) loadStk
+  +(8) listConcat
+  +(9) storeStk
+  +(10) done
+
+--- diff vs tclsh 8.5 ---
+list-expand-concat:
+  --- 8.5/list-expand-concat
+  +++ ours/list-expand-concat
+  @@ -1,12 +1,8 @@
+   (0) push1 0
+  -(2) expandStart
+  -(3) push1 1
+  +(2) push1 1
+  +(4) loadStk
+   (5) push1 2
+  -(7) loadScalarStk
+  -(8) expandStkTop 3
+  -(13) push1 3
+  -(15) loadScalarStk
+  -(16) expandStkTop 4
+  -(21) invokeExpanded
+  -(22) storeScalarStk
+  -(23) done
+  +(7) loadStk
+  +(8) listConcat
+  +(9) storeStk
+  +(10) done
+
+=== expr-add: all versions ===
+
+  tclsh 8.4:  MISMATCH  ours:  9 instrs  8.4:  5 instrs  (+4)
+  tclsh 8.5:  MISMATCH  ours:  9 instrs  8.5:  9 instrs
+  tclsh 8.6:  MATCH  ours:  8 instrs  8.6:  8 instrs
+  tclsh 9.0:  MATCH  ours:  8 instrs  9.0:  8 instrs
+  tclsh 9.1:  MATCH  ours:  8 instrs  9.1:  8 instrs
+
+--- diff vs tclsh 8.4 ---
+expr-add:
+  --- 8.4/expr-add
+  +++ ours/expr-add
+  @@ -1,5 +1,9 @@
+  -(0) loadScalar1 1
+  -(2) loadScalar1 2
+  -(4) add
+  -(5) storeScalar1 0
+  -(7) done
+  +(0) push1 0
+  +(2) startCommand +16 1
+  +(11) push1 1
+  +(13) loadStk
+  +(14) push1 2
+  +(16) loadStk
+  +(17) add
+  +(18) storeStk
+  +(19) done
+
+--- diff vs tclsh 8.5 ---
+expr-add:
+  --- 8.5/expr-add
+  +++ ours/expr-add
+  @@ -1,9 +1,9 @@
+   (0) push1 0
+   (2) startCommand +16 1
+   (11) push1 1
+  -(13) loadScalarStk
+  +(13) loadStk
+   (14) push1 2
+  -(16) loadScalarStk
+  +(16) loadStk
+   (17) add
+  -(18) storeScalarStk
+  +(18) storeStk
+   (19) done
+
+=== append-scalar: all versions ===
+
+  tclsh 8.4:  MISMATCH  ours:  9 instrs  8.4:  6 instrs  (+3)
+  tclsh 8.5:  MATCH  ours:  9 instrs  8.5:  9 instrs
+  tclsh 8.6:  MATCH  ours:  9 instrs  8.6:  9 instrs
+  tclsh 9.0:  MATCH  ours:  9 instrs  9.0:  9 instrs
+  tclsh 9.1:  MATCH  ours:  9 instrs  9.1:  9 instrs
+
+--- diff vs tclsh 8.4 ---
+append-scalar:
+  --- 8.4/append-scalar
+  +++ ours/append-scalar
+  @@ -4,3 +4,6 @@
+   (6) push1 3
+   (8) invokeStk1 4
+   (10) done
+  +(0) push1 0
+  +(2) appendScalar1 %v0
+  +(4) done
+
+=== while-simple: all versions ===
+
+  tclsh 8.4:  MISMATCH  ours: 15 instrs  8.4: 12 instrs  (+3)
+  tclsh 8.5:  MISMATCH  ours: 15 instrs  8.5: 17 instrs  (-2)
+  tclsh 8.6:  MATCH  ours: 15 instrs  8.6: 15 instrs
+  tclsh 9.0:  MATCH  ours: 15 instrs  9.0: 15 instrs
+  tclsh 9.1:  MATCH  ours: 15 instrs  9.1: 15 instrs
+
+--- diff vs tclsh 8.4 ---
+while-simple:
+  --- 8.4/while-simple
+  +++ ours/while-simple
+  @@ -1,12 +1,15 @@
+   (0) push1 0
+  -(2) storeScalar1 0
+  -(4) pop
+  -(5) jump1 6
+  -(7) incrScalar1Imm 0 1
+  -(10) pop
+  -(11) loadScalar1 0
+  -(13) push1 1
+  -(15) lt
+  -(16) jumpTrue1 -9
+  -(18) push1 2
+  -(20) done
+  +(2) push1 1
+  +(4) storeStk
+  +(5) pop
+  +(6) jump1 +7
+  +(8) push1 0
+  +(10) incrStkImm +1
+  +(12) pop
+  +(13) push1 0
+  +(15) loadStk
+  +(16) push1 2
+  +(18) lt
+  +(19) jumpTrue1 -11
+  +(21) push1 3
+  +(23) done
+
+--- diff vs tclsh 8.5 ---
+while-simple:
+  --- 8.5/while-simple
+  +++ ours/while-simple
+  @@ -1,17 +1,15 @@
+   (0) push1 0
+   (2) push1 1
+  -(4) storeScalarStk
+  +(4) storeStk
+   (5) pop
+  -(6) startCommand +35 1
+  -(15) jump1 +16
+  -(17) startCommand +13 1
+  -(26) push1 0
+  -(28) incrScalarStkImm +1
+  -(30) pop
+  -(31) push1 0
+  -(33) loadScalarStk
+  -(34) push1 2
+  -(36) lt
+  -(37) jumpTrue1 -20
+  -(39) push1 3
+  -(41) done
+  +(6) jump1 +7
+  +(8) push1 0
+  +(10) incrStkImm +1
+  +(12) pop
+  +(13) push1 0
+  +(15) loadStk
+  +(16) push1 2
+  +(18) lt
+  +(19) jumpTrue1 -11
+  +(21) push1 3
+  +(23) done
+
+=== for-loop: all versions ===
+
+  tclsh 8.4:  MISMATCH  ours: 21 instrs  8.4: 16 instrs  (+5)
+  tclsh 8.5:  MISMATCH  ours: 21 instrs  8.5: 21 instrs
+  tclsh 8.6:  MATCH  ours: 21 instrs  8.6: 21 instrs
+  tclsh 9.0:  MATCH  ours: 21 instrs  9.0: 21 instrs
+  tclsh 9.1:  MATCH  ours: 21 instrs  9.1: 21 instrs
+
+--- diff vs tclsh 8.4 ---
+for-loop:
+  --- 8.4/for-loop
+  +++ ours/for-loop
+  @@ -1,16 +1,21 @@
+   (0) push1 0
+  -(2) storeScalar1 0
+  -(4) pop
+  -(5) jump1 13
+  -(7) push1 1
+  -(9) loadScalar1 0
+  -(11) invokeStk1 2
+  -(13) pop
+  -(14) incrScalar1Imm 0 1
+  -(17) pop
+  -(18) loadScalar1 0
+  -(20) push1 2
+  -(22) lt
+  -(23) jumpTrue1 -16
+  -(25) push1 3
+  -(27) done
+  +(2) push1 1
+  +(4) storeStk
+  +(5) pop
+  +(6) jump1 +24
+  +(8) push1 2
+  +(10) push1 0
+  +(12) loadStk
+  +(13) invokeStk1 2
+  +(15) pop
+  +(16) startCommand +13 1
+  +(25) push1 0
+  +(27) incrStkImm +1
+  +(29) pop
+  +(30) push1 0
+  +(32) loadStk
+  +(33) push1 3
+  +(35) lt
+  +(36) jumpTrue1 -28
+  +(38) push1 4
+  +(40) done
+
+--- diff vs tclsh 8.5 ---
+for-loop:
+  --- 8.5/for-loop
+  +++ ours/for-loop
+  @@ -1,19 +1,19 @@
+   (0) push1 0
+   (2) push1 1
+  -(4) storeScalarStk
+  +(4) storeStk
+   (5) pop
+   (6) jump1 +24
+   (8) push1 2
+   (10) push1 0
+  -(12) loadScalarStk
+  +(12) loadStk
+   (13) invokeStk1 2
+   (15) pop
+   (16) startCommand +13 1
+   (25) push1 0
+  -(27) incrScalarStkImm +1
+  +(27) incrStkImm +1
+   (29) pop
+   (30) push1 0
+  -(32) loadScalarStk
+  +(32) loadStk
+   (33) push1 3
+   (35) lt
+   (36) jumpTrue1 -28

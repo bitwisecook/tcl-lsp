@@ -1,0 +1,286 @@
+   Compiling crypto-common v0.2.2
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-syntax)
+   Compiling crypto-bigint v0.7.12
+   Compiling ring v0.17.14
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.3
+   Compiling sha1 v0.11.0
+   Compiling md-5 v0.11.0
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bytecode)
+   Compiling hmac v0.13.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cmd-core)
+   Compiling signature v3.0.0
+   Compiling rustix v1.1.6
+   Compiling x509-parser v0.18.1
+   Compiling primefield v0.14.0
+   Compiling elliptic-curve v0.14.3
+   Compiling wnaf v0.14.1
+   Compiling rfc6979 v0.6.0
+   Compiling crypto-primes v0.7.2
+   Compiling primeorder v0.14.0
+   Compiling ecdsa v0.17.1
+   Compiling bigip-object v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-conf-tree-rs/crates/bigip-object)
+   Compiling rsa v0.10.0
+   Compiling p256 v0.14.0
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-regex)
+   Compiling p384 v0.14.0
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-registry)
+   Compiling serde-reflection v0.7.0
+   Compiling tcl-cache v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cache)
+   Compiling parking_lot_core v0.9.12
+   Compiling tcl-pkg-model v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-pkg-model)
+   Compiling parking_lot v0.12.5
+   Compiling either v1.19.0
+   Compiling temp-env v0.3.6
+   Compiling rayon v1.12.0
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-vm)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spec-hooks)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-core)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized] target(s) in 1m 21s
+     Running tests/codegen.rs (target/debug/build/tcl-compiler/86e9e6e8cf87b842/out/codegen-86e9e6e8cf87b842)
+
+running 167 tests
+test all_blocks_reachable ... ok
+test a_unit_carries_its_top_level_as_a_script_and_as_a_proc_body ... ok
+test append_lappend_bytecoded ... ok
+test append_proc_is_bytecoded ... ok
+test a_procedure_records_the_body_word_it_was_compiled_from ... ok
+test append_toplevel_generic_invoke ... ok
+test backslash_in_set_value ... ok
+test bitwise_operations ... ok
+test break_in_while ... ok
+test catch_in_if_condition ... ok
+test catch_basic ... ok
+test catch_in_while_condition ... ok
+test bubble_sort ... ok
+test catch_with_options ... ok
+test catch_inside_loop ... ok
+test chained_logical_and ... ok
+test chained_logical_or ... ok
+test codegen_module_empty_has_top ... ok
+test complex_value_interpolation_in_proc ... ok
+test constant_fold_boolean ... ok
+test constant_fold_complex ... ok
+test continue_in_for ... ok
+test deeply_nested_if ... ok
+test deeply_nested_procs_do_not_crash ... ok
+test dict_exists_path ... ok
+test dict_for_lowers_to_loop_cfg_for_analysis_but_barriers_for_codegen ... ok
+test dict_get_path ... ok
+test dynamic_proc_name_not_registered ... ok
+test done_at_end ... ok
+test dict_create_fold_bails_when_the_unit_deletes_dict ... ok
+test esc_del_and_high_bmp_escaped_bytewise ... ok
+test esc_named_controls_use_short_forms ... ok
+test esc_nul_escaped_as_u_xxxx ... ok
+test esc_printable_ascii_unchanged ... ok
+test esc_quote_escaped ... ok
+test esc_stx_and_other_c0_controls_escaped ... ok
+test esc_supplementary_plane_is_bytewise_four_bytes ... ok
+test empty_init_clause ... ok
+test expr_binary_add ... ok
+test empty_step_clause ... ok
+test expr_binary_eq ... ok
+test expr_binary_lt ... ok
+test expr_constant_fold ... ok
+test expr_unary_neg ... ok
+test expr_math_func_inline ... ok
+test expr_var_load ... ok
+test fallthrough_elimination ... ok
+test fibonacci_proc ... ok
+test for_loop_back_edge ... ok
+test for_inside_if ... ok
+test for_loop_registered_in_loop_nodes ... ok
+test for_init_unseen_call_keeps_count_two_boundary ... ok
+test foreach_creates_loop_cfg ... ok
+test a_stamp_declared_from_9_0_declines_under_a_profile_spanning_8_6 ... ok
+test foreach_multi_var_per_group ... ok
+test foreach_three_lists ... ok
+test for_with_complex_init ... ok
+test foreach_inside_for ... ok
+test foreach_multi_var ... ok
+test foreach_two_lists ... ok
+test format_block_labels ... ok
+test format_done_always_at_end ... ok
+test format_header ... ok
+test format_instruction_offsets ... ok
+test format_literals_section ... ok
+test format_instruction_offsets_monotonic ... ok
+test format_module ... ok
+test format_fold_bails_when_a_proc_shadows_format ... ok
+test frozen_for_cmd_subst_condition ... ok
+test frozen_while_cmd_subst_condition ... ok
+test format_proc_has_local_variables ... ok
+test if_else_merge_block ... ok
+test if_without_braces_fallback ... ok
+test incr_becomes_ir_incr ... ok
+test if_branch_has_cond_jump ... ok
+test incr_immediate ... ok
+test if_inside_for ... ok
+test format_variables_section ... ok
+test incr_default ... ok
+test incr_with_amount ... ok
+test irule_contains ... ok
+test irule_ends_with ... ok
+test irule_equals ... ok
+test irule_matches ... ok
+test irule_matches_regex ... ok
+test irule_matches_glob ... ok
+test irule_word_and ... ok
+test irule_starts_with ... ok
+test incr_large_amount ... ok
+test irule_word_not ... ok
+test irule_word_or ... ok
+test incr_in_proc_vs_top_level ... ok
+test lappend_toplevel_generic_invoke ... ok
+test labels_point_to_valid_offsets ... ok
+test lappend_proc_is_bytecoded ... ok
+test lassign_bytecoded ... ok
+test large_literal_table ... ok
+test lindex_bytecodes_small_literal_index ... ok
+test linear_script_single_block ... ok
+test linsert_bytecoded ... ok
+test kitchen_sink ... ok
+test literal_table_entries ... ok
+test literal_table_intern_dedup ... ok
+test literal_table_intern_new ... ok
+test literal_with_embedded_stx_appears_escaped_in_disassembly ... ok
+test list_create_in_proc ... ok
+test local_var_table_entries ... ok
+test local_var_table_params_first ... ok
+test llength_bytecoded ... ok
+test list_membership_in_ni ... ok
+test lrange_bytecoded ... ok
+test lreplace_routes_through_generic_invoke ... ok
+test list_fold_bails_when_the_unit_renames_list ... ok
+test namespace_eval_proc_qualified ... ok
+test mixed_arithmetic_and_comparison ... ok
+test multiproc_module_format ... ok
+test multiple_procs ... ok
+test nested_math_functions ... ok
+test nested_for_loops ... ok
+test partial_fold_mixed_const_var ... ok
+test proc_calling_proc ... ok
+test proc_array_ref ... ok
+test proc_params_in_lvt ... ok
+test proc_with_default_args ... ok
+test proc_local_vs_param ... ok
+test proc_return_folds_to_done ... ok
+test proc_with_many_params ... ok
+test proc_uses_invoke ... ok
+test qualified_var_in_proc ... ok
+test puts_invoke ... ok
+test quoted_close_brace_is_string_literal_issue_130 ... ok
+test return_with_options_becomes_barrier ... ok
+test return_terminates_block ... ok
+test set_expr_becomes_assign_expr ... ok
+test quoted_close_bracket_is_string_literal ... ok
+test set_integer_becomes_assign_const ... ok
+test set_value_becomes_assign_value ... ok
+test standalone_expr_becomes_expr_eval ... ok
+test return_in_loop ... ok
+test set_const ... ok
+test standalone_expr_constant_fold ... ok
+test standalone_expr_inline ... ok
+test state_machine ... ok
+test statement_position_hook_with_unit_rename_retains_runtime_binding ... ok
+test switch_a_release_may_scan_as_an_option_routes_through_generic_invoke ... ok
+test string_comparison_operators ... ok
+test switch_glob_stays_as_irswitch ... ok
+test switch_fallthrough_stays_irswitch ... ok
+test switch_modes_tracked ... ok
+test switch_regexp_stays_switch ... ok
+test string_subcommands_route_through_generic_invoke ... ok
+test switch_with_return_in_arms ... ok
+test switch_many_arms ... ok
+test ternary_in_expr ... ok
+test top_level_array_ref ... ok
+test top_level_foreach_deferred_is_generic_call ... ok
+test top_level_foreach_inlined ... ok
+test the_trust_gate_is_per_name_not_whole_module ... ok
+test try_finally_block ... ok
+test try_on_error ... ok
+test try_on_error_with_finally ... ok
+test the_body_shape_matches_the_same_source_compiled_as_a_procedure ... ok
+test while_complex_condition ... ok
+test while_constant_true ... ok
+test while_with_nested_switch ... ok
+test value_position_hook_with_unit_rename_retains_runtime_binding ... ok
+test the_fold_gate_holds_through_the_simplified_value_emitter ... ok
+
+test result: ok. 167 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+     Running tests/codegen_depth.rs (target/debug/build/tcl-compiler/c135f52d097df130/out/codegen_depth-c135f52d097df130)
+
+running 55 tests
+test backend_lower_function_handbuilt_assign_const ... ok
+test backend_associated_types_are_function_and_module_asm ... ok
+test backend_default_and_copy ... ok
+test backend_lower_function_script_flavour_uses_stack ... ok
+test backend_lower_module_empty ... ok
+test backend_lower_module_handbuilt_empty_module ... ok
+test backend_lower_function_proc_flavour_uses_lvt ... ok
+test backend_lower_module_names_top_level ... ok
+test backend_lower_function_interleaves_proc_defs ... ok
+test catch_body_empty_pushes_empty ... ok
+test break_at_loop_depth_two_jumps_to_inner_end ... ok
+test catch_body_const_div_zero_emits_syntax ... ok
+test catch_body_break_emits_break_op ... ok
+test catch_inline_direct_two_arg_shape ... ok
+test catch_body_error_emits_return_imm ... ok
+test catch_body_return_with_code_emits_return_imm ... ok
+test catch_error_operands_are_code_error_level_zero ... ok
+test cmd_subst_expand_form_uses_invoke_expanded ... ok
+test cmd_subst_in_expr_position_is_a_pushed_word ... ok
+test catch_with_options_var_pushes_return_opts ... ok
+test cmd_subst_in_list_construction ... ok
+test cmd_subst_in_if_condition_is_a_pushed_word ... ok
+test cmd_subst_info_exists_in_condition ... ok
+test cmd_subst_lindex_multi_index ... ok
+test cmd_subst_multi_command_falls_back_to_eval_stk ... ok
+test cmd_subst_lrange_end_index ... ok
+test cmd_subst_nested_bracket_in_arg ... ok
+test detect_const_expr_error_modulo_by_zero ... ok
+test detect_const_expr_error_non_constant_divisor ... ok
+test cmd_subst_specialised_opcode_in_assignment_rhs ... ok
+test fold_bitwise_chain_to_literal ... ok
+test fold_exponent_to_literal ... ok
+test continue_at_loop_depth_two ... ok
+test fold_nested_arithmetic_to_literal ... ok
+test fold_list_command_to_literal ... ok
+test list_break_continue_inline_jump_with_cleanup ... ok
+test fold_ternary_to_literal ... ok
+test if_elseif_else_chain_three_way ... ok
+test list_continue_inline_jump ... ok
+test list_break_no_target_does_not_match ... ok
+test return_in_both_if_branches ... ok
+test plain_return_encodings_top_level_and_proc ... ok
+test switch_glob_routes_through_generic_invoke ... ok
+test switch_exact_return_arms_jump_table ... ok
+test try_finally_cfg_chain_present ... ok
+test try_finally_emits_dual_catch_ranges ... ok
+test try_list_expand_concat_direct_two_arg ... ok
+test try_list_expand_concat_rejects_one_arg ... ok
+test try_finally_during_merge_uses_list_concat ... ok
+test try_on_error_handler_var_is_first_slot ... ok
+test try_on_error_inline_direct ... ok
+test catch_return_operands_match_c_merge_table ... ok
+test try_finally_in_loop_still_lowers ... ok
+test try_on_error_inside_catch_full_dispatch ... ok
+test try_on_tcl_numeric_error_spellings_use_the_typed_registry_selector ... ok
+
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/codegen_golden.rs (target/debug/build/tcl-compiler/0cdbed65a8a86725/out/codegen_golden-0cdbed65a8a86725)
+
+running 1 test
+test rust_codegen_matches_golden_corpus ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
