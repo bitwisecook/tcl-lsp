@@ -130,9 +130,7 @@ impl CodegenCtx<'_> {
             self.place_label(&end);
             return true;
         }
-        // Inline [list {*}$a {*}$b] → load a, load b, listConcat. tclsh 9.0
-        // compiles two-list expansion as a specialised listConcat opcode
-        // rather than a generic `list` invoke.
+        // Tcl 8.6 and later can compile [list {*}$a {*}$b] to listConcat.
         if self.try_list_expand_concat(value) {
             return true;
         }
