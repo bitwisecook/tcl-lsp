@@ -1,0 +1,78 @@
+[
+  {
+    "pin": "8.4",
+    "form": "expanded",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "extra characters after close-brace\n"
+  },
+  {
+    "pin": "8.4",
+    "form": "literal",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"apply\"\n"
+  },
+  {
+    "pin": "8.5",
+    "form": "expanded",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"apply lambdaExpr required\"\n"
+  },
+  {
+    "pin": "8.5",
+    "form": "literal",
+    "exit": 0,
+    "stdout": "done\n",
+    "stderr": ""
+  },
+  {
+    "pin": "8.6",
+    "form": "expanded",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"apply lambdaExpr required\"\n",
+    "editor_symbol": false
+  },
+  {
+    "pin": "8.6",
+    "form": "literal",
+    "exit": 0,
+    "stdout": "done\n",
+    "stderr": "",
+    "editor_symbol": true
+  },
+  {
+    "pin": "9.0",
+    "form": "expanded",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"apply lambdaExpr required\"\n",
+    "editor_symbol": false
+  },
+  {
+    "pin": "9.0",
+    "form": "literal",
+    "exit": 0,
+    "stdout": "done\n",
+    "stderr": "",
+    "editor_symbol": true
+  },
+  {
+    "pin": "9.1",
+    "form": "expanded",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"apply lambdaExpr required\"\n",
+    "editor_symbol": false
+  },
+  {
+    "pin": "9.1",
+    "form": "literal",
+    "exit": 0,
+    "stdout": "done\n",
+    "stderr": "",
+    "editor_symbol": true
+  }
+]

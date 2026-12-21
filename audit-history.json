@@ -4602,5 +4602,12 @@
     "title": "O100 increment operand substitution changes the Tcl 9 result",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3222",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3202,
+    "state": "open",
+    "title": "Class-factory fall-through walk abstains on an existing apply/inscope namespace (follow-up to #1655)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3202",
+    "added_after_initial_inventory": true
   }
 ]

@@ -2734,6 +2734,11 @@
     "owner": "2.2.8 chunk 01",
     "note": "C352. Filed from the #3120 validation; regression from #3120 (residual of final-review F2). (2.2.8) question to the maintainer. 2026-12-18: (2.2.8) by the maintainer, owner chunk 01. 2026-12-19: [PR #3201](https://github.com/bitwisecook/tcl-lsp/pull/3201) merged by the steward as fdeecbe7. Fixed by PR #3201. The clean replay of merged rust (fresh build of fdeecbe7 in a separate worktree) matches pinned tclsh 8.4.20/8.5.19/8.6.18/9.0.5/9.1.0 in all 50 combinations: the 9 stock-absent names plus `puts` on tcl8.4-9.1. A rename onto a name tclsh lacks has no E001/E002 and the stale call keeps W123; `unload` (8.5+), `timerate` (9.0+) and `puts` still refuse. The 3 issue_3199 regressions pass (notes/3199/replay-fdeecbe7.txt). Chunk replay recorded (A01.48), closed."
   },
+  "3202": {
+    "status": "partly fixed",
+    "owner": "2.2.8 chunk 01 follow-up",
+    "note": "[PR #3205](https://github.com/bitwisecook/tcl-lsp/pull/3205) merged at `acd5cf0830eb0b54b9d4c3f36d87e58ff4de6364` after eight exact required checks and clean review. A clean build of the actual merge passed §1 (10 pinned native and six fresh LSP checks), F3 (15 native/LSP symbol rows) and C240 (98 product and release-profile checks). [Owner replay](notes/3202/chunk01/merged-acd5cf083/). Namespace-existence proof and F4 bound-script completion remain open, with namespace regression `f561cd89c` on `codex/2.2.8-01-3202-namespaces`."
+  },
   "3222": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 04",
