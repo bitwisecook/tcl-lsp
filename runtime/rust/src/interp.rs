@@ -50,10 +50,9 @@ use tcl_runtime_api::guard::{
 use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 
 use crate::builtins;
-use crate::expr::Owned;
 use crate::frame::{FrameStack, Link, VarError};
 use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 use crate::parse::{self, WordBody, WordPart};
 
 /// Tcl completion codes (`tcl.h` `TCL_OK`..`TCL_CONTINUE`, plus arbitrary
@@ -11453,7 +11452,8 @@ impl Interp {
                     Some(spelling) if index == layout.subcommand => {
                         Owned::fresh(new_string(spelling))
                     }
-                    _ => Owned::retain(word),
+                    // SAFETY: argv owns a live reference to each word.
+                    _ => unsafe { Owned::retain_live(word) },
                 })
                 .collect()
         });

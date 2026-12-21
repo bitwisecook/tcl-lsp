@@ -57,7 +57,7 @@ use crate::interp::{
 };
 use crate::list;
 use crate::namespace::{NsId, GLOBAL};
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 
 /// Maximum superclass/mixin linearisation depth for [`Interp::linearize_class`]
 /// / [`Interp::gather_class_props`]. `tcl_syntax::mro::MAX_MRO_DEPTH` fixes
@@ -5716,12 +5716,13 @@ impl Interp {
             self.oo.borrow_mut().fwd_usage = Some(fwd);
             // `obj method` (2 words) is replaced by the forward `prefix`.
             let is_root = self.begin_ensemble_rewrite(2, prefix.len(), || {
-                use crate::expr::Owned;
-
                 let mut source = Vec::with_capacity(2 + args.len());
                 source.push(Owned::fresh(obj::new_string_bytes(&head)));
                 source.push(Owned::fresh(obj::new_string_bytes(target)));
-                source.extend(args.iter().copied().map(Owned::retain));
+                source.extend(args.iter().map(|&arg| {
+                    // SAFETY: the forwarding call holds a live reference to each argument.
+                    unsafe { Owned::retain_live(arg) }
+                }));
                 source
             });
             self.oo.borrow_mut().call_stack.push(OoFrame {
