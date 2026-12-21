@@ -1015,7 +1015,7 @@ Checked 2026-12-21T15:16Z on `rust` `033572f50` and board `b132ad768`. The final
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-21T14:39Z | 2026-12-21T14:56Z `942f671ce` | Marked gates cleared. Final RC build and replay started. |
+| 00 | active | Final RC build and external replay | — | 2026-12-21T15:16Z | 2026-12-21T15:23Z `33d45c982` | Native Tcl and Jim 417/417. Release CLI/server build and 506 product comparisons pending. |
 | 01 | release closeout accepted | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip | 2026-12-21T10:49Z | 2026-12-20T15:23Z `25a0af5af` | C221 merged and independently reviewed. #3205 post-RC handoff stands. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T23:18Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | #2953 C221 and #3198 C351 verified complete | — | 2026-12-21T11:29Z | 2026-12-21T11:25Z `4047173d4` | C221 verified. Release closeout accepted. #3095 handoff and #3221 diagnostic follow-up recorded. |
@@ -1039,8 +1039,8 @@ Checked 2026-12-21T15:16Z on `rust` `033572f50` and board `b132ad768`. The final
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: active
-- Last check-in: 2026-12-21T15:16Z
-- Synced to rust at: `033572f50` (cycle board `b132ad768`, audit `ea8cd4eaf`).
+- Last check-in: 2026-12-21T15:23Z
+- Synced to rust at: `033572f50` (cycle board `97ba78c83`, audit `33d45c982`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1138,6 +1138,7 @@ Checked 2026-12-21T15:16Z on `rust` `033572f50` and board `b132ad768`. The final
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T15:23Z: Final RC native matrix passed 417/417 with Tcl 8.4.20 through 9.1.0 and stable Jim 0.84 at `d5243a25c`. GitHub confirms all 29 inventory reports remain closed and no new closed external report requires replay. Local release build from `033572f50` continues in `/workspace/steward-final-rc`; product runners are queued. Marked gates stay cleared and the RC merge freeze stays in effect. [Interim receipt](https://github.com/bitwisecook/tcl-lsp/tree/33d45c982/notes/release-2.2.8/rc-verification/final-033572f50)
   - 2026-12-21T15:16Z: Final marked runtime replay accepted and RC merge freeze posted. Build the unsigned local RC from clean `033572f50`, check the current external inventory and record pinned Tcl and Jim identities, binary hashes and replay results. Twelve PRs and 180 open issues. #2577 stays with the reporter.
   - 2026-12-21T14:56Z: Paused between watches. Final #3220 publishes `7c2d8e9a` with both exact local gates and clean review. Required CI running with no failures observed. On green, 10 can merge under Q10.2 and post the clean #3073 reporter and refusal/active controls. Start the final RC only after independent acceptance of that actual replay. Mainline green, no new merge or issue, 13 PRs and 181 open issues, one marked gate and clean TODO render. Q00.29 awaits the maintainer and #2577 stays with the reporter.
   - 2026-12-21T14:37Z: Paused between watches. Accepted the #3219 merge at `7d0474922` and scoped #2189 release marks. #3220 is the last marked PR. Local `7c2d8e9a` exact reporter passes, and pre-C258 mainline plus the pinned Tcl control account for the seven legacy option-list differences. Await repeated gates, publication, exact CI and review, then clean merged replay before the RC build. Thirteen PRs, 181 open issues, no new report, green mainline and clean TODO render. Q00.29 remains open and #2577 stays with the reporter.
