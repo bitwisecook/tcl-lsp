@@ -39,6 +39,7 @@ macro_rules! simulator_script {
 
 const BUNDLE: &[(&str, &str)] = &[
     simulator_script!("compat84.tcl"),
+    simulator_script!("xxhash.tcl"),
     simulator_script!("state_layers.tcl"),
     simulator_script!("sessiondb.tcl"),
     simulator_script!("tmm_shim.tcl"),

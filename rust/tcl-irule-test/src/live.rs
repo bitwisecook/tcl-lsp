@@ -167,6 +167,10 @@ impl LiveSession {
     /// Source the framework files (absolute paths, in dependency order); the
     /// optional `_mock_stubs.tcl` is sourced only when present, like the runner.
     fn bootstrap(&mut self, lib_dir: &Path) -> Result<(), SessionError> {
+        let xxhash = lib_dir.join("xxhash.tcl");
+        if xxhash.is_file() {
+            self.source_file(&xxhash)?;
+        }
         for file in FRAMEWORK_FILES {
             let path = lib_dir.join(file);
             if !path.is_file() {
@@ -982,6 +986,24 @@ mod tests {
             s.eval("expr {1 + 1}").unwrap(),
             "2",
             "guest_exit_does_not_kill_the_host: the session must stay usable after a guest exit"
+        );
+    }
+
+    #[test]
+    fn embedded_session_supports_xxh32_placement() {
+        let mut session = LiveSession::embedded().expect("session");
+        assert_eq!(
+            session
+                .eval(
+                    r"
+                proc xxh32_placement {seed bytes} { ::xxhash::xxhash32 $bytes $seed }
+                ::orch::configure_tests -tmm_count 4
+                ::orch::sessiondb_hash [list xxh32_placement 0x12345678]
+                ::orch::sessiondb_owner abc
+            "
+                )
+                .expect("XXH32 placement"),
+            "2",
         );
     }
 
