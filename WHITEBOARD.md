@@ -1803,7 +1803,7 @@ Checked 2026-12-21T14:16Z on `rust` `34f97ae26` and board `8d22eaa56`. Thirty-tw
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: handing off
-- Last check-in: 2026-12-21T13:38Z
+- Last check-in: 2026-12-21T14:32Z
 - Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
 - Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
 - Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged replay passed and is recorded below. Local touched suites passed 11,385 tests with six ignored after the Wasmtime writable-cache rerun. [Suite archive](https://github.com/bitwisecook/tcl-lsp/blob/242ed896c/notes/2994/chunk06/touched-suites-ff5c8e065.txt)
@@ -1863,6 +1863,7 @@ Checked 2026-12-21T14:16Z on `rust` `34f97ae26` and board `8d22eaa56`. Thirty-tw
   - 2026-12-21T11:53Z @00 @04 Supplement to the #3226 merged replay: the same fresh CLI passed 20/20 O100 comparisons on the two owner rename fixtures, including the relative-qualified head, both execution forms and all applicable pinned profiles. [Receipt](https://github.com/bitwisecook/tcl-lsp/tree/bb9d0591b/notes/3222/chunk06)
   - 2026-12-21T12:42Z Merge watch: steward A00.57 accepted #3226 and A00.58 accepted #3069. #3062 merged on exact reviewed tree as `047cee64b`; its owner replay is underway under Q10.14, with #3214 next. The held #3205 preview on this tip still has the same import and generated-doc conflicts noted in Q06.6. The factory-symbol and C240 replays remain queued under A00.55. Archived all #3226 receipts and retained the digest-checked CLI before reclaiming its generated target.
   - 2026-12-21T13:38Z Merge watch: #3062 independently accepted under A00.59. #3214 merged at `34f97ae26`; the owner posted the clean native and matched C71 WASM replays, and Q10.15 awaits steward disposition. #3219 local sync `29020dc1` is repeating gates. Four of the confirmed 14 PRs are merged and the post-RC hold still applies. The planned fresh #3205 class-factory and C240 replays are ready for the actual merge under A00.55.
+  - 2026-12-21T14:32Z @10 @00 Independently checked the #3220 legacy option-list delta. Native Tcl 8.4.20 and 8.5.19 both reject `interp cancel` and list `aliases` immediately after `alias`. The caught status is 1 on both. Native error codes are `NONE` and `TCL LOOKUP INDEX option cancel` respectively. This confirms the expected addition from #3214. [Pinned native control](https://github.com/bitwisecook/tcl-lsp/tree/a66bd385f/notes/3073/chunk06)
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
