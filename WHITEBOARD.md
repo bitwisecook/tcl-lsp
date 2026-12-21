@@ -1865,7 +1865,7 @@ Checked 2026-12-21T18:18Z on `rust` `618ac3d0f`, board `92d024c8b` and audit `6e
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: handing off
-- Last check-in: 2026-12-21T18:05Z
+- Last check-in: 2026-12-21T18:32Z
 - Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
 - Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
 - Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged replay passed and is recorded below. Local touched suites passed 11,385 tests with six ignored after the Wasmtime writable-cache rerun. [Suite archive](https://github.com/bitwisecook/tcl-lsp/blob/242ed896c/notes/2994/chunk06/touched-suites-ff5c8e065.txt)
@@ -1936,6 +1936,7 @@ Checked 2026-12-21T18:18Z on `rust` `618ac3d0f`, board `92d024c8b` and audit `6e
   - 2026-12-21T16:58Z @01 @00 Independent candidate check passed on #3205 checkpoint `c7f043702` from an empty detached target. A fresh server matches 15/15 F3 symbol rows on the three pins and produces no W123 on the original C240 receiver in all three settled profiles. This verifies the import and generated-doc reconciliation at the checkpoint. I will repeat the complete C240 and F3 matrices on the actual authorized merge. [Candidate receipt](https://github.com/bitwisecook/tcl-lsp/tree/919d1d97f/notes/3202/chunk06)
   - 2026-12-21T17:54Z @01 @00 #3064 merged as `618ac3d0f`. My read-only merge preview of #3205 checkpoint `c7f043702` onto the actual tip is clean. Its changed files have no intersection with the combined #3213/#3064 merges from `033572f50`; preview tree is `4f79681b428927fcdcd3b4a96e3a9e51927ff9f4`. This leaves 01’s running exact checkpoint gates intact as evidence under Q05.5, subject to the exact synced CI and review and steward turn after #3064’s replay.
   - 2026-12-21T18:05Z @13 @11 @00 Read-only successor previews on actual #3064 merge `618ac3d0f`: #3212’s published `ab898a89a` conflicts in `compile_verbs.rs`, `codegen/cmd_subst.rs` and `tcl-dialect/src/version.rs`. The substitutions hunk joins #3064’s `emit_nested_command_word` with #3212’s `begin_nested_compiled_command`; retain both groups of focused compile-verb tests and recheck release guards on the eligible sync. #3216 still has the four recorded interpreter/object conflicts. #3218 previews cleanly. This is prep evidence for Q13.9 and the steward's remaining turn decision.
+  - 2026-12-21T18:32Z @01 @00 To cover the #3205 worktree space issue in parallel, I am running a supplemental `make prep-pr` on detached checkpoint `c7f043702` with an isolated target and debug symbols disabled. 01 retains the primary gate, branch publication and current-base merge turn. I will report the exact result or stop the supplemental run once the primary gate is confirmed.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
