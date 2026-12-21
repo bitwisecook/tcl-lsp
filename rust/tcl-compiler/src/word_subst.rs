@@ -580,10 +580,19 @@ pub fn whole_word_command_tokens(
     word: &WordExpr,
     config: tcl_lexer::LexerConfig,
 ) -> Option<CommandTokens> {
+    let (spelling, source) = whole_word_command_substitution(word)?;
+    nested_command_words(spelling, source, config).ok()
+}
+
+/// The source span of a bare or quoted whole-word substitution.
+pub(crate) fn whole_word_command_site(word: &WordExpr) -> Option<Span> {
+    let (_, source) = whole_word_command_substitution(word)?;
+    (source.provenance == Provenance::Source).then_some(source.span)
+}
+
+fn whole_word_command_substitution(word: &WordExpr) -> Option<(&str, &SourceSite)> {
     match word {
-        WordExpr::CommandSubstitution { spelling, source } => {
-            nested_command_words(spelling, source, config).ok()
-        }
+        WordExpr::CommandSubstitution { spelling, source } => Some((spelling, source)),
         WordExpr::Template { parts, .. } => {
             let mut substitution = None;
             for part in parts {
@@ -592,13 +601,12 @@ pub fn whole_word_command_tokens(
                     WordPart::CommandSubstitution { spelling, source }
                         if substitution.is_none() =>
                     {
-                        substitution = Some((spelling, source));
+                        substitution = Some((spelling.as_str(), source));
                     }
                     _ => return None,
                 }
             }
-            let (spelling, source) = substitution?;
-            nested_command_words(spelling, source, config).ok()
+            substitution
         }
         _ => None,
     }

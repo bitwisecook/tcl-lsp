@@ -263,25 +263,9 @@ pub fn parse_subst_template(
         }
 
         if ch == b'[' {
-            // Command substitution
             flush_subst_lit(&mut parts, template, lit_start, i, escapes);
-            let mut depth: u32 = 0;
             let start = i;
-            while i < n {
-                if bytes[i] == b'[' {
-                    depth += 1;
-                } else if bytes[i] == b']' {
-                    depth -= 1;
-                    if depth == 0 {
-                        i += 1;
-                        break;
-                    }
-                }
-                i += 1;
-            }
-            if depth != 0 {
-                return None;
-            }
+            i = tcl_lexer::command_substitution_end(template, i)?;
             parts.push(SubstPart::Cmd(template[start..i].to_owned()));
             lit_start = i;
             continue;
