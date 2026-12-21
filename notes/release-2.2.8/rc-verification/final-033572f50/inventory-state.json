@@ -1,0 +1,385 @@
+{
+  "checked": "2026-12-21T15:21:48.934389+00:00",
+  "revision": "033572f50c298ed5e0fb90f63aa8b43221aa874e",
+  "closed_inventory": [
+    {
+      "number": 940,
+      "title": "preview version: Considering {} as a list",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/940",
+      "closedAt": "2026-12-17T21:31:06Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2117,
+      "title": "W210 variable read before set reports wrongly",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2117",
+      "closedAt": "2026-12-11T22:36:55Z",
+      "author": {
+        "login": "torbenmu"
+      }
+    },
+    {
+      "number": 2166,
+      "title": "Need dialect support for JIM TCL",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2166",
+      "closedAt": "2026-10-01T05:20:30Z",
+      "author": {
+        "login": "MymsMan"
+      }
+    },
+    {
+      "number": 2181,
+      "title": "SpecTcl issue with having custom pack automatically apply to files in folders and/or workspaces",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2181",
+      "closedAt": "2026-12-09T12:16:24Z",
+      "author": {
+        "login": "torbenmu"
+      }
+    },
+    {
+      "number": 2242,
+      "title": "SpecTcl command arity diagnostics work in CLI but not via LSP",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2242",
+      "closedAt": "2026-12-06T13:44:40Z",
+      "author": {
+        "login": "Ammar-Kasem"
+      }
+    },
+    {
+      "number": 2265,
+      "title": "Semantic tokens off by one for nested command substitution in command position inside an expression",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2265",
+      "closedAt": "2026-12-06T13:37:20Z",
+      "author": {
+        "login": "torbenmu"
+      }
+    },
+    {
+      "number": 2286,
+      "title": "W210 false triggering",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2286",
+      "closedAt": "2026-12-09T12:51:38Z",
+      "author": {
+        "login": "georgtree"
+      }
+    },
+    {
+      "number": 2287,
+      "title": "Issue with `namespace import` inside namespace evaluation block",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2287",
+      "closedAt": "2026-12-09T12:45:22Z",
+      "author": {
+        "login": "georgtree"
+      }
+    },
+    {
+      "number": 2288,
+      "title": "Bind without braces",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2288",
+      "closedAt": "2026-12-08T22:45:53Z",
+      "author": {
+        "login": "georgtree"
+      }
+    },
+    {
+      "number": 2289,
+      "title": "Child interpreter created in different procedure",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2289",
+      "closedAt": "2026-12-10T10:41:06Z",
+      "author": {
+        "login": "georgtree"
+      }
+    },
+    {
+      "number": 2497,
+      "title": "Incorrect reference count for methods called through my in inherited TclOO classes",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2497",
+      "closedAt": "2026-12-06T13:37:44Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2498,
+      "title": "False positive S100 diagnostic for numeric values retrieved from a list",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2498",
+      "closedAt": "2026-12-06T13:37:49Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2499,
+      "title": "False positive W212 diagnostic for dynamic variable names",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2499",
+      "closedAt": "2026-12-06T13:37:53Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2500,
+      "title": "False positive S100 and S102 diagnostics when initializing a variable with -Inf",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2500",
+      "closedAt": "2026-12-06T13:37:57Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2501,
+      "title": "False positive W210 diagnostic for variables assigned through lassign command",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2501",
+      "closedAt": "2026-12-06T13:38:02Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2502,
+      "title": "False positive W210 diagnostics for variables introduced by dict with command",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2502",
+      "closedAt": "2026-12-06T13:38:07Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2503,
+      "title": "False positive W114 diagnostic for nested expr inside a quoted expression",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2503",
+      "closedAt": "2026-12-06T13:38:12Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2504,
+      "title": "False positive S101 diagnostic for numeric values iterated over a list",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2504",
+      "closedAt": "2026-12-06T15:34:35Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2505,
+      "title": "W301 diagnostic incorrectly triggered by multiline list command",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2505",
+      "closedAt": "2026-12-06T13:38:16Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2506,
+      "title": "False positive T100 diagnostic for boolean values used in an expression",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2506",
+      "closedAt": "2026-12-06T13:38:21Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2507,
+      "title": "Suggest scan as an alternative for unbraced hexadecimal expr conversions",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2507",
+      "closedAt": "2026-12-06T14:03:44Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2532,
+      "title": "Workspace proc overrides spec-pack LANGUAGE_KEYWORD classification (token flips between keyword and function) in tcl-lsp 2.2.5",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2532",
+      "closedAt": "2026-12-06T13:44:46Z",
+      "author": {
+        "login": "A469N"
+      }
+    },
+    {
+      "number": 2555,
+      "title": "False positive: W103 with result of [file normalize]",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2555",
+      "closedAt": "2026-12-09T12:18:37Z",
+      "author": {
+        "login": "dkfellows"
+      }
+    },
+    {
+      "number": 2573,
+      "title": "the number of references appears three times (TclOO method)",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2573",
+      "closedAt": "2026-12-04T13:53:49Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2574,
+      "title": "W002 does not account for conditionally defined compatibility commands",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2574",
+      "closedAt": "2026-12-04T13:54:03Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2575,
+      "title": "False positive S101 diagnostic for indices returned by lsearch -all",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2575",
+      "closedAt": "2026-12-04T13:54:04Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2576,
+      "title": "False positive W210 diagnostic for variables initialized through a custom upvar procedure",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2576",
+      "closedAt": "2026-12-09T17:27:18Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2728,
+      "title": "Incorrect analysis when commands are nested inside llength",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2728",
+      "closedAt": "2026-12-07T13:01:20Z",
+      "author": {
+        "login": "nico-robert"
+      }
+    },
+    {
+      "number": 2733,
+      "title": "Subcommand completion not offered for commands nested in [\u2026] when other words precede them on the same line",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "url": "https://github.com/bitwisecook/tcl-lsp/issues/2733",
+      "closedAt": "2026-12-13T09:40:07Z",
+      "author": {
+        "login": "00mfg"
+      }
+    }
+  ],
+  "closed_since_december_20": [
+    {
+      "number": 3222,
+      "title": "O100 increment operand substitution changes the Tcl 9 result",
+      "reason": "completed",
+      "author": "bitwisecook",
+      "closed_at": "2026-12-21T11:54:09Z"
+    },
+    {
+      "number": 3198,
+      "title": "Optimiser: a tailcalled command's relative uplevel/upvar reaches the caller's caller, whose read is still folded (2.2.8)",
+      "reason": "completed",
+      "author": "bitwisecook",
+      "closed_at": "2026-12-20T14:45:54Z"
+    },
+    {
+      "number": 3073,
+      "title": "interp cancel -unwind of an idle child is used up by the first eval; C keeps it in force",
+      "reason": "completed",
+      "author": "bitwisecook",
+      "closed_at": "2026-12-21T15:12:57Z"
+    },
+    {
+      "number": 3040,
+      "title": "TclVM cannot configure the built-in dict ensemble",
+      "reason": "completed",
+      "author": "bitwisecook",
+      "closed_at": "2026-12-21T12:14:39Z"
+    },
+    {
+      "number": 2953,
+      "title": "[audit C221] Preserve preceding stores when sourced code changes a command binding",
+      "reason": "completed",
+      "author": "bitwisecook",
+      "closed_at": "2026-12-20T18:32:28Z"
+    },
+    {
+      "number": 2349,
+      "title": "runtime: `regexp` reports a failed match-variable store as `couldn't set match variable`; C Tcl leaves the variable's own error",
+      "reason": "completed",
+      "author": "bitwisecook",
+      "closed_at": "2026-12-21T12:45:44Z"
+    },
+    {
+      "number": 2275,
+      "title": "tclvm: child interpreter commands lack alias and aliases subcommands",
+      "reason": "completed",
+      "author": "bitwisecook",
+      "closed_at": "2026-12-21T13:36:47Z"
+    },
+    {
+      "number": 2269,
+      "title": "tclvm: `interp alias` with a qualified alias name does not create the namespace, and the two-argument describe form is missing",
+      "reason": "completed",
+      "author": "bitwisecook",
+      "closed_at": "2026-12-21T13:36:46Z"
+    }
+  ],
+  "open_issues": 180,
+  "newest_open": 3227
+}
