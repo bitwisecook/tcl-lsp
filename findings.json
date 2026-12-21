@@ -322,14 +322,14 @@
     "github_issue": 2545,
     "status": "verified complete",
     "title": "Compiled array for runs under Tcl 8.5 and 8.6 profiles",
-    "evidence": "The #2545 array-for fixture succeeds in TclVM but pinned Tcl 8.5.19 and 8.6.18 reject that subcommand. Both Tcl 9 releases succeed. Inspect the registry release fact, lowering hook, and runtime generic definition together. CLI disassembly confirms the emitter hardcodes the internal Tcl 9 member at 8.5 and 8.6. The legacy registry call reports a top-level bytecode hook even when a selected subcommand is unavailable. The release gate belongs before the specialisation. Fresh TclVM at 3cc1251de verified the release-selected array for dispatch on all five pins. Older public runtime error messages remain partial. See notes/2545/chunk13."
+    "evidence": "The #2545 array-for fixture succeeds in TclVM but pinned Tcl 8.5.19 and 8.6.18 reject that subcommand. Both Tcl 9 releases succeed. Inspect the registry release fact, lowering hook, and runtime generic definition together. CLI disassembly confirms the emitter hardcodes the internal Tcl 9 member at 8.5 and 8.6. The legacy registry call reports a top-level bytecode hook even when a selected subcommand is unavailable. The release gate belongs before the specialisation. Fresh TclVM at 3cc1251de verified the release-selected array for dispatch on all five pins. Older public runtime error messages remain partial. See notes/2545/chunk13. Reconfirmed on clean merged rust [6e5ae1c5f](https://github.com/bitwisecook/tcl-lsp/commit/6e5ae1c5f7a00fb54a97c923b267d56e8ca83720). The affected command's six Tcl 8.5 and seven Tcl 8.6 instructions match pinned tclsh. See [clean replay](notes/2545/chunk13/merged-6e5ae1c5f/README.md)."
   },
   {
     "key": "C25",
     "github_issue": 2545,
-    "status": "partly fixed",
+    "status": "verified complete",
     "title": "List expansion bytecode loses nested error context",
-    "evidence": "The #2545 list-expand-concat fixture correctly raises missing variable a in both engines, but TclVM loses the inner list command and invoked-from-within frame. Verified on Tcl 8.5, 8.6, 9.0 and 9.1. Fresh TclVM at 3cc1251de lacks the inner list frame on Tcl 8.5–9.1 in direct and compiled procedure cases. See notes/2545/chunk13. Candidate 5894798c6 passes both fail-first controls and matches 25 direct executions against all five pins. Tcl 8.5 uses ordinary expansion for its first-operand validation order. Merge replay pending."
+    "evidence": "The #2545 list-expand-concat fixture correctly raises missing variable a in both engines, but TclVM loses the inner list command and invoked-from-within frame. Verified on Tcl 8.5, 8.6, 9.0 and 9.1. Fresh TclVM at 3cc1251de lacks the inner list frame on Tcl 8.5–9.1 in direct and compiled procedure cases. See notes/2545/chunk13. Candidate 5894798c6 passes both fail-first controls and matches 25 direct executions against all five pins. Tcl 8.5 uses ordinary expansion for its first-operand validation order. Verified on clean merged rust [6e5ae1c5f](https://github.com/bitwisecook/tcl-lsp/commit/6e5ae1c5f7a00fb54a97c923b267d56e8ca83720). The nested list frame and release-specific operand validation match all 30 direct executions on Tcl 8.4.20–9.1.0. The 142 inherited runtime rows and both focused C25 regressions passed. See [clean replay](notes/2545/chunk13/merged-6e5ae1c5f/README.md)."
   },
   {
     "key": "C26",
