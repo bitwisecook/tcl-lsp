@@ -93,3 +93,10 @@ On `8a9e33a1c6d6038eac4c3288dc61e08d116cb9b2`, `rust-check` passed and `prep-pr`
 ## 20 December resync
 
 [PR #3064](https://github.com/bitwisecook/tcl-lsp/pull/3064) is at `49c04866` with `rust` `fdeecbe762` merged. Both local gates passed, including 30 smoke tests. Fresh TclVM matched all 65 pinned comparisons on Tcl 8.4.20–9.1.0, and the CLI probe had no freshness warnings on the five profiles. [Exact gate and replay receipts](resume-49c04866/)
+
+## Clean merged replay
+
+#3064 merged at `618ac3d0f`. The clean replay passed on all five Tcl pins,
+including 65 TclVM comparisons, the CLI layout and procedure markers,
+and 26 focused CLI and VM tests. [Merged receipts](merged-618ac3d0f/) ·
+[Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3009#issuecomment-7921711907)

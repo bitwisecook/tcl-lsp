@@ -336,7 +336,7 @@
     "github_issue": 3009,
     "status": "verified complete",
     "title": "Tcl 9.1 CLI disassembly uses narrow operands",
-    "evidence": "Pinned Tcl 9.1.0 uses wide push, append and invoke encodings with 5-byte stride in append-scalar. The matched CLI profile displays narrow encodings and 2-byte strides. The dialect fact already exists and VM disassembly uses it. Investigate how the CLI and corpus harness choose the format. Rechecked on clean 3cc1251de with ce7d9f45f merged. Live Tcl 9.1 bytecode-compare append-scalar matches all nine instructions including wide append/invoke and byte offsets. The 9.0/9.1 CLI width fixture passes."
+    "evidence": "Pinned Tcl 9.1.0 uses wide push, append and invoke encodings with 5-byte stride in append-scalar. The matched CLI profile displays narrow encodings and 2-byte strides. The dialect fact already exists and VM disassembly uses it. Investigate how the CLI and corpus harness choose the format. Rechecked on clean 3cc1251de with ce7d9f45f merged. Live Tcl 9.1 bytecode-compare append-scalar matches all nine instructions including wide append/invoke and byte offsets. The 9.0/9.1 CLI width fixture passes. Clean merged replay on 618ac3d0f (#3064). The merged CLI matches all nine Tcl 9.1 append-scalar instructions, including wide offsets. Receipts: notes/3009/chunk13/merged-618ac3d0f."
   },
   {
     "key": "P25",
@@ -1286,16 +1286,16 @@
   {
     "key": "C126",
     "github_issue": 3009,
-    "status": "partly fixed",
+    "status": "verified complete",
     "title": "Tcl 9.1 advances every jump past nops; the tcl9.1 profile keeps 9.0's targets",
-    "evidence": "Found under #2542 (group 3). `proc c {x} {while {$x} {}}`: tclsh 9.0.5 `jumpTrue1 -6` lands on the blanked body nops at pc 2; tclsh 9.1.0 `jumpTrue -6` at pc 17 lands on `loadScalar` at pc 11, past the six nops. Cause: `AdvanceJumps` (tclOptimize.c) follows nops and unconditional jumps only on its four-byte path; the one-byte path re-hashes the same offset and stops at once, so 8.6–9.0 short jumps keep nop targets while 9.1, which has only four-byte jumps, advances them. The width fix lays 9.1 out wide but does not thread jumps. Owner: a jump-advance pass keyed on the release's encoding, beside layout. Evidence: notes/2542/compile-shape.md. Candidate wide jump threading skips only eligible NOPs and the product CLI test passes. Pinned Tcl 9.1 baseline and candidate instructions are recorded in notes/3009/chunk13. Merge replay pending."
+    "evidence": "Found under #2542 (group 3). `proc c {x} {while {$x} {}}`: tclsh 9.0.5 `jumpTrue1 -6` lands on the blanked body nops at pc 2; tclsh 9.1.0 `jumpTrue -6` at pc 17 lands on `loadScalar` at pc 11, past the six nops. Cause: `AdvanceJumps` (tclOptimize.c) follows nops and unconditional jumps only on its four-byte path; the one-byte path re-hashes the same offset and stops at once, so 8.6–9.0 short jumps keep nop targets while 9.1, which has only four-byte jumps, advances them. The width fix lays 9.1 out wide but does not thread jumps. Owner: a jump-advance pass keyed on the release's encoding, beside layout. Evidence: notes/2542/compile-shape.md. Candidate wide jump threading skips only eligible NOPs and the product CLI test passes. Pinned Tcl 9.1 baseline and candidate instructions are recorded in notes/3009/chunk13. Clean merged replay on 618ac3d0f (#3064). The wide jump target passes the focused CLI layout test and the pinned Tcl 9.1 while layout. Receipts: notes/3009/chunk13/merged-618ac3d0f."
   },
   {
     "key": "C127",
     "github_issue": 3009,
-    "status": "partly fixed",
+    "status": "verified complete",
     "title": "Tcl 9.1 compiles no empty for next clause; the tcl9.1 profile blanks it",
-    "evidence": "Found under #2542 (group 3). `proc c {x} {for {} {$x} {} {}}`: tclsh 9.1.0 has six nops for the empty body and none for the empty next clause; tclsh 9.0.5 has three for each, and our tcl9.1 output has six for each. `TclCompileForCmd` in 9.1.0 wraps the next clause in `if (!TclIsEmptyToken(nextTokenPtr))`; 9.0.5 always compiles it. Owner: the `for` lowering's empty-clause placeholder (cfg_lower.rs `push_empty_clause` for the step block), gated on a release fact. Evidence: notes/2542/compile-shape.md. Candidate Tcl 9.1 omits whitespace-only next padding. Comment-only and semicolon-only next clauses retain padding. Product CLI regression passes; merge replay pending."
+    "evidence": "Found under #2542 (group 3). `proc c {x} {for {} {$x} {} {}}`: tclsh 9.1.0 has six nops for the empty body and none for the empty next clause; tclsh 9.0.5 has three for each, and our tcl9.1 output has six for each. `TclCompileForCmd` in 9.1.0 wraps the next clause in `if (!TclIsEmptyToken(nextTokenPtr))`; 9.0.5 always compiles it. Owner: the `for` lowering's empty-clause placeholder (cfg_lower.rs `push_empty_clause` for the step block), gated on a release fact. Evidence: notes/2542/compile-shape.md. Candidate Tcl 9.1 omits whitespace-only next padding. Comment-only and semicolon-only next clauses retain padding. Product CLI regression passes. Clean merged replay on 618ac3d0f (#3064). The CLI verifies Tcl 9.1 empty and whitespace next-clause elision and retains non-blank padding. Receipts: notes/3009/chunk13/merged-618ac3d0f."
   },
   {
     "key": "C123",
@@ -1328,23 +1328,23 @@
   {
     "key": "C129",
     "github_issue": 3009,
-    "status": "partly fixed",
+    "status": "verified complete",
     "title": "`return [expr {1/0}]` logs the return command, not the folded expr",
-    "evidence": "Found under #2490 (group 3). `proc k {} {return [expr {1/0}]}; catch k; set ::errorInfo`: tclsh 8.4.20-9.1.0 name `\"expr {1/0}\"`, tclvm names `\"return [expr {1/0}]\"` on every release, before and after #2490 (8.4, which has no fold, differs too), so it is the return path's nested-command errorInfo stamp, not the fold. Evidence: notes/2490/README.md (r2490.tcl). Candidate emits the inner expression source in the folded and dynamic return error paths. All five pinned Tcl comparisons match; merge replay pending."
+    "evidence": "Found under #2490 (group 3). `proc k {} {return [expr {1/0}]}; catch k; set ::errorInfo`: tclsh 8.4.20-9.1.0 name `\"expr {1/0}\"`, tclvm names `\"return [expr {1/0}]\"` on every release, before and after #2490 (8.4, which has no fold, differs too), so it is the return path's nested-command errorInfo stamp, not the fold. Evidence: notes/2490/README.md (r2490.tcl). Candidate emits the inner expression source in the folded and dynamic return error paths. All five pinned Tcl comparisons match. Clean merged replay on 618ac3d0f (#3064). All five pinned profiles name the inner expression in the folded return error. Receipts: notes/3009/chunk13/merged-618ac3d0f."
   },
   {
     "key": "C130",
     "github_issue": 3009,
-    "status": "partly fixed",
+    "status": "verified complete",
     "title": "`tcl dis` label comments are numbered differently from run to run",
-    "evidence": "Found under #2542 (group 3). Two runs of origin/rust d7c1f7b7 `tcl dis --dialect tcl8.5` on the same file print `# foreach_continue_2:`/`# foreach_break_3:` once and `_0`/`_1` the next (md5 cf52f196... vs 8c2075b3...); instructions are identical. Label naming depends on an unordered iteration somewhere in lowering/codegen. Harmless to execution but makes listings non-reproducible. Evidence: notes/2542/dis-diff.md. Candidate allocates foreach label numbers deterministically. The full CLI listing is stable over independent process launches; merge replay pending."
+    "evidence": "Found under #2542 (group 3). Two runs of origin/rust d7c1f7b7 `tcl dis --dialect tcl8.5` on the same file print `# foreach_continue_2:`/`# foreach_break_3:` once and `_0`/`_1` the next (md5 cf52f196... vs 8c2075b3...); instructions are identical. Label naming depends on an unordered iteration somewhere in lowering/codegen. Harmless to execution but makes listings non-reproducible. Evidence: notes/2542/dis-diff.md. Candidate allocates foreach label numbers deterministically. The full CLI listing is stable over independent process launches. Clean merged replay on 618ac3d0f (#3064). The full CLI listing stays byte-identical across independent foreach-disassembly runs. Receipts: notes/3009/chunk13/merged-618ac3d0f."
   },
   {
     "key": "C131",
     "github_issue": 3009,
     "status": "verified complete",
     "title": "8.6+ procedure bodies keep startCommand markers C's compact pass removes",
-    "evidence": "Found under #2490 (group 3). From 8.6, a body that passes `IsCompactibleCompileEnv` (no invokeStk, evalStk, exprStk, yield, upvar, variable ...) is recompiled without INST_START_CMD. `proc b {x} {set a 1; lappend q [expr {$x*2}]}`: tclsh 8.5.19 `startCommand +16 2` at pc 5 (ours matches after #2490); tclsh 8.6.18-9.1.0 none; ours keeps it. `peephole::strip_unused_start_cmd` implements the compact rule at top level only. Owner: the marker strip pass for procedure bodies, gated on a release fact, with the VM's implicit-boundary replay covering what the markers did. Feeds #2545's exact-match rate. Rechecked on clean 3cc1251de after merged #2875 (716d054e8). Compact 8.6–9.1 procedures omit markers and the invoke/noncompact controls retain them. Tcl 8.5 keeps the compact procedure marker."
+    "evidence": "Found under #2490 (group 3). From 8.6, a body that passes `IsCompactibleCompileEnv` (no invokeStk, evalStk, exprStk, yield, upvar, variable ...) is recompiled without INST_START_CMD. `proc b {x} {set a 1; lappend q [expr {$x*2}]}`: tclsh 8.5.19 `startCommand +16 2` at pc 5 (ours matches after #2490); tclsh 8.6.18-9.1.0 none; ours keeps it. `peephole::strip_unused_start_cmd` implements the compact rule at top level only. Owner: the marker strip pass for procedure bodies, gated on a release fact, with the VM's implicit-boundary replay covering what the markers did. Feeds #2545's exact-match rate. Rechecked on clean 3cc1251de after merged #2875 (716d054e8). Compact 8.6–9.1 procedures omit markers and the invoke/noncompact controls retain them. Tcl 8.5 keeps the compact procedure marker. Clean merged replay on 618ac3d0f (#3064). All 12 compact and non-compact procedure marker comparisons match Tcl 8.5–9.1. Receipts: notes/3009/chunk13/merged-618ac3d0f."
   },
   {
     "key": "C132",
@@ -1356,9 +1356,9 @@
   {
     "key": "C133",
     "github_issue": 3009,
-    "status": "partly fixed",
+    "status": "verified complete",
     "title": "A nested command marker built from the outer command's text replays the whole outer command",
-    "evidence": "Found under #2490 (group 3, marker-model investigation). `puts [list [set ::q] [expr {1+1}]]` with a read trace on `::q` that redefines `expr`: tclsh 9.0 prints TRACE once and `0 hijack`; tclvm prints TRACE twice and `0 hijack` then `0 {}`. `emit_cmd_word` (cmd_subst.rs) and the `emit_cmd_subst_arg` wrap emit START_CMD with `SourceCommandBoundary::Start` and the enclosing statement's text, so a stale binding replays the outer command and its side effects run twice. Also: value-position inline `expr` with no marker runs the old `expr` after a same-command rebinding (`set y [list [proc ::expr ...] [expr {1+1}]]`: tclsh `{} hijack`, tclvm `{} 2`). Fix: open those nested commands with `begin_consumed_inline_command` as #2490 does. Evidence: notes/2490/marker-model.md. Candidate nested command-entry and interpolated-word regressions pass. Pinned runtime trace and retained earlier-word output match on all five releases; merge replay pending."
+    "evidence": "Found under #2490 (group 3, marker-model investigation). `puts [list [set ::q] [expr {1+1}]]` with a read trace on `::q` that redefines `expr`: tclsh 9.0 prints TRACE once and `0 hijack`; tclvm prints TRACE twice and `0 hijack` then `0 {}`. `emit_cmd_word` (cmd_subst.rs) and the `emit_cmd_subst_arg` wrap emit START_CMD with `SourceCommandBoundary::Start` and the enclosing statement's text, so a stale binding replays the outer command and its side effects run twice. Also: value-position inline `expr` with no marker runs the old `expr` after a same-command rebinding (`set y [list [proc ::expr ...] [expr {1+1}]]`: tclsh `{} hijack`, tclvm `{} 2`). Fix: open those nested commands with `begin_consumed_inline_command` as #2490 does. Evidence: notes/2490/marker-model.md. Candidate nested command-entry and interpolated-word regressions pass. Pinned runtime trace and retained earlier-word output match on all five releases. Clean merged replay on 618ac3d0f (#3064). The fresh TclVM matches the pinned nested replay, retained argument values and single trace effects. Receipts: notes/3009/chunk13/merged-618ac3d0f."
   },
   {
     "key": "C134",
@@ -1578,9 +1578,9 @@
   {
     "key": "C166",
     "github_issue": 3009,
-    "status": "partly fixed",
+    "status": "verified complete",
     "title": "Top-level replay at a nested startCommand inside foreach ends the loop",
-    "evidence": "Found during #2490. tclvm --tcl-version 9.0 on a script file: `proc r {} {rename expr _o; proc expr args {return R}}; foreach i {1 2} {if {$i == 1} {r}; set y [expr {1+1}]; puts y=$y}; puts done` prints `y=R done`; tclsh 8.5.19/8.6.18/9.0.5 print `y=R y=R done`. Pre-existing on origin/rust bb9e91a8 (the `set` form already carries a nested startCommand). Same script inside a proc, or inside `eval` in a proc, matches tclsh. VM runtime semantics (replay of a nested marker in top-level bytecode), outside group 3. #2490 keeps `puts [expr {...}]` as an invoke at top level so it does not inherit the bug; pinned by tcl-vm release_running_bytecode_e2e. The original foreach and three proc/eval controls all match native Tcl on clean 3cc1251de across five pins. The equivalent top-level inline while still skips its second iteration on TclVM 8.5–9.1. See notes/3009/chunk13 for the replay and continuation owner. The four archived foreach cases already match all five releases on rust. The new inline while continuation candidate also matches all five releases, for 25 pinned comparisons. Merge replay pending."
+    "evidence": "Found during #2490. tclvm --tcl-version 9.0 on a script file: `proc r {} {rename expr _o; proc expr args {return R}}; foreach i {1 2} {if {$i == 1} {r}; set y [expr {1+1}]; puts y=$y}; puts done` prints `y=R done`; tclsh 8.5.19/8.6.18/9.0.5 print `y=R y=R done`. Pre-existing on origin/rust bb9e91a8 (the `set` form already carries a nested startCommand). Same script inside a proc, or inside `eval` in a proc, matches tclsh. VM runtime semantics (replay of a nested marker in top-level bytecode), outside group 3. #2490 keeps `puts [expr {...}]` as an invoke at top level so it does not inherit the bug; pinned by tcl-vm release_running_bytecode_e2e. The original foreach and three proc/eval controls all match native Tcl on clean 3cc1251de across five pins. The equivalent top-level inline while still skips its second iteration on TclVM 8.5–9.1. See notes/3009/chunk13 for the replay and continuation owner. The four archived foreach cases already match all five releases on rust. The new inline while continuation candidate also matches all five releases, for 25 pinned comparisons. Clean merged replay on 618ac3d0f (#3064). The original foreach, proc and eval controls and the inline while continuation match the five pinned shells. Receipts: notes/3009/chunk13/merged-618ac3d0f."
   },
   {
     "key": "C167",
