@@ -1209,7 +1209,7 @@ fn record_binding_transition(
 
 /// Tcl installs an unqualified interpreter alias in the global command table.
 /// A relative qualified name is resolved from the creating frame.
-fn alias_namespace<'ns>(namespace: &'ns str, name: &str) -> &'ns str {
+pub(crate) fn alias_namespace<'ns>(namespace: &'ns str, name: &str) -> &'ns str {
     if tcl_syntax::naming::is_qualified(name.as_bytes()) {
         namespace
     } else {

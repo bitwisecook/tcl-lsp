@@ -7245,6 +7245,272 @@ mod class_factories {
         }
     }
 
+    /// Prefixes for #3202, each `(before, body, after, reaches_factory)`.
+    /// tclsh 8.5.19 to 9.1.0: a command runs only once a statement that
+    /// has already run defines it. A `proc` that runs later, inside a
+    /// procedure nobody calls, or in a loop over nothing, leaves the call
+    /// `invalid command name`; a rename leaves the old name undefined. A
+    /// `{*}` argument that expands to nothing leaves a required formal
+    /// unbound (`wrong # args`). The renamed `::T::moved` completes in Tcl,
+    /// but the walk has no body for the new name, so it abstains. A `TclOO`
+    /// definition body (`superclass oo::class`) completes whatever the
+    /// document declares later.
+    const ISSUE_3202_ROWS: &[(&str, &str, &str, bool)] = &[
+        (
+            "proc ::helper {} {return done}\n\
+             oo::class create ::T::Other {\n\
+                 supe oo::class\n\
+                 forward echo list\n\
+                 export sample\n\
+                 self method sample {} {return sample}\n\
+                 method sample {} {return sample}\n\
+             }",
+            "helper",
+            "proc ::T::helper {} {error stop}",
+            true,
+        ),
+        (
+            "proc ::helper {} {return done}\n\
+             oo::class create ::T::Other {\n\
+                 superclass oo::class\n\
+                 method sample {} {return sample}\n\
+             }",
+            "helper",
+            "proc ::T::helper {} {error stop}",
+            true,
+        ),
+        (
+            "proc ::helper {} {return done}\n\
+             oo::class create ::T::Other {\n\
+                 foreach x {} {error stop}\n\
+                 proc ::T::helper {} {error stop}\n\
+             }",
+            "helper",
+            "proc ::T::helper {} {error stop}",
+            false,
+        ),
+        (
+            "proc ::helper {} {return done}\n\
+             proc ::T::up {} {uplevel 1 {foreach x {} {error stop}; proc ::T::helper {} {error stop}}}\n\
+             ::T::up",
+            "helper",
+            "",
+            false,
+        ),
+        (
+            "proc ::helper {} {return done}\n\
+             proc ::T::up {} {uplevel 1 {set unrelated 1}}\n::T::up",
+            "helper",
+            "",
+            true,
+        ),
+        (
+            "proc ::helper {} {return done}\n\
+             catch {foreach x {} {error stop}; proc ::T::helper {} {error stop}}",
+            "helper",
+            "",
+            false,
+        ),
+        (
+            "proc ::helper {} {return done}\ncatch {set unrelated 1}",
+            "helper",
+            "",
+            true,
+        ),
+        (
+            "proc ::T::helper {} {return done}",
+            "catch {rename ::T::helper {}; error caught}; eval {helper}",
+            "",
+            false,
+        ),
+        (
+            "",
+            "interp alias {} ::return {} error; ::return stop",
+            "",
+            false,
+        ),
+        (
+            "foreach x {} {proc ::T::helper {} {error stop}}
+             proc ::T::helper {} {return done}",
+            "helper",
+            "",
+            true,
+        ),
+        (
+            "namespace eval ::X {proc helper {} {return done}}
+             namespace eval ::T {namespace path ::X}",
+            "eval {helper}",
+            "proc ::T::helper {} {return done}",
+            false,
+        ),
+        (
+            "proc ::helper {} {return done}
+             namespace eval ::X {proc helper {} {error stop}}
+             namespace eval ::T {namespace path ::X}",
+            "eval {helper}",
+            "",
+            false,
+        ),
+        ("", "apply {{required} {return done}} {*}{}", "", false),
+        (
+            "proc ::T::needs {a} {return}",
+            "::T::needs {*}{}",
+            "",
+            false,
+        ),
+        (
+            "proc ::T::pre {} {proc ::T::helper3 {} {}}",
+            "foreach x {1} {helper3}",
+            "",
+            false,
+        ),
+        (
+            "",
+            "foreach x {1} {late}",
+            "proc ::T::late {} {return done}",
+            false,
+        ),
+        ("", "eval {late}", "proc ::T::late {} {return done}", false),
+        ("", "late", "proc ::T::late {} {return done}", false),
+        (
+            "proc ::T::pre2 {} {proc ::T::made {} {return done}}\n::T::pre2",
+            "foreach x {1} {made}",
+            "",
+            true,
+        ),
+        ("foreach x {} {proc ::T::cond {} {}}", "cond", "", false),
+        (
+            "proc ::T::orig {} {return done}\nrename ::T::orig ::T::moved",
+            "foreach x {1} {orig}",
+            "",
+            false,
+        ),
+        (
+            "proc ::T::orig {} {return done}\nrename ::T::orig ::T::moved",
+            "foreach x {1} {moved}",
+            "",
+            false,
+        ),
+        (
+            "namespace eval ::T {proc inns {} {return done}}",
+            "eval {inns}",
+            "",
+            true,
+        ),
+        ("proc ::gh {} {return done}", "foreach x {1} {gh}", "", true),
+        (
+            "proc ::T::early {} {return done}",
+            "foreach x {1} {early}",
+            "",
+            true,
+        ),
+        // A definition body resolves `superclass` in its definer's
+        // context, not as the later global procedure.
+        ("", "set q 1", "proc ::superclass {} {}", true),
+        // `uplevel 1` runs in the caller's frame, here `::X`, so the
+        // later `::T::helper` says nothing about what `helper` names.
+        (
+            "proc ::T::up {} {uplevel 1 {helper}}",
+            "namespace eval ::X {proc helper {} {return done}; ::T::up}",
+            "proc ::T::helper {} {return done}",
+            true,
+        ),
+        // An alias made or deleted in a child interpreter leaves this
+        // interpreter's `::T::helper` the procedure; one made here
+        // replaces it, and the walk has no body for the alias.
+        (
+            "proc ::T::helper {} {return done}\n\
+             interp create child\n\
+             interp alias child ::T::helper {} list",
+            "foreach x {1} {helper}",
+            "",
+            true,
+        ),
+        (
+            "proc ::T::helper {} {return done}\n\
+             interp create child\n\
+             interp alias child ::T::helper {} list\n\
+             interp alias child ::T::helper {}",
+            "foreach x {1} {helper}",
+            "",
+            true,
+        ),
+        (
+            "proc ::T::helper {} {return done}\n\
+             interp alias {} ::T::helper {} list",
+            "foreach x {1} {helper}",
+            "",
+            false,
+        ),
+        // An unqualified interpreter alias, and its deletion, name the
+        // global `::helper` from any namespace.
+        (
+            "proc ::T::helper {} {return done}\n\
+             namespace eval ::T {interp alias {} helper {} list}",
+            "foreach x {1} {helper}",
+            "",
+            true,
+        ),
+        (
+            "proc ::T::helper {} {return done}\n\
+             namespace eval ::T {interp alias {} helper {} list}\n\
+             namespace eval ::T {interp alias {} helper {}}",
+            "foreach x {1} {helper}",
+            "",
+            true,
+        ),
+        // Tcl changes only the caller's ::X::helper. The walk abstains
+        // because a runtime-selected frame does not prove the table update.
+        (
+            "proc ::T::helper {} {return done}\n\
+             proc ::T::up {} {uplevel 1 {rename helper moved}}\n\
+             namespace eval ::X {proc helper {} {}; ::T::up}",
+            "foreach x {1} {::T::helper}",
+            "",
+            false,
+        ), // A loop that may define `::T::helper` leaves it a possible shadow of
+        // `::helper`, so the call abstains: here Tcl raises `stop`.
+        (
+            "proc ::helper {} {return done}\n\
+             foreach x {1} {proc ::T::helper {} {error stop}}",
+            "helper",
+            "",
+            false,
+        ),
+        // Likewise a loop that may rename the procedure away: here Tcl
+        // raises `invalid command name`.
+        (
+            "proc ::T::helper {} {return done}\n\
+             foreach x {1} {rename ::T::helper {}}",
+            "foreach y {1} {::T::helper}",
+            "",
+            false,
+        ),
+    ];
+
+    #[test]
+    fn clay_prefix_calls_only_commands_defined_by_then_issue_3202() {
+        let mismatches = ISSUE_3202_ROWS
+            .iter()
+            .copied()
+            .filter(|(before, body, after, reaches_factory)| {
+                let prefix = format!(
+                    "{before}\n\
+                 proc ::T::prefix {{}} {{{body}}}\n\
+                 ::T::prefix\n\
+                 {after}\n\
+                 ::T::mkdialect ::T::D\n"
+                );
+                let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix);
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class")
+                    != *reaches_factory
+            })
+            .collect::<Vec<_>>();
+        assert!(mismatches.is_empty(), "{mismatches:#?}");
+    }
+
     #[test]
     fn clay_prefix_uses_the_default_to_select_the_dialect_branch() {
         let source = COMPUTED_METACLASS
