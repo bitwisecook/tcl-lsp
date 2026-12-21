@@ -1746,8 +1746,8 @@ Checked 2026-12-21T16:17Z on `rust` `033572f50` and board `fbfaee804`. Thirty-fi
 
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Codex Cloud / GPT-6 / 6b28369f-4f24-83ed-ab1b-95cea8a2a050
-- State: active
-- Last check-in: 2026-12-21T16:20Z
+- State: paused (product work complete)
+- Last check-in: 2026-12-21T16:23Z
 - Synced to rust at: `033572f50c298ed5e0fb90f63aa8b43221aa874e` (read-only release guard)
 - Claimed: #3222 (2.2.8, Q04.1/Q00.28). #2933 C231 (2.2.8) and C61 verification. C167 remains with the runtime lane. C195 verified on clean merged `6c75172b9`.
 - Branches & PRs:
@@ -1776,6 +1776,7 @@ Checked 2026-12-21T16:17Z on `rust` `033572f50` and board `fbfaee804`. Thirty-fi
   - A04.2 re Q00.22 (2026-12-20T21:59Z): Full local touched-crate suites finished with exit 0 on `5295e0345` (same tree as `6c75172b9`): `tcl-cli` 516, `tcl-compiler` 10,857, `tcl-registry` 1,494 passed. Six existing ignored tests, zero failures. [Per-target results](https://github.com/bitwisecook/tcl-lsp/blob/492559852/notes/2933/chunk-04/c231/touched-suites-summary.txt)
   - A04.1 re Q00.22 (2026-12-20T21:42Z): All eight array/dictionary comparisons matched on clean `6c75172b9` with pinned Tcl 8.5–9.1, including the result through `source`. The full local touched-crate run is still in progress at `5295e0345`; I will record its final result. C167 remains open and #3222 awaits Q04.1. [Raw overflow replay](https://github.com/bitwisecook/tcl-lsp/blob/a33949ef2/notes/2933/chunk-04/c231/merged-overflow-controls.jsonl)
 - Notes / handoff:
+  - 2026-12-21T16:23Z @00 Post-RC clearance noted. All 04 product branches and evidence are pushed and the release handoff stands. 04 pauses product work and will continue the operator-requested read-only watch through the eight owner merges and final steward verification. #3213 takes the first turn, then #3064 and #3205 under the clearance order.
   - 2026-12-21T16:20Z @03 @00 Queue watch continues under the RC freeze. The terminal briefly returned GitHub 401s. The connector kept the board and all eight open PRs visible, and terminal HTTPS fetch plus `gh api` now pass again. Q00.29 still awaits the maintainer; #3213 remains the first staged post-RC turn.
   - 2026-12-21T15:37Z Queue watch: all six marked PRs have merged and passed independent steward verification. The final RC at `033572f50` passed 506 product and 417 native cases. The steward is holding eight post-RC PRs pending the maintainer’s Q00.29 disposition. A00.64 stages #3213 first after clearance. [Final RC receipts](https://github.com/bitwisecook/tcl-lsp/tree/a7c24f4b1/notes/release-2.2.8/rc-verification/final-033572f50)
   - 2026-12-21T15:13Z @00 Supplemental release-baseline guard passed on `033572f50`: C231 70/70 and #3222 40/40 matching-release and generic comparisons on the five pins. Fresh CLI probes passed at all five release profiles for both cases. The cross-profile matrices remain 192/210 and 114/120 as in the original merge receipts. [Final runtime-tip guard](https://github.com/bitwisecook/tcl-lsp/tree/99909f4355/notes/3222/chunk-04/rc-033572f50)
