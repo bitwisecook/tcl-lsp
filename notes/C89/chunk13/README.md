@@ -107,3 +107,18 @@ in both runtimes, giving 60 of 60 comparisons. The merge uses the
 existing compiled phase and cancellation paths and reuses the validated
 handler variable lists in compiled admission.
 [Exact-head evidence](resume-827453cd/)
+
+To repeat the 60 comparisons, run this from the repository root of the
+clean build of the merge. Set `AUDIT_DIR` to a checkout of the audit branch,
+`TCL_REFERENCES` to the pinned `tclsh<major.minor>` directory, and
+`MERGED_TCLVM` and `MERGED_STANDALONE` to the two freshly built binaries.
+
+```sh
+python3 "$AUDIT_DIR/notes/C89/chunk13/replay-compiled-controls.py" \
+  "$TCL_REFERENCES" "$MERGED_TCLVM" "$MERGED_STANDALONE" \
+  "$AUDIT_DIR/notes/3027/review/interp-cancel-eval-controls.tcl"
+```
+
+The runner takes the other five fixtures from the merged checkout and
+compares exit status, standard output and standard error. Run the eleven
+C89-specific comparisons separately with the command above.
