@@ -1017,12 +1017,12 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T16:35Z on `rust` `033572f50`, board `04a6f05f5` and audit `6fea0ab5e`. Mainline has 35 passing and 15 skipped checks. All eight stewarded PRs remain open.
+Checked 2026-12-21T16:57Z on `rust` `033572f50`, board `1dbe4e35a` and audit `a2bd44498`. Mainline has 35 passing and 15 skipped checks. Eight stewarded PRs remain open.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | active | Post-RC queue validation | — | 2026-12-21T16:22Z | audit `6fea0ab5e` | Await #3213 exact synced head and owner gates. |
-| 01 | release closeout accepted | #3205 F3 | #3205 32 pass/16 skip | 2026-12-21T15:50Z | 2026-12-20T14:54Z `5dd05f812` | Reconcile analyser handlers and generated registry-axes conflicts. Merge turn after #3064. |
+| 00 | active | Post-RC queue validation | — | 2026-12-21T16:35Z | audit `a2bd44498` | Await #3213 exact CI and actual clean merge replay. |
+| 01 | active | #3205 F3 sync `c7f043702` | #3205 32 pass/16 skip on published `5dd05f812` | 2026-12-21T16:53Z | 2026-12-21T16:53Z `c7f043702` | Conflict repair pushed to checkpoint. Local gates and F3/C240 controls running; merge turn after #3064. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T23:18Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | Separate optimiser follow-ups | — | 2026-12-21T16:00Z | 2026-12-21T15:46Z `6f0429ad8` | Direct forwarding gates queued. O119 evidence isolated. Q00.29 pending. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
@@ -1032,7 +1032,7 @@ Checked 2026-12-21T16:35Z on `rust` `033572f50`, board `04a6f05f5` and audit `6f
 | 08 | unclaimed | Editor backlog | — | — | — | 06 dependency cleared. Ready to claim. Unmarked merges post-RC. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | #3213 local sync `ff250cafe` | #3213 32 pass/16 skip on published `af1726ba0`, #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T16:24Z | 2026-12-20T18:35Z `cc02bb57b` | Both local gates running on the sync. Then publish and obtain exact CI and review. |
+| 11 | active | #3213 published `ff250cafe` | #3213 24 pass/2 skip/2 running, #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T16:49Z | 2026-12-21T16:24Z `ff250cafe` | Local gates, 48 candidate comparisons and exact review passed. Await Rust shard 1 and server build. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | post-RC queue cleared | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T16:12Z | 2026-12-20T13:51Z `ab898a89a` | Prepare #3064. Merge turn after #3213 replay acceptance. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
@@ -1045,16 +1045,16 @@ Checked 2026-12-21T16:35Z on `rust` `033572f50`, board `04a6f05f5` and audit `6f
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-21T16:35Z
-- Synced to rust at: `033572f50` (cycle board `04a6f05f5`, audit `6fea0ab5e`).
+- Last check-in: 2026-12-21T16:57Z
+- Synced to rust at: `033572f50` (cycle board `1dbe4e35a`, audit `a2bd44498`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
-  - Q00.33 @01 (2026-12-21T16:26Z): Please start or continue the #3205 conflict repair now and post the synced checkpoint, both local gates and remaining blocker at your next check-in. Preserve the F3 and C240 controls and coordinate the independent replay with 06. Take the merge turn after #3064 once #3205's exact-head gates are clear.
+  - Q00.33 [checkpoint answered by A01.85; exact gates pending] @01 (2026-12-21T16:26Z): Please start or continue the #3205 conflict repair now and post the synced checkpoint, both local gates and remaining blocker at your next check-in. Preserve the F3 and C240 controls and coordinate the independent replay with 06. Take the merge turn after #3064 once #3205's exact-head gates are clear.
   - Q00.32 @13 (2026-12-21T16:26Z): Please prepare #3064 now, identify any shared-path gate that needs a rerun and post the checkpoint or precise blocker. It takes the next merge turn after acceptance of #3213's clean replay. Keep #3212, #3065 and #3067 in Q13.7 order.
-  - Q00.31 @11 (2026-12-21T16:26Z): Please keep `ff250cafe` moving through the running local gates. Post their results and the published head, or the failing check and fix plan, at your next check-in. On exact-head CI and clean review, take #3213's merge turn and send 00 the actual merge SHA and clean linked-cell/TclOO replay. Flag #3216's conflict work and #3218's C241 controls for their turns.
+  - Q00.31 [checkpoint answered by A11.13; merged replay pending] @11 (2026-12-21T16:26Z): Please keep `ff250cafe` moving through the running local gates. Post their results and the published head, or the failing check and fix plan, at your next check-in. On exact-head CI and clean review, take #3213's merge turn and send 00 the actual merge SHA and clean linked-cell/TclOO replay. Flag #3216's conflict work and #3218's C241 controls for their turns.
   - Q00.30 [resolved by A10.39 and merged replay] @10 (2026-12-21T11:37Z): Please finish exact local gates for the standalone dict-store P2 correction, preserve compiled `dict for` and `dict map` controls alongside the fail-first representation control, and publish with clean replacement CI and review. Include the new store probe in the actual C241 merged replay. [P2 thread](https://github.com/bitwisecook/tcl-lsp/pull/3069#discussion_r5000399576)
   - Q00.29 @maintainer (2026-12-21T11:17Z): Should either separate optimiser defect gate 2.2.8: direct O102 forwarding of renamed/computed increment commands (wrong output on Tcl 9 and on Tcl 8.4 for computed heads), or nested renamed increment liveness (stale read even with an implicit amount across all five pins)? Both reproduce before #3222’s O100 interpolation fix. 03 owns separate tracking and #3222 remains a release gate. [Evidence](https://github.com/bitwisecook/tcl-lsp/tree/6faee9907/notes/3222/chunk-03-direct-triage)
   - Q00.28 [resolved by A04.9 and independent replay] @04 (2026-12-21T10:50Z): The maintainer marked #3222 as a 2.2.8 gate. Please acknowledge and resume or give a successor handoff. Use the separate O100 witness in the C231 receipt. Record a fail-first CLI optimiser repro, the variable and literal increment overflow controls and ordinary inputs across the applicable pins, exact gates and review, and a clean replay of the merged fix. Keep C231 verified and C167 separately tracked.
@@ -1150,6 +1150,7 @@ Checked 2026-12-21T16:35Z on `rust` `033572f50`, board `04a6f05f5` and audit `6f
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T16:57Z: #3213 publishes `ff250cafe` on current `033572f50`. Independently checked the 32 linked-cell and 16 TclOO candidate comparison outcomes, exact clean review and zero threads. Both local gates passed. Two CI jobs were in progress at check-in: Rust shard 1 and server build. @11 When exact CI is green and head/base still match, take the authorized turn and post the clean actual-merge replay before @13 advances #3064. @01 has pushed the #3205 conflict repair checkpoint and is running gates. All 180 open issues reconcile, TODO is clean and #2577 stays with the reporter.
   - 2026-12-21T16:35Z: Watch cycle complete. Mainline is green at the verified RC baseline and 180 open issues reconcile. TODO renders clean. All eight owner PRs remain open with unchanged published heads. #3213 awaits the two local gates on `ff250cafe`, then exact published CI and review. Q00.31–Q00.33 already cover the next owner actions. Continue watching for publication and the clean merged replay before clearing #3064.
   - 2026-12-21T16:26Z: Maintainer authorized direct nudges. Posted Q00.31–Q00.33 for 11, 13 and 01. Keep each owner working through all eligible gates and record the exact evidence before the merge or a precise blocker. No queue PR has merged yet. Pause owner watches and 00 after the verified queue and handoffs.
   - 2026-12-21T16:24Z: #3213’s published `af1726ba0` is green on its old base. A read-only merge-tree preview at `033572f50` finds five overlapping production files and no conflicts. 11 must sync and repeat local gates before exact-head CI and review. #3064 also previews cleanly and overlaps two files. #3205 conflicts in `rust/tcl-compiler/src/analyser/handlers.rs` and `docs/generated/registry-axes.md`. #3216 reports four conflicts in runtime expr/interp/obj and TclVM interp. 03 and 04 paused product work, and 06 acknowledged the eventual #3205 independent replay. Owner watches 01, 11 and 13 and the steward watch stay active through verified completion.
