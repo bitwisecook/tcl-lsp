@@ -20,3 +20,7 @@ This verifies C150, C151, C169, C190 and C232. C268 remains tracked
 separately in [#3077](https://github.com/bitwisecook/tcl-lsp/issues/3077).
 Use the [independent replay commands](../README.md#independent-replay)
 from the actual merge checkout.
+
+The steward independently accepted this merge under A00.67 after
+checking the raw product and CLI/LSP receipts with an independent reviewer
+and repeating 14 manifest-pinned native entry-mode controls. [Steward acceptance](https://github.com/bitwisecook/tcl-lsp/blob/5b3fc6410/WHITEBOARD.md#00-release-steward)
