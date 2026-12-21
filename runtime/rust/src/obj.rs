@@ -752,42 +752,44 @@ pub unsafe fn decr_ref_count(obj: *mut TclObj) {
     }
 }
 
-/// An owned reference to a Tcl object that releases its reference on drop.
+/// An owned Tcl object reference that releases its count on drop.
 pub struct Owned(*mut TclObj);
 
 impl Owned {
-    /// Take an owning `+1` on a live object (e.g. a variable's store value).
-    pub(crate) fn from_borrowed(o: *mut TclObj) -> Self {
-        // SAFETY: `o` is a live object.
-        unsafe { incr_ref_count(o) };
-        Self(o)
+    /// Take one reference on an object.
+    ///
+    /// # Safety
+    /// `obj` must be null or a live Tcl object.
+    pub(crate) unsafe fn retain_live(obj: *mut TclObj) -> Self {
+        // SAFETY: the caller guarantees a live object or null.
+        unsafe { incr_ref_count(obj) };
+        Self(obj)
     }
 
-    /// Adopt a freshly constructed object, taking its reference count from 0 to 1.
-    pub(crate) fn fresh(o: *mut TclObj) -> Self {
-        Self::from_borrowed(o)
+    /// Adopt a fresh object with a reference count of zero.
+    pub(crate) fn fresh(obj: *mut TclObj) -> Self {
+        // SAFETY: the caller passes an object from a Tcl constructor.
+        unsafe { Self::retain_live(obj) }
     }
 
-    /// The borrowed object pointer (the `+1` stays with this `Owned`). Callers
-    /// that retain it (e.g. `Tcl_SetObjResult`, which takes its own `+1`) read
-    /// through this and let the `Owned` drop its reference normally.
+    /// Borrow the object while this reference is held.
     #[inline]
     #[must_use]
     pub fn as_ptr(&self) -> *mut TclObj {
         self.0
     }
 
-    /// Hand the `+1` to the caller without releasing it here.
+    /// Hand the reference to the caller without releasing it.
     pub fn into_raw(self) -> *mut TclObj {
-        let o = self.0;
+        let obj = self.0;
         core::mem::forget(self);
-        o
+        obj
     }
 }
 
 impl Drop for Owned {
     fn drop(&mut self) {
-        // SAFETY: `self.0` is the object we hold a `+1` on.
+        // SAFETY: this wrapper owns one reference.
         unsafe { decr_ref_count(self.0) };
     }
 }

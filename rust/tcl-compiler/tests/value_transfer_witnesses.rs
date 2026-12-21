@@ -566,10 +566,11 @@ fn interval_holds(interval: Interval, text: &str) -> bool {
 /// both decline, and the interval never excludes the lattice's value.
 /// Each value is the release's own: `incr x $n` is 8 everywhere; `incr x`
 /// over `010` is 9 up to 8.6 and 11 from 9.0; over `9223372036854775807`
-/// it is `9223372036854775808` from 8.5 and `-8` under 8.4, which no model
-/// computes, so 8.4 declines. `f5-irules` answers as its 8.4 base does
-/// (ruling 8), and the lenient profile, naming no single release, declines
-/// both release-dependent cases.
+/// it is `9223372036854775808` on 8.5 and 8.6. On 8.4 the model cannot
+/// prove a wide overflow result. On Tcl 9, the procedure's scalar immediate
+/// wraps while the top-level loop widens, so both context-independent
+/// models decline. `f5-irules` answers as its 8.4 base does (ruling 8), and
+/// the lenient profile declines both release-dependent cases.
 #[test]
 fn the_three_incr_models_agree() {
     let cases: [(&str, &str, [Option<&str>; 5]); 3] = [
@@ -582,13 +583,7 @@ fn the_three_incr_models_agree() {
         (
             "9223372036854775807",
             "incr x",
-            [
-                None,
-                Some("9223372036854775808"),
-                Some("9223372036854775808"),
-                None,
-                None,
-            ],
+            [None, Some("9223372036854775808"), None, None, None],
         ),
     ];
     for (init, statement, expected) in cases {

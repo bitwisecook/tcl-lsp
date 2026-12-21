@@ -34,6 +34,7 @@
 //! (`reg.test`). The same engine is re-exported to C via the C-ABI shim in
 //! [`crate::regex_capi`].
 
+use crate::frame::VarError;
 use crate::interp::{drop_fresh, new_string, obj_bytes, Code, Interp};
 use crate::obj::{self, new_string_bytes, new_wide_int_obj, TclObj};
 use tcl_cmd_core::regex::{self as core_re, RegexpResult, RegsubError, RegsubResult};
@@ -89,7 +90,7 @@ fn regexp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                         Some(k) => interp.var_set_elem(&base, k, val),
                         None => interp.var_set(&base, val),
                     };
-                    if stored.is_err() {
+                    if let Err(error) = stored {
                         // `var_set`/`var_set_elem` do not consume on error;
                         // drop this value and every still-unconsumed one to
                         // stay leak-free.
@@ -97,7 +98,7 @@ fn regexp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                         for (_, v) in it {
                             drop_fresh(v);
                         }
-                        return interp.set_error(b"couldn't set match variable");
+                        return store_error(interp, &name, &base, elem.as_deref(), error);
                     }
                 }
             }
@@ -106,6 +107,26 @@ fn regexp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         Err(e) => regex_error(interp, &e),
     }
+}
+
+fn store_error(
+    interp: &mut Interp,
+    name: &[u8],
+    base: &[u8],
+    element: Option<&[u8]>,
+    error: VarError,
+) -> Code {
+    if error != VarError::Confined {
+        if let Some(message) =
+            tcl_cmd_core::CmdError::regex_variable_store_message(interp.runtime_version(), name)
+        {
+            if error == VarError::TraceError {
+                interp.traces.borrow_mut().pending_err.take();
+            }
+            return interp.set_error(&message);
+        }
+    }
+    crate::builtins::split_store_error(interp, name, base, element, error)
 }
 
 /// The words past `argv`'s switches (`-start` taking a word, `--` ending
@@ -255,7 +276,7 @@ fn regsub_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 }
                 Err(e) => {
                     drop_fresh(o);
-                    crate::builtins::var_error(interp, &name, e)
+                    store_error(interp, &name, &base, elem.as_deref(), e)
                 }
             }
         }

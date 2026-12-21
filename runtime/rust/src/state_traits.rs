@@ -518,9 +518,9 @@ impl Namespaces for Interp {
 
     fn vars_in(&self, ns: NsId) -> Vec<String> {
         self.namespaces()
-            .var_names(ns.0 as usize)
-            .iter()
-            .map(|s| String::from_utf8_lossy(s).into_owned())
+            .var_table(ns.0 as usize)
+            .listed_names()
+            .map(|name| String::from_utf8_lossy(name).into_owned())
             .collect()
     }
 
@@ -567,7 +567,11 @@ impl Namespaces for Interp {
     }
 
     fn vars_in_bytes(&self, ns: NsId) -> Vec<Vec<u8>> {
-        self.namespaces().var_names(ns.0 as usize)
+        self.namespaces()
+            .var_table(ns.0 as usize)
+            .listed_names()
+            .map(<[u8]>::to_vec)
+            .collect()
     }
 
     fn consts_in_bytes(&self, ns: NsId) -> Vec<Vec<u8>> {

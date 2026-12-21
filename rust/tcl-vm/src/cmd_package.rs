@@ -60,7 +60,7 @@ pub(crate) fn provide_core_packages(vm: &mut Vm) {
         }
     }
     for core in vm.runtime_version().core_provided_packages() {
-        vm.provide_package(core.name, core.version);
+        vm.provide_core_package(*core);
     }
 }
 
@@ -119,20 +119,12 @@ fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             ok(Value::list(names.into_iter().map(Value::string).collect()))
         }
         "versions" => match rest {
-            [name] => {
-                let name = name.to_str();
-                let mut versions = vm.package_ifneeded_versions(&name);
-                if let Some(provided) = vm.package_version(&name)
-                    && !versions.iter().any(|version| version == provided)
-                {
-                    versions.push(provided.to_owned());
-                }
-                let release = vm.runtime_version();
-                versions.sort_by(|left, right| cmp_version(right, left, release));
-                ok(Value::list(
-                    versions.into_iter().map(Value::string).collect(),
-                ))
-            }
+            [name] => ok(Value::list(
+                vm.package_ifneeded_versions(&name.to_str())
+                    .into_iter()
+                    .map(Value::string)
+                    .collect(),
+            )),
             _ => err("wrong # args: should be \"package versions package\""),
         },
         "ifneeded" => pkg_ifneeded(vm, rest),
@@ -513,8 +505,20 @@ fn after_unknown(vm: &mut Vm, state: RequireState, completion: Completion<Value>
         }
         _ => return RequireStep::Done(bad_return_code(vm, &completion, None)),
     }
-    // The callback may provide the package directly or register a suitable
-    // ifneeded script. Re-check both forms, in that order, before failing.
+    let legacy_order = state.release.unknown_provide_preempts_ifneeded();
+    if legacy_order && let Some(completion) = provided_after_unknown(vm, &state) {
+        return RequireStep::Done(completion);
+    }
+    if let Some(loader) = state.selected_loader(vm) {
+        return start_loader(vm, state, loader);
+    }
+    if !legacy_order && let Some(completion) = provided_after_unknown(vm, &state) {
+        return RequireStep::Done(completion);
+    }
+    RequireStep::Done(cannot_find(vm, &state))
+}
+
+fn provided_after_unknown(vm: &mut Vm, state: &RequireState) -> Option<Completion<Value>> {
     match provided_status(
         vm,
         &state.name,
@@ -522,23 +526,15 @@ fn after_unknown(vm: &mut Vm, state: RequireState, completion: Completion<Value>
         state.exact,
         state.release,
     ) {
-        ProvidedStatus::Satisfies(version) => {
-            return RequireStep::Done(ok(Value::string(version)));
-        }
-        ProvidedStatus::Conflicts(version) => {
-            return RequireStep::Done(version_conflict(
-                vm,
-                &state.name,
-                &version,
-                &state.requested,
-                state.exact,
-            ));
-        }
-        ProvidedStatus::Absent => {}
-    }
-    match state.selected_loader(vm) {
-        Some(loader) => start_loader(vm, state, loader),
-        None => RequireStep::Done(cannot_find(vm, &state)),
+        ProvidedStatus::Satisfies(version) => Some(ok(Value::string(version))),
+        ProvidedStatus::Conflicts(version) => Some(version_conflict(
+            vm,
+            &state.name,
+            &version,
+            &state.requested,
+            state.exact,
+        )),
+        ProvidedStatus::Absent => None,
     }
 }
 
@@ -897,17 +893,38 @@ mod tests {
                     "{version:?} provides {}",
                     core.name
                 );
+                assert_eq!(
+                    vm.package_ifneeded(core.name, core.version),
+                    core.ifneeded_script(),
+                    "{version:?} registers {}",
+                    core.name
+                );
             }
             // FN guard: a name this release does not pre-provide is absent,
             // not left over from the construction-time default pin (9.0).
             if version < TclVersion::V9_0 {
                 assert_eq!(vm.package_version("tcl"), None, "{version:?}");
                 assert_eq!(vm.package_version("tcl::oo"), None, "{version:?}");
+                assert!(vm.package_ifneeded_versions("tcl::oo").is_empty());
             }
             if version < TclVersion::V8_6 {
                 assert_eq!(vm.package_version("TclOO"), None, "{version:?}");
+                assert!(vm.package_ifneeded_versions("TclOO").is_empty());
             }
         }
+    }
+
+    #[test]
+    fn repinning_preserves_an_explicit_core_package_loader() {
+        let mut vm = Vm::new();
+        vm.set_runtime_version(TclVersion::V9_0);
+        vm.set_package_ifneeded("TclOO", "1.3.1", "custom");
+        vm.set_runtime_version(TclVersion::V8_6);
+        assert_eq!(vm.package_ifneeded_versions("TclOO"), ["1.3.1", "1.1.0"]);
+        assert_eq!(vm.package_ifneeded("TclOO", "1.3.1"), Some("custom"));
+        vm.set_runtime_version(TclVersion::V9_0);
+        assert_eq!(vm.package_ifneeded_versions("TclOO"), ["1.3.1"]);
+        assert_eq!(vm.package_ifneeded("TclOO", "1.3.1"), Some("custom"));
     }
 
     /// `package require Tcl 8.5` means `[8.5, 9)`: satisfied on 8.5 and 8.6,
@@ -960,6 +977,28 @@ mod tests {
             "circular package dependency: attempt to provide p 1.0 requires p 1.0"
         );
         vm.end_package_loading(loading);
+    }
+
+    #[test]
+    fn loader_identity_is_rebuilt_when_the_release_pin_changes() {
+        let mut vm = Vm::new();
+        vm.set_runtime_version(TclVersion::V9_0);
+        for (version, script) in [("1.2+platform", "original"), ("1.2.0+other", "replacement")] {
+            assert!(package(&mut vm, &["ifneeded", "q", version, script]).is_ok());
+        }
+        assert_eq!(vm.package_ifneeded("q", "1.2"), Some("replacement"));
+        assert_eq!(vm.package_ifneeded_versions("q"), ["1.2+platform"]);
+
+        vm.set_runtime_version(TclVersion::V8_6);
+        assert_eq!(vm.package_ifneeded("q", "1.2"), None);
+        assert!(vm.package_ifneeded_versions("q").is_empty());
+        assert!(package(&mut vm, &["ifneeded", "q", "1.2", "compatible"]).is_ok());
+        assert_eq!(vm.package_ifneeded("q", "1.2.0"), Some("compatible"));
+        assert_eq!(vm.package_ifneeded_versions("q"), ["1.2"]);
+
+        vm.set_runtime_version(TclVersion::V9_0);
+        assert_eq!(vm.package_ifneeded("q", "1.2+new"), Some("compatible"));
+        assert_eq!(vm.package_ifneeded_versions("q"), ["1.2+platform"]);
     }
 
     #[test]

@@ -39,7 +39,7 @@ use tcl_platform::{Filesystem, HostError};
 
 use crate::interp::{new_string, obj_bytes, Code, Interp};
 use crate::list;
-use crate::obj::TclObj;
+use crate::obj::{Owned, TclObj};
 
 /// Register `source`, `file`, `glob`, `pwd`, `cd`.
 pub fn install(interp: &mut Interp) {
@@ -84,21 +84,26 @@ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
             let name = parsed.encoding.map(|at| obj_bytes(words[at]));
             let name = name.as_deref().map(String::from_utf8_lossy);
-            match tcl_cmd_core::channel::decode_source_text(
+            let text = match tcl_cmd_core::channel::decode_source_text(
                 &bytes,
                 path_text,
                 version,
                 interp.system_encoding(),
                 name.as_deref(),
             ) {
-                Ok(tcl_cmd_core::channel::SourceText::Borrowed(text)) => {
+                Ok(text) => text,
+                Err(error) => return interp.report_cmd_error(error),
+            };
+            // SAFETY: The command's argv holds the filename through dispatch.
+            let filename = unsafe { Owned::retain_live(filename) };
+            match text {
+                tcl_cmd_core::channel::SourceText::Borrowed(text) => {
                     interp.eval_sourced_utf8(text, filename)
                 }
-                Ok(tcl_cmd_core::channel::SourceText::Converted(text)) => match text.as_utf8() {
+                tcl_cmd_core::channel::SourceText::Converted(text) => match text.as_utf8() {
                     Some(text) => interp.eval_sourced_utf8(text, filename),
                     None => interp.eval_sourced_obj(text.as_bytes(), filename),
                 },
-                Err(error) => interp.report_cmd_error(error),
             }
         }
         Err(error) => {

@@ -29,7 +29,7 @@
 
 use crate::interp::{new_string, obj_bytes, Code, Interp};
 use crate::list;
-use crate::obj::TclObj;
+use crate::obj::{Owned, TclObj};
 
 /// Register `info` and `::tcl::unsupported::representation`.
 pub fn install(interp: &mut Interp) {
@@ -236,7 +236,9 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 return interp.wrong_args(&usage);
             }
             if argv.len() == 3 {
-                interp.set_current_script(argv[2]);
+                // SAFETY: The command's argv holds the filename through dispatch.
+                let filename = unsafe { Owned::retain_live(argv[2]) };
+                interp.set_current_script(filename);
             }
             if let Some(filename) = interp.current_script() {
                 interp.set_result(filename);

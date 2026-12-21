@@ -30,10 +30,15 @@ use tcl_lexer::Span;
 
 use super::types::AnalysisResult;
 
-/// One captured instance-creation site on the per-item path: the raw
-/// `(command, args, creation namespace, site offset)` handed back to
-/// [`Analyser::record_instance_creation`] by the post-graft replay.
-pub(super) type PendingInstanceCreation = (String, Vec<String>, String, u32);
+/// One instance-creation site captured for the post-graft replay.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct PendingInstanceCreation {
+    pub(super) command: String,
+    pub(super) args: Vec<String>,
+    pub(super) namespace: String,
+    pub(super) offset: u32,
+    pub(super) execution: InterpreterExecution,
+}
 
 /// A registry subcommand can name an instance only if the factory head
 /// still resolves to that registry command at the creation site.
@@ -1483,11 +1488,9 @@ pub struct Analyser {
     pub(super) positioned_variable_constructors: std::collections::BTreeMap<u32, (String, String)>,
     pub(super) subcommand_instance_creations: Vec<SubcommandInstanceCreation>,
     /// Post-graft instance-creation replay queue for
-    /// [`Self::replay_deferred_instances`]: `(site offset, from a method
-    /// body, command, args, creation namespace)` — the shell's captures
-    /// plus every grafted body's (already rebased to absolute offsets),
-    /// merged so the replay can run in one global source-order pass.
-    pub(super) deferred_instance_replays: Vec<(u32, bool, String, Vec<String>, String)>,
+    /// [`Self::replay_deferred_instances`], tagged with whether each site
+    /// comes from a method body. Grafted body offsets are already rebased.
+    pub(super) deferred_instance_replays: Vec<(PendingInstanceCreation, bool)>,
     /// Bareword `objcmd method` dispatch sites captured while
     /// `pending_instances` is active — a `CLASS create NAME` creation earlier
     /// in the same deferred pass has not resolved `instance_classes` yet (it

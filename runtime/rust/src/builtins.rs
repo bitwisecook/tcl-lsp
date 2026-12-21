@@ -184,12 +184,22 @@ pub(crate) fn var_error(interp: &mut Interp, name: &[u8], e: VarError) -> Code {
     if e == VarError::Confined {
         return interp.confined_store_error(name);
     }
+    if e == VarError::DetachedElement {
+        return interp.report_variable_miss(
+            tcl_cmd_core::VarOp::Set,
+            name,
+            None,
+            tcl_cmd_core::VarMiss::DetachedElement,
+        );
+    }
     let verb = match e {
         VarError::IsArray => &b"\": variable is array"[..],
         VarError::IsScalar => &b"\": variable isn't array"[..],
         VarError::NoSuchNamespace => &b"\": parent namespace doesn't exist"[..],
         VarError::IsConstant => &b"\": variable is a constant"[..],
-        VarError::TraceError | VarError::Confined => unreachable!("handled above"),
+        VarError::TraceError | VarError::Confined | VarError::DetachedElement => {
+            unreachable!("handled above")
+        }
     };
     let mut msg = b"can't set \"".to_vec();
     msg.extend_from_slice(name);
@@ -213,6 +223,7 @@ pub(crate) fn split_store_error(
         VarError::IsScalar => VarMiss::NotArray,
         VarError::NoSuchNamespace => VarMiss::ParentNamespace,
         VarError::IsConstant => VarMiss::Constant,
+        VarError::DetachedElement => VarMiss::DetachedElement,
         VarError::TraceError | VarError::Confined => return var_error(interp, name, error),
     };
     interp.report_variable_miss(VarOp::Set, base, index, miss)
@@ -693,11 +704,17 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             msg.extend_from_slice(b"\": variable is a constant");
             return interp.set_error(&msg);
         }
-        let existed = match &elem {
-            Some(k) => interp.var_unset_elem(&base, k),
-            None => interp.var_unset(&base),
-        };
-        if !existed && !nocomplain {
+        if let Some(key) = elem.as_deref() {
+            let result = interp.var_unset_elem_result(&base, None, key);
+            if let (Err(miss), false) = (result, nocomplain) {
+                return interp.report_variable_miss(
+                    tcl_cmd_core::VarOp::Unset,
+                    &base,
+                    Some(key),
+                    miss,
+                );
+            }
+        } else if !interp.var_unset(&base) && !nocomplain {
             let mut msg = b"can't unset \"".to_vec();
             msg.extend_from_slice(&name);
             msg.extend_from_slice(b"\": no such variable");
