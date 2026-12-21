@@ -36,6 +36,7 @@ use core::cmp::Ordering;
 use std::rc::Rc;
 
 use crate::bignum::{self, ArithError};
+pub use crate::obj::Owned;
 use crate::obj::{self, TclObj, TclObjType};
 use tcl_syntax::expr::errors::{OperandDesc, OperandSide};
 use tcl_syntax::expr::mathfunc::MathFuncError;
@@ -309,52 +310,11 @@ fn binop_err(e: ArithError, op: BinOp, lp: *mut TclObj, rp: *mut TclObj) -> Expr
     )
 }
 
-/// An owned object reference (`rc +1`) that releases on drop — the discipline
-/// that keeps the shared recursive walk leak-/double-free-safe across early
-/// returns.
-pub struct Owned(*mut TclObj);
-
 impl Owned {
     /// Take an owning `+1` on a live object (e.g. a variable's store value).
-    pub fn retain(o: *mut TclObj) -> Owned {
-        // SAFETY: `o` is a live object.
-        unsafe { obj::incr_ref_count(o) };
-        Owned(o)
-    }
-
-    /// Adopt a freshly-minted (`rc 0`) object, taking it to `rc 1`.
-    pub(crate) fn fresh(o: *mut TclObj) -> Owned {
-        // SAFETY: `o` is a fresh object from a constructor / tower op.
-        unsafe { obj::incr_ref_count(o) };
-        Owned(o)
-    }
-
-    #[inline]
-    fn ptr(&self) -> *mut TclObj {
-        self.0
-    }
-
-    /// The borrowed object pointer (the `+1` stays with this `Owned`). Callers
-    /// that retain it (e.g. `Tcl_SetObjResult`, which takes its own `+1`) read
-    /// through this and let the `Owned` drop its reference normally.
-    #[inline]
-    #[must_use]
-    pub fn as_ptr(&self) -> *mut TclObj {
-        self.0
-    }
-
-    /// Hand the `+1` to the caller without releasing it here.
-    pub fn into_raw(self) -> *mut TclObj {
-        let o = self.0;
-        core::mem::forget(self);
-        o
-    }
-}
-
-impl Drop for Owned {
-    fn drop(&mut self) {
-        // SAFETY: `self.0` is the object we hold a `+1` on.
-        unsafe { obj::decr_ref_count(self.0) };
+    pub fn retain(obj: *mut TclObj) -> Self {
+        // SAFETY: the expression caller passes a live object.
+        unsafe { Self::retain_live(obj) }
     }
 }
 
@@ -388,13 +348,13 @@ pub fn dispatch_shared(name: &str, args: &[Owned]) -> Result<Owned, ExprError> {
     use tcl_syntax::expr::mathfunc::{try_dispatch_with_backend_int_width, IntWidth, NumValue};
     let nums: Option<Vec<NumValue<crate::bignum::TowerMp>>> = args
         .iter()
-        .map(|o| crate::bignum::as_math_num(o.ptr()))
+        .map(|o| crate::bignum::as_math_num(o.as_ptr()))
         .collect();
     let nums = nums.ok_or_else(|| {
         let unread = args
             .iter()
-            .find(|o| crate::bignum::as_math_num(o.ptr()).is_none())
-            .map_or_else(Vec::new, |o| obj::bytes_of(o.ptr()));
+            .find(|o| crate::bignum::as_math_num(o.as_ptr()).is_none())
+            .map_or_else(Vec::new, |o| obj::bytes_of(o.as_ptr()));
         let (message, code) = tcl_syntax::expr::mathfunc::non_numeric_argument_error(
             &name.to_ascii_lowercase(),
             &String::from_utf8_lossy(&unread),
@@ -478,7 +438,7 @@ impl ExprOps for TowerOps<'_> {
     }
 
     fn arith(&mut self, op: BinOp, left: Owned, right: Owned) -> Result<Owned, ExprError> {
-        let (lp, rp) = (left.ptr(), right.ptr());
+        let (lp, rp) = (left.as_ptr(), right.as_ptr());
         let res = match op {
             BinOp::Add => bignum::add(lp, rp),
             BinOp::Sub => bignum::sub(lp, rp),
@@ -511,14 +471,14 @@ impl ExprOps for TowerOps<'_> {
         let uerr = |e: ArithError, sym: &[u8]| -> ExprError {
             match e {
                 ArithError::NonInteger => operand_type_err(
-                    operand_desc(value.ptr(), true),
-                    &obj::bytes_of(value.ptr()),
+                    operand_desc(value.as_ptr(), true),
+                    &obj::bytes_of(value.as_ptr()),
                     OperandSide::Unary,
                     sym,
                 ),
                 ArithError::NonNumeric => operand_type_err(
-                    operand_desc(value.ptr(), false),
-                    &obj::bytes_of(value.ptr()),
+                    operand_desc(value.as_ptr(), false),
+                    &obj::bytes_of(value.as_ptr()),
                     OperandSide::Unary,
                     sym,
                 ),
@@ -531,12 +491,12 @@ impl ExprOps for TowerOps<'_> {
                 // (tclsh: `expr {+NaN}` → "can't use non-numeric
                 // floating-point value as operand").
                 if !matches!(
-                    bignum::compare(value.ptr(), value.ptr()),
+                    bignum::compare(value.as_ptr(), value.as_ptr()),
                     Some(NumericCompare::Ordered(_))
                 ) {
                     return Err(operand_type_err(
-                        operand_desc(value.ptr(), false),
-                        &obj::bytes_of(value.ptr()),
+                        operand_desc(value.as_ptr(), false),
+                        &obj::bytes_of(value.as_ptr()),
                         OperandSide::Unary,
                         b"+",
                     ));
@@ -544,18 +504,18 @@ impl ExprOps for TowerOps<'_> {
                 Ok(value)
             }
             UnaryOp::Neg => Ok(Owned::fresh(
-                bignum::neg(value.ptr()).map_err(|e| uerr(e, b"-"))?,
+                bignum::neg(value.as_ptr()).map_err(|e| uerr(e, b"-"))?,
             )),
             UnaryOp::BitNot => Ok(Owned::fresh(
-                bignum::bnot(value.ptr()).map_err(|e| uerr(e, b"~"))?,
+                bignum::bnot(value.as_ptr()).map_err(|e| uerr(e, b"~"))?,
             )),
-            UnaryOp::Not => match to_bool(value.ptr()) {
+            UnaryOp::Not => match to_bool(value.as_ptr()) {
                 Ok(b) => Ok(bool_obj(!b)),
                 // A `!` operand that is neither boolean nor numeric is an
                 // operand-type error (not the generic "expected boolean").
                 Err(_) => Err(operand_type_err(
-                    operand_desc(value.ptr(), false),
-                    &obj::bytes_of(value.ptr()),
+                    operand_desc(value.as_ptr(), false),
+                    &obj::bytes_of(value.as_ptr()),
                     OperandSide::Unary,
                     b"!",
                 )),
@@ -565,21 +525,21 @@ impl ExprOps for TowerOps<'_> {
     }
 
     fn compare_numeric(&mut self, left: &Owned, right: &Owned) -> Option<NumericCompare> {
-        bignum::compare(left.ptr(), right.ptr())
+        bignum::compare(left.as_ptr(), right.as_ptr())
     }
     fn compare_string(&mut self, left: &Owned, right: &Owned) -> Ordering {
-        obj::bytes_of(left.ptr()).cmp(&obj::bytes_of(right.ptr()))
+        obj::bytes_of(left.as_ptr()).cmp(&obj::bytes_of(right.as_ptr()))
     }
     fn in_list(&mut self, needle: &Owned, list: &Owned) -> Result<bool, ExprError> {
-        let hay = obj::bytes_of(list.ptr());
+        let hay = obj::bytes_of(list.as_ptr());
         let s = core::str::from_utf8(&hay).map_err(|_| ExprError::msg(b"invalid list"))?;
         let elems = tcl_syntax::list::split_list(s).map_err(|_| ExprError::msg(b"invalid list"))?;
-        let n = obj::bytes_of(needle.ptr());
+        let n = obj::bytes_of(needle.as_ptr());
         Ok(elems.iter().any(|e| e.as_bytes() == n.as_slice()))
     }
 
     fn to_bool(&mut self, value: &Owned) -> Result<bool, ExprError> {
-        to_bool(value.ptr())
+        to_bool(value.as_ptr())
     }
     fn bool_value(&mut self, b: bool) -> Owned {
         bool_obj(b)
@@ -599,10 +559,10 @@ pub fn eval_expr(node: &ExprNode, ctx: &mut dyn ExprCtx) -> Result<Owned, ExprEr
 /// not finite ([`tcl_syntax::expr::errors::float_result_error`]).
 fn float_result(value: Owned) -> Result<Owned, ExprError> {
     let release = tcl_syntax::expr::errors::ambient_release();
-    let refused = if bignum::is_integer(value.ptr()) {
+    let refused = if bignum::is_integer(value.as_ptr()) {
         None
     } else {
-        bignum::read_double(value.ptr())
+        bignum::read_double(value.as_ptr())
             .and_then(|f| tcl_syntax::expr::errors::float_result_error(f, release))
     };
     match refused {
@@ -686,7 +646,7 @@ mod tests {
         let node = parse_expr(src, None);
         let mut ctx = MockCtx(vars.iter().map(|&(k, v)| (k.to_string(), v)).collect());
         let r = eval_expr(&node, &mut ctx)?;
-        let out = obj::bytes_of(r.ptr());
+        let out = obj::bytes_of(r.as_ptr());
         drop(r);
         assert_eq!(crate::counters::finalize(), 0, "leak");
         Ok(out)

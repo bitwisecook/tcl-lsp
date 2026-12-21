@@ -42,10 +42,12 @@
 //! [`make_upvar`]). The coordinator borrows both the frame stack and the
 //! namespace tree (the two var-table owners) from the interp.
 
+use std::rc::{Rc, Weak};
+
 use tcl_runtime_api::{FrameLinkOrigin, VarId};
 use tcl_syntax::naming::{is_qualified, split_element_ref_bytes};
 
-use crate::frame::{FrameStack, Link, LinkHold, Var, VarError, VarHome, VarTable};
+use crate::frame::{ElementAlias, FrameStack, Link, LinkHold, Var, VarError, VarHome, VarTable};
 use crate::namespace::{Namespaces, NsId, GLOBAL};
 use crate::obj::{self, TclObj};
 
@@ -69,6 +71,23 @@ enum Resolved {
     /// A qualified name whose namespace does not exist. Writes raise
     /// `parent namespace doesn't exist`; reads/unsets treat it as not-found.
     NoNamespace,
+    /// An alias still holds an element of an array that has been deleted.
+    DetachedElement,
+}
+
+struct LinkedPlace<'a> {
+    place: Place,
+    alias: Option<&'a Rc<ElementAlias>>,
+}
+
+impl LinkedPlace<'_> {
+    fn into_resolved(self) -> Resolved {
+        if self.alias.is_some_and(|alias| alias.is_detached()) {
+            Resolved::DetachedElement
+        } else {
+            Resolved::Place(self.place)
+        }
+    }
 }
 
 /// One resolved standalone variable binding selected by stable identity.
@@ -190,12 +209,21 @@ fn qualified_home(ns: &Namespaces, context: NsId, name: &[u8]) -> Option<(NsId, 
 }
 
 /// Follow `global`/`variable`/`upvar` links from `place` to the concrete cell.
-fn follow_links(frames: &FrameStack, ns: &Namespaces, mut place: Place) -> Place {
+fn follow_links<'a>(
+    frames: &'a FrameStack,
+    ns: &'a Namespaces,
+    mut place: Place,
+) -> LinkedPlace<'a> {
+    let mut alias = None;
     for _ in 0..LINK_LIMIT {
-        let link = match table(frames, ns, place.home).and_then(|t| t.cell(&place.name)) {
-            Some(Var::Link(l)) => l.clone(),
-            _ => break,
+        let Some(table) = table(frames, ns, place.home) else {
+            break;
         };
+        let Some(Var::Link(link)) = table.cell(&place.name) else {
+            break;
+        };
+        let link = link.clone();
+        alias = alias.or_else(|| table.element_alias(&place.name));
         // A self-link is the declared-but-undefined marker — stop here; the
         // cell reads as missing.
         if link.home == place.home && link.name == place.name && link.elem.is_none() {
@@ -213,7 +241,7 @@ fn follow_links(frames: &FrameStack, ns: &Namespaces, mut place: Place) -> Place
             elem,
         };
     }
-    place
+    LinkedPlace { place, alias }
 }
 
 /// Whether installing `local` in the current context would make a namespace
@@ -243,13 +271,13 @@ pub(crate) fn upvar_would_invert(
             elem: target.elem.clone(),
         },
     );
-    matches!(target.home, VarHome::Frame(level) if frames.is_proc_at(level))
+    matches!(target.place.home, VarHome::Frame(level) if frames.is_proc_at(level))
 }
 
 /// Classify then follow `global`/`variable`/`upvar` links to the concrete cell.
 fn resolve(frames: &FrameStack, ns: &Namespaces, current_ns: NsId, name: &[u8]) -> Resolved {
     match classify(frames, ns, current_ns, name) {
-        Resolved::Place(p) => Resolved::Place(follow_links(frames, ns, p)),
+        Resolved::Place(p) => follow_links(frames, ns, p).into_resolved(),
         other => other,
     }
 }
@@ -350,7 +378,7 @@ pub(crate) fn upvar_target_at(
 /// frame (`FrameId`-addressed access), then follow links.
 fn resolve_at(frames: &FrameStack, ns: &Namespaces, name: &[u8], level: usize) -> Resolved {
     match classify_at(frames, ns, name, level) {
-        Resolved::Place(p) => Resolved::Place(follow_links(frames, ns, p)),
+        Resolved::Place(p) => follow_links(frames, ns, p).into_resolved(),
         other => other,
     }
 }
@@ -501,6 +529,7 @@ pub(crate) struct TraceHome {
     /// direct access — an explicit `a(k)` spelling is split by the caller and
     /// never appears here.
     pub(crate) link_elem: Option<Vec<u8>>,
+    pub(crate) detached: Option<Weak<ElementAlias>>,
 }
 
 pub(crate) fn trace_home(
@@ -509,27 +538,29 @@ pub(crate) fn trace_home(
     current_ns: NsId,
     name: &[u8],
 ) -> TraceHome {
-    match resolve(frames, ns, current_ns, name) {
-        Resolved::Place(p) => {
-            let (home_ns, level) = match p.home {
-                VarHome::Namespace(id) => (Some(id), None),
-                VarHome::Frame(level) => (None, Some(level)),
-            };
-            TraceHome {
-                ns: home_ns,
-                level,
-                base: p.name,
-                link_elem: p.elem,
-            }
-        }
-        // Unresolvable (a qualified name into a missing namespace): keep the
-        // caller's spelling so `trace info` still round-trips it.
-        Resolved::NoNamespace => TraceHome {
+    let Resolved::Place(place) = classify(frames, ns, current_ns, name) else {
+        return TraceHome {
             ns: None,
             level: None,
             base: name.to_vec(),
             link_elem: None,
-        },
+            detached: None,
+        };
+    };
+    let resolved = follow_links(frames, ns, place);
+    let (home_ns, level) = match resolved.place.home {
+        VarHome::Namespace(id) => (Some(id), None),
+        VarHome::Frame(level) => (None, Some(level)),
+    };
+    TraceHome {
+        ns: home_ns,
+        level,
+        base: resolved.place.name,
+        link_elem: resolved.place.elem,
+        detached: resolved
+            .alias
+            .filter(|alias| alias.is_detached())
+            .map(Rc::downgrade),
     }
 }
 
@@ -605,6 +636,7 @@ pub(crate) fn set(
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) => p,
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+        Resolved::DetachedElement => return Err(VarError::DetachedElement),
     };
     let t = table_mut(frames, ns, place.home);
     match place.elem {
@@ -625,6 +657,7 @@ pub(crate) fn set_elem(
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) => p,
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+        Resolved::DetachedElement => return Err(VarError::IsScalar),
     };
     if place.elem.is_some() {
         // `a(b)(c)` — the resolved place is already an element.
@@ -648,7 +681,7 @@ pub(crate) fn get(
                 None => t.load_scalar(&p.name),
             }
         }
-        Resolved::NoNamespace => None,
+        Resolved::NoNamespace | Resolved::DetachedElement => None,
     }
 }
 
@@ -662,8 +695,11 @@ pub(crate) fn read_or_miss(
 ) -> Result<*mut TclObj, tcl_cmd_core::VarMiss> {
     use tcl_cmd_core::VarMiss;
 
-    let Resolved::Place(place) = resolve(frames, ns, current_ns, name) else {
-        return Err(VarMiss::ParentNamespace);
+    let place = match resolve(frames, ns, current_ns, name) {
+        Resolved::Place(place) => place,
+        Resolved::NoNamespace => return Err(VarMiss::ParentNamespace),
+        Resolved::DetachedElement if key.is_some() => return Err(VarMiss::NotArray),
+        Resolved::DetachedElement => return Err(VarMiss::Undefined),
     };
     let vars = table(frames, ns, place.home).ok_or(VarMiss::NoSuchVariable)?;
     if place.elem.is_some() && key.is_some() {
@@ -699,7 +735,7 @@ pub(crate) fn get_at(
                 None => t.load_scalar(&p.name),
             }
         }
-        Resolved::NoNamespace => None,
+        Resolved::NoNamespace | Resolved::DetachedElement => None,
     }
 }
 
@@ -731,6 +767,7 @@ pub(crate) fn set_at(
     let place = match resolve_at(frames, ns, name, level) {
         Resolved::Place(p) => p,
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+        Resolved::DetachedElement => return Err(VarError::DetachedElement),
     };
     let t = table_mut(frames, ns, place.home);
     match place.elem {
@@ -753,6 +790,7 @@ pub(crate) fn set_elem_at(
         Resolved::Place(p) if p.elem.is_none() => p,
         Resolved::Place(_) => return Err(VarError::IsScalar),
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+        Resolved::DetachedElement => return Err(VarError::IsScalar),
     };
     table_mut(frames, ns, place.home).store_elem(&place.name, key, obj)
 }
@@ -767,11 +805,13 @@ pub(crate) fn unset_at(
 ) -> bool {
     let place = match resolve_at(frames, ns, name, level) {
         Resolved::Place(p) => p,
-        Resolved::NoNamespace => return false,
+        Resolved::NoNamespace | Resolved::DetachedElement => return false,
     };
     let t = table_mut(frames, ns, place.home);
     match place.elem {
-        Some(elem) => t.remove_elem(&place.name, &elem, recover_linked_array),
+        Some(elem) => t
+            .remove_elem(&place.name, &elem, recover_linked_array)
+            .is_ok(),
         None => t.remove(&place.name),
     }
 }
@@ -786,9 +826,9 @@ pub(crate) fn unset_elem_at(
     level: usize,
 ) -> bool {
     match resolve_at(frames, ns, name, level) {
-        Resolved::Place(p) if p.elem.is_none() => {
-            table_mut(frames, ns, p.home).remove_elem(&p.name, key, true)
-        }
+        Resolved::Place(p) if p.elem.is_none() => table_mut(frames, ns, p.home)
+            .remove_elem(&p.name, key, true)
+            .is_ok(),
         _ => false,
     }
 }
@@ -802,7 +842,7 @@ pub(crate) fn exists_at(frames: &FrameStack, ns: &Namespaces, name: &[u8], level
         Resolved::Place(p) => table(frames, ns, p.home)
             .and_then(|t| p.elem.as_ref().map(|e| t.load_elem(&p.name, e).is_some()))
             .unwrap_or(false),
-        Resolved::NoNamespace => false,
+        Resolved::NoNamespace | Resolved::DetachedElement => false,
     }
 }
 
@@ -838,6 +878,7 @@ pub(crate) fn set_array_default(
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) if p.elem.is_none() => p,
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+        Resolved::DetachedElement => return Err(VarError::DetachedElement),
         _ => return Err(VarError::IsScalar),
     };
     let t = table_mut(frames, ns, place.home);
@@ -859,6 +900,7 @@ pub(crate) fn ensure_array(
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) if p.elem.is_none() => p,
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+        Resolved::DetachedElement => return Err(VarError::DetachedElement),
         _ => return Err(VarError::IsScalar),
     };
     table_mut(frames, ns, place.home).ensure_array(&place.name)
@@ -874,6 +916,7 @@ pub(crate) fn ensure_traced_array_element(
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) => p,
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+        Resolved::DetachedElement => return Ok(()),
     };
     let table = table_mut(frames, ns, place.home);
     if let Some(element) = place.elem {
@@ -885,7 +928,7 @@ pub(crate) fn ensure_traced_array_element(
     table.ensure_traced_element(&place.name, key)
 }
 
-pub(crate) fn discard_traced_array_element(
+pub(crate) fn discard_trace_binding(
     frames: &mut FrameStack,
     ns: &mut Namespaces,
     current_ns: NsId,
@@ -895,8 +938,11 @@ pub(crate) fn discard_traced_array_element(
     let Resolved::Place(place) = resolve(frames, ns, current_ns, &base) else {
         return;
     };
+    let table = table_mut(frames, ns, place.home);
     if let Some(key) = element.or(place.elem) {
-        table_mut(frames, ns, place.home).discard_traced_element(&place.name, &key);
+        table.discard_traced_element(&place.name, &key);
+    } else {
+        table.discard_trace_marker(&place.name);
     }
 }
 
@@ -913,21 +959,10 @@ pub(crate) fn ensure_undefined(
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) if p.elem.is_none() => p,
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+        Resolved::DetachedElement => return Err(VarError::DetachedElement),
         _ => return Err(VarError::IsScalar),
     };
-    let home = place.home;
-    let key = place.name;
-    let table = table_mut(frames, ns, home);
-    if table.cell(&key).is_none() {
-        table.insert_link(
-            &key,
-            Link {
-                home,
-                name: key.clone(),
-                elem: None,
-            },
-        );
-    }
+    table_mut(frames, ns, place.home).ensure_undefined(&place.name, place.home, true);
     Ok(())
 }
 
@@ -967,31 +1002,55 @@ pub(crate) fn unset(
     current_ns: NsId,
     name: &[u8],
     recover_linked_array: bool,
-) -> bool {
+) -> Result<(), tcl_cmd_core::VarMiss> {
+    use tcl_cmd_core::VarMiss;
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) => p,
-        Resolved::NoNamespace => return false,
+        Resolved::NoNamespace => return Err(VarMiss::NoSuchVariable),
+        Resolved::DetachedElement => return Err(VarMiss::Undefined),
     };
     let t = table_mut(frames, ns, place.home);
     match place.elem {
         Some(elem) => t.remove_elem(&place.name, &elem, recover_linked_array),
-        None => t.remove(&place.name),
+        None if t.remove(&place.name) => Ok(()),
+        None => Err(VarMiss::NoSuchVariable),
     }
 }
 
-/// `unset name(key)` — remove one array element. Returns whether it existed.
+/// Remove one explicitly named array element and preserve Tcl's failure stage.
 pub(crate) fn unset_elem(
     frames: &mut FrameStack,
     ns: &mut Namespaces,
     current_ns: NsId,
     name: &[u8],
     key: &[u8],
-) -> bool {
-    let place = match resolve(frames, ns, current_ns, name) {
-        Resolved::Place(p) if p.elem.is_none() => p,
-        _ => return false,
+) -> Result<(), tcl_cmd_core::VarMiss> {
+    use tcl_cmd_core::var::{classify_miss, VarShape};
+    use tcl_cmd_core::VarOp;
+    match resolve(frames, ns, current_ns, name) {
+        Resolved::Place(p) if p.elem.is_none() => {
+            table_mut(frames, ns, p.home).remove_elem(&p.name, key, true)
+        }
+        Resolved::NoNamespace => Err(classify_miss(VarOp::Unset, VarShape::Missing, Some(false))),
+        Resolved::Place(_) | Resolved::DetachedElement => {
+            Err(classify_miss(VarOp::Unset, VarShape::Scalar, Some(false)))
+        }
+    }
+}
+
+pub(crate) fn physical_array_names(
+    frames: &FrameStack,
+    ns: &Namespaces,
+    current_ns: NsId,
+    name: &[u8],
+) -> Option<Vec<Vec<u8>>> {
+    let Resolved::Place(p) = resolve(frames, ns, current_ns, name) else {
+        return None;
     };
-    table_mut(frames, ns, place.home).remove_elem(&place.name, key, true)
+    if p.elem.is_some() {
+        return None;
+    }
+    table(frames, ns, p.home)?.physical_array_names(&p.name)
 }
 
 /// Flag the scalar `name` (following links to its home) `const` — the `const`
@@ -1083,7 +1142,7 @@ pub(crate) fn exists(frames: &FrameStack, ns: &Namespaces, current_ns: NsId, nam
         Resolved::Place(p) => table(frames, ns, p.home)
             .and_then(|t| p.elem.as_ref().map(|e| t.load_elem(&p.name, e).is_some()))
             .unwrap_or(false),
-        Resolved::NoNamespace => false,
+        Resolved::NoNamespace | Resolved::DetachedElement => false,
     }
 }
 
@@ -1139,45 +1198,13 @@ pub(crate) fn resolve_var_bytes(
 
 // link installation (global / variable / upvar)
 
-/// Install a link from the current context's `local` name to `target`, unless it
-/// would be a self-link (already that exact cell — the no-op `global`/`variable`
-/// at namespace scope produces).
-fn link_local(
-    frames: &mut FrameStack,
-    ns: &mut Namespaces,
-    current_ns: NsId,
-    local: &[u8],
-    target: Link,
-) {
-    link_local_with_origin(
-        frames,
-        ns,
-        current_ns,
-        local,
-        target,
-        FrameLinkOrigin::Ordinary,
-    );
-}
-
-fn link_local_with_origin(
-    frames: &mut FrameStack,
-    ns: &mut Namespaces,
-    current_ns: NsId,
-    local: &[u8],
-    target: Link,
-    origin: FrameLinkOrigin,
-) {
-    let here = current_home(frames, current_ns);
-    if target.home == here && target.elem.is_none() && target.name == local {
-        return; // already the same variable — `global`/`variable` is a no-op
-    }
-    let hold = hold_target(frames, ns, &target);
-    table_mut(frames, ns, here).insert_link_with_origin(local, target, origin, hold);
-}
-
 /// Keep an alias's element entry alive in either type of variable table.
 /// Scalar frame variables already have stable slots.
-fn hold_target(frames: &mut FrameStack, ns: &mut Namespaces, target: &Link) -> Option<LinkHold> {
+fn hold_target(
+    frames: &mut FrameStack,
+    ns: &mut Namespaces,
+    target: &mut Link,
+) -> Option<LinkHold> {
     let resolved = follow_links(
         frames,
         ns,
@@ -1187,9 +1214,27 @@ fn hold_target(frames: &mut FrameStack, ns: &mut Namespaces, target: &Link) -> O
             elem: target.elem.clone(),
         },
     );
-    if let Some(key) = resolved.elem {
-        return table_mut(frames, ns, resolved.home).hold_element(&resolved.name, &key);
+    if let Some(key) = resolved.place.elem {
+        let home = resolved.place.home;
+        let name = resolved.place.name;
+        let hold = if let Some(alias) = resolved.alias {
+            Some(LinkHold::Element {
+                token: Rc::clone(alias),
+            })
+        } else {
+            table_mut(frames, ns, home).hold_element(&name, &key)
+        };
+        if hold.is_some() {
+            *target = Link {
+                home,
+                name,
+                elem: Some(key),
+            };
+        }
+        return hold;
     }
+    target.home = resolved.place.home;
+    target.name = resolved.place.name;
     match target.home {
         VarHome::Namespace(id) => Some(ns.var_table_mut(id).hold(&target.name)),
         VarHome::Frame(_) => None,
@@ -1261,66 +1306,86 @@ fn make_variable_mapped_with_origin(
     target: &[u8],
     origin: FrameLinkOrigin,
 ) {
-    // C's `variable` (`TclLookupSimpleVar` with create) materialises the
-    // namespace variable itself as an *undefined Var* before any value is
-    // set.  The self-link cell is our stand-in: persistent in the namespace
-    // table, it reads / `info exists` as missing, a write replaces it — and,
-    // under the 8.x semantics, it blocks the namespace-scope global
-    // fallback exactly as C's undefined Var does.  An existing value is
-    // never clobbered.
-    if ns.var_table(target_ns).cell(target).is_none() {
-        ns.var_table_mut(target_ns).insert_link(
-            target,
-            Link {
-                home: VarHome::Namespace(target_ns),
-                name: target.to_vec(),
-                elem: None,
-            },
-        );
+    // A declaration materialises the namespace variable before it has a
+    // value. On Tcl 8.x this also blocks the global alternate lookup.
+    let target_home = VarHome::Namespace(target_ns);
+    ns.var_table_mut(target_ns)
+        .ensure_undefined(target, target_home, false);
+    let here = current_home(frames, current_ns);
+    if target_home == here && target == local {
+        return;
     }
-    link_local_with_origin(
-        frames,
-        ns,
-        current_ns,
-        local,
-        Link {
-            home: VarHome::Namespace(target_ns),
-            name: target.to_vec(),
-            elem: None,
-        },
-        origin,
-    );
+    let mut link = Link {
+        home: target_home,
+        name: target.to_vec(),
+        elem: None,
+    };
+    let hold = if origin == FrameLinkOrigin::TclOoInstance {
+        // The instance projection names the object namespace's direct cell.
+        // `info consts` must distinguish that cell from an ordinary upvar.
+        Some(ns.var_table_mut(target_ns).hold(target))
+    } else {
+        hold_target(frames, ns, &mut link)
+    };
+    table_mut(frames, ns, here).insert_link_with_origin(local, link, origin, hold);
 }
 
-/// `upvar` — link the current context's `local` to the variable `(home, name,
-/// elem)`.
+/// Install an upvar in the local context. False means the destination is the
+/// target cell itself.
 pub(crate) fn make_upvar(
     frames: &mut FrameStack,
     ns: &mut Namespaces,
     current_ns: NsId,
     target: Link,
     local: &[u8],
-) {
-    link_local(frames, ns, current_ns, local, target);
+) -> bool {
+    let home = current_home(frames, current_ns);
+    install_upvar(frames, ns, home, local, target)
 }
 
-/// `upvar … target ns::tail` — install the link as the namespace variable
-/// `home_ns::tail` (a qualified local name names a namespace link var, not a
-/// frame local; C's `MakeUpvar` with a `::`-containing local name).
+/// Install an upvar as a variable in a specified namespace.
 pub(crate) fn make_upvar_in(
     frames: &mut FrameStack,
     ns: &mut Namespaces,
     home_ns: NsId,
     tail: &[u8],
     target: Link,
-) {
-    let hold = hold_target(frames, ns, &target);
-    table_mut(frames, ns, VarHome::Namespace(home_ns)).insert_link_with_origin(
-        tail,
+) -> bool {
+    install_upvar(frames, ns, VarHome::Namespace(home_ns), tail, target)
+}
+
+fn install_upvar(
+    frames: &mut FrameStack,
+    ns: &mut Namespaces,
+    home: VarHome,
+    local: &[u8],
+    mut target: Link,
+) -> bool {
+    let resolved = follow_links(
+        frames,
+        ns,
+        Place {
+            home: target.home,
+            name: target.name.clone(),
+            elem: target.elem.clone(),
+        },
+    )
+    .place;
+    if resolved.home == home && resolved.name == local && resolved.elem.is_none() {
+        table_mut(frames, ns, home).ensure_undefined(local, home, true);
+        return false;
+    }
+    if target.home == home && target.name == local && target.elem.is_none() {
+        return true;
+    }
+    let hold = hold_target(frames, ns, &mut target);
+    table_mut(frames, ns, home).insert_link_with_origin(
+        local,
         target,
         FrameLinkOrigin::Ordinary,
         hold,
     );
+    true
 }
 
 #[cfg(test)]
@@ -1369,7 +1434,7 @@ mod tests {
             set(f, ns, GLOBAL, b"x", sobj(b"world")).unwrap(); // overwrite releases
             assert_eq!(as_str(get(f, ns, GLOBAL, b"x")), Some(b"world".to_vec()));
             assert!(get(f, ns, GLOBAL, b"x").is_some());
-            assert!(unset(f, ns, GLOBAL, b"x", false));
+            assert!(unset(f, ns, GLOBAL, b"x", false).is_ok());
             assert_eq!(get(f, ns, GLOBAL, b"x"), None);
         });
     }
@@ -1382,7 +1447,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::pinged")), Some(b"1".to_vec()));
             set(f, ns, GLOBAL, b"::pinged", sobj(b"2")).unwrap();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"pinged")), Some(b"2".to_vec()));
-            unset(f, ns, GLOBAL, b"pinged", false);
+            let _ = unset(f, ns, GLOBAL, b"pinged", false);
         });
     }
 
@@ -1394,7 +1459,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::x")), Some(b"5".to_vec()));
             // and it reads as the unqualified `x` *inside* ::a.
             assert_eq!(as_str(get(f, ns, a, b"x")), Some(b"5".to_vec()));
-            unset(f, ns, GLOBAL, b"::a::x", false);
+            let _ = unset(f, ns, GLOBAL, b"::a::x", false);
         });
     }
 
@@ -1426,7 +1491,7 @@ mod tests {
                 Some(b"v".to_vec())
             );
             assert!(is_array(f, ns, GLOBAL, b"::a::arr"));
-            unset(f, ns, GLOBAL, b"::a::arr", false);
+            let _ = unset(f, ns, GLOBAL, b"::a::arr", false);
         });
     }
 
@@ -1452,7 +1517,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::x")), Some(b"99".to_vec()));
             // `unset y` follows the link and unsets the *target* (C Tcl); the link
             // cell remains but now points at an unset var.
-            unset(f, ns, GLOBAL, b"y", false);
+            let _ = unset(f, ns, GLOBAL, b"y", false);
             assert_eq!(get(f, ns, GLOBAL, b"::a::x"), None);
             assert_eq!(get(f, ns, GLOBAL, b"y"), None);
             // the residual link cell owns nothing and is released on table drop.
@@ -1473,7 +1538,7 @@ mod tests {
             set(f, ns, GLOBAL, b"g", sobj(b"updated")).unwrap(); // through the link
             f.pop();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"g")), Some(b"updated".to_vec()));
-            unset(f, ns, GLOBAL, b"g", false);
+            let _ = unset(f, ns, GLOBAL, b"g", false);
         });
     }
 
@@ -1488,7 +1553,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, a, b"v")), Some(b"99".to_vec())); // the local
             f.pop();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::v")), Some(b"10".to_vec())); // untouched
-            unset(f, ns, GLOBAL, b"::a::v", false);
+            let _ = unset(f, ns, GLOBAL, b"::a::v", false);
         });
     }
 
@@ -1501,7 +1566,7 @@ mod tests {
             set(f, ns, a, b"v", sobj(b"7")).unwrap(); // writes through to ::a::v
             f.pop();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::v")), Some(b"7".to_vec()));
-            unset(f, ns, GLOBAL, b"::a::v", false);
+            let _ = unset(f, ns, GLOBAL, b"::a::v", false);
         });
     }
 
@@ -1513,7 +1578,7 @@ mod tests {
             assert_eq!(get(f, ns, GLOBAL, b"g"), None); // still unset, no link installed
             set(f, ns, GLOBAL, b"g", sobj(b"1")).unwrap();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"g")), Some(b"1".to_vec()));
-            unset(f, ns, GLOBAL, b"g", false);
+            let _ = unset(f, ns, GLOBAL, b"g", false);
         });
     }
 }

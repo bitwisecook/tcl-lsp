@@ -22,7 +22,7 @@ command upvar {
 
     traits {FRAMELESS_RUNTIME NOT_PROC_FACTORY BYTE_COMPILED LANGUAGE_KEYWORD
             CREATES_BARRIER CREATES_SCOPE_ALIAS CREATES_DYNAMIC_BARRIER
-            FRAME_HASH_BUILTIN ALIASES_CALLER_FRAME}
+            FRAME_HASH_BUILTIN ALIASES_CALLER_FRAME PRESERVES_COMMAND_BINDINGS}
 
     # At least one otherVar/myVar pair: `upvar` and `upvar x` both raise
     # "wrong # args", `upvar x y` does not (tclsh 8.6.14).  No upper bound.

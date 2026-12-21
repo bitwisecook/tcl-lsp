@@ -981,6 +981,7 @@ fn codegen_module_with_no_procs() {
         deferred_writes: tcl_compiler::ir::DeferredWrites::default(),
         reference_bodies: tcl_compiler::ir::ReferenceBodies::default(),
         declared_frame_effects: std::collections::BTreeMap::new(),
+        source_binding_files: std::sync::Arc::default(),
     };
     let registry = CommandRegistry::build_default();
     let asm = codegen_module(&cfg_mod, &ir_mod, &registry);

@@ -442,6 +442,75 @@ fn opt_keeps_a_local_a_tailcalling_callee_reaches() {
     }
 }
 
+/// #3198: a tailcalled command can read or write an ancestor of the
+/// caller's frame. Each intervening ordinary call must carry that effect.
+#[test]
+fn opt_keeps_ancestor_stores_and_reads_across_tailcalls() {
+    let programs = [
+        (
+            "proc t {} {tailcall uplevel 1 {set n 7}}\nproc q {} {t}\n\
+             proc r {} {set n 1; q; return $n}\nputs [r]\n",
+            "7\n",
+        ),
+        (
+            "proc w {} {upvar 2 n x; set x 7}\nproc t {} {tailcall w}\nproc q {} {t}\n\
+             proc r {} {set n 1; set call [q]; set value $n; return $value}\nputs [r]\n",
+            "7\n",
+        ),
+        (
+            "proc t {} {tailcall upvar 1 n x}\nproc q {} {t; incr x}\n\
+             proc r {} {set n 1; if {[q] > 0} {}; return $n}\nputs [r]\n",
+            "2\n",
+        ),
+        (
+            "proc t {} {tailcall uplevel 2 {set n 7}}\nproc q {} {t}\nproc r {} {q}\n\
+             proc s {} {set n 1; r; return $n}\nputs [s]\n",
+            "7\n",
+        ),
+        (
+            "proc t {} {tailcall uplevel 1 {puts $n}}\nproc q {} {t}\n\
+             proc r {} {set n 5; q; set n 2; return $n}\nputs [r]\n",
+            "5\n2\n",
+        ),
+        (
+            "proc t {} {return [tailcall uplevel 1 {set n 7}]}\nproc q {} {t}\n\
+             proc r {} {set n 1; q; return $n}\nputs [r]\n",
+            "7\n",
+        ),
+        (
+            "proc t {} {uplevel 1 {::tailcall ::uplevel 1 {set n 9}}}\n\
+             proc q {} {t}\nproc r {} {q}\nproc s {} {set n 1; r; return $n}\nputs [s]\n",
+            "9\n",
+        ),
+        (
+            "interp alias {} tc {} ::tailcall\n\
+             proc t {} {uplevel 1 {return [::tc ::uplevel 1 {puts $n}]}}\n\
+             proc q {} {t}\nproc r {} {q}\nproc s {} {set n 5; r; set n 2; return $n}\nputs [s]\n",
+            "5\n2\n",
+        ),
+        (
+            "interp alias {} tc {} ::tailcall\n\
+             proc t {} {uplevel 1 {return [tc ::uplevel 1 {puts $n}]}}\n\
+             proc q {} {t}\nproc r {} {q}\nproc s {} {set n 5; r; set n 2; return $n}\nputs [s]\n",
+            "5\n2\n",
+        ),
+        (
+            "namespace eval room {interp alias {} ::room::tc {} ::tailcall; proc q {} {::t}}\n\
+             proc t {} {uplevel 1 {return [tc ::uplevel 1 {puts $n}]}}\n\
+             proc r {} {room::q}\nproc s {} {set n 5; r; set n 2; return $n}\nputs [s]\n",
+            "5\n2\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (program, printed) in programs {
+            assert_tclsh_output(&tclsh, program, printed, series);
+            for profile in ["full", "aggressive"] {
+                rewrite_behaves_alike_under(program, series, &tclsh, profile);
+            }
+        }
+    }
+}
+
 /// #3134: a relatively qualified name (`a::b`, `c::d` inside `a`) names a
 /// namespace variable that outlives the procedure, as a rooted `::a::b`
 /// does, so O126, the manager's const-dead-store coupling and O108
@@ -1260,25 +1329,45 @@ fn a_substitution_read_under_an_unseen_call() {
 /// `tcl opt` keeps a store that a write trace a sourced file added may
 /// observe: the file runs in the procedure's frame (#2142). With a
 /// `trace.tcl` that traces `f`, tclsh 8.6.18 and 9.0.5 print `0`, `1` and
-/// `boom`; deleting both stores left only `boom`. A store overwritten before
-/// the file is sourced is still removed.
+/// `boom`; deleting both stores left only `boom`. Without a source, an
+/// overwritten store is still removed.
 #[test]
 fn opt_keeps_a_store_a_sourced_trace_observes() {
     let traced = "proc p {} {\n    source trace.tcl\n    set f 0\n    \
                   try {error boom} finally {set f 1}\n}\ncatch {p} m\nputs $m\n";
-    let before = "proc p {} {\n    set f 0\n    set f 1\n    source trace.tcl\n}\np\n";
+    let unsourced = "proc p {} {\n    set f 0\n    set f 1\n    puts $f\n}\np\n";
     for series in ["8.6", "9.0"] {
         let program = statements_of(&opt_under(traced, series));
         assert!(
             program.contains("set f 0") && program.contains("set f 1"),
             "{series}: {program}"
         );
-        let program = statements_of(&opt_under(before, series));
+        let program = statements_of(&opt_under(unsourced, series));
         assert!(
             !program.contains("set f 0") && program.contains("set f 1"),
             "{series}: {program}"
         );
     }
+}
+
+/// An unread source runs after the stores on the initial call, but can
+/// replace `set` and reenter the procedure before that call finishes.
+#[test]
+fn opt_keeps_a_store_observed_by_a_reentrant_sourced_command() {
+    let library = "if {![info exists ::reentered]} {\n\
+        set ::reentered 1\n\
+        rename ::set ::original_set\n\
+        proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}\n\
+        p\n}\n";
+    assert_rewrites_keep(
+        "8.4",
+        &[("lib.tcl", library)],
+        &[(
+            "proc p {} {set f 0; set f 1; source lib.tcl}\np\n",
+            "0\n1\n",
+            "set f 0",
+        )],
+    );
 }
 
 /// `tcl opt` keeps a store that a write trace a command the file cannot see
@@ -2927,9 +3016,40 @@ fn opt_keeps_a_store_only_unseen_code_reads() {
     );
 }
 
-/// The controls: a store nothing but SSA reads is still sunk, folded and
-/// removed, at the top level and in a procedure, including one before a
-/// command the module cannot see that the store is overwritten ahead of.
+/// #2953: an unread source can replace the `set` that a later procedure
+/// invokes. The optimiser keeps the earlier store for either library.
+#[test]
+fn opt_keeps_stores_after_an_unread_source() {
+    let program = "source lib.tcl\nproc p {} {set s 1; set s 2; peek}\np\n";
+    let ordinary = "proc peek {} {upvar 1 s v; puts $v}\n";
+    let rebound = format!(
+        "rename ::set ::original_set\n\
+         proc ::set {{name args}} {{\n\
+             if {{[llength $args] == 1}} {{puts [lindex $args 0]}}\n\
+             uplevel 1 [linsert $args 0 ::original_set $name]\n\
+         }}\n{ordinary}"
+    );
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (library, expected) in [(rebound.as_str(), "1\n2\n2\n"), (ordinary, "2\n")] {
+            let files = [("lib.tcl", library)];
+            let original = run_tclsh_beside(&tclsh, program, &files);
+            assert_eq!(original, Some((true, expected.to_owned())), "tclsh{series}");
+            for profile in ["full", "aggressive"] {
+                let optimised =
+                    statements_of(&rewrite::opt_under_profile(program, series, profile));
+                assert_eq!(
+                    run_tclsh_beside(&tclsh, &optimised, &files),
+                    original,
+                    "tclsh{series} {profile}:\n{optimised}"
+                );
+                assert!(optimised.contains("set s 1"), "{optimised}");
+            }
+        }
+    }
+}
+
+/// A store nothing but SSA reads is still sunk, folded and removed at the
+/// top level and in a procedure.
 #[test]
 fn opt_still_rewrites_a_store_nothing_else_observes() {
     let programs = [
@@ -2943,10 +3063,6 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
         ),
         ("proc p {} {set s a; append s b; puts $s}\np\n", "set s ab"),
         ("proc p {} {set f 0; set f 1; puts $f}\np\n", "{; set f 1"),
-        (
-            "source lib.tcl\nproc p {} {set s 1; set s 2; peek}\np\n",
-            "{; set s 2; peek}",
-        ),
     ];
     for (program, rewritten) in programs {
         for series in RELEASES {
@@ -2961,8 +3077,8 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
         for (program, _) in programs {
             let optimised = statements_of(&opt_under(program, series));
             assert_eq!(
-                run_tclsh_beside(&tclsh, program, &[("lib.tcl", PEEK_LIB)]),
-                run_tclsh_beside(&tclsh, &optimised, &[("lib.tcl", PEEK_LIB)]),
+                run_tclsh(&tclsh, program),
+                run_tclsh(&tclsh, &optimised),
                 "tclsh{series}:\n{program}\n---\n{optimised}"
             );
         }

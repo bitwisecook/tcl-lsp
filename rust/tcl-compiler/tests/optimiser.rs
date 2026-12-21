@@ -3278,8 +3278,9 @@ fn a_finally_body_is_reachable_however_the_try_body_leaves() {
 /// global. A rewrite takes the sound policy, so in a procedure any command the
 /// module cannot see counts as well: `foo` may run `uplevel 1 {trace add
 /// variable f write tr}`, and tclsh 8.4.20 through 9.1.0 then print `trace 0`
-/// and `trace 1` for `proc p {} {foo; set f 0; set f 1}`. A store the file
-/// cannot have traced, overwritten before it is sourced, is still dead.
+/// and `trace 1` for `proc p {} {foo; set f 0; set f 1}`. A sourced file can
+/// also change bindings and reenter the procedure, so it may observe stores
+/// that precede the `source` in the procedure body.
 #[test]
 fn a_store_after_a_sourced_file_may_fire_its_trace() {
     for (src, stores) in [
@@ -3294,6 +3295,10 @@ fn a_store_after_a_sourced_file_may_fire_its_trace() {
         ),
         (
             "proc p {} {\n    set f 0\n    source trace.tcl\n    set f 1\n}\np\n",
+            ["set f 0", "set f 1"],
+        ),
+        (
+            "proc p {} {\n    set f 0\n    set f 1\n    source trace.tcl\n}\np\n",
             ["set f 0", "set f 1"],
         ),
         (
@@ -3321,7 +3326,7 @@ fn a_store_after_a_sourced_file_may_fire_its_trace() {
         }
     }
     for src in [
-        "proc p {} {\n    set f 0\n    set f 1\n    source trace.tcl\n}\np\n",
+        "proc p {} {\n    set f 0\n    set f 1\n    puts $f\n}\np\n",
         "proc p {} {\n    set f 0\n    set f 1\n    foo\n}\np\n",
         "set f 0\nset f 1\nputs $f\n",
     ] {
