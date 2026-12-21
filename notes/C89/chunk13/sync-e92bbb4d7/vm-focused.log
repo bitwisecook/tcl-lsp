@@ -1,0 +1,130 @@
+   Compiling serde_core v1.0.230
+   Compiling sha2 v0.11.3
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-host-native)
+   Compiling serde v1.0.230
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-runtime-api)
+   Compiling postcard v1.2.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-bytecode)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-registry)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-vm)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-compiler)
+    Finished `test` profile [unoptimized] target(s) in 1m 01s
+     Running tests/cmd_control_e2e.rs (target/debug/build/tcl-vm/04713a93dca24c4c/out/cmd_control_e2e-04713a93dca24c4c)
+
+running 112 tests
+test a_deferred_parse_error_names_the_malformed_command ... ok
+test a_catch_body_write_is_visible_after_the_catch ... ok
+test a_deferred_parse_error_is_raised_before_the_activation_is_torn_down ... ok
+test a_multi_command_catch_body_discards_all_but_its_last_result ... ok
+test a_braced_return_value_runs_no_substitution ... ok
+test a_top_level_catch_is_not_inlined ... ok
+test a_nested_failure_is_named_through_its_own_delimiter ... ok
+test a_procedure_body_that_does_not_parse_raises_on_entry_not_at_definition ... ok
+test catch_declines_unbraced_script_body ... ok
+test catch_destinations_that_need_resolving_are_not_inlined ... ok
+test an_inlined_catch_still_catches ... ok
+test catch_and_nested_try_decline_dynamic_phase_words ... ok
+test control_runtime_condition_parse_error ... ok
+test control_runtime_body_parse_errors ... ok
+test braced_foreach_list_word_is_never_substituted ... ok
+test catch_returns_its_code_wherever_it_sits ... ok
+test deeply_nested_dynamic_if_errors_instead_of_crashing ... ok
+test for_runtime_arity ... ok
+test for_runtime_basic ... ok
+test for_runtime_body_error_adds_frame ... ok
+test for_runtime_break_in_body ... ok
+test for_runtime_break_in_next ... ok
+test deeply_nested_command_substitution_is_unaffected ... ok
+test for_runtime_return_propagates ... ok
+test for_runtime_continue_runs_next ... ok
+test eval_executes_prefix_before_fatal_tail ... ok
+test foreach_in_package_ifneeded_logs_invocation_before_loader_frame ... ok
+test for_runtime_clause_errors ... ok
+test foreach_lmap_runtime_explicit_error_info_logs_invocation ... ok
+test foreach_runtime_bad_list_value ... ok
+test foreach_runtime_bad_varlist_list ... ok
+test foreach_lmap_runtime_arity ... ok
+test foreach_runtime_body_error_adds_frame ... ok
+test foreach_runtime_break ... ok
+test foreach_runtime_return_propagates ... ok
+test foreach_dynamic_array_element_list_source_matches_tcl9 ... ok
+test foreach_lmap_runtime_empty_varlist ... ok
+test foreach_runtime_var_write_failure ... ok
+test if_runtime_condition_error ... ok
+test generic_top_level_catch_executes_prefix_before_fatal_tail ... ok
+test generic_top_level_try_executes_prefix_before_fatal_tail ... ok
+test if_runtime_later_conditions_not_evaluated ... ok
+test foreach_runtime_variants ... ok
+test if_runtime_then_elseif_else ... ok
+test literal_catch_executes_complete_prefix_before_later_parse_error ... ok
+test info_exists_without_a_slot_stays_dispatched ... ok
+test lfilter_keeps_original_values_and_propagates_completions ... ok
+test if_runtime_grammar_errors ... ok
+test literal_catch_multicommand_proc_body_executes_in_order ... ok
+test literal_catch_preserves_braced_first_and_last_words ... ok
+test literal_catch_reports_incomplete_body_before_substitution_side_effects ... ok
+test literal_catch_replays_only_the_stale_nested_command_after_mutation ... ok
+test lmap_runtime_collects ... ok
+test multiline_catch_epilogue_does_not_replay_the_enclosing_command ... ok
+test nested_catch_try_binds_result_and_options_variables ... ok
+test nested_foreach_preserves_every_outer_iteration ... ok
+test plain_dispatch_catch_executes_prefix_before_fatal_tail ... ok
+test nested_try_handler_declines_dynamic_set_target ... ok
+test plain_dispatch_try_executes_prefix_before_fatal_tail ... ok
+test nested_catch_try_multicommand_phases_preserve_results ... ok
+test shallow_dynamic_if_still_runs ... ok
+test nested_try_executes_complete_phase_prefix_before_later_parse_error ... ok
+test return_decodes_word_escapes_once ... ok
+test switch_double_dash ... ok
+test switch_body_control_propagates ... ok
+test switch_inline_pairs_form ... ok
+test statement_position_info_exists_answers_like_tclsh ... ok
+test switch_glob_with_default ... ok
+test switch_no_match_returns_empty ... ok
+test switch_multi_dash_fallthrough ... ok
+test switch_matchvar_indexvar ... ok
+test switch_regexp_fallthrough_and_default ... ok
+test switch_runtime_bad_body_list ... ok
+test switch_runtime_bad_regexp ... ok
+test switch_nocase ... ok
+test switch_error_paths ... ok
+test switch_runtime_body_parse_error ... ok
+test switch_runtime_matchvar_write_failure ... ok
+test switch_option_abbreviation ... ok
+test throw_bad_type_list ... ok
+test tailcalled_each_loop_retains_its_entered_error_invocation ... ok
+test try_add_during_replaces_existing ... ok
+test throw_command ... ok
+test try_add_during_replaces_in_nested_chain ... ok
+test timer_shares_the_after_queue_on_tcl_91 ... ok
+test try_body_parse_error_is_catchable ... ok
+test the_named_command_stops_at_the_unterminated_delimiter ... ok
+test try_exit_skips_handlers_and_finally ... ok
+test try_body_only_passes_through ... ok
+test try_finally_runs_on_success ... ok
+test try_finally_runs_and_can_override ... ok
+test try_dash_fallthrough ... ok
+test try_handler_var_bind_array_on_scalar_should_fail ... ok
+test try_handler_throws_chains_during ... ok
+test try_literal_form_on_error_handler ... ok
+test try_on_code_out_of_int_range ... ok
+test try_handler_var_bind_failure_chains_during ... ok
+test try_handler_type_resolves_like_tcl_get_index_from_obj ... ok
+test try_on_numeric_and_symbolic_codes ... ok
+test try_trap_bad_pattern_list ... ok
+test try_on_ok_and_on_error ... ok
+test try_trap_no_match_propagates ... ok
+test try_trap_errorcode_prefix ... ok
+test try_grammar_errors ... ok
+test while_runtime_arity ... ok
+test while_runtime_break_continue ... ok
+test while_runtime_condition_error ... ok
+test while_runtime_error_adds_body_frame ... ok
+test unbraced_foreach_list_word_still_substitutes ... ok
+test while_runtime_loops ... ok
+test while_runtime_return_propagates ... ok
+test try_validates_handler_variable_lists_before_body_in_both_compiler_paths ... ok
+
+test result: ok. 112 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.20s

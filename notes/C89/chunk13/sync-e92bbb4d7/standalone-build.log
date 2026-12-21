@@ -1,0 +1,24 @@
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-dialect)
+   Compiling digest v0.11.3
+   Compiling tcl-core-types v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-core-types)
+   Compiling serde_core v1.0.230
+   Compiling tcl-platform v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-platform)
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling unicode-segmentation v1.13.3 (/workspace/tcl-lsp-chunk-13-2984/rust/vendor/unicode-segmentation)
+   Compiling miniz_oxide v0.9.1
+   Compiling nix v0.32.0
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-lexer)
+   Compiling crc32fast v1.5.6
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/runtime/rust)
+   Compiling flate2 v1.1.11
+   Compiling serde v1.0.230
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-syntax)
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-host-native)
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-runtime-api)
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-test-support)
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-registry)
+    Finished `dev` profile [unoptimized] target(s) in 35.37s

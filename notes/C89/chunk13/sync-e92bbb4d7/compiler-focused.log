@@ -1,0 +1,74 @@
+   Compiling crypto-common v0.2.2
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-syntax)
+   Compiling crypto-bigint v0.7.12
+   Compiling ring v0.17.14
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.3
+   Compiling sha1 v0.11.0
+   Compiling md-5 v0.11.0
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-bytecode)
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-cmd-core)
+   Compiling hmac v0.13.0
+   Compiling signature v3.0.0
+   Compiling rustix v1.1.6
+   Compiling x509-parser v0.18.1
+   Compiling primefield v0.14.0
+   Compiling elliptic-curve v0.14.3
+   Compiling wnaf v0.14.1
+   Compiling rfc6979 v0.6.0
+   Compiling crypto-primes v0.7.2
+   Compiling primeorder v0.14.0
+   Compiling ecdsa v0.17.1
+   Compiling bigip-object v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/.deps/bigip-conf-tree-rs/crates/bigip-object)
+   Compiling p384 v0.14.0
+   Compiling rsa v0.10.0
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-regex)
+   Compiling p256 v0.14.0
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-registry)
+   Compiling serde-reflection v0.7.0
+   Compiling parking_lot_core v0.9.12
+   Compiling tcl-pkg-model v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-pkg-model)
+   Compiling tcl-cache v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-cache)
+   Compiling parking_lot v0.12.5
+   Compiling either v1.19.0
+   Compiling temp-env v0.3.6
+   Compiling rayon v1.12.0
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-vm)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-spec-hooks)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-lsp-core)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized] target(s) in 2m 24s
+     Running unittests src/lib.rs (target/debug/build/tcl-compiler/bd44a6eb26c9d193/out/tcl_compiler-bd44a6eb26c9d193)
+
+running 23 tests
+test codegen::control_flow::tests::catch_body_break_emits_break_op ... ok
+test codegen::control_flow::tests::catch_body_preserves_argument_expansion ... ok
+test codegen::control_flow::tests::catch_body_qualified_error_compiles_as_error ... ok
+test codegen::control_flow::tests::catch_error_emits_return_imm ... ok
+test codegen::control_flow::tests::catch_body_throw_stays_generic ... ok
+test codegen::control_flow::tests::catch_body_expr_follows_the_compile_target_release ... ok
+test codegen::control_flow::tests::catch_inline_incomplete_body_uses_catchable_script_path ... ok
+test codegen::control_flow::tests::catch_inline_emits_begin_end_catch ... ok
+test codegen::control_flow::tests::catch_inline_runs_complete_prefix_before_fatal_command_tail ... ok
+test codegen::control_flow::tests::catch_return_simple ... ok
+test codegen::control_flow::tests::catch_return_with_code ... ok
+test codegen::control_flow::tests::detect_div_by_zero ... ok
+test codegen::control_flow::tests::inline_catch_ignores_a_trailing_unseen_call_marker ... ok
+test codegen::control_flow::tests::catch_inline_with_options_var ... ok
+test codegen::control_flow::tests::needs_start_cmd_trait_matches_previous_hardcoded_set ... ok
+test codegen::control_flow::tests::catch_inline_stores_result_var ... ok
+test codegen::control_flow::tests::nested_try_binds_both_typed_handler_variables ... ok
+test codegen::control_flow::tests::nested_try_multicommand_phases_keep_live_ranges_and_boundaries ... ok
+test codegen::control_flow::tests::no_error_for_non_zero ... ok
+test codegen::control_flow::tests::nested_try_declines_unbraced_dynamic_phase_words ... ok
+test codegen::control_flow::tests::lenient_try_variable_list_can_exceed_the_compiled_binding_limit ... ok
+test codegen::control_flow::tests::the_release_compiles_a_substituted_catch_try_or_for_script_word ... ok
+test codegen::control_flow::tests::catch_inline_multicommand_body_preserves_each_command_boundary ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 7232 filtered out; finished in 0.36s
