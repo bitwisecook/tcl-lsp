@@ -168,11 +168,11 @@ fn dict_usage_prefix(interp: &Interp, argv: &[*mut TclObj]) -> Vec<u8> {
         return obj_bytes(argv[0]);
     };
     let mut usage = Vec::new();
-    for (index, word) in rewrite.source.iter().take(rewrite.removed).enumerate() {
+    for (index, word) in rewrite.prefix_words().enumerate() {
         if index != 0 {
             usage.push(b' ');
         }
-        crate::list::append_list_element(&mut usage, word, index == 0);
+        crate::list::append_list_element(&mut usage, &word, index == 0);
     }
     usage
 }
@@ -1219,6 +1219,18 @@ mod tests {
         let (c, b) = run(src);
         assert_eq!(c, Code::Ok, "result={:?}", String::from_utf8_lossy(&b));
         b
+    }
+
+    #[test]
+    fn dict_size_leaves_the_cached_dictionary_unstringified() {
+        let mut interp = Interp::new();
+        assert_eq!(interp.eval_str(b"set d [dict create key value]"), Code::Ok);
+        let dictionary = interp.var_get(b"d").unwrap();
+        assert!(!crate::obj::has_string_rep(dictionary));
+
+        assert_eq!(interp.eval_str(b"dict size $d"), Code::Ok);
+        assert_eq!(interp.result_bytes(), b"1");
+        assert!(!crate::obj::has_string_rep(dictionary));
     }
 
     /// `dict` is a `TclMakeEnsemble` command, so its exact-then-unique-prefix

@@ -50,6 +50,7 @@ use tcl_runtime_api::guard::{
 use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 
 use crate::builtins;
+use crate::expr::Owned;
 use crate::frame::{FrameStack, Link, VarError};
 use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
 use crate::obj::{self, TclObj};
@@ -1300,14 +1301,24 @@ pub struct InterpState {
 #[derive(Clone)]
 pub(crate) struct EnsembleRewrite {
     /// The original command words as the user wrote them (e.g. `foo test 1 2 3`),
-    /// with the subcommand spell-fixed to its resolved name.
-    pub source: Vec<Vec<u8>>,
+    /// with the subcommand spell-fixed to its resolved name. Retain the objects
+    /// and only read their string representations when formatting usage.
+    pub source: Rc<[Owned]>,
     /// How many leading `source` words to print (C's `numRemovedObjs`).
     pub removed: usize,
     /// How many leading words of the rewritten call the inserted prefix occupies
     /// (C's `numInsertedObjs`); `inserted - 1` formal parameters are already
     /// filled and so dropped from the usage message.
     pub inserted: usize,
+}
+
+impl EnsembleRewrite {
+    pub(crate) fn prefix_words(&self) -> impl Iterator<Item = Vec<u8>> + '_ {
+        self.source
+            .iter()
+            .take(self.removed)
+            .map(|word| obj_bytes(word.as_ptr()))
+    }
 }
 
 /// `interp limit` configuration for one interpreter — the `commands` and `time`
@@ -3483,20 +3494,19 @@ impl Interp {
     /// Begin an ensemble-rewrite (a forward / ensemble / constructor replacing
     /// the original command words). Returns `true` if this is the *root* rewrite
     /// (no rewrite was active) — the caller must `clear_ensemble_rewrite` when
-    /// its dispatch returns. A nested rewrite is ignored (the root's `source` is
-    /// what `wrong # args` reports), matching the common case of C's
-    /// `TclInitRewriteEnsemble` chaining.
+    /// its dispatch returns. Only the root records source words. Nested steps
+    /// update the counts in the root, as in C's `TclInitRewriteEnsemble`.
     pub(crate) fn begin_ensemble_rewrite(
         &self,
-        source: Vec<Vec<u8>>,
         removed: usize,
         inserted: usize,
+        source: impl FnOnce() -> Vec<Owned>,
     ) -> bool {
         let mut rw = self.ensemble_rewrite.borrow_mut();
         match rw.as_mut() {
             None => {
                 *rw = Some(EnsembleRewrite {
-                    source,
+                    source: source().into(),
                     removed,
                     inserted,
                 });
@@ -11322,16 +11332,11 @@ impl Interp {
                     t.extend_from_slice(resolved);
                     vec![t]
                 });
-                // Spell-fix the subcommand to its resolved name in the recorded
-                // source, so an abbreviated `ev` is reported as `event` (C's
-                // `TclSpellFix`).
-                let mut source: Vec<Vec<u8>> = argv.iter().map(|&a| obj_bytes(a)).collect();
-                source[layout.subcommand] = resolved.clone();
                 return self.dispatch_ensemble_target(
                     &prefix,
                     argv,
                     &layout,
-                    source,
+                    Some(resolved),
                     default_target.then_some(resolved.as_slice()),
                     accepts_compiled_target,
                 );
@@ -11356,12 +11361,11 @@ impl Interp {
                             m.extend_from_slice(b" subcommand ?arg ...?\"");
                             return self.error(&m);
                         };
-                        let source: Vec<Vec<u8>> = argv.iter().map(|&a| obj_bytes(a)).collect();
                         return self.dispatch_ensemble_target(
                             &prefix,
                             argv,
                             &live_layout,
-                            source,
+                            None,
                             None,
                             false,
                         );
@@ -11411,7 +11415,7 @@ impl Interp {
         prefix: &[Vec<u8>],
         argv: &[*mut TclObj],
         layout: &tcl_cmd_core::ensemble::InvocationLayout,
-        source: Vec<Vec<u8>>,
+        resolved_subcommand: Option<&[u8]>,
         default_name: Option<&[u8]>,
         accepts_compiled_target: bool,
     ) -> Code {
@@ -11441,7 +11445,18 @@ impl Interp {
         // ensemble command, its `-parameters`, and the subcommand word (`2 +
         // nparams`) are removed; the target prefix + `-parameters` are inserted.
         let nparams = layout.parameters.len();
-        let is_root = self.begin_ensemble_rewrite(source, layout.arguments, prefix.len() + nparams);
+        let is_root = self.begin_ensemble_rewrite(layout.arguments, prefix.len() + nparams, || {
+            argv.iter()
+                .enumerate()
+                .map(|(index, &word)| match resolved_subcommand {
+                    // Spell-fix an abbreviation in usage messages (C's TclSpellFix).
+                    Some(spelling) if index == layout.subcommand => {
+                        Owned::fresh(new_string(spelling))
+                    }
+                    _ => Owned::retain(word),
+                })
+                .collect()
+        });
         let literals = match prefix {
             [target]
                 if accepts_compiled_target && self.shipped_builtin_generation(target).is_some() =>
@@ -12079,13 +12094,7 @@ impl Interp {
             // Only rewrite when the dropped parameters are actually present (C's
             // `objc < toSkip` guard); otherwise fall back to the plain message.
             if drop <= params.len() {
-                let prefix: Vec<&[u8]> = rw
-                    .source
-                    .iter()
-                    .take(rw.removed)
-                    .map(Vec::as_slice)
-                    .collect();
-                return proc_usage_words(&prefix, &params[drop..], params);
+                return proc_usage_words(rw.prefix_words(), &params[drop..], params);
             }
         }
         proc_usage(called, params, quote_name)
@@ -12094,14 +12103,18 @@ impl Interp {
 
 /// Build a `wrong # args` message from explicit leading `words` followed by the
 /// formal `shown` parameters (`all` is the full parameter list, for the `args`
-/// catch-all test). Shared by the plain and ensemble-rewritten forms.
-fn proc_usage_words(words: &[&[u8]], shown: &[Param], all: &[Param]) -> Vec<u8> {
+/// catch-all test).
+fn proc_usage_words(
+    words: impl Iterator<Item = Vec<u8>>,
+    shown: &[Param],
+    all: &[Param],
+) -> Vec<u8> {
     let mut m = b"wrong # args: should be \"".to_vec();
-    for (i, w) in words.iter().enumerate() {
+    for (i, w) in words.enumerate() {
         if i > 0 {
             m.push(b' ');
         }
-        m.extend_from_slice(w);
+        m.extend_from_slice(&w);
     }
     let last_is_args = all.last().is_some_and(|p| p.name == b"args");
     for p in shown {

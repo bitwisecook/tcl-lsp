@@ -5711,10 +5711,16 @@ impl Interp {
             fwd.push(b' ');
             fwd.extend_from_slice(target);
             self.oo.borrow_mut().fwd_usage = Some(fwd);
-            let mut source = vec![head, target.to_vec()];
-            source.extend(args.iter().map(|&a| obj_bytes(a)));
             // `obj method` (2 words) is replaced by the forward `prefix`.
-            let is_root = self.begin_ensemble_rewrite(source, 2, prefix.len());
+            let is_root = self.begin_ensemble_rewrite(2, prefix.len(), || {
+                use crate::expr::Owned;
+
+                let mut source = Vec::with_capacity(2 + args.len());
+                source.push(Owned::fresh(obj::new_string_bytes(&head)));
+                source.push(Owned::fresh(obj::new_string_bytes(target)));
+                source.extend(args.iter().copied().map(Owned::retain));
+                source
+            });
             self.oo.borrow_mut().call_stack.push(OoFrame {
                 object: obj,
                 chain,
