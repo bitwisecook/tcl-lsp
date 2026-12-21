@@ -1,0 +1,57 @@
+{
+  "2265/exact.tcl": {
+    "api": "repos/bitwisecook/tcl-lsp/issues/2265",
+    "block": 1,
+    "sha256": "95c74c6b89997c47a8eb0e5fe15b4574ef090bdb52f1018781f1fc8a8ae470be"
+  },
+  "2497/exact.tcl": {
+    "api": "repos/bitwisecook/tcl-lsp/issues/2497",
+    "block": 1,
+    "sha256": "3f71b290296452376d443d6a937ea60eb4fb88f9fea60a19235f8df228fb9e75"
+  },
+  "2501/exact.tcl": {
+    "api": "repos/bitwisecook/tcl-lsp/issues/2501",
+    "block": 1,
+    "sha256": "6b49208c44c40d36c8f36dafd7b7a8577846d2ab6488f84dce58323514ba75f9"
+  },
+  "2502/exact.tcl": {
+    "api": "repos/bitwisecook/tcl-lsp/issues/2502",
+    "block": 1,
+    "sha256": "1751e57ec7f056d414c1bb63780a3831cac71b45d2b4ea071036ae4e04fa3d25"
+  },
+  "2503/exact.tcl": {
+    "api": "repos/bitwisecook/tcl-lsp/issues/2503",
+    "block": 1,
+    "sha256": "73b5adb056544ca66d877cfc6d29052f6f6fc045b76f9038626b0941a577321f"
+  },
+  "2505/exact.tcl": {
+    "api": "repos/bitwisecook/tcl-lsp/issues/2505",
+    "block": 1,
+    "sha256": "5c2755ff217fd3ce239812dc7662ef0cc192a2bd720d60365973491ee38a015d"
+  },
+  "2505/example-2.tcl": {
+    "api": "repos/bitwisecook/tcl-lsp/issues/2505",
+    "block": 2,
+    "sha256": "fe26a0e7e6f852cc8b91ef1077af3b0c2aa4c99d2aa697b327c261bd55a5f933"
+  },
+  "2574/exact.tcl": {
+    "api": "repos/bitwisecook/tcl-lsp/issues/2574",
+    "block": 1,
+    "sha256": "18b4a13c6d03a5523e85bb9230539f1fcdb021704eb386e2441832f5223d7326"
+  },
+  "2728/exact.tcl": {
+    "api": "repos/bitwisecook/tcl-lsp/issues/2728",
+    "block": 1,
+    "sha256": "6f62b648721f989468a5de71b48453e169c4bd1d4131a21313dccb7123d460e0"
+  },
+  "2166/exact.tcl": {
+    "api": "repos/bitwisecook/tcl-lsp/issues/comments/5765255006",
+    "block": 1,
+    "sha256": "03373bb7f7f3a9bd921b524398aba39b1d45a97b5f80ab1ef7608c6b56c9b00a"
+  },
+  "2573/exact.tcl": {
+    "api": "repos/bitwisecook/tcl-lsp/issues/comments/7460555519",
+    "block": 1,
+    "sha256": "0424ac48b161ae5da4328a2c793379970f75e34a7f05f598161d5a3ce9ad9cb3"
+  }
+}

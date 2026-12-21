@@ -1,0 +1,114 @@
+[
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 200,
+    "release": "0.76",
+    "case": "exact",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 201,
+    "release": "0.76",
+    "case": "two-word-statics",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 202,
+    "release": "0.77",
+    "case": "exact",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 203,
+    "release": "0.77",
+    "case": "two-word-statics",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 204,
+    "release": "0.78",
+    "case": "exact",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 205,
+    "release": "0.78",
+    "case": "two-word-statics",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 206,
+    "release": "0.79",
+    "case": "exact",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 207,
+    "release": "0.79",
+    "case": "two-word-statics",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 208,
+    "release": "0.80",
+    "case": "exact",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 209,
+    "release": "0.80",
+    "case": "two-word-statics",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 210,
+    "release": "0.81",
+    "case": "exact",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 211,
+    "release": "0.81",
+    "case": "two-word-statics",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 212,
+    "release": "0.82",
+    "case": "exact",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 213,
+    "release": "0.82",
+    "case": "two-word-statics",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 214,
+    "release": "0.83",
+    "case": "exact",
+    "reason": "historical Jim version"
+  },
+  {
+    "table": "rc-verification/tcl-jim.json",
+    "index": 215,
+    "release": "0.83",
+    "case": "two-word-statics",
+    "reason": "historical Jim version"
+  }
+]
