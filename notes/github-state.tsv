@@ -645,7 +645,7 @@ issue	github_state	state_reason	labels	audit_status
 3196	open			reported
 3198	closed	completed		verified complete
 3199	closed	completed		verified complete
-3202	open			reproduced
+3202	open			partly fixed
 3203	open			untriaged
 3204	open			reproduced
 3221	open		bug,compiler	untriaged
