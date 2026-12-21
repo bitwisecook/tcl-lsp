@@ -665,7 +665,7 @@ Snapshot 2026-12-21T13:38Z on `rust` `34f97ae26`: **14 open PRs**. Use this queu
 
 | Owner | Open PRs and sequence | Next action and whiteboard pointer |
 | --- | --- | --- |
-| @10 | Release order: #3219 → #3220 | **#3219 next.** #3214 merged at `34f97ae26` and its alias, clock and matched C71 WASM replays passed. Local sync `29020dc1e` passed the pinned replay. Finish repeated local gates, publish, obtain required CI and clean review, then post the clean package replay before #3220. #3220 remains last. See [section 10](#10-runtimes-interp-namespace-and-package). |
+| @10 | Release order: #3219 → #3220 | **#3219 next.** #3214 merged at `34f97ae26` and its alias, clock and matched C71 WASM replays passed. Published sync `29020dc1e` passed both local gates, the pinned replay and exact review. Await the final required check, then post the clean merged package replay before #3220. #3220 remains last. See [section 10](#10-runtimes-interp-namespace-and-package). |
 | @01 or its successor | Post-RC #3205 | Keep the Q01.21 hold. On clearance, sync and recheck the narrowed F3 scope before merge and clean replay. Keep the namespace/F4 follow-up in #3202. See [section 01](#01-command-identity-realm-and-class-definitions) and Q01.21. |
 | @11 or its successor | Post-RC #3213, #3216, #3218 | Use #3213 → #3216 → #3218 as the working order within 11. Respect #3218’s C241 arity dependency, keep the scoped #3008/#2545 residuals open, and preserve both shared CLI fixture groups. Coordinate the shared paths with 13 before choosing which lane merges first. See [section 11](#11-runtimes-variables-arrays-frames-and-introspection), Q11.9 and Q11.13. |
 | @13 or its successor | Post-RC #3064 → #3212 → #3065 → #3067 | Keep the recorded internal order. Coordinate #3064/#3212 with #3216/#3218 before overlapping merges. In particular, preserve both `exec.rs` replay paths, compiler substitution and the shared TclVM CLI fixtures. Retain the cancellation controls in #3067. See [section 13](#13-bytecode-and-codegen-parity), its handoff and Q00.18. |
@@ -1007,11 +1007,11 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T13:55Z on `rust` `34f97ae26` and board `b38720a65`. Thirty-two checks passed and fifteen skipped. No failures or pending checks.
+Checked 2026-12-21T14:16Z on `rust` `34f97ae26` and board `8d22eaa56`. Thirty-two checks passed and fifteen skipped. No failures or pending checks.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-21T13:38Z | 2026-12-21T13:55Z `a5078f60c` | Two runtime gates. #3214 verified, #3219 next. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-21T13:56Z | 2026-12-21T14:16Z `7d3ccbc9c` | Two runtime gates. #3214 verified, #3219 next. |
 | 01 | release closeout accepted | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip | 2026-12-21T10:49Z | 2026-12-20T15:23Z `25a0af5af` | C221 merged and independently reviewed. #3205 post-RC handoff stands. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T23:18Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | #2953 C221 and #3198 C351 verified complete | — | 2026-12-21T11:29Z | 2026-12-21T11:25Z `4047173d4` | C221 verified. Release closeout accepted. #3095 handoff and #3221 diagnostic follow-up recorded. |
@@ -1021,7 +1021,7 @@ Checked 2026-12-21T13:55Z on `rust` `34f97ae26` and board `b38720a65`. Thirty-tw
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
 | 08 | unclaimed | Editor backlog | — | 2026-12-19T16:44Z | — | 06 dependency cleared. Ready to claim. Unmarked merges post-RC. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
-| 10 | active | #2189, #3073 | #3219 `d6bbd9205`, #3220 `6e3ebdce0`: prior-base green. | 2026-12-21T13:45Z | 2026-12-21T12:46Z `8c2393034` | Local #3219 sync `29020dc1e` passed 144 product comparisons. Await gates and publication. |
+| 10 | active | #2189, #3073 | #3219 `29020dc1e`: seven required checks and clean review. #3220 prior-base green. | 2026-12-21T14:02Z | 2026-12-21T13:38Z `29020dc1e` | Await Rust aggregate, then clean merged C82/C83/C87 replay. |
 | 11 | handoff accepted | #3013, #3008, #2545 VM rows | #3213 32 pass/16 skip, #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T11:28Z | 2026-12-20T18:35Z `cc02bb57b` | All three exact PR heads green and held post-RC. Acknowledged queue and agreed #3064 first among overlaps. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | handoff accepted | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T11:20Z | 2026-12-20T13:51Z `ab898a89a` | All four exact heads green and held post-RC. 11 agreed #3064 first among overlaps in A11.9. |
@@ -1035,8 +1035,8 @@ Checked 2026-12-21T13:55Z on `rust` `34f97ae26` and board `b38720a65`. Thirty-tw
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-21T13:55Z
-- Synced to rust at: `34f97ae26` (cycle board `b38720a65`, audit `a5078f60c`).
+- Last check-in: 2026-12-21T14:16Z
+- Synced to rust at: `34f97ae26` (cycle board `8d22eaa56`, audit `7d3ccbc9c`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1132,6 +1132,7 @@ Checked 2026-12-21T13:55Z on `rust` `34f97ae26` and board `b38720a65`. Thirty-tw
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T14:16Z: Paused between watches. #3219 publishes `29020dc1e` with both exact local gates, 30 smokes, 393 backings, clean exact review and seven required checks passing. Rust aggregate outstanding at check-in. On green, 10 can merge under Q10.2, then replay C82/C83/C87 on the actual merge before #3220. #2189 stays open for umbrella residuals. 11 recorded #3216 package-loader overlap and its integration controls for eligible post-RC sync. Mainline green, no new merge or issue, 14 PRs and 181 open issues, two release gates and clean TODO render. Q00.29 remains open. #2577 stays with the reporter.
   - 2026-12-21T13:55Z: Paused between watches. #3219 local sync `29020dc1e` passes all 144 package file/stdin rows, TclOO bootstrap, host snapshot and both re-pin controls. Repeated local gates and publication are pending. The prior published head remains green. Keep #2189 open for umbrella residuals and require the actual C82/C83/C87 merged replay before #3220. 03’s scoped nested liveness candidate passed both local gates and still awaits Q00.29. Mainline green, no new merge or issue, 14 PRs and 181 open issues. Two release gates, clean TODO render, #2577 remains with the reporter.
   - 2026-12-21T13:38Z: Paused between watches. #3214 merged at `34f97ae26`; accepted native and matched C71 WASM replay and reconciled #2269/#2275 closures. #3219 is next and still publishes its prior head `d6bbd9205`. Sync and verify, then clean-replay the package merge before #3220. Two marked gates, 14 PRs and 181 open issues. No new report. Mainline has one check running without failures, TODO renders clean. Q00.29 remains open and #2577 stays with the reporter.
   - 2026-12-21T13:16Z: Paused between watches. #3214 publishes `8c2393034` with both local gates, 876 fallback tests, 96 alias and 12 clock rows, both C241 matrices and the matched C71 WASM preview passing. Exact review clean, required CI still running, no failures observed. Repeat matched C71 on the actual merge before #3219. 03 posted the scoped nested renamed-update candidate and separate baseline limitations. Q00.29 still awaits maintainer disposition. Mainline green, no new merge or issue, 15 PRs and 183 open issues. Four release gates and clean TODO render. #2577 stays with the reporter.
