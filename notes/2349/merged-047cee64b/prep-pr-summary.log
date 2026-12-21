@@ -1,0 +1,68 @@
+==> Installing npm dependencies
+==> Formatting TypeScript code with Prettier
+==> Formatting Python with ruff
+==> Generating editor catalogs (cargo xtask)
+==> Generating Zed tree-sitter highlight queries (cargo xtask)
+==> Generating iRule-test data (cargo xtask)
+==> Generating the bundled-pack environment seed (cargo xtask)
+==> Generating editor dialect projections (cargo xtask)
+==> Generating editor language and extension lists (cargo xtask)
+==> Generating editor configuration regions (cargo xtask)
+==> Generating environment documentation and the prompt manifest (cargo xtask)
+==> Generating TextMate keyword grammars (cargo xtask)
+==> Generating editor settings + AI files (cargo xtask, from the Rust registries)
+==> Format-checking TypeScript code (Prettier)
+==> Checking editor settings + AI files are up to date
+==> Type-checking TypeScript code with tsc
+==> Installing shared report front-end npm dependencies
+==> Installing spec studio front-end npm dependencies
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.MpGUoF/deferred-cleanup/bin/tcl
+==> cargo-nextest not found; running the targeted Cargo smoke manifest
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.MpGUoF/path-old/tcl
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.MpGUoF/path-old/tcl-explorer
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.MpGUoF/path-old/tcl-explorer-gui
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.MpGUoF/path-old/tcl-lsp-mcp-server.pyz
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.MpGUoF/path-old/f5
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.MpGUoF/custom-prefix/tcl-lsp
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.MpGUoF/custom-prefix/f5-custom
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.MpGUoF/mcp-custom/tcl-lsp-mcp-server.pyz
+==> removed retired Python MCP registration from Claude Code (local scope)
+==> removed retired Python MCP registration from Codex (backup: /tmp/tcl-lsp-installer-test.MpGUoF/home/.codex/config.toml.bak.20261221123335.python-migration)
+==> removed retired Python shell completion /tmp/tcl-lsp-installer-test.MpGUoF/home/.local/share/bash-completion/completions/tcl
+==> retired the Python Claude bundle (backup: /tmp/tcl-lsp-installer-test.MpGUoF/home/.claude/.tcl-lsp-python-backup-20261221123335)
+==> removed stale installer PATH entry from /tmp/tcl-lsp-installer-test.MpGUoF/home/.bashrc (backup: /tmp/tcl-lsp-installer-test.MpGUoF/home/.bashrc.bak.20261221123336.python-migration)
+==> registered native MCP server with Codex in /tmp/tcl-lsp-installer-test.MpGUoF/home/.codex/config.toml
+==> registered native MCP server with Codex (tcl_lsp, user scope)
+==> detected AI client(s): Claude Code Codex Gemini CLI GitHub Copilot CLI OpenCode Hermes Goose Bobbit
+==> Claude Code MCP registration selected (project scope)
+==> Codex MCP registration selected (user scope)
+==> Bobbit MCP registration selected (project scope)
+==> AI: mcp=1 skills=1
+==> registered MCP server with Claude Code (tcl-lsp, user scope)
+==> registered MCP server with Gemini CLI (tcl-lsp, project scope)
+==> registered native MCP server in /tmp/tcl-lsp-installer-test.MpGUoF/config/new/.mcp.json
+==> registered native MCP server in /tmp/tcl-lsp-installer-test.MpGUoF/config/hermes/config.yaml
+==> registered native MCP server in /tmp/tcl-lsp-installer-test.MpGUoF/config/hermes/config.yaml
+==> Type-checking shared report front-end with tsc
+==> Format-checking shared report front-end (Prettier)
+==> Building shared BIG-IP report front-end (esbuild)
+==> Type-checking spec studio front-end with tsc
+==> Format-checking spec studio front-end (Prettier)
+==> Checking shared report assets are in sync
+==> cargo test --workspace selected smoke targets --no-run
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 137 filtered out; finished in 2.60s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7253 filtered out; finished in 0.04s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 495 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2421 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1093 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 50 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 120 filtered out; finished in 0.76s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.45s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.39s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.42s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.12s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.73s
