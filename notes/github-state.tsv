@@ -114,13 +114,13 @@ issue	github_state	state_reason	labels	audit_status
 2266	closed	completed	documentation,mcp	verified complete
 2267	closed	completed	bug,compiler	verified complete
 2268	closed	completed	bug,compiler	verified complete
-2269	open	reopened	bug,tclvm	fixing
+2269	closed	completed	bug,tclvm	verified complete
 2270	closed	completed	bug,registry	verified complete
 2271	closed	completed	bug,tclvm,tests	verified complete
 2272	closed	completed	ci,tech-debt	verified complete
 2273	closed	completed	bug,tclvm	verified complete
 2274	closed	completed	bug,tclvm	verified complete
-2275	open	reopened	bug,tclvm	fixing
+2275	closed	completed	bug,tclvm	verified complete
 2276	closed	completed	bug,tclvm	verified complete
 2277	closed	completed	bug,tcltest,tclvm,tests	verified complete
 2286	closed	completed	bug,compiler	verified complete
