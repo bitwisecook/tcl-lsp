@@ -91,7 +91,10 @@ pub fn spec() -> CommandSpec {
         name: "puts",
         runtime_backing: RuntimeBacking::shipped("puts"),
         surface: Some(SpecSurface::ALL_TCL),
-        traits: Traits::FRAMELESS_RUNTIME | Traits::BYTE_COMPILED | Traits::TAINT_SINK,
+        traits: Traits::FRAMELESS_RUNTIME
+            | Traits::PRESERVES_COMMAND_BINDINGS
+            | Traits::BYTE_COMPILED
+            | Traits::TAINT_SINK,
         // Positional count only (1 = string, 2 = channelId string) — the
         // registry's arity checker skips a recognised *leading* option
         // (here, `-nonewline`, declared below) before counting positional

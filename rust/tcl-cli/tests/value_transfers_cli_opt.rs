@@ -1329,25 +1329,45 @@ fn a_substitution_read_under_an_unseen_call() {
 /// `tcl opt` keeps a store that a write trace a sourced file added may
 /// observe: the file runs in the procedure's frame (#2142). With a
 /// `trace.tcl` that traces `f`, tclsh 8.6.18 and 9.0.5 print `0`, `1` and
-/// `boom`; deleting both stores left only `boom`. A store overwritten before
-/// the file is sourced is still removed.
+/// `boom`; deleting both stores left only `boom`. Without a source, an
+/// overwritten store is still removed.
 #[test]
 fn opt_keeps_a_store_a_sourced_trace_observes() {
     let traced = "proc p {} {\n    source trace.tcl\n    set f 0\n    \
                   try {error boom} finally {set f 1}\n}\ncatch {p} m\nputs $m\n";
-    let before = "proc p {} {\n    set f 0\n    set f 1\n    source trace.tcl\n}\np\n";
+    let unsourced = "proc p {} {\n    set f 0\n    set f 1\n    puts $f\n}\np\n";
     for series in ["8.6", "9.0"] {
         let program = statements_of(&opt_under(traced, series));
         assert!(
             program.contains("set f 0") && program.contains("set f 1"),
             "{series}: {program}"
         );
-        let program = statements_of(&opt_under(before, series));
+        let program = statements_of(&opt_under(unsourced, series));
         assert!(
             !program.contains("set f 0") && program.contains("set f 1"),
             "{series}: {program}"
         );
     }
+}
+
+/// An unread source runs after the stores on the initial call, but can
+/// replace `set` and reenter the procedure before that call finishes.
+#[test]
+fn opt_keeps_a_store_observed_by_a_reentrant_sourced_command() {
+    let library = "if {![info exists ::reentered]} {\n\
+        set ::reentered 1\n\
+        rename ::set ::original_set\n\
+        proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}\n\
+        p\n}\n";
+    assert_rewrites_keep(
+        "8.4",
+        &[("lib.tcl", library)],
+        &[(
+            "proc p {} {set f 0; set f 1; source lib.tcl}\np\n",
+            "0\n1\n",
+            "set f 0",
+        )],
+    );
 }
 
 /// `tcl opt` keeps a store that a write trace a command the file cannot see
@@ -2996,9 +3016,40 @@ fn opt_keeps_a_store_only_unseen_code_reads() {
     );
 }
 
-/// The controls: a store nothing but SSA reads is still sunk, folded and
-/// removed, at the top level and in a procedure, including one before a
-/// command the module cannot see that the store is overwritten ahead of.
+/// #2953: an unread source can replace the `set` that a later procedure
+/// invokes. The optimiser keeps the earlier store for either library.
+#[test]
+fn opt_keeps_stores_after_an_unread_source() {
+    let program = "source lib.tcl\nproc p {} {set s 1; set s 2; peek}\np\n";
+    let ordinary = "proc peek {} {upvar 1 s v; puts $v}\n";
+    let rebound = format!(
+        "rename ::set ::original_set\n\
+         proc ::set {{name args}} {{\n\
+             if {{[llength $args] == 1}} {{puts [lindex $args 0]}}\n\
+             uplevel 1 [linsert $args 0 ::original_set $name]\n\
+         }}\n{ordinary}"
+    );
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (library, expected) in [(rebound.as_str(), "1\n2\n2\n"), (ordinary, "2\n")] {
+            let files = [("lib.tcl", library)];
+            let original = run_tclsh_beside(&tclsh, program, &files);
+            assert_eq!(original, Some((true, expected.to_owned())), "tclsh{series}");
+            for profile in ["full", "aggressive"] {
+                let optimised =
+                    statements_of(&rewrite::opt_under_profile(program, series, profile));
+                assert_eq!(
+                    run_tclsh_beside(&tclsh, &optimised, &files),
+                    original,
+                    "tclsh{series} {profile}:\n{optimised}"
+                );
+                assert!(optimised.contains("set s 1"), "{optimised}");
+            }
+        }
+    }
+}
+
+/// A store nothing but SSA reads is still sunk, folded and removed at the
+/// top level and in a procedure.
 #[test]
 fn opt_still_rewrites_a_store_nothing_else_observes() {
     let programs = [
@@ -3012,10 +3063,6 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
         ),
         ("proc p {} {set s a; append s b; puts $s}\np\n", "set s ab"),
         ("proc p {} {set f 0; set f 1; puts $f}\np\n", "{; set f 1"),
-        (
-            "source lib.tcl\nproc p {} {set s 1; set s 2; peek}\np\n",
-            "{; set s 2; peek}",
-        ),
     ];
     for (program, rewritten) in programs {
         for series in RELEASES {
@@ -3030,8 +3077,8 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
         for (program, _) in programs {
             let optimised = statements_of(&opt_under(program, series));
             assert_eq!(
-                run_tclsh_beside(&tclsh, program, &[("lib.tcl", PEEK_LIB)]),
-                run_tclsh_beside(&tclsh, &optimised, &[("lib.tcl", PEEK_LIB)]),
+                run_tclsh(&tclsh, program),
+                run_tclsh(&tclsh, &optimised),
                 "tclsh{series}:\n{program}\n---\n{optimised}"
             );
         }
