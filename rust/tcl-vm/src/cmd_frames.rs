@@ -189,6 +189,7 @@ fn direct_substitutions(instruction: &Instruction) -> impl Iterator<Item = (&str
         .take(enclosing.len())
 }
 
+#[derive(Clone, Copy)]
 enum CommandWord {
     FromStart(usize),
     FromEnd(usize),
