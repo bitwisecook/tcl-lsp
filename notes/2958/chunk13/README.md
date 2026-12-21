@@ -181,3 +181,9 @@ comparisons, and all five diagnostic freshness probes passed.
 Both review threads are resolved and the
 [exact-head code review](https://github.com/bitwisecook/tcl-lsp/pull/3212#issuecomment-7885775400)
 is clean. All eight [exact-head CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50635568279) passed. The merge and clean merged replay await the release order.
+
+## Full pinned replay
+
+Add `--extended` to the replay command above to run all 77 comparisons,
+including the 50 nested rebinding, suspension and bracket-boundary controls.
+The runner compares stdout, stderr and exit status for each case.
