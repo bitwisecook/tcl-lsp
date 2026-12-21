@@ -1,0 +1,1 @@
+Native reference 9.0.4, matching TclVM 9.0 and standalone 9.0. All three exit 0 with identical stdout and empty stderr.

@@ -1,0 +1,9 @@
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/runtime/rust)
+   Compiling tcl-engine-api v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-engine-api)
+    Finished `test` profile [unoptimized] target(s) in 17.07s
+     Running unittests src/lib.rs (target/debug/build/tcl-runtime/0273c40c267c94f3/out/tcl_runtime-0273c40c267c94f3)
+
+running 1 test
+test cmd_dict::tests::dict_set_in_a_proc_keeps_the_value_unstringified ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 788 filtered out; finished in 0.60s

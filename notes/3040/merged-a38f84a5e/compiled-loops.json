@@ -1,0 +1,100 @@
+{
+  "head": "a38f84a5ea63ca92f5147d28bbe323de6332a6de",
+  "fixture_sha256": "dfb12ac98e55b6a52a2a56a50c59f82be86f8c38f8f0c2dfffeeee657f6398c1",
+  "products_sha256": {
+    "tclvm": "ba6033e3431d0fc89a265a4e7c27e18a54a1041e1de281bdc9806c87a433bf5d",
+    "examples/run_script": "5122d301747bf172f4a6b6dc676295ef46f6ddfee16284eff31da94519195358"
+  },
+  "rows": [
+    {
+      "pin": "8.4.20",
+      "C": {
+        "status": 0,
+        "stdout": "for unavailable\nmap unavailable\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "for unavailable\nmap unavailable\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "for unavailable\nmap unavailable\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.5.19",
+      "C": {
+        "status": 0,
+        "stdout": "for {a 2 b 3}\nfor_error 1 {for callback failed} NONE 0\nmap unavailable\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "for {a 2 b 3}\nfor_error 1 {for callback failed} NONE 0\nmap unavailable\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "for {a 2 b 3}\nfor_error 1 {for callback failed} NONE 0\nmap unavailable\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.6.18",
+      "C": {
+        "status": 0,
+        "stdout": "for {a 2 b 3}\nfor_error 1 {for callback failed} NONE 0\nmap {a 2 b 3}\nmap_error 1 {map callback failed} NONE 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "for {a 2 b 3}\nfor_error 1 {for callback failed} NONE 0\nmap {a 2 b 3}\nmap_error 1 {map callback failed} NONE 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "for {a 2 b 3}\nfor_error 1 {for callback failed} NONE 0\nmap {a 2 b 3}\nmap_error 1 {map callback failed} NONE 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "9.0.5",
+      "C": {
+        "status": 0,
+        "stdout": "for {a 2 b 3}\nfor_error 1 {for callback failed} NONE 0\nmap {a 2 b 3}\nmap_error 1 {map callback failed} NONE 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "for {a 2 b 3}\nfor_error 1 {for callback failed} NONE 0\nmap {a 2 b 3}\nmap_error 1 {map callback failed} NONE 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "for {a 2 b 3}\nfor_error 1 {for callback failed} NONE 0\nmap {a 2 b 3}\nmap_error 1 {map callback failed} NONE 0\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "9.1.0",
+      "C": {
+        "status": 0,
+        "stdout": "for {a 2 b 3}\nfor_error 1 {for callback failed} NONE 0\nmap {a 2 b 3}\nmap_error 1 {map callback failed} NONE 0\n",
+        "stderr": ""
+      },
+      "TclVM": {
+        "status": 0,
+        "stdout": "for {a 2 b 3}\nfor_error 1 {for callback failed} NONE 0\nmap {a 2 b 3}\nmap_error 1 {map callback failed} NONE 0\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "for {a 2 b 3}\nfor_error 1 {for callback failed} NONE 0\nmap {a 2 b 3}\nmap_error 1 {map callback failed} NONE 0\n",
+        "stderr": ""
+      }
+    }
+  ]
+}
