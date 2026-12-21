@@ -103,6 +103,7 @@ pub fn spec() -> CommandSpec {
         // redefinition of this command.
         surface: Some(SpecSurface::ALL_TCL_AND_IRULES),
         traits: Traits::FRAMELESS_RUNTIME
+            | Traits::PRESERVES_COMMAND_BINDINGS
             | Traits::NOT_PROC_FACTORY
             | Traits::BYTE_COMPILED
             | Traits::FIRST_ARG_VARNAME,

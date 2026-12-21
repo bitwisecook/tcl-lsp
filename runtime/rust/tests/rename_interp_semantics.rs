@@ -27,6 +27,42 @@
 use tcl_runtime::interp::{Code, Interp};
 
 #[test]
+fn safe_child_clock_uses_the_release_alias_surface() {
+    use tcl_dialect::TclVersion;
+
+    for version in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let mut interp = Interp::new();
+        interp.set_runtime_version(version);
+        assert_eq!(
+            interp.eval_str(
+                br"interp create -safe c
+                   set visible [c eval {info commands clock}]
+                   set listed [list [llength [lsearch -all -exact [interp aliases c] clock]] \
+                                    [llength [lsearch -all -exact [c aliases] clock]]]
+                   set described [list [interp alias c clock] [c alias clock]]
+                   set target_code [catch {interp target c clock} target]
+                   set remove_code [catch {interp alias c clock {}} removed]
+                   list $visible $listed $described [list $target_code $target] \
+                       [list $remove_code $removed] [c eval {info commands clock}]",
+            ),
+            Code::Ok
+        );
+        let expected = if version == TclVersion::V8_4 {
+            br#"clock {0 0} {{} {}} {1 {alias "clock" in path "c" not found}} {1 {alias "clock" not found}} clock"#.as_slice()
+        } else {
+            b"clock {1 1} {clock clock} {0 {}} {0 {}} {}".as_slice()
+        };
+        assert_eq!(interp.result_bytes(), expected, "{version:?}");
+    }
+}
+
+#[test]
 fn interp_cancel_is_release_gated_and_consumed_once() {
     use tcl_dialect::TclVersion;
 

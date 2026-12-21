@@ -107,6 +107,12 @@ The Rust runtime (`runtime/rust`) also uses it: its `cmd_regex` adapter drives
 anywhere, and because the engine is safe Rust with no FFI, `regexp`/`regsub`
 work on **wasm32** as well as natively.
 
+After matching, the command adapters store captures and substitution results
+through the runtime variable API. Tcl 8.4 and 8.5 wrap a failed output store
+as `couldn't set variable "NAME"` with error code `NONE`. Tcl 8.6 and later
+forward the variable store's error, including write-trace diagnostics. Both
+adapters use the same release rule and wrapper.
+
 ### Shimming for C consumers
 
 `runtime/rust` is the C-extension host (it links compiled user code + C

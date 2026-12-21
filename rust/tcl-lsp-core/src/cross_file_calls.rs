@@ -563,6 +563,8 @@ pub struct WorkspaceView<'a> {
     pub index: &'a crate::workspace_index::WorkspaceIndex,
     /// This document's key in [`Self::index`].
     pub uri: &'a str,
+    /// On-disk snapshots of admitted, literal absolute `source` targets.
+    pub source_binding_files: Option<&'a tcl_compiler::command_binding::SourceBindingFiles>,
 }
 
 impl WorkspaceView<'_> {
@@ -664,12 +666,16 @@ mod tests {
         );
         let caller = &analyses.iter().find(|(doc, _)| *doc == uri).unwrap().1;
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-        WorkspaceView { index: &index, uri }
-            .refine_diagnostics(caller.diagnostics.clone(), caller, registry, |_| false)
-            .iter()
-            .filter(|d| d.code == DiagCode::W002)
-            .map(|d| d.span.start())
-            .collect()
+        WorkspaceView {
+            index: &index,
+            uri,
+            source_binding_files: None,
+        }
+        .refine_diagnostics(caller.diagnostics.clone(), caller, registry, |_| false)
+        .iter()
+        .filter(|d| d.code == DiagCode::W002)
+        .map(|d| d.span.start())
+        .collect()
     }
 
     const CALLER: &str = "file:///proj/caller.tcl";
