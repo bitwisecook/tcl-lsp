@@ -43,7 +43,6 @@
 2955	[audit C218] Bind formal parameters in loadable SpecTcl procedure bodies
 2956	[audit C219] Resolve qualified TclOO helpers at their actual call site
 2957	[audit] Provide command hover for packs with no authored hover block
-2958	[audit C216] Match catch and list bytecode specialisation in value and statement positions
 2961	[audit P1/P5/P10/P14] Measure and reduce repeated work in multi-file CLI diagnostics
 2962	[audit P4/P17] Use indexed SSA definitions for diagnostic queries
 2963	[audit P6/P18] Reuse positioned variable and existence facts within one diagnostic statement

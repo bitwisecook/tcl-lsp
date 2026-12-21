@@ -96,7 +96,6 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#2955](https://github.com/bitwisecook/tcl-lsp/issues/2955) | C218 | Bind formal parameters in loadable SpecTcl procedure bodies |
 | [#2956](https://github.com/bitwisecook/tcl-lsp/issues/2956) | C219 | Resolve qualified TclOO helpers at their actual call site |
 | [#2957](https://github.com/bitwisecook/tcl-lsp/issues/2957) | pack hover | Provide command hover for packs with no authored hover block |
-| [#2958](https://github.com/bitwisecook/tcl-lsp/issues/2958) | C216, C37, C128, C132 | Match catch and list bytecode specialisation in value and statement positions |
 | [#2959](https://github.com/bitwisecook/tcl-lsp/issues/2959) | C16, C9, C15 | Preserve ordered variable reads in both tcltest command spellings |
 | [#2960](https://github.com/bitwisecook/tcl-lsp/issues/2960) | C10 | Verified complete and closed: #3075 merged at `d8f42ef3` |
 | [#2992](https://github.com/bitwisecook/tcl-lsp/issues/2992) | C6, C202, C203, C209, C210, C242 | Resolve ensemble subcommands across files and load order |
