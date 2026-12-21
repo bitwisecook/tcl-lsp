@@ -1,0 +1,44 @@
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-dialect)
+   Compiling digest v0.11.3
+   Compiling tcl-core-types v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-core-types)
+   Compiling serde_core v1.0.230
+   Compiling tcl-platform v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-platform)
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling unicode-segmentation v1.13.3 (/workspace/tcl-lsp-chunk-10-3040/rust/vendor/unicode-segmentation)
+   Compiling miniz_oxide v0.9.1
+   Compiling nix v0.32.0
+   Compiling crc32fast v1.5.6
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/runtime/rust)
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-lexer)
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-host-native)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-syntax)
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-test-support)
+   Compiling serde v1.0.230
+   Compiling flate2 v1.1.11
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-runtime-api)
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-registry)
+    Finished `test` profile [unoptimized] target(s) in 40.26s
+     Running unittests src/lib.rs (target/debug/build/tcl-runtime/ee029febdae7e8c9/out/tcl_runtime-ee029febdae7e8c9)
+
+running 1 test
+test cmd_dict::tests::dict_set_in_a_proc_keeps_the_value_unstringified ... FAILED
+
+failures:
+
+---- cmd_dict::tests::dict_set_in_a_proc_keeps_the_value_unstringified stdout ----
+
+thread 'cmd_dict::tests::dict_set_in_a_proc_keeps_the_value_unstringified' (1146727) panicked at src/cmd_dict.rs:1257:9:
+assertion failed: !crate::obj::has_string_rep(dictionary)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cmd_dict::tests::dict_set_in_a_proc_keeps_the_value_unstringified
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 788 filtered out; finished in 0.35s
+
+error: test failed, to rerun pass `--lib`

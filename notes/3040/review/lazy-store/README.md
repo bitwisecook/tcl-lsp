@@ -1,0 +1,5 @@
+# Compiled-body probing for dict stores
+
+Exact review of `074c504f8` found that a standalone `dict set` inside a procedure serialises its operands through the compiled-body predicate. The test introduces a pure dictionary with no string representation, stores it through a literal `dict set` in a procedure, and inspects the same value afterward. Before the fix the last representation assertion fails. The review benchmark fixture runs 30 stores with a 10 MB value. On the previous debug build, the literal head averaged 13.53 ms and the substituted head 0.30 ms per call. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3069#discussion_r5000399576) · [Regression failure](dict-set-probe-red.log) · [Benchmark script](dict-store-large-value.tcl) · [Baseline timings](dict-store-large-value-074c504f8.log)
+
+Candidate `a3ac5df210c0e1d6f6af45722160a29923030ff6` computes the existing compiled-body predicate for `dict for` and `dict map`. The successful store returns the original nested value while its string representation stays absent. [Regression pass](dict-set-probe-green.log)
