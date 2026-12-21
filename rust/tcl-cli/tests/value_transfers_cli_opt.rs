@@ -39,6 +39,40 @@ fn string_is_double_folds_under_the_selected_release() {
     }
 }
 
+/// Direct forwarding must preserve the compiled increment dispatch chosen by
+/// Tcl, whether the candidate edit changes the amount, the head, or both.
+#[test]
+fn direct_increment_forwarding_preserves_dispatch() {
+    let programs = [
+        "rename incr plus\nproc p {} {set n 9223372036854775807; set d 1; plus n $d; puts $n}\np\n",
+        "proc p {} {set n 9223372036854775807; set d 1; set cmd incr; $cmd n $d; puts $n}\np\n",
+        "proc p {} {set n 9223372036854775807; set cmd incr; $cmd n 1; puts $n}\np\n",
+        "proc p {} {set n 9223372036854775807; set d 1; incr n $d; puts $n}\np\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in programs {
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            let optimised = run_tcl(&[
+                "opt",
+                "--source",
+                source,
+                "--profile",
+                "off",
+                "--enable",
+                "O102",
+                "--dialect",
+                &format!("tcl{series}"),
+            ]);
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+        }
+    }
+}
+
 /// `tcl opt --profile full --dialect tcl8.6` forwards program
 /// (3)'s constant return into its call site (O100 / O103).
 #[test]
