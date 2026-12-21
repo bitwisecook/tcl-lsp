@@ -2643,6 +2643,288 @@ fn tcl_diag_rows(tag: &str, text: &str) -> Vec<(String, u64)> {
         .collect()
 }
 
+#[test]
+fn diag_resolves_tcloo_instance_commands_through_namespace_path() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         proc uncalled {} {K create ::shim::unmade}\n\
+         if {0} {K create ::shim::skipped}\n\
+         K create ::shim::obj\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             obj alpha\n\
+             ::shim::obj alpha\n\
+             catch {unmade alpha}\n\
+             catch {skipped alpha}\n\
+             namespace path {}\n\
+             obj alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [10, 11, 13], "{rows:?}");
+}
+
+#[test]
+fn diag_resolves_tcloo_path_receivers_only_while_established() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-lifetime",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             catch {obj alpha}\n\
+             K create ::shim::obj\n\
+             obj alpha\n\
+             rename ::shim::obj ::shim::moved\n\
+             catch {obj alpha}\n\
+             moved alpha\n\
+             K create ::shim::obj\n\
+             obj alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [5, 9], "{rows:?}");
+}
+
+#[test]
+fn diag_path_does_not_revive_destroyed_or_failed_tcloo_instances() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-destruction",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         oo::class create R {method alpha {} {return hit}}\n\
+         oo::class create F {constructor {} {error abort}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::deleted\n\
+         R create ::shim::kept\n\
+         rename K {}\n\
+         rename R Renamed\n\
+         proc R args {}\n\
+         rename R {}\n\
+         catch {F create ::shim::failed}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             catch {deleted alpha}\n\
+             catch {failed alpha}\n\
+             kept alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [14, 15], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_keeps_class_retirements_at_the_call_site() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-class-retirements",
+        "oo::class create Base {method alpha {} {return hit}}\n\
+         oo::class create Kid {superclass Base}\n\
+         oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         Kid create ::shim::child\n\
+         K create ::shim::original\n\
+         rename K {}\n\
+         rename Base {}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             catch {original alpha}\n\
+             catch {child alpha}\n\
+         }\n\
+         proc K args {}\n\
+         rename K {}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [11, 12], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_class_replacement_by_a_procedure() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-class-replacement",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         oo::class create M {method alpha {} {return moved}}\n\
+         oo::class create A {method alpha {} {return alias}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::original\n\
+         rename M Current\n\
+         Current create ::shim::relocated\n\
+         A create ::shim::aliased\n\
+         proc uncalled {} {proc ::K args {}}\n\
+         if {0} {proc K args {}}\n\
+         catch {proc K {{a b c}} {}}\n\
+         catch {proc K {} [error stop]}\n\
+         catch {proc K {*}{ } {}}\n\
+         catch {interp alias {} ::K {*}{ } list}\n\
+         catch {set unused [proc K {*}{ } {}]}\n\
+         set unused [expr {0 && [proc K args {}]}]\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             puts [original alpha]\n\
+             proc ::K args {}\n\
+             puts [catch {original alpha} message]; puts $message\n\
+             proc ::M args {}\n\
+             puts [relocated alpha]\n\
+             proc ::Current args {}\n\
+             rename ::Current ::Latest\n\
+             puts [catch {relocated alpha} message]; puts $message\n\
+             puts [aliased alpha]\n\
+             interp alias {} ::A {} list\n\
+             puts [catch {aliased alpha} message]; puts $message\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [21, 26, 29], "{rows:?}");
+}
+
+#[test]
+fn diag_resolves_a_tcloo_path_receiver_after_a_local_shadow_moves() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-shadow",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         namespace eval app {\n\
+             proc obj {args} {return local}\n\
+             namespace path ::shim\n\
+         }\n\
+         K create ::shim::obj\n\
+         rename ::app::obj ::app::moved\n\
+         namespace eval app {obj alpha}\n",
+    );
+    assert!(!rows.iter().any(|(code, _)| code == "W123"), "{rows:?}");
+}
+
+#[test]
+fn diag_path_does_not_revive_a_tcloo_instance_in_a_deleted_namespace() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-deleted-namespace",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::obj\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             obj alpha\n\
+         }\n\
+         namespace delete ::shim\n\
+         namespace eval app {catch {obj alpha}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::obj\n\
+         namespace eval app {\n\
+             catch {obj alpha}\n\
+             namespace path ::shim\n\
+             obj alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [9, 13], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_namespace_teardown_through_an_alias() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-aliased-namespace",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::obj\n\
+         namespace eval app {namespace path ::shim; obj alpha}\n\
+         interp alias {} ns {} namespace\n\
+         ns delete shim\n\
+         namespace eval app {obj alpha}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [7], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_teardown_of_a_moved_class() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-moved-class",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval makers {}\n\
+         namespace eval shim {}\n\
+         rename K ::makers::Moved\n\
+         ::makers::Moved create ::shim::obj\n\
+         namespace eval app {namespace path ::shim; obj alpha}\n\
+         namespace delete ::makers\n\
+         namespace eval app {obj alpha}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [8], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_retirement_after_a_class_name_is_reused() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-reused-class-name",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         rename K Old\n\
+         Old create ::shim::obj\n\
+         oo::class create K {method alpha {} {return other}}\n\
+         rename Old {}\n\
+         namespace eval app {namespace path ::shim; obj alpha}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [7], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_follows_the_release_during_active_namespace_teardown() {
+    let scratch = Scratch::new("tcloo-active-namespace-teardown");
+    scratch.write(
+        "active.tcl",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {\n\
+             K create ::shim::obj\n\
+             namespace eval ::app {\n\
+                 namespace path ::shim\n\
+                 namespace delete ::shim\n\
+                 puts [obj alpha]\n\
+             }\n\
+         }\n\
+         namespace eval app {obj alpha}\n",
+    );
+    for (dialect, expected) in [
+        ("tcl8.6", &[7, 10][..]),
+        ("tcl9.0", &[10][..]),
+        ("tcl9.1", &[10][..]),
+    ] {
+        let rows = diag_rows_in_with(&scratch, &["--dialect", dialect], &["active.tcl"]);
+        let unknown_lines: Vec<_> = rows
+            .iter()
+            .filter_map(|(_, code, line, _)| (code == "W123").then_some(*line))
+            .collect();
+        assert_eq!(unknown_lines, expected, "{dialect}: {rows:?}");
+    }
+}
+
 /// `::tcl::dict::with` reads its dictionary as `dict with` does; only the
 /// private-namespace hint tells the spellings apart (#2247).
 #[test]
