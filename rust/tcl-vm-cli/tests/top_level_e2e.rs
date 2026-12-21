@@ -321,8 +321,10 @@ oo::define C method inlineLiteral {
 } {return [info frame 0]}
 set dynamicName namedDynamic
 oo::define C method $dynamicName {} {return [info frame 0]}
+set prefix {C method}
+oo::define {*}$prefix expandedPrefix {} {return [info frame 0]}
 C create o
-foreach method {inlineDynamic blockDynamic blockLiteral inlineLiteral namedDynamic} {
+foreach method {inlineDynamic blockDynamic blockLiteral inlineLiteral namedDynamic expandedPrefix} {
     set frame [o $method]
     puts [list $method [dict get $frame type] [dict get $frame line] [dict exists $frame file]]
 }
@@ -332,7 +334,7 @@ foreach method {inlineDynamic blockDynamic blockLiteral inlineLiteral namedDynam
         script,
         false,
         (
-            "inlineDynamic source 3 1\nblockDynamic proc 1 0\nblockLiteral source 7 1\ninlineLiteral source 9 1\nnamedDynamic proc 1 0\n",
+            "inlineDynamic source 3 1\nblockDynamic proc 1 0\nblockLiteral source 7 1\ninlineLiteral source 9 1\nnamedDynamic proc 1 0\nexpandedPrefix source 14 1\n",
             "",
             0,
         ),
@@ -342,7 +344,7 @@ foreach method {inlineDynamic blockDynamic blockLiteral inlineLiteral namedDynam
         script,
         false,
         (
-            "inlineDynamic proc 1 0\nblockDynamic proc 1 0\nblockLiteral source 7 1\ninlineLiteral source 10 1\nnamedDynamic source 12 1\n",
+            "inlineDynamic proc 1 0\nblockDynamic proc 1 0\nblockLiteral source 7 1\ninlineLiteral source 10 1\nnamedDynamic source 12 1\nexpandedPrefix source 14 1\n",
             "",
             0,
         ),

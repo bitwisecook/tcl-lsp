@@ -191,7 +191,7 @@ fn direct_substitutions(instruction: &Instruction) -> impl Iterator<Item = (&str
 
 #[derive(Clone, Copy)]
 enum CommandWord {
-    FromStart(usize),
+    Index { index: usize, argc: usize },
     FromEnd(usize),
 }
 
@@ -309,8 +309,9 @@ impl CommandFrame {
         &self,
         config: tcl_lexer::LexerConfig,
         index: usize,
+        argc: usize,
     ) -> Option<FrameOrigin> {
-        self.literal_word_location(config, CommandWord::FromStart(index), None)
+        self.literal_word_location(config, CommandWord::Index { index, argc }, None)
     }
 
     /// Locate a script's literal argument in the current command. Use the
@@ -338,16 +339,29 @@ impl CommandFrame {
         let [entry] = grouped.as_slice() else {
             return None;
         };
-        let (index, aligned_words) = match position {
-            CommandWord::FromStart(index) => (index, entry.words.get(..=index)?),
-            CommandWord::FromEnd(from_end) => {
+        let from_end = match position {
+            CommandWord::Index { index, argc } => argc.checked_sub(index + 1)?,
+            CommandWord::FromEnd(from_end) => from_end,
+        };
+        // A literal word has a known argv slot if the words through it are
+        // unexpanded from either the start or the end of the command.
+        let index = match position {
+            CommandWord::Index { index, .. }
+                if entry
+                    .words
+                    .get(..=index)
+                    .is_some_and(|prefix| prefix.iter().all(|word| !word.expand)) =>
+            {
+                index
+            }
+            _ => {
                 let index = entry.words.len().checked_sub(from_end + 1)?;
-                (index, &entry.words[index..])
+                if entry.words[index..].iter().any(|word| word.expand) {
+                    return None;
+                }
+                index
             }
         };
-        if aligned_words.iter().any(|word| word.expand) {
-            return None;
-        }
         let word = &entry.words[index];
         let [token] = tokens.get(word.tokens.clone())? else {
             return None;

@@ -255,7 +255,7 @@ pub(crate) struct OoState {
     /// so `variable` and `method` inside it declare privately (TIP 500).
     pub(crate) private_depth: usize,
     /// Active definition targets (innermost last), each tagged with its level.
-    def_stack: Vec<(DefTarget, usize)>,
+    def_stack: Vec<DefScope>,
 }
 
 /// The per-flow OO execution stacks — the subset of [`OoState`] that a coroutine
@@ -264,8 +264,14 @@ pub(crate) struct OoState {
 #[derive(Default)]
 pub(crate) struct OoExec {
     call_stack: Vec<OoFrame>,
-    def_stack: Vec<(DefTarget, usize)>,
+    def_stack: Vec<DefScope>,
     private_depth: usize,
+}
+
+struct DefScope {
+    target: DefTarget,
+    level: usize,
+    inline_command: Option<(Rc<crate::cmd_frames::CommandFrame>, usize)>,
 }
 
 impl OoState {
@@ -2353,7 +2359,16 @@ fn run_define(vm: &mut Vm, args: &[Value], is_class: bool) -> Completion<Value> 
         DefTarget::Object(target)
     };
     let level = vm.current_level();
-    vm.oo.def_stack.push((dt, level));
+    let inline_command = vm
+        .command_frame
+        .as_ref()
+        .filter(|_| args.len() > 2)
+        .map(|frame| (Rc::clone(frame), args.len() + 1));
+    vm.oo.def_stack.push(DefScope {
+        target: dt,
+        level,
+        inline_command,
+    });
     let result = if args.len() == 2 {
         // Script form: evaluate the body with the def target active. An error
         // unwinding out of it gains the `(in definition script for …)` frame.
@@ -2395,13 +2410,13 @@ fn append_define_frame(vm: &mut Vm, is_class: bool, target: OoId, msg: &str) {
 
 /// The active definition target, iff evaluation is directly at its level.
 fn active_target(vm: &Vm) -> Option<(bool, OoId)> {
-    let (dt, level) = vm.oo.def_stack.last()?;
-    if *level != vm.current_level() {
+    let scope = vm.oo.def_stack.last()?;
+    if scope.level != vm.current_level() {
         return None;
     }
-    Some(match dt {
-        DefTarget::Class(c) => (true, *c),
-        DefTarget::Object(o) => (false, *o),
+    Some(match scope.target {
+        DefTarget::Class(c) => (true, c),
+        DefTarget::Object(o) => (false, o),
     })
 }
 
@@ -2543,13 +2558,18 @@ fn build_method(
     })
 }
 
-fn method_location(vm: &Vm, body: &Value) -> Option<crate::cmd_frames::FrameOrigin> {
+fn method_location(vm: &Vm, body: &Value, argc: usize) -> Option<crate::cmd_frames::FrameOrigin> {
     if vm.runtime_version() == tcl_dialect::TclVersion::V8_6 {
         // Tcl 8.6 reads word 3 of the original definition command.
-        return vm
-            .command_frame
-            .as_ref()?
-            .literal_argument_at_index(vm.lexer_config(), 3);
+        let frame = vm.command_frame.as_ref()?;
+        let argc = vm
+            .oo
+            .def_stack
+            .last()
+            .and_then(|scope| scope.inline_command.as_ref())
+            .filter(|(original, _)| Rc::ptr_eq(original, frame))
+            .map_or(argc, |(_, argc)| *argc);
+        return frame.literal_argument_at_index(vm.lexer_config(), 3, argc);
     }
     vm.literal_body_location(body)
 }
@@ -2577,7 +2597,7 @@ fn def_method(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Comp
         Ok(m) => m,
         Err(e) => return e,
     };
-    method.body_location = method_location(vm, body);
+    method.body_location = method_location(vm, body, args.len() + 1);
     if is_class {
         if let Some(c) = vm.oo.classes.get_mut(&target) {
             c.methods.insert(name, method);
@@ -2607,7 +2627,7 @@ fn def_constructor(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) ->
         Ok(m) => m,
         Err(e) => return e,
     };
-    method.body_location = method_location(vm, body);
+    method.body_location = method_location(vm, body, args.len() + 1);
     if let Some(c) = vm.oo.classes.get_mut(&target) {
         c.constructor = Some(method);
     }
@@ -2631,7 +2651,7 @@ fn def_destructor(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> 
         Ok(m) => m,
         Err(e) => return e,
     };
-    method.body_location = method_location(vm, body);
+    method.body_location = method_location(vm, body, args.len() + 1);
     if let Some(c) = vm.oo.classes.get_mut(&target) {
         c.destructor = Some(method);
     }
@@ -3297,7 +3317,11 @@ pub(crate) fn make_class(
         .insert(class_id, CommandSidecarKey::visible(command_key));
     if let Some(body) = body {
         let level = vm.current_level();
-        vm.oo.def_stack.push((DefTarget::Class(class_id), level));
+        vm.oo.def_stack.push(DefScope {
+            target: DefTarget::Class(class_id),
+            level,
+            inline_command: None,
+        });
         let res = match vm.eval_located_body(body) {
             Ok(c) if c.code == Code::Return => ok(c.result),
             Ok(c) if c.code == Code::Error => {
