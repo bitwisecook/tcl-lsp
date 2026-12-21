@@ -29,3 +29,9 @@ An independent `make prep-pr` passed on detached exact `c7f043702b74050424ed6038
 The CLI and server from the passing smoke build also passed the complete 50 CLI and 42 LSP C240 comparisons with fresh probes on exact checkpoint `c7f043702`. [Complete candidate C240 replay](candidate-c7f043702-C240-full.json.gz)
 
 The independent analyser suite on the same checkpoint passed 553/553 tests. The first run passed but omitted optional native witnesses. The recorded rerun put the five pinned Tcl executables on `PATH`, set `TCL_LSP_REQUIRE_TCLSH=1`, and passed with no native skips. [Analyser log](analyser-c7f043702-pinned.log)
+
+## Independent eligible-head replay
+
+The published #3205 head `d597f1964c7e510e7f99d248f5e98e5a513d50e7` puts the same repair on `618ac3d0f859f8ac98b3b7843ce65d350b04294a`. A separate clean detached build of that exact head passed 15/15 factory-symbol comparisons, 50/50 CLI W123 profile checks and 42/42 settled diagnostics, hover and completion comparisons. Tcl pins and fresh-product checks are embedded in the results. [F3 results](eligible-d597f1964-F3.json.gz) · [C240 results](eligible-d597f1964-C240.json.gz)
+
+The CLI SHA-256 is `07573eee6eba2cfdc3ed2b04a6b694acd7cc23c218f946c1dfbcf8114bde4198`; the server SHA-256 is `b9fea131a50ad0caa83d22845d32ffffab4dd25571c4f0d35be970f3ffff7585`. This is candidate evidence. A00.55 requires the clean replay on the actual merge.
