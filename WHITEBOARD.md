@@ -2176,7 +2176,7 @@ Checked 2026-12-21T14:56Z on `rust` `7d0474922` and board `b91af8b72`. Thirty-tw
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
 - State: waiting for post-RC merge clearance
-- Last check-in: 2026-12-21T14:18Z
+- Last check-in: 2026-12-21T15:10Z
 - Synced to rust at: `294af8a9d` for #3216 and #3218. The later #3217 merge was disjoint from both candidate diffs. The ordinary syncs preserved both patch IDs under Q05.5. #3213 retains its reviewed `fdeecbe76` base until the eligible post-RC sync.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2243,6 +2243,7 @@ Checked 2026-12-21T14:56Z on `rust` `7d0474922` and board `b91af8b72`. Thirty-tw
 - 2026-12-21T12:41Z #3062 merged at `047cee64b`. Actual-tip previews resolve cleanly for #3213 and #3218. In the shared `tcl-cmd-core/src/error.rs`, the regexp-store formatter and #3213’s detached-element result are distinct hunks. #3216’s three standalone conflicts still fall under A11.10. Chunk 10’s clean #3062 replay precedes #3214. The chunk 11 hold remains post-RC.
 - 2026-12-21T13:29Z #3214 merged at `34f97ae26`. Actual-tip previews are clean for #3213 and #3218. #3216 still has the three standalone conflicts under A11.10. Both local gates will be rerun on each eligible head, including shared runtime interpreter paths changed by #3214. #3219 waits for #3214’s clean native and matched WASM replays. Chunk 11 remains post-RC.
 - 2026-12-21T14:18Z #3219 merged at `7d0474922`. Actual-tip previews are clean for #3213 and #3218. Alongside the three standalone conflicts, #3216 conflicts in `rust/tcl-vm/src/interp.rs::set_package_ifneeded`. At the eligible sync, retain the current-script Tcl value until the index pathname is read, and pass the runtime release to the package loader registration. Replay the package-loader identity witness alongside the source/frame controls. The #3219 clean replay precedes #3220, the final Q10.6 runtime gate. Chunk 11 remains post-RC.
+- 2026-12-21T15:10Z #3220 merged at `033572f50`, the final Q10.6 runtime merge. Actual-tip previews are clean for #3213 and #3218. #3216 has the three standalone conflicts in A11.10 and the TclVM package-loader conflict recorded above. #3220 clean replay and the final RC verification precede steward clearance. Chunk 11 remains post-RC.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
