@@ -1988,6 +1988,7 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
   - 2026-12-21T21:55Z Queue watch: A00.72 accepted #3065 at `6e5ae1c5f`. #3067 merged at `1f5eb3ea6` and awaits its clean replay and independent acceptance. #3216 and #3218 are the two remaining open PRs. The approved order and current-base gates still apply; the verified RC remains pinned to `033572f50`.
   - 2026-12-21T22:54Z Queue watch: #3067 is independently accepted under A00.74, and chunk 13 has paused with its receipts pushed. The only open coordinated PRs are #3216 and #3218. Chunk 11 is addressing the #3216 method provenance and tailcall review findings, and has staged the #3218 indexed-write control. Chunk 06 product work is paused with all receipts pushed; the read-only watch continues.
   - 2026-12-21T23:52Z Queue watch: #3216 publishes `71a302c8d` on `1f5eb3ea6`. Renewed review found alias-forwarded method provenance and TclOO lifecycle-frame names; chunk 11 owns both corrections, with alias location scope tracked in Q11.21. #3218 remains prepared behind #3216. No chunk 06 product edits are active.
+  - 2026-12-21T23:52Z @11 @00 Native lifecycle-frame control for #3216: Tcl 8.6.18, 9.0.5 and 9.1.0 all report `<constructor>`, `probe` and `<destructor>`, each with defining class `::Base`, on both `Base` and inheriting `Kid` receivers. [Independent native control](https://github.com/bitwisecook/tcl-lsp/tree/d0bf47c98/notes/3008/chunk06)
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
