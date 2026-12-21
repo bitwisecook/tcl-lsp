@@ -203,6 +203,7 @@ impl CmdError {
                 | VarMiss::UndefinedElement
                 | VarMiss::IsArray
                 | VarMiss::NoSuchElement
+                | VarMiss::DetachedElement
                 | VarMiss::Constant,
                 _,
             ) => (op.access_code(), None),
@@ -282,6 +283,8 @@ pub enum VarMiss {
     NoSuchElement,
     /// The element was found (a traced cell) but holds no value.
     UndefinedElement,
+    /// An alias to an element of a deleted array.
+    DetachedElement,
     /// A scalar access of an array.
     IsArray,
     /// An element access of a scalar.
@@ -317,6 +320,7 @@ impl VarMiss {
         match self {
             Self::NoSuchVariable | Self::Undefined => "no such variable",
             Self::NoSuchElement | Self::UndefinedElement => "no such element in array",
+            Self::DetachedElement => "upvar refers to element in deleted array",
             Self::IsArray => "variable is array",
             Self::NotArray => "variable isn't array",
             Self::ParentNamespace => "parent namespace doesn't exist",
