@@ -3073,7 +3073,7 @@ mod tests {
 
     #[test]
     fn w215_quiet_for_namespace_qualified_dynamic_suffix() {
-        // FP: the exact corpus shape (`rust/tcl-irule-test/tcl/runner.tcl`,
+        // FP: the exact corpus shape (`bigip-irule-testing/tcl/runner.tcl`,
         // `foreach {k v} $values { set ::state::connection::$k $v }`).
         assert!(!diag_codes("set ::state::connection::$k $v", "tcl").contains(&"W215".to_string()));
     }

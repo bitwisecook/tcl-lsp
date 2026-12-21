@@ -441,7 +441,7 @@ declaration for the subcommand and its `::tcl::dict::` spelling, with
 (answering the names every platform and release reads alike). For iRules the same tier
 covers the pure functions, which have **no** runtime handler in
 `runtime/rust` or `tcl-vm` — the only executable iRules surface is the test
-harness's Tcl simulator (`rust/tcl-irule-test/tcl/`), whose
+harness's Tcl simulator ([bigip-irule-testing](https://github.com/bitwisecook/bigip-irule-testing)), whose
 registry-generated stubs return the empty string for them and are not
 evaluators — written once as cores under the Family-B rule
 (`rust/tcl-cmd-core/src/irules.rs`) and registered into the simulator as
@@ -733,7 +733,7 @@ contract's budget section.
 - `rust/xtask/src/value_transfers.rs`, `docs/generated/value-transfers.md` — the gate and the inventory it writes
 - `rust/tcl-registry/src/value_transfer/` — the interface: `CommandSemantics`, the declaration states and their resolution, the derived cell-update and unbind specialisations, the explicit iteration declaration, and the shipped value-position routes
 - `rust/tcl-compiler/src/value_transfer.rs` — the driver: the lattice-backed `AnalysisInputs`, the expression route (`ExpressionRoute::assemble` over `tcl_expr_eval::ExprServices`), and `AnalysisContextKey`
-- `rust/tcl-irule-test/tcl/command_mocks.tcl`, `_mock_stubs.tcl`, `rust/xtask/src/gen_irule_test_data.rs` — the simulator's command backing
+- [`command_mocks.tcl`](https://github.com/bitwisecook/bigip-irule-testing/blob/main/tcl/command_mocks.tcl), `_mock_stubs.tcl`, `rust/xtask/src/gen_irule_test_data.rs` — the simulator's command backing
 - `docs/generated/diagnostic_codes.md`, `docs/generated/optimisation_codes.md` — the catalogues the tables above index
 
 ## Test anchors

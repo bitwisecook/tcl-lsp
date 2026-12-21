@@ -85,4 +85,5 @@ tests/external/backend_constraints.tcl
 tests/fixtures/spec-packs
 .github/workflows/github-pages.yml
 rust/bigip-conf-tree-rs.rev
+rust/bigip-irule-testing.rev
 rust/bigip-archive-rs.rev

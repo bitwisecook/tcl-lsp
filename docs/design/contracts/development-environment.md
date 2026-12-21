@@ -31,6 +31,10 @@ names are the executable truth.
   find and report the rest as skipped; set `TCL_LSP_REQUIRE_TCLSH` (`1` for
   all five, or the releases, `8.6,9.0`) to make a missing one fail the test.
 
+Run `make ensure-bigip-control-rs` before invoking Cargo in a fresh checkout.
+It fetches the pinned BIG-IP dependencies, including the
+[iRule simulator](https://github.com/bitwisecook/bigip-irule-testing), into `rust/.deps/`.
+
 ## Remote agent sessions
 
 `.claude/hooks/session-start.sh` runs only where `CLAUDE_CODE_REMOTE=true`

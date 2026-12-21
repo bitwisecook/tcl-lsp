@@ -19,7 +19,7 @@
 //! iRule test framework — simulate BIG-IP TMM event processing.
 //!
 //! The TMM simulation itself is the Tcl orchestrator + shim + command mocks
-//! under `rust/tcl-irule-test/tcl/`, which run an iRule inside a Tcl interpreter
+//! from `bigip-irule-testing`, which run an iRule inside a Tcl interpreter
 //! on [`tcl-vm`](https://docs.rs). This crate provides the Rust-side glue:
 //!
 //! * [`topology`] — turn a parsed BIG-IP config ([`bigip_conf`]) into the

@@ -227,7 +227,7 @@ impl Topology {
         );
         let _ = writeln!(out, "#\n");
         let _ = writeln!(out, "set script_dir [file dirname [info script]]");
-        let _ = writeln!(out, "source [file join $script_dir orchestrator.tcl]");
+        let _ = writeln!(out, "source [file join $script_dir harness.tcl]");
         let _ = writeln!(out, "source [file join $script_dir scf_loader.tcl]\n");
         let _ = writeln!(out, "::orch::init\n");
         let _ = writeln!(out, "# Topology setup\n");
@@ -446,7 +446,7 @@ ltm virtual www_vs {
     fn full_test_script_wraps_setup() {
         let topo = Topology::from_source(CONF);
         let script = topo.generate_full_test_script("www_vs").expect("script");
-        assert!(script.contains("source [file join $script_dir orchestrator.tcl]"));
+        assert!(script.contains("source [file join $script_dir harness.tcl]"));
         assert!(script.contains("::orch::init"));
         assert!(script.contains("::orch::add_pool /Common/web_pool"));
         assert!(script.contains("::orch::summary"));

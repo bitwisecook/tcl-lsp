@@ -98,7 +98,7 @@ egress is unavailable, the committed tree still provides a usable substitute:
 | Path | What it contributes |
 |---|---|
 | `runtime/rust/vendor/tcl_library` | genuine C-Tcl standard-library source (`init.tcl`, `package.tcl`, `tcltest/tcltest.tcl`, …) |
-| `rust/tcl-irule-test/tcl` | a hand-written TMM-simulation orchestrator — real, non-trivial iRules-adjacent Tcl |
+| [bigip-irule-testing](https://github.com/bitwisecook/bigip-irule-testing) | a hand-written TMM-simulation orchestrator — real, non-trivial iRules-adjacent Tcl |
 | `samples/` | curated single-diagnostic examples and real-shaped smoke fixtures |
 | `scripts/dev/diag_parity/corpus` | the diagnostic-parity corpus |
 | `editors/vscode/testFixture` | noisy — many fixtures are deliberately malformed to exercise one diagnostic, so co-firings there carry less weight |

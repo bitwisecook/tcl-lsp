@@ -264,6 +264,9 @@ enum Command {
         /// them; exit non-zero on drift.
         #[arg(long)]
         check: bool,
+        /// Standalone harness Tcl directory to read mocks from and write data to.
+        #[arg(long)]
+        harness_dir: Option<std::path::PathBuf>,
     },
 
     /// Generate the Zed tree-sitter highlight query command lists from the
@@ -513,7 +516,9 @@ fn main() -> anyhow::Result<ExitCode> {
         Command::GenEditorConfigs { check } => gen_editor_configs::run(check),
         Command::GenEditorDialects { check } => gen_editor_dialects::run(check),
         Command::GenEnvironmentDocs { check } => gen_environment_docs::run(check),
-        Command::GenIruleTestData { check } => gen_irule_test_data::run(check),
+        Command::GenIruleTestData { check, harness_dir } => {
+            gen_irule_test_data::run(check, harness_dir.as_deref())
+        }
         Command::GenZedQueries { check } => gen_zed_queries::run(check),
         Command::GenTmlanguageKeywords { check } => gen_tmlanguage_keywords::run(check),
         Command::GenEditorSettings { check } => gen_editor_settings::run(check),

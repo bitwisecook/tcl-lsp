@@ -18,48 +18,46 @@
 
 //! Embedded orchestrator Tcl — the TMM-sim framework bundled into the binary.
 //!
-//! The simulation is the body of Tcl under `rust/tcl-irule-test/tcl/`. So a
-//! consumer (e.g. `f5 explain-flow --simulate`) need not ship that tree
-//! alongside the binary, the required framework files are embedded with
-//! [`include_str!`] and materialised to a temporary directory on demand. The
-//! returned [`EmbeddedLib`] is a directory handle a [`crate::LiveSession`] can
-//! be pointed at; it removes the directory when dropped.
+//! The pinned `bigip-irule-testing` checkout supplies the simulator scripts.
+//! Materialise them alongside the local registry tables so Tcl siblings can
+//! resolve each other via `[file dirname [info script]]`.
 
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-/// One bundled framework file: its name and contents.
-macro_rules! bundled {
+/// Include a simulator script from the pinned checkout fetched by
+/// `make ensure-bigip-control-rs`.
+macro_rules! simulator_script {
     ($name:literal) => {
-        ($name, include_str!(concat!("../tcl/", $name)))
+        (
+            $name,
+            include_str!(concat!("../../.deps/bigip-irule-testing/tcl/", $name)),
+        )
     };
 }
 
-/// Every framework file the orchestrator needs, materialised together so the
-/// `[file dirname [info script]]` sibling lookups (`_registry_data.tcl`,
-/// `_event_data.tcl`) resolve. Order is irrelevant on disk — [`crate::LiveSession`]
-/// sources them in dependency order.
 const BUNDLE: &[(&str, &str)] = &[
-    bundled!("compat84.tcl"),
-    bundled!("state_layers.tcl"),
-    bundled!("tmm_shim.tcl"),
-    bundled!("regex_compat.tcl"),
-    bundled!("timer_replay.tcl"),
-    bundled!("expr_ops.tcl"),
-    bundled!("profiler.tcl"),
-    bundled!("command_mocks.tcl"),
-    bundled!("itest_core.tcl"),
-    bundled!("orchestrator.tcl"),
-    // Generated data the framework sources transitively via `info script`.
-    bundled!("_registry_data.tcl"),
-    bundled!("_event_data.tcl"),
-    // Generated stub mocks for registry-only iRule commands (e.g.
-    // `ACCESS::session`, `AAA::auth`). `LiveSession::bootstrap` sources this
-    // before `itest_core.tcl` when present, so an embedded simulator must carry
-    // it too — otherwise `f5 explain-flow --simulate` would fail on any iRule
-    // using a stub-only command that a repo checkout would have handled.
-    bundled!("_mock_stubs.tcl"),
+    simulator_script!("compat84.tcl"),
+    simulator_script!("state_layers.tcl"),
+    simulator_script!("sessiondb.tcl"),
+    simulator_script!("tmm_shim.tcl"),
+    simulator_script!("regex_compat.tcl"),
+    simulator_script!("timer_replay.tcl"),
+    simulator_script!("expr_ops.tcl"),
+    simulator_script!("profiler.tcl"),
+    simulator_script!("command_mocks.tcl"),
+    simulator_script!("itest_core.tcl"),
+    simulator_script!("orchestrator.tcl"),
+    simulator_script!("_registry_data.tcl"),
+    simulator_script!("scf_loader.tcl"),
+    simulator_script!("harness.tcl"),
+    ("_event_data.tcl", include_str!("../data/_event_data.tcl")),
+    ("_mock_stubs.tcl", include_str!("../data/_mock_stubs.tcl")),
+    (
+        "_expr_prefixes.tcl",
+        include_str!("../data/_expr_prefixes.tcl"),
+    ),
 ];
 
 /// A temporary directory holding the materialised orchestrator framework. The
@@ -138,7 +136,7 @@ mod tests {
     /// command that exists. Python was retired from this repository, so the
     /// old `python -m tooling.irule_test.codegen_*` lines named nothing at
     /// all. `cargo xtask gen-irule-test-data` is the real generator and it
-    /// writes only `_event_data.tcl` and `_mock_stubs.tcl` — no generator
+    /// writes the registry projections. No generator
     /// produces `_registry_data.tcl`, which is hand-maintained (see
     /// `docs/design/contracts/irule-test-framework.md` § *Decision rules*),
     /// so its message must say "restore it", not offer a regeneration

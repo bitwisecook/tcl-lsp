@@ -25,7 +25,7 @@
 //! an iRule, fires events, and reads back the pool/node decisions, captured
 //! logs, and assertion results — entirely in-process, no `tclsh` subprocess.
 //!
-//! The simulation itself is the ~500 KB of Tcl under `rust/tcl-irule-test/tcl/`
+//! The pinned `bigip-irule-testing` checkout supplies the Tcl simulation
 //! (orchestrator + TMM shim + command mocks); the driver sources those files in
 //! the same order `runner.tcl` does, then exposes a thin Rust API over the
 //! `::orch::` command surface.
@@ -109,7 +109,7 @@ pub struct LiveSession {
 impl LiveSession {
     /// Stand a session up: build a VM, source the orchestrator framework from
     /// `lib_dir`, and run `::orch::init`. `lib_dir` is the directory holding
-    /// `orchestrator.tcl` (i.e. `rust/tcl-irule-test/tcl/`).
+    /// `orchestrator.tcl` in a `bigip-irule-testing` checkout.
     ///
     /// # Errors
     /// [`SessionError::MissingLib`] if `lib_dir` or a required file is absent,
@@ -151,7 +151,7 @@ impl LiveSession {
     }
 
     /// Stand a session up against the framework Tcl embedded in the binary
-    /// (no on-disk `rust/tcl-irule-test/tcl/` checkout needed). The bundled
+    /// from `bigip-irule-testing`. The bundled
     /// directory is materialised for the lifetime of the call and removed
     /// afterwards — its contents are sourced into the VM, so nothing is lost.
     ///
@@ -316,16 +316,6 @@ impl LiveSession {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
-
-    /// The in-crate orchestrator Tcl directory (the source the binary also
-    /// embeds via `embedded.rs`).
-    fn lib_dir() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tcl")
-            .canonicalize()
-            .expect("orchestrator tcl dir")
-    }
 
     /// Return a session to a clean slate before the next scenario in the same
     /// `#[test]` runs.
@@ -421,7 +411,7 @@ mod tests {
     /// isolation between them; each assertion names the scenario it belongs to.
     #[test]
     fn live_session_drives_the_request_lifecycle() {
-        let mut s = LiveSession::new(&lib_dir()).expect("session");
+        let mut s = LiveSession::embedded().expect("session");
 
         // routes_request_to_pool: a guarded `pool` selects the named pool.
         scenario(&mut s);
@@ -754,7 +744,7 @@ mod tests {
             .into_iter()
             .map(|block| block.event)
             .collect();
-        let mut session = LiveSession::new(&lib_dir()).expect("session");
+        let mut session = LiveSession::embedded().expect("session");
         scenario(&mut session);
         session.load_irule(source).expect("load parity corpus");
         let actual: std::collections::BTreeSet<_> = session
@@ -815,7 +805,7 @@ mod tests {
     /// scenario registers exactly the records it names.
     #[test]
     fn live_session_class_match_honours_every_operator() {
-        let mut s = LiveSession::new(&lib_dir()).expect("session");
+        let mut s = LiveSession::embedded().expect("session");
 
         // class_match_against_datagroup: `class match` resolves against a
         // registered data-group — the request host is a member, so the guarded
@@ -995,6 +985,19 @@ mod tests {
         );
     }
 
+    #[test]
+    fn sessiondb_placement_expiry_and_failover() {
+        let mut session = LiveSession::embedded().expect("session");
+        assert_eq!(
+            session
+                .eval(include_str!(
+                    "../../.deps/bigip-irule-testing/tests/sessiondb.tcl"
+                ))
+                .expect("SessionDB scenarios"),
+            "passed",
+        );
+    }
+
     /// The two `-tmm_select` scenarios, in the only order that keeps them
     /// independent: `configure_tests` writes `_test_tmm_select_mode`, which is
     /// exactly the value `reset` restores, so the "unconfigured default"
@@ -1003,7 +1006,7 @@ mod tests {
     /// bare `::orch::reset` it performs is the thing under test.
     #[test]
     fn tmm_select_mode_survives_the_per_test_reset() {
-        let mut s = LiveSession::new(&lib_dir()).expect("session");
+        let mut s = LiveSession::embedded().expect("session");
 
         // tmm_select_defaults_to_manual_after_reset: with no configuration,
         // reset must still yield the "manual" default — the fix restores the
@@ -1042,8 +1045,8 @@ mod tests {
     /// it parses in the same shape `_parse_pool` uses.
     #[test]
     fn scf_loader_stores_parsed_snatpool_members() {
-        let dir = lib_dir();
-        let mut s = LiveSession::new(&dir).expect("session");
+        let lib = crate::embedded::EmbeddedLib::materialise().expect("materialise harness");
+        let mut s = LiveSession::new(lib.path()).expect("session");
         // `scf_loader.tcl` is not part of `FRAMEWORK_FILES`; `SessionPlan`
         // sources it alongside the orchestrator, before `::orch::init` puts
         // the TMM sandbox in the way of `source`/`file`. `::orch::init` has
@@ -1051,7 +1054,7 @@ mod tests {
         // handle the shim keeps, as the compat84 probes do.
         s.eval(&format!(
             "::tmm::_orig_source {{{}}}",
-            dir.join("scf_loader.tcl").display()
+            lib.path().join("scf_loader.tcl").display()
         ))
         .expect("source scf_loader");
 
@@ -1127,7 +1130,7 @@ mod tests {
     /// binding power at all.
     #[test]
     fn tmm_word_boolean_operators_are_rewritten_to_their_tcl_equivalents() {
-        let mut s = LiveSession::new(&lib_dir()).expect("session");
+        let mut s = LiveSession::embedded().expect("session");
 
         // word_booleans_evaluate: the bare forms answer at all. Under a plain
         // `expr` each of these is a syntax error.
@@ -1253,7 +1256,7 @@ mod tests {
     /// rewriter that had simply stopped working could not pass.
     #[test]
     fn irule_source_rewrite_only_touches_command_positions() {
-        let mut s = LiveSession::new(&lib_dir()).expect("session");
+        let mut s = LiveSession::embedded().expect("session");
 
         // positive control: a real command-position condition IS rewritten.
         let cmd_position = "when HTTP_REQUEST {\n    if {1 and 0} { pool a }\n}";
@@ -1356,7 +1359,7 @@ mod tests {
     /// adjacent-brace word separator.
     #[test]
     fn harness_runs_the_tmm_84_surface() {
-        let mut s = LiveSession::new(&lib_dir()).expect("session");
+        let mut s = LiveSession::embedded().expect("session");
 
         // compat84_polyfills_function: with the natives hidden by the
         // availability gate, `compat84.tcl` installed its polyfill *procs*,

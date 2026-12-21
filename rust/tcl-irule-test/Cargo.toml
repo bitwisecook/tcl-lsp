@@ -16,18 +16,8 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# `tcl-irule-test` — the iRule test framework (TMM-simulation harness).
-#
-# The TMM simulation itself is the body of Tcl under `tooling/irule_test/tcl/`
-# (orchestrator + TMM shim + command mocks) that runs an iRule inside a Tcl
-# interpreter — on `tcl-vm`. This crate is the glue that turns a parsed BIG-IP
-# config into orchestrator setup commands (topology), and drives the
-# orchestrator through a session API.
-#
-# Status: the topology generator is portable today (it consumes the Rust
-# BIG-IP model in `bigip-conf`); the session driver is gated on the VM growing
-# the iRule command surface (HTTP::, pool/node, events) that the orchestrator
-# Tcl needs — see the `session` module.
+# Rust integration for the external BIG-IP iRule testing harness.
+
 [package]
 name = "tcl-irule-test"
 publish.workspace = true
