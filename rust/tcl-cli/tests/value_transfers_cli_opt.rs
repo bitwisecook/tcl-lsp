@@ -73,6 +73,59 @@ fn direct_increment_forwarding_preserves_dispatch() {
     }
 }
 
+#[test]
+fn direct_interpolation_keeps_dynamic_increment_heads() {
+    let programs = [
+        (
+            "proc p {} {set n 9223372036854775807; set prefix in; \"${prefix}cr\" n 1; puts $n}\np\n",
+            false,
+        ),
+        (
+            "proc p {} {set n 9223372036854775807; set argv {incr n 1}; {*}$argv; puts $n}\np\n",
+            true,
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        let dialect = format!("tcl{series}");
+        for (source, expands) in programs {
+            if expands && series == "8.4" {
+                continue;
+            }
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            let optimised = run_tcl(&[
+                "opt",
+                "--source",
+                source,
+                "--profile",
+                "off",
+                "--enable",
+                "O100",
+                "--dialect",
+                &dialect,
+            ]);
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+        }
+        let control = "proc p {} {set d 42; puts $d}\np\n";
+        let optimised = run_tcl(&[
+            "opt",
+            "--source",
+            control,
+            "--profile",
+            "off",
+            "--enable",
+            "O100",
+            "--dialect",
+            &dialect,
+        ]);
+        assert!(optimised.contains("puts 42"), "tclsh{series}:\n{optimised}");
+    }
+}
+
 /// `tcl opt --profile full --dialect tcl8.6` forwards program
 /// (3)'s constant return into its call site (O100 / O103).
 #[test]

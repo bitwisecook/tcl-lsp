@@ -3184,7 +3184,16 @@ fn preserves_direct_increment_dispatch(
     let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
     let rules = WordValueRules::from_config(&config);
     let can_dispatch_increment = if edited_index == 0 {
-        may_dispatch_native_increment(ctx, value)
+        if tokens.expand_word.as_ref().and_then(|flags| flags.first()) == Some(&true) {
+            // A literal expansion may expose the head and operands as
+            // separate simple words, or expose a later head if empty.
+            rules.split_list(value).is_ok_and(|argv| {
+                argv.first()
+                    .is_none_or(|head| may_dispatch_native_increment(ctx, head))
+            })
+        } else {
+            may_dispatch_native_increment(ctx, value)
+        }
     } else {
         words.first().is_some_and(
             |head| match effective_invocation_word(head, &config, rules) {
@@ -3230,7 +3239,8 @@ fn could_be_compiled_increment_operand(
     admits: impl FnOnce(&str) -> bool,
 ) -> bool {
     use crate::registry_invocation::{
-        EffectiveInvocationWord, compiled_local_name_value, effective_invocation_word,
+        CompiledLocalNameWord, EffectiveInvocationWord, compiled_local_name_word,
+        effective_invocation_word,
     };
     use tcl_syntax::word_rules::WordValueRules;
 
@@ -3238,13 +3248,12 @@ fn could_be_compiled_increment_operand(
         return admits(value);
     }
     let rules = WordValueRules::from_config(&config);
-    if let Some(value) = compiled_local_name_value(original, config.escapes, rules) {
-        return admits(&value);
+    match effective_invocation_word(original, &config, rules) {
+        EffectiveInvocationWord::Literal(value) => {
+            compiled_local_name_word(original) == CompiledLocalNameWord::Direct && admits(&value)
+        }
+        _ => true,
     }
-    !matches!(
-        effective_invocation_word(original, &config, rules),
-        EffectiveInvocationWord::Literal(_)
-    )
 }
 
 fn preserves_direct_interpolation_dispatch(
