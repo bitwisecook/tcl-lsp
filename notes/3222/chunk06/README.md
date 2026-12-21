@@ -41,3 +41,5 @@ source scripts/dev/agent-build-env.sh
 make ensure-bigip-control-rs
 cargo build --locked -p tcl-cli
 ```
+
+On the same freshly built CLI, a second runner replays the two owner fixtures for bare and relative-qualified renamed increment heads. With O100 enabled, all 20 matching-release and generic comparisons match their native originals, both directly and through `source`. [Renamed-head runner](renamed-heads.py) · [Merged controls](renamed-heads-merged-3d8c5262f.json.gz)
