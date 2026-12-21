@@ -536,7 +536,7 @@ issue	github_state	state_reason	labels	audit_status
 3010	open			fixing
 3011	open			investigating
 3012	open			investigating
-3013	open			reproduced
+3013	closed	completed		verified complete
 3014	open			investigating
 3015	open			investigating
 3016	open			investigating

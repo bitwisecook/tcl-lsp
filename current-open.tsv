@@ -93,7 +93,6 @@
 3010	[audit C141/C149/C179] Preserve native iRules expression and cross-event call semantics
 3011	[audit C144/C145] Recheck runtime numeric and list value conversions in Tcl commands
 3012	[audit C148] Derive Tcltest namespace exports from the shipped package surface
-3013	[audit C150/C151/C169/C190] Match qualified and linked variable cell behaviour in the runtimes
 3014	[audit C160/C208] Respect profile-specific builtin availability in folds and bytecode
 3015	[audit C161] Make cross-version Tcl runtime oracle tests locale-independent
 3016	[audit C182] Use the Tcl release's regexp hex escape grammar
