@@ -173,7 +173,7 @@ issue	github_state	state_reason	labels	audit_status
 2346	closed	completed	bug,compiler	verified complete
 2347	closed	completed	bug,compiler	verified complete
 2348	closed	completed	bug,compiler	verified complete
-2349	open	reopened	bug,runtime	fixing
+2349	closed	completed	bug,runtime	verified complete
 2350	closed	completed	bug,compiler	verified complete
 2351	closed	completed	bug,compiler	verified complete
 2352	closed	completed	bug,compiler	verified complete

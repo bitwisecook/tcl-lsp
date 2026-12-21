@@ -6,7 +6,6 @@
 2290	Another W210 false positive
 2299	Security floor does not reach subcommand and command-form hooks: a workspace override can swap `array for`'s lowering hook or drop `string length`'s intrinsic
 2324	A computed command head inside a command substitution is not resolved: `puts [$e configure]` with `$e` a known widget path
-2349	runtime: `regexp` reports a failed match-variable store as `couldn't set match variable`; C Tcl leaves the variable's own error
 2453	A pack command's declared option relations (W147/W152) read only literal option words, not a proven `$o`
 2543	server: memory grows without bound while open documents are re-analysed after pack changes
 2544	Bytecode: the Tcl 9.1 profile dispatches `try` handlers as 9.0 does; tclsh 9.1 uses a `jumpTableNum`
