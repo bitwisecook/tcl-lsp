@@ -1,0 +1,1476 @@
+[
+  {
+    "row": 0,
+    "case": "exact",
+    "profile": "tcl8.6",
+    "expected": [
+      [
+        0,
+        19,
+        "length",
+        "string"
+      ],
+      [
+        0,
+        26,
+        "abcdef",
+        "string"
+      ]
+    ],
+    "actual": [
+      [
+        0,
+        19,
+        "length",
+        "string"
+      ],
+      [
+        0,
+        26,
+        "abcdef",
+        "string"
+      ]
+    ],
+    "matches": true
+  },
+  {
+    "row": 1,
+    "case": "7d18e358184a79242093a90a895c98eb4091eaa1-local.test",
+    "profile": "tcl8.6",
+    "expected": 44,
+    "actual": 44,
+    "matches": true
+  },
+  {
+    "row": 2,
+    "case": "7d18e358184a79242093a90a895c98eb4091eaa1.test",
+    "profile": "tcl8.6",
+    "expected": 44,
+    "actual": 44,
+    "matches": true
+  },
+  {
+    "row": 3,
+    "case": "8f97791d186f5a4e4c63799778e36b42fe5b8c59-local.test",
+    "profile": "tcl8.6",
+    "expected": 44,
+    "actual": 44,
+    "matches": true
+  },
+  {
+    "row": 4,
+    "case": "8f97791d186f5a4e4c63799778e36b42fe5b8c59.test",
+    "profile": "tcl8.6",
+    "expected": 44,
+    "actual": 44,
+    "matches": true
+  },
+  {
+    "row": 5,
+    "case": "2287-forget",
+    "profile": "tcl8.6",
+    "expected": 0,
+    "actual": 0,
+    "matches": true
+  },
+  {
+    "row": 6,
+    "case": "2287-collision",
+    "profile": "tcl8.6",
+    "expected": 0,
+    "actual": 0,
+    "matches": true
+  },
+  {
+    "row": 7,
+    "case": "2287-source-order",
+    "profile": "tcl8.6",
+    "expected": 2,
+    "actual": 2,
+    "matches": true
+  },
+  {
+    "row": 8,
+    "case": "exact-method CalculateAxisPosition",
+    "profile": "tcl8.6",
+    "expected": {
+      "line0": 14,
+      "col0": 11,
+      "end_line0": 14,
+      "end_col0": 32,
+      "count": 1,
+      "refs_excl_decl": 1,
+      "agree": true
+    },
+    "actual": [
+      {
+        "file": "2497-exact.tcl",
+        "line0": 14,
+        "col0": 11,
+        "end_line0": 14,
+        "end_col0": 32,
+        "text": "CalculateAxisPosition",
+        "unresolved_title": null,
+        "resolved_title": "1 reference",
+        "count": 1,
+        "command": "tcl-lsp.showReferences",
+        "argument_locations": 1,
+        "refs_excl_decl": 1,
+        "agree": true
+      }
+    ],
+    "references": {
+      "status": "OK",
+      "raw_was_null": false,
+      "count": 2,
+      "declaration": [
+        {
+          "file": "2497-exact.tcl",
+          "line0": 14,
+          "col0": 11,
+          "end_line0": 14,
+          "end_col0": 32,
+          "text": "CalculateAxisPosition"
+        }
+      ],
+      "declaration_included": true,
+      "locations": [
+        {
+          "file": "2497-exact.tcl",
+          "line0": 4,
+          "col0": 11,
+          "end_line0": 4,
+          "end_col0": 32,
+          "text": "CalculateAxisPosition"
+        },
+        {
+          "file": "2497-exact.tcl",
+          "line0": 14,
+          "col0": 11,
+          "end_line0": 14,
+          "end_col0": 32,
+          "text": "CalculateAxisPosition"
+        }
+      ]
+    },
+    "matches": true
+  },
+  {
+    "row": 9,
+    "case": "exact-method myMethod",
+    "profile": "tcl8.6",
+    "expected": {
+      "line0": 8,
+      "col0": 15,
+      "end_line0": 8,
+      "end_col0": 23,
+      "count": 0,
+      "refs_excl_decl": 0,
+      "agree": true
+    },
+    "actual": [
+      {
+        "file": "2573-exact.tcl",
+        "line0": 8,
+        "col0": 15,
+        "end_line0": 8,
+        "end_col0": 23,
+        "text": "myMethod",
+        "unresolved_title": "0 references",
+        "resolved_title": "0 references",
+        "count": 0,
+        "command": "",
+        "argument_locations": null,
+        "refs_excl_decl": 0,
+        "agree": true
+      }
+    ],
+    "references": {
+      "status": "OK",
+      "raw_was_null": false,
+      "count": 1,
+      "declaration": [
+        {
+          "file": "2573-exact.tcl",
+          "line0": 8,
+          "col0": 15,
+          "end_line0": 8,
+          "end_col0": 23,
+          "text": "myMethod"
+        }
+      ],
+      "declaration_included": true,
+      "locations": [
+        {
+          "file": "2573-exact.tcl",
+          "line0": 8,
+          "col0": 15,
+          "end_line0": 8,
+          "end_col0": 23,
+          "text": "myMethod"
+        }
+      ]
+    },
+    "matches": true
+  },
+  {
+    "row": 10,
+    "case": "exact-method globalOptions",
+    "profile": "tcl8.6",
+    "expected": {
+      "line0": 7,
+      "col0": 11,
+      "end_line0": 7,
+      "end_col0": 24,
+      "count": 1,
+      "refs_excl_decl": 1,
+      "agree": true
+    },
+    "actual": [
+      {
+        "file": "2728-exact.tcl",
+        "line0": 7,
+        "col0": 11,
+        "end_line0": 7,
+        "end_col0": 24,
+        "text": "globalOptions",
+        "unresolved_title": null,
+        "resolved_title": "1 reference",
+        "count": 1,
+        "command": "tcl-lsp.showReferences",
+        "argument_locations": 1,
+        "refs_excl_decl": 1,
+        "agree": true
+      }
+    ],
+    "references": {
+      "status": "OK",
+      "raw_was_null": false,
+      "count": 2,
+      "declaration": [
+        {
+          "file": "2728-exact.tcl",
+          "line0": 7,
+          "col0": 11,
+          "end_line0": 7,
+          "end_col0": 24,
+          "text": "globalOptions"
+        }
+      ],
+      "declaration_included": true,
+      "locations": [
+        {
+          "file": "2728-exact.tcl",
+          "line0": 7,
+          "col0": 11,
+          "end_line0": 7,
+          "end_col0": 24,
+          "text": "globalOptions"
+        },
+        {
+          "file": "2728-exact.tcl",
+          "line0": 15,
+          "col0": 21,
+          "end_line0": 15,
+          "end_col0": 34,
+          "text": "globalOptions"
+        }
+      ]
+    },
+    "matches": true
+  },
+  {
+    "row": 11,
+    "case": "2728-combo-method globalOptions",
+    "profile": "tcl8.6",
+    "expected": {
+      "line0": 7,
+      "col0": 11,
+      "end_line0": 7,
+      "end_col0": 24,
+      "count": 4,
+      "refs_excl_decl": 4,
+      "agree": true
+    },
+    "actual": [
+      {
+        "file": "2728-combo.tcl",
+        "line0": 7,
+        "col0": 11,
+        "end_line0": 7,
+        "end_col0": 24,
+        "text": "globalOptions",
+        "unresolved_title": null,
+        "resolved_title": "4 references",
+        "count": 4,
+        "command": "tcl-lsp.showReferences",
+        "argument_locations": 4,
+        "refs_excl_decl": 4,
+        "agree": true
+      }
+    ],
+    "references": {
+      "status": "OK",
+      "raw_was_null": false,
+      "count": 5,
+      "declaration": [
+        {
+          "file": "2728-combo.tcl",
+          "line0": 7,
+          "col0": 11,
+          "end_line0": 7,
+          "end_col0": 24,
+          "text": "globalOptions"
+        }
+      ],
+      "declaration_included": true,
+      "locations": [
+        {
+          "file": "2728-combo.tcl",
+          "line0": 7,
+          "col0": 11,
+          "end_line0": 7,
+          "end_col0": 24,
+          "text": "globalOptions"
+        },
+        {
+          "file": "2728-combo.tcl",
+          "line0": 15,
+          "col0": 21,
+          "end_line0": 15,
+          "end_col0": 34,
+          "text": "globalOptions"
+        },
+        {
+          "file": "2728-combo.tcl",
+          "line0": 23,
+          "col0": 23,
+          "end_line0": 23,
+          "end_col0": 36,
+          "text": "globalOptions"
+        },
+        {
+          "file": "2728-combo.tcl",
+          "line0": 24,
+          "col0": 20,
+          "end_line0": 24,
+          "end_col0": 33,
+          "text": "globalOptions"
+        },
+        {
+          "file": "2728-combo.tcl",
+          "line0": 25,
+          "col0": 7,
+          "end_line0": 25,
+          "end_col0": 20,
+          "text": "globalOptions"
+        }
+      ]
+    },
+    "matches": true
+  },
+  {
+    "row": 12,
+    "case": "2728-combo-method other",
+    "profile": "tcl8.6",
+    "expected": {
+      "line0": 22,
+      "col0": 26,
+      "end_line0": 22,
+      "end_col0": 31,
+      "count": 2,
+      "refs_excl_decl": 2,
+      "agree": true
+    },
+    "actual": [
+      {
+        "file": "2728-combo.tcl",
+        "line0": 22,
+        "col0": 26,
+        "end_line0": 22,
+        "end_col0": 31,
+        "text": "other",
+        "unresolved_title": null,
+        "resolved_title": "2 references",
+        "count": 2,
+        "command": "tcl-lsp.showReferences",
+        "argument_locations": 2,
+        "refs_excl_decl": 2,
+        "agree": true
+      }
+    ],
+    "references": {
+      "status": "OK",
+      "raw_was_null": false,
+      "count": 3,
+      "declaration": [
+        {
+          "file": "2728-combo.tcl",
+          "line0": 22,
+          "col0": 26,
+          "end_line0": 22,
+          "end_col0": 31,
+          "text": "other"
+        }
+      ],
+      "declaration_included": true,
+      "locations": [
+        {
+          "file": "2728-combo.tcl",
+          "line0": 22,
+          "col0": 26,
+          "end_line0": 22,
+          "end_col0": 31,
+          "text": "other"
+        },
+        {
+          "file": "2728-combo.tcl",
+          "line0": 26,
+          "col0": 19,
+          "end_line0": 26,
+          "end_col0": 24,
+          "text": "other"
+        },
+        {
+          "file": "2728-combo.tcl",
+          "line0": 27,
+          "col0": 12,
+          "end_line0": 27,
+          "end_col0": 17,
+          "text": "other"
+        }
+      ]
+    },
+    "matches": true
+  },
+  {
+    "row": 13,
+    "case": "unknown-method",
+    "profile": "tcl8.6",
+    "expected": [
+      [
+        15,
+        21,
+        "W308"
+      ]
+    ],
+    "actual": [
+      [
+        15,
+        21,
+        "W308"
+      ]
+    ],
+    "matches": true
+  },
+  {
+    "row": 14,
+    "case": "exact",
+    "profile": "tcl8.6",
+    "expected": [
+      [
+        [
+          0,
+          12,
+          "O111"
+        ],
+        [
+          0,
+          12,
+          "W100"
+        ],
+        [
+          1,
+          12,
+          "O111"
+        ],
+        [
+          1,
+          12,
+          "W100"
+        ],
+        [
+          2,
+          12,
+          "O111"
+        ],
+        [
+          2,
+          12,
+          "W100"
+        ]
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "actual": [
+      [
+        [
+          0,
+          12,
+          "O111"
+        ],
+        [
+          0,
+          12,
+          "W100"
+        ],
+        [
+          1,
+          12,
+          "O111"
+        ],
+        [
+          1,
+          12,
+          "W100"
+        ],
+        [
+          2,
+          12,
+          "O111"
+        ],
+        [
+          2,
+          12,
+          "W100"
+        ]
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "matches": true
+  },
+  {
+    "row": 15,
+    "case": "2507-brace",
+    "profile": "tcl8.6",
+    "expected": [
+      [
+        [
+          1,
+          11,
+          "O111"
+        ],
+        [
+          1,
+          11,
+          "W100"
+        ]
+      ],
+      [
+        2
+      ]
+    ],
+    "actual": [
+      [
+        [
+          1,
+          11,
+          "O111"
+        ],
+        [
+          1,
+          11,
+          "W100"
+        ]
+      ],
+      [
+        2
+      ]
+    ],
+    "matches": true
+  },
+  {
+    "row": 16,
+    "case": "exact",
+    "profile": "tcl8.6",
+    "expected": [
+      [
+        7,
+        11,
+        "W002"
+      ]
+    ],
+    "actual": [
+      [
+        7,
+        11,
+        "W002"
+      ]
+    ],
+    "matches": true
+  },
+  {
+    "row": 17,
+    "case": "2574-method",
+    "profile": "tcl8.6",
+    "expected": [],
+    "actual": [],
+    "matches": true
+  },
+  {
+    "row": 18,
+    "case": "2574-method-no-shim",
+    "profile": "tcl8.6",
+    "expected": [
+      [
+        2,
+        31,
+        "W002"
+      ]
+    ],
+    "actual": [
+      [
+        2,
+        31,
+        "W002"
+      ]
+    ],
+    "matches": true
+  },
+  {
+    "row": 19,
+    "case": "pack-hover",
+    "profile": "tcl8.6",
+    "expected": {
+      "command": {
+        "status": "NO_HOVER",
+        "contents": null,
+        "range": null
+      },
+      "subcommand": {
+        "status": "OK",
+        "contents": "**`cad box`** — subcommand\n\nSubcommand of `cad`.\n",
+        "range": null
+      }
+    },
+    "actual": {
+      "command": {
+        "status": "NO_HOVER",
+        "contents": null,
+        "range": null
+      },
+      "subcommand": {
+        "status": "OK",
+        "contents": "**`cad box`** — subcommand\n\nSubcommand of `cad`.\n",
+        "range": null
+      }
+    },
+    "matches": true
+  },
+  {
+    "row": 20,
+    "case": "exact",
+    "profile": "tcl9.0",
+    "expected": [
+      [
+        0,
+        19,
+        "length",
+        "string"
+      ],
+      [
+        0,
+        26,
+        "abcdef",
+        "string"
+      ]
+    ],
+    "actual": [
+      [
+        0,
+        19,
+        "length",
+        "string"
+      ],
+      [
+        0,
+        26,
+        "abcdef",
+        "string"
+      ]
+    ],
+    "matches": true
+  },
+  {
+    "row": 21,
+    "case": "7d18e358184a79242093a90a895c98eb4091eaa1-local.test",
+    "profile": "tcl9.0",
+    "expected": 44,
+    "actual": 44,
+    "matches": true
+  },
+  {
+    "row": 22,
+    "case": "7d18e358184a79242093a90a895c98eb4091eaa1.test",
+    "profile": "tcl9.0",
+    "expected": 44,
+    "actual": 44,
+    "matches": true
+  },
+  {
+    "row": 23,
+    "case": "8f97791d186f5a4e4c63799778e36b42fe5b8c59-local.test",
+    "profile": "tcl9.0",
+    "expected": 44,
+    "actual": 44,
+    "matches": true
+  },
+  {
+    "row": 24,
+    "case": "8f97791d186f5a4e4c63799778e36b42fe5b8c59.test",
+    "profile": "tcl9.0",
+    "expected": 44,
+    "actual": 44,
+    "matches": true
+  },
+  {
+    "row": 25,
+    "case": "2287-forget",
+    "profile": "tcl9.0",
+    "expected": 0,
+    "actual": 0,
+    "matches": true
+  },
+  {
+    "row": 26,
+    "case": "2287-collision",
+    "profile": "tcl9.0",
+    "expected": 0,
+    "actual": 0,
+    "matches": true
+  },
+  {
+    "row": 27,
+    "case": "2287-source-order",
+    "profile": "tcl9.0",
+    "expected": 2,
+    "actual": 2,
+    "matches": true
+  },
+  {
+    "row": 28,
+    "case": "exact-method CalculateAxisPosition",
+    "profile": "tcl9.0",
+    "expected": {
+      "line0": 14,
+      "col0": 11,
+      "end_line0": 14,
+      "end_col0": 32,
+      "count": 1,
+      "refs_excl_decl": 1,
+      "agree": true
+    },
+    "actual": [
+      {
+        "file": "2497-exact.tcl",
+        "line0": 14,
+        "col0": 11,
+        "end_line0": 14,
+        "end_col0": 32,
+        "text": "CalculateAxisPosition",
+        "unresolved_title": null,
+        "resolved_title": "1 reference",
+        "count": 1,
+        "command": "tcl-lsp.showReferences",
+        "argument_locations": 1,
+        "refs_excl_decl": 1,
+        "agree": true
+      }
+    ],
+    "references": {
+      "status": "OK",
+      "raw_was_null": false,
+      "count": 2,
+      "declaration": [
+        {
+          "file": "2497-exact.tcl",
+          "line0": 14,
+          "col0": 11,
+          "end_line0": 14,
+          "end_col0": 32,
+          "text": "CalculateAxisPosition"
+        }
+      ],
+      "declaration_included": true,
+      "locations": [
+        {
+          "file": "2497-exact.tcl",
+          "line0": 4,
+          "col0": 11,
+          "end_line0": 4,
+          "end_col0": 32,
+          "text": "CalculateAxisPosition"
+        },
+        {
+          "file": "2497-exact.tcl",
+          "line0": 14,
+          "col0": 11,
+          "end_line0": 14,
+          "end_col0": 32,
+          "text": "CalculateAxisPosition"
+        }
+      ]
+    },
+    "matches": true
+  },
+  {
+    "row": 29,
+    "case": "exact-method myMethod",
+    "profile": "tcl9.0",
+    "expected": {
+      "line0": 8,
+      "col0": 15,
+      "end_line0": 8,
+      "end_col0": 23,
+      "count": 0,
+      "refs_excl_decl": 0,
+      "agree": true
+    },
+    "actual": [
+      {
+        "file": "2573-exact.tcl",
+        "line0": 8,
+        "col0": 15,
+        "end_line0": 8,
+        "end_col0": 23,
+        "text": "myMethod",
+        "unresolved_title": "0 references",
+        "resolved_title": "0 references",
+        "count": 0,
+        "command": "",
+        "argument_locations": null,
+        "refs_excl_decl": 0,
+        "agree": true
+      }
+    ],
+    "references": {
+      "status": "OK",
+      "raw_was_null": false,
+      "count": 1,
+      "declaration": [
+        {
+          "file": "2573-exact.tcl",
+          "line0": 8,
+          "col0": 15,
+          "end_line0": 8,
+          "end_col0": 23,
+          "text": "myMethod"
+        }
+      ],
+      "declaration_included": true,
+      "locations": [
+        {
+          "file": "2573-exact.tcl",
+          "line0": 8,
+          "col0": 15,
+          "end_line0": 8,
+          "end_col0": 23,
+          "text": "myMethod"
+        }
+      ]
+    },
+    "matches": true
+  },
+  {
+    "row": 30,
+    "case": "exact-method globalOptions",
+    "profile": "tcl9.0",
+    "expected": {
+      "line0": 7,
+      "col0": 11,
+      "end_line0": 7,
+      "end_col0": 24,
+      "count": 1,
+      "refs_excl_decl": 1,
+      "agree": true
+    },
+    "actual": [
+      {
+        "file": "2728-exact.tcl",
+        "line0": 7,
+        "col0": 11,
+        "end_line0": 7,
+        "end_col0": 24,
+        "text": "globalOptions",
+        "unresolved_title": null,
+        "resolved_title": "1 reference",
+        "count": 1,
+        "command": "tcl-lsp.showReferences",
+        "argument_locations": 1,
+        "refs_excl_decl": 1,
+        "agree": true
+      }
+    ],
+    "references": {
+      "status": "OK",
+      "raw_was_null": false,
+      "count": 2,
+      "declaration": [
+        {
+          "file": "2728-exact.tcl",
+          "line0": 7,
+          "col0": 11,
+          "end_line0": 7,
+          "end_col0": 24,
+          "text": "globalOptions"
+        }
+      ],
+      "declaration_included": true,
+      "locations": [
+        {
+          "file": "2728-exact.tcl",
+          "line0": 7,
+          "col0": 11,
+          "end_line0": 7,
+          "end_col0": 24,
+          "text": "globalOptions"
+        },
+        {
+          "file": "2728-exact.tcl",
+          "line0": 15,
+          "col0": 21,
+          "end_line0": 15,
+          "end_col0": 34,
+          "text": "globalOptions"
+        }
+      ]
+    },
+    "matches": true
+  },
+  {
+    "row": 31,
+    "case": "2728-combo-method globalOptions",
+    "profile": "tcl9.0",
+    "expected": {
+      "line0": 7,
+      "col0": 11,
+      "end_line0": 7,
+      "end_col0": 24,
+      "count": 4,
+      "refs_excl_decl": 4,
+      "agree": true
+    },
+    "actual": [
+      {
+        "file": "2728-combo.tcl",
+        "line0": 7,
+        "col0": 11,
+        "end_line0": 7,
+        "end_col0": 24,
+        "text": "globalOptions",
+        "unresolved_title": null,
+        "resolved_title": "4 references",
+        "count": 4,
+        "command": "tcl-lsp.showReferences",
+        "argument_locations": 4,
+        "refs_excl_decl": 4,
+        "agree": true
+      }
+    ],
+    "references": {
+      "status": "OK",
+      "raw_was_null": false,
+      "count": 5,
+      "declaration": [
+        {
+          "file": "2728-combo.tcl",
+          "line0": 7,
+          "col0": 11,
+          "end_line0": 7,
+          "end_col0": 24,
+          "text": "globalOptions"
+        }
+      ],
+      "declaration_included": true,
+      "locations": [
+        {
+          "file": "2728-combo.tcl",
+          "line0": 7,
+          "col0": 11,
+          "end_line0": 7,
+          "end_col0": 24,
+          "text": "globalOptions"
+        },
+        {
+          "file": "2728-combo.tcl",
+          "line0": 15,
+          "col0": 21,
+          "end_line0": 15,
+          "end_col0": 34,
+          "text": "globalOptions"
+        },
+        {
+          "file": "2728-combo.tcl",
+          "line0": 23,
+          "col0": 23,
+          "end_line0": 23,
+          "end_col0": 36,
+          "text": "globalOptions"
+        },
+        {
+          "file": "2728-combo.tcl",
+          "line0": 24,
+          "col0": 20,
+          "end_line0": 24,
+          "end_col0": 33,
+          "text": "globalOptions"
+        },
+        {
+          "file": "2728-combo.tcl",
+          "line0": 25,
+          "col0": 7,
+          "end_line0": 25,
+          "end_col0": 20,
+          "text": "globalOptions"
+        }
+      ]
+    },
+    "matches": true
+  },
+  {
+    "row": 32,
+    "case": "2728-combo-method other",
+    "profile": "tcl9.0",
+    "expected": {
+      "line0": 22,
+      "col0": 26,
+      "end_line0": 22,
+      "end_col0": 31,
+      "count": 2,
+      "refs_excl_decl": 2,
+      "agree": true
+    },
+    "actual": [
+      {
+        "file": "2728-combo.tcl",
+        "line0": 22,
+        "col0": 26,
+        "end_line0": 22,
+        "end_col0": 31,
+        "text": "other",
+        "unresolved_title": null,
+        "resolved_title": "2 references",
+        "count": 2,
+        "command": "tcl-lsp.showReferences",
+        "argument_locations": 2,
+        "refs_excl_decl": 2,
+        "agree": true
+      }
+    ],
+    "references": {
+      "status": "OK",
+      "raw_was_null": false,
+      "count": 3,
+      "declaration": [
+        {
+          "file": "2728-combo.tcl",
+          "line0": 22,
+          "col0": 26,
+          "end_line0": 22,
+          "end_col0": 31,
+          "text": "other"
+        }
+      ],
+      "declaration_included": true,
+      "locations": [
+        {
+          "file": "2728-combo.tcl",
+          "line0": 22,
+          "col0": 26,
+          "end_line0": 22,
+          "end_col0": 31,
+          "text": "other"
+        },
+        {
+          "file": "2728-combo.tcl",
+          "line0": 26,
+          "col0": 19,
+          "end_line0": 26,
+          "end_col0": 24,
+          "text": "other"
+        },
+        {
+          "file": "2728-combo.tcl",
+          "line0": 27,
+          "col0": 12,
+          "end_line0": 27,
+          "end_col0": 17,
+          "text": "other"
+        }
+      ]
+    },
+    "matches": true
+  },
+  {
+    "row": 33,
+    "case": "unknown-method",
+    "profile": "tcl9.0",
+    "expected": [
+      [
+        15,
+        21,
+        "W308"
+      ]
+    ],
+    "actual": [
+      [
+        15,
+        21,
+        "W308"
+      ]
+    ],
+    "matches": true
+  },
+  {
+    "row": 34,
+    "case": "exact",
+    "profile": "tcl9.0",
+    "expected": [
+      [
+        [
+          0,
+          12,
+          "O111"
+        ],
+        [
+          0,
+          12,
+          "W100"
+        ],
+        [
+          1,
+          12,
+          "O111"
+        ],
+        [
+          1,
+          12,
+          "W100"
+        ],
+        [
+          2,
+          12,
+          "O111"
+        ],
+        [
+          2,
+          12,
+          "W100"
+        ]
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "actual": [
+      [
+        [
+          0,
+          12,
+          "O111"
+        ],
+        [
+          0,
+          12,
+          "W100"
+        ],
+        [
+          1,
+          12,
+          "O111"
+        ],
+        [
+          1,
+          12,
+          "W100"
+        ],
+        [
+          2,
+          12,
+          "O111"
+        ],
+        [
+          2,
+          12,
+          "W100"
+        ]
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "matches": true
+  },
+  {
+    "row": 35,
+    "case": "2507-brace",
+    "profile": "tcl9.0",
+    "expected": [
+      [
+        [
+          1,
+          11,
+          "O111"
+        ],
+        [
+          1,
+          11,
+          "W100"
+        ]
+      ],
+      [
+        2
+      ]
+    ],
+    "actual": [
+      [
+        [
+          1,
+          11,
+          "O111"
+        ],
+        [
+          1,
+          11,
+          "W100"
+        ]
+      ],
+      [
+        2
+      ]
+    ],
+    "matches": true
+  },
+  {
+    "row": 36,
+    "case": "exact",
+    "profile": "tcl9.0",
+    "expected": [],
+    "actual": [],
+    "matches": true
+  },
+  {
+    "row": 37,
+    "case": "2574-method",
+    "profile": "tcl9.0",
+    "expected": [],
+    "actual": [],
+    "matches": true
+  },
+  {
+    "row": 38,
+    "case": "2574-method-no-shim",
+    "profile": "tcl9.0",
+    "expected": [],
+    "actual": [],
+    "matches": true
+  },
+  {
+    "row": 39,
+    "case": "pack-hover",
+    "profile": "tcl9.0",
+    "expected": {
+      "command": {
+        "status": "NO_HOVER",
+        "contents": null,
+        "range": null
+      },
+      "subcommand": {
+        "status": "OK",
+        "contents": "**`cad box`** — subcommand\n\nSubcommand of `cad`.\n",
+        "range": null
+      }
+    },
+    "actual": {
+      "command": {
+        "status": "NO_HOVER",
+        "contents": null,
+        "range": null
+      },
+      "subcommand": {
+        "status": "OK",
+        "contents": "**`cad box`** — subcommand\n\nSubcommand of `cad`.\n",
+        "range": null
+      }
+    },
+    "matches": true
+  },
+  {
+    "row": 40,
+    "case": "2532-False-0",
+    "profile": "tcl",
+    "expected": [
+      "keyword"
+    ],
+    "actual": [
+      "keyword"
+    ],
+    "matches": true
+  },
+  {
+    "row": 41,
+    "case": "2532-False-1",
+    "profile": "tcl",
+    "expected": [
+      "keyword"
+    ],
+    "actual": [
+      "keyword"
+    ],
+    "matches": true
+  },
+  {
+    "row": 42,
+    "case": "2532-False-2",
+    "profile": "tcl",
+    "expected": [
+      "keyword"
+    ],
+    "actual": [
+      "keyword"
+    ],
+    "matches": true
+  },
+  {
+    "row": 43,
+    "case": "2532-True-0",
+    "profile": "tcl",
+    "expected": [
+      "keyword"
+    ],
+    "actual": [
+      "keyword"
+    ],
+    "matches": true
+  },
+  {
+    "row": 44,
+    "case": "2532-True-1",
+    "profile": "tcl",
+    "expected": [
+      "keyword"
+    ],
+    "actual": [
+      "keyword"
+    ],
+    "matches": true
+  },
+  {
+    "row": 45,
+    "case": "2532-True-2",
+    "profile": "tcl",
+    "expected": [
+      "keyword"
+    ],
+    "actual": [
+      "keyword"
+    ],
+    "matches": true
+  },
+  {
+    "row": 46,
+    "case": "2532-no-lib-False-0",
+    "profile": "tcl",
+    "expected": [
+      "keyword"
+    ],
+    "actual": [
+      "keyword"
+    ],
+    "matches": true
+  },
+  {
+    "row": 47,
+    "case": "2532-no-lib-False-1",
+    "profile": "tcl",
+    "expected": [
+      "keyword"
+    ],
+    "actual": [
+      "keyword"
+    ],
+    "matches": true
+  },
+  {
+    "row": 48,
+    "case": "2532-no-lib-False-2",
+    "profile": "tcl",
+    "expected": [
+      "keyword"
+    ],
+    "actual": [
+      "keyword"
+    ],
+    "matches": true
+  },
+  {
+    "row": 49,
+    "case": "exact",
+    "profile": "tcl-jim",
+    "expected": [
+      [
+        2,
+        6,
+        "W302"
+      ]
+    ],
+    "actual": [
+      [
+        2,
+        6,
+        "W302"
+      ]
+    ],
+    "matches": true
+  },
+  {
+    "row": 50,
+    "case": "shebang",
+    "profile": "tcl",
+    "expected": [],
+    "actual": [],
+    "matches": true
+  },
+  {
+    "row": 51,
+    "case": "exact",
+    "profile": "tcl8.6",
+    "expected": [
+      [
+        0,
+        24,
+        "W123"
+      ],
+      [
+        0,
+        36,
+        "E003"
+      ]
+    ],
+    "actual": [
+      [
+        0,
+        24,
+        "W123"
+      ],
+      [
+        0,
+        36,
+        "E003"
+      ]
+    ],
+    "matches": true
+  }
+]

@@ -1,0 +1,3838 @@
+[
+  {
+    "row": 0,
+    "case": "braced-data",
+    "profile": "tcl-irule",
+    "expected": [
+      "scan (built-in)",
+      "W211@2:9",
+      "W211@1:8"
+    ],
+    "actual": [
+      [
+        [
+          "scan",
+          "built-in"
+        ]
+      ],
+      [
+        [
+          2,
+          9,
+          "W211"
+        ]
+      ],
+      [
+        [
+          1,
+          8,
+          "W211"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 19,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "scan",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "scan"
+        },
+        {
+          "label": "send",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "send"
+        },
+        {
+          "label": "server_addr",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "server_addr"
+        },
+        {
+          "label": "server_port",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "server_port"
+        },
+        {
+          "label": "serverside",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "serverside"
+        },
+        {
+          "label": "session",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "session"
+        },
+        {
+          "label": "set",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "set"
+        },
+        {
+          "label": "sha1",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "sha1"
+        },
+        {
+          "label": "sha256",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "sha256"
+        },
+        {
+          "label": "sha384",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "sha384"
+        },
+        {
+          "label": "sha512",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "sha512"
+        },
+        {
+          "label": "sharedvar",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "sharedvar"
+        },
+        {
+          "label": "snat",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "snat"
+        },
+        {
+          "label": "snatpool",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "snatpool"
+        },
+        {
+          "label": "split",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "split"
+        },
+        {
+          "label": "string",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "string"
+        },
+        {
+          "label": "subst",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "subst"
+        },
+        {
+          "label": "substr",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "substr"
+        },
+        {
+          "label": "switch",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "switch"
+        }
+      ]
+    }
+  },
+  {
+    "row": 1,
+    "case": "catch-body",
+    "profile": "tcl8.4",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 2,
+    "case": "catch-body",
+    "profile": "tcl8.5",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 3,
+    "case": "catch-body",
+    "profile": "tcl8.6",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 4,
+    "case": "catch-body",
+    "profile": "tcl9.0",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 5,
+    "case": "catch-body",
+    "profile": "tcl9.1",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 6,
+    "case": "class-method",
+    "profile": "tcl8.4",
+    "expected": [
+      "",
+      "W002@1:1",
+      "W002@0:0"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          1,
+          1,
+          "W002"
+        ]
+      ],
+      [
+        [
+          0,
+          0,
+          "W002"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 7,
+    "case": "class-method",
+    "profile": "tcl8.5",
+    "expected": [
+      "",
+      "W002@1:1",
+      "W002@0:0"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          1,
+          1,
+          "W002"
+        ]
+      ],
+      [
+        [
+          0,
+          0,
+          "W002"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 8,
+    "case": "class-method",
+    "profile": "tcl8.6",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 9,
+    "case": "class-method",
+    "profile": "tcl9.0",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 10,
+    "case": "class-method",
+    "profile": "tcl9.1",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 11,
+    "case": "exact",
+    "profile": "tcl-irule",
+    "expected": [
+      "scan (Parse a date/time string.), seconds (Return current time in seconds.)",
+      "W211@2:9, W145@2:18",
+      "W211@1:8, W145@1:17"
+    ],
+    "actual": [
+      [
+        [
+          "scan",
+          "Parse a date/time string."
+        ],
+        [
+          "seconds",
+          "Return current time in seconds."
+        ]
+      ],
+      [
+        [
+          2,
+          9,
+          "W211"
+        ],
+        [
+          2,
+          18,
+          "W145"
+        ]
+      ],
+      [
+        [
+          1,
+          8,
+          "W211"
+        ],
+        [
+          1,
+          17,
+          "W145"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 2,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "scan",
+          "kind": "Function",
+          "detail": "Parse a date/time string.",
+          "insert_text": "scan"
+        },
+        {
+          "label": "seconds",
+          "kind": "Function",
+          "detail": "Return current time in seconds.",
+          "insert_text": "seconds"
+        }
+      ]
+    }
+  },
+  {
+    "row": 12,
+    "case": "example-2",
+    "profile": "tcl-irule",
+    "expected": [
+      "scan (Parse a date/time string.), seconds (Return current time in seconds.)",
+      "W211@2:9, W145@3:15",
+      "W211@1:8, W145@2:14"
+    ],
+    "actual": [
+      [
+        [
+          "scan",
+          "Parse a date/time string."
+        ],
+        [
+          "seconds",
+          "Return current time in seconds."
+        ]
+      ],
+      [
+        [
+          2,
+          9,
+          "W211"
+        ],
+        [
+          3,
+          15,
+          "W145"
+        ]
+      ],
+      [
+        [
+          1,
+          8,
+          "W211"
+        ],
+        [
+          2,
+          14,
+          "W145"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 2,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "scan",
+          "kind": "Function",
+          "detail": "Parse a date/time string.",
+          "insert_text": "scan"
+        },
+        {
+          "label": "seconds",
+          "kind": "Function",
+          "detail": "Return current time in seconds.",
+          "insert_text": "seconds"
+        }
+      ]
+    }
+  },
+  {
+    "row": 13,
+    "case": "file-scope",
+    "profile": "tcl8.4",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 14,
+    "case": "file-scope",
+    "profile": "tcl8.5",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 15,
+    "case": "file-scope",
+    "profile": "tcl8.6",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 16,
+    "case": "file-scope",
+    "profile": "tcl9.0",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 17,
+    "case": "file-scope",
+    "profile": "tcl9.1",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 18,
+    "case": "inline-switch",
+    "profile": "tcl8.4",
+    "expected": [
+      "length (Return number of characters.)",
+      "I231@1:13",
+      "I231@0:12"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [
+        [
+          1,
+          13,
+          "I231"
+        ]
+      ],
+      [
+        [
+          0,
+          12,
+          "I231"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 19,
+    "case": "inline-switch",
+    "profile": "tcl8.5",
+    "expected": [
+      "length (Return number of characters.)",
+      "I231@1:13",
+      "I231@0:12"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [
+        [
+          1,
+          13,
+          "I231"
+        ]
+      ],
+      [
+        [
+          0,
+          12,
+          "I231"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 20,
+    "case": "inline-switch",
+    "profile": "tcl8.6",
+    "expected": [
+      "length (Return number of characters.)",
+      "I231@1:13",
+      "I231@0:12"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [
+        [
+          1,
+          13,
+          "I231"
+        ]
+      ],
+      [
+        [
+          0,
+          12,
+          "I231"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 21,
+    "case": "inline-switch",
+    "profile": "tcl9.0",
+    "expected": [
+      "length (Return number of characters.)",
+      "I231@1:13",
+      "I231@0:12"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [
+        [
+          1,
+          13,
+          "I231"
+        ]
+      ],
+      [
+        [
+          0,
+          12,
+          "I231"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 22,
+    "case": "inline-switch",
+    "profile": "tcl9.1",
+    "expected": [
+      "length (Return number of characters.)",
+      "I231@1:13",
+      "I231@0:12"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [
+        [
+          1,
+          13,
+          "I231"
+        ]
+      ],
+      [
+        [
+          0,
+          12,
+          "I231"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 23,
+    "case": "multiline-screenshot",
+    "profile": "tcl-irule",
+    "expected": [
+      "scan (Parse a date/time string.), seconds (Return current time in seconds.)",
+      "W211@2:9, W211@3:9, W211@7:9, W211@8:9, W145@9:15",
+      "W211@1:8, W211@2:8, W211@6:8, W211@7:8, W145@8:14"
+    ],
+    "actual": [
+      [
+        [
+          "scan",
+          "Parse a date/time string."
+        ],
+        [
+          "seconds",
+          "Return current time in seconds."
+        ]
+      ],
+      [
+        [
+          2,
+          9,
+          "W211"
+        ],
+        [
+          3,
+          9,
+          "W211"
+        ],
+        [
+          7,
+          9,
+          "W211"
+        ],
+        [
+          8,
+          9,
+          "W211"
+        ],
+        [
+          9,
+          15,
+          "W145"
+        ]
+      ],
+      [
+        [
+          1,
+          8,
+          "W211"
+        ],
+        [
+          2,
+          8,
+          "W211"
+        ],
+        [
+          6,
+          8,
+          "W211"
+        ],
+        [
+          7,
+          8,
+          "W211"
+        ],
+        [
+          8,
+          14,
+          "W145"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 2,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "scan",
+          "kind": "Function",
+          "detail": "Parse a date/time string.",
+          "insert_text": "scan"
+        },
+        {
+          "label": "seconds",
+          "kind": "Function",
+          "detail": "Return current time in seconds.",
+          "insert_text": "seconds"
+        }
+      ]
+    }
+  },
+  {
+    "row": 24,
+    "case": "namespace-proc",
+    "profile": "tcl8.4",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 25,
+    "case": "namespace-proc",
+    "profile": "tcl8.5",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 26,
+    "case": "namespace-proc",
+    "profile": "tcl8.6",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 27,
+    "case": "namespace-proc",
+    "profile": "tcl9.0",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 28,
+    "case": "namespace-proc",
+    "profile": "tcl9.1",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 29,
+    "case": "namespace-shadow",
+    "profile": "tcl8.4",
+    "expected": [
+      "length ((no args))",
+      "W113@2:10, W214@2:18, W214@2:29",
+      "W113@1:9, W214@1:17, W214@1:28"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "(no args)"
+        ]
+      ],
+      [
+        [
+          2,
+          10,
+          "W113"
+        ],
+        [
+          2,
+          18,
+          "W214"
+        ],
+        [
+          2,
+          29,
+          "W214"
+        ]
+      ],
+      [
+        [
+          1,
+          9,
+          "W113"
+        ],
+        [
+          1,
+          17,
+          "W214"
+        ],
+        [
+          1,
+          28,
+          "W214"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "(no args)",
+          "insert_text": "::ns::length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 30,
+    "case": "namespace-shadow",
+    "profile": "tcl8.5",
+    "expected": [
+      "length ((no args))",
+      "W113@2:10, W214@2:18, W214@2:29",
+      "W113@1:9, W214@1:17, W214@1:28"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "(no args)"
+        ]
+      ],
+      [
+        [
+          2,
+          10,
+          "W113"
+        ],
+        [
+          2,
+          18,
+          "W214"
+        ],
+        [
+          2,
+          29,
+          "W214"
+        ]
+      ],
+      [
+        [
+          1,
+          9,
+          "W113"
+        ],
+        [
+          1,
+          17,
+          "W214"
+        ],
+        [
+          1,
+          28,
+          "W214"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "(no args)",
+          "insert_text": "::ns::length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 31,
+    "case": "namespace-shadow",
+    "profile": "tcl8.6",
+    "expected": [
+      "length ((no args))",
+      "W113@2:10, W214@2:18, W214@2:29",
+      "W113@1:9, W214@1:17, W214@1:28"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "(no args)"
+        ]
+      ],
+      [
+        [
+          2,
+          10,
+          "W113"
+        ],
+        [
+          2,
+          18,
+          "W214"
+        ],
+        [
+          2,
+          29,
+          "W214"
+        ]
+      ],
+      [
+        [
+          1,
+          9,
+          "W113"
+        ],
+        [
+          1,
+          17,
+          "W214"
+        ],
+        [
+          1,
+          28,
+          "W214"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "(no args)",
+          "insert_text": "::ns::length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 32,
+    "case": "namespace-shadow",
+    "profile": "tcl9.0",
+    "expected": [
+      "length ((no args))",
+      "W113@2:10, W214@2:18, W214@2:29",
+      "W113@1:9, W214@1:17, W214@1:28"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "(no args)"
+        ]
+      ],
+      [
+        [
+          2,
+          10,
+          "W113"
+        ],
+        [
+          2,
+          18,
+          "W214"
+        ],
+        [
+          2,
+          29,
+          "W214"
+        ]
+      ],
+      [
+        [
+          1,
+          9,
+          "W113"
+        ],
+        [
+          1,
+          17,
+          "W214"
+        ],
+        [
+          1,
+          28,
+          "W214"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 2,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        },
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "(no args)",
+          "insert_text": "::ns::length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 33,
+    "case": "namespace-shadow",
+    "profile": "tcl9.1",
+    "expected": [
+      "length ((no args))",
+      "W113@2:10, W214@2:18, W214@2:29",
+      "W113@1:9, W214@1:17, W214@1:28"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "(no args)"
+        ]
+      ],
+      [
+        [
+          2,
+          10,
+          "W113"
+        ],
+        [
+          2,
+          18,
+          "W214"
+        ],
+        [
+          2,
+          29,
+          "W214"
+        ]
+      ],
+      [
+        [
+          1,
+          9,
+          "W113"
+        ],
+        [
+          1,
+          17,
+          "W214"
+        ],
+        [
+          1,
+          28,
+          "W214"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 2,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        },
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "(no args)",
+          "insert_text": "::ns::length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 34,
+    "case": "ordinary-proc",
+    "profile": "tcl8.4",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 35,
+    "case": "ordinary-proc",
+    "profile": "tcl8.5",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 36,
+    "case": "ordinary-proc",
+    "profile": "tcl8.6",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 37,
+    "case": "ordinary-proc",
+    "profile": "tcl9.0",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 38,
+    "case": "ordinary-proc",
+    "profile": "tcl9.1",
+    "expected": [
+      "length (Return number of characters.)",
+      "",
+      ""
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 39,
+    "case": "rebound-catch",
+    "profile": "tcl8.4",
+    "expected": [
+      "",
+      "W113@2:6, W214@2:13, W302@3:1",
+      "W113@1:5, W214@1:12, W302@2:0"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          6,
+          "W113"
+        ],
+        [
+          2,
+          13,
+          "W214"
+        ],
+        [
+          3,
+          1,
+          "W302"
+        ]
+      ],
+      [
+        [
+          1,
+          5,
+          "W113"
+        ],
+        [
+          1,
+          12,
+          "W214"
+        ],
+        [
+          2,
+          0,
+          "W302"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 40,
+    "case": "rebound-catch",
+    "profile": "tcl8.5",
+    "expected": [
+      "",
+      "W113@2:6, W214@2:13, W302@3:1",
+      "W113@1:5, W214@1:12, W302@2:0"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          6,
+          "W113"
+        ],
+        [
+          2,
+          13,
+          "W214"
+        ],
+        [
+          3,
+          1,
+          "W302"
+        ]
+      ],
+      [
+        [
+          1,
+          5,
+          "W113"
+        ],
+        [
+          1,
+          12,
+          "W214"
+        ],
+        [
+          2,
+          0,
+          "W302"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 41,
+    "case": "rebound-catch",
+    "profile": "tcl8.6",
+    "expected": [
+      "",
+      "W113@2:6, W214@2:13, W302@3:1",
+      "W113@1:5, W214@1:12, W302@2:0"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          6,
+          "W113"
+        ],
+        [
+          2,
+          13,
+          "W214"
+        ],
+        [
+          3,
+          1,
+          "W302"
+        ]
+      ],
+      [
+        [
+          1,
+          5,
+          "W113"
+        ],
+        [
+          1,
+          12,
+          "W214"
+        ],
+        [
+          2,
+          0,
+          "W302"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 42,
+    "case": "rebound-catch",
+    "profile": "tcl9.0",
+    "expected": [
+      "",
+      "W113@2:6, W214@2:13, W302@3:1",
+      "W113@1:5, W214@1:12, W302@2:0"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          6,
+          "W113"
+        ],
+        [
+          2,
+          13,
+          "W214"
+        ],
+        [
+          3,
+          1,
+          "W302"
+        ]
+      ],
+      [
+        [
+          1,
+          5,
+          "W113"
+        ],
+        [
+          1,
+          12,
+          "W214"
+        ],
+        [
+          2,
+          0,
+          "W302"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        }
+      ]
+    }
+  },
+  {
+    "row": 43,
+    "case": "rebound-catch",
+    "profile": "tcl9.1",
+    "expected": [
+      "",
+      "W113@2:6, W214@2:13, W302@3:1",
+      "W113@1:5, W214@1:12, W302@2:0"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          6,
+          "W113"
+        ],
+        [
+          2,
+          13,
+          "W214"
+        ],
+        [
+          3,
+          1,
+          "W302"
+        ]
+      ],
+      [
+        [
+          1,
+          5,
+          "W113"
+        ],
+        [
+          1,
+          12,
+          "W214"
+        ],
+        [
+          2,
+          0,
+          "W302"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        }
+      ]
+    }
+  },
+  {
+    "row": 44,
+    "case": "rebound-runtime-eval",
+    "profile": "tcl-irule",
+    "expected": [
+      "scan (built-in)",
+      "W211@2:9, IRULE2004@2:23, W211@3:9, W145@3:18",
+      "W211@1:8, IRULE2004@1:22, W211@2:8, W145@2:17"
+    ],
+    "actual": [
+      [
+        [
+          "scan",
+          "built-in"
+        ]
+      ],
+      [
+        [
+          2,
+          9,
+          "W211"
+        ],
+        [
+          2,
+          23,
+          "IRULE2004"
+        ],
+        [
+          3,
+          9,
+          "W211"
+        ],
+        [
+          3,
+          18,
+          "W145"
+        ]
+      ],
+      [
+        [
+          1,
+          8,
+          "W211"
+        ],
+        [
+          1,
+          22,
+          "IRULE2004"
+        ],
+        [
+          2,
+          8,
+          "W211"
+        ],
+        [
+          2,
+          17,
+          "W145"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 19,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "scan",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "scan"
+        },
+        {
+          "label": "send",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "send"
+        },
+        {
+          "label": "server_addr",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "server_addr"
+        },
+        {
+          "label": "server_port",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "server_port"
+        },
+        {
+          "label": "serverside",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "serverside"
+        },
+        {
+          "label": "session",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "session"
+        },
+        {
+          "label": "set",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "set"
+        },
+        {
+          "label": "sha1",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "sha1"
+        },
+        {
+          "label": "sha256",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "sha256"
+        },
+        {
+          "label": "sha384",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "sha384"
+        },
+        {
+          "label": "sha512",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "sha512"
+        },
+        {
+          "label": "sharedvar",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "sharedvar"
+        },
+        {
+          "label": "snat",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "snat"
+        },
+        {
+          "label": "snatpool",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "snatpool"
+        },
+        {
+          "label": "split",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "split"
+        },
+        {
+          "label": "string",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "string"
+        },
+        {
+          "label": "subst",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "subst"
+        },
+        {
+          "label": "substr",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "substr"
+        },
+        {
+          "label": "switch",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "switch"
+        }
+      ]
+    }
+  },
+  {
+    "row": 45,
+    "case": "rebound-switch",
+    "profile": "tcl8.4",
+    "expected": [
+      "",
+      "W113@2:6",
+      "W113@1:5"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          6,
+          "W113"
+        ]
+      ],
+      [
+        [
+          1,
+          5,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 46,
+    "case": "rebound-switch",
+    "profile": "tcl8.5",
+    "expected": [
+      "",
+      "W113@2:6",
+      "W113@1:5"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          6,
+          "W113"
+        ]
+      ],
+      [
+        [
+          1,
+          5,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 47,
+    "case": "rebound-switch",
+    "profile": "tcl8.6",
+    "expected": [
+      "",
+      "W113@2:6",
+      "W113@1:5"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          6,
+          "W113"
+        ]
+      ],
+      [
+        [
+          1,
+          5,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 48,
+    "case": "rebound-switch",
+    "profile": "tcl9.0",
+    "expected": [
+      "",
+      "W113@2:6",
+      "W113@1:5"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          6,
+          "W113"
+        ]
+      ],
+      [
+        [
+          1,
+          5,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        }
+      ]
+    }
+  },
+  {
+    "row": 49,
+    "case": "rebound-switch",
+    "profile": "tcl9.1",
+    "expected": [
+      "",
+      "W113@2:6",
+      "W113@1:5"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          6,
+          "W113"
+        ]
+      ],
+      [
+        [
+          1,
+          5,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        }
+      ]
+    }
+  },
+  {
+    "row": 50,
+    "case": "same-line-screenshot",
+    "profile": "tcl-irule",
+    "expected": [
+      "scan (Parse a date/time string.), seconds (Return current time in seconds.)",
+      "W211@2:9, W211@3:9, W211@7:9, W211@8:9, W145@8:18",
+      "W211@1:8, W211@2:8, W211@6:8, W211@7:8, W145@7:17"
+    ],
+    "actual": [
+      [
+        [
+          "scan",
+          "Parse a date/time string."
+        ],
+        [
+          "seconds",
+          "Return current time in seconds."
+        ]
+      ],
+      [
+        [
+          2,
+          9,
+          "W211"
+        ],
+        [
+          3,
+          9,
+          "W211"
+        ],
+        [
+          7,
+          9,
+          "W211"
+        ],
+        [
+          8,
+          9,
+          "W211"
+        ],
+        [
+          8,
+          18,
+          "W145"
+        ]
+      ],
+      [
+        [
+          1,
+          8,
+          "W211"
+        ],
+        [
+          2,
+          8,
+          "W211"
+        ],
+        [
+          6,
+          8,
+          "W211"
+        ],
+        [
+          7,
+          8,
+          "W211"
+        ],
+        [
+          7,
+          17,
+          "W145"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 2,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "scan",
+          "kind": "Function",
+          "detail": "Parse a date/time string.",
+          "insert_text": "scan"
+        },
+        {
+          "label": "seconds",
+          "kind": "Function",
+          "detail": "Return current time in seconds.",
+          "insert_text": "seconds"
+        }
+      ]
+    }
+  },
+  {
+    "row": 51,
+    "case": "secondary-http",
+    "profile": "tcl-irule",
+    "expected": [
+      "HTTP::header (built-in)",
+      "W002@2:5, W123@2:5",
+      "W002@1:4, W123@1:4"
+    ],
+    "actual": [
+      [
+        [
+          "HTTP::header",
+          "built-in"
+        ]
+      ],
+      [
+        [
+          2,
+          5,
+          "W002"
+        ],
+        [
+          2,
+          5,
+          "W123"
+        ]
+      ],
+      [
+        [
+          1,
+          4,
+          "W002"
+        ],
+        [
+          1,
+          4,
+          "W123"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "HTTP::header",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "HTTP::header"
+        }
+      ]
+    }
+  },
+  {
+    "row": 52,
+    "case": "secondary-string",
+    "profile": "tcl-irule",
+    "expected": [
+      "length (Return number of characters.)",
+      "W211@2:9, E002@2:12",
+      "W211@1:8, E002@1:11"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [
+        [
+          2,
+          9,
+          "W211"
+        ],
+        [
+          2,
+          12,
+          "E002"
+        ]
+      ],
+      [
+        [
+          1,
+          8,
+          "W211"
+        ],
+        [
+          1,
+          11,
+          "E002"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 53,
+    "case": "switch-arm",
+    "profile": "tcl8.4",
+    "expected": [
+      "length (Return number of characters.)",
+      "I231@2:5",
+      "I231@1:4"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [
+        [
+          2,
+          5,
+          "I231"
+        ]
+      ],
+      [
+        [
+          1,
+          4,
+          "I231"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 54,
+    "case": "switch-arm",
+    "profile": "tcl8.5",
+    "expected": [
+      "length (Return number of characters.)",
+      "I231@2:5",
+      "I231@1:4"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [
+        [
+          2,
+          5,
+          "I231"
+        ]
+      ],
+      [
+        [
+          1,
+          4,
+          "I231"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 55,
+    "case": "switch-arm",
+    "profile": "tcl8.6",
+    "expected": [
+      "length (Return number of characters.)",
+      "I231@2:5",
+      "I231@1:4"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [
+        [
+          2,
+          5,
+          "I231"
+        ]
+      ],
+      [
+        [
+          1,
+          4,
+          "I231"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 56,
+    "case": "switch-arm",
+    "profile": "tcl9.0",
+    "expected": [
+      "length (Return number of characters.)",
+      "I231@2:5",
+      "I231@1:4"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [
+        [
+          2,
+          5,
+          "I231"
+        ]
+      ],
+      [
+        [
+          1,
+          4,
+          "I231"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 57,
+    "case": "switch-arm",
+    "profile": "tcl9.1",
+    "expected": [
+      "length (Return number of characters.)",
+      "I231@2:5",
+      "I231@1:4"
+    ],
+    "actual": [
+      [
+        [
+          "length",
+          "Return number of characters."
+        ]
+      ],
+      [
+        [
+          2,
+          5,
+          "I231"
+        ]
+      ],
+      [
+        [
+          1,
+          4,
+          "I231"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "length",
+          "kind": "Function",
+          "detail": "Return number of characters.",
+          "insert_text": "length"
+        }
+      ]
+    }
+  },
+  {
+    "row": 58,
+    "case": "class-definer-rebound",
+    "profile": "tcl8.4",
+    "expected": [
+      "",
+      "W214@2:28, W218@2:33, W214@2:38, W002@3:1",
+      "W214@1:27, W218@1:32, W214@1:37, W002@2:0"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          28,
+          "W214"
+        ],
+        [
+          2,
+          33,
+          "W218"
+        ],
+        [
+          2,
+          38,
+          "W214"
+        ],
+        [
+          3,
+          1,
+          "W002"
+        ]
+      ],
+      [
+        [
+          1,
+          27,
+          "W214"
+        ],
+        [
+          1,
+          32,
+          "W218"
+        ],
+        [
+          1,
+          37,
+          "W214"
+        ],
+        [
+          2,
+          0,
+          "W002"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 59,
+    "case": "class-definer-rebound",
+    "profile": "tcl8.5",
+    "expected": [
+      "",
+      "W214@2:28, W218@2:33, W214@2:38, W002@3:1",
+      "W214@1:27, W218@1:32, W214@1:37, W002@2:0"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          28,
+          "W214"
+        ],
+        [
+          2,
+          33,
+          "W218"
+        ],
+        [
+          2,
+          38,
+          "W214"
+        ],
+        [
+          3,
+          1,
+          "W002"
+        ]
+      ],
+      [
+        [
+          1,
+          27,
+          "W214"
+        ],
+        [
+          1,
+          32,
+          "W218"
+        ],
+        [
+          1,
+          37,
+          "W214"
+        ],
+        [
+          2,
+          0,
+          "W002"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 60,
+    "case": "class-definer-rebound",
+    "profile": "tcl8.6",
+    "expected": [
+      "",
+      "W214@2:28, W218@2:33, W214@2:38",
+      "W214@1:27, W218@1:32, W214@1:37"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          28,
+          "W214"
+        ],
+        [
+          2,
+          33,
+          "W218"
+        ],
+        [
+          2,
+          38,
+          "W214"
+        ]
+      ],
+      [
+        [
+          1,
+          27,
+          "W214"
+        ],
+        [
+          1,
+          32,
+          "W218"
+        ],
+        [
+          1,
+          37,
+          "W214"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 61,
+    "case": "class-definer-rebound",
+    "profile": "tcl9.0",
+    "expected": [
+      "",
+      "W214@2:28, W218@2:33, W214@2:38",
+      "W214@1:27, W218@1:32, W214@1:37"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          28,
+          "W214"
+        ],
+        [
+          2,
+          33,
+          "W218"
+        ],
+        [
+          2,
+          38,
+          "W214"
+        ]
+      ],
+      [
+        [
+          1,
+          27,
+          "W214"
+        ],
+        [
+          1,
+          32,
+          "W218"
+        ],
+        [
+          1,
+          37,
+          "W214"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        }
+      ]
+    }
+  },
+  {
+    "row": 62,
+    "case": "class-definer-rebound",
+    "profile": "tcl9.1",
+    "expected": [
+      "",
+      "W214@2:28, W218@2:33, W214@2:38",
+      "W214@1:27, W218@1:32, W214@1:37"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          2,
+          28,
+          "W214"
+        ],
+        [
+          2,
+          33,
+          "W218"
+        ],
+        [
+          2,
+          38,
+          "W214"
+        ]
+      ],
+      [
+        [
+          1,
+          27,
+          "W214"
+        ],
+        [
+          1,
+          32,
+          "W218"
+        ],
+        [
+          1,
+          37,
+          "W214"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        }
+      ]
+    }
+  },
+  {
+    "row": 63,
+    "case": "method-local-proc",
+    "profile": "tcl8.4",
+    "expected": [
+      "",
+      "W002@1:1, W113@3:14",
+      "W002@0:0, W113@2:13"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          1,
+          1,
+          "W002"
+        ],
+        [
+          3,
+          14,
+          "W113"
+        ]
+      ],
+      [
+        [
+          0,
+          0,
+          "W002"
+        ],
+        [
+          2,
+          13,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 64,
+    "case": "method-local-proc",
+    "profile": "tcl8.5",
+    "expected": [
+      "",
+      "W002@1:1, W113@3:14",
+      "W002@0:0, W113@2:13"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          1,
+          1,
+          "W002"
+        ],
+        [
+          3,
+          14,
+          "W113"
+        ]
+      ],
+      [
+        [
+          0,
+          0,
+          "W002"
+        ],
+        [
+          2,
+          13,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 65,
+    "case": "method-local-proc",
+    "profile": "tcl8.6",
+    "expected": [
+      "",
+      "W113@3:14",
+      "W113@2:13"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          3,
+          14,
+          "W113"
+        ]
+      ],
+      [
+        [
+          2,
+          13,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 66,
+    "case": "method-local-proc",
+    "profile": "tcl9.0",
+    "expected": [
+      "",
+      "W113@3:14",
+      "W113@2:13"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          3,
+          14,
+          "W113"
+        ]
+      ],
+      [
+        [
+          2,
+          13,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        }
+      ]
+    }
+  },
+  {
+    "row": 67,
+    "case": "method-local-proc",
+    "profile": "tcl9.1",
+    "expected": [
+      "",
+      "W113@3:14",
+      "W113@2:13"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          3,
+          14,
+          "W113"
+        ]
+      ],
+      [
+        [
+          2,
+          13,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        }
+      ]
+    }
+  },
+  {
+    "row": 68,
+    "case": "method-receiver-eval",
+    "profile": "tcl8.4",
+    "expected": [
+      "",
+      "W002@1:1, W002@3:1, W308@4:6",
+      "W002@0:0, W002@2:0, W308@3:5"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          1,
+          1,
+          "W002"
+        ],
+        [
+          3,
+          1,
+          "W002"
+        ],
+        [
+          4,
+          6,
+          "W308"
+        ]
+      ],
+      [
+        [
+          0,
+          0,
+          "W002"
+        ],
+        [
+          2,
+          0,
+          "W002"
+        ],
+        [
+          3,
+          5,
+          "W308"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 69,
+    "case": "method-receiver-eval",
+    "profile": "tcl8.5",
+    "expected": [
+      "",
+      "W002@1:1, W002@3:1, W308@4:6",
+      "W002@0:0, W002@2:0, W308@3:5"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          1,
+          1,
+          "W002"
+        ],
+        [
+          3,
+          1,
+          "W002"
+        ],
+        [
+          4,
+          6,
+          "W308"
+        ]
+      ],
+      [
+        [
+          0,
+          0,
+          "W002"
+        ],
+        [
+          2,
+          0,
+          "W002"
+        ],
+        [
+          3,
+          5,
+          "W308"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 70,
+    "case": "method-receiver-eval",
+    "profile": "tcl8.6",
+    "expected": [
+      "",
+      "",
+      ""
+    ],
+    "actual": [
+      [],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 71,
+    "case": "method-receiver-eval",
+    "profile": "tcl9.0",
+    "expected": [
+      "",
+      "",
+      ""
+    ],
+    "actual": [
+      [],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        }
+      ]
+    }
+  },
+  {
+    "row": 72,
+    "case": "method-receiver-eval",
+    "profile": "tcl9.1",
+    "expected": [
+      "",
+      "",
+      ""
+    ],
+    "actual": [
+      [],
+      [],
+      []
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        }
+      ]
+    }
+  },
+  {
+    "row": 73,
+    "case": "method-receiver-shadow",
+    "profile": "tcl8.4",
+    "expected": [
+      "",
+      "W002@1:1, W002@7:17, W214@8:5, W214@8:5, W113@8:10",
+      "W002@0:0, W002@6:16, W214@7:4, W214@7:4, W113@7:9"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          1,
+          1,
+          "W002"
+        ],
+        [
+          7,
+          17,
+          "W002"
+        ],
+        [
+          8,
+          5,
+          "W214"
+        ],
+        [
+          8,
+          5,
+          "W214"
+        ],
+        [
+          8,
+          10,
+          "W113"
+        ]
+      ],
+      [
+        [
+          0,
+          0,
+          "W002"
+        ],
+        [
+          6,
+          16,
+          "W002"
+        ],
+        [
+          7,
+          4,
+          "W214"
+        ],
+        [
+          7,
+          4,
+          "W214"
+        ],
+        [
+          7,
+          9,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 74,
+    "case": "method-receiver-shadow",
+    "profile": "tcl8.5",
+    "expected": [
+      "",
+      "W002@1:1, W002@7:17, W214@8:5, W214@8:5, W113@8:10",
+      "W002@0:0, W002@6:16, W214@7:4, W214@7:4, W113@7:9"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          1,
+          1,
+          "W002"
+        ],
+        [
+          7,
+          17,
+          "W002"
+        ],
+        [
+          8,
+          5,
+          "W214"
+        ],
+        [
+          8,
+          5,
+          "W214"
+        ],
+        [
+          8,
+          10,
+          "W113"
+        ]
+      ],
+      [
+        [
+          0,
+          0,
+          "W002"
+        ],
+        [
+          6,
+          16,
+          "W002"
+        ],
+        [
+          7,
+          4,
+          "W214"
+        ],
+        [
+          7,
+          4,
+          "W214"
+        ],
+        [
+          7,
+          9,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 75,
+    "case": "method-receiver-shadow",
+    "profile": "tcl8.6",
+    "expected": [
+      "",
+      "W214@8:5, W214@8:5, W113@8:10",
+      "W214@7:4, W214@7:4, W113@7:9"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          8,
+          5,
+          "W214"
+        ],
+        [
+          8,
+          5,
+          "W214"
+        ],
+        [
+          8,
+          10,
+          "W113"
+        ]
+      ],
+      [
+        [
+          7,
+          4,
+          "W214"
+        ],
+        [
+          7,
+          4,
+          "W214"
+        ],
+        [
+          7,
+          9,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 0,
+      "is_incomplete": false,
+      "items": []
+    }
+  },
+  {
+    "row": 76,
+    "case": "method-receiver-shadow",
+    "profile": "tcl9.0",
+    "expected": [
+      "",
+      "W214@8:5, W214@8:5, W113@8:10",
+      "W214@7:4, W214@7:4, W113@7:9"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          8,
+          5,
+          "W214"
+        ],
+        [
+          8,
+          5,
+          "W214"
+        ],
+        [
+          8,
+          10,
+          "W113"
+        ]
+      ],
+      [
+        [
+          7,
+          4,
+          "W214"
+        ],
+        [
+          7,
+          4,
+          "W214"
+        ],
+        [
+          7,
+          9,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        }
+      ]
+    }
+  },
+  {
+    "row": 77,
+    "case": "method-receiver-shadow",
+    "profile": "tcl9.1",
+    "expected": [
+      "",
+      "W214@8:5, W214@8:5, W113@8:10",
+      "W214@7:4, W214@7:4, W113@7:9"
+    ],
+    "actual": [
+      [],
+      [
+        [
+          8,
+          5,
+          "W214"
+        ],
+        [
+          8,
+          5,
+          "W214"
+        ],
+        [
+          8,
+          10,
+          "W113"
+        ]
+      ],
+      [
+        [
+          7,
+          4,
+          "W214"
+        ],
+        [
+          7,
+          4,
+          "W214"
+        ],
+        [
+          7,
+          9,
+          "W113"
+        ]
+      ]
+    ],
+    "matches": true,
+    "completion": {
+      "count": 1,
+      "is_incomplete": false,
+      "items": [
+        {
+          "label": "ledit",
+          "kind": "Function",
+          "detail": "built-in",
+          "insert_text": "ledit"
+        }
+      ]
+    }
+  }
+]

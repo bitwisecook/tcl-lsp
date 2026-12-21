@@ -1,0 +1,441 @@
+[
+  {
+    "row": 0,
+    "case": "probe_dir.tcl",
+    "profile": null,
+    "expected": [
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "# tcl-dialect: bugrepro=comment  myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string"
+      },
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "# tcl-dialect: bugrepro=comment  myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string"
+      },
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "# tcl-dialect: bugrepro=comment  myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string"
+      }
+    ],
+    "actual": [
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "# tcl-dialect: bugrepro=comment  myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            1,
+            0,
+            "W210"
+          ]
+        ]
+      },
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "# tcl-dialect: bugrepro=comment  myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            1,
+            0,
+            "W210"
+          ]
+        ]
+      },
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "# tcl-dialect: bugrepro=comment  myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            1,
+            0,
+            "W210"
+          ]
+        ]
+      }
+    ],
+    "matches": true
+  },
+  {
+    "row": 1,
+    "case": "probe.brp",
+    "profile": null,
+    "expected": [
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string"
+      },
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string"
+      },
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string"
+      }
+    ],
+    "actual": [
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      },
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      },
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      }
+    ],
+    "matches": true
+  },
+  {
+    "row": 2,
+    "case": "probe.tcl",
+    "profile": null,
+    "expected": [
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string"
+      },
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string"
+      },
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string"
+      }
+    ],
+    "actual": [
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      },
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      },
+      {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      }
+    ],
+    "matches": true
+  },
+  {
+    "row": 3,
+    "case": "probe_dir.tcl",
+    "profile": null,
+    "expected": {
+      "dialect": "bugrepro",
+      "positions": [
+        [
+          [
+            1,
+            0,
+            "W210"
+          ]
+        ],
+        [
+          [
+            1,
+            0,
+            "W210"
+          ]
+        ]
+      ]
+    },
+    "actual": {
+      "dialect": "bugrepro",
+      "first": {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "# tcl-dialect: bugrepro=comment  myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            1,
+            0,
+            "W210"
+          ]
+        ]
+      },
+      "reopened": {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "# tcl-dialect: bugrepro=comment  myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            1,
+            0,
+            "W210"
+          ]
+        ]
+      }
+    },
+    "matches": true
+  },
+  {
+    "row": 4,
+    "case": "probe.brp",
+    "profile": null,
+    "expected": {
+      "dialect": "bugrepro",
+      "positions": [
+        [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      ]
+    },
+    "actual": {
+      "dialect": "bugrepro",
+      "first": {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      },
+      "reopened": {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      }
+    },
+    "matches": true
+  },
+  {
+    "row": 5,
+    "case": "probe.tcl",
+    "profile": null,
+    "expected": {
+      "dialect": "tcl8.6",
+      "positions": [
+        [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      ]
+    },
+    "actual": {
+      "dialect": "tcl8.6",
+      "first": {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      },
+      "reopened": {
+        "codes": [
+          "W210"
+        ],
+        "tokens": "myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "positions": [
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      }
+    },
+    "matches": true
+  },
+  {
+    "row": 6,
+    "case": "probe.tcl",
+    "profile": null,
+    "expected": {
+      "dialect": "tcl8.6",
+      "positions": [
+        [
+          [
+            0,
+            0,
+            "W123"
+          ],
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            "W123"
+          ],
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      ]
+    },
+    "actual": {
+      "dialect": "tcl8.6",
+      "first": {
+        "codes": [
+          "W123",
+          "W210"
+        ],
+        "tokens": "myblock=function  {=string      myblock {=string          set x 1=string      }=string      other {=string          expr {$x > 1}=string      }=string  }=string",
+        "positions": [
+          [
+            0,
+            0,
+            "W123"
+          ],
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      },
+      "reopened": {
+        "codes": [
+          "W123",
+          "W210"
+        ],
+        "tokens": "myblock=function  {=string      myblock {=string          set x 1=string      }=string      other {=string          expr {$x > 1}=string      }=string  }=string",
+        "positions": [
+          [
+            0,
+            0,
+            "W123"
+          ],
+          [
+            0,
+            0,
+            "W210"
+          ]
+        ]
+      }
+    },
+    "matches": true
+  }
+]
