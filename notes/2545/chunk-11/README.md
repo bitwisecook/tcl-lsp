@@ -103,3 +103,30 @@ matched all 32 scoped shared cases, eight TclVM storage cases and
 open. [Exact published replay](published-replay-cc02bb57b.json) ·
 [CLI probe](cli-probe-26be92717.json) · [Exact review](https://github.com/bitwisecook/tcl-lsp/pull/3218#issuecomment-7887405531)
 · [Replacement CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50664037019)
+
+## Independent replay
+
+Use a clean checkout of the merge with fresh `target/debug/tclvm` and
+`target/debug/examples/run_script` binaries. Source `scripts/dev/agent-build-env.sh`
+before building. Set `AUDIT` to the audit checkout, `PINNED_TCL` to the
+directory containing the five manifest shell binaries, and `ARCHIVED_TCL`
+to the parent of the `core-8-6-16`, `core-9-0-4` and `core-9-1-b0` builds.
+The paths below assume the product checkout is the working directory.
+
+```bash
+data=rust/tcl-vm/tests/data
+replay="$AUDIT/notes/3013/chunk-11/replay.py"
+python3 "$replay" . "$PINNED_TCL" "$ARCHIVED_TCL" /tmp/3218-array.json \
+    --fixture "$data/tclsh_parity/array_ensemble.tcl"
+python3 "$replay" . "$PINNED_TCL" "$ARCHIVED_TCL" /tmp/3218-locals.json \
+    --fixture "$AUDIT/notes/2545/chunk-11/ordered-locals.tcl" --engine tclvm
+python3 "$replay" . "$PINNED_TCL" "$ARCHIVED_TCL" /tmp/3218-storage.json \
+    --fixture "$data/array_default_storage.tcl" --engine tclvm \
+    --profile 9.0 --profile 9.1
+```
+
+The three commands give 32 array ensemble comparisons across both
+runtimes, 16 TclVM local-order comparisons and eight TclVM Tcl 9 storage
+comparisons. The runner executes each native reference afresh and records
+stdout, stderr, exit status and the product SHA. All 56 matched when the
+commands were checked on the published `cc02bb57b` head.

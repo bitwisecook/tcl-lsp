@@ -13,6 +13,7 @@ parser.add_argument("extra_tcl", type=Path, help="directory with the three archi
 parser.add_argument("output", type=Path, help="path for the JSON receipt")
 parser.add_argument("--fixture", action="append", type=Path, help="replay this fixture instead of the #3013 control")
 parser.add_argument("--engine", action="append", choices=("tclvm", "standalone"), help="select an engine to compare")
+parser.add_argument("--profile", action="append", choices=("8.4", "8.5", "8.6", "9.0", "9.1"), help="select Tcl profiles to replay")
 args = parser.parse_args()
 
 checkout = args.checkout.resolve()
@@ -32,6 +33,8 @@ for patch, profile, tag in [
 ]:
     tree = args.extra_tcl.resolve() / tag
     native.append((patch, profile, tree / "unix/tclsh", {"TCL_LIBRARY": str(tree / "library")}))
+if args.profile:
+    native = [reference for reference in native if reference[1] in args.profile]
 
 def run(command, environment, fixture, mode):
     args = [*command, fixture] if mode == "file" else command
