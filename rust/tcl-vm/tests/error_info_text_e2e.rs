@@ -172,7 +172,8 @@ fn error_info_logs_a_folded_expr_failure_as_already_raised() {
     let src = r"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
 proc b1 {} { puts [expr {1/0}] }
 proc b2 {} { set y [expr {1/0}] }
-list [ei b1] [ei b2]";
+proc b3 {} { return [expr {1/0}] }
+list [ei b1] [ei b2] [ei b3]";
     let expected = |frame: &str| {
         format!(
             r#"{{divide by zero
@@ -189,6 +190,14 @@ list [ei b1] [ei b2]";
     (procedure "b2" line 1)
     invoked from within
 "b2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"}} {{divide by zero
+    {frame}
+"expr {{1/0}}"
+    (procedure "b3" line 1)
+    invoked from within
+"b3"
     ("uplevel" body line 1)
     invoked from within
 "uplevel 1 $script"}}"#

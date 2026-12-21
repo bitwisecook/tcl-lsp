@@ -275,7 +275,10 @@ fn unwrap_wrapper_member<'a>(
 /// them: a braced word, or one with no substitution, is the literal it spells;
 /// anything else is a computed word ([`has_substitution`], the boundary this
 /// walker's other static-word checks draw).
-fn member_statement_words<'t>(texts: &'t [String], argv: &[Token]) -> Vec<InvocationWord<'t>> {
+pub(super) fn member_statement_words<'t>(
+    texts: &'t [String],
+    argv: &[Token],
+) -> Vec<InvocationWord<'t>> {
     texts
         .iter()
         .enumerate()

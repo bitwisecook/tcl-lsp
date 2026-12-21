@@ -105,6 +105,13 @@ impl Cancellation {
         self.mode = None;
     }
 
+    /// Clear cancellation when an evaluation that started finishes at depth zero.
+    pub fn finish_evaluation(&mut self, returned_to_idle: bool) {
+        if returned_to_idle {
+            self.reset();
+        }
+    }
+
     /// Read the cancellation error, consuming the one-shot flag when appropriate.
     pub fn error(&mut self) -> Option<(&[u8], Vec<u8>)> {
         let (default, mut error_code) = match self.mode? {

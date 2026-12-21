@@ -1481,11 +1481,11 @@ mod tests {
                 .map(|instruction| instruction.nested_script_line)
                 .collect()
         };
-        let pushed = lines(
+        let statement = lines(
             "proc s {} {\n  list [set z 1\np] [set z 1\np]\n}",
-            tcl_bytecode::Op::PUSH1,
+            tcl_bytecode::Op::EVAL_STK,
         );
-        assert_eq!(pushed, [2, 3]);
+        assert_eq!(statement, [2, 3]);
         let evaluated = lines(
             "proc s {} {\n  set y [list [set z 1\np] [set z 1\np]]\n}",
             tcl_bytecode::Op::EVAL_STK,

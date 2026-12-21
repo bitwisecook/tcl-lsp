@@ -459,6 +459,184 @@ puts b
 }
 
 #[test]
+fn compiled_catch_body_revalidates_its_local_store() {
+    let script = r"proc rebind {} {rename ::set ::stockset; proc ::set args {return NEW}}
+proc p {} {list [catch {rebind; set q ORIGINAL} m] $m}
+puts [p]
+";
+    assert_releases(&["8.4"], script, false, ("0 ORIGINAL\n", "", 0));
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("0 NEW\n", "", 0),
+    );
+}
+
+#[test]
+fn compiled_list_templates_can_suspend_and_resume() {
+    let script = r"proc p {} {set x [list pre[yield PAUSE]post]; return $x}
+puts [coroutine co p]
+puts [co RESUME]
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("PAUSE\npreRESUMEpost\n", "", 0),
+    );
+}
+
+#[test]
+fn compiled_list_replays_only_the_rebound_substitution() {
+    let script = r"set ::q 1
+set ::reads 0
+proc tracedRead args {
+    incr ::reads
+    if {$::reads == 1} {
+        rename ::info ::originalInfo
+        proc ::info args {return rebound}
+    }
+}
+trace add variable ::q read tracedRead
+proc p {} {
+    set answer [list [set ::q] [info exists whatever]]
+    puts $answer
+}
+p
+puts reads=$::reads
+";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("1 rebound\nreads=1\n", "", 0),
+    );
+}
+
+#[test]
+fn compiled_lindex_keeps_earlier_argument_values_during_rebinding() {
+    let script = r"set ::q {first second}
+set ::reads 0
+proc tracedRead args {
+    if {[incr ::reads] == 1} {
+        rename ::llength ::originalLlength
+        proc ::llength args {return 0}
+    }
+}
+trace add variable ::q read tracedRead
+proc p {} {lindex [set ::q] INDEX}
+puts [p]
+puts reads=$::reads
+";
+    for index in ["[llength {}]", r#""[llength {}]""#] {
+        assert_releases(
+            &["8.4", "8.5", "8.6", "9.0", "9.1"],
+            &script.replace("INDEX", index),
+            false,
+            ("first\nreads=1\n", "", 0),
+        );
+    }
+}
+
+#[test]
+fn compiled_lindex_replays_nested_expressions_in_each_word_form() {
+    let script = r"set ::q {first second}
+set ::reads 0
+proc tracedRead args {
+    if {[incr ::reads] == 1} {
+        rename ::expr ::originalExpr
+        proc ::expr args {return 0}
+    }
+}
+trace add variable ::q read tracedRead
+BODY
+puts reads=$::reads
+";
+    for index in ["[expr {1+0}]", r#""[expr {1+0}]""#, "+[expr {1+0}]"] {
+        let body = format!("proc p {{}} {{puts start; lindex [set ::q] {index}}}\nputs [p]");
+        let script = script.replace("BODY", &body);
+        assert_releases(
+            &["8.4"],
+            &script,
+            false,
+            ("start\nsecond\nreads=1\n", "", 0),
+        );
+        assert_releases(
+            &["8.5", "8.6", "9.0", "9.1"],
+            &script,
+            false,
+            ("start\nfirst\nreads=1\n", "", 0),
+        );
+    }
+    let eval = script.replace(
+        "BODY",
+        "puts [eval {puts start; lindex [set ::q] [expr {1+0}]}]",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        &eval,
+        false,
+        ("start\nfirst\nreads=1\n", "", 0),
+    );
+}
+
+#[test]
+fn compiled_list_and_lindex_statements_can_suspend_and_resume() {
+    let script = r"proc indexComposite {} {lindex a[yield PAUSE] 0}
+proc indexScript {} {lindex [set mark 1; yield PAUSE] 0}
+proc listComposite {} {list a[yield PAUSE]}
+proc listScript {} {list [set mark 1; yield PAUSE]}
+foreach name {indexComposite indexScript listComposite listScript} {
+    puts [list $name [coroutine co $name] [co RESUME]]
+}
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            "indexComposite PAUSE aRESUME\nindexScript PAUSE RESUME\nlistComposite PAUSE aRESUME\nlistScript PAUSE RESUME\n",
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
+fn compiled_list_arguments_keep_delimiters_inside_nested_scripts() {
+    let script = r#"proc listBraced {} {list pre[set x {]}]post; return $x}
+proc indexQuoted {} {lindex pre[set x "]"]post 0; return $x}
+proc listEscaped {} {list pre[set x \]]post; return $x}
+proc listComment {} {list pre[# ] inside a comment
+set x ready]post; return $x}
+proc listValue {} {set q [list pre[set x {] space}]post]; return $x}
+proc listQuotedValue {} {set q [list "pre[set x "]"]post"]; return $x}
+puts [listBraced]
+puts [indexQuoted]
+puts [listEscaped]
+puts [listComment]
+puts [listValue]
+puts [listQuotedValue]
+"#;
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("]\n]\n]\nready\n] space\n]\n", "", 0),
+    );
+}
+
+#[test]
+fn list_in_an_eval_uses_the_releases_command_entry_rules() {
+    let script = r"proc replaceList {} {rename ::list ::originalList; proc ::list args {return NEW}; return X}
+puts [eval {list [replaceList]}]
+";
+    assert_releases(&["8.4", "8.5"], script, false, ("NEW\n", "", 0));
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, ("X\n", "", 0));
+}
+
+#[test]
 fn expanded_list_load_errors_name_the_inner_command() {
     let releases = ["8.5", "8.6", "9.0", "9.1"];
     assert_releases(

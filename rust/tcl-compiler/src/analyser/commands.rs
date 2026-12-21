@@ -41,8 +41,8 @@ use crate::signature_scan::command_prefix::CommandPrefixWords;
 use crate::value_transfer::{LiteralSelection, WordForm, literal_selection_with_list};
 
 use super::diagnostics::BodyPosition;
-use super::state::{Analyser, InterpreterExecution};
-use super::types::{CodeFix, Severity};
+use super::state::{Analyser, InterpreterExecution, PendingInstanceCreation};
+use super::types::{CodeFix, InstanceCommandBinding, Severity};
 
 /// A command head collected from a `[...]` substitution / expression scan,
 /// ready to push as a `command_invocations` entry:
@@ -154,11 +154,21 @@ fn dispatch_arg_words(args: &[String], arg_tokens: &[Token]) -> Vec<(String, tcl
 /// A dispatched call's per-word source facts, parallel to its post-head
 /// words.
 #[derive(Clone, Copy)]
-struct WordFacts<'a> {
+pub(super) struct WordFacts<'a> {
     /// Whether each word is a single token.
-    single: &'a [bool],
+    pub(super) single: &'a [bool],
     /// Whether each word is a `{*}` expansion.
-    expanded: &'a [bool],
+    pub(super) expanded: &'a [bool],
+}
+
+impl WordFacts<'_> {
+    pub(super) fn are_literal(self, tokens: &[Token]) -> bool {
+        tokens.len() == self.single.len()
+            && !self.expanded.iter().any(|&expanded| expanded)
+            && tokens.iter().zip(self.single).all(|(token, &single)| {
+                crate::signature_scan::params::param_word_is_literal(token.kind, single)
+            })
+    }
 }
 
 /// Whether the nested command is in the substitution's command sequence or
@@ -2341,7 +2351,7 @@ impl Analyser {
                 cmd_name,
                 args,
                 arg_tokens,
-                arg_single,
+                words,
                 scope_path,
                 self.written_completion_head(cmd_tok, cmd_name)
                     .filter(|_| !self.profile.is_irules()),
@@ -2432,7 +2442,12 @@ impl Analyser {
                 false
             }
             Hook::InterpAlias => {
-                self.handle_interp_alias(args, scope_path, cmd_tok.span.start());
+                self.handle_interp_alias_with_literal_arguments(
+                    args,
+                    scope_path,
+                    cmd_tok.span.start(),
+                    words.are_literal(arg_tokens),
+                );
                 false
             }
             Hook::OoObjdefine => self.handle_oo_objdefine(args, arg_tokens, arg_single, scope_path),
@@ -5466,7 +5481,7 @@ impl Analyser {
             use tcl_registry::hooks::AnalyserHookId as Hook;
             match hook {
                 Some(Hook::Proc) => {
-                    self.handle_proc_command(&cmd_name, args, arg_tokens, arg_single, scope_path);
+                    self.dispatch_nested_proc(&site, *execution);
                 }
                 Some(Hook::OptProc) => {
                     self.handle_opt_proc_command(args, arg_tokens, arg_single, scope_path);
@@ -5510,6 +5525,23 @@ impl Analyser {
                 Some(_) => {}
             }
         }
+    }
+
+    fn dispatch_nested_proc(&mut self, site: &DispatchSite<'_>, execution: InterpreterExecution) {
+        let enclosing = self.interpreter_execution;
+        self.interpreter_execution = execution.within(enclosing);
+        self.handle_proc_command_with_completion_owner(
+            site.cmd_name,
+            site.args,
+            site.arg_tokens,
+            WordFacts {
+                single: site.arg_single,
+                expanded: site.arg_expand_in.get(1..).unwrap_or_default(),
+            },
+            site.scope_path,
+            None,
+        );
+        self.interpreter_execution = enclosing;
     }
 
     /// Record package declarations and catch bindings inside a substitution.
@@ -5587,6 +5619,12 @@ impl Analyser {
             self.resolve_analyser_hook(resolved, site.args)
         };
         match hook {
+            Some(Hook::Source) => self.handle_source_command(
+                site.args,
+                site.arg_tokens,
+                site.arg_single,
+                site.scope_path,
+            ),
             Some(Hook::NamespaceEnsemble) => self.record_load_time_ensemble_configuration(
                 site.args,
                 site.arg_tokens,
@@ -6160,7 +6198,8 @@ impl Analyser {
     ) {
         let site = || site(super::state::DispatchReceiver::InstanceCommand);
         let is_candidate = self.pending_instances.as_ref().is_some_and(|creations| {
-            creations.iter().any(|(_, args, _, _)| {
+            creations.iter().any(|creation| {
+                let args = &creation.args;
                 let Some(method) = args.first() else {
                     return false;
                 };
@@ -6257,12 +6296,13 @@ impl Analyser {
                 && !bound_registry_factory
                 && let Some(pending) = self.pending_instances.as_mut()
             {
-                pending.push((
-                    cmd_name.to_owned(),
-                    args.to_vec(),
-                    creation_ns.to_owned(),
-                    site_offset,
-                ));
+                pending.push(PendingInstanceCreation {
+                    command: cmd_name.to_owned(),
+                    args: args.to_vec(),
+                    namespace: creation_ns.to_owned(),
+                    offset: site_offset,
+                    execution: self.interpreter_execution,
+                });
             }
             return;
         }
@@ -6367,10 +6407,11 @@ impl Analyser {
                     .push(super::state::SubcommandInstanceCreation {
                         factory: cmd_name.to_owned(),
                         namespace: creation_ns.to_owned(),
-                        binding: super::types::InstanceCommandBinding {
+                        binding: InstanceCommandBinding {
                             qualified_name: crate::naming::qualify(creation_ns, name),
                             class_q: class.class_name.to_owned(),
                             creation_offset: site_offset,
+                            definite: self.interpreter_execution == InterpreterExecution::Definite,
                         },
                     });
                 return true;
@@ -6421,7 +6462,7 @@ impl Analyser {
                 self.result
                     .created_instance_commands
                     .insert(binding.qualified_name.clone());
-                self.record_qualified_instance_command(binding.qualified_name, binding.class_q, at);
+                self.record_qualified_instance_command(binding);
             }
         }
     }
@@ -6932,25 +6973,16 @@ impl Analyser {
         self.result.created_instance_commands.insert(name.clone());
         // …plus the namespace-qualified binding the dispatch scanner needs to
         // tell `::a::rex` from `::b::rex`.
-        self.record_qualified_instance_command(
-            crate::naming::qualify(creation_ns, name),
+        self.record_qualified_instance_command(InstanceCommandBinding {
+            qualified_name: crate::naming::qualify(creation_ns, name),
             class_q,
-            site_offset,
-        );
+            creation_offset: site_offset,
+            definite: self.interpreter_execution == InterpreterExecution::Definite,
+        });
         true
     }
 
-    pub(super) fn record_qualified_instance_command(
-        &mut self,
-        qualified_name: String,
-        class_q: String,
-        creation_offset: u32,
-    ) {
-        let binding = super::types::InstanceCommandBinding {
-            qualified_name,
-            class_q,
-            creation_offset,
-        };
+    pub(super) fn record_qualified_instance_command(&mut self, binding: InstanceCommandBinding) {
         if !self.result.instance_command_bindings.contains(&binding) {
             self.result.instance_command_bindings.push(binding);
         }
@@ -7773,34 +7805,68 @@ fn collect_nested_expression_segments(
     let execution = execution.within(InterpreterExecution::Possible);
     let base = expr.span.start() + u32::from(expr.content_offset);
     let reachable = reachable_substitution_operands(walk.registry, source);
+    if let Some(tokens) =
+        crate::ir_helpers::expression_substitution_tokens(source, base, walk.registry, walk.config)
+    {
+        collect_nested_expression_tokens(
+            walk,
+            &tokens,
+            base,
+            reachable.as_deref(),
+            out,
+            depth,
+            execution,
+        );
+        return;
+    }
     for segment in walk.syntax.segments(walk.sm, expr, walk.config).iter() {
-        for &token in &segment.all_tokens {
-            if !matches!(token.kind, TokenType::Cmd | TokenType::Var) {
-                continue;
-            }
-            let skipped = token
-                .span
-                .start()
-                .checked_sub(base)
-                .zip(reachable.as_ref())
-                .is_some_and(|(offset, spans)| {
-                    let index = spans.partition_point(|span| span.end <= offset);
-                    !spans.get(index).is_some_and(|span| span.contains(&offset))
-                });
-            let next = if skipped {
-                InterpreterExecution::Skipped
-            } else {
-                execution
-            };
-            collect_nested_word_token(
-                walk,
-                token,
-                out,
-                depth,
-                NestedCommandRegion::Expression,
-                next,
-            );
+        collect_nested_expression_tokens(
+            walk,
+            &segment.all_tokens,
+            base,
+            reachable.as_deref(),
+            out,
+            depth,
+            execution,
+        );
+    }
+}
+
+fn collect_nested_expression_tokens(
+    walk: &NestedWalk<'_, '_>,
+    tokens: &[Token],
+    base: u32,
+    reachable: Option<&[std::ops::Range<u32>]>,
+    out: &mut Vec<NestedCommand>,
+    depth: u32,
+    execution: InterpreterExecution,
+) {
+    for &token in tokens {
+        if !matches!(token.kind, TokenType::Cmd | TokenType::Var) {
+            continue;
         }
+        let skipped = token
+            .span
+            .start()
+            .checked_sub(base)
+            .zip(reachable)
+            .is_some_and(|(offset, spans)| {
+                let index = spans.partition_point(|span| span.end <= offset);
+                !spans.get(index).is_some_and(|span| span.contains(&offset))
+            });
+        let next = if skipped {
+            InterpreterExecution::Skipped
+        } else {
+            execution
+        };
+        collect_nested_word_token(
+            walk,
+            token,
+            out,
+            depth,
+            NestedCommandRegion::Expression,
+            next,
+        );
     }
 }
 
