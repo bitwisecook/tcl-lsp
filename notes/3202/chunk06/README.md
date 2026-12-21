@@ -25,3 +25,5 @@ The server SHA-256 is `b5d7f585f2d572c9e840229f6d3648b39d355b320d8ead540f421c596
 ### Supplemental checkpoint prep gate
 
 An independent `make prep-pr` passed on detached exact `c7f043702b74050424ed603854a047b7a80977a8`. The clean worktree used its own Cargo target and `CARGO_PROFILE_TEST_DEBUG=0` after chunk 01's smoke link ran out of space. The first supplemental attempt stopped during Python formatting because uv's default tool directory was read-only. The retry used workspace npm, uv cache and tool, Playwright and XDG directories. Formatting, code generation, lint, type checks, installer tests and all 30 Rust smoke tests passed. The command exited zero and `git diff --exit-code` confirmed no tracked changes. [Full gate log](prep-pr-c7f043702.log.gz)
+
+The CLI and server from the passing smoke build also passed the complete 50 CLI and 42 LSP C240 comparisons with fresh probes on exact checkpoint `c7f043702`. [Complete candidate C240 replay](candidate-c7f043702-C240-full.json.gz)
