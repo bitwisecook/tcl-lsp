@@ -1,0 +1,23 @@
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/runtime/rust)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-registry)
+    Finished `test` profile [unoptimized] target(s) in 32.34s
+     Running unittests src/lib.rs (target/debug/build/tcl-runtime/ee029febdae7e8c9/out/tcl_runtime-ee029febdae7e8c9)
+
+running 1 test
+test cmd_dict::tests::dict_size_leaves_the_cached_dictionary_unstringified ... FAILED
+
+failures:
+
+---- cmd_dict::tests::dict_size_leaves_the_cached_dictionary_unstringified stdout ----
+
+thread 'cmd_dict::tests::dict_size_leaves_the_cached_dictionary_unstringified' (928782) panicked at src/cmd_dict.rs:1233:9:
+assertion failed: !crate::obj::has_string_rep(dictionary)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cmd_dict::tests::dict_size_leaves_the_cached_dictionary_unstringified
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 787 filtered out; finished in 0.45s
+
+error: test failed, to rerun pass `--lib`

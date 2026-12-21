@@ -1,0 +1,6 @@
+ensemble {141.42 microseconds per iteration}
+direct {21.82 microseconds per iteration}
+ensemble {117.68 microseconds per iteration}
+direct {95.81 microseconds per iteration}
+ensemble {157.75 microseconds per iteration}
+direct {607.93 microseconds per iteration}

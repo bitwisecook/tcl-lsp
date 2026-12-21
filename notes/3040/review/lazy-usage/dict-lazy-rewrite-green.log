@@ -1,0 +1,2 @@
+test cmd_dict::tests::dict_size_leaves_the_cached_dictionary_unstringified ... ok
+test result: ok. 788 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.65s
