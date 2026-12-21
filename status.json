@@ -2737,6 +2737,6 @@
   "3222": {
     "status": "behaviour verified",
     "owner": "2.2.8 chunk 04",
-    "note": "2.2.8 gate under Q04.1. Fresh candidate 7e05805ebf matches all 40 matching-release and generic comparisons across Tcl 8.4.20–9.1.0 and all 20 fresh CLI and settled LSP pairs. The fail-first CLI witness is red at 83a7c1272f. Local gates, exact PR and clean merge replay remain pending. [Receipts](notes/3222/chunk-04/README.md)"
+    "note": "2.2.8 gate under Q04.1. Fresh candidate 7e05805ebf matches all 40 matching-release and generic comparisons across Tcl 8.4.20–9.1.0 and all 20 fresh CLI and settled LSP pairs. The fail-first CLI witness is red at 83a7c1272f. [PR #3226](https://github.com/bitwisecook/tcl-lsp/pull/3226) opened after both local gates, including 30 smokes. Exact CI and review and clean merged replay remain pending. [Receipts](notes/3222/chunk-04/README.md)"
   }
 }

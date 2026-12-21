@@ -23,3 +23,5 @@ python3 notes/3222/chunk-03-baseline/replay.py \
 ```
 
 [Raw replay matrix and diagnostic pairs](candidate-7e05805eb/)
+
+[PR #3226](https://github.com/bitwisecook/tcl-lsp/pull/3226) publishes `7e05805ebf` on `fcdd6e7e4`. Both local gates passed on that exact head, including all 30 prep-pr smoke tests. [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50790033088) and [code review](https://github.com/bitwisecook/tcl-lsp/pull/3226#issuecomment-7910461518) started. The full touched suites and clean merged replay remain pending.
