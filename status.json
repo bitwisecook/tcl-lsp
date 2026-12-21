@@ -1959,8 +1959,8 @@
     "note": "Tracks pack hover. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2958": {
-    "status": "partly fixed",
-    "note": "Candidate efc636a87 covers C216, C37, C128 and C132. All 149 focused tests, five fresh CLI probes and 27 pinned TclVM runs passed, including review controls for rebinding, yield and typed index errors. make rust-check passed on efc636a87 and the synced d563839bc. Prep-pr, PR and merged replay are pending. See [the receipts](notes/2958/chunk13/README.md)."
+    "status": "verified complete",
+    "note": "PR #3212 merged at [00af07f43](https://github.com/bitwisecook/tcl-lsp/commit/00af07f43983b3ff9b339ca98d23cbb5cccb86af). The clean merge matched all 77 direct #2958 TclVM runs and all 65 inherited #3064 controls across the pinned Tcl 8.4.20–9.1.0 shells. Five CLI freshness probes and 288 focused tests passed. Includes C37, C128, C132 and C216. [Clean replay](notes/2958/chunk13/merged-00af07f43/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2958#issuecomment-7925884753)."
   },
   "2959": {
     "status": "verified complete",
