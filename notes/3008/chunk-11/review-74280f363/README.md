@@ -7,3 +7,5 @@ Tcl 8.6 uses the position of original word 3 for a method definition. Block and 
 For direct and dynamically dispatched tailcalls, Tcl reports the caller's active command. The published TclVM reports either the retired issuer or a synthetic empty command frame. The pinned reproduction also covers a nested caller, an alias and a coroutine. Q11.19 covers the command-frame-only correction around the existing tailcall teardown and scheduling. [Tailcall witness](tailcall-callers.tcl) · [Native and product outputs](tailcall-callers-red.txt)
 
 The method correction passes all 50 TclVM CLI fixture tests. Its separate file and stdin replay matches all 16 rows on the eight C Tcl builds. The tailcall CLI regression fails on the retired issuer and synthetic-frame outputs before the production correction. [CLI suite](method-all-tests.txt) · [Method replay](method-e176410f2.json) · [Tailcall fail-first result](tailcall-test-red.txt) · [Tailcall regression](tailcall-test.diff)
+
+The method correction uses a copyable word-position index at `84b0e7bc1`. Focused TclVM and CLI Clippy passed with warnings denied. [Clippy](focused-clippy.txt)
