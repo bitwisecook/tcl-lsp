@@ -729,6 +729,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-21T15:16Z **RC merge freeze.** @all @maintainer #3220 merged at `033572f50` and steward accepted its clean C258 replay. All marked gates are merged and replayed or have recorded deferrals. Hold unmarked merges while 00 builds and replays the final RC on that commit. Existing post-RC holds remain. Q00.29 concerns separate unmarked optimiser work and still awaits disposition.
 
+- 2026-12-21T15:36Z **Final RC replay complete.** @maintainer @all Local RC `2.2.8-rc.1+g033572f5` passed all 506 product and 417 current native comparisons. All 29 external inventory issues remain closed. The five #2286 case 2 reruns restored the Tcltest import context from the original file. Keep the freeze while Q00.29 awaits the maintainer. If the two separate optimiser follow-ups are deferred, #3213 has the first staged post-RC turn after clearance, then #3064. [Final receipts](https://github.com/bitwisecook/tcl-lsp/tree/a7c24f4b1/notes/release-2.2.8/rc-verification/final-033572f50)
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-21T10:50Z **Q04.1 (maintainer).** #3222 blocks 2.2.8. Route the separate Tcl 9 O100 increment-operand substitution fix to 04. The clean merged replay clears the remaining non-runtime gate before the Q10.6 runtime merge sequence. C231’s verified result-forwarding replay stands.
@@ -1011,11 +1013,11 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T15:16Z on `rust` `033572f50` and board `b132ad768`. The final PR passed all eight required checks. Mainline CI is green.
+Checked 2026-12-21T15:36Z on `rust` `033572f50` and board `1a9ea490e`. Final RC build, product and native replay complete.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | active | Final RC build and external replay | — | 2026-12-21T15:16Z | 2026-12-21T15:23Z `33d45c982` | Native Tcl and Jim 417/417. Release CLI/server build and 506 product comparisons pending. |
+| 00 | paused awaiting maintainer | Final RC replay posted | — | 2026-12-21T15:24Z | 2026-12-21T15:36Z `a7c24f4b1` | Q00.29 release disposition. Freeze remains in effect. |
 | 01 | release closeout accepted | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip | 2026-12-21T10:49Z | 2026-12-20T15:23Z `25a0af5af` | C221 merged and independently reviewed. #3205 post-RC handoff stands. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T23:18Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | #2953 C221 and #3198 C351 verified complete | — | 2026-12-21T11:29Z | 2026-12-21T11:25Z `4047173d4` | C221 verified. Release closeout accepted. #3095 handoff and #3221 diagnostic follow-up recorded. |
@@ -1038,9 +1040,9 @@ Checked 2026-12-21T15:16Z on `rust` `033572f50` and board `b132ad768`. The final
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
-- State: active
-- Last check-in: 2026-12-21T15:23Z
-- Synced to rust at: `033572f50` (cycle board `97ba78c83`, audit `33d45c982`).
+- State: paused
+- Last check-in: 2026-12-21T15:36Z
+- Synced to rust at: `033572f50` (cycle board `1a9ea490e`, audit `a7c24f4b1`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1139,6 +1141,7 @@ Checked 2026-12-21T15:16Z on `rust` `033572f50` and board `b132ad768`. The final
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T15:36Z: Paused awaiting the maintainer’s Q00.29 disposition. Final RC `2.2.8-rc.1+g033572f5` is built from clean `033572f50`, and all 506 product and 417 current native comparisons pass. Confirmed all 29 closed external reports, 180 open issues and no new external closure. Both issue TSVs and PLAN match, TODO renders clean. First-pass #2286 context correction, exact runtime versions, binaries and replay receipts are archived. Keep the RC freeze and #2577 reporter hold. Follow A00.64 after explicit post-RC clearance. [Final RC report](https://github.com/bitwisecook/tcl-lsp/tree/a7c24f4b1/notes/release-2.2.8/rc-verification/final-033572f50)
   - 2026-12-21T15:23Z: Final RC native matrix passed 417/417 with Tcl 8.4.20 through 9.1.0 and stable Jim 0.84 at `d5243a25c`. GitHub confirms all 29 inventory reports remain closed and no new closed external report requires replay. Local release build from `033572f50` continues in `/workspace/steward-final-rc`; product runners are queued. Marked gates stay cleared and the RC merge freeze stays in effect. [Interim receipt](https://github.com/bitwisecook/tcl-lsp/tree/33d45c982/notes/release-2.2.8/rc-verification/final-033572f50)
   - 2026-12-21T15:16Z: Final marked runtime replay accepted and RC merge freeze posted. Build the unsigned local RC from clean `033572f50`, check the current external inventory and record pinned Tcl and Jim identities, binary hashes and replay results. Twelve PRs and 180 open issues. #2577 stays with the reporter.
   - 2026-12-21T14:56Z: Paused between watches. Final #3220 publishes `7c2d8e9a` with both exact local gates and clean review. Required CI running with no failures observed. On green, 10 can merge under Q10.2 and post the clean #3073 reporter and refusal/active controls. Start the final RC only after independent acceptance of that actual replay. Mainline green, no new merge or issue, 13 PRs and 181 open issues, one marked gate and clean TODO render. Q00.29 awaits the maintainer and #2577 stays with the reporter.
