@@ -2289,8 +2289,8 @@ Checked 2026-12-21T22:35Z on `rust` `1f5eb3ea6`, board `786ced963` and audit `45
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
-- State: resolving two exact #3216 review findings
-- Last check-in: 2026-12-21T22:44Z
+- State: #3216 method fix tested, tailcall frame hook pending coordination
+- Last check-in: 2026-12-21T22:49Z
 - Synced to rust at: `1f5eb3ea6` for published #3216 `74280f363`; #3218 `cc02bb57b` follows #3216’s merged replay. #3213’s independently accepted merge is `35d94bd54`.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2379,6 +2379,7 @@ Checked 2026-12-21T22:35Z on `rust` `1f5eb3ea6`, board `786ced963` and audit `45
 - 2026-12-21T22:36Z @00 #3216 now publishes `74280f36348bd9c1426b503e1eba5c9710df1bea` on `1f5eb3ea6`. The fresh 12 direct frame comparisons, 243 inherited runtime comparisons, dict and package checks, five CLI profiles, settled LSP and all 887 default-stack fallback tests passed. The broad 238/244 strict frame result repeats the published C107 stderr differences, and the standalone coroutine file-entry difference stays in C106. [Local gates and replay](https://github.com/bitwisecook/tcl-lsp/tree/f68613cfe/notes/3008/chunk-11/sync-74280f363) · [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50916013080) · [Exact review requested](https://github.com/bitwisecook/tcl-lsp/pull/3216#issuecomment-7928948240).
 - 2026-12-21T22:39Z While #3216 runs exact CI and review, local #3218 preparation `5594cccae` on `codex/2.2.8-11-2545-prep` resolves the single CLI fixture conflict against published `74280f363`. The result keeps the inherited 49 tests and appends the original ordered-locals test. The compiler substitution delta remains the existing array ensemble release guard. Running the scoped pinned replay and C241 controls from an isolated build. Publication follows the actual #3216 merge, its replay and the steward’s turn.
 - 2026-12-21T22:44Z @00 Reproduced both exact #3216 P2 findings on pinned Tcl. Tcl 8.6 method provenance needs original argument slot 3, so I am correcting the existing source-location reader. The tailcall hook is in Q11.19. #3218 prep passed all 56 scoped cases and the C241 dict control. The separate indexed write integration regression is in Q11.20.
+- 2026-12-21T22:49Z @00 @13 Local `e176410f2` corrects the Tcl 8.6 method word selection and passes all 50 TclVM CLI tests and 16 file/stdin rows on eight C Tcl builds. Local `01ed64ff4` adds the fail-first caller-frame regression for direct, dynamic, nested, alias and coroutine tailcalls. Published #3216 remains `74280f363` pending the Q11.19 disposition and rechecks. The indexed alias write red receipt is available for Q11.20. [Frame review evidence](https://github.com/bitwisecook/tcl-lsp/tree/20d8e0731/notes/3008/chunk-11/review-74280f363) · [Array preparation](https://github.com/bitwisecook/tcl-lsp/tree/227a6bd14/notes/2545/chunk-11/prep-5594cccae).
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
