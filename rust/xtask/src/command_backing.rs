@@ -86,10 +86,6 @@ const KNOWN_UNBACKED: &[(&str, &str)] = &[
         "qualified `::oo::Helpers::*` spelling (issue #1026): runtime/rust registers only the bare, method-context name its dispatch installs, so a direct qualified call is `invalid command name`",
     ),
     (
-        "tcl::dict::",
-        "standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name`",
-    ),
-    (
         "tcl::zipfs",
         "ZIP virtual filesystem — no runtime implementation yet; pre-existing gap, unrelated to issue #923",
     ),
@@ -628,7 +624,7 @@ mod tests {
             assert_eq!(stand(&unwaived, backed), Standing::Backed, "{backed:?}");
         }
 
-        for name in ["fpclassify", "::tcl::dict::get", "oo::Helpers::link"] {
+        for name in ["fpclassify", "::oo::Helpers::callback", "oo::Helpers::link"] {
             let gap = shipped(name);
             assert!(
                 matches!(
@@ -644,7 +640,7 @@ mod tests {
             );
         }
         assert!(
-            waiver("tcl::dict::").is_none(),
+            waiver("oo::Helpers::").is_none(),
             "a prefix covers what is under it"
         );
     }
@@ -705,12 +701,7 @@ mod tests {
     #[test]
     fn a_waiver_that_no_longer_applies_is_stale() {
         let mut core: BTreeMap<&'static str, CoreCommand> = BTreeMap::new();
-        for name in [
-            "fpclassify",
-            "::tcl::dict::get",
-            "::tcl::dict::set",
-            "oo::Helpers::link",
-        ] {
+        for name in ["fpclassify", "::oo::Helpers::callback", "oo::Helpers::link"] {
             core.insert(name, shipped(name));
         }
         let report = |backed: &[&str]| {
@@ -724,7 +715,7 @@ mod tests {
 
         let none_backed = names(&stale_waivers(&core, &report(&[])));
         assert!(!none_backed.contains("`fpclassify` —"), "{none_backed}");
-        assert!(!none_backed.contains("`tcl::dict::` —"), "{none_backed}");
+        assert!(!none_backed.contains("`oo::Helpers::` —"), "{none_backed}");
         assert!(
             none_backed.contains("`callback` — waived but not a core"),
             "{none_backed}"
@@ -736,15 +727,15 @@ mod tests {
             "{closed}"
         );
 
-        let one_of_two = names(&stale_waivers(&core, &report(&["::tcl::dict::get"])));
-        assert!(!one_of_two.contains("`tcl::dict::` —"), "{one_of_two}");
+        let one_of_two = names(&stale_waivers(&core, &report(&["::oo::Helpers::callback"])));
+        assert!(!one_of_two.contains("`oo::Helpers::` —"), "{one_of_two}");
         let both = names(&stale_waivers(
             &core,
-            &report(&["::tcl::dict::get", "tcl::dict::set"]),
+            &report(&["::oo::Helpers::callback", "oo::Helpers::link"]),
         ));
         assert!(
             both.contains(
-                "`tcl::dict::` — waived but the runtime now backs every command under it"
+                "`oo::Helpers::` — waived but the runtime now backs every command under it"
             ),
             "{both}"
         );

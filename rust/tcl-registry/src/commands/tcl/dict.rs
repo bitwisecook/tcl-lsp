@@ -18,6 +18,8 @@
 
 //! `dict` — dictionary operations.
 
+use std::sync::LazyLock;
+
 use crate::hooks::{CodegenHookId, InlineCodegenHookId};
 use crate::prelude::*;
 use tcl_dialect::model::SpecSurface;
@@ -774,7 +776,7 @@ pub fn spec() -> CommandSpec {
 /// deliberately absent: it is an ensemble-map-only unambiguous-prefix alias
 /// of `getdef`, confirmed absent from `info commands ::tcl::dict::*` under
 /// both versions — never itself a registered command.
-const QUALIFIED_NAMES: &[(&str, &str)] = &[
+pub const DICT_IMPLEMENTATIONS: &[(&str, &str)] = &[
     ("append", "::tcl::dict::append"),
     ("create", "::tcl::dict::create"),
     ("exists", "::tcl::dict::exists"),
@@ -799,8 +801,36 @@ const QUALIFIED_NAMES: &[(&str, &str)] = &[
     ("getwithdefault", "::tcl::dict::getwithdefault"),
 ];
 
+/// The built-in ensemble's map, ordered by subcommand and filtered by the
+/// selected Tcl release's registry surface.
+#[must_use]
+pub fn dict_ensemble_map(
+    release: tcl_dialect::TclVersion,
+) -> &'static [(&'static str, &'static str)] {
+    type Map = Vec<(&'static str, &'static str)>;
+    static MAPS: LazyLock<[Map; tcl_dialect::TclVersion::ALL.len()]> = LazyLock::new(|| {
+        let spec = spec();
+        tcl_dialect::TclVersion::ALL.map(|version| {
+            let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name())
+                .expect("Tcl release profile");
+            let context = crate::model::static_document_context_for_profile(profile);
+            let mut rows: Map = DICT_IMPLEMENTATIONS
+                .iter()
+                .copied()
+                .filter(|(name, _)| {
+                    spec.subcommand(name)
+                        .is_some_and(|sub| context.subcommand_available(&spec, sub))
+                })
+                .collect();
+            rows.sort_unstable_by_key(|(name, _)| *name);
+            rows
+        })
+    });
+    &MAPS[release as usize]
+}
+
 /// `(bare subcommand name, hover summary, hover synopsis)` for every name in
-/// [`QUALIFIED_NAMES`] — kept as a small, separate literal table (rather
+/// [`DICT_IMPLEMENTATIONS`] — kept as a small, separate literal table (rather
 /// than derived from [`SubCommand::detail`]/[`SubCommand::synopsis`] at
 /// runtime) because the synopsis must already be a `&'static [&'static str]`
 /// *at this const table's own definition site* for it to stay `'static` —
@@ -921,7 +951,7 @@ const QUALIFIED_HOVER: &[(&str, &str, &[&str])] = &[
     ),
 ];
 
-/// Standalone [`CommandSpec`]s for every `dict` subcommand [`QUALIFIED_NAMES`]
+/// Standalone [`CommandSpec`]s for every `dict` subcommand [`DICT_IMPLEMENTATIONS`]
 /// names — real, separately-callable commands, not merely ensemble-dispatch
 /// subcommand specs.  A proc lexically defined *inside* `::tcl::dict` (the
 /// real tcllib `dicttool.tcl` idiom: `proc ::tcl::dict::getnull {d args} {
@@ -937,7 +967,7 @@ const QUALIFIED_HOVER: &[(&str, &str, &[&str])] = &[
 /// never load `dict` this way.
 pub fn qualified_specs() -> Vec<CommandSpec> {
     let parent_surface = spec().surface;
-    QUALIFIED_NAMES
+    DICT_IMPLEMENTATIONS
         .iter()
         .filter_map(|&(bare, qualified)| {
             let sub = SUBCOMMANDS.iter().find(|s| s.name == bare)?;
