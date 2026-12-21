@@ -52,7 +52,7 @@ use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 use crate::builtins;
 use crate::frame::{FrameStack, Link, VarError};
 use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 use crate::parse::{self, WordBody, WordPart};
 
 /// Tcl completion codes (`tcl.h` `TCL_OK`..`TCL_CONTINUE`, plus arbitrary
@@ -1300,14 +1300,24 @@ pub struct InterpState {
 #[derive(Clone)]
 pub(crate) struct EnsembleRewrite {
     /// The original command words as the user wrote them (e.g. `foo test 1 2 3`),
-    /// with the subcommand spell-fixed to its resolved name.
-    pub source: Vec<Vec<u8>>,
+    /// with the subcommand spell-fixed to its resolved name. Retain the objects
+    /// and only read their string representations when formatting usage.
+    pub source: Rc<[Owned]>,
     /// How many leading `source` words to print (C's `numRemovedObjs`).
     pub removed: usize,
     /// How many leading words of the rewritten call the inserted prefix occupies
     /// (C's `numInsertedObjs`); `inserted - 1` formal parameters are already
     /// filled and so dropped from the usage message.
     pub inserted: usize,
+}
+
+impl EnsembleRewrite {
+    pub(crate) fn prefix_words(&self) -> impl Iterator<Item = Vec<u8>> + '_ {
+        self.source
+            .iter()
+            .take(self.removed)
+            .map(|word| obj_bytes(word.as_ptr()))
+    }
 }
 
 /// `interp limit` configuration for one interpreter — the `commands` and `time`
@@ -1901,6 +1911,9 @@ impl Interp {
                 });
                 self.builtin_command_visible_for_surface(registry_name.as_deref().unwrap_or(fqn))
             }
+            Command::Ensemble(token) => token
+                .shipped_name()
+                .is_none_or(|name| self.builtin_command_visible_for_surface(name.as_bytes())),
             Command::OoObject(id) => self
                 .0
                 .registry_object_roots
@@ -2114,7 +2127,11 @@ impl Interp {
             if identities.is_empty() {
                 continue;
             }
-            let Some(generation) = self.shipped_builtin_generation(spec.name.as_bytes()) else {
+            let name = spec.name.as_bytes();
+            let Some(generation) = self
+                .shipped_builtin_generation(name)
+                .or_else(|| self.shipped_ensemble_generation(name))
+            else {
                 continue;
             };
             self.attest(generation, None, identities);
@@ -2130,6 +2147,34 @@ impl Interp {
         let fqn = namespaces.resolve_fqn(GLOBAL, name)?;
         (self.0.registry_builtin_names.borrow().get(&generation) == Some(&fqn))
             .then_some(generation)
+    }
+
+    /// The generation registered for this shipped ensemble at its canonical name.
+    fn shipped_ensemble_generation(&self, name: &[u8]) -> Option<u64> {
+        let namespaces = self.namespaces.borrow();
+        let Command::Ensemble(token) = namespaces.resolve(GLOBAL, name)? else {
+            return None;
+        };
+        if token.shipped_name().map(str::as_bytes) != Some(name) {
+            return None;
+        }
+        namespaces.resolve_generation(GLOBAL, name)
+    }
+
+    /// An ensemble intrinsic is valid while the shipped map and the builtins
+    /// it targets retain their registered identities.
+    fn ensemble_uses_shipped_targets(&self, token: &crate::ensemble::EnsembleToken) -> bool {
+        let release = self.runtime_version();
+        !token.is_deleted()
+            && token.has_shipped_config(release, PartialEq::eq)
+            && token.config_for(release).map.as_deref().is_some_and(|map| {
+                map.iter().all(|(_, prefix)| {
+                    let [target] = prefix.as_slice() else {
+                        return false;
+                    };
+                    self.shipped_builtin_generation(target).is_some()
+                })
+            })
     }
 
     /// What this interpreter's handler table backs, by command name: the
@@ -2164,6 +2209,9 @@ impl Interp {
                             } else {
                                 RegisteredBacking::Builtin
                             }
+                        }
+                        Some(Command::Ensemble(token)) if token.shipped_name().is_some() => {
+                            RegisteredBacking::Builtin
                         }
                         Some(Command::OoObject(id)) if roots.contains_key(&id) => {
                             RegisteredBacking::Object
@@ -2221,7 +2269,12 @@ impl Interp {
         if !self.command_visible_for_surface_at(&command, &fqn, Some(generation)) {
             return None;
         }
-        self.guarded_commands.borrow().get(&generation).cloned()
+        let identities = self.guarded_commands.borrow().get(&generation).cloned()?;
+        if matches!(&command, Command::Ensemble(token) if !self.ensemble_uses_shipped_targets(token))
+        {
+            return None;
+        }
+        Some(identities)
     }
 
     /// Verify live command identity and issue a guard over `domains`.
@@ -2728,6 +2781,19 @@ impl Interp {
             }
         }
         deleted
+    }
+
+    pub(crate) fn register_shipped_ensemble(
+        &mut self,
+        name: &[u8],
+        cfg: crate::ensemble::EnsembleConfig,
+        registry_name: &'static str,
+        set_default_map: fn(&mut crate::ensemble::EnsembleConfig, tcl_dialect::TclVersion),
+    ) {
+        let fqn = self.fqn_for(name);
+        let token =
+            crate::ensemble::EnsembleToken::new_shipped(cfg, fqn, registry_name, set_default_map);
+        self.bind_command_replacement(GLOBAL, name, Command::Ensemble(Rc::new(token)));
     }
 
     /// Register an ensemble command (`namespace ensemble create`); `name` is the
@@ -3427,20 +3493,19 @@ impl Interp {
     /// Begin an ensemble-rewrite (a forward / ensemble / constructor replacing
     /// the original command words). Returns `true` if this is the *root* rewrite
     /// (no rewrite was active) — the caller must `clear_ensemble_rewrite` when
-    /// its dispatch returns. A nested rewrite is ignored (the root's `source` is
-    /// what `wrong # args` reports), matching the common case of C's
-    /// `TclInitRewriteEnsemble` chaining.
+    /// its dispatch returns. Only the root records source words. Nested steps
+    /// update the counts in the root, as in C's `TclInitRewriteEnsemble`.
     pub(crate) fn begin_ensemble_rewrite(
         &self,
-        source: Vec<Vec<u8>>,
         removed: usize,
         inserted: usize,
+        source: impl FnOnce() -> Vec<Owned>,
     ) -> bool {
         let mut rw = self.ensemble_rewrite.borrow_mut();
         match rw.as_mut() {
             None => {
                 *rw = Some(EnsembleRewrite {
-                    source,
+                    source: source().into(),
                     removed,
                     inserted,
                 });
@@ -3470,6 +3535,18 @@ impl Interp {
     /// The active ensemble-rewrite, if any.
     pub(crate) fn ensemble_rewrite(&self) -> Option<EnsembleRewrite> {
         self.ensemble_rewrite.borrow().clone()
+    }
+
+    /// Suspend an outer usage rewrite while running a trace callback or a
+    /// native member that has already captured its usage prefix.
+    pub(crate) fn with_suspended_ensemble_rewrite(
+        &mut self,
+        run: impl FnOnce(&mut Self) -> Code,
+    ) -> Code {
+        let rewrite = self.ensemble_rewrite.take();
+        let code = run(self);
+        *self.ensemble_rewrite.borrow_mut() = rewrite;
+        code
     }
 
     /// The namespace tree (read) — for the `namespace` builtin's queries. The
@@ -5658,7 +5735,7 @@ impl Interp {
             drop_fresh(args);
             self.traces.borrow_mut().firing_exec_traces.push(id);
             self.clear_return_options();
-            let c = self.eval_str(&line);
+            let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
                 // The callback's result becomes the command's result; abort.
@@ -5738,7 +5815,7 @@ impl Interp {
             drop_fresh(args);
             self.traces.borrow_mut().firing_exec_traces.push(id);
             self.clear_return_options();
-            let c = self.eval_str(&line);
+            let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
                 override_code = Some(c);
@@ -8059,6 +8136,8 @@ impl Interp {
         if let Some(f) = owned {
             self.cmd_frames.borrow_mut().push(f);
         }
+        // Commands in an evaluated script start their own usage rewrites.
+        let rewrite = self.ensemble_rewrite.take();
         let mut last = Code::Ok;
         let commands = script.parse(self.lexer_config());
         if commands.is_empty() {
@@ -8078,6 +8157,7 @@ impl Interp {
                 break; // error/return/break/continue propagate up
             }
         }
+        *self.ensemble_rewrite.borrow_mut() = rewrite;
         if pushed {
             self.cmd_frames.borrow_mut().pop();
         }
@@ -8460,7 +8540,9 @@ impl Interp {
             // SAFETY: live element; take an owning +1 for the call.
             unsafe { obj::incr_ref_count(e) };
         }
+        let rewrite = self.ensemble_rewrite.take();
         let code = self.dispatch(&elems);
+        *self.ensemble_rewrite.borrow_mut() = rewrite;
         release_all(&elems);
         self.cmd_frames.borrow_mut().pop();
         code
@@ -8667,20 +8749,11 @@ impl Interp {
         if !compiled || literals.first() != Some(&0) {
             literals.clear();
         }
-        let compiled_pushed = literals.len();
-        if compiled_pushed > 0 {
-            let base = argv.as_ptr() as usize;
-            self.compiled_literals
-                .borrow_mut()
-                .extend(literals.iter().map(|&idx| (base, idx)));
-        }
-
-        let code = self.dispatch(&argv);
-        if compiled_pushed > 0 {
-            let mut literals = self.compiled_literals.borrow_mut();
-            let keep = literals.len() - compiled_pushed;
-            literals.truncate(keep);
-        }
+        let code = if literals.is_empty() {
+            self.dispatch(&argv)
+        } else {
+            self.dispatch_with_literals(&argv, literals.into_iter())
+        };
         if pushed > 0 {
             let mut locs = self.arg_locs.borrow_mut();
             let keep = locs.len() - pushed;
@@ -8689,6 +8762,23 @@ impl Interp {
         // Safe to release argv now: a command that made an argv element its
         // result did so via set_obj_result, which holds an independent +1.
         release_all(&argv);
+        code
+    }
+
+    fn dispatch_with_literals(
+        &mut self,
+        argv: &[*mut TclObj],
+        literal_indices: impl Iterator<Item = usize>,
+    ) -> Code {
+        let base = argv.as_ptr() as usize;
+        let keep = {
+            let mut literals = self.compiled_literals.borrow_mut();
+            let keep = literals.len();
+            literals.extend(literal_indices.map(|idx| (base, idx)));
+            keep
+        };
+        let code = self.dispatch(argv);
+        self.compiled_literals.borrow_mut().truncate(keep);
         code
     }
 
@@ -9189,7 +9279,7 @@ impl Interp {
             line.extend_from_slice(&obj_bytes(args));
             drop_fresh(args);
             self.clear_return_options();
-            let c = self.eval_str(&line);
+            let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
             if c != Code::Ok {
                 outcome = Some(c);
                 break;
@@ -11028,6 +11118,9 @@ impl Interp {
             .native
             .filter(|_| self.traces.borrow().step_active.is_empty());
         self.clear_return_options();
+        // The usage rewrite belongs to the call's arity check. The body runs
+        // its own commands in a separate scope.
+        let rewrite = self.ensemble_rewrite.take();
         let code = match native {
             Some(entry) => match self.run_native_body(entry, call_args, proc_frame) {
                 Ok(code) => code,
@@ -11035,6 +11128,7 @@ impl Interp {
             },
             None => self.eval_proc_body(body, proc_frame),
         };
+        *self.ensemble_rewrite.borrow_mut() = rewrite;
         // The frame's local variables (and any traces on them) die with it.
         let proc_level = self.frames.borrow().current_level();
         // Capture `[info level 0]` (the invocation words) before the frame is
@@ -11196,7 +11290,7 @@ impl Interp {
         token: &crate::ensemble::EnsembleToken,
         argv: &[*mut TclObj],
     ) -> Code {
-        let mut current = token.config();
+        let mut current = token.config_for(self.runtime_version());
         let mut reparsed = false;
         loop {
             // Re-read every structural field after an empty `-unknown` result:
@@ -11227,6 +11321,8 @@ impl Interp {
                         .map(|(_, p)| p.clone())
                 });
                 let default_target = mapped.is_none();
+                let accepts_compiled_target =
+                    !default_target && token.shipped_name().is_some() && cfg.parameters.is_empty();
                 let prefix: Vec<Vec<u8>> = mapped.unwrap_or_else(|| {
                     let mut t = self.namespaces.borrow().qualified_name(cfg.ns);
                     if cfg.ns != GLOBAL {
@@ -11235,17 +11331,13 @@ impl Interp {
                     t.extend_from_slice(resolved);
                     vec![t]
                 });
-                // Spell-fix the subcommand to its resolved name in the recorded
-                // source, so an abbreviated `ev` is reported as `event` (C's
-                // `TclSpellFix`).
-                let mut source: Vec<Vec<u8>> = argv.iter().map(|&a| obj_bytes(a)).collect();
-                source[layout.subcommand] = resolved.clone();
                 return self.dispatch_ensemble_target(
                     &prefix,
                     argv,
                     &layout,
-                    source,
+                    Some(resolved),
                     default_target.then_some(resolved.as_slice()),
+                    accepts_compiled_target,
                 );
             }
             // Miss: try the `-unknown` handler once.
@@ -11253,7 +11345,7 @@ impl Interp {
                 reparsed = true;
                 match self.ensemble_unknown(token, cfg, argv) {
                     EnsembleUnknown::Prefix(prefix) => {
-                        let live = token.config();
+                        let live = token.config_for(self.runtime_version());
                         let Some(live_layout) = tcl_cmd_core::ensemble::invocation_layout(
                             argv.len(),
                             1,
@@ -11268,17 +11360,17 @@ impl Interp {
                             m.extend_from_slice(b" subcommand ?arg ...?\"");
                             return self.error(&m);
                         };
-                        let source: Vec<Vec<u8>> = argv.iter().map(|&a| obj_bytes(a)).collect();
                         return self.dispatch_ensemble_target(
                             &prefix,
                             argv,
                             &live_layout,
-                            source,
                             None,
+                            None,
+                            false,
                         );
                     }
                     EnsembleUnknown::Reparse => {
-                        current = token.config();
+                        current = token.config_for(self.runtime_version());
                         continue;
                     }
                     EnsembleUnknown::Failed(code) => return code,
@@ -11322,8 +11414,9 @@ impl Interp {
         prefix: &[Vec<u8>],
         argv: &[*mut TclObj],
         layout: &tcl_cmd_core::ensemble::InvocationLayout,
-        source: Vec<Vec<u8>>,
+        resolved_subcommand: Option<&[u8]>,
         default_name: Option<&[u8]>,
+        accepts_compiled_target: bool,
     ) -> Code {
         let default_target_was_missing = default_name.is_some()
             && self
@@ -11351,8 +11444,41 @@ impl Interp {
         // ensemble command, its `-parameters`, and the subcommand word (`2 +
         // nparams`) are removed; the target prefix + `-parameters` are inserted.
         let nparams = layout.parameters.len();
-        let is_root = self.begin_ensemble_rewrite(source, layout.arguments, prefix.len() + nparams);
-        let code = self.dispatch(&new_argv);
+        let is_root = self.begin_ensemble_rewrite(layout.arguments, prefix.len() + nparams, || {
+            argv.iter()
+                .enumerate()
+                .map(|(index, &word)| match resolved_subcommand {
+                    // Spell-fix an abbreviation in usage messages (C's TclSpellFix).
+                    Some(spelling) if index == layout.subcommand => {
+                        Owned::fresh(new_string(spelling))
+                    }
+                    // SAFETY: argv owns a live reference to each word.
+                    _ => unsafe { Owned::retain_live(word) },
+                })
+                .collect()
+        });
+        let literals = match prefix {
+            [target]
+                if accepts_compiled_target && self.shipped_builtin_generation(target).is_some() =>
+            {
+                self.compiled_exception_words(argv)
+                    .filter(|literals| literals[layout.subcommand])
+            }
+            _ => None,
+        };
+        let code = if let Some(literals) = literals {
+            // The source ensemble's compiler and its implementation command
+            // share the callback rules. Carry the original literal arguments
+            // through this stock one-command rewrite.
+            let operand_literals = literals
+                .into_iter()
+                .skip(layout.arguments)
+                .enumerate()
+                .filter_map(|(index, literal)| literal.then_some(prefix.len() + nparams + index));
+            self.dispatch_with_literals(&new_argv, std::iter::once(0).chain(operand_literals))
+        } else {
+            self.dispatch(&new_argv)
+        };
         if code == Code::Error && default_target_was_missing {
             if let Some(name) = default_name {
                 let mut qualified = b"invalid command name \"".to_vec();
@@ -11968,13 +12094,7 @@ impl Interp {
             // Only rewrite when the dropped parameters are actually present (C's
             // `objc < toSkip` guard); otherwise fall back to the plain message.
             if drop <= params.len() {
-                let prefix: Vec<&[u8]> = rw
-                    .source
-                    .iter()
-                    .take(rw.removed)
-                    .map(Vec::as_slice)
-                    .collect();
-                return proc_usage_words(&prefix, &params[drop..], params);
+                return proc_usage_words(rw.prefix_words(), &params[drop..], params);
             }
         }
         proc_usage(called, params, quote_name)
@@ -11983,14 +12103,18 @@ impl Interp {
 
 /// Build a `wrong # args` message from explicit leading `words` followed by the
 /// formal `shown` parameters (`all` is the full parameter list, for the `args`
-/// catch-all test). Shared by the plain and ensemble-rewritten forms.
-fn proc_usage_words(words: &[&[u8]], shown: &[Param], all: &[Param]) -> Vec<u8> {
+/// catch-all test).
+fn proc_usage_words(
+    words: impl Iterator<Item = Vec<u8>>,
+    shown: &[Param],
+    all: &[Param],
+) -> Vec<u8> {
     let mut m = b"wrong # args: should be \"".to_vec();
-    for (i, w) in words.iter().enumerate() {
+    for (i, w) in words.enumerate() {
         if i > 0 {
             m.push(b' ');
         }
-        m.extend_from_slice(w);
+        m.extend_from_slice(&w);
     }
     let last_is_args = all.last().is_some_and(|p| p.name == b"args");
     for p in shown {
@@ -12868,6 +12992,27 @@ mod tests {
         });
     }
 
+    #[test]
+    fn dict_attestation_follows_the_live_ensemble_and_its_targets() {
+        leak_free(|i| {
+            let attested = |i: &Interp| i.attested_identities(b"dict").is_some();
+            assert!(attested(i));
+            ok(i, b"rename ::tcl::dict::size ::saved_size");
+            ok(i, b"proc ::tcl::dict::size args {return replaced}");
+            assert!(!attested(i));
+            ok(
+                i,
+                b"rename ::tcl::dict::size {}; rename ::saved_size ::tcl::dict::size",
+            );
+            assert!(attested(i));
+            ok(
+                i,
+                b"namespace ensemble configure ::dict -map {size ::tcl::dict::size}",
+            );
+            assert!(!attested(i));
+        });
+    }
+
     /// The backing report says what the handler table holds: handlers, the
     /// engine's `TclOO` roots and the commands the object system binds in every
     /// object, handlers that only refuse, and absences; and nothing a script
@@ -12888,7 +13033,7 @@ mod tests {
             assert_eq!(before.of("oo::object"), RegisteredBacking::Object);
             assert_eq!(before.of("my"), RegisteredBacking::Object);
             assert_eq!(before.of("zipfs"), RegisteredBacking::Absent);
-            assert_eq!(before.of("tcl::dict::get"), RegisteredBacking::Absent);
+            assert_eq!(before.of("tcl::dict::get"), RegisteredBacking::Builtin);
             #[cfg(have_tommath)]
             assert_eq!(before.of("expr"), RegisteredBacking::Builtin);
             #[cfg(not(have_tommath))]

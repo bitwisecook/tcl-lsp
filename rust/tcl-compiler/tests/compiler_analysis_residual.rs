@@ -961,6 +961,7 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                 config,
                 dialect: Some(profile),
                 external_call_sites: None,
+                source_binding_files: None,
                 declared_commands: None,
             },
             &mut |req: &tcl_compiler::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
@@ -1502,6 +1503,7 @@ fn memoised_unit(
             config: tcl_lexer::LexerConfig::default(),
             dialect: Some(tcl_registry::model::ingress::resolve_environment(D).analyser_profile()),
             external_call_sites: None,
+            source_binding_files: None,
             declared_commands: None,
         },
         &mut |req: &tcl_compiler::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {

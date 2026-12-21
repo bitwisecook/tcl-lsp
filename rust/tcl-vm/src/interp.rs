@@ -883,6 +883,8 @@ pub(crate) struct PendingControl {
     /// builtin that reads its words as that compiled command does takes it
     /// at entry.
     pub(crate) release_compiled: Option<tcl_bytecode::ReleaseCompiled>,
+    /// Source words for an `INVOKE_REPLACE` command's arity message.
+    pub(crate) ensemble_usage: Option<crate::exec::EnsembleUsage>,
     /// Words an unknown-command handler's invocation adds before the words
     /// that missed, for the procedure activation it is about to start.
     pub(crate) handler_words: usize,
@@ -2333,6 +2335,10 @@ impl InterpState {
         // name it now answers to.
         let root_identity = match command {
             Command::Builtin(_) | Command::Native(_) => None,
+            Command::Ensemble(token) => match token.shipped_name() {
+                Some(identity) => Some(identity.to_owned()),
+                None => return true,
+            },
             Command::Object(_) => match self.registry_object_roots.get(name) {
                 Some(identity) => Some(identity.clone()),
                 None => return true,
@@ -3234,11 +3240,16 @@ impl Vm {
                 continue;
             }
             let key = spec.name.strip_prefix("::").unwrap_or(spec.name);
-            if !matches!(self.commands.get(key), Some(Command::Builtin(_)))
-                || self
+            let shipped = match self.commands.get(key) {
+                Some(Command::Builtin(_)) => self
                     .builtin_identity_for_key(key)
-                    .is_none_or(|identity| identity.trim_start_matches("::") != key)
-            {
+                    .is_some_and(|identity| identity.trim_start_matches("::") == key),
+                Some(Command::Ensemble(token)) => {
+                    self.shipped_ensemble_identity(token) == Some(key)
+                }
+                _ => false,
+            };
+            if !shipped {
                 continue;
             }
             let Some(generation) = self.visible_command_generation(key).copied() else {
@@ -3265,6 +3276,9 @@ impl Vm {
             .filter_map(|(key, command)| {
                 let backing = match command {
                     Command::Builtin(_) | Command::Native(_) => RegisteredBacking::Builtin,
+                    Command::Ensemble(token) if token.shipped_name().is_some() => {
+                        RegisteredBacking::Builtin
+                    }
                     Command::Object(_) if self.registry_object_roots.contains_key(key) => {
                         RegisteredBacking::Object
                     }
@@ -3284,6 +3298,9 @@ impl Vm {
     /// what it did before.
     fn attested_identities(&self, name: &str) -> Option<BTreeSet<GuardIdentity>> {
         let key = self.resolve_command_fqn(self.current_ns(), name)?;
+        if let Some(Command::Ensemble(token)) = self.commands.get(&key) {
+            self.shipped_ensemble_identity(token)?;
+        }
         let generation = *self.visible_command_generation(&key)?;
         self.guarded_commands
             .attested
@@ -3925,7 +3942,7 @@ impl Vm {
         token: &Rc<tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>>,
     ) {
         self.register_command(name, Command::Ensemble(Rc::clone(token)));
-        let namespace = self.current_ns_id();
+        let namespace = token.config().namespace;
         self.namespace_ensembles
             .entry(namespace)
             .or_default()
@@ -5172,6 +5189,59 @@ impl Vm {
             .is_some_and(|generation| self.guarded_commands.host.contains(generation))
     }
 
+    /// An ensemble can stand in for its registry command while the live map
+    /// and each target still use their shipped implementations.
+    fn shipped_ensemble_identity(
+        &self,
+        token: &tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>,
+    ) -> Option<&'static str> {
+        let identity = token.shipped_name()?;
+        let release = self.runtime_version();
+        if token.is_deleted()
+            || !token.has_shipped_config(release, |config, default| {
+                config.namespace == default.namespace
+                    && config.subcommands == default.subcommands
+                    && config.prefixes == default.prefixes
+                    && config.parameters == default.parameters
+                    && config.unknown.is_none()
+                    && default.unknown.is_none()
+                    && config.map.len() == default.map.len()
+                    && config.map.iter().zip(&default.map).all(
+                        |((member, prefix), (default_member, default_prefix))| {
+                            let ([target], [default_target]) =
+                                (prefix.as_slice(), default_prefix.as_slice())
+                            else {
+                                return false;
+                            };
+                            member == default_member
+                                && target.to_str().trim_start_matches("::")
+                                    == default_target.to_str().trim_start_matches("::")
+                        },
+                    )
+            })
+        {
+            return None;
+        }
+        let config = token.config_for(release);
+        config
+            .map
+            .iter()
+            .all(|(_, prefix)| {
+                let [target] = prefix.as_slice() else {
+                    return false;
+                };
+                let name = target.to_str();
+                let key = name.trim_start_matches("::");
+                matches!(self.commands.get(key), Some(Command::Builtin(_)))
+                    && !self.is_host_builtin(key)
+                    && self
+                        .builtin_identity_for_key(key)
+                        .is_some_and(|name| name.trim_start_matches("::") == key)
+                    && !self.command_has_execution_trace(&CommandSidecarKey::visible(key))
+            })
+            .then_some(identity)
+    }
+
     /// Whether every executable namespace recorded by a bare function agrees
     /// with the namespace in which an embedder wants to admit it.
     ///
@@ -5223,6 +5293,10 @@ impl Vm {
                         && self
                             .builtin_identity_for_key(&key)
                             .is_some_and(|found| found == binding.identity);
+                }
+                Some(Command::Ensemble(token)) => {
+                    return self.shipped_ensemble_identity(token)
+                        == Some(binding.identity.as_str());
                 }
                 Some(Command::Object(_)) => {
                     return self
@@ -5859,6 +5933,24 @@ impl Vm {
         out
     }
 
+    fn ensemble_members(&self, def: &EnsembleDef, shipped: bool) -> Vec<String> {
+        let mut subs = match (&def.subcommands, def.map.is_empty()) {
+            (Some(list), _) => list.clone(),
+            (None, false) if shipped => def.map.iter().map(|(key, _)| key.clone()).collect(),
+            (None, _) => self.exported_command_tails(def.namespace),
+        };
+        if !shipped {
+            for (key, _) in &def.map {
+                if !subs.contains(key) {
+                    subs.push(key.clone());
+                }
+            }
+        }
+        subs.sort();
+        subs.dedup();
+        subs
+    }
+
     /// Dispatch a `namespace ensemble` call (`ens ?param …? sub ?arg …?`):
     /// resolve `sub` against the ensemble's subcommands through the shared
     /// `tcl_cmd_core::ensemble` scan and invoke the mapped target (`-map`, else
@@ -5879,7 +5971,7 @@ impl Vm {
         token: &tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>,
         argv: &[Value],
     ) -> Completion<Value> {
-        let mut current = token.config();
+        let mut current = token.config_for(self.runtime_version());
         let mut reparsed = false;
         loop {
             // `-parameters` formals sit between the ensemble command and the
@@ -5895,17 +5987,7 @@ impl Vm {
             let params = &argv[layout.parameters];
             let sub = argv[layout.subcommand].to_str().to_string();
             let rest = &argv[layout.arguments..];
-            let mut subs: Vec<String> = match &e.subcommands {
-                Some(list) => list.clone(),
-                None => self.exported_command_tails(e.namespace),
-            };
-            for (key, _) in &e.map {
-                if !subs.contains(key) {
-                    subs.push(key.clone());
-                }
-            }
-            subs.sort();
-            subs.dedup();
+            let subs = self.ensemble_members(e, token.shipped_name().is_some());
             if let Some(index) =
                 tcl_cmd_core::ensemble::resolve_subcommand(&subs, sub.as_bytes(), e.prefixes)
             {
@@ -5924,12 +6006,32 @@ impl Vm {
                 );
                 full.extend_from_slice(params);
                 full.extend_from_slice(rest);
-                let target = full[0].to_str().to_string();
+                let target = full[0].to_str();
+                let target = if mapped.is_some()
+                    && token.shipped_name().is_some()
+                    && !target.starts_with("::")
+                {
+                    format!("::{target}")
+                } else {
+                    target.to_string()
+                };
                 let target_was_missing = mapped.is_none()
                     && self
                         .resolve_command_fqn(self.current_ns(), &target)
                         .is_none();
-                let mut completion = self.invoke_command(&target, &full[1..]);
+                let target_args = &full[1..];
+                // The member's usage replaces only its command name. A map
+                // prefix or ensemble parameters may insert additional words.
+                let mut completion = if token.shipped_name().is_some()
+                    && full.len() == rest.len() + 1
+                {
+                    let source = vec![Value::string(ens_name), Value::string(resolved.as_str())];
+                    self.with_ensemble_usage(target_args, source, 2, |vm| {
+                        vm.invoke_command(&target, target_args)
+                    })
+                } else {
+                    self.invoke_command(&target, target_args)
+                };
                 if target_was_missing && completion.code == Code::Error {
                     // The default target's fully-qualified spelling is an
                     // ensemble implementation detail. C rewrites only the
@@ -5949,7 +6051,7 @@ impl Vm {
                 let mut replacement = match self.ensemble_unknown(token, handler, argv) {
                     Ok(Some(prefix)) => prefix,
                     Ok(None) => {
-                        current = token.config();
+                        current = token.config_for(self.runtime_version());
                         continue;
                     }
                     Err(completion) => return completion,
@@ -5959,7 +6061,7 @@ impl Vm {
                 // The callback may have changed `-parameters` even when it
                 // returns a non-empty prefix, so the pre-callback slices above
                 // are no longer authoritative.
-                current = token.config();
+                current = token.config_for(self.runtime_version());
                 let Some(live_layout) = tcl_cmd_core::ensemble::invocation_layout(
                     argv.len(),
                     0,
@@ -15940,6 +16042,36 @@ mod family_b_tests {
             .prepare_command_guard("string", identity, domains)
             .expect("string stays attested after the pin");
         assert!(vm.check_command_guard(token, "string"));
+    }
+
+    #[test]
+    fn dict_intrinsic_guards_follow_the_live_ensemble_and_its_targets() {
+        use tcl_registry::IntrinsicId;
+
+        for mutation in [
+            "namespace ensemble configure ::dict -map {get ::list}",
+            "rename ::tcl::dict::get ::tcl::dict::original; proc ::tcl::dict::get args {}",
+        ] {
+            let mut vm = Vm::new();
+            vm.set_compiler(Box::new(BytecodeCompileService::default()));
+            let identity = GuardIdentity::registry_intrinsic_with_semantics(
+                IntrinsicId::DictGet.stable_id(),
+                IntrinsicId::DictGet.guard_semantics_key(vm.runtime_version()),
+            );
+            let domains = GuardDomains::one(GuardDomain::CommandEnvironment);
+            let token = vm
+                .prepare_command_guard("dict", identity, domains)
+                .expect("the shipped ensemble implements dict get");
+            assert!(vm.check_command_guard(token, "dict"));
+
+            eval_value(&mut vm, mutation);
+            assert!(!vm.check_command_guard(token, "dict"), "{mutation}");
+            assert_eq!(
+                vm.prepare_command_guard("dict", identity, domains),
+                Err(GuardError::IdentityUnavailable),
+                "{mutation}",
+            );
+        }
     }
 
     /// The sweep reads the generation the VM is pinned to and nothing an
