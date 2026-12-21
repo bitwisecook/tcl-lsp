@@ -1,0 +1,4 @@
+08650aec7edc3ad3f7fbefc6459d3fd70a5cc6053bbc79a3dd30e4e6e00612fe  target/debug/tcl
+ce1acbbd7d95ea18158449e9c4bb93c002a4d14efd00ad14f60e5fe3f6c7c469  target/debug/tclvm
+68883d03f7af4fcf2eed8e7a6de8b46eb8e686e70aea3b6b4965ca75f83a3672  target/debug/tcl-lsp-server
+e2e556ef21ac815e65f9c38eba36406cacd3561f546de7d1276e4ed509466c48  target/debug/examples/run_script
