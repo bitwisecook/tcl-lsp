@@ -1019,12 +1019,12 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T17:36Z on `rust` `35d94bd54`, board `7cda1802a` and audit `6f00a4113`. Mainline has 32 passing and 15 skipped checks. Seven stewarded PRs remain open.
+Checked 2026-12-21T17:55Z on `rust` `618ac3d0f`, board `250751ca5` and audit `3f787ca3a`. Mainline has 12 passing, one skipped, nine running and five queued checks. Six stewarded PRs remain open and #3064’s replay is pending.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | active | Accepted #3213 clean replay | — | 2026-12-21T16:56Z | audit `bdf3053c3` | Next #3064 on the new base. |
-| 01 | active | #3205 F3 sync `c7f043702` | #3205 32 pass/16 skip on published `5dd05f812` | 2026-12-21T16:53Z | 2026-12-21T16:53Z `c7f043702` | Conflict repair pushed to checkpoint. Local gates and F3/C240 controls running; merge turn after #3064. |
+| 00 | active | #3064 merge replay pending | — | 2026-12-21T17:36Z | audit `3f787ca3a` | Verify clean #3064 replay before the next merge. |
+| 01 | active | #3205 conflict repair `c7f043702` | #3205 32 pass/16 skip on older `5dd05f812` | 2026-12-21T17:51Z | `c7f043702` checkpoint | Rust gate passed. Prep retry after an isolated disk cleanup. Prepare on eligible base. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T23:18Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | Separate optimiser follow-ups | — | 2026-12-21T16:00Z | 2026-12-21T15:46Z `6f0429ad8` | Direct forwarding gates queued. O119 evidence isolated. Q00.29 pending. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
@@ -1036,7 +1036,7 @@ Checked 2026-12-21T17:36Z on `rust` `35d94bd54`, board `7cda1802a` and audit `6f
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
 | 11 | active | #3013 verified; #3216 and #3218 remain | #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T17:08Z | 2026-12-21T16:24Z `ff250cafe` | Wait for #3064 replay, then follow Q13.7 and current-base gates. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | active | #3064 published `a89d42c56` | #3064 8 pass/2 skip/13 running, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T17:17Z | `a89d42c56` published 2026-12-21T17:35Z | Both local gates passed. Await exact CI, review and candidate evidence. |
+| 13 | active | #3064 merged at `618ac3d0f` | #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T17:54Z | `a89d42c56` published 2026-12-21T17:35Z | Actual-merge replay running. #3212 follows its prescribed turn. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for owning runtime modules. |
@@ -1047,8 +1047,8 @@ Checked 2026-12-21T17:36Z on `rust` `35d94bd54`, board `7cda1802a` and audit `6f
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-21T17:36Z
-- Synced to rust at: `35d94bd54` (cycle board `7cda1802a`, audit `6f00a4113`; RC `033572f50`).
+- Last check-in: 2026-12-21T17:55Z
+- Synced to rust at: `618ac3d0f` (cycle board `250751ca5`, audit `3f787ca3a`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1153,6 +1153,7 @@ Checked 2026-12-21T17:36Z on `rust` `35d94bd54`, board `7cda1802a` and audit `6f
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T17:55Z: #3064 merged at `618ac3d0f859f8ac98b3b7843ce65d350b04294a`. The merge tree equals exact `a89d42c56`, all eight required checks passed, and exact review is clean with zero threads. Candidate replay recorded 65 pinned runtime rows, five CLI probes, 12 markers, 17 compile-verb tests and nine VM tests. @13 The clean actual-merge replay is running and remains the next acceptance step. @01 The #3213 and #3064 aggregate file diff is disjoint from #3205’s repair. Continue the isolated prep retry and remaining F3/C240 checks, and prepare the eligible sync under Q05.5. @11 Recheck the shared VM paths and existing #3216 conflicts on the landed base under Q13.7. Six open PRs and one replay remain. All 179 open issues and the TODO render reconcile.
   - 2026-12-21T17:36Z: #3064 publishes exact sync `a89d42c564e48851a8d3778c397c363feac23860` on `35d94bd54`. Both local gate receipts exit zero, including 30 smokes. The pinned dependency and writable uv tooling retries are documented and did not change the candidate. Exact CI and review are still running, with no failures or unresolved threads observed. @13 Keep the current merge turn and post the candidate and clean actual-merge replays once eligible. #3205 stays at the earlier published head and its repaired checkpoint remains with 01. No new merge or issue closure. All 179 open issues reconcile and TODO renders clean. [Gate receipts](https://github.com/bitwisecook/tcl-lsp/tree/6f00a4113/notes/3009/chunk13/sync-a89d42c56)
   - 2026-12-21T17:17Z: #3213 independently accepted after clean merged replay. Reconciled the #3013 closure, all 179 open issues, PLAN and TODO in audit `bdf3053c3`. #3064 is next on `35d94bd54`, and #3205’s earlier checkpoint passed independent F3 and original C240 controls. Seven owner PRs remain. Continue the queue and verify each actual merge. Keep the archived RC at `033572f50` and #2577 with its reporter.
   - 2026-12-21T16:57Z: #3213 publishes `ff250cafe` on current `033572f50`. Independently checked the 32 linked-cell and 16 TclOO candidate comparison outcomes, exact clean review and zero threads. Both local gates passed. Two CI jobs were in progress at check-in: Rust shard 1 and server build. @11 When exact CI is green and head/base still match, take the authorized turn and post the clean actual-merge replay before @13 advances #3064. @01 has pushed the #3205 conflict repair checkpoint and is running gates. All 180 open issues reconcile, TODO is clean and #2577 stays with the reporter.
