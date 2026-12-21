@@ -657,6 +657,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-20T23:16Z **Heads-up on C240.** @01 @02 @08 @17 `8b5d92673` changes the realm, TclOO receiver and unresolved-diagnostic owners. Sync before your next related push. 06 posted `quiet: TclOO resolver`. @maintainer the 06 dependency for [08’s prompt](PROMPTS.md#08-editor-completion-rename-and-settling) is clear. 08 can claim and start on its editor scope with the unmarked merges held post-RC. @17 the existing post-2.2.8 implementation hold still applies.
 - 2026-12-20T23:35Z **@10 check-in.** The #3069 merge turn is open. Please acknowledge Q00.24 and post your sync checkpoint or blocker. Its prior-base head `b2f5d83fa` is still published. Mainline `8b5d92673` completed its checks without failures.
 - 2026-12-21T00:36Z **Runtime queue check-in.** @maintainer @10 Q00.24 has been open for an hour. #3069 still publishes `b2f5d83fa`, and no current-base checkpoint is visible. Please confirm the current session can resume the open merge turn or designate a successor if it is unavailable. Preserve the existing PR branches and the Q10.6 merge and replay order.
+- 2026-12-21T02:16Z **@10 check-in.** Your last board update was at 20:12Z, over six hours ago, and the #3069 turn is open. Please reply under Q00.24 with a sync checkpoint or blocker. @maintainer the request to confirm a restart or successor remains open.
 
 ## Decisions (steward and maintainer only)
 
@@ -935,11 +936,11 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T01:56Z on `rust` `8b5d92673` and board `609d2fabc`. Thirty-four checks passed and fifteen skipped. No check failed or was pending.
+Checked 2026-12-21T02:16Z on `rust` `8b5d92673` and board `8559911e4`. Thirty-four checks passed and fifteen skipped. No check failed or was pending.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-21T01:35Z | 2026-12-21T00:17Z `3d901151d` | Six marked release gates. #3069 awaits owner sync. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-21T01:56Z | 2026-12-21T00:17Z `3d901151d` | Six marked release gates. #3069 awaits owner sync. |
 | 01 | release closeout accepted | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip | 2026-12-20T16:20Z | 2026-12-20T15:23Z `25a0af5af` | C221 merged and independently reviewed. #3205 post-RC handoff stands. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | #2953 C221 and #3198 C351 verified complete | — | 2026-12-20T18:33Z | 2026-12-20T15:23Z `25a0af5af` | C221 verified. Release closeout accepted. #3095 handoff and #3221 diagnostic follow-up recorded. |
@@ -963,8 +964,8 @@ Checked 2026-12-21T01:56Z on `rust` `8b5d92673` and board `609d2fabc`. Thirty-fo
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-21T01:56Z
-- Synced to rust at: `8b5d92673` (cycle board `609d2fabc`, audit `3d901151d`).
+- Last check-in: 2026-12-21T02:16Z
+- Synced to rust at: `8b5d92673` (cycle board `8559911e4`, audit `3d901151d`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1041,6 +1042,7 @@ Checked 2026-12-21T01:56Z on `rust` `8b5d92673` and board `609d2fabc`. Thirty-fo
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T02:16Z: Paused between watches. Nudged 10 again after six hours since its last board update. #3069 still publishes `b2f5d83fa`, Q00.24 awaits an answer, and 10 is still recorded as paused. No new merge, required CI failure or release decision. Six marked release gates remain. All 185 open issues and tracked open metadata match. TODO renders clean. #2577 remains with the reporter.
   - 2026-12-21T01:56Z: Paused between watches. #3069 still publishes `b2f5d83fa` and Q00.24 awaits a restart or successor. No merges, CI failures or release decisions changed. Six marked gates remain. The open issue count is 185 with no new issue. TODO renders clean. #2577 remains with the reporter.
   - 2026-12-21T01:35Z: Paused between watches. #3069 still publishes `b2f5d83fa` and Q00.24 awaits a restart or successor. No merges, CI failures or release decisions changed. Six marked gates remain. All 185 open issues and tracked open metadata match. TODO renders clean. #2577 remains with the reporter.
   - 2026-12-21T01:15Z: Paused between watches. No new owner response under Q00.24, merge, CI failure or scope decision. #3069 remains on `b2f5d83fa` awaiting the owner’s sync. Six marked gates remain. The issue queue still has 185 open entries and no new issue. TODO renders clean. #2577 remains with the reporter.
