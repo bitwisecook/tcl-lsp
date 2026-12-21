@@ -2544,13 +2544,14 @@ fn build_method(
 }
 
 fn method_location(vm: &Vm, body: &Value) -> Option<crate::cmd_frames::FrameOrigin> {
-    vm.literal_body_location(body).or_else(|| {
-        // Tcl 8.6 also locates a substituted body at its definition command.
-        if vm.runtime_version() == tcl_dialect::TclVersion::V8_6 {
-            return vm.command_frame.as_ref()?.definition_location();
-        }
-        None
-    })
+    if vm.runtime_version() == tcl_dialect::TclVersion::V8_6 {
+        // Tcl 8.6 reads word 3 of the original definition command.
+        return vm
+            .command_frame
+            .as_ref()?
+            .literal_argument_at_index(vm.lexer_config(), 3);
+    }
+    vm.literal_body_location(body)
 }
 
 fn def_method(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {

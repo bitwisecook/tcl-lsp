@@ -189,6 +189,11 @@ fn direct_substitutions(instruction: &Instruction) -> impl Iterator<Item = (&str
         .take(enclosing.len())
 }
 
+enum CommandWord {
+    FromStart(usize),
+    FromEnd(usize),
+}
+
 impl CommandFrame {
     pub(crate) fn new(asm: Rc<FunctionAsm>, context: FrameContext) -> Self {
         Self {
@@ -295,13 +300,12 @@ impl CommandFrame {
         )
     }
 
-    pub(crate) fn definition_location(&self) -> Option<FrameOrigin> {
-        let file = self.effective_file()?;
-        let (_, line) = self.position();
-        Some(FrameOrigin {
-            file: Some(file),
-            line_base: line.saturating_sub(1),
-        })
+    pub(crate) fn literal_argument_at_index(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        index: usize,
+    ) -> Option<FrameOrigin> {
+        self.literal_word_location(config, CommandWord::FromStart(index), None)
     }
 
     /// Locate a script's literal argument in the current command. Use the
@@ -313,6 +317,15 @@ impl CommandFrame {
         from_end: usize,
         value: &Value,
     ) -> Option<FrameOrigin> {
+        self.literal_word_location(config, CommandWord::FromEnd(from_end), Some(value))
+    }
+
+    fn literal_word_location(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        position: CommandWord,
+        value: Option<&Value>,
+    ) -> Option<FrameOrigin> {
         let file = self.effective_file()?;
         let (command, line) = self.position();
         let tokens = Lexer::with_config(command, config).tokenise_all().ok()?;
@@ -320,12 +333,17 @@ impl CommandFrame {
         let [entry] = grouped.as_slice() else {
             return None;
         };
-        let first = entry.words.len().checked_sub(from_end + 1)?;
-        let words = &entry.words[first..];
-        if words.iter().any(|word| word.expand) {
+        let (index, aligned_words) = match position {
+            CommandWord::FromStart(index) => (index, entry.words.get(..=index)?),
+            CommandWord::FromEnd(from_end) => {
+                let index = entry.words.len().checked_sub(from_end + 1)?;
+                (index, &entry.words[index..])
+            }
+        };
+        if aligned_words.iter().any(|word| word.expand) {
             return None;
         }
-        let word = &words[0];
+        let word = &entry.words[index];
         let [token] = tokens.get(word.tokens.clone())? else {
             return None;
         };
@@ -336,7 +354,7 @@ impl CommandFrame {
             TokenType::Esc => config.read_escapes(inner)?,
             _ => return None,
         };
-        if text.as_ref() != value.to_str().as_ref() {
+        if value.is_some_and(|value| text.as_ref() != value.to_str().as_ref()) {
             return None;
         }
         let line_offset = source_map.position_at(word.span.start()).line;

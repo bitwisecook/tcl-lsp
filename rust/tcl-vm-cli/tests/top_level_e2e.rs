@@ -308,6 +308,48 @@ c
 }
 
 #[test]
+fn info_frame_uses_the_release_selected_method_definition_word() {
+    let script = r"oo::class create C
+set body {return [info frame 0]}
+oo::define C method inlineDynamic {} $body
+oo::define C {
+    method blockDynamic {} $::body
+    method blockLiteral {
+    } {return [info frame 0]}
+}
+oo::define C method inlineLiteral {
+} {return [info frame 0]}
+set dynamicName namedDynamic
+oo::define C method $dynamicName {} {return [info frame 0]}
+C create o
+foreach method {inlineDynamic blockDynamic blockLiteral inlineLiteral namedDynamic} {
+    set frame [o $method]
+    puts [list $method [dict get $frame type] [dict get $frame line] [dict exists $frame file]]
+}
+";
+    assert_releases(
+        &["8.6"],
+        script,
+        false,
+        (
+            "inlineDynamic source 3 1\nblockDynamic proc 1 0\nblockLiteral source 7 1\ninlineLiteral source 9 1\nnamedDynamic proc 1 0\n",
+            "",
+            0,
+        ),
+    );
+    assert_releases(
+        &["9.0", "9.1"],
+        script,
+        false,
+        (
+            "inlineDynamic proc 1 0\nblockDynamic proc 1 0\nblockLiteral source 7 1\ninlineLiteral source 10 1\nnamedDynamic source 12 1\n",
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
 fn info_frame_retains_literal_bodies_defined_in_a_namespace() {
     let script = r"namespace eval N {
     proc p {} {return [info frame 0]}
