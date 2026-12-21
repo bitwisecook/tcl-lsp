@@ -33,6 +33,44 @@ use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
 use std::path::Path;
 use std::process::Command;
 
+/// #3222: spelling a substituted operand as a literal can select a
+/// different Tcl bytecode instruction.
+#[test]
+fn forwarding_an_increment_operand_preserves_native_dispatch() {
+    let program = r#"
+proc positive {} {
+    set n 9223372036854775807
+    set d 1
+    puts "positive=[incr n $d]"
+}
+proc negative {} {
+    set n -9223372036854775808
+    set d -1
+    puts "negative=[incr n $d]"
+}
+proc ordinary {} {
+    set n 40
+    set d 1
+    puts "ordinary=[incr n $d]"
+}
+positive
+negative
+ordinary
+"#;
+    for (series, tclsh) in tclshs_from("8.4") {
+        for dialect in [series, ""] {
+            let rewritten = statements_of(&opt_under(program, dialect));
+            let shell = Path::new(&tclsh);
+            let original = run_tclsh_file(shell, program).expect("reference run");
+            assert_eq!(
+                run_tclsh_file(shell, &rewritten).as_ref(),
+                Some(&original),
+                "profile tcl{dialect}, Tcl {series}:\n{rewritten}"
+            );
+        }
+    }
+}
+
 /// #2933: a command can store a different value from the inline opcode.
 #[test]
 fn an_increment_whose_result_depends_on_dispatch_is_not_forwarded() {
