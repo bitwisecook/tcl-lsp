@@ -1,0 +1,9 @@
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-worktrees/3013/rust/tcl-version)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-worktrees/3013/rust/tcl-lsp-server)
+   Compiling tcl-vm-cli v0.1.0 (/workspace/tcl-lsp-worktrees/3013/rust/tcl-vm-cli)
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-worktrees/3013/rust/tcl-cli)
+    Finished `dev` profile [unoptimized] target(s) in 23.68s
+    Finished `dev` profile [unoptimized] target(s) in 0.03s
+16/16 reference rows match the selected runtimes
+8/8 reference rows match the selected runtimes
+48 native comparisons, five fresh CLI/oracle runs and the settled LSP control passed.
