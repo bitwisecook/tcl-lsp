@@ -552,7 +552,7 @@ issue	github_state	state_reason	labels	audit_status
 3060	closed	completed	bug,registry	verified complete
 3070	closed	completed	bug,compiler	verified complete
 3071	open		bug,runtime,tclvm	reproduced
-3073	open		bug,runtime,tclvm	behaviour verified
+3073	closed	completed	bug,runtime,tclvm	verified complete
 3074	open		bug,runtime,tclvm	reproduced
 3076	open		bug,runtime,tclvm	reproduced
 3077	open		bug,runtime,tclvm	reproduced
