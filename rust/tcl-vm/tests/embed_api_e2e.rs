@@ -655,3 +655,59 @@ fn confined_stores_keep_a_taken_error_out_of_the_globals() {
         "a body confined to its own frame leaves no global behind"
     );
 }
+
+#[test]
+fn regexp_and_regsub_keep_the_host_store_refusal() {
+    use tcl_dialect::TclVersion;
+
+    for release in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let mut vm = vm();
+        vm.set_runtime_version(release);
+        vm.set_stores_confined(true);
+        for name in ["::m", "::m(key)"] {
+            let target = Value::string(name);
+            let set = vm.invoke_command("set", &[target.clone(), Value::string("b")]);
+            assert_eq!(set.code, Code::Error, "{release:?}: set {name}");
+            assert!(
+                set.result.to_str().contains("stores are confined"),
+                "{release:?}: {}",
+                set.result.to_str()
+            );
+
+            let regexp = vm.invoke_command(
+                "regexp",
+                &[Value::string("a"), Value::string("a"), target.clone()],
+            );
+            let regsub = vm.invoke_command(
+                "regsub",
+                &[
+                    Value::string("a"),
+                    Value::string("a"),
+                    Value::string("b"),
+                    target,
+                ],
+            );
+            for (command, result) in [("regexp", regexp), ("regsub", regsub)] {
+                assert_eq!(result.code, Code::Error, "{release:?}: {command} {name}");
+                assert_eq!(
+                    result.result.to_str(),
+                    set.result.to_str(),
+                    "{release:?}: {command} {name}"
+                );
+                assert_eq!(
+                    result.options.to_str(),
+                    set.options.to_str(),
+                    "{release:?}: {command} {name}"
+                );
+            }
+        }
+        vm.set_stores_confined(false);
+        assert_eq!(run(&mut vm, "info exists ::m"), "0");
+    }
+}

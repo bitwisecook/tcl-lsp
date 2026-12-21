@@ -345,6 +345,25 @@ pub(crate) struct CatchReq {
     pub(crate) evaluates_word: bool,
 }
 
+/// Original command words replaced by an ensemble implementation.
+pub(crate) struct EnsembleUsage {
+    args_address: usize,
+    source: Vec<Value>,
+    removed: usize,
+}
+
+impl EnsembleUsage {
+    /// A nested dispatch has a different argument vector and its own usage.
+    fn words(&self, args: &[Value]) -> Option<&[Value]> {
+        (self.args_address == args.as_ptr() as usize).then(|| &self.source[..self.removed])
+    }
+
+    pub(crate) fn prefix(&self, args: &[Value]) -> Option<String> {
+        self.words(args)
+            .map(|words| Value::list(words.to_vec()).to_str().to_string())
+    }
+}
+
 /// A `subst` deferred to the explicit stack: the template plus its three
 /// substitution switches. Parked in `Vm.pending.subst` by `cmd_subst` and drained
 /// into a subst activation (see [`Frame::subst`]), so a `yield` inside a `[…]`
@@ -1410,7 +1429,7 @@ fn irule(f: &mut Frame, op: BinOp) -> Result<(), Completion<Value>> {
 }
 
 /// The Tcl `wrong # args` usage message for a proc.
-fn proc_usage(proc: &ProcDef) -> String {
+fn proc_usage(proc: &ProcDef, rewritten: Option<&EnsembleUsage>, argv: &[Value]) -> String {
     // `proc.name` is the VM's unrooted key: construction-inverse tail —
     // an `rsplit` would misread a lone-colon name.
     let simple = proc.usage_name.as_deref().map_or_else(
@@ -1425,11 +1444,16 @@ fn proc_usage(proc: &ProcDef) -> String {
     // A multi-word `usage_name` (`apply lambdaExpr`, a method's `<obj> <method>`)
     // is already several leading words, not one name — split it so each is its
     // own (unbraced) list element rather than one `{apply lambdaExpr}` blob.
-    let mut elems: Vec<Value> = if proc.usage_name.is_some() {
-        simple.split(' ').map(Value::string).collect()
-    } else {
-        vec![Value::string(simple)]
-    };
+    let mut elems: Vec<Value> = rewritten.and_then(|usage| usage.words(argv)).map_or_else(
+        || {
+            if proc.usage_name.is_some() {
+                simple.split(' ').map(Value::string).collect()
+            } else {
+                vec![Value::string(simple)]
+            }
+        },
+        <[Value]>::to_vec,
+    );
     let mut suffix = "";
     for p in &proc.params {
         if p.name == "args" {
@@ -3025,12 +3049,20 @@ impl Vm {
                 self.set_local(&p.name, d.clone());
             } else {
                 self.pop_call_frame();
-                return Err(err(proc_usage(proc)));
+                return Err(err(proc_usage(
+                    proc,
+                    self.pending.ensemble_usage.as_ref(),
+                    argv,
+                )));
             }
         }
         if i < argv.len() {
             self.pop_call_frame();
-            return Err(err(proc_usage(proc)));
+            return Err(err(proc_usage(
+                proc,
+                self.pending.ensemble_usage.as_ref(),
+                argv,
+            )));
         }
         // The body resolves names in the proc's defining namespace — the exact
         // token it was bound in, not whatever currently answers to that name.
@@ -5314,9 +5346,8 @@ impl Vm {
             // implementation word on top. The first `opnd` original words (e.g.
             // `string equal`) are replaced by the popped implementation
             // (`::tcl::string::equal`); the effective command is
-            // `impl + words[opnd..]`. (The ensemble error-message rewrite C does
-            // via `TclInitRewriteEnsemble` is omitted — only the dispatch
-            // matters for execution.)
+            // `impl + words[opnd..]`. Keep the replaced words available for a
+            // native implementation's arity error (C's `TclInitRewriteEnsemble`).
             Op::INVOKE_REPLACE => {
                 let objc = usize::try_from(imm0(instr)).unwrap_or(0);
                 let opnd = usize::try_from(imm_at(instr, 1)).unwrap_or(0);
@@ -5333,11 +5364,13 @@ impl Vm {
                 let _entered_range = f.take_entered_command();
                 let mut rewritten = Vec::with_capacity(objc.saturating_sub(opnd) + 1);
                 rewritten.push(repl);
-                if opnd < words.len() {
-                    rewritten.extend_from_slice(&words[opnd..]);
-                }
+                let removed = opnd.min(words.len());
+                rewritten.extend_from_slice(&words[removed..]);
                 self.pending.release_compiled = None;
-                match self.dispatch_words_in_unit(f, &rewritten, None, None) {
+                let outcome = self.with_ensemble_usage(&rewritten[1..], words, removed, |vm| {
+                    vm.dispatch_words_in_unit(f, &rewritten, None, None)
+                });
+                match outcome {
                     Ok(Some(call)) => return call,
                     Ok(None) => {}
                     Err(c) => {
@@ -6634,6 +6667,23 @@ impl Vm {
             }
             None => Err(command_lookup_error(&name)),
         }
+    }
+
+    pub(crate) fn with_ensemble_usage<T>(
+        &mut self,
+        args: &[Value],
+        source: Vec<Value>,
+        removed: usize,
+        invoke: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let saved = self.pending.ensemble_usage.replace(EnsembleUsage {
+            args_address: args.as_ptr() as usize,
+            source,
+            removed,
+        });
+        let result = invoke(self);
+        self.pending.ensemble_usage = saved;
+        result
     }
 
     /// Dispatch a fully-resolved command by `name` + `argv` to a completion —

@@ -373,6 +373,7 @@ mod tests {
                 config: tcl_lexer::LexerConfig::for_profile(Some(profile)),
                 dialect: Some(profile),
                 external_call_sites: None,
+                source_binding_files: None,
                 declared_commands: Some(&declared),
             },
         )

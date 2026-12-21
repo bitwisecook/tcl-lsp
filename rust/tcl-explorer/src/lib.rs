@@ -258,6 +258,7 @@ fn pipeline(
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
             external_call_sites,
+            source_binding_files: None,
             declared_commands: Some(&declared),
         },
     )

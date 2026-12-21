@@ -29,12 +29,58 @@
 //! The `<encoded-name>` for a full-path is `~Common~name` (slashes become
 //! tildes).
 
+use bigip_control::api::{ObjectRequest, object_path};
+use bigip_control::http::{Method, Response};
 use serde_json::Value;
 
 use super::auth::Credentials;
 use super::rest;
 
-pub use bigip_control::objects::{object_kind_names, object_to_scf_stanza};
+/// Every object kind `push` and `pull` handle, with the `(module, type)` URI
+/// segments each maps to.
+///
+/// The one source of truth for the set: `cli.rs` builds both subcommands'
+/// `value_parser` from [`OBJECT_KINDS`], and [`kind_to_endpoint`] resolves
+/// against these rows. The set used to be written out three times — twice in
+/// clap and once in the match plus its error string — and the copies had
+/// drifted: clap allowed four kinds while the three monitor and data-group
+/// kinds were implemented, endpoint-mapped, and named as supported in an
+/// error the user could never reach, because clap rejected the value first
+/// (#2073).
+///
+/// Sorted, so the generated help and the error text list kinds in one order.
+pub const OBJECT_KINDS: &[(&str, (&str, &str))] = &[
+    ("data-group-internal", ("ltm", "data-group/internal")),
+    ("monitor-http", ("ltm", "monitor/http")),
+    ("monitor-tcp", ("ltm", "monitor/tcp")),
+    ("node", ("ltm", "node")),
+    ("pool", ("ltm", "pool")),
+    ("rule", ("ltm", "rule")),
+    ("virtual", ("ltm", "virtual")),
+];
+
+/// The kind names alone, for clap's `value_parser`.
+#[must_use]
+pub fn object_kind_names() -> Vec<&'static str> {
+    OBJECT_KINDS.iter().map(|&(kind, _)| kind).collect()
+}
+
+/// Map a `kind` name to its `(module, type)` URI segments, or an error string
+/// for an unknown kind.
+fn kind_to_endpoint(kind: &str) -> Result<(&'static str, &'static str), String> {
+    OBJECT_KINDS
+        .iter()
+        .find(|&&(name, _)| name == kind)
+        .map(|&(_, endpoint)| endpoint)
+        .ok_or_else(|| {
+            let supported = object_kind_names()
+                .iter()
+                .map(|kind| format!("'{kind}'"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("unsupported object kind '{kind}' (supported: [{supported}])")
+        })
+}
 
 /// The PUT/POST endpoint a `--dry-run` would target, plus the human verb label.
 pub struct DryRunPlan {
@@ -64,6 +110,12 @@ pub fn dry_run_plan(payload: &Value, create: bool) -> DryRunPlan {
     }
 }
 
+fn response_kind(module: &str, object_type: &str) -> String {
+    let path = object_type.replace('/', ":");
+    let leaf = object_type.rsplit('/').next().unwrap_or(object_type);
+    format!("tm:{module}:{path}:{leaf}state")
+}
+
 pub fn pull_object(
     credentials: &Credentials,
     kind: &str,
@@ -71,9 +123,22 @@ pub fn pull_object(
     insecure: bool,
     timeout: f64,
 ) -> Result<Value, String> {
+    let (module, object_type) = kind_to_endpoint(kind)?;
+    let path = object_path(&format!("/mgmt/tm/{module}/{object_type}"), full_path);
     let appliance =
         rest::appliance(credentials, insecure, timeout).map_err(|error| error.to_string())?;
-    appliance.pull_object(kind, full_path)
+    appliance
+        .api()
+        .object(ObjectRequest {
+            method: Method::GET,
+            path: &path,
+            payload: None,
+            kind: &response_kind(module, object_type),
+            full_path: Some(full_path),
+            projected: false,
+        })
+        .map(Response::into_body)
+        .map_err(|error| error.to_string())
 }
 
 pub fn push_object(
@@ -84,9 +149,120 @@ pub fn push_object(
     insecure: bool,
     timeout: f64,
 ) -> Result<Value, String> {
+    let (module, object_type) = kind_to_endpoint(kind)?;
+    let collection = format!("/mgmt/tm/{module}/{object_type}");
+    let (method, path) = if create {
+        (Method::POST, collection)
+    } else {
+        let full_path = nonempty_str(payload.get("fullPath"))
+            .or_else(|| nonempty_str(payload.get("name")))
+            .ok_or("payload must include fullPath or name")?;
+        (Method::PUT, object_path(&collection, full_path))
+    };
     let appliance =
         rest::appliance(credentials, insecure, timeout).map_err(|error| error.to_string())?;
-    appliance.push_object(kind, payload, create)
+    appliance
+        .api()
+        .object(ObjectRequest {
+            method,
+            path: &path,
+            payload: Some(payload),
+            kind: &response_kind(module, object_type),
+            full_path: payload.get("fullPath").and_then(Value::as_str),
+            projected: false,
+        })
+        .map(Response::into_body)
+        .map_err(|error| error.to_string())
+}
+
+/// A JSON string field, treating empty strings as absent.
+fn nonempty_str(v: Option<&Value>) -> Option<&str> {
+    v.and_then(Value::as_str).filter(|x| !x.is_empty())
+}
+
+/// Render an iControl REST object as an SCF stanza (best-effort) for virtuals,
+/// pools, nodes, and rules.
+#[must_use]
+pub fn object_to_scf_stanza(kind: &str, obj: &Value) -> String {
+    let s = nonempty_str;
+    let name = s(obj.get("fullPath"))
+        .or_else(|| obj.get("name").and_then(Value::as_str))
+        .unwrap_or("");
+    match kind {
+        "virtual" => {
+            let mut lines = vec![format!("ltm virtual {name} {{")];
+            if let Some(d) = s(obj.get("destination")) {
+                lines.push(format!("    destination {d}"));
+            }
+            if let Some(p) = s(obj.get("pool")) {
+                lines.push(format!("    pool {p}"));
+            }
+            if let Some(rules) = obj.get("rules").and_then(Value::as_array)
+                && !rules.is_empty()
+            {
+                lines.push("    rules {".to_owned());
+                for r in rules {
+                    if let Some(r) = r.as_str() {
+                        lines.push(format!("        {r}"));
+                    }
+                }
+                lines.push("    }".to_owned());
+            }
+            lines.push("}".to_owned());
+            lines.join("\n") + "\n"
+        }
+        "pool" => {
+            let mut lines = vec![format!("ltm pool {name} {{")];
+            let members = obj
+                .get("membersReference")
+                .and_then(|m| m.get("items"))
+                .and_then(Value::as_array)
+                .or_else(|| obj.get("members").and_then(Value::as_array));
+            if let Some(members) = members
+                && !members.is_empty()
+            {
+                lines.push("    members {".to_owned());
+                for m in members {
+                    let mname = s(m.get("fullPath"))
+                        .or_else(|| m.get("name").and_then(Value::as_str))
+                        .unwrap_or("");
+                    lines.push(format!("        {mname} {{"));
+                    if let Some(a) = s(m.get("address")) {
+                        lines.push(format!("            address {a}"));
+                    }
+                    lines.push("        }".to_owned());
+                }
+                lines.push("    }".to_owned());
+            }
+            if let Some(m) = s(obj.get("monitor")) {
+                lines.push(format!("    monitor {m}"));
+            }
+            if let Some(lb) = s(obj.get("loadBalancingMode")) {
+                lines.push(format!("    load-balancing-mode {lb}"));
+            }
+            lines.push("}".to_owned());
+            lines.join("\n") + "\n"
+        }
+        "node" => {
+            let mut lines = vec![format!("ltm node {name} {{")];
+            if let Some(a) = s(obj.get("address")) {
+                lines.push(format!("    address {a}"));
+            }
+            lines.push("}".to_owned());
+            lines.join("\n") + "\n"
+        }
+        "rule" => {
+            let body = obj
+                .get("apiAnonymous")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            format!("ltm rule {name} {{\n{body}\n}}\n")
+        }
+        _ => {
+            let json = serde_json::to_string(obj).unwrap_or_default();
+            format!("# {kind} {name}\n# {json}\n")
+        }
+    }
 }
 
 /// Parse a JSON payload, reproducing the

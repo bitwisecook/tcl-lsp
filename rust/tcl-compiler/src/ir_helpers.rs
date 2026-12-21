@@ -1789,6 +1789,57 @@ pub(crate) fn in_frame_expression_arg_indices(
     descend
 }
 
+/// Recover the written substitutions in one expression using expression
+/// token boundaries. A braced expression operand is literal, while a quoted
+/// operand substitutes brackets even when they are surrounded by braces.
+pub(crate) fn expression_substitution_tokens(
+    expression: &str,
+    base: u32,
+    registry: Option<&CommandRegistry>,
+    config: LexerConfig,
+) -> Option<Vec<tcl_lexer::Token>> {
+    use tcl_lexer::{ExprTokenType, Token};
+
+    let profile = registry
+        .and_then(CommandRegistry::profile)
+        .unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
+    let (tokens, incomplete) = tcl_lexer::tokenise_expr_checked_for_profile(expression, profile);
+    if incomplete {
+        return None;
+    }
+    let mut substitutions = Vec::new();
+    for token in tokens {
+        let start = base + token.start;
+        let end = base + token.end;
+        match token.kind {
+            ExprTokenType::Command => substitutions.push(Token::with_content_offset(
+                TokenType::Cmd,
+                Span::new(start, end),
+                1,
+            )),
+            ExprTokenType::Variable => substitutions.push(Token::with_content_offset(
+                TokenType::Var,
+                Span::new(start, end + 1),
+                if token.text.starts_with("${") { 2 } else { 1 },
+            )),
+            ExprTokenType::String if token.text.starts_with('"') => {
+                for mut inner in tcl_lexer::Lexer::with_config(&token.text, config)
+                    .tokenise_all()
+                    .ok()?
+                {
+                    if matches!(inner.kind, TokenType::Cmd | TokenType::Var) {
+                        inner.span =
+                            Span::new(start + inner.span.start(), start + inner.span.end());
+                        substitutions.push(inner);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    Some(substitutions)
+}
+
 /// Descend the brace-quoted words a recovered command evaluates **in this
 /// frame**: an expression, and a protected script.
 ///

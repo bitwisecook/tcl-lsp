@@ -36,5 +36,6 @@ rust/tcl-userdirs
 rust/tcl-version
 rust/tcl-vm
 rust/vendor/unicode-segmentation
+rust/.deps/bigip-conf-tree-rs/crates/bigip-catalogue
 rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
 rust/.deps/bigip-conf-tree-rs/crates/bigip-object
