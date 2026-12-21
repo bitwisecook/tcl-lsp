@@ -350,6 +350,44 @@ foreach method {inlineDynamic blockDynamic blockLiteral inlineLiteral namedDynam
 }
 
 #[test]
+fn info_frame_reads_the_caller_of_a_tailcall() {
+    let script = r"proc summary {frame} {
+    set owner {}
+    if {[dict exists $frame proc]} {set owner [dict get $frame proc]}
+    list [dict get $frame cmd] $owner
+}
+proc direct {} {tailcall info frame 0}
+proc dynamic {} {
+    set dispatch tailcall
+    $dispatch info frame 0
+}
+proc nested {} {direct}
+interp alias {} aliased {} direct
+puts [list direct [summary [direct]]]
+puts [list dynamic [summary [dynamic]]]
+puts [list nested [summary [nested]]]
+puts [list aliased [summary [aliased]]]
+puts [list coroutine [summary [coroutine c direct]]]
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            concat!(
+                "direct {direct {}}\n",
+                "dynamic {dynamic {}}\n",
+                "nested {direct ::nested}\n",
+                "aliased {aliased {}}\n",
+                "coroutine {{coroutine c direct} {}}\n",
+            ),
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
 fn info_frame_retains_literal_bodies_defined_in_a_namespace() {
     let script = r"namespace eval N {
     proc p {} {return [info frame 0]}
