@@ -16,16 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use bigip_control::{managed::collect_ssh_configuration, ssh::SshConnection};
+use bigip_control::appliance::UcsName;
+use bigip_control::managed::timeout_from_seconds;
+use bigip_control::ssh::{self, Collect, SshConnection, SshError};
 
 use super::auth::{Credentials, xdg_config_dir};
 
-pub(in crate::commands) fn connection(credentials: &Credentials) -> SshConnection<'_> {
+fn connection(credentials: &Credentials) -> SshConnection {
     SshConnection {
-        host: &credentials.host,
+        host: credentials.host.clone(),
         port: credentials.ssh_port,
-        user: &credentials.user,
-        password: &credentials.password,
+        username: credentials.user.clone(),
+        password: credentials.password.clone(),
         known_hosts: xdg_config_dir().join("known_hosts"),
     }
 }
@@ -36,5 +38,30 @@ pub fn fetch(
     timeout: f64,
     name: &str,
 ) -> Result<(String, Option<Vec<u8>>), String> {
-    collect_ssh_configuration(&connection(credentials), fmt, timeout, name)
+    let collect = match fmt {
+        "scf" => Collect::Scf,
+        "ucs" => Collect::Ucs,
+        "both" => Collect::Both,
+        _ => return Err(format!("unsupported fetch format: {fmt}")),
+    };
+    let timeout = if timeout > 0.0 {
+        Some(timeout_from_seconds(timeout).map_err(|error| error.to_string())?)
+    } else {
+        None
+    };
+    let name = name.parse::<UcsName>().map_err(|error| error.to_string())?;
+    let collected =
+        ssh::fetch(&connection(credentials), collect, &name, timeout).map_err(|error| {
+            let connection_error = matches!(error, SshError::Protocol(_) | SshError::Io(_));
+            let error = anyhow::Error::new(error);
+            if connection_error {
+                format!(
+                    "ssh connect to {}:{}: {error:#}",
+                    credentials.host, credentials.ssh_port
+                )
+            } else {
+                format!("{error:#}")
+            }
+        })?;
+    Ok((collected.scf, collected.ucs))
 }

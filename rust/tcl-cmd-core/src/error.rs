@@ -148,6 +148,21 @@ impl CmdError {
         Self::with_error_code(message, "TCL ARGUMENT FORMAT")
     }
 
+    /// The release-specific wrapper for a failed regexp or regsub store.
+    /// The variable spelling remains byte-exact for the runtime adapters.
+    #[must_use]
+    pub fn regex_variable_store_message(
+        version: tcl_dialect::TclVersion,
+        name: &[u8],
+    ) -> Option<Vec<u8>> {
+        version.regex_store_error_names_variable().then(|| {
+            let mut message = b"couldn't set variable \"".to_vec();
+            message.extend_from_slice(name);
+            message.push(b'"');
+            message
+        })
+    }
+
     /// A failed variable access, `can't <op> "<name>": <reason>`, with the
     /// code of the stage that failed (`tclVar.c`): a lookup by name sets
     /// `TCL LOOKUP VARNAME <base>`, or `TCL LOOKUP ELEMENT <key>` for an

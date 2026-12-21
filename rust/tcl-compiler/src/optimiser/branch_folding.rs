@@ -523,6 +523,7 @@ mod tests {
                 deferred_writes: crate::ir::DeferredWrites::default(),
                 reference_bodies: crate::ir::ReferenceBodies::default(),
                 declared_frame_effects: std::collections::BTreeMap::new(),
+                source_binding_files: std::sync::Arc::default(),
             },
             cfg_module: crate::cfg::CfgModule {
                 top_level: fu.cfg.clone(),
