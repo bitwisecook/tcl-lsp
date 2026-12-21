@@ -1,0 +1,73 @@
+{
+  "product": "618ac3d0f859f8ac98b3b7843ce65d350b04294a",
+  "binary_sha256": "1074f17689f25c0cb31fe255300bc5e642b7a1e8e500fc13a1298346adb3caf6",
+  "build": "cargo build --locked --example run_script in the standalone runtime crate with an empty isolated target and Tcl 9.0.5 libtommath",
+  "fixture": "c129-return-error.tcl",
+  "comparisons": [
+    {
+      "patchlevel": "8.4.20",
+      "reference": {
+        "stdout": "k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n\"expr {1/0}\"\n    (procedure \"k\" line 1)\n    invoked from within\n\"k\"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n\"expr {$n/0}\"\n    (procedure \"d\" line 1)\n    invoked from within\n\"d 1\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n\"expr {1/0}\"\n    (procedure \"k\" line 1)\n    invoked from within\n\"k\"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n\"expr {$n/0}\"\n    (procedure \"d\" line 1)\n    invoked from within\n\"d 1\"\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "8.5.19",
+      "reference": {
+        "stdout": "k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    invoked from within\n\"expr {1/0}\"\n    (procedure \"k\" line 1)\n    invoked from within\n\"k\"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n\"expr {$n/0}\"\n    (procedure \"d\" line 1)\n    invoked from within\n\"d 1\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    invoked from within\n\"expr {1/0}\"\n    (procedure \"k\" line 1)\n    invoked from within\n\"k\"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n\"expr {$n/0}\"\n    (procedure \"d\" line 1)\n    invoked from within\n\"d 1\"\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "8.6.18",
+      "reference": {
+        "stdout": "k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    invoked from within\n\"expr {1/0}\"\n    (procedure \"k\" line 1)\n    invoked from within\n\"k\"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n\"expr {$n/0}\"\n    (procedure \"d\" line 1)\n    invoked from within\n\"d 1\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    invoked from within\n\"expr {1/0}\"\n    (procedure \"k\" line 1)\n    invoked from within\n\"k\"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n\"expr {$n/0}\"\n    (procedure \"d\" line 1)\n    invoked from within\n\"d 1\"\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "9.0.5",
+      "reference": {
+        "stdout": "k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    invoked from within\n\"expr {1/0}\"\n    (procedure \"k\" line 1)\n    invoked from within\n\"k\"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n\"expr {$n/0}\"\n    (procedure \"d\" line 1)\n    invoked from within\n\"d 1\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    invoked from within\n\"expr {1/0}\"\n    (procedure \"k\" line 1)\n    invoked from within\n\"k\"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n\"expr {$n/0}\"\n    (procedure \"d\" line 1)\n    invoked from within\n\"d 1\"\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "patchlevel": "9.1.0",
+      "reference": {
+        "stdout": "k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    invoked from within\n\"expr {1/0}\"\n    (procedure \"k\" line 1)\n    invoked from within\n\"k\"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n\"expr {$n/0}\"\n    (procedure \"d\" line 1)\n    invoked from within\n\"d 1\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    invoked from within\n\"expr {1/0}\"\n    (procedure \"k\" line 1)\n    invoked from within\n\"k\"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n\"expr {$n/0}\"\n    (procedure \"d\" line 1)\n    invoked from within\n\"d 1\"\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  ]
+}
