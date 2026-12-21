@@ -3153,7 +3153,7 @@ fn native_increment_dispatch_release(ctx: &PassContext<'_>) -> Option<tcl_dialec
 
 fn may_dispatch_native_increment(ctx: &PassContext<'_>, written: &str) -> bool {
     use tcl_registry::native_lowering::{CellUpdate, NativeLowering};
-    use tcl_syntax::naming::{canonical_written_command, is_qualified};
+    use tcl_syntax::naming::{canonical_written_command, key_holder_and_tail};
 
     let head = canonical_written_command(written);
     ctx.registry.is_none_or(|registry| {
@@ -3163,7 +3163,8 @@ fn may_dispatch_native_increment(ctx: &PassContext<'_>, written: &str) -> bool {
     }) || !ctx.command_mutations.observed_proc_binding(&head)
         || ctx.command_mutations.has_unnameable_rebinding_subject()
         // The interpolation scanner does not know the executing namespace.
-        || (!is_qualified(head.as_bytes()) && ctx.command_mutations.rebinds_tail_outside_global(&head))
+        || (!head.starts_with("::")
+            && ctx.command_mutations.rebinds_tail_outside_global(key_holder_and_tail(&head).1))
 }
 
 /// Return the variable name inside a `$var` or `${var}` word, or

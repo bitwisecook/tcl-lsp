@@ -102,15 +102,22 @@ ordinary
 #[test]
 fn interpolating_an_increment_under_a_namespace_local_rename_preserves_dispatch() {
     let program = r#"
-namespace eval ns {}
-rename incr ns::plus
-proc ::ns::p {} {
+namespace eval ns::nested {}
+rename incr ns::nested::plus
+proc ::ns::nested::bare_head {} {
     set n 9223372036854775807
     set d 1
-    puts "value=[plus n $d]"
+    puts "bare=[plus n $d]"
     puts $n
 }
-ns::p
+proc ::ns::relative_head {} {
+    set n 9223372036854775807
+    set d 1
+    puts "relative=[nested::plus n $d]"
+    puts $n
+}
+ns::nested::bare_head
+ns::relative_head
 "#;
     for (series, tclsh) in tclshs_from("9.0") {
         for dialect in ["tcl".to_owned(), format!("tcl{series}")] {
