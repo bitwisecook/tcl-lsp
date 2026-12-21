@@ -1,0 +1,7 @@
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+==> Checking WASM command backing coverage is in sync (cargo xtask)
+cd /workspace/tcl-lsp-chunk-10-3040/ && cargo xtask command-backing --check
+     Running `target/debug/xtask command-backing --check`
+OK: all 393 core registry commands declare a backing the WASM runtime bears out.
