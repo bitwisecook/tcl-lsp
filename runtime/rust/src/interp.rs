@@ -8898,35 +8898,39 @@ impl Interp {
         } else {
             &[]
         };
-        let pushed = located.len();
-        if pushed > 0 {
-            let mut locs = self.arg_locs.borrow_mut();
-            let argv_end = argv.as_ptr_range().end;
-            for &idx in located {
-                locs.push(ArgLoc {
-                    obj: argv[idx],
-                    file: file.clone(),
-                    line: arg_lines[idx],
-                    argv_end,
-                    index: idx,
-                });
-            }
-        }
+        let keep = self.push_arg_locations(&argv, &arg_lines, file.as_ref(), located);
         *self.arg_lines.borrow_mut() = arg_lines;
         let code = if literals.is_empty() {
             self.dispatch(&argv)
         } else {
             self.dispatch_with_literals(&argv, literals.into_iter())
         };
-        if pushed > 0 {
-            let mut locs = self.arg_locs.borrow_mut();
-            let keep = locs.len() - pushed;
-            locs.truncate(keep);
-        }
+        self.arg_locs.borrow_mut().truncate(keep);
         // Safe to release argv now: a command that made an argv element its
         // result did so via set_obj_result, which holds an independent +1.
         release_all(&argv);
         code
+    }
+
+    /// Finish building location entries before dispatch can recurse.
+    fn push_arg_locations(
+        &self,
+        argv: &[*mut TclObj],
+        arg_lines: &[u32],
+        file: Option<&Rc<[u8]>>,
+        indices: &[usize],
+    ) -> usize {
+        let mut locations = self.arg_locs.borrow_mut();
+        let keep = locations.len();
+        let argv_end = argv.as_ptr_range().end;
+        locations.extend(indices.iter().map(|&index| ArgLoc {
+            obj: argv[index],
+            file: file.cloned(),
+            line: arg_lines[index],
+            argv_end,
+            index,
+        }));
+        keep
     }
 
     fn dispatch_with_literals(
