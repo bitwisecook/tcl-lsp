@@ -18,5 +18,15 @@ the uv directories into the worktree.
 - [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50859415130)
 - [Exact review request](https://github.com/bitwisecook/tcl-lsp/pull/3064#issuecomment-7920905053)
 
-Fresh candidate and clean merged replay evidence will be recorded after
-the corresponding runs.
+Fresh TclVM matched all 65 comparisons on Tcl 8.4.20 through 9.1.0,
+and all five CLI freshness probes passed. The live bytecode comparison
+matched the 9, 15 and 21 Tcl 9.1 instructions for append-scalar,
+while-simple and for-loop. All 12 procedure marker controls agreed.
+The 17 CLI compile-verb and nine focused VM cases passed.
+
+- [Pinned TclVM replay](pinned.log) and [CLI freshness probe](fresh-probe.json)
+- [Live bytecode](bytecode-compare.txt) and [procedure markers](procedure-markers.txt)
+- [Compile verbs](compile-verbs.log) and [TclVM regressions](vm-focused.log)
+- [Clean exact review](https://github.com/bitwisecook/tcl-lsp/pull/3064#issuecomment-7920965278)
+
+The clean merged replay remains pending.

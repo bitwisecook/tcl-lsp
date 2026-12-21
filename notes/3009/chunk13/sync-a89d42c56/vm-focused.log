@@ -1,0 +1,40 @@
+   Compiling hybrid-array v0.4.15
+   Compiling serde_core v1.0.230
+   Compiling nix v0.32.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-host-native)
+   Compiling digest v0.11.3
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling serde v1.0.230
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-runtime-api)
+   Compiling postcard v1.2.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bytecode)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-registry)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-vm)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-compiler)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 03s
+     Running tests/error_info_text_e2e.rs (target/debug/build/tcl-vm/d4f05a0a88c4d73f/out/error_info_text_e2e-d4f05a0a88c4d73f)
+
+running 7 tests
+test error_info_inline_body_command_keeps_trailing_whitespace ... ok
+test a_floating_point_division_by_zero_is_not_folded_to_an_error ... ok
+test error_info_keeps_trailing_whitespace ... ok
+test error_info_logs_a_folded_expr_failure_as_already_raised ... ok
+test error_info_truncates_long_lambda_and_procedure_names ... ok
+test error_info_names_an_apply_lambda ... ok
+test error_info_names_the_command_inside_a_substitution ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+     Running tests/release_running_bytecode_e2e.rs (target/debug/build/tcl-vm/ae641fe577d5d13e/out/release_running_bytecode_e2e-ae641fe577d5d13e)
+
+running 2 tests
+test nested_replay_preserves_words_already_evaluated ... ok
+test running_bytecode_sees_a_command_table_change_as_its_release_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.75s

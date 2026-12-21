@@ -1,0 +1,147 @@
+   Compiling syn v3.0.10
+   Compiling zeroize v1.9.2
+   Compiling smallvec v1.16.6
+   Compiling allocator-api2 v0.2.22
+   Compiling hybrid-array v0.4.15
+   Compiling hashbrown v0.17.2
+   Compiling der v0.8.3
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling indexmap v2.14.2
+   Compiling digest v0.11.3
+   Compiling serde_json v1.0.157
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling sha1 v0.11.0
+   Compiling crypto-bigint v0.7.12
+   Compiling spki v0.8.1
+   Compiling hmac v0.13.0
+   Compiling pkcs8 v0.11.0
+   Compiling sec1 v0.8.1
+   Compiling signature v3.0.0
+   Compiling pkcs1 v0.8.0
+   Compiling hex v0.4.3
+   Compiling strum v0.28.0
+   Compiling bigip-object v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/.deps/bigip-conf-tree-rs/crates/bigip-object)
+   Compiling spdx v0.13.7
+   Compiling uuid v1.29.3
+   Compiling ordered-float v5.5.1
+   Compiling xml-rs v0.8.29
+   Compiling base64 v0.22.1
+   Compiling elliptic-curve v0.14.3
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.230
+   Compiling ref-cast-impl v1.0.27
+   Compiling displaydoc v0.2.7
+   Compiling primefield v0.14.0
+   Compiling wnaf v0.14.1
+   Compiling ref-cast v1.0.27
+   Compiling rfc6979 v0.6.0
+   Compiling ecdsa v0.17.1
+   Compiling fluent-uri v0.4.1
+   Compiling thiserror v2.0.21
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lexer)
+   Compiling cobs v0.3.0
+   Compiling asn1-rs v0.7.2
+   Compiling primeorder v0.14.0
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-syntax)
+   Compiling crypto-primes v0.7.2
+   Compiling oid-registry v0.8.1
+   Compiling serde v1.0.230
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-runtime-api)
+   Compiling postcard v1.2.0
+   Compiling bigip-catalogue v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/.deps/bigip-conf-tree-rs/crates/bigip-catalogue)
+   Compiling der-parser v10.0.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bytecode)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling x509-parser v0.18.1
+   Compiling rsa v0.10.0
+   Compiling p256 v0.14.0
+   Compiling p384 v0.14.0
+   Compiling purl v0.1.6
+   Compiling pin-project-lite v0.2.19
+   Compiling tcl-cache v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cache)
+   Compiling cyclonedx-bom v0.9.0
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-regex)
+   Compiling thiserror v1.0.69
+   Compiling tcl-pkg-model v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-pkg-model)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-registry)
+   Compiling serde-reflection v0.7.0
+   Compiling scopeguard v1.2.0
+   Compiling futures-sink v0.3.34
+   Compiling futures-core v0.3.34
+   Compiling crossbeam-utils v0.8.23
+   Compiling httparse v1.10.1
+   Compiling rustls-pki-types v1.16.0
+   Compiling aws-lc-rs v1.19.0
+   Compiling futures-channel v0.3.34
+   Compiling futures-macro v0.3.34
+   Compiling tracing-core v0.1.36
+   Compiling futures-task v0.3.34
+   Compiling slab v0.4.12
+   Compiling rustls v0.23.48
+   Compiling futures-io v0.3.34
+   Compiling futures-util v0.3.34
+   Compiling tracing v0.1.44
+   Compiling enumflags2 v0.7.12
+   Compiling rustls-webpki v0.103.17
+   Compiling lock_api v0.5.0
+   Compiling tokio-macros v2.7.2
+   Compiling hashlink v0.12.2
+   Compiling parking_lot_core v0.10.0
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-version)
+   Compiling parking_lot v0.13.0
+   Compiling tokio v1.54.1
+   Compiling ureq-proto v0.7.2
+   Compiling landlock v0.4.8
+   Compiling parking_lot_core v0.9.12
+   Compiling portable-atomic v1.15.0
+   Compiling webpki-roots v1.0.12
+   Compiling crossbeam-queue v0.3.14
+   Compiling lock_api v0.4.14
+   Compiling salsa-macros v0.28.7
+   Compiling intrusive-collections v0.10.3
+   Compiling thin-vec v0.2.21
+   Compiling salsa-macro-rules v0.28.7
+   Compiling inventory v0.3.25
+   Compiling hashbrown v0.14.5
+   Compiling sync_wrapper v1.0.3
+   Compiling boxcar v0.2.14
+   Compiling tower-layer v0.3.3
+   Compiling tower-service v0.3.3
+   Compiling tower v0.5.3
+   Compiling dashmap v6.2.1
+   Compiling salsa v0.28.7
+   Compiling ureq v3.6.0
+   Compiling zip v9.9.0
+   Compiling tcl-sandbox v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-sandbox)
+   Compiling tokio-util v0.7.20
+   Compiling futures v0.3.34
+   Compiling ls-types v0.0.6
+   Compiling clap_derive v4.6.9
+   Compiling clap v4.6.10
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cli)
+   Compiling tcl-pkg v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-pkg)
+   Compiling clap_complete v4.6.12
+   Compiling rusqlite v0.43.0
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-vm)
+   Compiling tower-lsp-server v0.23.0
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bigip-query)
+   Compiling tcl-vm-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-vm-cli)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lsp-db)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-explorer)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cli-support)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lsp-server)
+    Finished `dev` profile [unoptimized] target(s) in 2m 04s

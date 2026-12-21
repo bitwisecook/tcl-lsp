@@ -1,0 +1,147 @@
+   Compiling syn v3.0.10
+   Compiling hybrid-array v0.4.15
+   Compiling getrandom v0.4.4
+   Compiling bitflags v2.13.2
+   Compiling smallvec v1.16.6
+   Compiling hashbrown v0.17.2
+   Compiling rustix v1.1.6
+   Compiling pkcs8 v0.11.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling indexmap v2.14.2
+   Compiling crypto-bigint v0.7.12
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.3
+   Compiling serde_json v1.0.157
+   Compiling md-5 v0.11.0
+   Compiling sha1 v0.11.0
+   Compiling hmac v0.13.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling sec1 v0.8.1
+   Compiling csv v1.4.0
+   Compiling signature v3.0.0
+   Compiling bigip-object v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/.deps/bigip-conf-tree-rs/crates/bigip-object)
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.230
+   Compiling thiserror v2.0.21
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lexer)
+   Compiling cobs v0.3.0
+   Compiling ref-cast-impl v1.0.27
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-syntax)
+   Compiling displaydoc v0.2.7
+   Compiling elliptic-curve v0.14.3
+   Compiling primefield v0.14.0
+   Compiling wnaf v0.14.1
+   Compiling asn1-rs v0.7.2
+   Compiling ref-cast v1.0.27
+   Compiling serde v1.0.230
+   Compiling rfc6979 v0.6.0
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-runtime-api)
+   Compiling postcard v1.2.0
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bytecode)
+   Compiling fluent-uri v0.4.1
+   Compiling ring v0.17.14
+   Compiling bigip-catalogue v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/.deps/bigip-conf-tree-rs/crates/bigip-catalogue)
+   Compiling ecdsa v0.17.1
+   Compiling primeorder v0.14.0
+   Compiling der-parser v10.0.0
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-regex)
+   Compiling oid-registry v0.8.1
+   Compiling crypto-primes v0.7.2
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-registry)
+   Compiling purl v0.1.6
+   Compiling rsa v0.10.0
+   Compiling x509-parser v0.18.1
+   Compiling p256 v0.14.0
+   Compiling p384 v0.14.0
+   Compiling spdx v0.13.7
+   Compiling uuid v1.29.3
+   Compiling cyclonedx-bom v0.9.0
+   Compiling nix v0.32.0
+   Compiling tcl-pkg-model v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-pkg-model)
+   Compiling tcl-cache v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cache)
+   Compiling serde-reflection v0.7.0
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-host-native)
+   Compiling aws-lc-rs v1.19.0
+   Compiling futures-macro v0.3.34
+   Compiling rustls v0.23.48
+   Compiling futures-util v0.3.34
+   Compiling rustls-webpki v0.103.17
+   Compiling http v1.6.0
+   Compiling tokio-macros v2.7.2
+   Compiling hashlink v0.12.2
+   Compiling parking_lot_core v0.10.0
+   Compiling bumpalo v3.20.4
+   Compiling parking_lot v0.13.0
+   Compiling zopfli v0.8.4
+   Compiling tokio v1.54.1
+   Compiling ureq-proto v0.7.2
+   Compiling landlock v0.4.8
+   Compiling parking_lot_core v0.9.12
+   Compiling terminal_size v0.4.4
+   Compiling xattr v1.7.0
+   Compiling salsa-macros v0.28.7
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-vm)
+   Compiling ureq v3.6.0
+   Compiling salsa v0.28.7
+   Compiling tower v0.5.3
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-version)
+   Compiling clap_builder v4.6.10
+   Compiling dashmap v6.2.1
+   Compiling zip v9.9.0
+   Compiling tcl-sandbox v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-sandbox)
+   Compiling tar v0.4.46
+   Compiling tokio-util v0.7.20
+   Compiling futures v0.3.34
+   Compiling ls-types v0.0.6
+   Compiling clap_derive v4.6.9
+   Compiling clap v4.6.10
+   Compiling tcl-pkg v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-pkg)
+   Compiling clap_complete v4.6.12
+   Compiling rusqlite v0.43.0
+   Compiling tower-lsp-server v0.23.0
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lsp-db)
+   Compiling tcl-explorer v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-explorer)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-spec-studio)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cli-support)
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 00s
+     Running tests/compile_verbs.rs (target/debug/build/tcl-cli/6709a9e2094aa715/out/compile_verbs-6709a9e2094aa715)
+
+running 17 tests
+test compwasm_defaults_to_out_wasm_file ... ok
+test compwasm_dash_o_writes_stdout ... ok
+test compwasm_rejects_removed_backend_selection ... ok
+test compwasm_emits_valid_module_header ... ok
+test compwasm_literal_uses_canonical_semantic_argv_plan ... ok
+test compwasm_codegen_passes_natively_lower_a_hot_loop ... ok
+test dis_keeps_plain_tcl_free_of_irules_opcodes ... ok
+test dis_blanks_an_empty_for_start_one_nop_per_byte ... ok
+test dis_lowers_word_operators_for_the_detected_dialect ... ok
+test dis_lays_out_each_release_operand_width_as_tclsh_does ... ok
+test dis_optimise_folds_constants ... ok
+test dis_numbers_foreach_labels_reproducibly ... ok
+test dis_omits_blank_for_next_clauses_on_tcl_nine_one ... ok
+test dis_renders_bytecode_for_inline_source ... ok
+test explore_rejects_codegen_passes_with_serve ... ok
+test dis_threads_wide_jumps_past_empty_loop_body_nops ... ok
+test dis_gives_catch_and_info_exists_the_slots_c_gives_them has been running for over 60 seconds
+test dis_gives_catch_and_info_exists_the_slots_c_gives_them ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 71.78s
