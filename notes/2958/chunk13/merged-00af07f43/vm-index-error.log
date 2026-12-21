@@ -1,0 +1,11 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-3212-replay/rust/tcl-vm)
+    Finished `test` profile [unoptimized] target(s) in 1.83s
+     Running tests/run_script.rs (target/debug/build/tcl-vm/d2b419be84a7cd7b/out/run_script-d2b419be84a7cd7b)
+
+running 1 test
+test compiled_lindex_keeps_its_error_code ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 101 filtered out; finished in 0.86s
