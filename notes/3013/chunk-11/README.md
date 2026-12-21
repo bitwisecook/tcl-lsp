@@ -86,3 +86,23 @@ The corrective publication passed all eight required CI checks. Keep
 the clean exact-head evidence for the post-RC queue. Sync the branch
 to its eligible mainline base and replay after the merge.
 [Issue status and exact CI](https://github.com/bitwisecook/tcl-lsp/issues/3013#issuecomment-7891868138)
+
+## Independent replay
+
+Build fresh `target/debug/tclvm` and `target/debug/examples/run_script`
+binaries from the clean merge. Source `scripts/dev/agent-build-env.sh`
+before building. In the product checkout, use the manifest Tcl shell
+directory `PINNED_TCL`, archived build parent `ARCHIVED_TCL`, and audit
+checkout `AUDIT`.
+
+```bash
+notes="$AUDIT/notes/3013/chunk-11"
+python3 "$notes/replay.py" . "$PINNED_TCL" "$ARCHIVED_TCL" /tmp/3213-linked.json
+python3 "$notes/replay.py" . "$PINNED_TCL" "$ARCHIVED_TCL" /tmp/3213-tcloo.json \
+    --fixture "$notes/tcloo-constant-alias.tcl" --profile 9.0 --profile 9.1
+```
+
+The linked-variable control expects 32 exact comparisons across both
+runtimes. The TclOO control expects `{} 1 9` on both runtimes and in both
+entry modes for each Tcl 9 build, for 16 exact comparisons. Each receipt
+records the product SHA and fresh native output.

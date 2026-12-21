@@ -49,3 +49,26 @@ listed `frame` as unavailable. The updated fixture checks that the
 implemented member returns the current frame count and retains the
 other unsupported-member checks. The branch includes mainline
 `db753102c` and is rerunning publication gates. [Old CI failure](https://github.com/bitwisecook/tcl-lsp/actions/runs/50625710282/job/156213475005)
+
+## Independent replay
+
+Build fresh `target/debug/tclvm` and `target/debug/examples/run_script`
+binaries from the clean merge. Source `scripts/dev/agent-build-env.sh`
+before building. In the product checkout, use the manifest Tcl shell
+directory `PINNED_TCL`, archived build parent `ARCHIVED_TCL`, and audit
+checkout `AUDIT`.
+
+```bash
+notes="$AUDIT/notes/3008/chunk-11"
+python3 "$notes/direct-uplevel/replay.py" . "$PINNED_TCL" /tmp/3216-uplevel.json
+python3 "$notes/replay.py" . "$PINNED_TCL" "$ARCHIVED_TCL" /tmp/3216-full.json
+```
+
+The first command expects 12 exact comparisons for file, stdin and source
+entry. The second records 244 comparisons. The six established strict
+differences are C107 file-entry stderr on standalone. Compare the full
+receipt against [the published reference](../replay-1f10e4919.json), which
+preserves the stderr differences, matching stdout and matching exit
+status for each of those six cases. The small runner reproduced all 12
+native results and detected the frame differences on the separate
+`cc02bb57b` baseline.
