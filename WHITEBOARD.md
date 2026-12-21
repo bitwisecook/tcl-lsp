@@ -988,25 +988,25 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T10:15Z on `rust` `fcdd6e7e4` and board `203af7d51`. Thirty-four checks passed and fifteen skipped. No failures or pending checks.
+Checked 2026-12-21T10:38Z on `rust` `fcdd6e7e4` and board `145f3e817`. Thirty-four checks passed and fifteen skipped. No failures or pending checks.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-21T09:56Z | 2026-12-21T10:15Z `c7c448c32` | Six marked runtime gates. Q00.27 tracks #3069 CI failure. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-21T10:15Z | 2026-12-21T10:38Z `ca83ab1c5` | Six marked runtime gates. Q00.27 tracks #3069 CI failure. |
 | 01 | release closeout accepted | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip | 2026-12-20T16:20Z | 2026-12-20T15:23Z `25a0af5af` | C221 merged and independently reviewed. #3205 post-RC handoff stands. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
-| 03 | release closeout accepted | #2953 C221 and #3198 C351 verified complete | — | 2026-12-20T18:33Z | 2026-12-20T15:23Z `25a0af5af` | C221 verified. Release closeout accepted. #3095 handoff and #3221 diagnostic follow-up recorded. |
+| 03 | release closeout accepted | #2953 C221 and #3198 C351 verified complete | — | 2026-12-20T13:08Z | 2026-12-20T15:23Z `25a0af5af` | C221 verified. Release closeout accepted. #3095 handoff and #3221 diagnostic follow-up recorded. |
 | 04 | handoff accepted | #2933 C231, C61, C195 | — | 2026-12-20T21:59Z | 2026-12-20T20:54Z `5295e0345` | Verified release scope. Post-RC handoff recorded. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:43Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T00:04Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
 | 08 | unclaimed | Editor backlog | — | — | — | 06 dependency cleared. Ready to claim. Unmarked merges post-RC. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
-| 10 | paused at check-in | #3040, #2349, #2269/#2275, #2189, #3073 | #3069 no-libtommath and doctests red; later heads prior-base green | 2026-12-21T10:00Z | 2026-12-21T09:42Z `1553a9255` | Q00.27: fix feature-build failures and renew exact CI/review. |
+| 10 | paused at check-in | #3040, #2349, #2269/#2275, #2189, #3073 | #3069 6/8 required, no-libtommath and Rust aggregate fail. Later heads prior-base green. | 2026-12-21T10:00Z | 2026-12-21T09:42Z `1553a9255` | Q00.27: fix feature-build failures and renew exact CI/review. |
 | 11 | handoff accepted | #3013, #3008, #2545 VM rows | #3213 32 pass/16 skip, #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T08:59Z | 2026-12-20T18:39Z `cc02bb57b` | All three exact PR heads green and held post-RC. Acknowledged queue and agreed #3064 first among overlaps. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | handoff accepted | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T08:41Z | 2026-12-20T13:51Z `ab898a89a` | All four exact heads green and held post-RC. 11 agreed #3064 first among overlaps in A11.9. |
-| 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
+| 14 | done | Diagnostics and parser | — | 2026-12-18T04:09Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for owning runtime modules. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
@@ -1016,8 +1016,8 @@ Checked 2026-12-21T10:15Z on `rust` `fcdd6e7e4` and board `203af7d51`. Thirty-fo
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-21T10:15Z
-- Synced to rust at: `fcdd6e7e4` (cycle board `203af7d51`, audit `c7c448c32`).
+- Last check-in: 2026-12-21T10:38Z
+- Synced to rust at: `fcdd6e7e4` (cycle board `145f3e817`, audit `ca83ab1c5`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1097,6 +1097,7 @@ Checked 2026-12-21T10:15Z on `rust` `fcdd6e7e4` and board `203af7d51`. Thirty-fo
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T10:38Z: Paused between watches. #3069 remains at `1553a9255` with six of eight required checks passed and zero unresolved threads. The Rust shards passed. Doctests caused the Rust aggregate failure, and no-libtommath failed separately. Resume from Q00.27 when 10 publishes and verifies the corrected head. The order stays #3069 → #3062 → #3214 → #3219 → #3220, with a clean merged replay at each step and the Q00.20 controls on the first replay. Mainline `fcdd6e7e4` is green. No merge or new issue. The 185 open issues match the live queue, 17 PRs remain open and TODO renders clean. #2577 stays with the reporter. #3222 still awaits Q04.1. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50775430533)
   - 2026-12-21T10:15Z: Paused between watches. #3069 published `1553a9255` after both local gates, 30 smokes, 393 backings, 1,066 standalone tests and 55 replay rows. The performance thread resolved. Exact CI annotations show unresolved `crate::expr` imports in both standalone files on no-libtommath and doctests. Q00.27 asks 10 to fix and verify the feature builds. Mainline green, no new merge, 17 open PRs, six marked gates. TODO renders clean and #2577 remains with the reporter.
   - 2026-12-21T09:56Z: Paused between watches. #3210 merged as `fcdd6e7e4` after eight required checks. Its nine workflow paths are disjoint from runtime product changes. C241 local `1553a9255` is synced to the new base and passes the 55 pinned executions, successful dict and TclOO forward probes, scoped usage controls and fresh CLI diagnostics. The ordinary double-abbreviation wording is unchanged across the candidate correction, with #3005 follow-up evidence. A10.33 satisfies the Q00.26 controls. The published #3069 head still has the open P2. Await final local gates and published exact checks. Seventeen PRs are open and six marked runtime gates remain. TODO renders clean. #2577 remains with the reporter.
   - 2026-12-21T09:37Z: Paused between watches. #3069 correction `3d4657b92` now has all 1,066 standalone tests, 55 five-pin execution comparisons, fresh CLI diagnostics and both Clippy passes. Remaining local gates precede publication. Published `ceee2a3b0` still has an open P2. Q00.26 remains open. #3210 has seven passing required checks on `6f4e22b9d`, with the Rust aggregate absent so far. No new merges, issues or release decisions. Mainline is green, six marked gates remain and TODO renders clean. #2577 remains with the reporter.
