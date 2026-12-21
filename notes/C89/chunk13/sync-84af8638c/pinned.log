@@ -1,0 +1,12 @@
+release-availability.tcl Tcl 8.4 native=0 product=0 MATCH
+release-availability.tcl Tcl 8.5 native=0 product=0 MATCH
+release-availability.tcl Tcl 8.6 native=0 product=0 MATCH
+release-availability.tcl Tcl 9.0 native=0 product=0 MATCH
+release-availability.tcl Tcl 9.1 native=0 product=0 MATCH
+c89-finally-guards.tcl Tcl 8.6 native=0 product=0 MATCH
+c89-finally-guards.tcl Tcl 9.0 native=0 product=0 MATCH
+c89-finally-guards.tcl Tcl 9.1 native=0 product=0 MATCH
+c89-test-first.tcl Tcl 8.6 native=0 product=0 MATCH
+c89-test-first.tcl Tcl 9.0 native=0 product=0 MATCH
+c89-test-first.tcl Tcl 9.1 native=0 product=0 MATCH
+11/11 matched
