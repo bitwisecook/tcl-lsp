@@ -9,6 +9,8 @@ A detached worktree at the merge started with an empty Cargo target. After sourc
 - All 20 CLI and settled LSP diagnostic pairs agree. Both binaries passed `--require-fresh`, and the CLI probe included `--show-suppressed`. [Fresh diagnostic pairs](probes.jsonl)
 - Chunk 06 independently built the actual merge in an isolated empty target and matched 200/200 matching-release and generic rows, including all eight fail-first scalar cases. [Independent merge receipt](https://github.com/bitwisecook/tcl-lsp/tree/e483815cf/notes/3222/chunk06)
 
+The steward verified the exact merge and both sets of raw replay receipts in A00.57. The independent run also matched 20/20 renamed-head cases. The steward accepted #3222 and opened the #3069 runtime merge turn. [Steward acceptance](https://github.com/bitwisecook/tcl-lsp/blob/a1861bdb0b/WHITEBOARD.md) · [Independent controls](https://github.com/bitwisecook/tcl-lsp/tree/bb9d0591b/notes/3222/chunk06)
+
 With `TCL_WORKTREE` and `TCL_AUDIT_ROOT` pointing to the product and audit worktrees and an existing `REPLAY_DIR`, these commands repeat the replay. `PINNED_TCL_BIN` names the directory containing the five native `tclsh` executables.
 
 ```sh
