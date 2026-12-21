@@ -7218,8 +7218,7 @@ impl Vm {
         // enclosing proc itself leaves. An apply wrapper also owns its temporary
         // command, removed below when its lambda has tailcalled through it.
         while acts.len() > proc_index + 1 {
-            let mut frame = acts.pop().expect("transparent tailcall frame present");
-            self.retire_tailcall_command_frame(&frame);
+            let mut frame = self.pop_tailcall_activation(acts);
             if let Some(previous) = frame.replay_namespace_restore.take() {
                 self.leave_replay_namespace(previous);
             }
@@ -7238,8 +7237,7 @@ impl Vm {
         // The issuing proc is already complete before its replacement starts:
         // C fires its leave trace with OK/empty before the target's enter trace.
         // A leave failure prevents target dispatch altogether.
-        let mut issuer = acts.pop().expect("tailcall procedure activation present");
-        self.retire_tailcall_command_frame(&issuer);
+        let mut issuer = self.pop_tailcall_activation(acts);
         self.pop_call_frame();
         self.pop_ns();
         let issuer_completion = self.settle_exec_leaves(&mut issuer.exec_leave, ok(Value::empty()));
@@ -7319,6 +7317,12 @@ impl Vm {
                 self.unwind(acts, completion, false).map(RunExit::Done)
             }
         }
+    }
+
+    fn pop_tailcall_activation(&mut self, acts: &mut Vec<Frame>) -> Frame {
+        let frame = acts.pop().expect("tailcall activation present");
+        self.retire_tailcall_command_frame(&frame);
+        frame
     }
 
     fn retire_tailcall_command_frame(&mut self, frame: &Frame) {
