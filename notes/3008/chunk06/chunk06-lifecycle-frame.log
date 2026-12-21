@@ -1,0 +1,27 @@
+8.6.18
+receiver Base
+constructor <constructor> ::Base
+ordinary probe ::Base
+destructor <destructor> ::Base
+receiver Kid
+constructor <constructor> ::Base
+ordinary probe ::Base
+destructor <destructor> ::Base
+9.0.5
+receiver Base
+constructor <constructor> ::Base
+ordinary probe ::Base
+destructor <destructor> ::Base
+receiver Kid
+constructor <constructor> ::Base
+ordinary probe ::Base
+destructor <destructor> ::Base
+9.1.0
+receiver Base
+constructor <constructor> ::Base
+ordinary probe ::Base
+destructor <destructor> ::Base
+receiver Kid
+constructor <constructor> ::Base
+ordinary probe ::Base
+destructor <destructor> ::Base
