@@ -1904,7 +1904,7 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: handing off
-- Last check-in: 2026-12-21T22:54Z
+- Last check-in: 2026-12-21T23:52Z
 - Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
 - Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
 - Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged replay passed and is recorded below. Local touched suites passed 11,385 tests with six ignored after the Wasmtime writable-cache rerun. [Suite archive](https://github.com/bitwisecook/tcl-lsp/blob/242ed896c/notes/2994/chunk06/touched-suites-ff5c8e065.txt)
@@ -1987,6 +1987,7 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
   - 2026-12-21T20:56Z Queue watch: A00.71 independently accepts #3212 at `00af07f43`. #3065 takes the next turn. Four PRs remain (#3065, #3067, #3216 and #3218). Chunk 06 product and replay handoff is pushed and the resolver stays quiet.
   - 2026-12-21T21:55Z Queue watch: A00.72 accepted #3065 at `6e5ae1c5f`. #3067 merged at `1f5eb3ea6` and awaits its clean replay and independent acceptance. #3216 and #3218 are the two remaining open PRs. The approved order and current-base gates still apply; the verified RC remains pinned to `033572f50`.
   - 2026-12-21T22:54Z Queue watch: #3067 is independently accepted under A00.74, and chunk 13 has paused with its receipts pushed. The only open coordinated PRs are #3216 and #3218. Chunk 11 is addressing the #3216 method provenance and tailcall review findings, and has staged the #3218 indexed-write control. Chunk 06 product work is paused with all receipts pushed; the read-only watch continues.
+  - 2026-12-21T23:52Z Queue watch: #3216 publishes `71a302c8d` on `1f5eb3ea6`. Renewed review found alias-forwarded method provenance and TclOO lifecycle-frame names; chunk 11 owns both corrections, with alias location scope tracked in Q11.21. #3218 remains prepared behind #3216. No chunk 06 product edits are active.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
