@@ -36,6 +36,7 @@
 //! Module layout is **by concern**: pure value→value families flat at the top
 //! ([`string`], [`path`], …), platform-backed families under [`platform`].
 
+pub mod alias;
 pub mod array;
 pub mod base32;
 pub mod binary;
@@ -60,6 +61,7 @@ pub mod lseq;
 pub mod lsort;
 pub mod mathop;
 pub mod namespace;
+pub mod package;
 pub mod path;
 pub mod platform;
 pub mod prefix;

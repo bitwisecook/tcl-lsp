@@ -35,6 +35,37 @@ use tcl_syntax::value::ValueOps;
 use crate::error::CmdError;
 use crate::namespace::TclStringHashOrder;
 
+/// The variable operand and remaining usage for keyed dict mutations.
+#[must_use]
+pub fn mutation_usage(release: tcl_dialect::TclVersion, operands: &str) -> String {
+    let variable = if release < tcl_dialect::TclVersion::V8_6 {
+        "varName"
+    } else {
+        "dictVarName"
+    };
+    format!("{variable} {operands}")
+}
+
+/// The usage suffix for a read of a dict value.
+#[must_use]
+pub fn get_usage(release: tcl_dialect::TclVersion) -> &'static str {
+    if release < tcl_dialect::TclVersion::V8_6 {
+        "dictionary ?key key ...?"
+    } else {
+        "dictionary ?key ...?"
+    }
+}
+
+/// The usage suffix for a dict iteration.
+#[must_use]
+pub fn for_usage(release: tcl_dialect::TclVersion) -> &'static str {
+    if release < tcl_dialect::TclVersion::V8_6 {
+        "{keyVar valueVar} dictionary script"
+    } else {
+        "{keyVarName valueVarName} dictionary script"
+    }
+}
+
 /// Re-word a list-codec parse failure as the dict failure C reports.
 ///
 /// `SetDictFromAny` uses the same element grammar with the type strings
@@ -145,8 +176,16 @@ fn upsert_indexed<O: ValueOps>(
 
 /// `dict create ?key value ...?`.
 pub fn create<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdError> {
+    create_invoked(ops, "dict create", args)
+}
+
+fn create_invoked<O: ValueOps>(
+    ops: &mut O,
+    invoked: &str,
+    args: &[O::Value],
+) -> Result<O::Value, CmdError> {
     if args.len() % 2 != 0 {
-        return Err(CmdError::wrong_args("dict create ?key value ...?"));
+        return Err(CmdError::wrong_args(&format!("{invoked} ?key value ...?")));
     }
     let mut pairs: Vec<(O::Value, O::Value)> = Vec::new();
     let mut index = std::collections::HashMap::new();
@@ -326,10 +365,19 @@ pub fn replace<O: ValueOps>(
     dict: &O::Value,
     kv: &[O::Value],
 ) -> Result<O::Value, CmdError> {
+    replace_invoked(ops, "dict replace", dict, kv)
+}
+
+fn replace_invoked<O: ValueOps>(
+    ops: &mut O,
+    invoked: &str,
+    dict: &O::Value,
+    kv: &[O::Value],
+) -> Result<O::Value, CmdError> {
     if kv.len() % 2 != 0 {
-        return Err(CmdError::wrong_args(
-            "dict replace dictionary ?key value ...?",
-        ));
+        return Err(CmdError::wrong_args(&format!(
+            "{invoked} dictionary ?key value ...?"
+        )));
     }
     let mut pairs = ops.dict_pairs(dict)?;
     let bucket_count = copied_hash_bucket_count(ops, &pairs);
@@ -387,8 +435,8 @@ const FILTER_TYPES: crate::prefix::OptionTable<'static> =
     crate::prefix::OptionTable::abbreviating("filterType", &["key", "script", "value"]);
 
 /// Dispatch a pure `dict` subcommand. `rest` is the args after the subcommand;
-/// `invoked` is the actual command prefix used by `info`'s arity diagnostic
-/// (either `dict info` or a separately invoked/renamed implementation command).
+/// `invoked` is the command prefix for its arity diagnostic (either the
+/// ensemble call or a separately invoked implementation command).
 ///
 /// Returns `None` for the variable-mutating subcommands, which the caller's
 /// adapter owns.
@@ -397,38 +445,36 @@ pub fn dispatch_canon<O: ValueOps>(
     invoked: &str,
     sub: &str,
     rest: &[O::Value],
+    release: tcl_dialect::TclVersion,
 ) -> Option<Result<O::Value, CmdError>> {
+    let wrong_args = |suffix| Some(Err(CmdError::wrong_args(&format!("{invoked} {suffix}"))));
     match sub {
-        "create" => Some(create(ops, rest)),
+        "create" => Some(create_invoked(ops, invoked, rest)),
         "get" => match rest.split_first() {
             Some((d, keys)) => Some(get(ops, d, keys)),
-            None => Some(Err(CmdError::wrong_args("dict get dictionary ?key ...?"))),
+            None => wrong_args(get_usage(release)),
         },
         "exists" => match rest.split_first() {
             Some((d, keys)) if !keys.is_empty() => Some(Ok(exists(ops, d, keys))),
-            _ => Some(Err(CmdError::wrong_args(
-                "dict exists dictionary key ?key ...?",
-            ))),
+            _ => wrong_args("dictionary key ?key ...?"),
         },
         "keys" => match rest {
             [d] => Some(keys(ops, d, None)),
             [d, p] => Some(keys(ops, d, Some(p))),
-            _ => Some(Err(CmdError::wrong_args("dict keys dictionary ?pattern?"))),
+            _ => wrong_args("dictionary ?pattern?"),
         },
         "values" => match rest {
             [d] => Some(values(ops, d, None)),
             [d, p] => Some(values(ops, d, Some(p))),
-            _ => Some(Err(CmdError::wrong_args(
-                "dict values dictionary ?pattern?",
-            ))),
+            _ => wrong_args("dictionary ?pattern?"),
         },
         "size" => match rest {
             [d] => Some(size(ops, d)),
-            _ => Some(Err(CmdError::wrong_args("dict size dictionary"))),
+            _ => wrong_args("dictionary"),
         },
         "info" => match rest {
             [d] => Some(info(ops, d)),
-            _ => Some(Err(CmdError::wrong_args(&format!("{invoked} dictionary")))),
+            _ => wrong_args("dictionary"),
         },
         "merge" => Some(merge(ops, rest)),
         // `key`/`value` are pure (glob); `script` is Family-B → `None` so the
@@ -442,30 +488,22 @@ pub fn dispatch_canon<O: ValueOps>(
                 Ok(_) => None,
                 Err(e) => Some(Err(e)),
             },
-            _ => Some(Err(CmdError::wrong_args(
-                "dict filter dictionary filterType ?arg ...?",
-            ))),
+            _ => wrong_args("dictionary filterType ?arg ...?"),
         },
         "replace" => match rest.split_first() {
-            Some((d, kv)) => Some(replace(ops, d, kv)),
-            None => Some(Err(CmdError::wrong_args(
-                "dict replace dictionary ?key value ...?",
-            ))),
+            Some((d, kv)) => Some(replace_invoked(ops, invoked, d, kv)),
+            None => wrong_args("dictionary ?key value ...?"),
         },
         "remove" => match rest.split_first() {
             Some((d, keys)) => Some(remove(ops, d, keys)),
-            None => Some(Err(CmdError::wrong_args(
-                "dict remove dictionary ?key ...?",
-            ))),
+            None => wrong_args("dictionary ?key ...?"),
         },
         // `dict getdef`/`getwithdefault dictionary ?key ...? key default` — needs
         // the dict, at least one key, and a default (≥ 3 args). The usage echoes
         // the invoked sub-name.
         "getdef" | "getwithdefault" => {
             if rest.len() < 3 {
-                Some(Err(CmdError::wrong_args(&format!(
-                    "dict {sub} dictionary ?key ...? key default"
-                ))))
+                wrong_args("dictionary ?key ...? key default")
             } else {
                 let dict = &rest[0];
                 let default = &rest[rest.len() - 1];

@@ -24,7 +24,7 @@
 
 #![allow(dead_code, clippy::implicit_hasher, clippy::doc_markdown)]
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashSet};
 
 use crate::cfg::{Function as CfgFunction, Terminator};
 use crate::ir::Statement;
@@ -84,8 +84,8 @@ pub struct ComplexForeach {
 
 /// Detect foreach loops by scanning `foreach_header_*` blocks.
 #[must_use]
-pub fn detect_foreach(cfg: &CfgFunction) -> HashMap<String, ForeachInfo> {
-    let mut info: HashMap<String, ForeachInfo> = HashMap::new();
+pub fn detect_foreach(cfg: &CfgFunction) -> BTreeMap<String, ForeachInfo> {
+    let mut info = BTreeMap::new();
     for (id, blk) in &cfg.blocks {
         let bn = cfg.block_name(*id);
         if !bn.starts_with("foreach_header_") {
@@ -147,10 +147,10 @@ pub fn detect_foreach(cfg: &CfgFunction) -> HashMap<String, ForeachInfo> {
 #[must_use]
 pub fn detect_complex_foreach(
     cfg: &CfgFunction,
-    foreach_info: &HashMap<String, ForeachInfo>,
+    foreach_info: &BTreeMap<String, ForeachInfo>,
     label_counter: &mut u32,
-) -> HashMap<String, ComplexForeach> {
-    let mut result: HashMap<String, ComplexForeach> = HashMap::new();
+) -> BTreeMap<String, ComplexForeach> {
+    let mut result = BTreeMap::new();
     for (header, info) in foreach_info {
         let Some(body_blk) = cfg.block_by_name(&info.body) else {
             continue;

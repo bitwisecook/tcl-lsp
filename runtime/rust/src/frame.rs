@@ -36,14 +36,15 @@
 //! - **Links resolved by path** ([`Link`] = `{home, name, elem}`), not Tcl's
 //!   direct `linkPtr`, so a target map reallocating can't dangle a pointer. The
 //!   `home` ([`VarHome`]) is either a frame level or a namespace — `global` /
-//!   `variable` / `upvar` all produce one shape.
+//!   `variable` / `upvar` all produce one shape. Element links retain the
+//!   original array entry so another array at the same path cannot retarget them.
 //! - **`VarTable` releases on `Drop`** (matches `TclFreeVar` and keeps every
 //!   refcount move visible to the leak counters, `crate::counters`) — so a
 //!   dropped frame *or* namespace never leaks, with no hand-written cleanup.
 //!
 //! Refcount discipline (`memory-management.md` MM-B, `refcount-contract.md`):
 //! a scalar cell / array element owns **+1** of its object; storing retains,
-//! overwriting/unsetting/dropping releases. Links own nothing.
+//! overwriting/unsetting/dropping releases. Links own no object references.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -127,6 +128,8 @@ pub enum VarError {
     /// *create* path raises this; reads/unsets of the same name report
     /// `no such variable` instead.
     NoSuchNamespace,
+    /// The alias's target was an element of a deleted array.
+    DetachedElement,
     /// A write trace's callback errored: the set fails with `can't set "name":
     /// <msg>`, the trace message carried out-of-band in `TraceTable::pending_err`
     /// (kept unit so `VarError` stays `Copy`; the `var_error` callers propagate
@@ -173,6 +176,16 @@ pub(crate) struct ElementAlias {
     id: VarId,
 }
 
+impl ElementAlias {
+    pub(crate) fn id(&self) -> VarId {
+        self.id
+    }
+
+    pub(crate) fn is_detached(&self) -> bool {
+        self.released.strong_count() == 0
+    }
+}
+
 impl Drop for ElementAlias {
     fn drop(&mut self) {
         if let Some(released) = self.released.upgrade() {
@@ -185,7 +198,7 @@ impl Drop for ElementAlias {
 
 pub(crate) enum LinkHold {
     Variable { _token: Rc<()> },
-    Element { _token: Rc<ElementAlias> },
+    Element { token: Rc<ElementAlias> },
 }
 
 #[derive(Default)]
@@ -215,7 +228,7 @@ impl ArrayBindings {
             binding.alias = Rc::downgrade(&token);
             token
         });
-        LinkHold::Element { _token: token }
+        LinkHold::Element { token }
     }
 
     fn collect_undefined(&mut self, values: &BTreeMap<Vec<u8>, *mut TclObj>, key: &[u8]) {
@@ -273,6 +286,8 @@ struct Cell {
     /// constant`. On the cell rather than in a side set so a compiled slot's
     /// write check is the same O(1) index as the write itself.
     constant: bool,
+    /// A trace created an undefined cell without declaring the variable.
+    trace_only: bool,
     /// Why a link occupies this frame cell. `TclOO`'s automatic instance
     /// projections participate in `info consts`; ordinary aliases do not.
     link_origin: FrameLinkOrigin,
@@ -359,6 +374,7 @@ impl VarTable {
             operation_refs: 0,
             array: None,
             constant: false,
+            trace_only: false,
             link_origin: FrameLinkOrigin::Ordinary,
             holders: None,
             hold: None,
@@ -407,6 +423,7 @@ impl VarTable {
         let slot = self.slot_for(name);
         let cell = &mut self.cells[slot];
         cell.link_origin = FrameLinkOrigin::Ordinary;
+        cell.trace_only = false;
         cell.hold = None;
         if cell.binding_id.is_none() {
             cell.binding_id = Some(fresh_var_id());
@@ -432,6 +449,7 @@ impl VarTable {
             cell.binding_id = None;
         }
         cell.hold = None;
+        cell.trace_only = false;
         cell.array = None;
         cell.var.take()
     }
@@ -455,6 +473,43 @@ impl VarTable {
         let array = array.get_mut();
         array.collect_released(values);
         Some(array.hold_element(key))
+    }
+
+    pub(crate) fn element_alias(&self, name: &[u8]) -> Option<&Rc<ElementAlias>> {
+        let cell = &self.cells[*self.slots.get(name)?];
+        match cell.hold.as_ref()? {
+            LinkHold::Element { token } => Some(token),
+            LinkHold::Variable { .. } => None,
+        }
+    }
+
+    /// Reserve an undefined cell for a declaration or trace. A declaration
+    /// makes an existing trace-only cell visible to variable enumeration.
+    pub(crate) fn ensure_undefined(&mut self, name: &[u8], home: VarHome, trace_only: bool) {
+        let slot = self.slot_for(name);
+        if self.cells[slot].var.is_none() {
+            self.insert_link(
+                name,
+                Link {
+                    home,
+                    name: name.to_vec(),
+                    elem: None,
+                },
+            );
+            self.cells[slot].trace_only = trace_only;
+        } else if !trace_only {
+            self.cells[slot].trace_only = false;
+        }
+    }
+
+    pub(crate) fn discard_trace_marker(&mut self, name: &[u8]) {
+        if self
+            .slots
+            .get(name)
+            .is_some_and(|slot| self.cells[*slot].trace_only)
+        {
+            let _ = self.take(name);
+        }
     }
 
     /// Whether name lookup finds a variable at `name`: one that is defined or
@@ -847,22 +902,30 @@ impl VarTable {
         }
     }
 
-    /// Remove one array element `name(key)`; returns whether it existed.
+    /// Remove one array element `name(key)`; distinguishes an undefined cell from a missing one.
     pub(crate) fn remove_elem(
         &mut self,
         name: &[u8],
         key: &[u8],
         invalidate_searches: bool,
-    ) -> bool {
+    ) -> Result<(), tcl_cmd_core::VarMiss> {
+        use tcl_cmd_core::var::{classify_miss, VarShape};
+        use tcl_cmd_core::VarOp;
         let Some(slot) = self.slots.get(name).copied() else {
-            return false;
+            return Err(classify_miss(VarOp::Unset, VarShape::Missing, Some(false)));
         };
         let cell = &mut self.cells[slot];
         let (Some(Var::Array(map)), Some(array)) = (&mut cell.var, &mut cell.array) else {
-            return false;
+            let shape = if matches!(cell.var, Some(Var::Scalar(_))) {
+                VarShape::Scalar
+            } else {
+                VarShape::Undefined
+            };
+            return Err(classify_miss(VarOp::Unset, shape, Some(false)));
         };
         let array = array.get_mut();
         array.collect_released(map);
+        let present = array.elements.contains_key(key);
         if let Some(binding) = array.elements.get_mut(key) {
             binding.traced = false;
             if binding.is_retained() {
@@ -875,11 +938,11 @@ impl VarTable {
             }
         }
         let Some(old) = map.remove(key) else {
-            return false;
+            return Err(classify_miss(VarOp::Unset, VarShape::Array, Some(present)));
         };
         // SAFETY: the array element owned a +1; releasing balances it.
         unsafe { obj::decr_ref_count(old) };
-        true
+        Ok(())
     }
 
     /// Install `link` under `name`, releasing any cell it replaces.
@@ -899,6 +962,7 @@ impl VarTable {
         let slot = self.slot_for(name);
         let cell = &mut self.cells[slot];
         cell.link_origin = origin;
+        cell.trace_only = false;
         cell.hold = hold;
         if cell.binding_id.is_none() {
             cell.binding_id = Some(fresh_var_id());
@@ -927,6 +991,14 @@ impl VarTable {
         self.iter().map(|(name, _)| name).collect()
     }
 
+    /// Names that Tcl exposes through `info vars` and `info globals`.
+    pub(crate) fn listed_names(&self) -> impl Iterator<Item = &[u8]> {
+        self.slots.iter().filter_map(|(name, slot)| {
+            let cell = &self.cells[*slot];
+            (cell.var.is_some() && !cell.trace_only).then_some(name.as_slice())
+        })
+    }
+
     /// Names of the table's *direct* variables (scalars/arrays), excluding
     /// links (`global`/`upvar`/`variable` / auto-linked instance vars) — for
     /// `info locals`, which lists only true locals.
@@ -944,6 +1016,17 @@ impl VarTable {
             Some(Var::Array(map)) => Some(map.keys().map(|k| k.as_slice()).collect()),
             _ => None,
         }
+    }
+
+    /// Attached array entries, including entries held by a trace without a value.
+    pub(crate) fn physical_array_names(&self, name: &[u8]) -> Option<Vec<Vec<u8>>> {
+        let cell = &self.cells[*self.slots.get(name)?];
+        let (Some(Var::Array(values)), Some(array)) = (&cell.var, &cell.array) else {
+            return None;
+        };
+        let mut array = array.borrow_mut();
+        array.collect_released(values);
+        Some(array.elements.keys().cloned().collect())
     }
 
     pub(crate) fn with_array_state<T>(
@@ -1280,8 +1363,7 @@ impl FrameStack {
             .map(|i| {
                 self.frames[i]
                     .table
-                    .names()
-                    .into_iter()
+                    .listed_names()
                     .map(<[u8]>::to_vec)
                     .collect()
             })

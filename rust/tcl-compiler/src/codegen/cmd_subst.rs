@@ -877,15 +877,11 @@ impl CodegenCtx<'_> {
                             != Some(InlineCodegenHookId::Expr)
                             || (inner_parts.len() == 2
                                 && !lone_spelled_expression(&inner_parts[1..])))));
-            let end = if needs_sc {
-                self.begin_nested_compiled_command(arg)
-            } else {
-                None
-            };
             let tokens = self.nested_command_tokens(source);
-            self.emit_inline_cmd_subst_with_tokens(arg, tokens.as_ref(), site);
-            if let Some(end) = end {
-                self.place_label(&end);
+            if needs_sc {
+                self.emit_nested_command_word(arg, tokens.as_ref(), site);
+            } else {
+                self.emit_inline_cmd_subst_with_tokens(arg, tokens.as_ref(), site);
             }
         } else if arg.contains('$') || arg.contains('[') {
             // Interpolated string — delegate to emit_value with interpolation
@@ -1036,6 +1032,19 @@ impl CodegenCtx<'_> {
         self.retain_entered_command(body_start, entered_binding);
     }
 
+    fn emit_nested_command_word(
+        &mut self,
+        word: &str,
+        tokens: Option<&CommandTokens>,
+        site: Option<Span>,
+    ) {
+        let end = self.begin_nested_compiled_command(word);
+        self.emit_inline_cmd_subst_with_tokens(word, tokens, site);
+        if let Some(end) = end {
+            self.place_label(&end);
+        }
+    }
+
     /// Emit one word of a generic command invocation (the command name or an
     /// argument): inline command substitutions, load `$`-variables (scalar,
     /// `${name}`, `$=`-braced scalar, or `$arr(idx)` array element), keep braced
@@ -1043,14 +1052,7 @@ impl CodegenCtx<'_> {
     /// otherwise push the literal (backslash-decoded).
     pub(crate) fn emit_cmd_word(&mut self, word: &str, braced: bool) {
         if !braced && word.starts_with('[') && word.ends_with(']') {
-            let end_label = self.fresh_label("cmd_end");
-            self.emit_comment(
-                Op::START_CMD,
-                vec![Operand::Label(end_label.clone()), Operand::Imm(1)],
-                "",
-            );
-            self.emit_inline_cmd_subst(word);
-            self.place_label(&end_label);
+            self.emit_nested_command_word(word, None, None);
         } else if !braced && word.starts_with('$') {
             if let Some(var_name) = parse_simple_var_ref(word, self.braced_var) {
                 self.load_var(var_name);
@@ -1339,9 +1341,7 @@ impl CodegenCtx<'_> {
                     // `push_word_value`, whose fragment rule this is.
                     SubstPart::Lit(text) => self.push_lit_exact(text),
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
-                    SubstPart::Cmd(cmd_text) => {
-                        self.emit_inline_cmd_subst(cmd_text);
-                    }
+                    SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
                     SubstPart::Var(name) => {
                         self.load_var(name);
                     }
@@ -1373,7 +1373,7 @@ impl CodegenCtx<'_> {
                 match part {
                     SubstPart::Lit(text) => self.push_lit_exact(text),
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
-                    SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
+                    SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
                     SubstPart::Var(name) => self.load_var(name),
                 }
             }

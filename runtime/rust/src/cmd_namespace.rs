@@ -755,7 +755,9 @@ fn ns_upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             name: simple,
             elem,
         };
-        interp.make_upvar(link, &local);
+        if !interp.make_upvar(link, &local) {
+            return crate::cmd_var::self_upvar_error(interp);
+        }
         i += 2;
     }
     interp.set_result_bytes(b"");
@@ -849,7 +851,10 @@ fn apply_ensemble_option(
 ) -> Result<(), tcl_cmd_core::CmdError> {
     use tcl_cmd_core::ensemble::SharedOption;
     match opt {
-        SharedOption::Subcommands => cfg.subcommands = Some(split_option_list(val)?),
+        SharedOption::Subcommands => {
+            let subcommands = split_option_list(val)?;
+            cfg.subcommands = (!subcommands.is_empty()).then_some(subcommands);
+        }
         SharedOption::Map => {
             // An empty `-map` clears it (C: a zero-length dict ⇒ no map).
             let m = parse_map(val, map_ns)?;
@@ -903,7 +908,7 @@ fn ens_configure(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", &cmd]);
         return interp.error_with_code(&m, &error_code);
     };
-    let mut cfg = token.config();
+    let mut cfg = token.config_for(interp.runtime_version());
     let rest = &argv[4..];
     // Read all options as a dict.
     if rest.is_empty() {
@@ -937,6 +942,7 @@ fn ens_configure(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // configuring an ensemble from outside its namespace resolves relative
     // targets against the caller.
     let map_ns = interp.namespaces().qualified_name(interp.current_ns());
+    let mut changes_map = false;
     for pair in rest.chunks_exact(2) {
         let resolved = match tcl_cmd_core::ensemble::ConfigOption::resolve(
             &obj_bytes(pair[0]),
@@ -945,6 +951,7 @@ fn ens_configure(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Ok(resolved) => resolved,
             Err(error) => return interp.report_cmd_error(error),
         };
+        changes_map |= resolved == tcl_cmd_core::ensemble::ConfigOption::Map;
         let Some(shared) = resolved.shared() else {
             return interp
                 .error_with_code(b"option -namespace is read-only", b"TCL ENSEMBLE READ_ONLY");
@@ -953,7 +960,7 @@ fn ens_configure(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return interp.report_cmd_error(e);
         }
     }
-    token.configure(cfg);
+    token.configure(cfg, changes_map);
     interp.set_result_bytes(b"");
     Code::Ok
 }

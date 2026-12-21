@@ -45,6 +45,7 @@ use tcl_registry::f5::evidence::{
 use tcl_registry::f5::execution_context::BigIpExecutionContext;
 use tcl_registry::model::{BindingKnowledge, BindingTarget, SpecKey};
 
+use crate::analyser::indirection::instance_command_is_established;
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
 
@@ -1248,8 +1249,9 @@ impl Analyser {
         // A command bound by `CLASS create NAME` (or a registry
         // `defines_command_at` argument — `coroutine NAME cmd`, `interp
         // create NAME`) — later calls dispatch on a real command, not an
-        // unknown.
-        if self.result.created_instance_commands.contains(name) {
+        // unknown. Named instances can also be found through the call's
+        // namespace path even when their written creation name differs.
+        if self.instance_command_exists(name, range.start()) {
             return BindingKnowledge::Must(BindingTarget::document(name));
         }
         // A bare head inside a scoped command environment (a
@@ -1262,6 +1264,11 @@ impl Analyser {
         }
         // No path resolves the head: proved absent — W123's verdict.
         BindingKnowledge::Absent
+    }
+
+    fn instance_command_exists(&self, name: &str, at: u32) -> bool {
+        self.result.created_instance_commands.contains(name)
+            || instance_command_is_established(&self.result, &self.head_identities, name, at)
     }
 
     /// An absolute head `::ns::name` called at load level after an

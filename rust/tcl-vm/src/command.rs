@@ -1066,6 +1066,7 @@ fn interp_invokehidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 ///   transfer
 pub(crate) const INTERP_OPTIONS: &[&str] = &[
     "alias",
+    "aliases",
     "bgerror",
     "cancel",
     "children",
@@ -1123,6 +1124,29 @@ pub(crate) fn resolve_interp_option(
     }
 }
 
+fn interp_alias_cmd(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let usage = tcl_cmd_core::alias::interp_alias_usage(vm.runtime_version());
+    let [path, token, rest @ ..] = args else {
+        return err_wrong_args(usage);
+    };
+    let path = path.to_str();
+    let token = token.to_str();
+    match rest {
+        [] => vm.interp_alias_describe(&path, &token),
+        [target_path] if target_path.to_str().is_empty() => vm.interp_alias_delete(&path, &token),
+        [target_path, target, prefix @ ..] => {
+            if vm.runtime_version() < tcl_dialect::TclVersion::V8_6 && target.to_str().is_empty() {
+                if prefix.is_empty() {
+                    return vm.interp_alias_delete(&path, &token);
+                }
+                return err_wrong_args(usage);
+            }
+            vm.interp_alias_create(&path, &token, &target_path.to_str(), rest[1..].to_vec())
+        }
+        _ => err_wrong_args(usage),
+    }
+}
+
 /// `interp` — child-interpreter creation, evaluation, and the single-interp
 /// alias form. A child is a full `Vm` sharing the parent's output and compile
 /// service (see [`Vm::create_child`]); `interp eval`/`delete`/`issafe`/… address
@@ -1140,27 +1164,11 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match sub {
         "cancel" => interp_cancel_cmd(vm, rest),
         "create" => interp_create_cmd(vm, rest),
-        // interp alias srcPath srcCmd targetPath targetCmd ?arg ...?
-        "alias" => match rest {
-            [src_path, src_cmd, target_path, target @ ..] if !target.is_empty() => {
-                // Routing (same-interp / parent→child / child→parent), the
-                // written-name → key qualification, and C's
-                // `TclPreventAliasLoop` walk all live on the Vm.
-                let res = vm.interp_alias_create(
-                    &src_path.to_str(),
-                    &src_cmd.to_str(),
-                    &target_path.to_str(),
-                    target.to_vec(),
-                );
-                if res.code.is_ok() {
-                    ok(src_cmd.clone())
-                } else {
-                    res
-                }
-            }
-            _ => err(
-                "wrong # args: should be \"interp alias srcPath srcCmd targetPath targetCmd ?arg ...?\"",
-            ),
+        "alias" => interp_alias_cmd(vm, rest),
+        "aliases" => match rest {
+            [] => vm.interp_aliases(""),
+            [path] => vm.interp_aliases(&path.to_str()),
+            _ => err_wrong_args("interp aliases ?path?"),
         },
         "exists" => match rest {
             [] => ok(Value::int(1)),
@@ -2593,6 +2601,9 @@ pub(crate) fn upvar_link_error(
             format!("can't create \"{local}\": parent namespace doesn't exist"),
             &lookup_var_error_code(local),
         ),
+        crate::interp::UpvarLinkError::SelfLink => {
+            err_with_code("can't upvar from variable to itself", "TCL UPVAR SELF")
+        }
         crate::interp::UpvarLinkError::Exists => err_with_code(
             format!("variable \"{local}\" already exists"),
             "TCL UPVAR EXISTS",

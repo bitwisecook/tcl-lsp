@@ -24,7 +24,7 @@
 
 #![allow(dead_code)]
 
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
 use tcl_registry::InlineBodyErrorContext;
 
@@ -124,7 +124,7 @@ impl GenerateState {
 /// emission helpers can borrow them without a long argument list.
 struct ForeachData {
     /// Simple foreach loops keyed by their header block.
-    info: HashMap<String, ForeachInfo>,
+    info: BTreeMap<String, ForeachInfo>,
     /// Body blocks of simple foreach loops.
     bodies: HashSet<String>,
     /// Synthetic loop-control landing pads for simple loops, keyed by their
@@ -167,7 +167,8 @@ fn setup_foreach(
 ) -> ForeachData {
     // Detect foreach loops; bodies are marked so we can append
     // foreach_step/foreach_end after their statements.
-    let info: HashMap<String, ForeachInfo> = detect_foreach(cfg);
+    // Both loop shapes allocate labels in the order of their header names.
+    let info = detect_foreach(cfg);
     let bodies: HashSet<String> = info.values().map(|i| i.body.clone()).collect();
     // Collecting (`lmap`) loops: gather their body + end blocks so the emitter can
     // strip the body's trailing `POP` (→ `LMAP_COLLECT`) and suppress the end
@@ -1020,11 +1021,6 @@ fn finalize_function(
     ctx.dedup_push_literals();
     ctx.strip_nodedup_tags();
 
-    // Layout pass.
-    let encoding = ctx.operand_encoding();
-    optimise_jumps(&mut ctx.instructions, &ctx.label_positions, 10, encoding);
-    let labels = resolve_layout(&mut ctx.instructions, &ctx.label_positions, encoding);
-
     // Mark actual source-command entry independently of diagnostic metadata.
     // START_CMD owns its own replay/continuation path and deliberately does not
     // change the implicit owner: nested inline catch/try instructions retain
@@ -1093,6 +1089,16 @@ fn finalize_function(
     ctx.direct_commands = direct_commands;
 
     stamp_release_units(ctx, cfg, block_order);
+
+    // Wide jumps can bypass padding only after replay boundaries are known.
+    let encoding = ctx.operand_encoding();
+    optimise_jumps(
+        &mut ctx.instructions,
+        &mut ctx.label_positions,
+        10,
+        encoding,
+    );
+    let labels = resolve_layout(&mut ctx.instructions, &ctx.label_positions, encoding);
 
     // Loop-target table: each loop-body instruction → its loop's break/continue
     // byte offsets, so the executor can catch a command-returned break/continue
