@@ -1,0 +1,5 @@
+8.4.20 literal-ordinary.tcl value=41 literal-overflow.tcl value=-8 variable-ordinary.tcl value=41 variable-overflow.tcl value=-8
+8.5.19 literal-ordinary.tcl value=41 literal-overflow.tcl value=9223372036854775808 variable-ordinary.tcl value=41 variable-overflow.tcl value=9223372036854775808
+8.6.18 literal-ordinary.tcl value=41 literal-overflow.tcl value=9223372036854775808 variable-ordinary.tcl value=41 variable-overflow.tcl value=9223372036854775808
+9.0.5 literal-ordinary.tcl value=41 literal-overflow.tcl value=-9223372036854775808 variable-ordinary.tcl value=41 variable-overflow.tcl value=9223372036854775808
+9.1.0 literal-ordinary.tcl value=41 literal-overflow.tcl value=-9223372036854775808 variable-ordinary.tcl value=41 variable-overflow.tcl value=9223372036854775808
