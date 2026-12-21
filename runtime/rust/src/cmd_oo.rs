@@ -339,46 +339,58 @@ fn oo_display(interp: &Interp, obj: OoId) -> Vec<u8> {
 /// Exact command words whose dispatch entered a TclOO method body. Keeping
 /// this construction beside the OO dispatcher makes `info level 0` and TIP
 /// 348's `CALL` record agree for every proc-like consumer of [`CallMeta`].
-struct MethodInvocation {
+struct MethodInvocation<'a> {
     external: bool,
-    level_words: Option<Vec<Vec<u8>>>,
+    level_prefix: Vec<Vec<u8>>,
+    level_args: Option<&'a [*mut TclObj]>,
 }
 
-impl MethodInvocation {
+impl<'a> MethodInvocation<'a> {
     fn internal() -> Self {
         Self {
             external: false,
-            level_words: None,
+            level_prefix: Vec::new(),
+            level_args: None,
         }
     }
 
-    fn with_words(external: bool, words: Vec<Vec<u8>>) -> Self {
+    fn with_argv(external: bool, argv: &'a [*mut TclObj]) -> Self {
         Self {
             external,
-            level_words: Some(words),
+            level_prefix: Vec::new(),
+            level_args: Some(argv),
         }
+    }
+
+    fn into_level_words(self) -> Option<Vec<Vec<u8>>> {
+        let args = self.level_args?;
+        let mut words = self.level_prefix;
+        words.reserve(args.len());
+        words.extend(args.iter().map(|&arg| obj_bytes(arg)));
+        Some(words)
     }
 }
 
-fn method_invocation(
+fn method_invocation<'a>(
     interp: &Interp,
     obj: OoId,
     invoked: Option<&[u8]>,
     method: &[u8],
-    args: &[*mut TclObj],
+    args: &'a [*mut TclObj],
     external: bool,
-) -> MethodInvocation {
-    let mut words = Vec::with_capacity(args.len() + 2);
-    words.push(if external {
+) -> MethodInvocation<'a> {
+    let command = if external {
         invoked
             .map(<[u8]>::to_vec)
             .unwrap_or_else(|| oo_display(interp, obj))
     } else {
         b"my".to_vec()
-    });
-    words.push(method.to_vec());
-    words.extend(args.iter().map(|&arg| obj_bytes(arg)));
-    MethodInvocation::with_words(external, words)
+    };
+    MethodInvocation {
+        external,
+        level_prefix: vec![command, method.to_vec()],
+        level_args: Some(args),
+    }
 }
 
 /// The TclOO *execution* state (the per-flow stacks, not the shared class/object
@@ -3064,10 +3076,7 @@ fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             index + 1,
             &target,
             &argv[1..],
-            MethodInvocation::with_words(
-                external,
-                argv.iter().map(|&word| obj_bytes(word)).collect(),
-            ),
+            MethodInvocation::with_argv(external, argv),
         );
         interp.oo.borrow_mut().filter_handling = saved_fh;
         code
@@ -3133,10 +3142,7 @@ fn nextto_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 i,
                 &target,
                 &argv[2..],
-                MethodInvocation::with_words(
-                    external,
-                    argv.iter().map(|&word| obj_bytes(word)).collect(),
-                ),
+                MethodInvocation::with_argv(external, argv),
             );
         }
     }
@@ -5601,12 +5607,9 @@ impl Interp {
         index: usize,
         target: &[u8],
         args: &[*mut TclObj],
-        invocation: MethodInvocation,
+        invocation: MethodInvocation<'_>,
     ) -> Code {
-        let MethodInvocation {
-            external,
-            level_words,
-        } = invocation;
+        let external = invocation.external;
         let prov = chain[index].provider;
         let method = chain[index].method.clone();
         // Object-vs-class facet of this step (a class mixed into its own instance
@@ -5856,11 +5859,12 @@ impl Interp {
         // A constructor's `info level 0` reports the originating `create`/`new`
         // invocation (e.g. `oo::object create foo`), captured by the dispatcher,
         // rather than the synthetic `<constructor>` name (oo-2.1).
-        let level_words = if method.is_empty() {
-            self.oo.borrow_mut().ctor_words.take().or(level_words)
+        let ctor_words = if method.is_empty() {
+            self.oo.borrow_mut().ctor_words.take()
         } else {
-            level_words
+            None
         };
+        let level_words = ctor_words.or_else(|| invocation.into_level_words());
         // A filter step (its method differs from the invoked target) runs with
         // `filter_handling` set, so its own `my` calls — and everything they
         // call — are not re-wrapped by the same filters. A `next` from the filter

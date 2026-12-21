@@ -1224,13 +1224,21 @@ mod tests {
     #[test]
     fn dict_size_leaves_the_cached_dictionary_unstringified() {
         let mut interp = Interp::new();
-        assert_eq!(interp.eval_str(b"set d [dict create key value]"), Code::Ok);
-        let dictionary = interp.var_get(b"d").unwrap();
-        assert!(!crate::obj::has_string_rep(dictionary));
+        assert_eq!(
+            interp.eval_str(
+                b"oo::object create ::reader; oo::objdefine ::reader forward size ::tcl::dict::size"
+            ),
+            Code::Ok
+        );
+        for command in [b"dict size $d".as_slice(), b"::reader size $d".as_slice()] {
+            assert_eq!(interp.eval_str(b"set d [dict create key value]"), Code::Ok);
+            let dictionary = interp.var_get(b"d").unwrap();
+            assert!(!crate::obj::has_string_rep(dictionary));
 
-        assert_eq!(interp.eval_str(b"dict size $d"), Code::Ok);
-        assert_eq!(interp.result_bytes(), b"1");
-        assert!(!crate::obj::has_string_rep(dictionary));
+            assert_eq!(interp.eval_str(command), Code::Ok);
+            assert_eq!(interp.result_bytes(), b"1");
+            assert!(!crate::obj::has_string_rep(dictionary));
+        }
     }
 
     /// `dict` is a `TclMakeEnsemble` command, so its exact-then-unique-prefix
