@@ -935,11 +935,11 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T00:55Z on `rust` `8b5d92673` and board `f2306047c`. Thirty-four checks passed and fifteen skipped. No check failed or was pending.
+Checked 2026-12-21T01:15Z on `rust` `8b5d92673` and board `390c48638`. Thirty-four checks passed and fifteen skipped. No check failed or was pending.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-21T00:36Z | 2026-12-21T00:17Z `3d901151d` | Six marked release gates. #3069 awaits owner sync. |
+| 00 | paused between watches | Board, tracker, #940 replayed | — | 2026-12-21T00:55Z | 2026-12-21T00:17Z `3d901151d` | Six marked release gates. #3069 awaits owner sync. |
 | 01 | release closeout accepted | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip | 2026-12-20T16:20Z | 2026-12-20T15:23Z `25a0af5af` | C221 merged and independently reviewed. #3205 post-RC handoff stands. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T22:39Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | #2953 C221 and #3198 C351 verified complete | — | 2026-12-20T18:33Z | 2026-12-20T15:23Z `25a0af5af` | C221 verified. Release closeout accepted. #3095 handoff and #3221 diagnostic follow-up recorded. |
@@ -963,8 +963,8 @@ Checked 2026-12-21T00:55Z on `rust` `8b5d92673` and board `f2306047c`. Thirty-fo
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: paused
-- Last check-in: 2026-12-21T00:55Z
-- Synced to rust at: `8b5d92673` (cycle board `f2306047c`, audit `3d901151d`).
+- Last check-in: 2026-12-21T01:15Z
+- Synced to rust at: `8b5d92673` (cycle board `390c48638`, audit `3d901151d`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1041,6 +1041,7 @@ Checked 2026-12-21T00:55Z on `rust` `8b5d92673` and board `f2306047c`. Thirty-fo
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T01:15Z: Paused between watches. No new owner response under Q00.24, merge, CI failure or scope decision. #3069 remains on `b2f5d83fa` awaiting the owner’s sync. Six marked gates remain. The issue queue still has 185 open entries and no new issue. TODO renders clean. #2577 remains with the reporter.
   - 2026-12-21T00:55Z: Paused between watches. #3069 still awaits the owner or successor under Q00.24. A merge-tree preview confirms the prior published head can sync to current `rust` without conflicts and with no incoming C241-runtime path changes. No new merges, CI failures or release decisions. Six marked release gates remain. All 185 open issues and tracked open metadata match. TODO renders clean. #2577 remains with the reporter.
   - 2026-12-21T00:36Z: Paused between watches. #3069 still publishes the prior-base head. Q00.24 has been unanswered for an hour, so the maintainer is asked to confirm the restart or name a successor if needed. Existing ownership stands. No new merges, CI failures or release decisions. Six marked gates remain. All 185 open issues and tracked open metadata match. TODO renders clean. #2577 remains with the reporter.
   - 2026-12-21T00:17Z: Paused between watches. Verified the 94 passing target totals in 06’s exact supplemental archive: 11,385 passed and six ignored. Both writable-cache Wasmtime retries passed and supersede the six initial cache errors. Q00.23 is resolved. #3069 still publishes prior-base `b2f5d83fa` and Q00.24 awaits the owner. No merge, release decision or CI failure changed. Six marked gates remain. All 185 open issues and tracked open metadata match. TODO renders clean. #2577 remains with the reporter.
