@@ -954,6 +954,30 @@ impl TclVersion {
         matches!(self, Self::V9_1)
     }
 
+    /// Tcl 8.4 reads `lindex`'s index from the stack. Tcl 8.5 uses an
+    /// immediate only for a non-negative integer, before from-end indices
+    /// were encoded as negative immediates.
+    #[must_use]
+    pub const fn compiles_lindex_immediate(self, index: i32) -> bool {
+        match self {
+            Self::V8_4 => false,
+            Self::V8_5 => index >= 0,
+            _ => true,
+        }
+    }
+
+    /// Tcl 8.4 and 8.5 only compile `list` inside procedure bodies.
+    #[must_use]
+    pub const fn compiles_list_outside_procedure(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// `info exists` uses an ordinary command invocation in Tcl 8.4.
+    #[must_use]
+    pub const fn compiles_info_exists(self) -> bool {
+        !matches!(self, Self::V8_4)
+    }
+
     /// Tcl 9.1's `TclCompileForCmd` omits a next clause containing only Tcl
     /// whitespace. Earlier releases compile it as an empty script.
     #[must_use]
