@@ -1,0 +1,68 @@
+{
+  "head": "7d04749226b19c743eaf851e9829be65e7490d5d",
+  "rows": [
+    {
+      "pin": "8.4.20",
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2936/controls/interp-cancel-control.tcl",
+      "result": {
+        "status": 0,
+        "stdout": "cancel 1 {bad option \"cancel\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer}\nchild 0 ready\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.5.19",
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2936/controls/interp-cancel-control.tcl",
+      "result": {
+        "status": 0,
+        "stdout": "cancel 1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}\nchild 0 ready\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.5.19",
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-variants.tcl",
+      "result": {
+        "status": 0,
+        "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 ready\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 unaffected\n0 still-blocked\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 {}\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"can\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 skipped\n0 resumed\n0 unreachable\n0 cleared\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.5.19",
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-depth.tcl",
+      "result": {
+        "status": 0,
+        "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 ready\n0 ready\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 parent\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 ready\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 1\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n0 recovered\n0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n0 recovered\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.5.19",
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl",
+      "result": {
+        "status": 1,
+        "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n",
+        "stderr": "key \"-errorcode\" not known in dictionary\n    while executing\n\"dict get $options -errorcode\"\n    invoked from within\n\"list $killed $result [dict get $options -errorcode] [child eval {list recovered}]\"\n    invoked from within\n\"puts [list $killed $result [dict get $options -errorcode] [child eval {list recovered}]]\"\n    (file \"/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl\" line 9)\n"
+      }
+    },
+    {
+      "pin": "8.4.20",
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn12_running_unwind_recovers.tcl",
+      "result": {
+        "status": 0,
+        "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer}}\n2 0 b\n3 0 c\n",
+        "stderr": ""
+      }
+    },
+    {
+      "pin": "8.5.19",
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn12_running_unwind_recovers.tcl",
+      "result": {
+        "status": 0,
+        "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n2 0 b\n3 0 c\n",
+        "stderr": ""
+      }
+    }
+  ]
+}
