@@ -89,6 +89,7 @@ pub fn optimise_declaring(
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
             external_call_sites: None,
+            source_binding_files: None,
             declared_commands: (!declared.is_empty()).then_some(&declared),
         },
     )

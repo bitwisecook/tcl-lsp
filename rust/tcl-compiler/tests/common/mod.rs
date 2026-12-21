@@ -82,6 +82,7 @@ pub fn closed_world_unit(
             config: LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
             external_call_sites: Some(&CallSiteEvidence::default()),
+            source_binding_files: None,
             declared_commands: None,
         },
     )

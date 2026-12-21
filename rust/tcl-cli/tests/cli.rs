@@ -1404,6 +1404,126 @@ fn diag_shares_procs_across_inputs_and_sourced_files() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn diag_uses_the_current_absolute_source_for_dead_store_checks() {
+    let scratch = Scratch::new("issue2953-source-bindings");
+    let library = scratch
+        .write("lib.tcl", "proc peek {} {upvar 1 s v; puts $v}\n")
+        .canonicalize()
+        .expect("canonical library path");
+    let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
+    scratch.write(
+        "main.tcl",
+        &format!("{source}\nproc p {{}} {{set s 1; set s 2; peek}}\np\n"),
+    );
+    let dead_stores = || {
+        diag_rows_in_with(&scratch, &["--dialect", "tcl8.6"], &["main.tcl"])
+            .into_iter()
+            .filter(|(_, code, _, _)| code == "W220")
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(dead_stores(), [row("main.tcl", "W220", 2, 16)]);
+
+    // The source path and the caller stay identical, but the first store
+    // now prints its value through the replacement, so it is observable.
+    scratch.write(
+        "lib.tcl",
+        "rename ::set ::original_set\n\
+         proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}\n\
+         proc peek {} {upvar 1 s v; puts $v}\n",
+    );
+    assert!(dead_stores().is_empty());
+
+    // Invoking a declaration loaded from disk can also replace the builtin.
+    scratch.write(
+        "lib.tcl",
+        "proc setup {} {rename ::set ::original_set; \
+         proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}}\n",
+    );
+    scratch.write(
+        "main.tcl",
+        &format!("{source}\nproc p {{}} {{set s 1; set s 2; puts $s}}\nsetup\np\n"),
+    );
+    assert!(dead_stores().is_empty());
+
+    std::fs::remove_file(library).expect("remove sourced file");
+    assert!(dead_stores().is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn diag_workspace_requires_an_entry_for_source_binding_evidence() {
+    let scratch = Scratch::new("issue2953-nested-source");
+    let library = scratch
+        .write("lib.tcl", "proc peek {} {upvar 1 s v; puts $v}\n")
+        .canonicalize()
+        .expect("canonical library path");
+    let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
+    let main = scratch.write(
+        "main.tcl",
+        &format!("{source}\nproc p {{}} {{set s 1; set s 2; peek}}\np\n"),
+    );
+    let load_main = tcl_syntax::list::join_list(["source", main.to_str().expect("UTF-8 path")]);
+    for invocation in [
+        &load_main,
+        &format!("list [{load_main}]"),
+        &format!("if {{(\"x {{[{load_main}]}}\") ne \"\"}} {{}}"),
+        &format!("proc run {{}} {{{load_main}}}; run"),
+        &format!(
+            "interp alias {{}} enter {{}} source; enter {{{}}}",
+            main.display()
+        ),
+        &format!("set script {{{load_main}}}; eval $script"),
+    ] {
+        scratch.write(
+            "driver.tcl",
+            &format!(
+                "proc observe {{command op}} {{if {{[lindex $command 1] eq \"s\"}} {{puts [lindex $command 2]}}}}\n\
+                 trace add execution set enter observe\n{invocation}\n"
+            ),
+        );
+        assert!(
+            diag_rows_in_with(
+                &scratch,
+                &["--dialect", "tcl8.6"],
+                &["driver.tcl", "main.tcl"]
+            )
+            .into_iter()
+            .all(|(path, code, _, _)| path != "main.tcl" || code != "W220"),
+            "{invocation}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn diag_workspace_keeps_a_trailing_namespace_separator_distinct() {
+    let scratch = Scratch::new("issue2953-trailing-command-separator");
+    let library = scratch
+        .write("lib.tcl", "proc hello {} {}\n")
+        .canonicalize()
+        .expect("canonical library path");
+    let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
+    scratch.write(
+        "main.tcl",
+        &format!(
+            "{source}\nproc p {{}} {{set s 1; set s 2; puts $s}}\n\
+             set auto_index(hello::) {{\n\
+                 rename ::set ::original_set\n\
+                 proc ::set {{name value}} {{puts $value; uplevel 1 ::original_set $name $value}}\n\
+                 namespace eval hello {{}}\n\
+                 proc hello:: {{}} {{}}\n\
+             }}\nhello::\np\n"
+        ),
+    );
+    assert!(
+        diag_rows_in_with(&scratch, &["--dialect", "tcl8.6"], &["main.tcl"])
+            .into_iter()
+            .all(|(path, code, _, _)| path != "main.tcl" || code != "W220")
+    );
+}
+
 /// A command the active dialect lacks is no W002 when another input defines
 /// the proc the call resolves to: Jim's test files call
 /// `::tcltest::cleanupTests`, which the `tcltest.tcl` they source defines, and
@@ -2521,6 +2641,288 @@ fn tcl_diag_rows(tag: &str, text: &str) -> Vec<(String, u64)> {
             )
         })
         .collect()
+}
+
+#[test]
+fn diag_resolves_tcloo_instance_commands_through_namespace_path() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         proc uncalled {} {K create ::shim::unmade}\n\
+         if {0} {K create ::shim::skipped}\n\
+         K create ::shim::obj\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             obj alpha\n\
+             ::shim::obj alpha\n\
+             catch {unmade alpha}\n\
+             catch {skipped alpha}\n\
+             namespace path {}\n\
+             obj alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [10, 11, 13], "{rows:?}");
+}
+
+#[test]
+fn diag_resolves_tcloo_path_receivers_only_while_established() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-lifetime",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             catch {obj alpha}\n\
+             K create ::shim::obj\n\
+             obj alpha\n\
+             rename ::shim::obj ::shim::moved\n\
+             catch {obj alpha}\n\
+             moved alpha\n\
+             K create ::shim::obj\n\
+             obj alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [5, 9], "{rows:?}");
+}
+
+#[test]
+fn diag_path_does_not_revive_destroyed_or_failed_tcloo_instances() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-destruction",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         oo::class create R {method alpha {} {return hit}}\n\
+         oo::class create F {constructor {} {error abort}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::deleted\n\
+         R create ::shim::kept\n\
+         rename K {}\n\
+         rename R Renamed\n\
+         proc R args {}\n\
+         rename R {}\n\
+         catch {F create ::shim::failed}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             catch {deleted alpha}\n\
+             catch {failed alpha}\n\
+             kept alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [14, 15], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_keeps_class_retirements_at_the_call_site() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-class-retirements",
+        "oo::class create Base {method alpha {} {return hit}}\n\
+         oo::class create Kid {superclass Base}\n\
+         oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         Kid create ::shim::child\n\
+         K create ::shim::original\n\
+         rename K {}\n\
+         rename Base {}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             catch {original alpha}\n\
+             catch {child alpha}\n\
+         }\n\
+         proc K args {}\n\
+         rename K {}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [11, 12], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_class_replacement_by_a_procedure() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-class-replacement",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         oo::class create M {method alpha {} {return moved}}\n\
+         oo::class create A {method alpha {} {return alias}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::original\n\
+         rename M Current\n\
+         Current create ::shim::relocated\n\
+         A create ::shim::aliased\n\
+         proc uncalled {} {proc ::K args {}}\n\
+         if {0} {proc K args {}}\n\
+         catch {proc K {{a b c}} {}}\n\
+         catch {proc K {} [error stop]}\n\
+         catch {proc K {*}{ } {}}\n\
+         catch {interp alias {} ::K {*}{ } list}\n\
+         catch {set unused [proc K {*}{ } {}]}\n\
+         set unused [expr {0 && [proc K args {}]}]\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             puts [original alpha]\n\
+             proc ::K args {}\n\
+             puts [catch {original alpha} message]; puts $message\n\
+             proc ::M args {}\n\
+             puts [relocated alpha]\n\
+             proc ::Current args {}\n\
+             rename ::Current ::Latest\n\
+             puts [catch {relocated alpha} message]; puts $message\n\
+             puts [aliased alpha]\n\
+             interp alias {} ::A {} list\n\
+             puts [catch {aliased alpha} message]; puts $message\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [21, 26, 29], "{rows:?}");
+}
+
+#[test]
+fn diag_resolves_a_tcloo_path_receiver_after_a_local_shadow_moves() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-shadow",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         namespace eval app {\n\
+             proc obj {args} {return local}\n\
+             namespace path ::shim\n\
+         }\n\
+         K create ::shim::obj\n\
+         rename ::app::obj ::app::moved\n\
+         namespace eval app {obj alpha}\n",
+    );
+    assert!(!rows.iter().any(|(code, _)| code == "W123"), "{rows:?}");
+}
+
+#[test]
+fn diag_path_does_not_revive_a_tcloo_instance_in_a_deleted_namespace() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-deleted-namespace",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::obj\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             obj alpha\n\
+         }\n\
+         namespace delete ::shim\n\
+         namespace eval app {catch {obj alpha}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::obj\n\
+         namespace eval app {\n\
+             catch {obj alpha}\n\
+             namespace path ::shim\n\
+             obj alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [9, 13], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_namespace_teardown_through_an_alias() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-aliased-namespace",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::obj\n\
+         namespace eval app {namespace path ::shim; obj alpha}\n\
+         interp alias {} ns {} namespace\n\
+         ns delete shim\n\
+         namespace eval app {obj alpha}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [7], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_teardown_of_a_moved_class() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-moved-class",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval makers {}\n\
+         namespace eval shim {}\n\
+         rename K ::makers::Moved\n\
+         ::makers::Moved create ::shim::obj\n\
+         namespace eval app {namespace path ::shim; obj alpha}\n\
+         namespace delete ::makers\n\
+         namespace eval app {obj alpha}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [8], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_retirement_after_a_class_name_is_reused() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-reused-class-name",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         rename K Old\n\
+         Old create ::shim::obj\n\
+         oo::class create K {method alpha {} {return other}}\n\
+         rename Old {}\n\
+         namespace eval app {namespace path ::shim; obj alpha}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [7], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_follows_the_release_during_active_namespace_teardown() {
+    let scratch = Scratch::new("tcloo-active-namespace-teardown");
+    scratch.write(
+        "active.tcl",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {\n\
+             K create ::shim::obj\n\
+             namespace eval ::app {\n\
+                 namespace path ::shim\n\
+                 namespace delete ::shim\n\
+                 puts [obj alpha]\n\
+             }\n\
+         }\n\
+         namespace eval app {obj alpha}\n",
+    );
+    for (dialect, expected) in [
+        ("tcl8.6", &[7, 10][..]),
+        ("tcl9.0", &[10][..]),
+        ("tcl9.1", &[10][..]),
+    ] {
+        let rows = diag_rows_in_with(&scratch, &["--dialect", dialect], &["active.tcl"]);
+        let unknown_lines: Vec<_> = rows
+            .iter()
+            .filter_map(|(_, code, line, _)| (code == "W123").then_some(*line))
+            .collect();
+        assert_eq!(unknown_lines, expected, "{dialect}: {rows:?}");
+    }
 }
 
 /// `::tcl::dict::with` reads its dictionary as `dict with` does; only the

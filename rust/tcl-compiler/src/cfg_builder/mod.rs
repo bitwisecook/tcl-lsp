@@ -4140,6 +4140,7 @@ fn build_cfg_inner_with_context(
                         &namespace,
                         &initial,
                         Some(&module.procedures),
+                        false,
                     )
                 },
             );

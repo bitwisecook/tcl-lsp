@@ -568,6 +568,14 @@ impl TclVersion {
         matches!(self, Self::V9_0)
     }
 
+    /// Tcl 8.4 and 8.5 replace a regexp or regsub output-variable store
+    /// failure with their own error naming the target variable. Later
+    /// releases preserve the variable store's error.
+    #[must_use]
+    pub const fn regex_store_error_names_variable(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// The prefix `CompileRegexp` (`tclRegexp.c`) puts before a regex compile
     /// error's detail. Tcl 9.0 reworded it: tclsh 8.4.20, 8.5.19 and 8.6.18
     /// say `couldn't compile …`, 9.0.4 and 9.1.0 say `cannot compile …`.
