@@ -211,6 +211,6 @@ Use the saved evidence to establish a current baseline for older observations an
 
 ## Independent closeout follow-up
 
-- [#3222](https://github.com/bitwisecook/tcl-lsp/issues/3222) (2.2.8 release gate under Q04.1, claimed by chunk 04 in A04.3): O100 replaces a variable increment operand with a literal on Tcl 9 and changes the result. C231 result forwarding is verified on merged `6c75172b9`; C167 still tracks native dispatch parity in #2933. [Separate operand witness](2933/chunk-04/c231/README.md)
+- [#3222](https://github.com/bitwisecook/tcl-lsp/issues/3222) (2.2.8 verified complete at `3d8c5262f`): O100 replaces a variable increment operand with a literal on Tcl 9 and changes the result. C231 result forwarding is verified on merged `6c75172b9`; C167 still tracks native dispatch parity in #2933. [Separate operand witness](2933/chunk-04/c231/README.md)
 
 - [#3221](https://github.com/bitwisecook/tcl-lsp/issues/3221) (unmarked, unassigned): W220 reports an observed namespace write as unread on fresh `fdeecbe762` CLI and settled LSP. The focused #3134 optimiser replay passed 30/30. Recheck the diagnostic on current `rust`. [Independent results](release-2.2.8/validation/chunk-03-closeout/steward-3134-replay.json)

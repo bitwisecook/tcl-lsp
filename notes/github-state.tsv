@@ -649,5 +649,6 @@ issue	github_state	state_reason	labels	audit_status
 3203	open			untriaged
 3204	open			reproduced
 3221	open		bug,compiler	untriaged
-3222	open		bug,compiler	untriaged
+3222	closed	completed	bug,compiler	verified complete
 3224	open		bug,compiler	untriaged
+3227	open		bug	untriaged
