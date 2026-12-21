@@ -1,0 +1,4 @@
+8.4.20
+1 {bad option "cancel": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+8.5.19
+1 {bad option "cancel": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}
