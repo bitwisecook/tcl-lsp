@@ -1,0 +1,288 @@
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+index 6de1e00a0..b86667c5b 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -309,0 +310,82 @@ c
++#[test]
++fn info_frame_uses_the_release_selected_method_definition_word() {
++    let script = r"oo::class create C
++set body {return [info frame 0]}
++oo::define C method inlineDynamic {} $body
++oo::define C {
++    method blockDynamic {} $::body
++    method blockLiteral {
++    } {return [info frame 0]}
++}
++oo::define C method inlineLiteral {
++} {return [info frame 0]}
++set dynamicName namedDynamic
++oo::define C method $dynamicName {} {return [info frame 0]}
++set prefix {C method}
++oo::define {*}$prefix expandedPrefix {} {return [info frame 0]}
++C create o
++foreach method {inlineDynamic blockDynamic blockLiteral inlineLiteral namedDynamic expandedPrefix} {
++    set frame [o $method]
++    puts [list $method [dict get $frame type] [dict get $frame line] [dict exists $frame file]]
++}
++";
++    assert_releases(
++        &["8.6"],
++        script,
++        false,
++        (
++            "inlineDynamic source 3 1\nblockDynamic proc 1 0\nblockLiteral source 7 1\ninlineLiteral source 9 1\nnamedDynamic proc 1 0\nexpandedPrefix source 14 1\n",
++            "",
++            0,
++        ),
++    );
++    assert_releases(
++        &["9.0", "9.1"],
++        script,
++        false,
++        (
++            "inlineDynamic proc 1 0\nblockDynamic proc 1 0\nblockLiteral source 7 1\ninlineLiteral source 10 1\nnamedDynamic source 12 1\nexpandedPrefix source 14 1\n",
++            "",
++            0,
++        ),
++    );
++}
++
++#[test]
++fn info_frame_reads_the_caller_of_a_tailcall() {
++    let script = r"proc summary {frame} {
++    set owner {}
++    if {[dict exists $frame proc]} {set owner [dict get $frame proc]}
++    list [dict get $frame cmd] $owner
++}
++proc direct {} {tailcall info frame 0}
++proc dynamic {} {
++    set dispatch tailcall
++    $dispatch info frame 0
++}
++proc nested {} {direct}
++interp alias {} aliased {} direct
++puts [list direct [summary [direct]]]
++puts [list dynamic [summary [dynamic]]]
++puts [list nested [summary [nested]]]
++puts [list aliased [summary [aliased]]]
++puts [list coroutine [summary [coroutine c direct]]]
++";
++    assert_releases(
++        &["8.6", "9.0", "9.1"],
++        script,
++        false,
++        (
++            concat!(
++                "direct {direct {}}\n",
++                "dynamic {dynamic {}}\n",
++                "nested {direct ::nested}\n",
++                "aliased {aliased {}}\n",
++                "coroutine {{coroutine c direct} {}}\n",
++            ),
++            "",
++            0,
++        ),
++    );
++}
++
+diff --git a/rust/tcl-vm/src/cmd_frames.rs b/rust/tcl-vm/src/cmd_frames.rs
+index e54f0299f..4352e984b 100644
+--- a/rust/tcl-vm/src/cmd_frames.rs
++++ b/rust/tcl-vm/src/cmd_frames.rs
+@@ -191,0 +192,6 @@ fn direct_substitutions(instruction: &Instruction) -> impl Iterator<Item = (&str
++#[derive(Clone, Copy)]
++enum CommandWord {
++    Index { index: usize, argc: usize },
++    FromEnd(usize),
++}
++
+@@ -246,0 +253,4 @@ impl CommandFrame {
++    pub(crate) fn physical_caller(&self) -> Option<Rc<Self>> {
++        self.caller.borrow().upgrade()
++    }
++
+@@ -248 +258 @@ impl CommandFrame {
+-        let mut caller = self.caller.borrow().upgrade();
++        let mut caller = self.physical_caller();
+@@ -298,7 +308,7 @@ impl CommandFrame {
+-    pub(crate) fn definition_location(&self) -> Option<FrameOrigin> {
+-        let file = self.effective_file()?;
+-        let (_, line) = self.position();
+-        Some(FrameOrigin {
+-            file: Some(file),
+-            line_base: line.saturating_sub(1),
+-        })
++    pub(crate) fn literal_argument_at_index(
++        &self,
++        config: tcl_lexer::LexerConfig,
++        index: usize,
++        argc: usize,
++    ) -> Option<FrameOrigin> {
++        self.literal_word_location(config, CommandWord::Index { index, argc }, None)
+@@ -314,0 +325,9 @@ impl CommandFrame {
++    ) -> Option<FrameOrigin> {
++        self.literal_word_location(config, CommandWord::FromEnd(from_end), Some(value))
++    }
++
++    fn literal_word_location(
++        &self,
++        config: tcl_lexer::LexerConfig,
++        position: CommandWord,
++        value: Option<&Value>,
+@@ -323,6 +342,24 @@ impl CommandFrame {
+-        let first = entry.words.len().checked_sub(from_end + 1)?;
+-        let words = &entry.words[first..];
+-        if words.iter().any(|word| word.expand) {
+-            return None;
+-        }
+-        let word = &words[0];
++        let from_end = match position {
++            CommandWord::Index { index, argc } => argc.checked_sub(index + 1)?,
++            CommandWord::FromEnd(from_end) => from_end,
++        };
++        // A literal word has a known argv slot if the words through it are
++        // unexpanded from either the start or the end of the command.
++        let index = match position {
++            CommandWord::Index { index, .. }
++                if entry
++                    .words
++                    .get(..=index)
++                    .is_some_and(|prefix| prefix.iter().all(|word| !word.expand)) =>
++            {
++                index
++            }
++            _ => {
++                let index = entry.words.len().checked_sub(from_end + 1)?;
++                if entry.words[index..].iter().any(|word| word.expand) {
++                    return None;
++                }
++                index
++            }
++        };
++        let word = &entry.words[index];
+@@ -339 +376 @@ impl CommandFrame {
+-        if text.as_ref() != value.to_str().as_ref() {
++        if value.is_some_and(|value| text.as_ref() != value.to_str().as_ref()) {
+diff --git a/rust/tcl-vm/src/cmd_oo.rs b/rust/tcl-vm/src/cmd_oo.rs
+index a398e3fc5..81e7dc4b6 100644
+--- a/rust/tcl-vm/src/cmd_oo.rs
++++ b/rust/tcl-vm/src/cmd_oo.rs
+@@ -258 +258 @@ pub(crate) struct OoState {
+-    def_stack: Vec<(DefTarget, usize)>,
++    def_stack: Vec<DefScope>,
+@@ -267 +267 @@ pub(crate) struct OoExec {
+-    def_stack: Vec<(DefTarget, usize)>,
++    def_stack: Vec<DefScope>,
+@@ -270,0 +271,6 @@ pub(crate) struct OoExec {
++struct DefScope {
++    target: DefTarget,
++    level: usize,
++    inline_command: Option<(Rc<crate::cmd_frames::CommandFrame>, usize)>,
++}
++
+@@ -2356 +2362,10 @@ fn run_define(vm: &mut Vm, args: &[Value], is_class: bool) -> Completion<Value>
+-    vm.oo.def_stack.push((dt, level));
++    let inline_command = vm
++        .command_frame
++        .as_ref()
++        .filter(|_| args.len() > 2)
++        .map(|frame| (Rc::clone(frame), args.len() + 1));
++    vm.oo.def_stack.push(DefScope {
++        target: dt,
++        level,
++        inline_command,
++    });
+@@ -2398,2 +2413,2 @@ fn active_target(vm: &Vm) -> Option<(bool, OoId)> {
+-    let (dt, level) = vm.oo.def_stack.last()?;
+-    if *level != vm.current_level() {
++    let scope = vm.oo.def_stack.last()?;
++    if scope.level != vm.current_level() {
+@@ -2402,3 +2417,3 @@ fn active_target(vm: &Vm) -> Option<(bool, OoId)> {
+-    Some(match dt {
+-        DefTarget::Class(c) => (true, *c),
+-        DefTarget::Object(o) => (false, *o),
++    Some(match scope.target {
++        DefTarget::Class(c) => (true, c),
++        DefTarget::Object(o) => (false, o),
+@@ -2546,8 +2561,14 @@ fn build_method(
+-fn method_location(vm: &Vm, body: &Value) -> Option<crate::cmd_frames::FrameOrigin> {
+-    vm.literal_body_location(body).or_else(|| {
+-        // Tcl 8.6 also locates a substituted body at its definition command.
+-        if vm.runtime_version() == tcl_dialect::TclVersion::V8_6 {
+-            return vm.command_frame.as_ref()?.definition_location();
+-        }
+-        None
+-    })
++fn method_location(vm: &Vm, body: &Value, argc: usize) -> Option<crate::cmd_frames::FrameOrigin> {
++    if vm.runtime_version() == tcl_dialect::TclVersion::V8_6 {
++        // Tcl 8.6 reads word 3 of the original definition command.
++        let frame = vm.command_frame.as_ref()?;
++        let argc = vm
++            .oo
++            .def_stack
++            .last()
++            .and_then(|scope| scope.inline_command.as_ref())
++            .filter(|(original, _)| Rc::ptr_eq(original, frame))
++            .map_or(argc, |(_, argc)| *argc);
++        return frame.literal_argument_at_index(vm.lexer_config(), 3, argc);
++    }
++    vm.literal_body_location(body)
+@@ -2579 +2600 @@ fn def_method(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Comp
+-    method.body_location = method_location(vm, body);
++    method.body_location = method_location(vm, body, args.len() + 1);
+@@ -2609 +2630 @@ fn def_constructor(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) ->
+-    method.body_location = method_location(vm, body);
++    method.body_location = method_location(vm, body, args.len() + 1);
+@@ -2633 +2654 @@ fn def_destructor(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) ->
+-    method.body_location = method_location(vm, body);
++    method.body_location = method_location(vm, body, args.len() + 1);
+@@ -3299 +3320,5 @@ pub(crate) fn make_class(
+-        vm.oo.def_stack.push((DefTarget::Class(class_id), level));
++        vm.oo.def_stack.push(DefScope {
++            target: DefTarget::Class(class_id),
++            level,
++            inline_command: None,
++        });
+diff --git a/rust/tcl-vm/src/exec.rs b/rust/tcl-vm/src/exec.rs
+index c78045072..37ffb754b 100644
+--- a/rust/tcl-vm/src/exec.rs
++++ b/rust/tcl-vm/src/exec.rs
+@@ -2882,0 +2883,3 @@ impl Vm {
++        if scheduled_tailcall.is_some() {
++            self.retire_tailcall_command_frame(act);
++        }
+@@ -7218 +7221 @@ impl Vm {
+-            let mut frame = acts.pop().expect("transparent tailcall frame present");
++            let mut frame = self.pop_tailcall_activation(acts);
+@@ -7237 +7240 @@ impl Vm {
+-        let mut issuer = acts.pop().expect("tailcall procedure activation present");
++        let mut issuer = self.pop_tailcall_activation(acts);
+@@ -7318,0 +7322,12 @@ impl Vm {
++    fn pop_tailcall_activation(&mut self, acts: &mut Vec<Frame>) -> Frame {
++        let frame = acts.pop().expect("tailcall activation present");
++        self.retire_tailcall_command_frame(&frame);
++        frame
++    }
++
++    fn retire_tailcall_command_frame(&mut self, frame: &Frame) {
++        if let Some(location) = &frame.command_location {
++            self.command_frame = location.physical_caller();
++        }
++    }
++
+@@ -7380,0 +7396 @@ impl Vm {
++        frame.location = ScriptFrame::Transparent;
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index af9453d00..78d3adae7 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -5903 +5903,8 @@ impl Vm {
+-            let evaled = self.eval_source(&script);
++            // The assembled target words belong to the alias's command frame.
++            let evaled = self.eval_source_in_role(
++                &script,
++                CommandEvaluation::Compiled,
++                crate::exec::ActivationRole::Plain,
++                None,
++                crate::cmd_frames::ScriptFrame::Transparent,
++            );
