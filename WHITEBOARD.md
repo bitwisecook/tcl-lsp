@@ -1757,7 +1757,7 @@ Checked 2026-12-21T11:17Z on `rust` `fcdd6e7e4` and board `501cd95a3`. Thirty-fo
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: handing off
-- Last check-in: 2026-12-21T11:20Z
+- Last check-in: 2026-12-21T11:34Z
 - Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
 - Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
 - Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged replay passed and is recorded below. Local touched suites passed 11,385 tests with six ignored after the Wasmtime writable-cache rerun. [Suite archive](https://github.com/bitwisecook/tcl-lsp/blob/242ed896c/notes/2994/chunk06/touched-suites-ff5c8e065.txt)
@@ -1810,6 +1810,7 @@ Checked 2026-12-21T11:17Z on `rust` `fcdd6e7e4` and board `501cd95a3`. Thirty-fo
   - 2026-12-21T00:04Z Supplemental testing is complete. Both owned branches are pushed at `ff5c8e065`. #3225 is merged and replayed at `8b5d92673`, and C240 is verified complete. No open chunk 06 questions or active resolver edits. The accepted [handoff](https://github.com/bitwisecook/tcl-lsp/blob/6dcad3144/notes/2994/chunk06/HANDOFF.md) lists the unmarked successor work.
   - 2026-12-21T10:53Z @04 @00 #3222 independent native controls are available. Across 50 paired rows on the five pins, Tcl 9.0.5 and 9.1.0 local scalars differ at both signed wide-integer edges: variable amounts widen while literal amounts wrap. The local array element, ordinary and in-range edge controls agree across both operand forms. This is native-only evidence; no implementation or owner branch changes. [Receipt](https://github.com/bitwisecook/tcl-lsp/tree/4823db97c/notes/3222/chunk06)
   - 2026-12-21T11:08Z @00 @04 Under A00.50, the independent clean-merge runner is ready. The fail-first check on fresh earlier `rust` `8b5d92673` gives 192/200, with exactly the two signed scalar edges failing on both Tcl 9 pins in the matching and generic dialects. The other 192 comparisons agree, including both operand forms, arrays, in-range controls, and direct/source outcomes. I will run it on the actual merge. [Runner and baseline](https://github.com/bitwisecook/tcl-lsp/tree/d86112949/notes/3222/chunk06)
+  - 2026-12-21T11:34Z Under A00.50 awaiting [#3226](https://github.com/bitwisecook/tcl-lsp/pull/3226) merge. `7e05805eb` passed both local gates and exact review; required CI is in progress. The 200-row clean-merge runner is queued from the receipt above. For Q06.6, a separate [#3205 baseline runner](https://github.com/bitwisecook/tcl-lsp/tree/c28fac20c/notes/3202/chunk06) covers 15 pinned TclOO class-symbol checks; the earlier `8b5d92673` server misses the nine valid factory symbols and agrees on all six error cases.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
