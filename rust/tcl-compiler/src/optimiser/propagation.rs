@@ -2942,11 +2942,10 @@ fn visit_string_interpolation(
         return;
     }
     let span = word.source().span;
-    let Some(rewritten) = substitute_dollar_refs(
-        inside,
-        constants,
-        tcl_lexer::LexerConfig::for_profile(ctx.dialect),
-    ) else {
+    let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
+    let Some(rewritten) = substitute_dollar_refs(inside, constants, config, &|before, after| {
+        preserves_increment_dispatch(ctx, config, before, after)
+    }) else {
         return;
     };
     if rewritten == inside {
@@ -2991,58 +2990,20 @@ fn substitute_dollar_refs(
     text: &str,
     constants: &std::collections::HashMap<String, String>,
     config: tcl_lexer::LexerConfig,
+    preserves_dispatch: &impl Fn(&str, &str) -> bool,
 ) -> Option<String> {
     let word = format!("\"{text}\"");
-    let mut refs = Vec::new();
-    collect_var_refs(&word, config, 0, 0, &mut refs)?;
-    refs.sort_unstable_by_key(|r| r.start);
-    let mut out = String::with_capacity(text.len());
-    let mut copied = 0;
-    for r in refs {
-        // Offsets are into `word`, one past `text`'s.
-        let (start, end) = (r.start - 1, r.end - 1);
-        let value = constants.get(&r.name)?;
-        if value.contains(['$', '[', '\\', '"']) {
-            return None;
-        }
-        // Inside a `[…]` command substitution the value becomes a command
-        // word, so it must be a single self-contained word — a value with
-        // whitespace (a list literal like `tran 1n 100n uic`) would split
-        // into multiple arguments. Plain string-text occurrences
-        // (`cmd_depth == 0`) inline the value verbatim.
-        if r.cmd_depth > 0 && !is_value_safe_bare_word(value) {
-            return None;
-        }
-        out.push_str(text.get(copied..start)?);
-        out.push_str(value);
-        copied = end;
-    }
-    out.push_str(text.get(copied..)?);
-    Some(out)
+    let rewritten = rewrite_var_refs(&word, constants, config, 0, preserves_dispatch)?;
+    Some(rewritten.strip_prefix('"')?.strip_suffix('"')?.to_owned())
 }
 
-/// One variable substitution [`substitute_dollar_refs`] may rewrite: its byte
-/// range in the lexed word, the variable it names, and how many command
-/// substitutions enclose it.
-struct VarRef {
-    start: usize,
-    end: usize,
-    name: String,
-    cmd_depth: u32,
-}
-
-/// Collect the `Var` tokens of `src` (a script or a quoted word, lexed under
-/// `config`) at offset `base` into `out`, recursing into each command
-/// substitution's script. A braced word is a `Str` token and holds none.
-/// `None` when the text does not lex or holds a substitution this rewrite
-/// cannot map (Jim's `$(…)`).
-fn collect_var_refs(
+fn rewrite_var_refs(
     src: &str,
+    constants: &std::collections::HashMap<String, String>,
     config: tcl_lexer::LexerConfig,
-    base: usize,
     cmd_depth: u32,
-    out: &mut Vec<VarRef>,
-) -> Option<()> {
+    preserves_dispatch: &impl Fn(&str, &str) -> bool,
+) -> Option<String> {
     use tcl_lexer::TokenType;
     if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(cmd_depth) {
         return None;
@@ -3051,14 +3012,14 @@ fn collect_var_refs(
     let tokens = tcl_lexer::Lexer::with_config(src, config)
         .tokenise_all()
         .ok()?;
+    let mut out = String::with_capacity(src.len());
+    let mut copied = 0;
     for tok in tokens {
         let (start, end) = (tok.span.start() as usize, tok.span.end() as usize);
         match tok.kind {
             TokenType::Var => {
                 let name = sm.token_text(tok);
-                // An element index that substitutes (`$arr($idx)`, `$a([k])`,
-                // `$a(\x)`) names the element its value selects, not the one
-                // its spelling does, so it is left as written.
+                // A computed index names the element its value selects.
                 if tok.content_offset != 2
                     && name
                         .split_once('(')
@@ -3066,26 +3027,126 @@ fn collect_var_refs(
                 {
                     continue;
                 }
-                // A `${name}` span stops before its closing brace, but the
-                // empty `${}` span already covers it.
+                let value = constants.get(name)?;
+                if value.contains(['$', '[', '\\', '"'])
+                    || (cmd_depth > 0 && !is_value_safe_bare_word(value))
+                {
+                    return None;
+                }
+                // The `${name}` span excludes its closing brace, except for `${}`.
                 let close =
                     usize::from(tok.content_offset == 2 && src.get(start..end) != Some("${}"));
-                out.push(VarRef {
-                    start: base + start,
-                    end: base + end + close,
-                    name: name.to_owned(),
-                    cmd_depth,
-                });
+                out.push_str(src.get(copied..start)?);
+                out.push_str(value);
+                copied = end + close;
             }
             TokenType::Cmd => {
                 let inner = start + usize::from(tok.content_offset);
-                collect_var_refs(sm.token_text(tok), config, base + inner, cmd_depth + 1, out)?;
+                let script = sm.token_text(tok);
+                let rewritten =
+                    rewrite_var_refs(script, constants, config, cmd_depth + 1, preserves_dispatch)?;
+                if rewritten != script && preserves_dispatch(script, &rewritten) {
+                    out.push_str(src.get(copied..inner)?);
+                    out.push_str(&rewritten);
+                    copied = inner + script.len();
+                }
             }
             TokenType::ExprSugar => return None,
             _ => {}
         }
     }
-    Some(())
+    out.push_str(src.get(copied..)?);
+    Some(out)
+}
+
+/// #3222: Tcl 9's scalar immediate `incr` can wrap where the command or
+/// the stack-amount instruction widens. A source rewrite can enable that
+/// instruction by making the command, variable name, or amount static.
+fn preserves_increment_dispatch(
+    ctx: &PassContext<'_>,
+    config: tcl_lexer::LexerConfig,
+    before: &str,
+    after: &str,
+) -> bool {
+    use crate::segmenter::segment_commands_with_offset_and_config;
+    use tcl_dialect::TclVersion;
+
+    let release = ctx
+        .dialect
+        .and_then(tcl_dialect::DialectProfile::runtime_version);
+    if release.is_some_and(|release| release < TclVersion::V9_0) {
+        return true;
+    }
+    let original = segment_commands_with_offset_and_config(before, 0, config);
+    let replacement = segment_commands_with_offset_and_config(after, 0, config);
+    let sm = tcl_lexer::SourceMap::new(after);
+    let release = release.unwrap_or(TclVersion::V9_0);
+    original.len() == replacement.len()
+        && original.iter().zip(&replacement).all(|(old, new)| {
+            before.get(old.execution_span(before).as_range())
+                == after.get(new.execution_span(after).as_range())
+                || !may_compile_scalar_increment(ctx, config, release, &sm, new)
+        })
+}
+
+fn may_compile_scalar_increment(
+    ctx: &PassContext<'_>,
+    config: tcl_lexer::LexerConfig,
+    release: tcl_dialect::TclVersion,
+    sm: &tcl_lexer::SourceMap<'_>,
+    command: &crate::segmenter::SegmentedCommand,
+) -> bool {
+    use crate::registry_invocation::{
+        EffectiveInvocationWord, compiled_local_name_value, effective_invocation_word,
+    };
+    use tcl_registry::native_lowering::{CellUpdate, NativeLowering};
+    use tcl_syntax::naming::{canonical_written_command, is_qualified, split_element_ref};
+    use tcl_syntax::number::Number;
+    use tcl_syntax::number::reads::NumberRead;
+    use tcl_syntax::word_rules::WordValueRules;
+
+    let tokens = CommandTokens::from_segmented(sm, config, command);
+    let rules = WordValueRules::from_config(&config);
+    let words = tokens.words();
+    let Some(head) = words.first() else {
+        return false;
+    };
+    let head = match effective_invocation_word(head, &config, rules) {
+        EffectiveInvocationWord::Literal(head) => canonical_written_command(&head),
+        // A statically expanded head can supply multiple native argv words.
+        EffectiveInvocationWord::Expanded | EffectiveInvocationWord::Opaque => return true,
+        EffectiveInvocationWord::Dynamic => return false,
+    };
+    let may_be_increment = ctx.registry.is_none_or(|registry| {
+        registry.get(&head).is_some_and(|spec| {
+            spec.native_lowering == Some(NativeLowering::CellReadModifyWrite(CellUpdate::Increment))
+        })
+    }) || !ctx.command_mutations.observed_proc_binding(&head)
+        || ctx.command_mutations.has_unnameable_rebinding_subject();
+    if !may_be_increment {
+        return false;
+    }
+    if command.expand_word.is_some() {
+        return true;
+    }
+    let ([_, name] | [_, name, _]) = words else {
+        return false;
+    };
+    let local_word = |word| compiled_local_name_value(word, config.escapes, rules);
+    if !local_word(name)
+        .is_some_and(|name| !is_qualified(name.as_bytes()) && split_element_ref(&name).is_none())
+    {
+        return false;
+    }
+    // TclCompileIncrCmd admits nonzero small integers in this interval;
+    // zero can use the immediate instruction without overflowing the cell.
+    words.get(2).is_none_or(|amount| {
+        matches!(
+            local_word(amount)
+                .and_then(|value| NumberRead::for_release(release).whole_integer(&value)),
+            Some(Number::Int(-127..=-1 | 1..=127))
+        )
+    })
 }
 
 /// Return the variable name inside a `$var` or `${var}` word, or
@@ -3446,6 +3507,14 @@ mod tests {
     }
 
     // internal helpers
+
+    fn substitute_dollar_refs(
+        text: &str,
+        constants: &std::collections::HashMap<String, String>,
+        config: tcl_lexer::LexerConfig,
+    ) -> Option<String> {
+        super::substitute_dollar_refs(text, constants, config, &|_, _| true)
+    }
 
     /// The `${…}` closer comes from the shared owner, so the constant this
     /// rewrite inlines belongs to the name the lexer spanned.

@@ -48,25 +48,52 @@ proc negative {} {
     set d -1
     puts "negative=[incr n $d]"
 }
+proc literal_positive {} {
+    set n 9223372036854775807
+    puts "literal positive=[incr n 1]"
+}
+proc literal_negative {} {
+    set n -9223372036854775808
+    puts "literal negative=[incr n -1]"
+}
+proc compound {} {
+    set n 9223372036854775807
+    set d 1
+    puts "compound=[list [::incr n "0${d}"]]"
+}
+proc outside_immediate_range {} {
+    set n -9223372036854775808
+    set d -128
+    puts "outside=[incr n $d]"
+}
 proc ordinary {} {
     set n 40
     set d 1
     puts "ordinary=[incr n $d]"
+    puts "plain=$d"
+    puts "nested=[set ordinary_target $d]"
 }
 positive
 negative
+literal_positive
+literal_negative
+compound
+outside_immediate_range
 ordinary
 "#;
     for (series, tclsh) in tclshs_from("8.4") {
+        let shell = Path::new(&tclsh);
+        let original = run_tclsh_file(shell, program).expect("reference run");
         for dialect in [series, ""] {
             let rewritten = statements_of(&opt_under(program, dialect));
-            let shell = Path::new(&tclsh);
-            let original = run_tclsh_file(shell, program).expect("reference run");
             assert_eq!(
                 run_tclsh_file(shell, &rewritten).as_ref(),
                 Some(&original),
                 "profile tcl{dialect}, Tcl {series}:\n{rewritten}"
             );
+            assert!(rewritten.contains(r#"puts "plain=1""#), "{rewritten}");
+            assert!(rewritten.contains("[incr n -128]"), "{rewritten}");
+            assert!(rewritten.contains("[set ordinary_target 1]"), "{rewritten}");
         }
     }
 }
