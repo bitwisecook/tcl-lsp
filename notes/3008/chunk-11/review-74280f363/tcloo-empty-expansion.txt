@@ -1,0 +1,45 @@
+8.6 native
+zero source 4 1
+literal source 6 1
+after source 8 1
+named source 11 1
+8.6 old
+zero source 4 1
+literal source 7 1
+after source 8 1
+named source 11 1
+8.6 new
+zero source 5 1
+literal source 7 1
+after source 9 1
+named proc 1 0
+9.0 native
+zero source 5 1
+literal source 7 1
+after source 9 1
+named source 12 1
+9.0 old
+zero proc 1 0
+literal source 7 1
+after proc 1 0
+named proc 1 0
+9.0 new
+zero proc 1 0
+literal source 7 1
+after proc 1 0
+named proc 1 0
+9.1 native
+zero source 5 1
+literal source 7 1
+after source 9 1
+named source 12 1
+9.1 old
+zero proc 1 0
+literal source 7 1
+after proc 1 0
+named proc 1 0
+9.1 new
+zero proc 1 0
+literal source 7 1
+after proc 1 0
+named proc 1 0
