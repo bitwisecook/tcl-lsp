@@ -1,0 +1,106 @@
+running 69 tests
+test a_substitution_read_under_an_unseen_call ... ok
+test a_nested_substitution_is_read_where_it_sits ... ok
+test a_substitution_in_a_template_word_runs_in_order ... ok
+test a_substitution_that_leaves_its_script_gives_no_value ... ok
+test computed_key_updates_observe_stores_and_can_create_arrays ... ok
+test dead_store_elimination_keeps_procedure_and_body_identities_distinct ... ok
+test a_substitution_whose_head_is_rebound_or_an_ensemble ... ok
+test opt_does_not_propagate_the_result_of_an_unavailable_subcommand ... ok
+test opt_folds_a_caller_where_the_module_shadows_a_builtin_it_does_not_name ... ok
+test computed_key_read_modify_write_keeps_the_element_store has been running for over 60 seconds
+test computed_name_read_modify_write_keeps_earlier_stores has been running for over 60 seconds
+test opaque_switch_arms_read_the_store_before_them has been running for over 60 seconds
+test opt_folds_a_local_that_a_namespace_callee_cannot_reach has been running for over 60 seconds
+test opt_folds_a_local_that_a_namespace_callee_cannot_reach ... ok
+test opt_folds_format_g_whatever_tcl_precision_holds ... ok
+test computed_key_read_modify_write_keeps_the_element_store ... ok
+test opt_folds_no_integer_pow_under_jim ... ok
+test computed_name_read_modify_write_keeps_earlier_stores ... ok
+test opaque_switch_arms_read_the_store_before_them ... ok
+test opt_folds_no_call_whose_callee_may_raise_before_its_return has been running for over 60 seconds
+test opt_folds_no_operator_or_function_the_release_lacks has been running for over 60 seconds
+test opt_folds_through_a_call_to_a_procedure_defined_later ... ok
+test opt_folds_no_substitution_that_leaves_its_script has been running for over 60 seconds
+test opt_formats_int64_min_as_the_release_formats_it ... ok
+test opt_folds_no_substitution_that_leaves_its_script ... ok
+test opt_forwards_program_three ... ok
+test opt_forwards_what_a_nested_catch_completed_with ... ok
+test opt_forwards_no_value_past_a_nested_unset has been running for over 60 seconds
+test opt_keeps_a_catch_whose_callee_may_raise has been running for over 60 seconds
+test opt_keeps_a_catch_whose_callee_may_raise ... ok
+test opt_keeps_a_global_a_nested_increment_writes ... ok
+test opt_folds_no_call_whose_callee_may_raise_before_its_return ... ok
+test opt_keeps_a_local_a_computed_upvar_callee_reaches has been running for over 60 seconds
+test opt_keeps_a_local_a_tailcalling_callee_reaches ... ok
+test opt_keeps_a_local_a_computed_upvar_callee_reaches ... ok
+test opt_forwards_no_value_past_a_nested_unset ... ok
+test opt_keeps_a_local_that_an_unresolved_call_may_link has been running for over 60 seconds
+test opt_keeps_a_store_a_root_frame_peer_reads ... ok
+test opt_keeps_a_store_a_sourced_trace_observes ... ok
+test opt_keeps_a_local_that_an_unresolved_call_may_link ... ok
+test opt_folds_no_operator_or_function_the_release_lacks ... ok
+test opt_keeps_a_store_observed_by_a_reentrant_sourced_command ... ok
+test opt_keeps_a_store_an_alias_observes has been running for over 60 seconds
+test opt_keeps_a_store_an_unseen_commands_trace_observes ... ok
+test opt_keeps_a_store_an_alias_observes ... ok
+test opt_keeps_a_store_only_unseen_code_reads has been running for over 60 seconds
+test opt_keeps_a_store_only_unseen_code_reads ... ok
+test opt_keeps_a_store_to_a_relatively_qualified_variable has been running for over 60 seconds
+test opt_keeps_caller_writes_from_a_rebound_autoload_handler ... ok
+test opt_keeps_ancestor_stores_and_reads_across_tailcalls has been running for over 60 seconds
+test opt_keeps_stores_after_an_unread_source ... ok
+test opt_keeps_the_condition_of_a_for_that_runs_once has been running for over 60 seconds
+test opt_keeps_the_condition_of_a_for_that_runs_once ... ok
+test opt_keeps_the_store_a_flattened_catch_returns ... ok
+test opt_keeps_ancestor_stores_and_reads_across_tailcalls ... ok
+test opt_keeps_the_nested_expr_a_computed_head_may_rebind has been running for over 60 seconds
+test opt_keeps_the_nested_expr_a_computed_head_may_rebind ... ok
+test opt_keeps_the_store_behind_a_nested_increment ... ok
+test opt_keeps_a_store_to_a_relatively_qualified_variable ... ok
+test opt_keeps_the_store_a_one_word_set_reads has been running for over 60 seconds
+test opt_keeps_the_store_an_upvar_callee_reads_in_a_condition has been running for over 60 seconds
+test opt_keeps_the_stores_that_make_the_implicit_result has been running for over 60 seconds
+test opt_keeps_the_stores_that_make_the_implicit_result ... ok
+test opt_keeps_updates_with_rebound_command_heads has been running for over 60 seconds
+test opt_keeps_updates_with_rebound_command_heads ... ok
+test opt_keeps_what_an_assignment_target_word_writes has been running for over 60 seconds
+test opt_keeps_the_store_a_one_word_set_reads ... ok
+test opt_keeps_what_the_issue_2141_programs_read has been running for over 60 seconds
+test opt_keeps_what_the_issue_2141_programs_read ... ok
+test opt_keeps_the_store_an_upvar_callee_reads_in_a_condition ... ok
+test opt_preserves_local_registry_command_over_global_procedure ... ok
+test opt_keeps_what_an_assignment_target_word_writes ... ok
+test opt_preserves_string_replace_bounds_and_release_sensitive_indices ... ok
+test opt_loops_only_a_tail_recursive_body_and_keeps_its_literals has been running for over 60 seconds
+test opt_loops_only_a_tail_recursive_body_and_keeps_its_literals ... ok
+test opt_preserves_command_substitution_boundaries_in_interpolation has been running for over 60 seconds
+test opt_preserves_procedure_binding_at_each_call has been running for over 60 seconds
+test opt_preserves_variable_effects_of_foreach_list_words has been running for over 60 seconds
+test opt_preserves_variable_effects_of_foreach_list_words ... ok
+test opt_prints_what_tclsh_prints_for_the_prefix_programs has been running for over 60 seconds
+test opt_preserves_procedure_binding_at_each_call ... ok
+test opt_preserves_command_substitution_boundaries_in_interpolation ... ok
+test opt_prints_what_tclsh_prints_for_the_seven_ordered_state_programs has been running for over 60 seconds
+test opt_prints_what_tclsh_prints_for_the_prefix_programs ... ok
+test opt_spells_doubles_as_tcl_8_4_and_jim_do ... ok
+test opt_prints_what_tclsh_prints_for_the_seven_ordered_state_programs ... ok
+test opt_spells_no_double_where_the_script_sets_tcl_precision ... ok
+test opt_seeds_no_parameter_a_later_caller_can_pass has been running for over 60 seconds
+test opt_sees_a_global_a_callee_writes_through_a_caller_link has been running for over 60 seconds
+test opt_seeds_no_parameter_a_later_caller_can_pass ... ok
+test opt_under_8_4_keeps_what_its_double_range_decides ... ok
+test opt_writes_no_literal_for_a_double_whose_spelling_does_not_read_back ... ok
+test opt_sees_a_global_a_callee_writes_through_a_caller_link ... ok
+test opt_still_rewrites_a_store_nothing_else_observes has been running for over 60 seconds
+test opt_writes_no_literal_for_int64_min_where_the_release_prints_minus_eight ... ok
+test renamed_nested_increment_preserves_liveness ... ok
+test opt_still_rewrites_a_store_nothing_else_observes ... ok
+test string_is_double_folds_under_the_selected_release ... ok
+test sinking_never_moves_a_store_past_a_nested_write has been running for over 60 seconds
+test sinking_never_moves_a_store_past_a_write has been running for over 60 seconds
+test skippable_condition_writes_keep_the_store_before_them ... ok
+test sinking_never_moves_a_store_past_a_write ... ok
+test sinking_never_moves_a_store_past_a_nested_write ... ok
+
+test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1328.52s
