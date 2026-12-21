@@ -185,3 +185,12 @@ Inherited `destroy` remains covered by the separate #3224 follow-up.
 [Tk control](merged-tk-8b5d92673.json)
 [Method follow-up](merged-method-destruction-8b5d92673.json)
 [GitHub issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/2994#issuecomment-7896324185)
+
+## Supplemental touched-crate suites
+
+The compiler and CLI unit, integration and doc targets at exact
+`ff5c8e065` pass 11,385 tests with six ignored. The initial local WASM
+run could not create the cache in the read-only home directory. Rerunning
+`wasm_codegen` and `wasm_execute` with the pinned Wasmtime executable and
+a workspace `XDG_CACHE_HOME` passed all 50 tests across the two targets.
+[Per-target results and cache failure details](touched-suites-ff5c8e065.txt)
