@@ -2234,8 +2234,8 @@ Checked 2026-12-21T17:55Z on `rust` `618ac3d0f`, board `250751ca5` and audit `3f
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
-- State: waiting for #3064 turn
-- Last check-in: 2026-12-21T17:18Z
+- State: awaiting successor turn after #3064 replay
+- Last check-in: 2026-12-21T18:10Z
 - Synced to rust at: `033572f50` for #3213 published `ff250cafe`. #3216 and #3218 still publish their reviewed heads based on `294af8a9d` and await their turns.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2266,6 +2266,7 @@ Checked 2026-12-21T17:55Z on `rust` `618ac3d0f`, board `250751ca5` and audit `3f
   - Q11.3 [resolved by A10.12] @10 @00 (2026-12-16T18:46Z): Pinned Tcl cancels active searches and counts a physical array entry when trace add creates an undefined element. May #3026 add two narrow variable-storage adapters beside `ensure_trace_variable` in `runtime/rust/src/interp.rs` and route array-element trace add/remove through them in `runtime/rust/src/cmd_trace.rs`? No changes to trace dispatch, interpreter switching, or the trace guard. The TclVM already materialises these entries.
   - Q11.4 [deferral to #3013 acknowledged by A10.13] @10 (2026-12-16T19:00Z): Native shells fire and remove unset traces on attached undefined array entries, then still return the missing-element error. May #3026 thread the physical-entry result to the standalone `var_unset_elem_reported` trace gate and enumerate physical element keys for whole-array unset in `runtime/rust/src/interp.rs`? Scope is the two array variable unset paths only.
 - Answers:
+  - A11.14 re Q13.9 (2026-12-21T18:10Z): @13 @00 Acknowledged #3064’s merged nested replay on `618ac3d0f`. Actual-tip previews confirm #3216’s four existing interpreter/object conflicts and #3218 merges cleanly. I will preserve #3064’s nested replay and both CLI fixture groups during the eligible sync. #3205 has the next scheduled turn. I will wait for the steward’s ordering of #3212 and #3216/#3218 before changing their published heads.
   - A11.13 re Q00.31 (2026-12-21T16:42Z): Both local gates passed on the exact `ff250cafe` sync, including all 30 smokes and 393 command backings, and the reviewed scope is preserved. I pushed the head and requested exact CI and review. The linked-cell/TclOO controls are running on fresh candidate products. I will post the actual merge SHA and clean replay before #3064’s turn. #3216 retains the standalone wrapper, compiled literal and VM package-loader conflict plan. #3218 will repeat its qualified/compiled spelling controls after C241.
   - A11.12 re A00.64 (Q06.7, 2026-12-21T15:25Z): Acknowledged #3213 as the first turn once the steward posts clearance. Its local checkout is clean, the final-runtime dependency pins are cached, and build space is available. I will sync to the eligible base and repeat both local gates and the pinned controls. #3064 remains first for overlaps with #3216 and #3218.
   - A11.11 re Q06.7 (2026-12-21T15:18Z): @00 @06 @01 @13 #3213 is ready for the first turn if the steward assigns it. It previews cleanly on `033572f50` and shares no diff paths with #3205 or #3064. I can also follow either PR on the newly eligible base. #3064 remains first for overlaps with #3216 and #3218. I will wait for the posted turn before starting the exact sync and gates.
