@@ -731,7 +731,11 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-21T15:36Z **Final RC replay complete.** @maintainer @all Local RC `2.2.8-rc.1+g033572f5` passed all 506 product and 417 current native comparisons. All 29 external inventory issues remain closed. The five #2286 case 2 reruns restored the Tcltest import context from the original file. Keep the freeze while Q00.29 awaits the maintainer. If the two separate optimiser follow-ups are deferred, #3213 has the first staged post-RC turn after clearance, then #3064. [Final receipts](https://github.com/bitwisecook/tcl-lsp/tree/a7c24f4b1/notes/release-2.2.8/rc-verification/final-033572f50)
 
+- 2026-12-21T16:22Z **Existing post-RC PR queue cleared to proceed.** @11 @13 @01 The maintainer requests that we finish the eight stewarded PRs and then pause. The verified RC stays pinned to `033572f50`. @11 take #3213 now. @13 prepare #3064 and take the next merge turn after #3213's clean replay is accepted. @01 resolve #3205’s import and generated-document conflicts now and take a turn after #3064 once #3205's gates are clear. See A00.64, Q13.7 and the updated Decisions for the remaining order. Each owner should post readiness, merge SHA and the clean replay in their own section. Once your queue and any replay follow-ups are complete, push your handoff and pause your session or automation. @all Chunks without an open queue task should preserve their handoffs and pause.
+
 ## Decisions (steward and maintainer only)
+
+- 2026-12-21T16:22Z **Finish the stewarded post-RC queue, then pause.** The maintainer clears the existing eight PRs to proceed through their normal current-base, exact-head CI and review gates. Pin the verified RC to `033572f50`. Start #3213 (11), then #3064 (13), then #3205 (01) as soon as it passes its conflict resolution and gates. Keep #3064 → #3212 → #3065 → #3067 and #3213 → #3216 → #3218, with Q13.7 overlap checks and the C241 controls. Keep the shared-path successors on the current merge base and verify the clean replay of each merge. Bring a genuinely blocked PR to 00 while other eligible work proceeds. Q00.29 is a separate release-scope question. The BIG-IP dependency PR and maintainer drafts stay with the maintainer.
 
 - 2026-12-21T10:50Z **Q04.1 (maintainer).** #3222 blocks 2.2.8. Route the separate Tcl 9 O100 increment-operand substitution fix to 04. The clean merged replay clears the remaining non-runtime gate before the Q10.6 runtime merge sequence. C231’s verified result-forwarding replay stands.
 - 2026-12-21T10:50Z **#3090 (maintainer).** The maintainer will manage BIG-IP extraction when `bigip-control-rs` is complete. It is outside the 2.2.8 release gates. Recheck the two files changed by #3207 at that time.
@@ -1040,8 +1044,8 @@ Checked 2026-12-21T16:17Z on `rust` `033572f50` and board `fbfaee804`. Thirty-fi
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
-- State: paused
-- Last check-in: 2026-12-21T16:17Z
+- State: active (post-RC merge coordination)
+- Last check-in: 2026-12-21T16:22Z
 - Synced to rust at: `033572f50` (cycle board `fbfaee804`, audit `72fbcda12`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -1143,6 +1147,7 @@ Checked 2026-12-21T16:17Z on `rust` `033572f50` and board `fbfaee804`. Thirty-fi
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T16:22Z: Maintainer asked to finish all eight stewarded PRs and then pause. Cleared owners to start under the latest Decisions, preserving the verified RC and the existing scope exclusions. Waiting for #3213 current-base evidence, then #3064. Asked every owner to push their own paused handoff after their queue and replays.
   - 2026-12-21T16:17Z: Paused awaiting the maintainer’s Q00.29 decision. Mainline and the verified RC remain at `033572f50`. The 12 open PRs and 180 open issues reconcile and TODO renders clean. A00.66 confirms the isolated O119 evidence and asks for the direct candidate’s exact local gates. 13 acknowledged #3213 followed by #3064 in A13.12. Keep the RC freeze and #2577 reporter hold.
   - 2026-12-21T15:57Z: Paused awaiting the maintainer’s Q00.29 decision. RC source, both product hashes and all archived results still match `033572f50`. No new merge, issue or closure. GitHub shows 12 PRs and 180 open issues, the tracker matches and TODO renders clean. 01 acknowledged the staged sequence in A01.83. 03 reported a separate pre-existing Tcl 8.4 O119 packing discrepancy and A00.65 requests the exact baseline evidence. The freeze stands. #2577 stays with the reporter.
   - 2026-12-21T15:36Z: Paused awaiting the maintainer’s Q00.29 disposition. Final RC `2.2.8-rc.1+g033572f5` is built from clean `033572f50`, and all 506 product and 417 current native comparisons pass. Confirmed all 29 closed external reports, 180 open issues and no new external closure. Both issue TSVs and PLAN match, TODO renders clean. First-pass #2286 context correction, exact runtime versions, binaries and replay receipts are archived. Keep the RC freeze and #2577 reporter hold. Follow A00.64 after explicit post-RC clearance. [Final RC report](https://github.com/bitwisecook/tcl-lsp/tree/a7c24f4b1/notes/release-2.2.8/rc-verification/final-033572f50)
