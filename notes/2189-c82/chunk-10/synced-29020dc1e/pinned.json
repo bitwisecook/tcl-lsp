@@ -1,0 +1,873 @@
+{
+  "head": "29020dc1edce7765e45850e5469379a54d00aeed",
+  "binary_hashes": {
+    "target/debug/tclvm": "5219057e915e2fa542b7291029841ac8382570c6e4019f93ef4882b858354500",
+    "target/debug/examples/run_script": "05c83e78a0594e5d9e27aae9548a33e4f2ef74467a9dcff359bd794c1921d702"
+  },
+  "rows": [
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_package_preference.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_package_preference.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_package_preference.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_package_preference.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_package_preference.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_package_preference.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1.0 2.0a1 2.0a1 1.0\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 0 {} {}\ncore TclOO 0 {} {}\ncore tcl::oo 0 {} {}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 0 {} {}\ncore TclOO 0 {} {}\ncore tcl::oo 0 {} {}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 0 {} {}\ncore TclOO 0 {} {}\ncore tcl::oo 0 {} {}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 0 {} {}\ncore TclOO 0 {} {}\ncore tcl::oo 0 {} {}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 0 {} {}\ncore TclOO 0 {} {}\ncore tcl::oo 0 {} {}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 0 {} {}\ncore TclOO 0 {} {}\ncore tcl::oo 0 {} {}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 0 {} {}\ncore TclOO 1 1.1.0 {# Already present, OK?}\ncore tcl::oo 0 {} {}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 0 {} {}\ncore TclOO 1 1.1.0 {# Already present, OK?}\ncore tcl::oo 0 {} {}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 0 {} {}\ncore TclOO 1 1.1.0 {# Already present, OK?}\ncore tcl::oo 0 {} {}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 1 {} {}\ncore TclOO 1 1.3.1 {# Already present, OK?}\ncore tcl::oo 1 1.3.1 {# Already present, OK?}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\nsuffixes 1.2+first bare {package provide suffix 1.2} other {package provide suffix 1.2}\nsuffix_selected 1.2\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 1 {} {}\ncore TclOO 1 1.3.1 {# Already present, OK?}\ncore tcl::oo 1 1.3.1 {# Already present, OK?}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\nsuffixes 1.2+first bare {package provide suffix 1.2} other {package provide suffix 1.2}\nsuffix_selected 1.2\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 1 {} {}\ncore TclOO 1 1.3.1 {# Already present, OK?}\ncore tcl::oo 1 1.3.1 {# Already present, OK?}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\nsuffixes 1.2+first bare {package provide suffix 1.2} other {package provide suffix 1.2}\nsuffix_selected 1.2\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 1 {} {}\ncore TclOO 1 1.3.1 {# Already present, OK?}\ncore tcl::oo 1 1.3.1 {# Already present, OK?}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\nsuffixes 1.2+first bare {package provide suffix 1.2} other {package provide suffix 1.2}\nsuffix_selected 1.2\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 1 {} {}\ncore TclOO 1 1.3.1 {# Already present, OK?}\ncore tcl::oo 1 1.3.1 {# Already present, OK?}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\nsuffixes 1.2+first bare {package provide suffix 1.2} other {package provide suffix 1.2}\nsuffix_selected 1.2\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 1 {} {}\ncore TclOO 1 1.3.1 {# Already present, OK?}\ncore tcl::oo 1 1.3.1 {# Already present, OK?}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\nsuffixes 1.2+first bare {package provide suffix 1.2} other {package provide suffix 1.2}\nsuffix_selected 1.2\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/package_loader_identity.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 1 {} {}\ncore TclOO 1 1.3.1 {# Already present, OK?}\ncore tcl::oo 1 1.3.1 {# Already present, OK?}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\nsuffixes 1.2+first bare {package provide suffix 1.2} other {package provide suffix 1.2}\nsuffix_selected 1.2\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 1 {} {}\ncore TclOO 1 1.3.1 {# Already present, OK?}\ncore tcl::oo 1 1.3.1 {# Already present, OK?}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\nsuffixes 1.2+first bare {package provide suffix 1.2} other {package provide suffix 1.2}\nsuffix_selected 1.2\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "core Tcl 1 {} {}\ncore tcl 1 {} {}\ncore TclOO 1 1.3.1 {# Already present, OK?}\ncore tcl::oo 1 1.3.1 {# Already present, OK?}\nversions {2.0 01.0} bare {package provide identity 1.0} equivalent {package provide identity 1.0}\nselected 1.0\nprovided_only {}\nforgotten {}\nsuffixes 1.2+first bare {package provide suffix 1.2} other {package provide suffix 1.2}\nsuffix_selected 1.2\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/package_unknown_delivery.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 no\nmissing 1 {can't find package missing 2.0} {} no\nfail 1 callback-error 2.0 no\nconflict_loader 1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\nbad_result 1 {bad return code: 3} NONE\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 no\nmissing 1 {can't find package missing 2.0} {} no\nfail 1 callback-error 2.0 no\nconflict_loader 1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\nbad_result 1 {bad return code: 3} NONE\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 no\nmissing 1 {can't find package missing 2.0} {} no\nfail 1 callback-error 2.0 no\nconflict_loader 1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\nbad_result 1 {bad return code: 3} NONE\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/package_unknown_delivery.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 no\nmissing 1 {can't find package missing 2.0} {} no\nfail 1 callback-error 2.0 no\nconflict_loader 1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\nbad_result 1 {bad return code: 3} NONE\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 no\nmissing 1 {can't find package missing 2.0} {} no\nfail 1 callback-error 2.0 no\nconflict_loader 1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\nbad_result 1 {bad return code: 3} NONE\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 no\nmissing 1 {can't find package missing 2.0} {} no\nfail 1 callback-error 2.0 no\nconflict_loader 1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\nbad_result 1 {bad return code: 3} NONE\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/package_unknown_delivery.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 yes\nmissing 1 {can't find package missing 2.0} {} yes\nfail 1 callback-error 2.0 yes\nconflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\nbad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 yes\nmissing 1 {can't find package missing 2.0} {} yes\nfail 1 callback-error 2.0 yes\nconflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\nbad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 yes\nmissing 1 {can't find package missing 2.0} {} yes\nfail 1 callback-error 2.0 yes\nconflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\nbad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/package_unknown_delivery.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 yes\nmissing 1 {can't find package missing 2.0} {} yes\nfail 1 callback-error 2.0 yes\nconflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\nbad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 yes\nmissing 1 {can't find package missing 2.0} {} yes\nfail 1 callback-error 2.0 yes\nconflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\nbad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 yes\nmissing 1 {can't find package missing 2.0} {} yes\nfail 1 callback-error 2.0 yes\nconflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\nbad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/package_unknown_delivery.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 yes\nmissing 1 {can't find package missing 2.0} {} yes\nfail 1 callback-error 2.0 yes\nconflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\nbad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 yes\nmissing 1 {can't find package missing 2.0} {} yes\nfail 1 callback-error 2.0 yes\nconflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\nbad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 yes\nmissing 1 {can't find package missing 2.0} {} yes\nfail 1 callback-error 2.0 yes\nconflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\nbad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/package_unknown_delivery.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 yes\nmissing 1 {can't find package missing 2.0} {} yes\nfail 1 callback-error 2.0 yes\nconflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\nbad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 yes\nmissing 1 {can't find package missing 2.0} {} yes\nfail 1 callback-error 2.0 yes\nconflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\nbad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "exact 0 2.0 2.0 no\nwrong 1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0 no\nloader 0 2.0 2.0 no\ndirect_and_load 0 2.0 2.0 yes\nmissing 1 {can't find package missing 2.0} {} yes\nfail 1 callback-error 2.0 yes\nconflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\nbad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1\nretry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/callback_and_loader.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "0 2.0 2.0 no NONE\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "0 2.0 2.0 no NONE\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "0 2.0 2.0 no NONE\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/callback_and_loader.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "0 2.0 2.0 no NONE\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "0 2.0 2.0 no NONE\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "0 2.0 2.0 no NONE\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/callback_and_loader.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/callback_and_loader.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/callback_and_loader.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/callback_and_loader.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/exact_selected.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes NONE\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes NONE\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes NONE\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/exact_selected.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes NONE\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes NONE\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes NONE\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/exact_selected.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/exact_selected.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/exact_selected.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/exact_selected.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/exact_unselected.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {can't find package witness 2.0} {} no NONE\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {can't find package witness 2.0} {} no NONE\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {can't find package witness 2.0} {} no NONE\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/exact_unselected.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no NONE\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no NONE\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no NONE\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/exact_unselected.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no {TCL PACKAGE UNFOUND}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no {TCL PACKAGE UNFOUND}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no {TCL PACKAGE UNFOUND}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/exact_unselected.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no {TCL PACKAGE UNFOUND}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no {TCL PACKAGE UNFOUND}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no {TCL PACKAGE UNFOUND}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/exact_unselected.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no {TCL PACKAGE UNFOUND}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no {TCL PACKAGE UNFOUND}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no {TCL PACKAGE UNFOUND}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2189-c88/exact_unselected.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no {TCL PACKAGE UNFOUND}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no {TCL PACKAGE UNFOUND}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {can't find package witness exactly 2.0} {} no {TCL PACKAGE UNFOUND}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    }
+  ]
+}

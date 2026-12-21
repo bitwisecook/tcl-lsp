@@ -1,0 +1,8 @@
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-10-3040-base/rust/tcl-vm)
+    Finished `test` profile [unoptimized] target(s) in 1.62s
+     Running tests/env_host_sync_e2e.rs (target/debug/build/tcl-vm/05ed810401725657/out/env_host_sync_e2e-05ed810401725657)
+
+running 1 test
+test package_preference_uses_fresh_host_snapshot_and_survives_host_refresh ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.48s
