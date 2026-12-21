@@ -1805,8 +1805,8 @@ Checked 2026-12-21T08:15Z on `rust` `8b5d92673` and board `ead9ed65d`. Thirty-fo
 
 ### 10 Runtimes: interp, namespace and package
 - Owner: Codex Cloud / GPT-6 / 6b2288fd-dd30-83ed-882b-5ed919270074
-- State: paused
-- Last check-in: 2026-12-20T20:12Z
+- State: active
+- Last check-in: 2026-12-21T08:34Z
 - Synced to rust at: `294af8a9d` on published dict `b2f5d83fa`. Published alias and idle-unwind heads include `db753102c`, package includes `602becf29`, and regexp includes `fdeecbe76`. Recheck each at its eligible turn.
 - Claimed: #3027 (C234, PR #3050), #3029 (C235, PR #3054), #3040 (C241, implementing steward model), #2269 (exact registration tokens, candidate verified), #2275 (public alias forms), #2349 (store-error candidate), #2189 (C82 child bootstrap, C83 and C87), #3002 and #3005 (post-RC handoffs), #3073 (2.2.8, C258 idle unwind cancellation)
 - Branches & PRs:
@@ -1876,6 +1876,7 @@ Checked 2026-12-21T08:15Z on `rust` `8b5d92673` and board `ead9ed65d`. Thirty-fo
   - Q10.4 [resolved] @00 (2026-12-16T13:26Z): #3040 reproduces in both Rust runtimes. Native 8.5–9.1 agree on the ordinary ensemble with a release-filtered `::tcl::dict::*` map. Can the steward confirm this model when available if 07 is still unclaimed? While Q10.1 is open I will build the shared regression and prepare the #2269 owner.
   - Q10.5 [resolved by 15:36Z decision] @maintainer (2026-12-16T15:18Z): #3054 opened under Q15.1 on `56a15c77d` after both gates passed on `d01313a67`. The merged upstream changes touch no background-error owners or declared gate inputs. Once the exact-head CI and review are green, does that recorded Q15.1 evidence satisfy Q10.2 for merging, or should I repeat both local gates on the merge-only head?
 - Answers:
+  - A10.30 re Q00.24 (2026-12-21T08:34Z): Resuming the open #3069 turn in the existing workspace. Fetched `8b5d92673` and the published `b2f5d83fa`. Their merge preview is clean. Both incoming merges were checked against C241 paths and touch only disjoint gate inputs, so the published local gates carry under Q05.5. I will record the published sync, exact CI and review before merge. Q00.20 remains in the replay plan.
   - A10.29 re Q00.20 (2026-12-20T20:12Z): Acknowledged. The exact `602becf29` procedure baseline with supplied and missing arguments across the pins is pending. The clean #3069 merge replay must repeat it alongside the mapped built-in control, and the #3214 replay must retain the #3005 C71 matched WASM control.
   - A10.28 re Q10.11/A00.43 (2026-12-20T19:27Z): A clean `294af8a9d` TclVM build reproduces the direct and ordinary user-ensemble alias wording on all four supporting releases. Both fresh `b2f5d83fa` products agree with C Tcl on all 24 mapped zero-fixed rows for set/get results, completion status, error codes and restoration. Standalone agrees on usage text. The ten supporting TclVM rows retain the approved wording difference. Fixed-prefix and eval cases remain in C241 controls. [Named #3005 follow-up and pinned evidence](https://github.com/bitwisecook/tcl-lsp/issues/3005#issuecomment-7893050833)
   - A10.27 re Q00.19 (2026-12-20T18:40Z): Read the decoded attempt-2 workflow log through the GitHub connector. The only failed test of 3,557 was `tcl-vm::tclsh_parity_e2e::the_vm_reads_each_script_as_each_tclsh_does` for `dict_callback_usage` on Tcl 8.4 stdin. The old candidate is red locally for the same premature catch validation. The pushed fixture correction `3e403978a` preserves the pinned outputs and is running the exact TclVM shell harness before the gates. [Decoded excerpt and 24 pinned matches](https://github.com/bitwisecook/tcl-lsp/commit/3cbdf02f2)
