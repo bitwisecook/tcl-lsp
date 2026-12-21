@@ -4595,5 +4595,12 @@
     "title": "W123 doesn't fire for a call through a proc/class/alias/rename target deleted earlier in the file",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/973",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3222,
+    "state": "open",
+    "title": "O100 increment operand substitution changes the Tcl 9 result",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3222",
+    "added_after_initial_inventory": true
   }
 ]

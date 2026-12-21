@@ -1,0 +1,40 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/workspace/wt-04-3222/target/debug/tcl",
+    "mtime": "2026-12-21T10:54:52Z",
+    "stale": false,
+    "newest_source": "specs/sdc_base.tclspec",
+    "newest_source_mtime": "2026-12-21T10:52:11Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl9.0",
+      "command": "/workspace/wt-04-3222/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/scratch/04-3222/quoted.tcl",
+      "exit_code": 0,
+      "files": [
+        "/workspace/scratch/04-3222/quoted.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [
+      "O100"
+    ],
+    "severities": []
+  },
+  "diagnostics": [],
+  "summary": [
+    {
+      "file": "/workspace/scratch/04-3222/quoted.tcl",
+      "dialect": "tcl9.0",
+      "exit_code": 0,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    }
+  ],
+  "oracle": []
+}

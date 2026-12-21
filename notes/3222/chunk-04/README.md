@@ -1,0 +1,11 @@
+# Tcl 9 increment operand substitution (#3222)
+
+The baseline `fcdd6e7e4d80b32c6e5aba38ec47f59e747242c2` changes the variable amount to literal `1` in `puts "value=[incr n $d]"`. Tcl 9.0.5 and 9.1.0 print `value=9223372036854775808` before the optimisation and `value=-9223372036854775808` after it. The originals and rewrites agree under Tcl 8.4.20, 8.5.19 and 8.6.18 in the baseline. The committed CLI regression `forwarding_an_increment_operand_preserves_native_dispatch` is red on `83a7c1272f` and shows the corresponding negative-edge mismatch. `baseline-probe.json` records the fresh baseline CLI.
+
+The compiler's O100 interpolation code keeps the original bracket script when substitution could enable scalar immediate `incr`. Tcl 9 can wrap in that instruction where the stack form widens. Command identity comes from the registry's `CellUpdate::Increment` descriptor and module rebinding facts. The existing compiler source-word adapter determines whether the proposed name and amount can use the immediate path. The S1 `NumberRead` owner supplies the numeric value. The pinned C dispatch tests the interval `-127..=127` in `TclCompileIncrCmd`; an amount of zero cannot overflow a wide integer. A namespace-local rename retains the native compile callback, so the release guard uses the module's renamed-tail facts where the executing namespace is unproven.
+
+The independent release matrix and runner are in [chunk-03-baseline](../chunk-03-baseline/README.md). [Chunk 06's controls](../chunk06/README.md) compare both operand spellings directly against the five native pins.
+
+## Coordination with 03
+
+[Direct renamed call](repros/alias-statement.tcl) and [direct computed head](repros/computed-head-statement.tcl) both widen on Tcl 9.0.5 before the rewrite. Running `tcl opt --profile off --enable O102 --dialect tcl9.0` against either fixture changes output to the wrapped value on the baseline. [Nested namespace rename](repros/alias-ns-visible.tcl) isolates an O100 mismatch with `--profile off --enable O100`; the full baseline additionally applies O109 and forwards the stale `n` with O102. Q04.3/A03.13 routes direct forwarding and liveness to 03 and keeps this O100 interpolation fix with 04.

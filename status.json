@@ -2733,5 +2733,10 @@
     "status": "verified complete",
     "owner": "2.2.8 chunk 01",
     "note": "C352. Filed from the #3120 validation; regression from #3120 (residual of final-review F2). (2.2.8) question to the maintainer. 2026-12-18: (2.2.8) by the maintainer, owner chunk 01. 2026-12-19: [PR #3201](https://github.com/bitwisecook/tcl-lsp/pull/3201) merged by the steward as fdeecbe7. Fixed by PR #3201. The clean replay of merged rust (fresh build of fdeecbe7 in a separate worktree) matches pinned tclsh 8.4.20/8.5.19/8.6.18/9.0.5/9.1.0 in all 50 combinations: the 9 stock-absent names plus `puts` on tcl8.4-9.1. A rename onto a name tclsh lacks has no E001/E002 and the stale call keeps W123; `unload` (8.5+), `timerate` (9.0+) and `puts` still refuse. The 3 issue_3199 regressions pass (notes/3199/replay-fdeecbe7.txt). Chunk replay recorded (A01.48), closed."
+  },
+  "3222": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 04",
+    "note": "Maintainer marked the separate O100 increment operand substitution as a 2.2.8 gate (Q04.1). Tcl 9.0.5 and 9.1.0 widen the original and wrap the literal-amount rewrite. The fail-first CLI witness is red at 83a7c1272f. [Receipts](notes/3222/chunk-04/README.md)"
   }
 }

@@ -1,0 +1,41 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 25s
+     Running tests/value_transfers_cli_witnesses.rs (target/debug/build/tcl-cli/9c1f9d8c8fc3db24/out/value_transfers_cli_witnesses-9c1f9d8c8fc3db24)
+
+running 1 test
+test forwarding_an_increment_operand_preserves_native_dispatch ... FAILED
+
+failures:
+
+---- forwarding_an_increment_operand_preserves_native_dispatch stdout ----
+
+thread 'forwarding_an_increment_operand_preserves_native_dispatch' (209425) panicked at rust/tcl-cli/tests/value_transfers_cli_witnesses.rs:65:13:
+assertion `left == right` failed: profile tcl9.0, Tcl 9.0:
+
+proc positive {} {
+    set n 9223372036854775807
+    puts "positive=[incr n 1]"
+}
+proc negative {} {
+    set n -9223372036854775808
+    puts "negative=[incr n -1]"
+}
+proc ordinary {} {
+    set n 40
+    puts "ordinary=[incr n 1]"
+}
+positive
+negative
+ordinary
+
+
+  left: Some(ScriptOutcome { exit_code: Some(0), stdout: [112, 111, 115, 105, 116, 105, 118, 101, 61, 45, 57, 50, 50, 51, 51, 55, 50, 48, 51, 54, 56, 53, 52, 55, 55, 53, 56, 48, 56, 10, 110, 101, 103, 97, 116, 105, 118, 101, 61, 57, 50, 50, 51, 51, 55, 50, 48, 51, 54, 56, 53, 52, 55, 55, 53, 56, 48, 55, 10, 111, 114, 100, 105, 110, 97, 114, 121, 61, 52, 49, 10], stderr: [] })
+ right: Some(ScriptOutcome { exit_code: Some(0), stdout: [112, 111, 115, 105, 116, 105, 118, 101, 61, 57, 50, 50, 51, 51, 55, 50, 48, 51, 54, 56, 53, 52, 55, 55, 53, 56, 48, 56, 10, 110, 101, 103, 97, 116, 105, 118, 101, 61, 45, 57, 50, 50, 51, 51, 55, 50, 48, 51, 54, 56, 53, 52, 55, 55, 53, 56, 48, 57, 10, 111, 114, 100, 105, 110, 97, 114, 121, 61, 52, 49, 10], stderr: [] })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    forwarding_an_increment_operand_preserves_native_dispatch
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 14.31s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli_witnesses`
