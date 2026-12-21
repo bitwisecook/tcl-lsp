@@ -1,0 +1,43 @@
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+index deeea3f1c..3ef254eab 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -351,0 +352,38 @@ foreach method {inlineDynamic blockDynamic blockLiteral inlineLiteral namedDynam
++#[test]
++fn info_frame_reads_the_caller_of_a_tailcall() {
++    let script = r"proc summary {frame} {
++    set owner {}
++    if {[dict exists $frame proc]} {set owner [dict get $frame proc]}
++    list [dict get $frame cmd] $owner
++}
++proc direct {} {tailcall info frame 0}
++proc dynamic {} {
++    set dispatch tailcall
++    $dispatch info frame 0
++}
++proc nested {} {direct}
++interp alias {} aliased {} direct
++puts [list direct [summary [direct]]]
++puts [list dynamic [summary [dynamic]]]
++puts [list nested [summary [nested]]]
++puts [list aliased [summary [aliased]]]
++puts [list coroutine [summary [coroutine c direct]]]
++";
++    assert_releases(
++        &["8.6", "9.0", "9.1"],
++        script,
++        false,
++        (
++            concat!(
++                "direct {direct {}}\n",
++                "dynamic {dynamic {}}\n",
++                "nested {direct ::nested}\n",
++                "aliased {aliased {}}\n",
++                "coroutine {{coroutine c direct} {}}\n",
++            ),
++            "",
++            0,
++        ),
++    );
++}
++

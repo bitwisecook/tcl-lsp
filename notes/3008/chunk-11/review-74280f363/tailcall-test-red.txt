@@ -1,0 +1,4 @@
+14:assertion `left == right` failed: 8.6
+15:  left: ("direct {{tailcall info frame 0} ::direct}\ndynamic {{} {}}\nnested {{tailcall info frame 0} ::direct}\naliased {{tailcall info frame 0} ::direct}\ncoroutine {{tailcall info frame 0} ::direct}\n", "", 0)
+16: right: ("direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n", "", 0)
+23:test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 50 filtered out; finished in 0.46s
