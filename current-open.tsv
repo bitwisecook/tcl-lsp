@@ -66,7 +66,6 @@
 2981	[audit P46] Avoid collecting variable spans for command-only expression queries
 2982	[audit P47/P48/P54] Reuse line indexes and normalized text across document snapshots
 2983	[audit P50] Avoid cooking every channel-write argument for arity checks
-2984	[audit P51] Reuse parsed compiled try handler information
 2985	[audit P53] Measure and consolidate shared source-decoder scans
 2986	[audit P55/P56/P59] Measure cold and warm completion syntax capture
 2987	[audit P61] Index registry wildcard imports for scoped highlighting

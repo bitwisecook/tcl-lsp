@@ -161,7 +161,6 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#2981](https://github.com/bitwisecook/tcl-lsp/issues/2981) | P46 | Avoid collecting variable spans for command-only expression queries |
 | [#2982](https://github.com/bitwisecook/tcl-lsp/issues/2982) | P47, P48, P54 | Reuse line indexes and normalized text across document snapshots |
 | [#2983](https://github.com/bitwisecook/tcl-lsp/issues/2983) | P50 | Avoid cooking every channel-write argument for arity checks |
-| [#2984](https://github.com/bitwisecook/tcl-lsp/issues/2984) | P51, C89 | Reuse parsed compiled try handler information |
 | [#2985](https://github.com/bitwisecook/tcl-lsp/issues/2985) | P53 | Measure and consolidate shared source-decoder scans |
 | [#2986](https://github.com/bitwisecook/tcl-lsp/issues/2986) | P55, P56, P59 | Measure cold and warm completion syntax capture |
 | [#2987](https://github.com/bitwisecook/tcl-lsp/issues/2987) | P61 | Index registry wildcard imports for scoped highlighting |
