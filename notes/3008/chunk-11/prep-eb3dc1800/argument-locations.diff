@@ -1,0 +1,37 @@
+diff --git a/runtime/rust/src/interp.rs b/runtime/rust/src/interp.rs
+index a990c3ff0..056999d9e 100644
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -8903,11 +8903 @@ impl Interp {
+-            let mut locs = self.arg_locs.borrow_mut();
+-            let argv_end = argv.as_ptr_range().end;
+-            for &idx in located {
+-                locs.push(ArgLoc {
+-                    obj: argv[idx],
+-                    file: file.clone(),
+-                    line: arg_lines[idx],
+-                    argv_end,
+-                    index: idx,
+-                });
+-            }
++            self.push_arg_locations(&argv, &arg_lines, file.as_ref(), located);
+@@ -8931,0 +8922,19 @@ impl Interp {
++    /// Finish building location entries before dispatch can recurse.
++    fn push_arg_locations(
++        &self,
++        argv: &[*mut TclObj],
++        arg_lines: &[u32],
++        file: Option<&Rc<[u8]>>,
++        indices: &[usize],
++    ) {
++        let mut locations = self.arg_locs.borrow_mut();
++        let argv_end = argv.as_ptr_range().end;
++        locations.extend(indices.iter().map(|&index| ArgLoc {
++            obj: argv[index],
++            file: file.cloned(),
++            line: arg_lines[index],
++            argv_end,
++            index,
++        }));
++    }
++

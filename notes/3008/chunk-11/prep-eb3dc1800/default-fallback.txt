@@ -1,0 +1,5 @@
+published-1f10e4919 881 passed in 31 test targets
+base-618ac3d0f 877 passed in 30 test targets
+prep-final 886 passed in 31 test targets
+thread 'interp::tests::missing_alias_unknown_cycle_is_bounded' (864699) has overflowed its stack
+error: test failed, to rerun pass `--lib`

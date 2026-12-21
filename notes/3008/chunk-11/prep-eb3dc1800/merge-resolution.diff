@@ -1,0 +1,157 @@
+diff --git a/runtime/rust/src/cmd_fs.rs b/runtime/rust/src/cmd_fs.rs
+index 53412068a..43e199292 100644
+--- a/runtime/rust/src/cmd_fs.rs
++++ b/runtime/rust/src/cmd_fs.rs
+@@ -42 +42 @@ use crate::list;
+-use crate::obj::TclObj;
++use crate::obj::{Owned, TclObj};
+@@ -87 +87 @@ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+-            match tcl_cmd_core::channel::decode_source_text(
++            let text = match tcl_cmd_core::channel::decode_source_text(
+@@ -94 +94,7 @@ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+-                Ok(tcl_cmd_core::channel::SourceText::Borrowed(text)) => {
++                Ok(text) => text,
++                Err(error) => return interp.report_cmd_error(error),
++            };
++            // SAFETY: The command's argv holds the filename through dispatch.
++            let filename = unsafe { Owned::retain_live(filename) };
++            match text {
++                tcl_cmd_core::channel::SourceText::Borrowed(text) => {
+@@ -97 +103 @@ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+-                Ok(tcl_cmd_core::channel::SourceText::Converted(text)) => match text.as_utf8() {
++                tcl_cmd_core::channel::SourceText::Converted(text) => match text.as_utf8() {
+@@ -101 +106,0 @@ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+-                Err(error) => interp.report_cmd_error(error),
+diff --git a/runtime/rust/src/cmd_info.rs b/runtime/rust/src/cmd_info.rs
+index 43a0e7c47..e788faf05 100644
+--- a/runtime/rust/src/cmd_info.rs
++++ b/runtime/rust/src/cmd_info.rs
+@@ -32 +32 @@ use crate::list;
+-use crate::obj::TclObj;
++use crate::obj::{Owned, TclObj};
+@@ -239 +239,3 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+-                interp.set_current_script(argv[2]);
++                // SAFETY: The command's argv holds the filename through dispatch.
++                let filename = unsafe { Owned::retain_live(argv[2]) };
++                interp.set_current_script(filename);
+diff --git a/runtime/rust/src/expr.rs b/runtime/rust/src/expr.rs
+remerge CONFLICT (content): Merge conflict in runtime/rust/src/expr.rs
+index 102aefdeb..f497efc1a 100644
+--- a/runtime/rust/src/expr.rs
++++ b/runtime/rust/src/expr.rs
+@@ -313,13 +312,0 @@ fn binop_err(e: ArithError, op: BinOp, lp: *mut TclObj, rp: *mut TclObj) -> Expr
+-<<<<<<< 1f10e4919 (Merge remote-tracking branch 'origin/rust' into codex/2.2.8-11-3008)
+-pub use crate::obj::Owned;
+-
+-impl Owned {
+-    /// Take an owning reference on a live object passed to the expression engine.
+-    pub fn retain(o: *mut TclObj) -> Self {
+-        Self::from_borrowed(o)
+-    }
+-
+-    #[inline]
+-    fn ptr(&self) -> *mut TclObj {
+-        self.as_ptr()
+-=======
+@@ -331 +317,0 @@ impl Owned {
+->>>>>>> 618ac3d0f (Merge pull request #3064 from bitwisecook/codex/2.2.8-13-3009)
+diff --git a/runtime/rust/src/interp.rs b/runtime/rust/src/interp.rs
+remerge CONFLICT (content): Merge conflict in runtime/rust/src/interp.rs
+index 723a6d106..a990c3ff0 100644
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -3876,2 +3876,2 @@ impl Interp {
+-    pub(crate) fn eval_sourced_obj(&mut self, script: &[u8], name: *mut TclObj) -> Code {
+-        self.eval_sourced_input(ScriptSource::Bytes(script), Owned::from_borrowed(name))
++    pub(crate) fn eval_sourced_obj(&mut self, script: &[u8], filename: Owned) -> Code {
++        self.eval_sourced_input(ScriptSource::Bytes(script), filename)
+@@ -3880,2 +3880,2 @@ impl Interp {
+-    pub(crate) fn eval_sourced_utf8(&mut self, script: &str, name: *mut TclObj) -> Code {
+-        self.eval_sourced_input(ScriptSource::Utf8(script), Owned::from_borrowed(name))
++    pub(crate) fn eval_sourced_utf8(&mut self, script: &str, filename: Owned) -> Code {
++        self.eval_sourced_input(ScriptSource::Utf8(script), filename)
+@@ -3990,3 +3990,2 @@ impl Interp {
+-    pub(crate) fn set_current_script(&self, name: *mut TclObj) {
+-        self.script_filename
+-            .replace(Some(Owned::from_borrowed(name)));
++    pub(crate) fn set_current_script(&self, filename: Owned) {
++        self.script_filename.replace(Some(filename));
+@@ -8895 +8893,0 @@ impl Interp {
+-<<<<<<< 1f10e4919 (Merge remote-tracking branch 'origin/rust' into codex/2.2.8-11-3008)
+@@ -8918,15 +8915,0 @@ impl Interp {
+-        let compiled_pushed = literals.len();
+-        if compiled_pushed > 0 {
+-            let base = argv.as_ptr() as usize;
+-            self.compiled_literals
+-                .borrow_mut()
+-                .extend(literals.iter().map(|&idx| (base, idx)));
+-        }
+-
+-        let code = self.dispatch(&argv);
+-        if compiled_pushed > 0 {
+-            let mut literals = self.compiled_literals.borrow_mut();
+-            let keep = literals.len() - compiled_pushed;
+-            literals.truncate(keep);
+-        }
+-=======
+@@ -8938 +8920,0 @@ impl Interp {
+->>>>>>> 618ac3d0f (Merge pull request #3064 from bitwisecook/codex/2.2.8-13-3009)
+diff --git a/runtime/rust/src/obj.rs b/runtime/rust/src/obj.rs
+remerge CONFLICT (content): Merge conflict in runtime/rust/src/obj.rs
+index dda300a5f..fad64f5d2 100644
+--- a/runtime/rust/src/obj.rs
++++ b/runtime/rust/src/obj.rs
+@@ -755,21 +754,0 @@ pub unsafe fn decr_ref_count(obj: *mut TclObj) {
+-<<<<<<< 1f10e4919 (Merge remote-tracking branch 'origin/rust' into codex/2.2.8-11-3008)
+-/// An owned reference to a Tcl object that releases its reference on drop.
+-pub struct Owned(*mut TclObj);
+-
+-impl Owned {
+-    /// Take an owning `+1` on a live object (e.g. a variable's store value).
+-    pub(crate) fn from_borrowed(o: *mut TclObj) -> Self {
+-        // SAFETY: `o` is a live object.
+-        unsafe { incr_ref_count(o) };
+-        Self(o)
+-    }
+-
+-    /// Adopt a freshly constructed object, taking its reference count from 0 to 1.
+-    pub(crate) fn fresh(o: *mut TclObj) -> Self {
+-        Self::from_borrowed(o)
+-    }
+-
+-    /// The borrowed object pointer (the `+1` stays with this `Owned`). Callers
+-    /// that retain it (e.g. `Tcl_SetObjResult`, which takes its own `+1`) read
+-    /// through this and let the `Owned` drop its reference normally.
+-=======
+@@ -797 +775,0 @@ impl Owned {
+->>>>>>> 618ac3d0f (Merge pull request #3064 from bitwisecook/codex/2.2.8-13-3009)
+@@ -804,7 +781,0 @@ impl Owned {
+-<<<<<<< 1f10e4919 (Merge remote-tracking branch 'origin/rust' into codex/2.2.8-11-3008)
+-    /// Hand the `+1` to the caller without releasing it here.
+-    pub fn into_raw(self) -> *mut TclObj {
+-        let o = self.0;
+-        core::mem::forget(self);
+-        o
+-=======
+@@ -816 +786,0 @@ impl Owned {
+->>>>>>> 618ac3d0f (Merge pull request #3064 from bitwisecook/codex/2.2.8-13-3009)
+@@ -822,3 +791,0 @@ impl Drop for Owned {
+-<<<<<<< 1f10e4919 (Merge remote-tracking branch 'origin/rust' into codex/2.2.8-11-3008)
+-        // SAFETY: `self.0` is the object we hold a `+1` on.
+-=======
+@@ -826 +792,0 @@ impl Drop for Owned {
+->>>>>>> 618ac3d0f (Merge pull request #3064 from bitwisecook/codex/2.2.8-13-3009)
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+remerge CONFLICT (content): Merge conflict in rust/tcl-vm/src/interp.rs
+index 7866ee4a1..af9453d00 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -9039 +9038,0 @@ impl Vm {
+-<<<<<<< 1f10e4919 (Merge remote-tracking branch 'origin/rust' into codex/2.2.8-11-3008)
+@@ -9043,4 +9041,0 @@ impl Vm {
+-=======
+-        let index = Some(self.current_script())
+-            .filter(|path| !path.is_empty())
+-            .map(str::to_owned);
+@@ -9048 +9042,0 @@ impl Vm {
+->>>>>>> 618ac3d0f (Merge pull request #3064 from bitwisecook/codex/2.2.8-13-3009)

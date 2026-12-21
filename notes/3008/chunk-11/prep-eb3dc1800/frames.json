@@ -1,0 +1,4079 @@
+{
+  "product": "d5abf1f018b13e9c9de08ef81ea205ff1c746da5",
+  "comparisons": [
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} NONE\n1 {invalid command name \"a b\"} NONE\n1 {invalid command name \"a]b\"} NONE\n1 {invalid command name \"a\"b\"} NONE\n1 {invalid command name \"a\\b\"} NONE\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} NONE\n1 {invalid command name \"a b\"} NONE\n1 {invalid command name \"a]b\"} NONE\n1 {invalid command name \"a\"b\"} NONE\n1 {invalid command name \"a\\b\"} NONE\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} NONE\n1 {invalid command name \"a b\"} NONE\n1 {invalid command name \"a]b\"} NONE\n1 {invalid command name \"a\"b\"} NONE\n1 {invalid command name \"a\\b\"} NONE\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} NONE\n1 {invalid command name \"a b\"} NONE\n1 {invalid command name \"a]b\"} NONE\n1 {invalid command name \"a\"b\"} NONE\n1 {invalid command name \"a\\b\"} NONE\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} NONE\n1 {invalid command name \"a b\"} NONE\n1 {invalid command name \"a]b\"} NONE\n1 {invalid command name \"a\"b\"} NONE\n1 {invalid command name \"a\\b\"} NONE\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} NONE\n1 {invalid command name \"a b\"} NONE\n1 {invalid command name \"a]b\"} NONE\n1 {invalid command name \"a\"b\"} NONE\n1 {invalid command name \"a\\b\"} NONE\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"z\"} NONE\n{could not find interpreter \"z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"z\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"z\"} NONE\n{could not find interpreter \"z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"z\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"z\"} NONE\n{could not find interpreter \"z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"z\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"z\"} NONE\n{could not find interpreter \"z\"} NONE\n{could not find interpreter \"a z\"} NONE\n{could not find interpreter \"z\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "source",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} NONE\n1 {invalid command name \"a b\"} NONE\n1 {invalid command name \"a]b\"} NONE\n1 {invalid command name \"a\"b\"} NONE\n1 {invalid command name \"a\\b\"} NONE\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} NONE\n1 {invalid command name \"a b\"} NONE\n1 {invalid command name \"a]b\"} NONE\n1 {invalid command name \"a\"b\"} NONE\n1 {invalid command name \"a\\b\"} NONE\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} NONE\n1 {invalid command name \"a b\"} NONE\n1 {invalid command name \"a]b\"} NONE\n1 {invalid command name \"a\"b\"} NONE\n1 {invalid command name \"a\\b\"} NONE\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} NONE\n1 {invalid command name \"a b\"} NONE\n1 {invalid command name \"a]b\"} NONE\n1 {invalid command name \"a\"b\"} NONE\n1 {invalid command name \"a\\b\"} NONE\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} NONE\n1 {invalid command name \"a b\"} NONE\n1 {invalid command name \"a]b\"} NONE\n1 {invalid command name \"a\"b\"} NONE\n1 {invalid command name \"a\\b\"} NONE\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} NONE\n1 {invalid command name \"a b\"} NONE\n1 {invalid command name \"a]b\"} NONE\n1 {invalid command name \"a\"b\"} NONE\n1 {invalid command name \"a\\b\"} NONE\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} NONE\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "source",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C104",
+      "fixture": "script-value.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "before 1\nafter 0 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before 1\nafter 0 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C104",
+      "fixture": "script-value.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "before 1\nafter 1 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before 1\nafter 1 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105/C108",
+      "fixture": "direct-combined.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 1 1 {word 123} {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 1 1 {word 123} {word 123}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 1 1 {word 123} {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C107",
+      "fixture": "physical.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "before source physical.tcl physical.tcl\nafter source counterfeit.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic source physical.tcl 10\n",
+        "stderr": "witness\n    while executing\n\"error witness\"\n    (file \"physical.tcl\" line 16)\n",
+        "status": 1
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before source physical.tcl physical.tcl\nafter source counterfeit.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic source physical.tcl 10\n",
+          "stderr": "error: witness\n",
+          "status": 1
+        }
+      },
+      "matches": {
+        "standalone": false
+      }
+    },
+    {
+      "case": "C107",
+      "fixture": "physical.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "source",
+      "reference": {
+        "stdout": "before source physical.tcl physical.tcl\nafter source physical.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic source physical.tcl 10\n",
+        "stderr": "witness\n",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before source physical.tcl physical.tcl\nafter source physical.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic source physical.tcl 10\n",
+          "stderr": "witness\n",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C108",
+      "fixture": "representation-only.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 1 1 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 1 1 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C108",
+      "fixture": "representation-only.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 0 0 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 0 0 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "source",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C104",
+      "fixture": "script-value.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "before 1\nafter 0 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before 1\nafter 0 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C104",
+      "fixture": "script-value.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "before 1\nafter 1 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before 1\nafter 1 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105/C108",
+      "fixture": "direct-combined.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 1 1 {word 123} {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 1 1 {word 123} {word 123}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 1 1 {word 123} {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C107",
+      "fixture": "physical.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "before source physical.tcl physical.tcl\nafter source counterfeit.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+        "stderr": "witness\n    while executing\n\"error witness\"\n    (file \"physical.tcl\" line 16)\n",
+        "status": 1
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before source physical.tcl physical.tcl\nafter source counterfeit.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+          "stderr": "error: witness\n",
+          "status": 1
+        }
+      },
+      "matches": {
+        "standalone": false
+      }
+    },
+    {
+      "case": "C107",
+      "fixture": "physical.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "source",
+      "reference": {
+        "stdout": "before source physical.tcl physical.tcl\nafter source physical.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+        "stderr": "witness\n",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before source physical.tcl physical.tcl\nafter source physical.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+          "stderr": "witness\n",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C108",
+      "fixture": "representation-only.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 1 1 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 1 1 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C108",
+      "fixture": "representation-only.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 0 0 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 0 0 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "source",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C104",
+      "fixture": "script-value.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "before 1\nafter 0 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before 1\nafter 0 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C104",
+      "fixture": "script-value.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "before 1\nafter 1 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before 1\nafter 1 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105/C108",
+      "fixture": "direct-combined.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 1 1 {word 123} {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 1 1 {word 123} {word 123}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 1 1 {word 123} {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C107",
+      "fixture": "physical.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "before source physical.tcl physical.tcl\nafter source counterfeit.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+        "stderr": "witness\n    while executing\n\"error witness\"\n    (file \"physical.tcl\" line 16)\n",
+        "status": 1
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before source physical.tcl physical.tcl\nafter source counterfeit.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+          "stderr": "error: witness\n",
+          "status": 1
+        }
+      },
+      "matches": {
+        "standalone": false
+      }
+    },
+    {
+      "case": "C107",
+      "fixture": "physical.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "source",
+      "reference": {
+        "stdout": "before source physical.tcl physical.tcl\nafter source physical.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+        "stderr": "witness\n",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before source physical.tcl physical.tcl\nafter source physical.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+          "stderr": "witness\n",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C108",
+      "fixture": "representation-only.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 1 1 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 1 1 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C108",
+      "fixture": "representation-only.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 0 0 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 0 0 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "source",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C104",
+      "fixture": "script-value.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "before 1\nafter 0 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before 1\nafter 0 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C104",
+      "fixture": "script-value.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "before 1\nafter 1 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before 1\nafter 1 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105/C108",
+      "fixture": "direct-combined.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 1 1 {word 123} {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 1 1 {word 123} {word 123}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 1 1 {word 123} {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C107",
+      "fixture": "physical.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "before source physical.tcl physical.tcl\nafter source counterfeit.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic source physical.tcl 10\n",
+        "stderr": "witness\n    while executing\n\"error witness\"\n    (file \"physical.tcl\" line 16)\n",
+        "status": 1
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before source physical.tcl physical.tcl\nafter source counterfeit.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic source physical.tcl 10\n",
+          "stderr": "error: witness\n",
+          "status": 1
+        }
+      },
+      "matches": {
+        "standalone": false
+      }
+    },
+    {
+      "case": "C107",
+      "fixture": "physical.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "source",
+      "reference": {
+        "stdout": "before source physical.tcl physical.tcl\nafter source physical.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic source physical.tcl 10\n",
+        "stderr": "witness\n",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before source physical.tcl physical.tcl\nafter source physical.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic source physical.tcl 10\n",
+          "stderr": "witness\n",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C108",
+      "fixture": "representation-only.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 1 1 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 1 1 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C108",
+      "fixture": "representation-only.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 0 0 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 0 0 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "source",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C104",
+      "fixture": "script-value.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "before 1\nafter 0 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before 1\nafter 0 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C104",
+      "fixture": "script-value.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "before 1\nafter 1 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before 1\nafter 1 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105/C108",
+      "fixture": "direct-combined.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 1 1 {word 123} {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 1 1 {word 123} {word 123}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 1 1 {word 123} {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C107",
+      "fixture": "physical.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "before source physical.tcl physical.tcl\nafter source counterfeit.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+        "stderr": "witness\n    while executing\n\"error witness\"\n    (file \"physical.tcl\" line 16)\n",
+        "status": 1
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before source physical.tcl physical.tcl\nafter source counterfeit.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+          "stderr": "error: witness\n",
+          "status": 1
+        }
+      },
+      "matches": {
+        "standalone": false
+      }
+    },
+    {
+      "case": "C107",
+      "fixture": "physical.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "source",
+      "reference": {
+        "stdout": "before source physical.tcl physical.tcl\nafter source physical.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+        "stderr": "witness\n",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before source physical.tcl physical.tcl\nafter source physical.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+          "stderr": "witness\n",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C108",
+      "fixture": "representation-only.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 1 1 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 1 1 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C108",
+      "fixture": "representation-only.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 0 0 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 0 0 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "source",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95",
+      "fixture": "probe.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 {invalid command name \"missing_command\"} {TCL LOOKUP COMMAND missing_command}\n1 {invalid command name \"a b\"} {TCL LOOKUP COMMAND {a b}}\n1 {invalid command name \"a]b\"} {TCL LOOKUP COMMAND a\\]b}\n1 {invalid command name \"a\"b\"} {TCL LOOKUP COMMAND a\\\"b}\n1 {invalid command name \"a\\b\"} {TCL LOOKUP COMMAND {a\\b}}\n1 boom {CUSTOM X}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C95-stale",
+      "fixture": "stale_import.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "initial 0 ok\nstale 1 {invalid command name \"::import_ns::original\"} {TCL LOOKUP COMMAND ::import_ns::original}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C96/C171",
+      "fixture": "source_and_unknown_codes.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "source-missing 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nsource-missing-with-encoding 1 {couldn't read file \"tcl-lsp-missing-source-file/index.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}\nnamespace {::unknown missing-command inside}\nglobal {::unknown missing-command outside}\ncustom {handler missing-command inside}\ncustom-bare {handler unknown}\ncustom-absolute {handler ::unknown}\nmissing-handler 1 {invalid command name \"missing-command\"} {TCL LOOKUP COMMAND missing-command}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file main.tcl main.tcl\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C97",
+      "fixture": "main.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "file {} {}\nset context.tcl context.tcl\nsub {child.tcl override.tcl override.tcl} context.tcl\nfail 1 witness context.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} context.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C104",
+      "fixture": "script-value.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "before 1\nafter 0 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before 1\nafter 0 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C104",
+      "fixture": "script-value.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "before 1\nafter 1 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before 1\nafter 1 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C105/C108",
+      "fixture": "direct-combined.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 1 1 {word 123} {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 1 1 {word 123} {word 123}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "standalone": {
+          "stdout": "1 1 1 {word 123} {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true,
+        "standalone": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter counterfeit.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C106",
+      "fixture": "plain.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "source",
+      "reference": {
+        "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "before plain.tcl plain.tcl\nafter plain.tcl counterfeit.tcl\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C107",
+      "fixture": "physical.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "before source physical.tcl physical.tcl\nafter source counterfeit.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+        "stderr": "witness\n    while executing\n\"error witness\"\n    (file \"physical.tcl\" line 16)\n",
+        "status": 1
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before source physical.tcl physical.tcl\nafter source counterfeit.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+          "stderr": "error: witness\n",
+          "status": 1
+        }
+      },
+      "matches": {
+        "standalone": false
+      }
+    },
+    {
+      "case": "C107",
+      "fixture": "physical.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "source",
+      "reference": {
+        "stdout": "before source physical.tcl physical.tcl\nafter source physical.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+        "stderr": "witness\n",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "before source physical.tcl physical.tcl\nafter source physical.tcl counterfeit.tcl\nproc source physical.tcl 6\noo source physical.tcl 7\ndynamic proc {} 1\n",
+          "stderr": "witness\n",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C108",
+      "fixture": "representation-only.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 1 1 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 1 1 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C108",
+      "fixture": "representation-only.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 0 0 {word 123}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "1 0 0 {word 123}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C122",
+      "fixture": "c122-interp-lookup-errorcode.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "tclvm": {
+          "stdout": "{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n{could not find interpreter \"a z\"} {TCL LOOKUP INTERP {a z}}\n{could not find interpreter \"z\"} {TCL LOOKUP INTERP z}\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "tclvm": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    },
+    {
+      "case": "C230",
+      "fixture": "c163-word-location.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "source",
+      "reference": {
+        "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "actual": {
+        "standalone": {
+          "stdout": "example |     while executing | \"error example\" |     (procedure \"preceded\" line 3) |     invoked from within | \"preceded\" |     invoked from within | \"catch $command\"\nexample |     while executing | \"error example\" |     (procedure \"quoted\" line 3) |     invoked from within | \"quoted\" |     invoked from within | \"catch $command\"\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "matches": {
+        "standalone": true
+      }
+    }
+  ]
+}
