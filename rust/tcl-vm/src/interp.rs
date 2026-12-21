@@ -194,23 +194,6 @@ impl CommandVisibilityError {
 /// this deep) usage.
 const CONTROL_FALLBACK_DEPTH_LIMIT: RecursionLimit = RecursionLimit(24);
 
-/// Tcl's initial package-selection policy. Merely defining the environment
-/// variable opts in; its value is intentionally ignored, matching Tcl 9.0.4.
-#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-fn initial_package_prefer() -> PackagePrefer {
-    if std::env::var_os("TCL_PKG_PREFER_LATEST").is_some() {
-        PackagePrefer::Latest
-    } else {
-        PackagePrefer::Stable
-    }
-}
-
-/// A browser-WASM interpreter has no process environment from which to opt in.
-#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-fn initial_package_prefer() -> PackagePrefer {
-    PackagePrefer::Stable
-}
-
 /// Native-stack safety net for `TclOO` method dispatch (`cmd_oo.rs::run_step`).
 ///
 /// Unlike ordinary proc-to-proc calls, which the trampoline
@@ -915,7 +898,7 @@ struct PackageState {
     /// Provided packages → version (`package provide`/`require`).
     packages: HashMap<String, String>,
     /// Package name → version → loader (`package ifneeded`).
-    package_ifneeded: HashMap<String, HashMap<String, PackageLoader>>,
+    package_ifneeded: HashMap<String, tcl_cmd_core::package::PackageLoaders<PackageLoader>>,
     /// Selected package loaders currently being evaluated. Tcl uses the
     /// selected loader's required name/version as a circular-dependency guard;
     /// the stack matters because loaders may require other packages. A loader
@@ -2062,7 +2045,14 @@ impl Vm {
             self.module_procs.clear();
         }
         self.command_surface = command_surface;
-        self.runtime_version = profile.vm_runtime_version;
+        let version = profile.vm_runtime_version;
+        if self.runtime_version != version {
+            self.package_state.package_ifneeded.retain(|_, loaders| {
+                loaders.repin(version);
+                !loaders.is_empty()
+            });
+        }
+        self.runtime_version = version;
         // Standard channels are VM-wide handles shared by the interpreter
         // tree. Only a real profile change on the root establishes new
         // release defaults: pinning a child must not replace the parent's
@@ -2435,7 +2425,7 @@ impl InterpState {
             ns_unknown_depth: 0,
             package_state: PackageState::default(),
             package_unknown: None,
-            package_prefer: initial_package_prefer(),
+            package_prefer: PackagePrefer::default(),
             var_traces: HashMap::new(),
             var_trace_book: VarTraceBook::default(),
             cmd_traces: HashMap::new(),
@@ -2842,7 +2832,7 @@ impl Vm {
     /// the `tcl_platform`/`env` arrays and the `argv`/`argv0`/`argc` scalars,
     /// so library scripts (tcltest) that read them at load time work.
     fn bootstrap_globals(&mut self) {
-        self.rebootstrap_host_globals();
+        self.rebootstrap_host_globals(true);
         self.write_scalar_raw("argv", Value::list(Vec::new()));
         self.write_scalar_raw("argv0", Value::string("tcltest"));
         self.write_scalar_raw("argc", Value::int(0));
@@ -2862,7 +2852,7 @@ impl Vm {
         }
     }
 
-    fn rebootstrap_host_globals(&mut self) {
+    fn rebootstrap_host_globals(&mut self, fresh: bool) {
         // The embedder's own bookkeeping, not a store a body made: a host
         // swapped in after the stores were confined still gets its globals.
         let confined = std::mem::replace(&mut self.limits.confined_stores, false);
@@ -2871,6 +2861,9 @@ impl Vm {
             "bytecode",
             env!("CARGO_PKG_VERSION"),
         );
+        if fresh && snapshot.prefers_latest_package() {
+            self.package_prefer = PackagePrefer::Latest;
+        }
         for name in tcl_platform::bootstrap::HOST_ARRAYS {
             self.unset_global_raw(name);
         }
@@ -3109,7 +3102,7 @@ impl Vm {
             self.system_encoding = system_encoding;
             self.reset_standard_channel_configs();
         }
-        self.rebootstrap_host_globals();
+        self.rebootstrap_host_globals(false);
         if self.is_safe {
             self.scrub_host_globals_for_safe();
         }
@@ -9002,6 +8995,25 @@ impl Vm {
         self.package_state.packages.get(name).map(String::as_str)
     }
 
+    pub(crate) fn provide_core_package(&mut self, core: tcl_dialect::CorePackage) {
+        self.provide_package(core.name, core.version);
+        if let Some(script) = core.ifneeded_script() {
+            let release = self.runtime_version();
+            self.package_state
+                .package_ifneeded
+                .entry(core.name.to_owned())
+                .or_default()
+                .register_bootstrap(
+                    core.version,
+                    PackageLoader {
+                        script: script.to_owned(),
+                        index: None,
+                    },
+                    release,
+                );
+        }
+    }
+
     /// Names of all provided packages.
     pub(crate) fn package_names(&self) -> Vec<String> {
         self.package_state
@@ -9020,16 +9032,18 @@ impl Vm {
         let index = Some(self.current_script())
             .filter(|path| !path.is_empty())
             .map(str::to_owned);
+        let release = self.runtime_version();
         self.package_state
             .package_ifneeded
             .entry(name.to_owned())
             .or_default()
-            .insert(
-                version.to_owned(),
+            .register(
+                version,
                 PackageLoader {
                     script: script.to_owned(),
                     index,
                 },
+                release,
             );
     }
 
@@ -9052,7 +9066,7 @@ impl Vm {
         self.package_state
             .package_ifneeded
             .get(name)
-            .and_then(|versions| versions.get(version))
+            .and_then(|versions| versions.get(version, self.runtime_version()))
     }
 
     /// Record a file read for the innermost running loader's package, as C's
@@ -9080,7 +9094,12 @@ impl Vm {
         self.package_state
             .package_ifneeded
             .get(name)
-            .map_or_default(|versions| versions.keys().cloned().collect())
+            .map_or_default(|versions| {
+                versions
+                    .iter()
+                    .map(|(version, _)| version.to_owned())
+                    .collect()
+            })
     }
 
     /// The selected loader version for a package currently being evaluated.

@@ -258,6 +258,16 @@ pub struct CorePackage {
 }
 
 impl CorePackage {
+    /// The built-in loader registered for this package, when the release has one.
+    #[must_use]
+    pub const fn ifneeded_script(self) -> Option<&'static str> {
+        if self.ifneeded_stub {
+            Some("# Already present, OK?")
+        } else {
+            None
+        }
+    }
+
     /// A core entry C provides but registers no `ifneeded` stub for
     /// (`Tcl`, `tcl`).
     const fn core(name: &'static str, version: &'static str) -> Self {
@@ -1001,6 +1011,14 @@ impl TclVersion {
         !matches!(self, Self::V8_4)
     }
 
+    /// Whether a package unknown callback's direct provide wins over a
+    /// newly registered ifneeded script. Tcl 8.4 and 8.5 stop discovery as
+    /// soon as the callback provides; Tcl 8.6 and later still select a loader.
+    #[must_use]
+    pub const fn unknown_provide_preempts_ifneeded(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// The `errorCode` words a `package` diagnostic sets on this release, or
     /// `None` where C leaves `errorCode` at `NONE`. Measured on tclsh 8.4.20
     /// through 9.1.0: the `TCL PACKAGE` and `TCL VALUE VERSION…` families
@@ -1670,6 +1688,45 @@ pub fn compare_versions_for(a: &str, b: &str, release: TclVersion) -> core::cmp:
     compare_internal(&va, &vb).0
 }
 
+/// Build an opaque key for package-version identity under a pinned Tcl release.
+///
+/// Valid versions that [`compare_versions_for`] considers equal produce equal keys.
+/// The result is normalized version syntax, not the original Tcl spelling.
+/// Callers must retain the first registered spelling
+/// separately when they need to display it. Invalid versions return `None`.
+#[must_use]
+pub fn package_version_key_for(version: &str, release: TclVersion) -> Option<String> {
+    let parsed = ParsedVersion::parse_for(version, release.allows_package_version_suffix())?;
+    let segments = &parsed.segments;
+    let mut end = segments.len();
+    // CompareVersions pads a shorter rep with zero segments, so trailing
+    // `.0` components do not affect identity. Keep alpha/beta markers intact.
+    while end >= 3 && segments[end - 1] == Segment::Number("") && segments[end - 2] == ZERO {
+        end -= 2;
+    }
+    let prefix_len = if release.allows_package_version_suffix() {
+        version.find('+').unwrap_or(version.len())
+    } else {
+        version.len()
+    };
+    let mut key = String::with_capacity(prefix_len);
+    for (index, segment) in segments[..end].iter().enumerate() {
+        match segment {
+            Segment::Number(digits) if index % 2 == 0 => {
+                if digits.is_empty() {
+                    key.push('0');
+                } else {
+                    key.push_str(digits);
+                }
+            }
+            Segment::Number(_) => key.push('.'),
+            Segment::Alpha => key.push('a'),
+            Segment::Beta => key.push('b'),
+        }
+    }
+    Some(key)
+}
+
 /// Whether `version` is a **stable** release — i.e. carries no `a`/`b`
 /// (alpha/beta) separator. An unparseable version is not stable.
 ///
@@ -2188,6 +2245,47 @@ mod tests {
                 core::cmp::Ordering::Equal
             );
         }
+    }
+
+    #[test]
+    fn package_version_keys_follow_pinned_compare_equivalence() {
+        use super::{TclVersion as V, package_version_key_for as key};
+
+        for (left, right, release) in [
+            ("0", "0.0", V::V8_4),
+            ("01.002", "1.2", V::V8_6),
+            ("1.2.0", "1.2", V::V8_6),
+            ("1.2a01", "1.2a1", V::V8_4),
+            ("1.2a01", "1.2a1", V::V8_6),
+            ("1.2b01", "1.2b1", V::V9_0),
+            ("1.2+platform", "1.2+another", V::V9_0),
+            ("1.2+platform", "1.2", V::V9_0),
+        ] {
+            assert_eq!(
+                key(left, release),
+                key(right, release),
+                "{left} vs {right} under {release:?}"
+            );
+        }
+        for (left, right, release) in [
+            ("1.2a1", "1.2b1", V::V8_6),
+            ("9223372036854775808", "9223372036854775809", V::V9_0),
+        ] {
+            assert_ne!(
+                key(left, release),
+                key(right, release),
+                "{left} vs {right} under {release:?}"
+            );
+        }
+        assert_eq!(key("1.2+platform", V::V8_6), None);
+    }
+
+    #[test]
+    fn package_version_key_handles_long_leading_zero_runs() {
+        use super::{TclVersion, package_version_key_for as key};
+
+        let padded = format!("1.{}7", "0".repeat(4096));
+        assert_eq!(key(&padded, TclVersion::V9_0), key("1.7", TclVersion::V9_0));
     }
 
     #[test]
