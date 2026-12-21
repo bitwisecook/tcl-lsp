@@ -89,7 +89,6 @@
 3006	[audit C73/C100] Keep diagnostic settling and pending-write analysis observable in the editor
 3007	[audit C77/C204] Propagate resolved command identity into nested editor dispatch
 3008	[audit C95/C96/C97/C104/C105/C106/C107/C108/C122/C171] Match runtime script and frame introspection and error metadata
-3009	[audit C126/C127/C129/C130/C131/C133/C166] Recheck bytecode layout, command markers and replay against C Tcl
 3010	[audit C141/C149/C179] Preserve native iRules expression and cross-event call semantics
 3011	[audit C144/C145] Recheck runtime numeric and list value conversions in Tcl commands
 3012	[audit C148] Derive Tcltest namespace exports from the shipped package surface

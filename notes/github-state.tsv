@@ -532,7 +532,7 @@ issue	github_state	state_reason	labels	audit_status
 3006	open			investigating
 3007	open			investigating
 3008	open			investigating
-3009	open			partly fixed
+3009	closed	completed		verified complete
 3010	open			fixing
 3011	open			investigating
 3012	open			investigating

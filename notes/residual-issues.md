@@ -116,7 +116,6 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3006](https://github.com/bitwisecook/tcl-lsp/issues/3006) | C73, C100 | Keep diagnostic settling and pending-write analysis observable in the editor |
 | [#3007](https://github.com/bitwisecook/tcl-lsp/issues/3007) | C77, C204 | Propagate resolved command identity into nested editor dispatch |
 | [#3008](https://github.com/bitwisecook/tcl-lsp/issues/3008) | C95, C96, C97, C104, C105, C106, C107, C108, C122, C171, C230 | Match runtime script and frame introspection and error metadata |
-| [#3009](https://github.com/bitwisecook/tcl-lsp/issues/3009) | C126, C127, C129, C130, C131, C133, C166, C26 | Recheck bytecode layout, command markers and replay against C Tcl |
 | [#3010](https://github.com/bitwisecook/tcl-lsp/issues/3010) | C141, C149, C179 | Preserve native iRules expression and cross-event call semantics |
 | [#3011](https://github.com/bitwisecook/tcl-lsp/issues/3011) | C144, C145 | Recheck runtime numeric and list value conversions in Tcl commands |
 | [#3012](https://github.com/bitwisecook/tcl-lsp/issues/3012) | C148 | Derive Tcltest namespace exports from the shipped package surface |
