@@ -1017,12 +1017,12 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T16:17Z on `rust` `033572f50` and board `fbfaee804`. Thirty-five checks passed and fifteen skipped. Final RC receipts still match the current tip.
+Checked 2026-12-21T16:24Z on `rust` `033572f50` and board `3fde0ae53`. The final RC is pinned to this tip. The eight stewarded post-RC PRs are cleared for the owner queue.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | paused awaiting maintainer | Final RC replay posted | — | 2026-12-21T15:57Z | 2026-12-21T16:00Z `72fbcda12` | Q00.29 release disposition. Freeze remains in effect. |
-| 01 | release closeout accepted | #2953 C221 realm proof, then #3202 | #3205 32 pass/16 skip | 2026-12-21T15:50Z | 2026-12-20T15:23Z `25a0af5af` | C221 merged and independently reviewed. #3205 post-RC handoff stands. |
+| 00 | active | Post-RC queue validation | — | 2026-12-21T16:22Z | audit `6fea0ab5e` | Await #3213 exact synced head and owner gates. |
+| 01 | release closeout accepted | #3205 F3 | #3205 32 pass/16 skip | 2026-12-21T15:50Z | 2026-12-20T14:54Z `5dd05f812` | Reconcile analyser handlers and generated registry-axes conflicts. Merge turn after #3064. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T23:18Z | 2026-12-17T22:52Z `7739c23bc` | Unmarked handoff in section. |
 | 03 | release closeout accepted | Separate optimiser follow-ups | — | 2026-12-21T16:00Z | 2026-12-21T15:46Z `6f0429ad8` | Direct forwarding gates queued. O119 evidence isolated. Q00.29 pending. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
@@ -1032,9 +1032,9 @@ Checked 2026-12-21T16:17Z on `rust` `033572f50` and board `fbfaee804`. Thirty-fi
 | 08 | unclaimed | Editor backlog | — | — | — | 06 dependency cleared. Ready to claim. Unmarked merges post-RC. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | handoff accepted | #3013, #3008, #2545 VM rows | #3213 32 pass/16 skip, #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T15:25Z | 2026-12-20T18:35Z `cc02bb57b` | All three exact PR heads green and held post-RC. Acknowledged queue and agreed #3064 first among overlaps. |
+| 11 | post-RC queue cleared | #3013, #3008, #2545 VM rows | #3213 32 pass/16 skip, #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T15:25Z | 2026-12-20T18:35Z `cc02bb57b` | Start #3213 now. Repeat both local gates after sync. #3216 has runtime/VM conflicts and follows the overlap agreement. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | handoff accepted | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T16:12Z | 2026-12-20T13:51Z `ab898a89a` | A13.12 acknowledges #3213 then #3064 after steward clearance. |
+| 13 | post-RC queue cleared | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T16:12Z | 2026-12-20T13:51Z `ab898a89a` | Prepare #3064. Merge turn after #3213 replay acceptance. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for owning runtime modules. |
@@ -1045,8 +1045,8 @@ Checked 2026-12-21T16:17Z on `rust` `033572f50` and board `fbfaee804`. Thirty-fi
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-21T16:22Z
-- Synced to rust at: `033572f50` (cycle board `fbfaee804`, audit `72fbcda12`).
+- Last check-in: 2026-12-21T16:24Z
+- Synced to rust at: `033572f50` (cycle board `3fde0ae53`, audit `6fea0ab5e`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1147,6 +1147,7 @@ Checked 2026-12-21T16:17Z on `rust` `033572f50` and board `fbfaee804`. Thirty-fi
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T16:24Z: #3213’s published `af1726ba0` is green on its old base. A read-only merge-tree preview at `033572f50` finds five overlapping production files and no conflicts. 11 must sync and repeat local gates before exact-head CI and review. #3064 also previews cleanly and overlaps two files. #3205 conflicts in `rust/tcl-compiler/src/analyser/handlers.rs` and `docs/generated/registry-axes.md`. #3216 reports four conflicts in runtime expr/interp/obj and TclVM interp. 03 and 04 paused product work, and 06 acknowledged the eventual #3205 independent replay. Owner watches 01, 11 and 13 and the steward watch stay active through verified completion.
   - 2026-12-21T16:22Z: Maintainer asked to finish all eight stewarded PRs and then pause. Cleared owners to start under the latest Decisions, preserving the verified RC and the existing scope exclusions. Waiting for #3213 current-base evidence, then #3064. Asked every owner to push their own paused handoff after their queue and replays.
   - 2026-12-21T16:17Z: Paused awaiting the maintainer’s Q00.29 decision. Mainline and the verified RC remain at `033572f50`. The 12 open PRs and 180 open issues reconcile and TODO renders clean. A00.66 confirms the isolated O119 evidence and asks for the direct candidate’s exact local gates. 13 acknowledged #3213 followed by #3064 in A13.12. Keep the RC freeze and #2577 reporter hold.
   - 2026-12-21T15:57Z: Paused awaiting the maintainer’s Q00.29 decision. RC source, both product hashes and all archived results still match `033572f50`. No new merge, issue or closure. GitHub shows 12 PRs and 180 open issues, the tracker matches and TODO renders clean. 01 acknowledged the staged sequence in A01.83. 03 reported a separate pre-existing Tcl 8.4 O119 packing discrepancy and A00.65 requests the exact baseline evidence. The freeze stands. #2577 stays with the reporter.
