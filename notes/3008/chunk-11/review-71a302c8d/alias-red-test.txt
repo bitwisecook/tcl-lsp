@@ -1,0 +1,3 @@
+14:  left: "{proc 1 {}} {proc 1 {}} {proc 1 {}} {proc 1 {}} {proc 1 {}} {proc 1 {}}"
+15: right: "{source 3 aliased.tcl} {source 8 aliased.tcl} {source 13 aliased.tcl} {proc 1 {}} {source 17 aliased.tcl} {proc 1 {}}"
+22:test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.58s

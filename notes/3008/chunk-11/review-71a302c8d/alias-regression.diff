@@ -1,8 +1,16 @@
 diff --git a/runtime/rust/tests/source_frame_provenance.rs b/runtime/rust/tests/source_frame_provenance.rs
-index 14ce050a3..8ad91e27d 100644
+index 14ce050a3..8a5e944ff 100644
 --- a/runtime/rust/tests/source_frame_provenance.rs
 +++ b/runtime/rust/tests/source_frame_provenance.rs
-@@ -80,0 +81,58 @@ list [summary [o inlineDynamic]] [summary [o blockDynamic]] \
+@@ -72,0 +73,62 @@ list [summary [o inlineDynamic]] [summary [o blockDynamic]] \
++        assert_eq!(
++            String::from_utf8_lossy(&completion.result),
++            expected,
++            "{release:?}"
++        );
++    }
++}
++
 +#[test]
 +fn tcloo_method_frames_keep_literal_locations_through_aliases() {
 +    let script = br"oo::class create C
@@ -57,7 +65,3 @@ index 14ce050a3..8ad91e27d 100644
 +        interp.set_runtime_version(release);
 +        let completion = interp.eval_script_file_completion(script, b"aliased.tcl");
 +        assert_eq!(completion.code, Code::Ok, "{release:?}: {completion:?}");
-+        assert_eq!(String::from_utf8_lossy(&completion.result), expected, "{release:?}");
-+    }
-+}
-+
