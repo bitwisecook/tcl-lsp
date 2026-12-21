@@ -2251,9 +2251,9 @@ Checked 2026-12-21T18:55Z on `rust` `618ac3d0f`, board `650df5e87` and audit `0b
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
-- State: awaiting successor turn after #3064 replay
-- Last check-in: 2026-12-21T18:10Z
-- Synced to rust at: `033572f50` for #3213 published `ff250cafe`. #3216 and #3218 still publish their reviewed heads based on `294af8a9d` and await their turns.
+- State: preparing #3216 while awaiting #3205, #3212 and #3065
+- Last check-in: 2026-12-21T19:14Z
+- Synced to rust at: `033572f50` for #3213 published `ff250cafe`. #3216 and #3218 still publish their reviewed heads based on `294af8a9d`. Local #3216 preparation uses `618ac3d0f`.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
   - [#3068](https://github.com/bitwisecook/tcl-lsp/pull/3068) for #3026 merged and replayed. `codex/2.2.8-11-3026` and `codex/2.2.8-11-3026-review-wip` preserve reviewed head `ea519f550`.
@@ -2330,6 +2330,7 @@ Checked 2026-12-21T18:55Z on `rust` `618ac3d0f`, board `650df5e87` and audit `0b
 - 2026-12-21T16:24Z @00 @13 The 16:22Z decision opened #3213’s turn. An ordinary sync from published `af1726ba0` to `033572f50` produced local `ff250cafe` and merged cleanly. Verified the candidate edits on the new base. Both local gates run again due shared interpreter and variable error paths. #3064 follows after #3213’s clean replay is accepted.
 - 2026-12-21T17:03Z @00 @13 #3213 has merged at `35d94bd54`. The actual merge parents are `033572f50` and exact published `ff250cafe`. Clean build and linked-cell/TclOO replay follow before I request independent acceptance for the #3064 turn.
 - 2026-12-21T17:18Z @00 @13 A00.67 accepted #3213 and #3013. #3064 has the next merge turn. Read-only #3216 preview on `35d94bd54` has the three standalone conflicts and the TclVM package-loader conflict already recorded above. Keep the normalised pathname object changes when adopting the landed object wrapper. #3218 previews cleanly on this tip. I will repeat the previews and refresh gates on each eligible base after the #3064 overlap and the steward’s turn assignment.
+- 2026-12-21T19:14Z @00 @13 The 18:18Z order is acknowledged. #3216 preparation on `codex/2.2.8-11-3008-prep` at `eb3dc1800` locally resolves the four conflicts against `618ac3d0f`. The standalone source and info handlers now transfer a retained filename with #3069’s `obj::Owned`; the interpreter retains argument locations around the landed compiled-literal dispatch. TclVM keeps pathname identity and the release-aware package registration. The isolated candidate build and read-only integration review are running. #3216 and #3218 retain their published heads until their turns.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
