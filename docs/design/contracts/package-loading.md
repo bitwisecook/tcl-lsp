@@ -34,6 +34,23 @@ per-dialect spec packs, never as name-matching in a consumer (see
 
 ## Runtime discovery completion
 
+Both runtimes latch package preference during interpreter bootstrap. A fresh
+interpreter, including a child, starts in `latest` mode when its host snapshot
+contains `TCL_PKG_PREFER_LATEST` on Tcl 8.5 and later. Updating an existing
+interpreter's host environment preserves the latched preference.
+
+The shared loader index uses version equality for the active release. The
+first registration supplies the displayed version and enumeration position.
+Registering an equivalent version replaces the script and origin. Changing the
+release pin re-indexes the current registrations in order, and entries the
+new release cannot parse stay dormant until a compatible pin is selected.
+
+After a successful `package unknown` callback, Tcl 8.4 and 8.5 accept a package
+the callback provided before considering newly registered loaders. On Tcl
+8.6 and later, an eligible loader takes priority. The runtimes share that
+release rule and validate and clean up a selected loader through the same
+completion policy.
+
 The VM's `package require` evaluates `package unknown` and the selected
 `package ifneeded` script in global scope. A completed script may return
 `OK`, `ERROR`, or another Tcl completion code. Ordinary `ERROR` retains its

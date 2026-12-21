@@ -705,6 +705,48 @@ pub unsafe fn decr_ref_count(obj: *mut TclObj) {
     }
 }
 
+/// An owned Tcl object reference that releases its count on drop.
+pub struct Owned(*mut TclObj);
+
+impl Owned {
+    /// Take one reference on an object.
+    ///
+    /// # Safety
+    /// `obj` must be null or a live Tcl object.
+    pub(crate) unsafe fn retain_live(obj: *mut TclObj) -> Self {
+        // SAFETY: the caller guarantees a live object or null.
+        unsafe { incr_ref_count(obj) };
+        Self(obj)
+    }
+
+    /// Adopt a fresh object with a reference count of zero.
+    pub(crate) fn fresh(obj: *mut TclObj) -> Self {
+        // SAFETY: the caller passes an object from a Tcl constructor.
+        unsafe { Self::retain_live(obj) }
+    }
+
+    /// Borrow the object while this reference is held.
+    #[inline]
+    #[must_use]
+    pub fn as_ptr(&self) -> *mut TclObj {
+        self.0
+    }
+
+    /// Hand the reference to the caller without releasing it.
+    pub fn into_raw(self) -> *mut TclObj {
+        let obj = self.0;
+        core::mem::forget(self);
+        obj
+    }
+}
+
+impl Drop for Owned {
+    fn drop(&mut self) {
+        // SAFETY: this wrapper owns one reference.
+        unsafe { decr_ref_count(self.0) };
+    }
+}
+
 // String rep — `Tcl_GetStringFromObj` / `Tcl_GetString` (shimmer on demand).
 
 /// `Tcl_GetStringFromObj` — returns a borrowed pointer into the object's string
