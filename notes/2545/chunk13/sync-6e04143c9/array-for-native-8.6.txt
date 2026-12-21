@@ -1,0 +1,43 @@
+ByteCode 0x0x557e3d04a830, refCt 1, epoch 17, interp 0x0x557e3cfff130 (epoch 17)
+  Source "\n    array set a {x 1}\n    array for {k v} a { lappen..."
+  File "/workspace/tcl-lsp-chunk-13-audit/notes/2545/chunk13/array-for-procedure.tcl" Line 1
+  Cmds 3, src 80, inst 72, litObjs 8, aux 1, stkDepth 6, code/src 0.00
+  Proc 0x0x557e3d0545e0, refCt 1, args 0, compiled locals 4
+      slot 0, scalar, "a"
+      slot 1, scalar, temp
+      slot 2, scalar, temp
+      slot 3, scalar, "out"
+  Commands 3:
+      1: pc 0-30, src 5-21        2: pc 31-58, src 27-62
+      3: pc 59-70, src 68-78
+  Command 1: "array set a {x 1}..."
+    (0) arrayExistsImm %v0 	# var "a"
+    (5) jumpTrue1 +7 	# pc 12
+    (7) arrayMakeImm %v0 	# var "a"
+    (12) push1 0 	# "x 1"
+    (14) foreach_start 0
+		[jumpOffset=-7, vars=[%v1,%v2]]
+    (19) loadScalar1 %v1 	# temp var 1
+    (21) loadScalar1 %v2 	# temp var 2
+    (23) storeArray1 %v0 	# var "a"
+    (25) pop
+    (26) foreach_step
+    (27) foreach_end
+    (28) nop
+    (29) nop
+    (30) nop
+  Command 2: "array for {k v} a { lappend out $v }..."
+    (31) startCommand +27 1 	# next cmd at pc 58, 1 cmds start here
+    (40) push1 2 	# "array"
+    (42) push1 3 	# "for"
+    (44) push1 4 	# "k v"
+    (46) push1 5 	# "a"
+    (48) push1 6 	# " lappend out $v "
+    (50) push1 7 	# "::array"
+    (52) invokeReplace 5 1
+    (58) pop
+  Command 3: "return $out..."
+    (59) startCommand +12 1 	# next cmd at pc 71, 1 cmds start here
+    (68) loadScalar1 %v3 	# var "out"
+    (70) done
+    (71) done

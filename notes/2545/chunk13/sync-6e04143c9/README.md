@@ -8,8 +8,18 @@ merged `rust` and both C25 regressions. The four-file patch on the
 new base still stamps the nested list substitution and uses the
 release fact for Tcl 8.5 operand-validation order.
 
-Both local gates pass on this exact head, including all 30 smoke tests.
-The checkpoint is pushed to `codex/2.2.8-13-2545-sync`. The fresh replay
-is running. #3065 retains `fa8728576` until its eligible turn.
+Both local gates pass, including all 30 smoke tests. Fresh TclVM matches
+all 30 #2545 list-expansion comparisons, all 77 #2958 comparisons and
+all 65 #3009 controls on Tcl 8.4.20–9.1.0. Five CLI probes are fresh.
+The C24 procedure command matches all six Tcl 8.5 array-for instructions
+and all seven Tcl 8.6 instructions. The 39 TclVM CLI and 223 compiler
+codegen cases pass.
 
-[make rust-check](rust-check.log) · [make prep-pr](prep-pr.log)
+- [Rust gate](rust-check.log) and [prep gate](prep-pr.log)
+- [C25 pinned replay](pinned-2545.log), [#2958 controls](pinned-2958.log)
+  and [#3009 controls](pinned-3009.log)
+- [C24 disassembly](array-for-layout.txt), [bytecode comparison](bytecode-compare.txt)
+  and [five fresh probes](fresh-probe.json)
+- [TclVM CLI tests](vm-cli.log) and [compiler codegen tests](compiler-codegen.log)
+
+The separate VM runtime rows C181, C184 and C185 stay with chunk 11.
