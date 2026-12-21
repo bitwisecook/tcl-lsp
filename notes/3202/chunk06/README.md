@@ -15,3 +15,9 @@ python3 notes/3202/chunk06/replay.py \
 The runner keeps each fixture in a separate directory and calls `tcl_probe.py lsp symbols --require-fresh`. The result contains the pinned interpreter outcome and the full symbol response for each row.
 
 The same 15-row fail-first check on fresh final-release-baseline `033572f50c298ed5e0fb90f63aa8b43221aa874e` agrees with the earlier baseline. The nine native-success cases have no manufactured class symbol, and all six error cases keep the class absent. The server digest matches the [independent C240 release-baseline build](../../2994/chunk06/release-guard-033572f50/README.md), which passed all 98 C240 product and release-profile checks. [F3 results on the final release baseline](baseline-033572f50.json.gz)
+
+## Independent checkpoint replay
+
+Checkpoint `c7f043702b74050424ed603854a047b7a80977a8` contains the #3205 conflict resolution on `033572f50`. A clean detached worktree built the server with `cargo build --locked -p tcl-lsp-server` into an empty target. The fresh server matched all 15 native factory-symbol checks. It restored the nine valid symbols absent on the baseline while preserving the six expected omissions. The same server emitted no W123 on the original C240 namespace-path witness in three settled LSP checks on Tcl 8.6, 9.0 and 9.1 profiles.
+
+The server SHA-256 is `b5d7f585f2d572c9e840229f6d3648b39d355b320d8ead540f421c5969f3de2e`. Both probes required fresh binaries. The full C240 and F3 matrices will run again after the actual #3205 merge under A00.55. [Factory symbols](candidate-c7f043702.json.gz) · [Original C240 diagnostics](candidate-c7f043702-C240.json.gz)
