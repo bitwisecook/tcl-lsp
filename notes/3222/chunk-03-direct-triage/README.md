@@ -8,4 +8,6 @@ This clean `fcdd6e7e4` baseline replay uses the same fresh CLI and five pinned T
 | Computed head only | 4/10 | 12/30 | `$cmd n 1` changes on the same three pins. Forwarding the head alone activates compiled dispatch. |
 | Nested namespace rename | 0/10 | 0/30 | The full rewrite loses the stored input to `[plus n $d]` and forwards the original `n` into the following `puts`. This includes all five pins. |
 
+The [implicit amount fixture](repros/renamed-implicit-amount.tcl) isolates the stale read. With `n = 41`, the original prints `42` twice, while the rewrite prints `42` then `41` in all 30 rows. The symptom persists without an amount operand and is independent of immediate dispatch selection.
+
 The [chunk 04 receipt](../chunk-04/README.md) isolates the O100 interpolation variant and gives the original nested witness. This receipt records the direct and liveness observations for Q03.14.
