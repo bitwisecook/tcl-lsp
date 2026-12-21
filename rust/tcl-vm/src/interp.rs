@@ -270,11 +270,10 @@ const DEBUG_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static> =
 /// `Tcl_GetIndexFromObj(…, "option", 0)` — so `ev` abbreviates `eval` and the
 /// empty word is `ambiguous option ""`.
 ///
-/// C's table is `alias, aliases, bgerror, debug, eval, expose, hide, hidden,
-/// issafe, invokehidden, limit, marktrusted, recursionlimit`; like the
-/// `interp` ensemble's own table this engine names only what it dispatches,
-/// dropping `alias`, `aliases`, and `bgerror`.
+/// Child-interpreter subcommands dispatched by this runtime.
 pub(crate) const CHILD_OPTIONS: &[&str] = &[
+    "alias",
+    "aliases",
     "debug",
     "eval",
     "expose",
@@ -1676,6 +1675,7 @@ struct CommandIdentityIndex {
     generations: HashMap<String, u64>,
     next_generation: u64,
     handles: RefCell<CmdArena>,
+    alias_tokens: tcl_cmd_core::alias::AliasTokens<Rc<Vec<Value>>>,
     /// Under a release that keeps the commands running bytecode compiled, what
     /// each change to a key the release may compile found there, so that an
     /// invocation the release compiled into a unit entered before the change
@@ -4301,6 +4301,59 @@ impl Vm {
         Some(command)
     }
 
+    /// Describe a registration in its source interpreter.
+    pub(crate) fn interp_alias_describe(&self, src_path: &str, token: &str) -> Completion<Value> {
+        match self.resolve_interp_path(src_path) {
+            Ok(src) => self.alias_description(src, token),
+            Err(completion) => completion,
+        }
+    }
+
+    fn alias_description(&self, src: InterpId, token: &str) -> Completion<Value> {
+        ok(self
+            .st_of(src)
+            .and_then(|state| state.command_identity.alias_tokens.get(token.as_bytes()))
+            .map_or_else(Value::empty, |(_, words)| Value::list((**words).clone())))
+    }
+
+    pub(crate) fn interp_aliases(&self, src_path: &str) -> Completion<Value> {
+        match self.resolve_interp_path(src_path) {
+            Ok(src) => self.alias_list(src),
+            Err(completion) => completion,
+        }
+    }
+
+    fn alias_list(&self, src: InterpId) -> Completion<Value> {
+        let tokens = self.st_of(src).map_or_else(Vec::new, |state| {
+            state.command_identity.alias_tokens.tokens()
+        });
+        ok(Value::list(
+            tokens
+                .into_iter()
+                .map(|token| Value::string(String::from_utf8_lossy(token).into_owned()))
+                .collect(),
+        ))
+    }
+
+    pub(crate) fn interp_alias_delete(&mut self, src_path: &str, token: &str) -> Completion<Value> {
+        match self.resolve_interp_path(src_path) {
+            Ok(src) => self.alias_delete(src, token),
+            Err(completion) => completion,
+        }
+    }
+
+    fn alias_delete(&mut self, src: InterpId, token: &str) -> Completion<Value> {
+        self.in_interp(src, |vm| {
+            if let Some((generation, _)) = vm.command_identity.alias_tokens.get(token.as_bytes())
+                && let Some(live) = vm.command_token_at_generation(generation)
+            {
+                vm.retire_command_lifecycle_key(&live.key);
+                return ok(Value::empty());
+            }
+            lookup_error(format!("alias \"{token}\" not found"), "ALIAS", token)
+        })
+    }
+
     /// `interp alias srcPath srcCmd targetPath target…` — route the alias by
     /// its two `interp` paths (`{}` = this interp, else a path reachable from
     /// it), install it in the SOURCE interp's table, and refuse a loop the way
@@ -4324,6 +4377,16 @@ impl Vm {
             Ok(t) => t,
             Err(c) => return c,
         };
+        self.install_interp_alias(src, src_cmd, target, target_words)
+    }
+
+    fn install_interp_alias(
+        &mut self,
+        src: InterpId,
+        src_cmd: &str,
+        target: InterpId,
+        target_words: Vec<Value>,
+    ) -> Completion<Value> {
         let words = Rc::new(target_words);
         let cmd = if src == target {
             Command::Alias(Rc::clone(&words))
@@ -4335,28 +4398,54 @@ impl Vm {
         };
         // Tcl_CreateObjCommand binds bare alias names globally and resolves
         // qualified names from the source interpreter's active namespace.
-        let src_key = self.in_interp(src, |vm| {
+        self.in_interp(src, |vm| {
             let slot = vm.command_slot_for_written_name(src_cmd, WrittenCommandBinding::Alias);
             let src_key = vm.register_command_in_slot(slot, cmd);
             if src != target {
                 vm.note_alias_backref(&src_key, target);
             }
-            src_key
-        });
-        if self.alias_chain_loops(src, &src_key) {
-            let tail = self
-                .st_of(src)
-                .and_then(|state| state.command_identity.slot_by_key.get(&src_key))
-                .map_or_else(String::new, |slot| slot.simple.clone());
-            self.in_interp(src, |vm| {
+            if vm.alias_chain_loops(src, &src_key) {
+                let tail = vm
+                    .command_identity
+                    .slot_by_key
+                    .get(&src_key)
+                    .map_or_else(String::new, |slot| slot.simple.clone());
                 vm.remove_command_exact(&src_key);
                 vm.drop_alias_backref(&src_key);
-            });
-            return err(format!(
-                "cannot define or rename alias \"{tail}\": would create a loop"
-            ));
-        }
-        ok(Value::string(src_cmd))
+                return err(format!(
+                    "cannot define or rename alias \"{tail}\": would create a loop"
+                ));
+            }
+            let key = CommandSidecarKey::visible(&src_key);
+            let Some(token) = vm.command_token_identity(&key) else {
+                return ok(Value::string(src_cmd));
+            };
+            let written = src_cmd.as_bytes();
+            if vm.runtime_version() == tcl_dialect::TclVersion::V8_4 {
+                while let Some((old, _)) = vm.command_identity.alias_tokens.get(written) {
+                    if let Some(old) = vm.command_token_at_generation(old) {
+                        vm.retire_command_lifecycle_key(&old.key);
+                    } else {
+                        vm.command_identity.alias_tokens.retire(old);
+                    }
+                }
+            }
+
+            // Registration and retiring an older alias can run delete
+            // callbacks. Describe only this exact, still-live implementation.
+            if let Some(live) = vm.command_token_at_generation(token.generation)
+                && let Some(Command::Alias(bound) | Command::CrossAlias { words: bound, .. }) =
+                    vm.command_at_sidecar_key(&live.key)
+                && Rc::ptr_eq(bound, &words)
+            {
+                let token =
+                    vm.command_identity
+                        .alias_tokens
+                        .record(written, token.generation, words);
+                return ok(Value::string(String::from_utf8_lossy(&token).into_owned()));
+            }
+            ok(Value::string(src_cmd))
+        })
     }
 
     /// C's `TclPreventAliasLoop` (8.6 `tclInterp.c`), on the just-installed
@@ -6173,6 +6262,9 @@ impl Vm {
             }
         };
         match sub {
+            "alias" => self.dispatch_child_alias(name, id, rest),
+            "aliases" if rest.is_empty() => self.alias_list(id),
+            "aliases" => err_wrong_args(&format!("{name} aliases")),
             "eval" => {
                 let script = rest
                     .iter()
@@ -6257,6 +6349,25 @@ impl Vm {
             other => err(format!(
                 "bad option \"{other}\": must be {}",
                 tcl_cmd_core::prefix::choice_list(options)
+            )),
+        }
+    }
+
+    fn dispatch_child_alias(
+        &mut self,
+        name: &str,
+        id: InterpId,
+        args: &[Value],
+    ) -> Completion<Value> {
+        match args {
+            [token] => self.alias_description(id, &token.to_str()),
+            [token, target] if target.to_str().is_empty() => self.alias_delete(id, &token.to_str()),
+            [token, target, ..] if !target.to_str().is_empty() => {
+                self.install_interp_alias(id, &token.to_str(), self.cur, args[1..].to_vec())
+            }
+            _ => err_wrong_args(&format!(
+                "{name}{}",
+                tcl_cmd_core::alias::child_alias_usage(self.runtime_version())
             )),
         }
     }
@@ -8126,6 +8237,9 @@ impl Vm {
         command: &Command,
         replacing: bool,
     ) {
+        if matches!(command, Command::Alias(_) | Command::CrossAlias { .. }) {
+            self.command_identity.alias_tokens.retire(source.generation);
+        }
         crate::cmd_coro::on_command_deleted(self, &source.key);
         // TclOO state belongs to the command token, so every true command
         // retirement — explicit deletion, namespace teardown, interpreter
