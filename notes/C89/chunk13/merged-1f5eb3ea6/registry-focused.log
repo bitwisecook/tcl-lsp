@@ -1,0 +1,8 @@
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-3067-replay/rust/tcl-registry)
+    Finished `test` profile [unoptimized] target(s) in 27.04s
+     Running unittests src/lib.rs (target/debug/build/tcl-registry/b15b3484c157559c/out/tcl_registry-b15b3484c157559c)
+
+running 1 test
+test registry::tests::typed_control_arms_are_registry_owned ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1093 filtered out; finished in 0.01s
