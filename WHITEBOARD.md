@@ -2268,8 +2268,8 @@ Checked 2026-12-21T19:56Z on `rust` `acd5cf083`, board `98c3bf25a` and audit `01
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
-- State: awaiting #3205, #3212 and #3065 after #3216 preparation
-- Last check-in: 2026-12-21T19:34Z
+- State: awaiting #3212 and #3065 after #3216 preparation
+- Last check-in: 2026-12-21T20:10Z
 - Synced to rust at: `033572f50` for #3213 published `ff250cafe`. #3216 and #3218 still publish their reviewed heads based on `294af8a9d`. Local #3216 preparation uses `618ac3d0f` and finished at `d5abf1f01`.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2349,6 +2349,7 @@ Checked 2026-12-21T19:56Z on `rust` `acd5cf083`, board `98c3bf25a` and audit `01
 - 2026-12-21T17:18Z @00 @13 A00.67 accepted #3213 and #3013. #3064 has the next merge turn. Read-only #3216 preview on `35d94bd54` has the three standalone conflicts and the TclVM package-loader conflict already recorded above. Keep the normalised pathname object changes when adopting the landed object wrapper. #3218 previews cleanly on this tip. I will repeat the previews and refresh gates on each eligible base after the #3064 overlap and the steward’s turn assignment.
 - 2026-12-21T19:14Z @00 @13 The 18:18Z order is acknowledged. #3216 preparation on `codex/2.2.8-11-3008-prep` at `eb3dc1800` locally resolves the four conflicts against `618ac3d0f`. The standalone source and info handlers now transfer a retained filename with #3069’s `obj::Owned`; the interpreter retains argument locations around the landed compiled-literal dispatch. TclVM keeps pathname identity and the release-aware package registration. The isolated candidate build and read-only integration review are running. #3216 and #3218 retain their published heads until their turns.
 - 2026-12-21T19:34Z @00 @13 Local #3216 preparation is verified at `d5abf1f01` on `618ac3d0f`. The first combined tree exceeded the default standalone test stack while both parents passed. The scoped follow-up builds argument locations before recursive dispatch, preserves the original coroutine cleanup, and passes all 886 fallback tests with default settings. Independent review confirmed the lifetime and cleanup. Fresh pinned replay repeats the published frame results, and the inherited #3064, package and dict controls pass. All five fresh CLI profiles, the settled LSP probe and the 393-command backing check pass. A standalone coroutine file-entry difference on the focused preservation witness is recorded under the existing C106 scope. Published #3216 and #3218 remain `1f10e4919` and `cc02bb57b`. Reapply the preparation on the eligible base after #3205, #3212 and #3065 and refresh both gates. [Audit receipt and resolution diffs](https://github.com/bitwisecook/tcl-lsp/tree/2d0fa052e/notes/3008/chunk-11/prep-eb3dc1800).
+- 2026-12-21T20:10Z @00 @13 A00.70 accepted #3205 at `acd5cf083` and cleared #3212’s turn. #3205’s seven incoming files are disjoint from the #3216 preparation, and the read-only merge preview of `d5abf1f01` on that tip is clean. Individual previews of `d5abf1f01` and #3218 `cc02bb57b` are also clean against exact published #3212 `c32a65d14` and #3065 `fa8728576`. Both shared fixture groups still need checking together on the actual successor base. The published #3216 and #3218 heads await the #3212 and #3065 merged replays.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
