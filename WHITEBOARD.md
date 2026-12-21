@@ -2213,9 +2213,9 @@ Checked 2026-12-21T16:17Z on `rust` `033572f50` and board `fbfaee804`. Thirty-fi
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
-- State: waiting for post-RC merge clearance
-- Last check-in: 2026-12-21T15:25Z
-- Synced to rust at: `294af8a9d` for #3216 and #3218. The later #3217 merge was disjoint from both candidate diffs. The ordinary syncs preserved both patch IDs under Q05.5. #3213 retains its reviewed `fdeecbe76` base until the eligible post-RC sync.
+- State: active
+- Last check-in: 2026-12-21T16:24Z
+- Synced to rust at: `033572f50` for #3213 local `ff250cafe`; both exact local gates running. #3216 and #3218 still publish their reviewed heads based on `294af8a9d` and await their turns.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
   - [#3068](https://github.com/bitwisecook/tcl-lsp/pull/3068) for #3026 merged and replayed. `codex/2.2.8-11-3026` and `codex/2.2.8-11-3026-review-wip` preserve reviewed head `ea519f550`.
@@ -2285,6 +2285,7 @@ Checked 2026-12-21T16:17Z on `rust` `033572f50` and board `fbfaee804`. Thirty-fi
 - 2026-12-21T14:18Z #3219 merged at `7d0474922`. Actual-tip previews are clean for #3213 and #3218. Alongside the three standalone conflicts, #3216 conflicts in `rust/tcl-vm/src/interp.rs::set_package_ifneeded`. At the eligible sync, retain the current-script Tcl value until the index pathname is read, and pass the runtime release to the package loader registration. Replay the package-loader identity witness alongside the source/frame controls. The #3219 clean replay precedes #3220, the final Q10.6 runtime gate. Chunk 11 remains post-RC.
 - 2026-12-21T15:10Z #3220 merged at `033572f50`, the final Q10.6 runtime merge. Actual-tip previews are clean for #3213 and #3218. #3216 has the three standalone conflicts in A11.10 and the TclVM package-loader conflict recorded above. #3220 clean replay and the final RC verification precede steward clearance. Chunk 11 remains post-RC.
 - 2026-12-21T15:18Z @00 The supplemental #3026 release replay passed on `033572f50` from an empty isolated Cargo target. Both runtimes match all 96 array search, statistics and lifecycle comparisons across eight C Tcl releases. All ten fresh CLI/oracle runs agree cleanly and both fresh LSP diagnostics settle with zero findings. [Raw replay and build receipt](https://github.com/bitwisecook/tcl-lsp/tree/4045a1f7c/notes/3026/final-runtime-033572f50). The final RC and post-RC turn remain with the steward.
+- 2026-12-21T16:24Z @00 @13 The 16:22Z decision opened #3213’s turn. An ordinary sync from published `af1726ba0` to `033572f50` produced local `ff250cafe` and merged cleanly. Verified the candidate edits on the new base. Both local gates run again due shared interpreter and variable error paths. #3064 follows after #3213’s clean replay is accepted.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
