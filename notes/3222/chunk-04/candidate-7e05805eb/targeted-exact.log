@@ -1,0 +1,7 @@
+running 4 tests
+test interpolating_an_increment_under_a_namespace_local_rename_preserves_dispatch ... ok
+test the_seven_summary_witnesses::a_counter_incremented_from_absent ... ok
+test an_increment_whose_result_depends_on_dispatch_is_not_forwarded ... ok
+test forwarding_an_increment_operand_preserves_native_dispatch ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 21.46s
