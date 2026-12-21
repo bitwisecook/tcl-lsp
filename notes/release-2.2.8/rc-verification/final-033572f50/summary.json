@@ -1,0 +1,17 @@
+{
+  "revision": "033572f50c298ed5e0fb90f63aa8b43221aa874e",
+  "product": {
+    "diagnostics": 255,
+    "shimmer_940": 91,
+    "2288": 23,
+    "completion": 78,
+    "pack": 7,
+    "editor": 52
+  },
+  "product_pass": 506,
+  "native_pass": 417,
+  "unrun": 0,
+  "unresolved_mismatch": 0,
+  "inventory_closed": 29,
+  "fixture_correction": "#2286 case 2: restore original Tcltest package/import preamble, five profiles pass on rerun."
+}

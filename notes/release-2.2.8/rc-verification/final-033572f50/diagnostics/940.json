@@ -1,0 +1,961 @@
+[
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "a-font-braced.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "a-font-braced.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "a-font-braced.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "a-font-braced.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "a-font-braced.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "b-font-list.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "b-font-list.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "b-font-list.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "b-font-list.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "b-font-list.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "c-accum-uncond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "c-accum-uncond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "c-accum-uncond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "c-accum-uncond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "c-accum-uncond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "d-accum-cond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "d-accum-cond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "d-accum-cond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "d-accum-cond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "d-accum-cond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "e-s102-positive.tcl",
+    "shimmer diagnostics": "S101@1:44",
+    "actual": [
+      "S101@1:44"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "e-s102-positive.tcl",
+    "shimmer diagnostics": "S101@1:44",
+    "actual": [
+      "S101@1:44"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "e-s102-positive.tcl",
+    "shimmer diagnostics": "S101@1:44",
+    "actual": [
+      "S101@1:44"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "e-s102-positive.tcl",
+    "shimmer diagnostics": "S101@1:44",
+    "actual": [
+      "S101@1:44"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "e-s102-positive.tcl",
+    "shimmer diagnostics": "S101@1:44",
+    "actual": [
+      "S101@1:44"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "f-s100-positive.tcl",
+    "shimmer diagnostics": "S100@2:14",
+    "actual": [
+      "S100@2:14"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "f-s100-positive.tcl",
+    "shimmer diagnostics": "S100@2:14",
+    "actual": [
+      "S100@2:14"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "f-s100-positive.tcl",
+    "shimmer diagnostics": "S100@2:14",
+    "actual": [
+      "S100@2:14"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "f-s100-positive.tcl",
+    "shimmer diagnostics": "S100@2:14",
+    "actual": [
+      "S100@2:14"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "f-s100-positive.tcl",
+    "shimmer diagnostics": "S100@2:14",
+    "actual": [
+      "S100@2:14"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "g-s102-positive.tcl",
+    "shimmer diagnostics": "S102@1:63",
+    "actual": [
+      "S102@1:63"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "g-s102-positive.tcl",
+    "shimmer diagnostics": "S102@1:63",
+    "actual": [
+      "S102@1:63"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "g-s102-positive.tcl",
+    "shimmer diagnostics": "S102@1:63",
+    "actual": [
+      "S102@1:63"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "g-s102-positive.tcl",
+    "shimmer diagnostics": "S102@1:63",
+    "actual": [
+      "S102@1:63"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "g-s102-positive.tcl",
+    "shimmer diagnostics": "S102@1:63",
+    "actual": [
+      "S102@1:63"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "h-cond-no-loop.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "h-cond-no-loop.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "h-cond-no-loop.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "h-cond-no-loop.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "h-cond-no-loop.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "i-genuine-loop-exit.tcl",
+    "shimmer diagnostics": "S100@1:1",
+    "actual": [
+      "S100@1:1"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "i-genuine-loop-exit.tcl",
+    "shimmer diagnostics": "S100@1:1",
+    "actual": [
+      "S100@1:1"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "i-genuine-loop-exit.tcl",
+    "shimmer diagnostics": "S100@1:1",
+    "actual": [
+      "S100@1:1"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "i-genuine-loop-exit.tcl",
+    "shimmer diagnostics": "S100@1:1",
+    "actual": [
+      "S100@1:1"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "i-genuine-loop-exit.tcl",
+    "shimmer diagnostics": "S100@1:1",
+    "actual": [
+      "S100@1:1"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "j-genuine-oscillate.tcl",
+    "shimmer diagnostics": "S100@1:1,S101@5:9,S101@5:9,S102@5:9",
+    "actual": [
+      "S100@1:1",
+      "S101@5:9",
+      "S101@5:9",
+      "S102@5:9"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "j-genuine-oscillate.tcl",
+    "shimmer diagnostics": "S100@1:1,S101@5:9,S101@5:9,S102@5:9",
+    "actual": [
+      "S100@1:1",
+      "S101@5:9",
+      "S101@5:9",
+      "S102@5:9"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "j-genuine-oscillate.tcl",
+    "shimmer diagnostics": "S100@1:1,S101@5:9,S101@5:9,S102@5:9",
+    "actual": [
+      "S100@1:1",
+      "S101@5:9",
+      "S101@5:9",
+      "S102@5:9"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "j-genuine-oscillate.tcl",
+    "shimmer diagnostics": "S100@1:1,S101@5:9,S101@5:9,S102@5:9",
+    "actual": [
+      "S100@1:1",
+      "S101@5:9",
+      "S101@5:9",
+      "S102@5:9"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "j-genuine-oscillate.tcl",
+    "shimmer diagnostics": "S100@1:1,S101@5:9,S101@5:9,S102@5:9",
+    "actual": [
+      "S100@1:1",
+      "S101@5:9",
+      "S101@5:9",
+      "S102@5:9"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "k.tcl",
+    "shimmer diagnostics": "S100@2:5",
+    "actual": [
+      "S100@2:5"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "k.tcl",
+    "shimmer diagnostics": "S100@2:5",
+    "actual": [
+      "S100@2:5"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "k.tcl",
+    "shimmer diagnostics": "S100@2:5",
+    "actual": [
+      "S100@2:5"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "k.tcl",
+    "shimmer diagnostics": "S100@2:5",
+    "actual": [
+      "S100@2:5"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "k.tcl",
+    "shimmer diagnostics": "S100@2:5",
+    "actual": [
+      "S100@2:5"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "l.tcl",
+    "shimmer diagnostics": "S100@2:5,S101@4:18,S101@4:18,S102@4:18",
+    "actual": [
+      "S100@2:5",
+      "S101@4:18",
+      "S101@4:18",
+      "S102@4:18"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "l.tcl",
+    "shimmer diagnostics": "S100@2:5,S101@4:18,S101@4:18,S102@4:18",
+    "actual": [
+      "S100@2:5",
+      "S101@4:18",
+      "S101@4:18",
+      "S102@4:18"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "l.tcl",
+    "shimmer diagnostics": "S100@2:5,S101@4:18,S101@4:18,S102@4:18",
+    "actual": [
+      "S100@2:5",
+      "S101@4:18",
+      "S101@4:18",
+      "S102@4:18"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "l.tcl",
+    "shimmer diagnostics": "S100@2:5,S101@4:18,S101@4:18,S102@4:18",
+    "actual": [
+      "S100@2:5",
+      "S101@4:18",
+      "S101@4:18",
+      "S102@4:18"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "l.tcl",
+    "shimmer diagnostics": "S100@2:5,S101@4:18,S101@4:18,S102@4:18",
+    "actual": [
+      "S100@2:5",
+      "S101@4:18",
+      "S101@4:18",
+      "S102@4:18"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.4",
+    "fixture": "m.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.5",
+    "fixture": "m.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl8.6",
+    "fixture": "m.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.0",
+    "fixture": "m.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "CLI",
+    "profile": "tcl9.1",
+    "fixture": "m.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "a-font-braced.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "b-font-list.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "c-accum-uncond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "d-accum-cond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "e-s102-positive.tcl",
+    "shimmer diagnostics": "S101@0:43",
+    "actual": [
+      "S101@0:43"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "f-s100-positive.tcl",
+    "shimmer diagnostics": "S100@1:13",
+    "actual": [
+      "S100@1:13"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "g-s102-positive.tcl",
+    "shimmer diagnostics": "S102@0:62",
+    "actual": [
+      "S102@0:62"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "h-cond-no-loop.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "i-genuine-loop-exit.tcl",
+    "shimmer diagnostics": "S100@0:0",
+    "actual": [
+      "S100@0:0"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "j-genuine-oscillate.tcl",
+    "shimmer diagnostics": "S100@0:0,S101@4:8,S101@4:8,S102@4:8",
+    "actual": [
+      "S100@0:0",
+      "S101@4:8",
+      "S101@4:8",
+      "S102@4:8"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "k.tcl",
+    "shimmer diagnostics": "S100@1:4",
+    "actual": [
+      "S100@1:4"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "l.tcl",
+    "shimmer diagnostics": "S100@1:4,S101@3:17,S101@3:17,S102@3:17",
+    "actual": [
+      "S100@1:4",
+      "S101@3:17",
+      "S101@3:17",
+      "S102@3:17"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl8.6",
+    "fixture": "m.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "a-font-braced.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "b-font-list.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "c-accum-uncond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "d-accum-cond.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "e-s102-positive.tcl",
+    "shimmer diagnostics": "S101@0:43",
+    "actual": [
+      "S101@0:43"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "f-s100-positive.tcl",
+    "shimmer diagnostics": "S100@1:13",
+    "actual": [
+      "S100@1:13"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "g-s102-positive.tcl",
+    "shimmer diagnostics": "S102@0:62",
+    "actual": [
+      "S102@0:62"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "h-cond-no-loop.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "i-genuine-loop-exit.tcl",
+    "shimmer diagnostics": "S100@0:0",
+    "actual": [
+      "S100@0:0"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "j-genuine-oscillate.tcl",
+    "shimmer diagnostics": "S100@0:0,S101@4:8,S101@4:8,S102@4:8",
+    "actual": [
+      "S100@0:0",
+      "S101@4:8",
+      "S101@4:8",
+      "S102@4:8"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "k.tcl",
+    "shimmer diagnostics": "S100@1:4",
+    "actual": [
+      "S100@1:4"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "l.tcl",
+    "shimmer diagnostics": "S100@1:4,S101@3:17,S101@3:17,S102@3:17",
+    "actual": [
+      "S100@1:4",
+      "S101@3:17",
+      "S101@3:17",
+      "S102@3:17"
+    ],
+    "suppressed": [],
+    "status": "pass"
+  },
+  {
+    "surface": "settled LSP",
+    "profile": "tcl9.0",
+    "fixture": "m.tcl",
+    "shimmer diagnostics": "",
+    "actual": [],
+    "suppressed": [],
+    "status": "pass"
+  }
+]

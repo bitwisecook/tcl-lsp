@@ -1,0 +1,52 @@
+[
+  {
+    "case": "2286-case-2",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "status": "pass"
+  },
+  {
+    "case": "2286-case-2",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "status": "pass"
+  },
+  {
+    "case": "2286-case-2",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "status": "pass"
+  },
+  {
+    "case": "2286-case-2",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "status": "pass"
+  },
+  {
+    "case": "2286-case-2",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "status": "pass"
+  }
+]

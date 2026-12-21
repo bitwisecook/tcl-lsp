@@ -1,5 +1,7 @@
 # 2.2.8 release candidate verification
 
+The [final RC replay](final-033572f50/README.md) is on clean `033572f50`. It includes 506 product checks, 417 current pinned Tcl and Jim comparisons, and a live 29-report GitHub inventory check. The earlier RC receipt below is retained for provenance.
+
 The local `2.2.8-rc.1+gc66259ff` binaries were built from a clean checkout of `rust` at `c66259ff83c20e061ed03fa7797dcee951aebfdd`. The merged #2438 source tree is identical to the reviewed tree. Its own replay passed 60 fresh CLI and settled LSP comparisons and 300 original-versus-rewritten comparisons on every pinned Tcl interpreter. [Binary hashes](binaries.sha256) [#2438 merged verification](../2438/README.md#merged-rust-verification)
 
 The RC covered all 28 external reports fixed since v2.2.5. It matched 405 product checks and 368 Tcl and Jim runs. Product checks include 245 diagnostic comparisons, 52 editor checks, seven pack lifecycle comparisons, 78 completion checks and 23 case-file checks. The remaining ten diagnostic comparisons reproduce the two #2117 early-read gaps across Tcl 8.4–9.1. Both original #2117 spellings stay clear. [Totals](summary.json) [Diagnostic results](diagnostics.json) [Editor results](editor.json) [Pack lifecycle](2181.json) [Completion](2733.json) [Case-file results](2288.json) [Tcl and Jim results](tcl-jim.json) [#2117 controls](../tcltest-baseline/README.md)
