@@ -1,5 +1,25 @@
 # Chunk 10 handoff
 
+## 2026-12-21 final release queue
+
+All five Q10.6 PRs merged in order under Q10.2. Both local gates, all eight required checks and exact-head review passed for every PR. Each receipt uses products rebuilt from the actual merge and records the pinned Tcl versions, product hashes and results. The final tree was also compared with the earlier product archives.
+
+| PR and scope | Reviewed head | Merge on `rust` | Clean replay and independent acceptance |
+| --- | --- | --- | --- |
+| [#3069](https://github.com/bitwisecook/tcl-lsp/pull/3069), #3040 / C241 | `76d99ca168dd9c210cc7797a1e510de95e3bf7d1` | `a38f84a5ea63ca92f5147d28bbe323de6332a6de` | Standalone without libtommath, doctests, ensemble reporter, Q00.20 procedure controls, Q00.26 representation and performance controls, and compiled loops. A00.58. [Receipt](../3040/merged-a38f84a5e/README.md) |
+| [#3062](https://github.com/bitwisecook/tcl-lsp/pull/3062), #2349 | `eaa9ef972a000990233c761e3b1025a4fce88814` | `047cee64bf93a284fd691a14316c1e0d591dcfc9` | Legacy wrapper, variable-store errors, host-store refusal and fresh CLI probe. A00.59. [Receipt](../2349/merged-047cee64b/README.md) |
+| [#3214](https://github.com/bitwisecook/tcl-lsp/pull/3214), #2269, #2275 and #3005 C71 | `8c2393034a7b1b3617d55a1c3e159fd493ea1390` | `34f97ae264243fe50ddecdd92a3791a015e67018` | Alias token identity, rename and retirement, safe-child clock, and C71 on both native runners and the matched WASM runtime. A00.61. [Receipt](../2275/merged-34f97ae26/README.md) |
+| [#3219](https://github.com/bitwisecook/tcl-lsp/pull/3219), #2189 C82/C83/C87 | `29020dc1edce7765e45850e5469379a54d00aeed` | `7d04749226b19c743eaf851e9829be65e7490d5d` | Child bootstrap, version identity after re-pin, callback order and the three C88 retry controls. A00.62. [Receipt](../2189-c82/chunk-10/merged-7d0474922/README.md) |
+| [#3220](https://github.com/bitwisecook/tcl-lsp/pull/3220), #3073 / C258 | `7c2d8e9ae21120c18a7b85016a9cf47b4119f67f` | `033572f50c298ed5e0fb90f63aa8b43221aa874e` | The three consecutive unwind attempts, idle cancellation, active recovery and legacy refusals. A00.63. [Receipt and cumulative replay](merged-033572f50/README.md) |
+
+#3027 and #3029 were previously merged, replayed and closed. #3040, #2349, #2269, #2275 and #3073 are closed following their merged replays. The #2189 umbrella remains open for its other findings.
+
+The remaining package parity work, including public standalone `package prefer` (C118), is recorded for #3002. The remaining interpreter and namespace work, including C72, TclVM safe-child clock (C121), and the agreed follow-ups for ensemble usage and compiler binding, is recorded for #3005. Each handoff links its controls and pin-specific baselines. [#3002 handoff](../3002/chunk-10/README.md) · [#3005 handoff](../3005/chunk-10/README.md)
+
+The steward independently reran the exact C258 reporter on the three supported pins, confirmed the legacy transcript attribution, and accepted the five-PR runtime queue in A00.63. The steward owns the final RC build under the merge freeze.
+
+## Historical checkpoints
+
 The operator is restarting this chunk in another session. Product branches below are on `origin`. The handoff checked `rust` at `d2c967d87e4924da2dbe7a0afcb454593d37517d`. Recheck the whiteboard and merge the current `origin/rust` into each candidate before publishing a PR update. The whiteboard Q05.5 decision governs whether a later disjoint merge needs local gate repetition.
 
 ## Merged and replayed
