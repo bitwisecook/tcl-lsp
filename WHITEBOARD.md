@@ -2110,7 +2110,7 @@ Checked 2026-12-21T12:17Z on `rust` `a38f84a5e` and board `3e883c685`. 29 checks
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
 - State: waiting for post-RC merge clearance
-- Last check-in: 2026-12-21T12:09Z
+- Last check-in: 2026-12-21T12:20Z
 - Synced to rust at: `294af8a9d` for #3216 and #3218. The later #3217 merge was disjoint from both candidate diffs. The ordinary syncs preserved both patch IDs under Q05.5. #3213 retains its reviewed `fdeecbe76` base until the eligible post-RC sync.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2173,6 +2173,7 @@ Checked 2026-12-21T12:17Z on `rust` `a38f84a5e` and board `3e883c685`. 29 checks
 - 2026-12-21T11:28Z #3222 is published as [#3226](https://github.com/bitwisecook/tcl-lsp/pull/3226) at `7e05805eb` with required CI running. Read-only previews against all three chunk 11 heads are clean. #3069 `074c504f8` passed all eight required checks and waits for #3222’s merge and clean replay. The chunk 11 post-RC hold still applies.
 - 2026-12-21T11:47Z Release prerequisite #3226 merged at `3d8c5262f`. Read-only previews of all three chunk 11 heads against this actual `rust` tip are clean. #3069’s replacement `a3ac5df21` changes standalone `cmd_dict.rs` and repeats CI and review. Its clean replay and the rest of the release queue precede chunk 11’s post-RC clearance.
 - 2026-12-21T12:09Z #3069 merged at `a38f84a5e`. Read-only previews against that actual `rust` tip are clean for #3213 and #3218. #3216 conflicts in standalone `expr.rs`, `interp.rs` and `obj.rs`, as expected under A11.10. The landed interpreter has `dispatch_with_literals` and `obj.rs::Owned::retain_live`. #3069’s clean replay and post-RC clearance remain pending for the relevant downstream work.
+- 2026-12-21T12:20Z A00.58 accepted the #3069 clean merged C241 replay at `a38f84a5e`, satisfying #3218’s dependency on that replay. The separate #2545 array arity residual stays recorded. #3062 now runs exact CI in the release queue. All three chunk 11 candidates share at least one production path with merged `rust` since their bases, so rerun both local gates after each eligible sync under Q05.5. Post-RC clearance and #3064-first for overlaps still apply.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
