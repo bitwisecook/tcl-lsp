@@ -129,10 +129,11 @@ fn dispatch_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &str, usage: 
             }
         };
     }
-    // The local variable and callback handlers take the original ensemble
-    // argument layout. Their first operand is still at index two.
-    let compiled =
-        interp.compiled_exception_words(argv).is_some() && interp.release_compiles_control(argv);
+    // Only the loop members use compiled-body completion rules.
+    let compiled = matches!(sub, "for" | "map")
+        && interp.compiled_exception_words(argv).is_some()
+        && interp.release_compiles_control(argv);
+    // The local handlers take the original ensemble argument layout.
     let mut operands = Vec::with_capacity(argv.len() + 1);
     operands.push(argv[0]);
     operands.extend_from_slice(argv);
@@ -1239,6 +1240,28 @@ mod tests {
             assert_eq!(interp.result_bytes(), b"1");
             assert!(!crate::obj::has_string_rep(dictionary));
         }
+    }
+
+    #[test]
+    fn dict_set_in_a_proc_keeps_the_value_unstringified() {
+        let mut interp = Interp::new();
+        interp.set_runtime_version(tcl_dialect::TclVersion::V8_6);
+        assert_eq!(
+            interp.eval_str(b"proc store {} {global d; dict set target key $d}"),
+            Code::Ok
+        );
+        assert_eq!(
+            interp.eval_str(b"set d [dict create nested value]"),
+            Code::Ok
+        );
+        let dictionary = interp.var_get(b"d").unwrap();
+        assert!(!crate::obj::has_string_rep(dictionary));
+
+        assert_eq!(interp.eval_str(b"store"), Code::Ok);
+        assert!(!crate::obj::has_string_rep(dictionary));
+        interp.var_set(b"stored", interp.get_obj_result()).unwrap();
+        assert_eq!(interp.eval_str(b"dict get $stored key nested"), Code::Ok);
+        assert_eq!(interp.result_bytes(), b"value");
     }
 
     /// `dict` is a `TclMakeEnsemble` command, so its exact-then-unique-prefix
