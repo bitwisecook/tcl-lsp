@@ -3163,9 +3163,7 @@ fn preserves_direct_increment_dispatch(
     edited_index: usize,
     value: &str,
 ) -> bool {
-    use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
     use tcl_dialect::TclVersion;
-    use tcl_syntax::word_rules::WordValueRules;
 
     let words = tokens.words();
     let expanded = tokens.expand_word.is_some();
@@ -3182,29 +3180,8 @@ fn preserves_direct_increment_dispatch(
         return true;
     }
     let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
-    let rules = WordValueRules::from_config(&config);
-    let can_dispatch_increment = if edited_index == 0 {
-        if tokens.expand_word.as_ref().and_then(|flags| flags.first()) == Some(&true) {
-            // A literal expansion may expose the head and operands as
-            // separate simple words, or expose a later head if empty.
-            rules.split_list(value).is_ok_and(|argv| {
-                argv.first()
-                    .is_none_or(|head| may_dispatch_native_increment(ctx, head))
-            })
-        } else {
-            may_dispatch_native_increment(ctx, value)
-        }
-    } else {
-        words.first().is_some_and(
-            |head| match effective_invocation_word(head, &config, rules) {
-                EffectiveInvocationWord::Literal(head) => may_dispatch_native_increment(ctx, &head),
-                EffectiveInvocationWord::Expanded | EffectiveInvocationWord::Opaque => true,
-                // An independent literal head rewrite must pass the same check.
-                EffectiveInvocationWord::Dynamic => false,
-            },
-        )
-    };
-    if !can_dispatch_increment {
+    if !direct_increment_binding_possible(ctx, tokens, (edited_index == 0).then_some(value), config)
+    {
         return true;
     }
     // Tcl 8.4's scalar stack increment and the command dispatcher disagree
@@ -3230,6 +3207,37 @@ fn preserves_direct_increment_dispatch(
         )
     });
     !(name_can_be_local && amount_can_be_immediate)
+}
+
+fn direct_increment_binding_possible(
+    ctx: &PassContext<'_>,
+    tokens: &CommandTokens,
+    replacement_head: Option<&str>,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
+    use tcl_syntax::word_rules::WordValueRules;
+
+    let rules = WordValueRules::from_config(&config);
+    if let Some(value) = replacement_head {
+        if tokens.expand_word.as_ref().and_then(|flags| flags.first()) != Some(&true) {
+            return may_dispatch_native_increment(ctx, value);
+        }
+        // A literal expansion may expose the head and operands as separate
+        // simple words, or expose a later head if empty.
+        return rules.split_list(value).is_ok_and(|argv| {
+            argv.first()
+                .is_none_or(|head| may_dispatch_native_increment(ctx, head))
+        });
+    }
+    tokens.words().first().is_some_and(|head| {
+        match effective_invocation_word(head, &config, rules) {
+            EffectiveInvocationWord::Literal(head) => may_dispatch_native_increment(ctx, &head),
+            EffectiveInvocationWord::Expanded | EffectiveInvocationWord::Opaque => true,
+            // An independent literal head rewrite must pass the same check.
+            EffectiveInvocationWord::Dynamic => false,
+        }
+    })
 }
 
 fn could_be_compiled_increment_operand(
@@ -3266,7 +3274,9 @@ fn preserves_direct_interpolation_dispatch(
     use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
     use tcl_syntax::word_rules::WordValueRules;
 
-    if tokens.argv.len() > 3 && tokens.expand_word.is_none() {
+    if (tokens.argv.len() > 3 && tokens.expand_word.is_none())
+        || (index != 0 && !direct_increment_binding_possible(ctx, tokens, None, config))
+    {
         return true;
     }
     let commands =

@@ -110,7 +110,7 @@ fn direct_interpolation_keeps_dynamic_increment_heads() {
             let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
             assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
         }
-        let control = "proc p {} {set d 42; puts $d}\np\n";
+        let control = "proc p {} {set d 42; puts \"value=$d\"}\np\n";
         let optimised = run_tcl(&[
             "opt",
             "--source",
@@ -122,7 +122,10 @@ fn direct_interpolation_keeps_dynamic_increment_heads() {
             "--dialect",
             &dialect,
         ]);
-        assert!(optimised.contains("puts 42"), "tclsh{series}:\n{optimised}");
+        assert!(
+            optimised.contains("puts \"value=42\""),
+            "tclsh{series}:\n{optimised}"
+        );
     }
 }
 
