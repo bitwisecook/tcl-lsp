@@ -1,0 +1,104 @@
+{
+  "head": "602becf2900bbaa72b8a6f546237848549509842",
+  "fixture": "ordinary-procedure-baseline.tcl",
+  "fixture_sha256": "350c7911bd45cd99e79a0416585afc949d5bc38b7ad17c8a7c0ef83d9dc0fdf4",
+  "tclvm_sha256": "494158c04d8c2af84c2329be9885766c1d6ddc9ae079f7450e226cf8aebb94d3",
+  "standalone_sha256": "7d14d9282588c6f04bc0a1b2db7bab99cf9d18f628e21ef53f9fbee1173f0da3",
+  "rows": [
+    {
+      "release": "8.4.20",
+      "c_tcl": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "tclvm": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "legacy\n",
+        "stderr": ""
+      },
+      "c_tcl_sha256": "04f39dc867adab5acc96738a8dc04e47a3674b6487e698a0f8bb690f9fe3dd85"
+    },
+    {
+      "release": "8.5.19",
+      "c_tcl": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} NONE\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "tclvm": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"value x\"} NONE\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} NONE\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "c_tcl_sha256": "46548301a578572298155e130fe2a6b856fc82b7cdf96a66e54d3eb9c2329961"
+    },
+    {
+      "release": "8.6.18",
+      "c_tcl": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "tclvm": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "c_tcl_sha256": "b307c18ab4946e932f72918d4803f01a1cd6ce8c28e8dd412c94876537e1190c"
+    },
+    {
+      "release": "9.0.5",
+      "c_tcl": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "tclvm": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "c_tcl_sha256": "e0a6f9920f7122fe0693a102e9daf67b1845d1134731978bd2c6733eceb36c15"
+    },
+    {
+      "release": "9.1.0",
+      "c_tcl": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "tclvm": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"value x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "standalone": {
+        "status": 0,
+        "stdout": "custom 1 {wrong # args: should be \"::probe::shared mapped x\"} {TCL WRONGARGS}\nsupplied {ok word}\n",
+        "stderr": ""
+      },
+      "c_tcl_sha256": "6433fb245cdba9efd4c429047f885aabfb5563b1a4cdd370f92503d934d503d3"
+    }
+  ]
+}
