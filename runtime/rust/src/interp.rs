@@ -3431,7 +3431,9 @@ impl Interp {
     /// `::errorInfo` and `::errorCode` after decrementing the depth. The event
     /// queue delivers background errors at idle.
     pub(crate) fn codegen_activation_leave(&mut self, code: Code) {
-        self.eval_depth.set(self.eval_depth.get().saturating_sub(1));
+        let depth = self.eval_depth.get().saturating_sub(1);
+        self.eval_depth.set(depth);
+        self.cancellation.borrow_mut().finish_evaluation(depth == 0);
         self.finish_outermost_eval(code);
     }
 
@@ -8221,7 +8223,9 @@ impl Interp {
         }
         self.evaluation.set(outer_evaluation);
         self.proc_body.set(outer_proc_body);
-        self.eval_depth.set(self.eval_depth.get() - 1);
+        let depth = self.eval_depth.get() - 1;
+        self.eval_depth.set(depth);
+        self.cancellation.borrow_mut().finish_evaluation(depth == 0);
         last
     }
 
@@ -8231,7 +8235,6 @@ impl Interp {
         if self.eval_depth.get() != 0 {
             return;
         }
-        self.cancellation.borrow_mut().reset();
         // Publish the accumulated trace to the globals so an uncaught error
         // leaves `::errorInfo`/`::errorCode` set, exactly as a `catch` would.
         if code == Code::Error {
@@ -9142,6 +9145,9 @@ impl Interp {
             }
             code
         };
+        self.cancellation
+            .borrow_mut()
+            .finish_evaluation(self.eval_depth.get() == 0);
         self.charge_result(code)
     }
 
@@ -10844,9 +10850,6 @@ impl Interp {
             .borrow_mut()
             .error()
             .map(|(message, code)| (message.to_vec(), code))?;
-        if self.eval_depth.get() == 0 {
-            self.cancellation.borrow_mut().reset();
-        }
         Some(self.error_with_code(&message, &code))
     }
 
