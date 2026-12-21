@@ -2601,6 +2601,9 @@ pub(crate) fn upvar_link_error(
             format!("can't create \"{local}\": parent namespace doesn't exist"),
             &lookup_var_error_code(local),
         ),
+        crate::interp::UpvarLinkError::SelfLink => {
+            err_with_code("can't upvar from variable to itself", "TCL UPVAR SELF")
+        }
         crate::interp::UpvarLinkError::Exists => err_with_code(
             format!("variable \"{local}\" already exists"),
             "TCL UPVAR EXISTS",

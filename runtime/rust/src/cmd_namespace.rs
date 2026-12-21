@@ -755,7 +755,9 @@ fn ns_upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             name: simple,
             elem,
         };
-        interp.make_upvar(link, &local);
+        if !interp.make_upvar(link, &local) {
+            return crate::cmd_var::self_upvar_error(interp);
+        }
         i += 2;
     }
     interp.set_result_bytes(b"");

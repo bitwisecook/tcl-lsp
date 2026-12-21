@@ -317,7 +317,7 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         // A qualified local name (`ns::lnk`) creates a namespace link variable
         // rather than a frame local; its namespace must exist.
-        if is_qualified(&local) {
+        let installed = if is_qualified(&local) {
             match interp.resolve_var_target(interp.current_ns(), &local) {
                 Some((target_ns, tail)) => interp.make_upvar_in(target_ns, &tail, link),
                 None => {
@@ -330,12 +330,19 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 }
             }
         } else {
-            interp.make_upvar(link, &local);
+            interp.make_upvar(link, &local)
+        };
+        if !installed {
+            return self_upvar_error(interp);
         }
         i += 2;
     }
     interp.set_result_bytes(b"");
     Code::Ok
+}
+
+pub(crate) fn self_upvar_error(interp: &mut Interp) -> Code {
+    interp.error_with_code(b"can't upvar from variable to itself", b"TCL UPVAR SELF")
 }
 
 pub(crate) use tcl_cmd_core::frame::FrameLevel;

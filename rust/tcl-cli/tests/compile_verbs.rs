@@ -510,6 +510,77 @@ fn dis_blanks_an_empty_for_start_one_nop_per_byte() {
     }
 }
 
+#[test]
+fn dis_threads_wide_jumps_past_empty_loop_body_nops() {
+    let source = "proc p {x} {while {$x} {}}";
+    for (dialect, branch, load) in [
+        ("tcl9.0", "(8) jumpTrue1 -6", "(5) loadScalar1 %v0"),
+        ("tcl9.1", "(17) jumpTrue -6", "(11) loadScalar %v0"),
+    ] {
+        let listing =
+            String::from_utf8(run_tcl(&["dis", "--dialect", dialect, "--source", source]))
+                .expect("UTF-8");
+        let body = procedure_instructions(&listing).remove(0).1;
+        assert!(
+            body.iter().any(|instruction| instruction == branch),
+            "{dialect}: {body:?}"
+        );
+        assert!(
+            body.iter().any(|instruction| instruction == load),
+            "{dialect}: {body:?}"
+        );
+    }
+}
+
+#[test]
+fn dis_omits_blank_for_next_clauses_on_tcl_nine_one() {
+    let source = concat!(
+        "proc empty {x} {for {} {$x} {} {}}\n",
+        "proc whitespace {x} {for {} {$x} { \t\n\x0b} {}}\n",
+        "proc comment {x} {for {} {$x} {# comment\n} {}}\n",
+        "proc separator {x} {for {} {$x} {;} {}}\n",
+    );
+    for (dialect, blank_nops, other_nops) in [("tcl9.0", 10, 10), ("tcl9.1", 13, 19)] {
+        let listing =
+            String::from_utf8(run_tcl(&["dis", "--dialect", dialect, "--source", source]))
+                .expect("UTF-8");
+        let bodies = procedure_instructions(&listing);
+        assert_eq!(bodies.len(), 4, "{listing}");
+        for (name, instructions) in bodies {
+            let count = instructions
+                .iter()
+                .filter(|instruction| instruction.ends_with(") nop"))
+                .count();
+            let expected = if matches!(name.as_str(), "empty" | "whitespace") {
+                blank_nops
+            } else {
+                other_nops
+            };
+            assert_eq!(count, expected, "{dialect} {name}: {instructions:?}");
+        }
+    }
+}
+
+#[test]
+fn dis_numbers_foreach_labels_reproducibly() {
+    let source = r"proc loops {values} {
+    foreach a $values {set x $a}
+    foreach b $values {set x $b}
+    foreach c $values {set x $c}
+    foreach d $values {if {$d} {continue}}
+    foreach e $values {if {$e} {continue}}
+    foreach f $values {if {$f} {continue}}
+}";
+    let args = ["dis", "--dialect", "tcl8.5", "--source", source];
+    let first = run_tcl(&args);
+    for _ in 0..3 {
+        assert!(
+            run_tcl(&args) == first,
+            "label numbering changed between runs"
+        );
+    }
+}
+
 /// `catch` and `info exists` compile in place wherever C compiles them, so a
 /// procedure's local table holds C's slots in C's order (#2207): assigned,
 /// as an `if` condition, as a command argument, as a statement, and with

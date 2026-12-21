@@ -954,6 +954,13 @@ impl TclVersion {
         matches!(self, Self::V9_1)
     }
 
+    /// Tcl 9.1's `TclCompileForCmd` omits a next clause containing only Tcl
+    /// whitespace. Earlier releases compile it as an empty script.
+    #[must_use]
+    pub const fn omits_blank_for_next_clause(self) -> bool {
+        matches!(self, Self::V9_1)
+    }
+
     /// Does a compiled `tailcall` push the current namespace (`nsCurrent`)
     /// in the command word's place? 9.1's `TclCompileTailcallCmd` does
     /// (`OP(NS_CURRENT)`, `generic/tclCompCmdsSZ.c`); earlier releases push
