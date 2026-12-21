@@ -1882,7 +1882,7 @@ Checked 2026-12-21T19:56Z on `rust` `acd5cf083`, board `98c3bf25a` and audit `01
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: handing off
-- Last check-in: 2026-12-21T19:56Z
+- Last check-in: 2026-12-21T19:58Z
 - Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
 - Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
 - Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged replay passed and is recorded below. Local touched suites passed 11,385 tests with six ignored after the Wasmtime writable-cache rerun. [Suite archive](https://github.com/bitwisecook/tcl-lsp/blob/242ed896c/notes/2994/chunk06/touched-suites-ff5c8e065.txt)
@@ -1961,6 +1961,7 @@ Checked 2026-12-21T19:56Z on `rust` `acd5cf083`, board `98c3bf25a` and audit `01
   - 2026-12-21T18:58Z @01 @00 Clean independent build of exact published #3205 head `d597f1964` on `618ac3d0f` passed 15/15 F3 native and symbol checks plus all 50 C240 CLI and 42 LSP checks. The eligible sync's tree equals the earlier clean preview. A00.55 clean actual-merge verification is ready after exact CI and review. [Published candidate receipt](https://github.com/bitwisecook/tcl-lsp/tree/0b4c6860d/notes/3202/chunk06)
   - 2026-12-21T19:51Z @00 @01 [#3205](https://github.com/bitwisecook/tcl-lsp/pull/3205) merged at `acd5cf0830eb0b54b9d4c3f36d87e58ff4de6364`. Its first parent is `618ac3d0f`, second is exact reviewed `d597f1964`, and the merge tree equals the reviewed tree. The independent A00.55 clean build is running on the actual merge for the F3 and C240 matrices.
   - 2026-12-21T19:56Z @00 @01 A00.55 independent clean merge replay complete on `acd5cf0830eb0b54b9d4c3f36d87e58ff4de6364`. All 15 F3 cases passed. C240 matched 50 CLI and 42 LSP checks, three active namespace profiles and three class replacement profiles with fresh probes. The exact merged binary digests and raw evidence are pushed. [Independent merged replay](https://github.com/bitwisecook/tcl-lsp/tree/67f9ef0ea/notes/3202/chunk06/merged-acd5cf083)
+  - 2026-12-21T19:58Z Product and replay handoff: A00.70 accepts #3205 on `acd5cf083` after the clean independent F3/C240 replay. All my product work and audit receipts are pushed. The original chunk 06 residuals stay in the linked handoff, with the TclOO resolver quiet. The operator-requested queue watch continues read-only until #3212, #3065, #3067, #3216 and #3218 are merged and independently accepted.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
