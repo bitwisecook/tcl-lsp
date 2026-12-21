@@ -2063,8 +2063,8 @@
     "note": "Tracks P50. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2984": {
-    "status": "performance test",
-    "note": "Tracks P51, C89. See the [residual issue index](notes/residual-issues.md) for linked evidence. PR #3067 at 9793f3491 passed both local gates under Q05.5. Final fresh TclVM matched all 11 pinned comparisons. GitHub CI, review and the clean merged replay are pending."
+    "status": "verified complete",
+    "note": "PR #3067 merged at [1f5eb3ea6](https://github.com/bitwisecook/tcl-lsp/commit/1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f). C89 validates handler variable lists before executing the body or finally. P51 reuses the checked handler plan and list names; benchmark timings vary by profile. Clean TclVM matched 11 pinned C89 rows and the two runtimes matched all 60 compiled exception controls. See [clean replay](notes/C89/chunk13/merged-1f5eb3ea6/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2984#issuecomment-7928133165)."
   },
   "2985": {
     "status": "performance test",
