@@ -1,0 +1,5 @@
+runtime/rust/src/cmd_error.rs
+rust/tcl-compiler/src/codegen/control_flow.rs
+rust/tcl-registry/src/registry.rs
+rust/tcl-vm/src/cmd_try.rs
+rust/tcl-vm/tests/cmd_control_e2e.rs

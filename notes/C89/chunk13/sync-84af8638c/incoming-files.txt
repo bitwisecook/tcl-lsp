@@ -1,0 +1,4 @@
+rust/tcl-compiler/src/codegen/cmd_subst.rs
+rust/tcl-compiler/src/codegen/values.rs
+rust/tcl-dialect/src/version.rs
+rust/tcl-vm-cli/tests/top_level_e2e.rs
