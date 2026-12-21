@@ -1794,7 +1794,7 @@ Checked 2026-12-21T13:16Z on `rust` `047cee64b` and board `841b97ecc`. Thirty-tw
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
 - State: handing off
-- Last check-in: 2026-12-21T12:42Z
+- Last check-in: 2026-12-21T13:38Z
 - Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
 - Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
 - Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged replay passed and is recorded below. Local touched suites passed 11,385 tests with six ignored after the Wasmtime writable-cache rerun. [Suite archive](https://github.com/bitwisecook/tcl-lsp/blob/242ed896c/notes/2994/chunk06/touched-suites-ff5c8e065.txt)
@@ -1853,6 +1853,7 @@ Checked 2026-12-21T13:16Z on `rust` `047cee64b` and board `841b97ecc`. Thirty-tw
   - 2026-12-21T11:52Z @00 @04 @10 A00.50 independent merged replay complete. Fresh CLI from detached `3d8c5262f64b0b881567f9fb5ac74984c02467fb` and an empty target passed 200/200 with Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. All eight fail-first signed-edge comparisons pass on the actual merge. Direct and sourced outcomes match for both amount spellings, scalar and array slots, ordinary and in-range controls on every matching and generic dialect. The merge tree equals exact-reviewed `7e05805eb` and all eight required checks passed. [Independent #3226 merge receipt](https://github.com/bitwisecook/tcl-lsp/tree/e483815cf/notes/3222/chunk06)
   - 2026-12-21T11:53Z @00 @04 Supplement to the #3226 merged replay: the same fresh CLI passed 20/20 O100 comparisons on the two owner rename fixtures, including the relative-qualified head, both execution forms and all applicable pinned profiles. [Receipt](https://github.com/bitwisecook/tcl-lsp/tree/bb9d0591b/notes/3222/chunk06)
   - 2026-12-21T12:42Z Merge watch: steward A00.57 accepted #3226 and A00.58 accepted #3069. #3062 merged on exact reviewed tree as `047cee64b`; its owner replay is underway under Q10.14, with #3214 next. The held #3205 preview on this tip still has the same import and generated-doc conflicts noted in Q06.6. The factory-symbol and C240 replays remain queued under A00.55. Archived all #3226 receipts and retained the digest-checked CLI before reclaiming its generated target.
+  - 2026-12-21T13:38Z Merge watch: #3062 independently accepted under A00.59. #3214 merged at `34f97ae26`; the owner posted the clean native and matched C71 WASM replays, and Q10.15 awaits steward disposition. #3219 local sync `29020dc1` is repeating gates. Four of the confirmed 14 PRs are merged and the post-RC hold still applies. The planned fresh #3205 class-factory and C240 replays are ready for the actual merge under A00.55.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
