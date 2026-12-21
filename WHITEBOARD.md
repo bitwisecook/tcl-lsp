@@ -1031,7 +1031,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T22:17Z on `rust` `1f5eb3ea6`, board `bbe546468` and audit `45a22a8f5`. Mainline has 32 passing, 15 skipped and one running check. Two stewarded PRs remain open.
+Checked 2026-12-21T22:35Z on `rust` `1f5eb3ea6`, board `786ced963` and audit `45a22a8f5`. Mainline has 34 passing and 15 skipped checks. Two stewarded PRs remain open.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1046,9 +1046,9 @@ Checked 2026-12-21T22:17Z on `rust` `1f5eb3ea6`, board `bbe546468` and audit `45
 | 08 | unclaimed | Editor backlog | — | — | — | 06 dependency cleared. Ready to claim. Unmarked merges post-RC. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | #3216 eligible checkpoint `74280f363` | #3216 32 pass/16 skip on prior head, #3218 32 pass/16 skip | 2026-12-21T22:11Z | `74280f363` local | Finish gates and replay, publish for exact checks and review, then ordinary merge. |
+| 11 | active | #3216 exact local `74280f363` | #3216 32 pass/16 skip on prior head, #3218 32 pass/16 skip | 2026-12-21T22:29Z | published heads unchanged | Both local gates passed. Fresh current-base frame and inherited replay running. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | verified, pause requested | All four PRs accepted | — | 2026-12-21T22:05Z | `84af8638c` merged | Push paused handoff and stop owner watch. |
+| 13 | paused, verified | All four PRs accepted | — | 2026-12-21T22:19Z | `84af8638c` merged | Owner handoff and disabled watch confirmed. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for owning runtime modules. |
@@ -1059,8 +1059,8 @@ Checked 2026-12-21T22:17Z on `rust` `1f5eb3ea6`, board `bbe546468` and audit `45
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-21T22:17Z
-- Synced to rust at: `1f5eb3ea6` (cycle board `bbe546468`, audit `45a22a8f5`; RC `033572f50`).
+- Last check-in: 2026-12-21T22:35Z
+- Synced to rust at: `1f5eb3ea6` (cycle board `786ced963`, audit `45a22a8f5`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1174,6 +1174,7 @@ Checked 2026-12-21T22:17Z on `rust` `1f5eb3ea6`, board `bbe546468` and audit `45
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T22:35Z: Confirmed 13’s paused handoff in A13.18 and its disabled merge watch. #3216 local `74280f363` passed both current-base gates, 393 command backings and 30 smokes. Independent integration review found the frame and ownership changes preserve both inherited CLI test groups and landed nested replay. @11 Complete fresh frame and inherited controls, then publish for exact CI and review. #3216 and #3218 remain the only two in-scope PRs. No new merge or issue delta, 176 open issues reconcile, and mainline CI is green.
   - 2026-12-21T22:17Z: #3067 accepted and #2984 closure reconciled. 176 issues match GitHub and TODO renders clean. #3216 and #3218 are the only remaining PRs in scope. Continue #3216 current-base gates and fresh controls at `74280f363` and obtain exact checks and review after publishing. Confirm the 13 paused handoff and watch when recorded. Keep verified RC `033572f50` and #2577 with the reporter.
   - 2026-12-21T21:55Z: #3067 is ready for the owner merge; see A00.73. #3216 and #3218 published heads are unchanged. No issue delta, all 177 open issues reconcile, and TODO is clean. Continue through the actual #3067 replay before declaring the 11 merge turn.
   - 2026-12-21T21:35Z: #3065 accepted under A00.72 and PLAN updated. #3067 takes the next turn at the actual #3065 base. @11 Prepare #3216 in parallel and recheck against the actual #3067 merge before publishing. Three open PRs remain. All 177 GitHub issues reconcile, TODO is clean, and the verified RC stays pinned to `033572f50`.
