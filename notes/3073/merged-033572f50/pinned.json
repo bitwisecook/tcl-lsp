@@ -1,0 +1,1900 @@
+{
+  "head": "033572f50c298ed5e0fb90f63aa8b43221aa874e",
+  "binary_hashes": {
+    "target/debug/tclvm": "5c54ba6f1a0f276def274f73e381d385803acf82d4f972c12ca9db781c27d75c",
+    "target/debug/examples/run_script": "361aa05f43450f245247bc001b4997a68f9be954403f272edc28de6d0a442b7d"
+  },
+  "rows": [
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_boundary.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_boundary.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_boundary.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 1 {eval unwound}\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval unwound}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 1 {eval unwound}\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval unwound}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 1 {eval unwound}\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval unwound}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_boundary.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 1 {eval unwound}\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval unwound}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 1 {eval unwound}\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval unwound}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 1 {eval unwound}\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval unwound}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_boundary.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 1 {eval unwound}\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval unwound}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 1 {eval unwound}\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval unwound}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 1 {eval unwound}\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval unwound}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_result.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_result.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_result.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_result.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_result.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_unwind.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_unwind.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_unwind.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 1 {eval unwound}\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 1 {eval unwound}\nnested1 1 nested-cancel\nnested2 1 nested-cancel\nparent 0 c\nnested3 0 d\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 1 {eval unwound}\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 1 {eval unwound}\nnested1 1 nested-cancel\nnested2 1 nested-cancel\nparent 0 c\nnested3 0 d\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 1 {eval unwound}\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 1 {eval unwound}\nnested1 1 nested-cancel\nnested2 1 nested-cancel\nparent 0 c\nnested3 0 d\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_unwind.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 1 {eval unwound}\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 1 {eval unwound}\nnested1 1 nested-cancel\nnested2 1 nested-cancel\nparent 0 c\nnested3 0 d\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 1 {eval unwound}\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 1 {eval unwound}\nnested1 1 nested-cancel\nnested2 1 nested-cancel\nparent 0 c\nnested3 0 d\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 1 {eval unwound}\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 1 {eval unwound}\nnested1 1 nested-cancel\nnested2 1 nested-cancel\nparent 0 c\nnested3 0 d\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_unwind.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 1 {eval unwound}\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 1 {eval unwound}\nnested1 1 nested-cancel\nnested2 1 nested-cancel\nparent 0 c\nnested3 0 d\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 1 {eval unwound}\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 1 {eval unwound}\nnested1 1 nested-cancel\nnested2 1 nested-cancel\nparent 0 c\nnested3 0 d\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 1 {eval unwound}\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 1 {eval unwound}\nnested1 1 nested-cancel\nnested2 1 nested-cancel\nparent 0 c\nnested3 0 d\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2936/controls/interp-cancel-control.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "cancel 1 {bad option \"cancel\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer}\nchild 0 ready\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "cancel 1 {bad option \"cancel\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer}\nchild 0 ready\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "cancel 1 {bad option \"cancel\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, or target}\nchild 0 ready\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {
+        "TclVM": {
+          "expected": {
+            "stdout": "cancel 1 {bad option \"cancel\": must be alias, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer}\nchild 0 ready\n",
+            "stderr": "",
+            "status": 0
+          },
+          "actual": {
+            "status": 0,
+            "stdout": "cancel 1 {bad option \"cancel\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer}\nchild 0 ready\n",
+            "stderr": ""
+          }
+        }
+      }
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2936/controls/interp-cancel-control.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "cancel 1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}\nchild 0 ready\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "cancel 1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}\nchild 0 ready\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "cancel 1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target}\nchild 0 ready\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {
+        "TclVM": {
+          "expected": {
+            "stdout": "cancel 1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}\nchild 0 ready\n",
+            "stderr": "",
+            "status": 0
+          },
+          "actual": {
+            "status": 0,
+            "stdout": "cancel 1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}\nchild 0 ready\n",
+            "stderr": ""
+          }
+        }
+      }
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2936/controls/interp-cancel-control.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "cancel 0 {}\nchild 1 {eval canceled}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "cancel 0 {}\nchild 1 {eval canceled}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "cancel 0 {}\nchild 1 {eval canceled}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2936/controls/interp-cancel-control.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "cancel 0 {}\nchild 1 {eval canceled}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "cancel 0 {}\nchild 1 {eval canceled}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "cancel 0 {}\nchild 1 {eval canceled}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2936/controls/interp-cancel-control.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "cancel 0 {}\nchild 1 {eval canceled}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "cancel 0 {}\nchild 1 {eval canceled}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "cancel 0 {}\nchild 1 {eval canceled}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-variants.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "wrong # args: should be \"catch command ?varName?\"\n    while compiling\n\"catch {uplevel 1 $script} result options\"\n    while compiling\n\"set code [catch {uplevel 1 $script} result options]\"\n    (compiling body of proc \"report\", line 2)\n    invoked from within\n\"report {interp cancel child}\"\n    (file \"/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-variants.tcl\" line 9)\n"
+        },
+        "TclVM": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "wrong # args: should be \"catch command ?varName?\"\n    while compiling\n\"catch {uplevel 1 $script} result options\"\n    while compiling\n\"set code [catch {uplevel 1 $script} result options]\"\n    (compiling body of proc \"report\", line 2)\n    invoked from within\n\"report {interp cancel child}\"\n    (file \"/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-variants.tcl\" line 9)\n"
+        },
+        "standalone": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "error: wrong # args: should be \"catch command ?varName?\"\n"
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-variants.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n0 ready\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n0 unaffected\n0 still-blocked\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n0 {}\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n1 {bad option \"can\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option can}\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n0 skipped\n0 resumed\n0 unreachable\n0 cleared\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 ready\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 unaffected\n0 still-blocked\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 {}\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"can\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 skipped\n0 resumed\n0 unreachable\n0 cleared\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n0 ready\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n0 unaffected\n0 still-blocked\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n0 {}\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n1 {bad option \"can\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n0 skipped\n0 resumed\n0 unreachable\n0 cleared\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {
+        "TclVM": {
+          "expected": {
+            "stdout": "1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 ready\n0 again\n1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 unaffected\n0 still-blocked\n0 again\n1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 {}\n0 again\n1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"can\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 skipped\n0 resumed\n0 unreachable\n0 cleared\n",
+            "stderr": "",
+            "status": 0
+          },
+          "actual": {
+            "status": 0,
+            "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 ready\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 unaffected\n0 still-blocked\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 {}\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"can\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 skipped\n0 resumed\n0 unreachable\n0 cleared\n",
+            "stderr": ""
+          }
+        }
+      }
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-variants.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n0 {}\n0 unaffected\n0 still-blocked\n0 again\n0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n1 {could not find interpreter \"missing\"} {TCL LOOKUP INTERP missing}\n1 {ambiguous option \"-\": must be -unwind or --} {TCL LOOKUP INDEX option -}\n1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS}\n0 {}\n0 {}\n1 second {TCL CANCEL ICANCEL second}\n0 resumed\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\n0 cleared\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n0 {}\n0 unaffected\n0 still-blocked\n0 again\n0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n1 {could not find interpreter \"missing\"} {TCL LOOKUP INTERP missing}\n1 {ambiguous option \"-\": must be -unwind or --} {TCL LOOKUP INDEX option -}\n1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS}\n0 {}\n0 {}\n1 second {TCL CANCEL ICANCEL second}\n0 resumed\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\n0 cleared\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n0 {}\n0 unaffected\n0 still-blocked\n0 again\n0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n1 {could not find interpreter \"missing\"} {TCL LOOKUP INTERP missing}\n1 {ambiguous option \"-\": must be -unwind or --} {TCL LOOKUP INDEX option -}\n1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS}\n0 {}\n0 {}\n1 second {TCL CANCEL ICANCEL second}\n0 resumed\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\n0 cleared\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-variants.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n0 {}\n0 unaffected\n0 still-blocked\n0 again\n0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n1 {could not find interpreter \"missing\"} {TCL LOOKUP INTERP missing}\n1 {ambiguous option \"-\": must be -unwind or --} {TCL LOOKUP INDEX option -}\n1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS}\n0 {}\n0 {}\n1 second {TCL CANCEL ICANCEL second}\n0 resumed\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\n0 cleared\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n0 {}\n0 unaffected\n0 still-blocked\n0 again\n0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n1 {could not find interpreter \"missing\"} {TCL LOOKUP INTERP missing}\n1 {ambiguous option \"-\": must be -unwind or --} {TCL LOOKUP INDEX option -}\n1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS}\n0 {}\n0 {}\n1 second {TCL CANCEL ICANCEL second}\n0 resumed\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\n0 cleared\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n0 {}\n0 unaffected\n0 still-blocked\n0 again\n0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n1 {could not find interpreter \"missing\"} {TCL LOOKUP INTERP missing}\n1 {ambiguous option \"-\": must be -unwind or --} {TCL LOOKUP INDEX option -}\n1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS}\n0 {}\n0 {}\n1 second {TCL CANCEL ICANCEL second}\n0 resumed\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\n0 cleared\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-variants.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n0 {}\n0 unaffected\n0 still-blocked\n0 again\n0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n1 {could not find interpreter \"missing\"} {TCL LOOKUP INTERP missing}\n1 {ambiguous option \"-\": must be -unwind or --} {TCL LOOKUP INDEX option -}\n1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS}\n0 {}\n0 {}\n1 second {TCL CANCEL ICANCEL second}\n0 resumed\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\n0 cleared\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n0 {}\n0 unaffected\n0 still-blocked\n0 again\n0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n1 {could not find interpreter \"missing\"} {TCL LOOKUP INTERP missing}\n1 {ambiguous option \"-\": must be -unwind or --} {TCL LOOKUP INDEX option -}\n1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS}\n0 {}\n0 {}\n1 second {TCL CANCEL ICANCEL second}\n0 resumed\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\n0 cleared\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n0 {}\n0 unaffected\n0 still-blocked\n0 again\n0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n0 again\n1 {could not find interpreter \"missing\"} {TCL LOOKUP INTERP missing}\n1 {ambiguous option \"-\": must be -unwind or --} {TCL LOOKUP INDEX option -}\n1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS}\n0 {}\n0 {}\n1 second {TCL CANCEL ICANCEL second}\n0 resumed\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\n0 cleared\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-depth.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "wrong # args: should be \"catch command ?varName?\"\n    while compiling\n\"catch {uplevel 1 $script} result options\"\n    while compiling\n\"set code [catch {uplevel 1 $script} result options]\"\n    (compiling body of proc \"report\", line 2)\n    invoked from within\n\"report {interp cancel child custom}\"\n    (file \"/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-depth.tcl\" line 8)\n"
+        },
+        "TclVM": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "wrong # args: should be \"catch command ?varName?\"\n    while compiling\n\"catch {uplevel 1 $script} result options\"\n    while compiling\n\"set code [catch {uplevel 1 $script} result options]\"\n    (compiling body of proc \"report\", line 2)\n    invoked from within\n\"report {interp cancel child custom}\"\n    (file \"/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-depth.tcl\" line 8)\n"
+        },
+        "standalone": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "error: wrong # args: should be \"catch command ?varName?\"\n"
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-depth.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n0 ready\n0 ready\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n0 parent\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n0 ready\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n0 1\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}}\n0 recovered\n0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}}\n0 recovered\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 ready\n0 ready\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 parent\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 ready\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 1\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n0 recovered\n0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n0 recovered\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n0 ready\n0 ready\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n0 parent\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n0 ready\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n0 1\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target}}\n0 recovered\n0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target}}\n0 recovered\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {
+        "TclVM": {
+          "expected": {
+            "stdout": "1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 ready\n0 ready\n0 ready\n1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 parent\n0 ready\n1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 ready\n0 again\n1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 1\n0 ready\n1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 {caught {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n0 recovered\n0 {caught {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n0 recovered\n",
+            "stderr": "",
+            "status": 0
+          },
+          "actual": {
+            "status": 0,
+            "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 ready\n0 ready\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 parent\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 ready\n0 again\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 1\n0 ready\n1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n0 recovered\n0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n0 recovered\n",
+            "stderr": ""
+          }
+        }
+      }
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-depth.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 custom {TCL CANCEL ICANCEL custom}\n0 {}\n0 parent\n0 ready\n0 {}\n1 custom {TCL CANCEL ICANCEL custom}\n0 again\n0 {}\n0 1\n1 custom {TCL CANCEL ICANCEL custom}\n1 {unmatched open brace in list} {TCL VALUE LIST BRACE}\n0 {caught callback}\n0 recovered\n1 callback {TCL CANCEL IUNWIND callback}\n0 recovered\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 custom {TCL CANCEL ICANCEL custom}\n0 {}\n0 parent\n0 ready\n0 {}\n1 custom {TCL CANCEL ICANCEL custom}\n0 again\n0 {}\n0 1\n1 custom {TCL CANCEL ICANCEL custom}\n1 {unmatched open brace in list} {TCL VALUE LIST BRACE}\n0 {caught callback}\n0 recovered\n1 callback {TCL CANCEL IUNWIND callback}\n0 recovered\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 custom {TCL CANCEL ICANCEL custom}\n0 {}\n0 parent\n0 ready\n0 {}\n1 custom {TCL CANCEL ICANCEL custom}\n0 again\n0 {}\n0 1\n1 custom {TCL CANCEL ICANCEL custom}\n1 {unmatched open brace in list} {TCL VALUE LIST BRACE}\n0 {caught callback}\n0 recovered\n1 callback {TCL CANCEL IUNWIND callback}\n0 recovered\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-depth.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 custom {TCL CANCEL ICANCEL custom}\n0 {}\n0 parent\n0 ready\n0 {}\n1 custom {TCL CANCEL ICANCEL custom}\n0 again\n0 {}\n0 1\n1 custom {TCL CANCEL ICANCEL custom}\n1 {unmatched open brace in list} {TCL VALUE LIST BRACE}\n0 {caught callback}\n0 recovered\n1 callback {TCL CANCEL IUNWIND callback}\n0 recovered\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 custom {TCL CANCEL ICANCEL custom}\n0 {}\n0 parent\n0 ready\n0 {}\n1 custom {TCL CANCEL ICANCEL custom}\n0 again\n0 {}\n0 1\n1 custom {TCL CANCEL ICANCEL custom}\n1 {unmatched open brace in list} {TCL VALUE LIST BRACE}\n0 {caught callback}\n0 recovered\n1 callback {TCL CANCEL IUNWIND callback}\n0 recovered\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 custom {TCL CANCEL ICANCEL custom}\n0 {}\n0 parent\n0 ready\n0 {}\n1 custom {TCL CANCEL ICANCEL custom}\n0 again\n0 {}\n0 1\n1 custom {TCL CANCEL ICANCEL custom}\n1 {unmatched open brace in list} {TCL VALUE LIST BRACE}\n0 {caught callback}\n0 recovered\n1 callback {TCL CANCEL IUNWIND callback}\n0 recovered\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-depth.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 custom {TCL CANCEL ICANCEL custom}\n0 {}\n0 parent\n0 ready\n0 {}\n1 custom {TCL CANCEL ICANCEL custom}\n0 again\n0 {}\n0 1\n1 custom {TCL CANCEL ICANCEL custom}\n1 {unmatched open brace in list} {TCL VALUE LIST BRACE}\n0 {caught callback}\n0 recovered\n1 callback {TCL CANCEL IUNWIND callback}\n0 recovered\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 custom {TCL CANCEL ICANCEL custom}\n0 {}\n0 parent\n0 ready\n0 {}\n1 custom {TCL CANCEL ICANCEL custom}\n0 again\n0 {}\n0 1\n1 custom {TCL CANCEL ICANCEL custom}\n1 {unmatched open brace in list} {TCL VALUE LIST BRACE}\n0 {caught callback}\n0 recovered\n1 callback {TCL CANCEL IUNWIND callback}\n0 recovered\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "0 {}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\n1 custom {TCL CANCEL ICANCEL custom}\n0 {}\n0 parent\n0 ready\n0 {}\n1 custom {TCL CANCEL ICANCEL custom}\n0 again\n0 {}\n0 1\n1 custom {TCL CANCEL ICANCEL custom}\n1 {unmatched open brace in list} {TCL VALUE LIST BRACE}\n0 {caught callback}\n0 recovered\n1 callback {TCL CANCEL IUNWIND callback}\n0 recovered\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "wrong # args: should be \"catch command ?varName?\"\n    while compiling\n\"catch {interp cancel {} requested} result options\"\n    while compiling\n\"set killed [catch {interp cancel {} requested} result options]\"\n    invoked from within\n\"child eval $script\"\n    invoked from within\n\"puts [child eval $script]\"\n    (file \"/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl\" line 6)\n"
+        },
+        "TclVM": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "wrong # args: should be \"catch command ?varName?\"\n    while compiling\n\"catch {interp cancel {} requested} result options\"\n    while compiling\n\"set killed [catch {interp cancel {} requested} result options]\"\n    (file \"/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl\" line 2)\n"
+        },
+        "standalone": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "error: wrong # args: should be \"catch command ?varName?\"\n"
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 1,
+          "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option cancel}\n",
+          "stderr": "key \"-errorcode\" not known in dictionary\n    while executing\n\"dict get $options -errorcode\"\n    invoked from within\n\"list $killed $result [dict get $options -errorcode] [child eval {list recovered}]\"\n    invoked from within\n\"puts [list $killed $result [dict get $options -errorcode] [child eval {list recovered}]]\"\n    (file \"/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl\" line 9)\n"
+        },
+        "TclVM": {
+          "status": 1,
+          "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n",
+          "stderr": "key \"-errorcode\" not known in dictionary\n    while executing\n\"dict get $options -errorcode\"\n    invoked from within\n\"list $killed $result [dict get $options -errorcode] [child eval {list recovered}]\"\n    invoked from within\n\"puts [list $killed $result [dict get $options -errorcode] [child eval {list recovered}]]\"\n    (file \"/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl\" line 9)\n"
+        },
+        "standalone": {
+          "status": 1,
+          "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target} NONE\n",
+          "stderr": "error: key \"-errorcode\" not known in dictionary\n"
+        }
+      },
+      "differences_from_archive": {
+        "TclVM": {
+          "expected": {
+            "stdout": "1 {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n",
+            "stderr": "key \"-errorcode\" not known in dictionary\n    while executing\n\"dict get $options -errorcode\"\n    invoked from within\n\"list $killed $result [dict get $options -errorcode] [child eval {list recovered}]\"\n    invoked from within\n\"puts [list $killed $result [dict get $options -errorcode] [child eval {list recovered}]]\"\n    (file \"/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl\" line 9)\n",
+            "status": 1
+          },
+          "actual": {
+            "status": 1,
+            "stdout": "1 {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer} NONE\n",
+            "stderr": "key \"-errorcode\" not known in dictionary\n    while executing\n\"dict get $options -errorcode\"\n    invoked from within\n\"list $killed $result [dict get $options -errorcode] [child eval {list recovered}]\"\n    invoked from within\n\"puts [list $killed $result [dict get $options -errorcode] [child eval {list recovered}]]\"\n    (file \"/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl\" line 9)\n"
+          }
+        }
+      }
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 requested {TCL CANCEL ICANCEL requested}\n1 requested {TCL CANCEL IUNWIND requested} recovered\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 requested {TCL CANCEL ICANCEL requested}\n1 requested {TCL CANCEL IUNWIND requested} recovered\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 requested {TCL CANCEL ICANCEL requested}\n1 requested {TCL CANCEL IUNWIND requested} recovered\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 requested {TCL CANCEL ICANCEL requested}\n1 requested {TCL CANCEL IUNWIND requested} recovered\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 requested {TCL CANCEL ICANCEL requested}\n1 requested {TCL CANCEL IUNWIND requested} recovered\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 requested {TCL CANCEL ICANCEL requested}\n1 requested {TCL CANCEL IUNWIND requested} recovered\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/interp-cancel-unwind.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 requested {TCL CANCEL ICANCEL requested}\n1 requested {TCL CANCEL IUNWIND requested} recovered\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 requested {TCL CANCEL ICANCEL requested}\n1 requested {TCL CANCEL IUNWIND requested} recovered\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 requested {TCL CANCEL ICANCEL requested}\n1 requested {TCL CANCEL IUNWIND requested} recovered\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/review/interp-cancel-eval-controls.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/review/interp-cancel-eval-controls.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/review/interp-cancel-eval-controls.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0 0 0}\nseparate-eval 0 1 {0 0 1 1 0 0 0}\neval-nested 0 0 {0 0 1 1 0 0 0}\neval-dynamic 0 1 {0 0 1 1 0 0 0}\neval-twice 0 1 {0 0 1 1 0 0 0}\nwhile 1 original {0 0 0 0 0 0 0}\nouter-invoked 0 1 {0 0 1 1 0 0 0}\nloop 1 original {0 0 0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0 0 0}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0 0 0}\nseparate-eval 0 1 {0 0 1 1 0 0 0}\neval-nested 0 0 {0 0 1 1 0 0 0}\neval-dynamic 0 1 {0 0 1 1 0 0 0}\neval-twice 0 1 {0 0 1 1 0 0 0}\nwhile 1 original {0 0 0 0 0 0 0}\nouter-invoked 0 1 {0 0 1 1 0 0 0}\nloop 1 original {0 0 0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0 0 0}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0 0 0}\nseparate-eval 0 1 {0 0 1 1 0 0 0}\neval-nested 0 0 {0 0 1 1 0 0 0}\neval-dynamic 0 1 {0 0 1 1 0 0 0}\neval-twice 0 1 {0 0 1 1 0 0 0}\nwhile 1 original {0 0 0 0 0 0 0}\nouter-invoked 0 1 {0 0 1 1 0 0 0}\nloop 1 original {0 0 0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0 0 0}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/review/interp-cancel-eval-controls.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0 0 0}\nseparate-eval 0 1 {0 0 1 1 0 0 0}\neval-nested 0 0 {0 0 1 1 0 0 0}\neval-dynamic 0 1 {0 0 1 1 0 0 0}\neval-twice 0 1 {0 0 1 1 0 0 0}\nwhile 1 original {0 0 0 0 0 0 0}\nouter-invoked 0 1 {0 0 1 1 0 0 0}\nloop 1 original {0 0 0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0 0 0}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0 0 0}\nseparate-eval 0 1 {0 0 1 1 0 0 0}\neval-nested 0 0 {0 0 1 1 0 0 0}\neval-dynamic 0 1 {0 0 1 1 0 0 0}\neval-twice 0 1 {0 0 1 1 0 0 0}\nwhile 1 original {0 0 0 0 0 0 0}\nouter-invoked 0 1 {0 0 1 1 0 0 0}\nloop 1 original {0 0 0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0 0 0}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0 0 0}\nseparate-eval 0 1 {0 0 1 1 0 0 0}\neval-nested 0 0 {0 0 1 1 0 0 0}\neval-dynamic 0 1 {0 0 1 1 0 0 0}\neval-twice 0 1 {0 0 1 1 0 0 0}\nwhile 1 original {0 0 0 0 0 0 0}\nouter-invoked 0 1 {0 0 1 1 0 0 0}\nloop 1 original {0 0 0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0 0 0}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/3027/review/interp-cancel-eval-controls.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0 0 0}\nseparate-eval 0 1 {0 0 1 1 0 0 0}\neval-nested 0 0 {0 0 1 1 0 0 0}\neval-dynamic 0 1 {0 0 1 1 0 0 0}\neval-twice 0 1 {0 0 1 1 0 0 0}\nwhile 1 original {0 0 0 0 0 0 0}\nouter-invoked 0 1 {0 0 1 1 0 0 0}\nloop 1 original {0 0 0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0 0 0}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0 0 0}\nseparate-eval 0 1 {0 0 1 1 0 0 0}\neval-nested 0 0 {0 0 1 1 0 0 0}\neval-dynamic 0 1 {0 0 1 1 0 0 0}\neval-twice 0 1 {0 0 1 1 0 0 0}\nwhile 1 original {0 0 0 0 0 0 0}\nouter-invoked 0 1 {0 0 1 1 0 0 0}\nloop 1 original {0 0 0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0 0 0}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0 0 0}\nseparate-eval 0 1 {0 0 1 1 0 0 0}\neval-nested 0 0 {0 0 1 1 0 0 0}\neval-dynamic 0 1 {0 0 1 1 0 0 0}\neval-twice 0 1 {0 0 1 1 0 0 0}\nwhile 1 original {0 0 0 0 0 0 0}\nouter-invoked 0 1 {0 0 1 1 0 0 0}\nloop 1 original {0 0 0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0 0 0}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_catch.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_catch.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_catch.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "proc-literal 1 original NONE {0 0 0}\nproc-script-var 1 original NONE {0 0 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 1 original NONE {0 0 0}\nproc-ordinary-word 0 1 {} {1 1 0}\nproc-ordinary-invoke 0 1 {} {1 1 0}\nproc-ordinary-nested 0 1 {} {1 1 0}\nproc-try 1 original NONE {0 0 0}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "proc-literal 1 original NONE {0 0 0}\nproc-script-var 1 original NONE {0 0 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 1 original NONE {0 0 0}\nproc-ordinary-word 0 1 {} {1 1 0}\nproc-ordinary-invoke 0 1 {} {1 1 0}\nproc-ordinary-nested 0 1 {} {1 1 0}\nproc-try 1 original NONE {0 0 0}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "proc-literal 1 original NONE {0 0 0}\nproc-script-var 1 original NONE {0 0 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 1 original NONE {0 0 0}\nproc-ordinary-word 0 1 {} {1 1 0}\nproc-ordinary-invoke 0 1 {} {1 1 0}\nproc-ordinary-nested 0 1 {} {1 1 0}\nproc-try 1 original NONE {0 0 0}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_catch.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "proc-literal 1 original NONE {0 0 0}\nproc-script-var 1 original NONE {0 0 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 1 original NONE {0 0 0}\nproc-ordinary-word 0 1 {} {1 1 0}\nproc-ordinary-invoke 0 1 {} {1 1 0}\nproc-ordinary-nested 0 1 {} {1 1 0}\nproc-try 1 original NONE {0 0 0}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "proc-literal 1 original NONE {0 0 0}\nproc-script-var 1 original NONE {0 0 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 1 original NONE {0 0 0}\nproc-ordinary-word 0 1 {} {1 1 0}\nproc-ordinary-invoke 0 1 {} {1 1 0}\nproc-ordinary-nested 0 1 {} {1 1 0}\nproc-try 1 original NONE {0 0 0}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "proc-literal 1 original NONE {0 0 0}\nproc-script-var 1 original NONE {0 0 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 1 original NONE {0 0 0}\nproc-ordinary-word 0 1 {} {1 1 0}\nproc-ordinary-invoke 0 1 {} {1 1 0}\nproc-ordinary-nested 0 1 {} {1 1 0}\nproc-try 1 original NONE {0 0 0}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_catch.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "proc-literal 1 original NONE {0 0 0}\nproc-script-var 1 original NONE {0 0 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 1 original NONE {0 0 0}\nproc-ordinary-word 0 1 {} {1 1 0}\nproc-ordinary-invoke 0 1 {} {1 1 0}\nproc-ordinary-nested 0 1 {} {1 1 0}\nproc-try 1 original NONE {0 0 0}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "proc-literal 1 original NONE {0 0 0}\nproc-script-var 1 original NONE {0 0 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 1 original NONE {0 0 0}\nproc-ordinary-word 0 1 {} {1 1 0}\nproc-ordinary-invoke 0 1 {} {1 1 0}\nproc-ordinary-nested 0 1 {} {1 1 0}\nproc-try 1 original NONE {0 0 0}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "proc-literal 1 original NONE {0 0 0}\nproc-script-var 1 original NONE {0 0 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 1 original NONE {0 0 0}\nproc-ordinary-word 0 1 {} {1 1 0}\nproc-ordinary-invoke 0 1 {} {1 1 0}\nproc-ordinary-nested 0 1 {} {1 1 0}\nproc-try 1 original NONE {0 0 0}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_phases.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_phases.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_phases.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {0 0 0} 0\n{} body-continue 1 canceled {0 0 0} 0\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 canceled {0 0 0} 0\n-unwind body-continue 1 canceled {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {0 0 0} 0\n{} body-continue 1 canceled {0 0 0} 0\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 canceled {0 0 0} 0\n-unwind body-continue 1 canceled {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {0 0 0} 0\n{} body-continue 1 canceled {0 0 0} 0\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 canceled {0 0 0} 0\n-unwind body-continue 1 canceled {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_phases.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {0 0 0} 0\n{} body-continue 1 canceled {0 0 0} 0\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 canceled {0 0 0} 0\n-unwind body-continue 1 canceled {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {0 0 0} 0\n{} body-continue 1 canceled {0 0 0} 0\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 canceled {0 0 0} 0\n-unwind body-continue 1 canceled {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {0 0 0} 0\n{} body-continue 1 canceled {0 0 0} 0\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 canceled {0 0 0} 0\n-unwind body-continue 1 canceled {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_phases.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {0 0 0} 0\n{} body-continue 1 canceled {0 0 0} 0\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 canceled {0 0 0} 0\n-unwind body-continue 1 canceled {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {0 0 0} 0\n{} body-continue 1 canceled {0 0 0} 0\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 canceled {0 0 0} 0\n-unwind body-continue 1 canceled {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {0 0 0} 0\n{} body-continue 1 canceled {0 0 0} 0\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 canceled {0 0 0} 0\n-unwind body-continue 1 canceled {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_completion.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_completion.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_completion.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no\n{} bare error 1 original {PARENT ORIGINAL} 0 no\n{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} inline return 0 {2 original 0 1 {}} {} 0 yes\n{} inline custom 0 {7 original 7 0 {}} {} 0 yes\n{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} dynamic return 0 {2 original 0 1 {}} {} 0 yes\n{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes\n{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes\n-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind bare error 1 original {PARENT ORIGINAL} 0 no\n-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no\n{} bare error 1 original {PARENT ORIGINAL} 0 no\n{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} inline return 0 {2 original 0 1 {}} {} 0 yes\n{} inline custom 0 {7 original 7 0 {}} {} 0 yes\n{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} dynamic return 0 {2 original 0 1 {}} {} 0 yes\n{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes\n{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes\n-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind bare error 1 original {PARENT ORIGINAL} 0 no\n-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no\n{} bare error 1 original {PARENT ORIGINAL} 0 no\n{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} inline return 0 {2 original 0 1 {}} {} 0 yes\n{} inline custom 0 {7 original 7 0 {}} {} 0 yes\n{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} dynamic return 0 {2 original 0 1 {}} {} 0 yes\n{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes\n{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes\n-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind bare error 1 original {PARENT ORIGINAL} 0 no\n-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_completion.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no\n{} bare error 1 original {PARENT ORIGINAL} 0 no\n{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} inline return 0 {2 original 0 1 {}} {} 0 yes\n{} inline custom 0 {7 original 7 0 {}} {} 0 yes\n{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} dynamic return 0 {2 original 0 1 {}} {} 0 yes\n{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes\n{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes\n-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind bare error 1 original {PARENT ORIGINAL} 0 no\n-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no\n{} bare error 1 original {PARENT ORIGINAL} 0 no\n{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} inline return 0 {2 original 0 1 {}} {} 0 yes\n{} inline custom 0 {7 original 7 0 {}} {} 0 yes\n{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} dynamic return 0 {2 original 0 1 {}} {} 0 yes\n{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes\n{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes\n-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind bare error 1 original {PARENT ORIGINAL} 0 no\n-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no\n{} bare error 1 original {PARENT ORIGINAL} 0 no\n{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} inline return 0 {2 original 0 1 {}} {} 0 yes\n{} inline custom 0 {7 original 7 0 {}} {} 0 yes\n{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} dynamic return 0 {2 original 0 1 {}} {} 0 yes\n{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes\n{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes\n-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind bare error 1 original {PARENT ORIGINAL} 0 no\n-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_completion.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no\n{} bare error 1 original {PARENT ORIGINAL} 0 no\n{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} inline return 0 {2 original 0 1 {}} {} 0 yes\n{} inline custom 0 {7 original 7 0 {}} {} 0 yes\n{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} dynamic return 0 {2 original 0 1 {}} {} 0 yes\n{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes\n{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes\n-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind bare error 1 original {PARENT ORIGINAL} 0 no\n-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no\n{} bare error 1 original {PARENT ORIGINAL} 0 no\n{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} inline return 0 {2 original 0 1 {}} {} 0 yes\n{} inline custom 0 {7 original 7 0 {}} {} 0 yes\n{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} dynamic return 0 {2 original 0 1 {}} {} 0 yes\n{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes\n{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes\n-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind bare error 1 original {PARENT ORIGINAL} 0 no\n-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no\n{} bare error 1 original {PARENT ORIGINAL} 0 no\n{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} inline return 0 {2 original 0 1 {}} {} 0 yes\n{} inline custom 0 {7 original 7 0 {}} {} 0 yes\n{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes\n{} dynamic return 0 {2 original 0 1 {}} {} 0 yes\n{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes\n{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes\n{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes\n-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind bare error 1 original {PARENT ORIGINAL} 0 no\n-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_inline_stack.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_inline_stack.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_inline_stack.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_inline_stack.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_inline_stack.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_unwind_options.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_unwind_options.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "legacy\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_unwind_options.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 canceled {TCL CANCEL IUNWIND canceled} 1 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 1 {1 1 0 0}\n1 canceled {TCL CANCEL IUNWIND canceled} 0 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 0 {1 1 0 0}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 canceled {TCL CANCEL IUNWIND canceled} 1 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 1 {1 1 0 0}\n1 canceled {TCL CANCEL IUNWIND canceled} 0 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 0 {1 1 0 0}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 canceled {TCL CANCEL IUNWIND canceled} 1 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 1 {1 1 0 0}\n1 canceled {TCL CANCEL IUNWIND canceled} 0 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 0 {1 1 0 0}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_unwind_options.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 canceled {TCL CANCEL IUNWIND canceled} 1 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 1 {1 1 0 0}\n1 canceled {TCL CANCEL IUNWIND canceled} 0 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 0 {1 1 0 0}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 canceled {TCL CANCEL IUNWIND canceled} 1 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 1 {1 1 0 0}\n1 canceled {TCL CANCEL IUNWIND canceled} 0 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 0 {1 1 0 0}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 canceled {TCL CANCEL IUNWIND canceled} 1 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 1 {1 1 0 0}\n1 canceled {TCL CANCEL IUNWIND canceled} 0 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 0 {1 1 0 0}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_unwind_options.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 canceled {TCL CANCEL IUNWIND canceled} 1 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 1 {1 1 0 0}\n1 canceled {TCL CANCEL IUNWIND canceled} 0 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 0 {1 1 0 0}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 canceled {TCL CANCEL IUNWIND canceled} 1 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 1 {1 1 0 0}\n1 canceled {TCL CANCEL IUNWIND canceled} 0 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 0 {1 1 0 0}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 canceled {TCL CANCEL IUNWIND canceled} 1 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 1 {1 1 0 0}\n1 canceled {TCL CANCEL IUNWIND canceled} 0 {1 1 0 0}\n1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} 0 {1 1 0 0}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_background_events.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_background_events.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_background_events.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_background_events.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_background_events.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn12_running_unwind_recovers.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer}}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer}}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, or target}}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {
+        "TclVM": {
+          "expected": {
+            "stdout": "1 0 {caught {bad option \"cancel\": must be alias, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer}}\n2 0 b\n3 0 c\n",
+            "stderr": "",
+            "status": 0
+          },
+          "actual": {
+            "status": 0,
+            "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer}}\n2 0 b\n3 0 c\n",
+            "stderr": ""
+          }
+        }
+      }
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn12_running_unwind_recovers.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target}}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {
+        "TclVM": {
+          "expected": {
+            "stdout": "1 0 {caught {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n2 0 b\n3 0 c\n",
+            "stderr": "",
+            "status": 0
+          },
+          "actual": {
+            "status": 0,
+            "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n2 0 b\n3 0 c\n",
+            "stderr": ""
+          }
+        }
+      }
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn12_running_unwind_recovers.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn12_running_unwind_recovers.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn12_running_unwind_recovers.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        },
+        "TclVM": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    }
+  ]
+}

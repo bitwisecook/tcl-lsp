@@ -1,0 +1,10 @@
+binary   /workspace/tcl-lsp-chunk-10-3040-base/target/debug/tcl  mtime 2026-12-21T15:09:47Z  fresh (newest source rust/tcl-vm/src/interp.rs 2026-12-21T14:26:35Z)
+run      /workspace/tcl-lsp-chunk-10-3040-base/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn11_idle_unwind_sticky.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                                                                      DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn11_idle_unwind_sticky.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                                                                      DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn11_idle_unwind_sticky.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
