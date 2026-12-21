@@ -1459,16 +1459,16 @@
   {
     "key": "C150",
     "github_issue": 3013,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "TclVM lacks the Tcl 8.x global alternate path for relative qualified variable names",
-    "evidence": "Found by group 11 during #2311. C 8.4.20-8.6.18 resolve a relative qualified name (`rel::q` from ::x) from the context path, then from ::, and create only in the context path; 9.0.5/9.1.0 drop the alternate path (TIP 278). tclvm at rust 79857da2 gives the 9.x answer in 10 of 12 rows under 8.4-8.6 (upvar 1/0, set, info exists, array names, unset, proc read). The standalone runtime is fixed with #2311 (shared vars::qualified_home owner, runtime/rust/tests/qualified_var_release.rs checks all five live tclsh). VM owner: groups 2/12. See notes/C150. Candidate #3213 at af1726ba0 passes both local gates, all 32 native comparisons, exact review and all eight required CI checks. Post-RC sync and merged replay remain pending. [Candidate evidence](notes/3013/chunk-11/README.md)."
+    "evidence": "Found by group 11 during #2311. C 8.4.20-8.6.18 resolve a relative qualified name (`rel::q` from ::x) from the context path, then from ::, and create only in the context path; 9.0.5/9.1.0 drop the alternate path (TIP 278). tclvm at rust 79857da2 gives the 9.x answer in 10 of 12 rows under 8.4-8.6 (upvar 1/0, set, info exists, array names, unset, proc read). The standalone runtime is fixed with #2311 (shared vars::qualified_home owner, runtime/rust/tests/qualified_var_release.rs checks all five live tclsh). VM owner: groups 2/12. See notes/C150. Candidate #3213 at af1726ba0 passes both local gates, all 32 native comparisons, exact review and all eight required CI checks. [Candidate evidence](notes/3013/chunk-11/README.md). PR #3213 merged at 35d94bd546d12023b53b0e4f54fdda9d1dfef6e6 after both exact local gates, all eight required CI checks and clean exact review. Fresh merged products matched 32 linked-variable and 16 TclOO comparisons. The five fresh CLI profiles matched the candidate diagnostic baseline and the alias LSP probe settled cleanly. [Clean merged replay](notes/3013/chunk-11/merged-35d94bd54/README.md)."
   },
   {
     "key": "C151",
     "github_issue": 3013,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "upvar of a variable to itself is not rejected with C's message (standalone and TclVM)",
-    "evidence": "Found by group 11 during #2311 review. C 8.4.20-9.1.0 raise `can't upvar from variable to itself` for `upvar 0 gx gx` at the global level, `upvar 0 z z` in namespace eval and `upvar 0 a a` in a proc. Standalone run_script at 79857da2 (and with the #2311 fix) accepts all three silently; tclvm raises `variable \"gx\" already exists`. See notes/C151. Candidate #3213 at af1726ba0 passes both local gates, all 32 native comparisons, exact review and all eight required CI checks. Post-RC sync and merged replay remain pending. [Candidate evidence](notes/3013/chunk-11/README.md)."
+    "evidence": "Found by group 11 during #2311 review. C 8.4.20-9.1.0 raise `can't upvar from variable to itself` for `upvar 0 gx gx` at the global level, `upvar 0 z z` in namespace eval and `upvar 0 a a` in a proc. Standalone run_script at 79857da2 (and with the #2311 fix) accepts all three silently; tclvm raises `variable \"gx\" already exists`. See notes/C151. Candidate #3213 at af1726ba0 passes both local gates, all 32 native comparisons, exact review and all eight required CI checks. [Candidate evidence](notes/3013/chunk-11/README.md). PR #3213 merged at 35d94bd546d12023b53b0e4f54fdda9d1dfef6e6 after both exact local gates, all eight required CI checks and clean exact review. Fresh merged products matched 32 linked-variable and 16 TclOO comparisons. The five fresh CLI profiles matched the candidate diagnostic baseline and the alias LSP probe settled cleanly. [Clean merged replay](notes/3013/chunk-11/merged-35d94bd54/README.md)."
   },
   {
     "key": "C152",
@@ -1599,9 +1599,9 @@
   {
     "key": "C169",
     "github_issue": 3013,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Standalone runtime lists a trace-created undefined variable in info vars",
-    "evidence": "Found by group 11 on #2311 (standalone runtime). notes/2311/group11/review/undefined-listing.tcl: `trace add variable ::tt::traced write …` on a missing variable, then `namespace eval ::tt {variable declared}`; `info vars ::tt::*` is `::tt::declared` in tclsh 8.4.20-9.1.0 and `::tt::declared ::tt::traced` in run_script and the WASM product (base 79857da2 and the #2311 fix alike; out3-undefined-listing). `vars::ensure_undefined` installs the self-link marker that `variable` uses, which `VarTable::names` lists; C keeps a traced undefined Var in the table without VAR_NAMESPACE_VAR. The #2311 alias hold (VarTable::holds) is the shape a fix could reuse. Owner: group 11 agent (2026-12-08). Candidate #3213 at af1726ba0 passes both local gates, all 32 native comparisons, exact review and all eight required CI checks. Post-RC sync and merged replay remain pending. [Candidate evidence](notes/3013/chunk-11/README.md)."
+    "evidence": "Found by group 11 on #2311 (standalone runtime). notes/2311/group11/review/undefined-listing.tcl: `trace add variable ::tt::traced write …` on a missing variable, then `namespace eval ::tt {variable declared}`; `info vars ::tt::*` is `::tt::declared` in tclsh 8.4.20-9.1.0 and `::tt::declared ::tt::traced` in run_script and the WASM product (base 79857da2 and the #2311 fix alike; out3-undefined-listing). `vars::ensure_undefined` installs the self-link marker that `variable` uses, which `VarTable::names` lists; C keeps a traced undefined Var in the table without VAR_NAMESPACE_VAR. The #2311 alias hold (VarTable::holds) is the shape a fix could reuse. Owner: group 11 agent (2026-12-08). Candidate #3213 at af1726ba0 passes both local gates, all 32 native comparisons, exact review and all eight required CI checks. [Candidate evidence](notes/3013/chunk-11/README.md). PR #3213 merged at 35d94bd546d12023b53b0e4f54fdda9d1dfef6e6 after both exact local gates, all eight required CI checks and clean exact review. Fresh merged products matched 32 linked-variable and 16 TclOO comparisons. The five fresh CLI profiles matched the candidate diagnostic baseline and the alias LSP probe settled cleanly. [Clean merged replay](notes/3013/chunk-11/merged-35d94bd54/README.md)."
   },
   {
     "key": "C170",
@@ -1746,9 +1746,9 @@
   {
     "key": "C190",
     "github_issue": 3013,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "runtime/rust: an upvar to an array element neither creates a missing array nor refuses writes after the array is unset",
-    "evidence": "Found by group 11 (2026-12-09) while fixing the Codex P2 on PR #2800 (notes/2311/group11/review-elem/elem-hold.tcl). (1) `upvar #0 ::x::d(k) dl` with no ::x::d: C creates the array, so `namespace eval ::x {set d(k)}` fails `can't read \"d(k)\": no such element in array` on 8.4.20-9.1.0; run_script on rust c15ee09e0a gives `0 global` on 8.x and `no such variable` on 9.x, and after #2800 `no such variable` on all releases (namespace which now matches C). (2) `upvar #0 ::x::e(k) el; unset ::x::e; set el again`: C refuses `can't set \"el\": upvar refers to element in deleted array` on all five releases; run_script writes `again` and re-creates ::x::e. Separately, C tclsh 9.0.5 and 9.1.0 segfault reading an element alias after its whole array is unset (`set link`), so probes avoid that read. Candidate #3213 at af1726ba0 passes both local gates, all 32 native comparisons, exact review and all eight required CI checks. Post-RC sync and merged replay remain pending. [Candidate evidence](notes/3013/chunk-11/README.md).",
+    "evidence": "Found by group 11 (2026-12-09) while fixing the Codex P2 on PR #2800 (notes/2311/group11/review-elem/elem-hold.tcl). (1) `upvar #0 ::x::d(k) dl` with no ::x::d: C creates the array, so `namespace eval ::x {set d(k)}` fails `can't read \"d(k)\": no such element in array` on 8.4.20-9.1.0; run_script on rust c15ee09e0a gives `0 global` on 8.x and `no such variable` on 9.x, and after #2800 `no such variable` on all releases (namespace which now matches C). (2) `upvar #0 ::x::e(k) el; unset ::x::e; set el again`: C refuses `can't set \"el\": upvar refers to element in deleted array` on all five releases; run_script writes `again` and re-creates ::x::e. Separately, C tclsh 9.0.5 and 9.1.0 segfault reading an element alias after its whole array is unset (`set link`), so probes avoid that read. Candidate #3213 at af1726ba0 passes both local gates, all 32 native comparisons, exact review and all eight required CI checks. [Candidate evidence](notes/3013/chunk-11/README.md). PR #3213 merged at 35d94bd546d12023b53b0e4f54fdda9d1dfef6e6 after both exact local gates, all eight required CI checks and clean exact review. Fresh merged products matched 32 linked-variable and 16 TclOO comparisons. The five fresh CLI profiles matched the candidate diagnostic baseline and the alias LSP probe settled cleanly. [Clean merged replay](notes/3013/chunk-11/merged-35d94bd54/README.md).",
     "owner": "group 11 agent"
   },
   {
@@ -2055,9 +2055,9 @@
   {
     "key": "C232",
     "github_issue": 3013,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "TclVM still finds an undefined upvar target after its last link is gone",
-    "evidence": "The held row in notes/2935/repros/undefined-cell-reads.tcl reads a bare target after the linking procedure returns. Tcl 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0 report TCL LOOKUP VARNAME unseen. TclVM freshly built at e3cdf459a reports TCL READ VARNAME. The message, linked-name and declared-variable controls agree in TclVM. Tcl 8.4.20 and 8.5.19 report NONE. See notes/2935/README.md for the baseline. Candidate #3213 at af1726ba0 passes both local gates, all 32 native comparisons, exact review and all eight required CI checks. Post-RC sync and merged replay remain pending. [Candidate evidence](notes/3013/chunk-11/README.md)."
+    "evidence": "The held row in notes/2935/repros/undefined-cell-reads.tcl reads a bare target after the linking procedure returns. Tcl 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0 report TCL LOOKUP VARNAME unseen. TclVM freshly built at e3cdf459a reports TCL READ VARNAME. The message, linked-name and declared-variable controls agree in TclVM. Tcl 8.4.20 and 8.5.19 report NONE. See notes/2935/README.md for the baseline. Candidate #3213 at af1726ba0 passes both local gates, all 32 native comparisons, exact review and all eight required CI checks. [Candidate evidence](notes/3013/chunk-11/README.md). PR #3213 merged at 35d94bd546d12023b53b0e4f54fdda9d1dfef6e6 after both exact local gates, all eight required CI checks and clean exact review. Fresh merged products matched 32 linked-variable and 16 TclOO comparisons. The five fresh CLI profiles matched the candidate diagnostic baseline and the alias LSP probe settled cleanly. [Clean merged replay](notes/3013/chunk-11/merged-35d94bd54/README.md)."
   },
   {
     "key": "C233",

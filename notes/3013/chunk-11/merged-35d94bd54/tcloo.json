@@ -1,0 +1,173 @@
+{
+  "product": "35d94bd546d12023b53b0e4f54fdda9d1dfef6e6",
+  "comparisons": [
+    {
+      "fixture": "tcloo-constant-alias.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "tcloo-constant-alias.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "tcloo-constant-alias.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "tcloo-constant-alias.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "tcloo-constant-alias.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "tcloo-constant-alias.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "tcloo-constant-alias.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "tcloo-constant-alias.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{} 1 9\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    }
+  ]
+}
