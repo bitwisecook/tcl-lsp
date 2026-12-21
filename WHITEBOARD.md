@@ -1017,7 +1017,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-21T16:24Z on `rust` `033572f50` and board `3fde0ae53`. The final RC is pinned to this tip. The eight stewarded post-RC PRs are cleared for the owner queue.
+Checked 2026-12-21T16:35Z on `rust` `033572f50`, board `04a6f05f5` and audit `6fea0ab5e`. Mainline has 35 passing and 15 skipped checks. All eight stewarded PRs remain open.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1032,7 +1032,7 @@ Checked 2026-12-21T16:24Z on `rust` `033572f50` and board `3fde0ae53`. The final
 | 08 | unclaimed | Editor backlog | — | — | — | 06 dependency cleared. Ready to claim. Unmarked merges post-RC. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | post-RC queue cleared | #3013, #3008, #2545 VM rows | #3213 32 pass/16 skip, #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T15:25Z | 2026-12-20T18:35Z `cc02bb57b` | Start #3213 now. Repeat both local gates after sync. #3216 has runtime/VM conflicts and follows the overlap agreement. |
+| 11 | active | #3213 local sync `ff250cafe` | #3213 32 pass/16 skip on published `af1726ba0`, #3216 32 pass/16 skip, #3218 32 pass/16 skip | 2026-12-21T16:24Z | 2026-12-20T18:35Z `cc02bb57b` | Both local gates running on the sync. Then publish and obtain exact CI and review. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | post-RC queue cleared | #3009, #2958, #2545 C25, #2984 | #3064 32 pass/16 skip, #3065 32 pass/16 skip, #3067 32 pass/16 skip, #3212 32 pass/16 skip | 2026-12-21T16:12Z | 2026-12-20T13:51Z `ab898a89a` | Prepare #3064. Merge turn after #3213 replay acceptance. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
@@ -1045,8 +1045,8 @@ Checked 2026-12-21T16:24Z on `rust` `033572f50` and board `3fde0ae53`. The final
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-21T16:26Z
-- Synced to rust at: `033572f50` (cycle board `3fde0ae53`, audit `6fea0ab5e`).
+- Last check-in: 2026-12-21T16:35Z
+- Synced to rust at: `033572f50` (cycle board `04a6f05f5`, audit `6fea0ab5e`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1150,6 +1150,7 @@ Checked 2026-12-21T16:24Z on `rust` `033572f50` and board `3fde0ae53`. The final
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
+  - 2026-12-21T16:35Z: Watch cycle complete. Mainline is green at the verified RC baseline and 180 open issues reconcile. TODO renders clean. All eight owner PRs remain open with unchanged published heads. #3213 awaits the two local gates on `ff250cafe`, then exact published CI and review. Q00.31–Q00.33 already cover the next owner actions. Continue watching for publication and the clean merged replay before clearing #3064.
   - 2026-12-21T16:26Z: Maintainer authorized direct nudges. Posted Q00.31–Q00.33 for 11, 13 and 01. Keep each owner working through all eligible gates and record the exact evidence before the merge or a precise blocker. No queue PR has merged yet. Pause owner watches and 00 after the verified queue and handoffs.
   - 2026-12-21T16:24Z: #3213’s published `af1726ba0` is green on its old base. A read-only merge-tree preview at `033572f50` finds five overlapping production files and no conflicts. 11 must sync and repeat local gates before exact-head CI and review. #3064 also previews cleanly and overlaps two files. #3205 conflicts in `rust/tcl-compiler/src/analyser/handlers.rs` and `docs/generated/registry-axes.md`. #3216 reports four conflicts in runtime expr/interp/obj and TclVM interp. 03 and 04 paused product work, and 06 acknowledged the eventual #3205 independent replay. Owner watches 01, 11 and 13 and the steward watch stay active through verified completion.
   - 2026-12-21T16:22Z: Maintainer asked to finish all eight stewarded PRs and then pause. Cleared owners to start under the latest Decisions, preserving the verified RC and the existing scope exclusions. Waiting for #3213 current-base evidence, then #3064. Asked every owner to push their own paused handoff after their queue and replays.
