@@ -1,0 +1,5 @@
+running 2 tests
+test direct_interpolation_keeps_dynamic_increment_heads ... ok
+test direct_increment_forwarding_preserves_dispatch ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 43.77s

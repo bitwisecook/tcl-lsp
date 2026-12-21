@@ -1,0 +1,126 @@
+[
+  {
+    "fixture": "computed-head-only.tcl",
+    "profile": "tcl",
+    "tcl": "8.4.20",
+    "matching_or_generic": true,
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "value=0\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=0\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "value=-8\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-8\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "computed-head-only.tcl",
+    "profile": "tcl8.4",
+    "tcl": "8.4.20",
+    "matching_or_generic": true,
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "value=0\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=0\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "value=-8\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-8\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "computed-incr.tcl",
+    "profile": "tcl",
+    "tcl": "8.4.20",
+    "matching_or_generic": true,
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "value=0\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=0\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "value=-8\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-8\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "computed-incr.tcl",
+    "profile": "tcl8.4",
+    "tcl": "8.4.20",
+    "matching_or_generic": true,
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "value=0\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=0\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "value=-8\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-8\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  }
+]
