@@ -98,6 +98,45 @@ ordinary
     }
 }
 
+/// Native Tcl retains the compiler callback when `incr` is renamed.
+#[test]
+fn interpolating_an_increment_under_a_namespace_local_rename_preserves_dispatch() {
+    let program = r#"
+namespace eval ns {}
+rename incr ns::plus
+proc ::ns::p {} {
+    set n 9223372036854775807
+    set d 1
+    puts "value=[plus n $d]"
+    puts $n
+}
+ns::p
+"#;
+    for (series, tclsh) in tclshs_from("9.0") {
+        for dialect in ["tcl".to_owned(), format!("tcl{series}")] {
+            // Isolate the interpolation rewrite from generic-call liveness.
+            let rewritten = run_tcl(&[
+                "opt",
+                "--source",
+                program,
+                "--profile",
+                "off",
+                "--enable",
+                "O100",
+                "--dialect",
+                &dialect,
+            ]);
+            let shell = Path::new(&tclsh);
+            let original = run_tclsh_file(shell, program).expect("reference run");
+            assert_eq!(
+                run_tclsh_file(shell, &statements_of(&rewritten)).as_ref(),
+                Some(&original),
+                "profile {dialect}, Tcl {series}:\n{rewritten}"
+            );
+        }
+    }
+}
+
 /// #2933: a command can store a different value from the inline opcode.
 #[test]
 fn an_increment_whose_result_depends_on_dispatch_is_not_forwarded() {

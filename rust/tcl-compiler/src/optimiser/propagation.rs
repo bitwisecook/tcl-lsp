@@ -3069,18 +3069,13 @@ fn preserves_increment_dispatch(
     after: &str,
 ) -> bool {
     use crate::segmenter::segment_commands_with_offset_and_config;
-    use tcl_dialect::TclVersion;
 
-    let release = ctx
-        .dialect
-        .and_then(tcl_dialect::DialectProfile::runtime_version);
-    if release.is_some_and(|release| release < TclVersion::V9_0) {
+    let Some(release) = native_increment_dispatch_release(ctx) else {
         return true;
-    }
+    };
     let original = segment_commands_with_offset_and_config(before, 0, config);
     let replacement = segment_commands_with_offset_and_config(after, 0, config);
     let sm = tcl_lexer::SourceMap::new(after);
-    let release = release.unwrap_or(TclVersion::V9_0);
     original.len() == replacement.len()
         && original.iter().zip(&replacement).all(|(old, new)| {
             before.get(old.execution_span(before).as_range())
@@ -3099,8 +3094,7 @@ fn may_compile_scalar_increment(
     use crate::registry_invocation::{
         EffectiveInvocationWord, compiled_local_name_value, effective_invocation_word,
     };
-    use tcl_registry::native_lowering::{CellUpdate, NativeLowering};
-    use tcl_syntax::naming::{canonical_written_command, is_qualified, split_element_ref};
+    use tcl_syntax::naming::{is_qualified, split_element_ref};
     use tcl_syntax::number::Number;
     use tcl_syntax::number::reads::NumberRead;
     use tcl_syntax::word_rules::WordValueRules;
@@ -3112,18 +3106,12 @@ fn may_compile_scalar_increment(
         return false;
     };
     let head = match effective_invocation_word(head, &config, rules) {
-        EffectiveInvocationWord::Literal(head) => canonical_written_command(&head),
+        EffectiveInvocationWord::Literal(head) => head,
         // A statically expanded head can supply multiple native argv words.
         EffectiveInvocationWord::Expanded | EffectiveInvocationWord::Opaque => return true,
         EffectiveInvocationWord::Dynamic => return false,
     };
-    let may_be_increment = ctx.registry.is_none_or(|registry| {
-        registry.get(&head).is_some_and(|spec| {
-            spec.native_lowering == Some(NativeLowering::CellReadModifyWrite(CellUpdate::Increment))
-        })
-    }) || !ctx.command_mutations.observed_proc_binding(&head)
-        || ctx.command_mutations.has_unnameable_rebinding_subject();
-    if !may_be_increment {
+    if !may_dispatch_native_increment(ctx, &head) {
         return false;
     }
     if command.expand_word.is_some() {
@@ -3147,6 +3135,35 @@ fn may_compile_scalar_increment(
             Some(Number::Int(-127..=-1 | 1..=127))
         )
     })
+}
+
+/// A release-unspecified Tcl surface includes Tcl 9.0 and 9.1, which
+/// share the numeral grammar and scalar immediate dispatch relevant here.
+fn native_increment_dispatch_release(ctx: &PassContext<'_>) -> Option<tcl_dialect::TclVersion> {
+    use tcl_dialect::TclVersion;
+
+    let release = match ctx.dialect {
+        Some(profile) => profile
+            .runtime_version()
+            .or_else(|| profile.release_ladder().map(|_| TclVersion::V9_0))?,
+        None => TclVersion::V9_0,
+    };
+    (release >= TclVersion::V9_0).then_some(release)
+}
+
+fn may_dispatch_native_increment(ctx: &PassContext<'_>, written: &str) -> bool {
+    use tcl_registry::native_lowering::{CellUpdate, NativeLowering};
+    use tcl_syntax::naming::{canonical_written_command, is_qualified};
+
+    let head = canonical_written_command(written);
+    ctx.registry.is_none_or(|registry| {
+        registry.get(&head).is_some_and(|spec| {
+            spec.native_lowering == Some(NativeLowering::CellReadModifyWrite(CellUpdate::Increment))
+        })
+    }) || !ctx.command_mutations.observed_proc_binding(&head)
+        || ctx.command_mutations.has_unnameable_rebinding_subject()
+        // The interpolation scanner does not know the executing namespace.
+        || (!is_qualified(head.as_bytes()) && ctx.command_mutations.rebinds_tail_outside_global(&head))
 }
 
 /// Return the variable name inside a `$var` or `${var}` word, or
