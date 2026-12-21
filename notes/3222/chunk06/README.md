@@ -27,3 +27,17 @@ python3 notes/3222/chunk06/product.py \
   --native notes/3222/chunk06/native.json \
   --output /path/to/output.json
 ```
+
+## Independent replay on the actual #3226 merge
+
+PR #3226 merged at `3d8c5262f64b0b881567f9fb5ac74984c02467fb`. The merge's first parent is `fcdd6e7e4d80b32c6e5aba38ec47f59e747242c2`. Its second parent is the reviewed head `7e05805ebf2720722bfa9ef0074a5a67aeff0332`, and both have the same source tree `4664502fb1681e3af542eaa85df436ab07840025`. All eight required checks passed. [Exact review](https://github.com/bitwisecook/tcl-lsp/pull/3226#issuecomment-7910461518) · [Required CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50790033088)
+
+A detached worktree at the merge built the CLI from an empty target directory. After the initial build reported missing worktree-local dependencies, `make ensure-bigip-control-rs` fetched the pinned sources and the locked build succeeded. The working tree was clean before and after the build. The product SHA-256 is `2ddb3d4bcd1e9e507cb72aa67ffc823e1407191799fe9655196951b0d7326bc4`. The diagnostic probe passed `--require-fresh` and recorded `stale: false`.
+
+All 200 comparisons match the independently pinned Tcl output. The five pinned interpreters cover both signed wide boundaries with each amount spelling, both in-range boundaries, ordinary values, and scalar and array-element slots. Matching-release and generic optimiser profiles agree on direct and sourced execution, including status, stdout, stderr and the captured source result. All eight comparisons that failed on the earlier baseline pass on the merge. [Merged matrix](product-merged-3d8c5262f.json.gz)
+
+```sh
+source scripts/dev/agent-build-env.sh
+make ensure-bigip-control-rs
+cargo build --locked -p tcl-cli
+```
