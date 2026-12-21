@@ -1,0 +1,237 @@
+{
+  "head": "34f97ae264243fe50ddecdd92a3791a015e67018",
+  "binary_hashes": {
+    "target/debug/tclvm": "a46deeb617329ebe23cf65fbebd954f2368093b204020b9dee934c824e207f0f",
+    "target/debug/examples/run_script": "8e701ea7066741214a3a9dc8e3cf8cc5b8e7dfa273c9b06dee6c1eec6ee61b96"
+  },
+  "rows": [
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/safe-clock-review/safe-clock-alias-result.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "clock {0 0} {{} {}} {1 {alias \"clock\" in path \"c\" not found}} {1 {alias \"clock\" not found}} clock\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "clock {0 0} {{} {}} {1 {alias \"clock\" in path \"c\" not found}} {1 {alias \"clock\" not found}} clock\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/safe-clock-review/safe-clock-alias-result.tcl",
+      "release": "8.4",
+      "pin": "8.4.20",
+      "mode": "stdin",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "clock {0 0} {{} {}} {1 {alias \"clock\" in path \"c\" not found}} {1 {alias \"clock\" not found}} clock\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "clock {0 0} {{} {}} {1 {alias \"clock\" in path \"c\" not found}} {1 {alias \"clock\" not found}} clock\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/safe-clock-review/safe-clock-alias-result.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/safe-clock-review/safe-clock-alias-result.tcl",
+      "release": "8.5",
+      "pin": "8.5.19",
+      "mode": "stdin",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/safe-clock-review/safe-clock-alias-result.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/safe-clock-review/safe-clock-alias-result.tcl",
+      "release": "8.6",
+      "pin": "8.6.18",
+      "mode": "stdin",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/safe-clock-review/safe-clock-alias-result.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/safe-clock-review/safe-clock-alias-result.tcl",
+      "release": "9.0",
+      "pin": "9.0.5",
+      "mode": "stdin",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/safe-clock-review/safe-clock-alias-result.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/safe-clock-review/safe-clock-alias-result.tcl",
+      "release": "9.1",
+      "pin": "9.1.0",
+      "mode": "stdin",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/safe-clock-review/safe-clock-alias-result.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "file",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    },
+    {
+      "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/2275/safe-clock-review/safe-clock-alias-result.tcl",
+      "release": "9.0.4",
+      "pin": "9.0.4",
+      "mode": "stdin",
+      "results": {
+        "C": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        },
+        "standalone": {
+          "status": 0,
+          "stdout": "clock {1 1} {clock clock} {0 {}} {0 {}} {}\n",
+          "stderr": ""
+        }
+      },
+      "differences_from_archive": {}
+    }
+  ]
+}
