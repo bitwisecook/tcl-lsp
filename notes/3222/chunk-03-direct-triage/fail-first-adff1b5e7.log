@@ -1,0 +1,26 @@
+running 1 test
+
+thread 'direct_increment_forwarding_preserves_dispatch' (551337) panicked at rust/tcl-cli/tests/value_transfers_cli_opt.rs:71:13:
+assertion `left == right` failed: tclsh8.4:
+proc p {} {set n 9223372036854775807; set d 1; set cmd incr; incr n 1; puts $n}
+p
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O102  Forward literal load of 'cmd' from its single reaching definition
+# O102  Forward literal load of 'd' from its single reaching definition
+
+  left: ScriptOutcome { exit_code: Some(0), stdout: [45, 56, 10], stderr: [] }
+ right: ScriptOutcome { exit_code: Some(0), stdout: [48, 10], stderr: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test direct_increment_forwarding_preserves_dispatch ... FAILED
+
+failures:
+
+failures:
+    direct_increment_forwarding_preserves_dispatch
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 68 filtered out; finished in 4.84s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli_opt`

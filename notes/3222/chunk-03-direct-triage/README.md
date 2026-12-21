@@ -12,4 +12,6 @@ The [implicit amount fixture](repros/renamed-implicit-amount.tcl) isolates the s
 
 The [chunk 04 receipt](../chunk-04/README.md) isolates the O100 interpolation variant and gives the original nested witness. This receipt records the direct and liveness observations for Q03.14.
 
-The focused CLI regression is red on test-only commit `4047173d4`. The first pin sees `42` then `41` after rewriting the namespace-local alias call. Existing #2050 controls for assignment, call and braced expression hosts all pass, including 30 matching or generic and 90 full-profile comparisons.
+The focused CLI regression is red on test-only commit `4047173d4`. The first pin sees `42` then `41` after rewriting the namespace-local renamed call. Existing #2050 controls for assignment, call and braced expression hosts all pass, including 30 matching or generic and 90 full-profile comparisons.
+
+The separate direct-forwarding regression is red on `adff1b5e7`, based on the merged #3222 fix `3d8c5262f`. With only O102 enabled, Tcl 8.4.20 prints `0` for `$cmd n $d` and `-8` after forwarding the command head and amount. This failure survives the interpolation fix.
