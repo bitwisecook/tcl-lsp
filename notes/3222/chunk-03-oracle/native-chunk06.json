@@ -1,0 +1,1452 @@
+[
+  {
+    "tcl": "8.4.20",
+    "case": "max_plus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-8\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-8\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-8\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-8\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.4.20",
+    "case": "max_plus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-8\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-8\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-8\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-8\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.4.20",
+    "case": "min_minus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.4.20",
+    "case": "min_minus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.4.20",
+    "case": "max_minus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.4.20",
+    "case": "max_minus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.4.20",
+    "case": "min_plus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.4.20",
+    "case": "min_plus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.4.20",
+    "case": "ordinary",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.4.20",
+    "case": "ordinary",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.5.19",
+    "case": "max_plus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.5.19",
+    "case": "max_plus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.5.19",
+    "case": "min_minus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.5.19",
+    "case": "min_minus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.5.19",
+    "case": "max_minus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.5.19",
+    "case": "max_minus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.5.19",
+    "case": "min_plus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.5.19",
+    "case": "min_plus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.5.19",
+    "case": "ordinary",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.5.19",
+    "case": "ordinary",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "max_plus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "max_plus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "min_minus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "min_minus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "max_minus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "max_minus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "min_plus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "min_plus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "ordinary",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "ordinary",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "max_plus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "max_plus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "min_minus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "min_minus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "max_minus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "max_minus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "min_plus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "min_plus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "ordinary",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "ordinary",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "max_plus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "max_plus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775808\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "min_minus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "min_minus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775809\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "max_minus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "max_minus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=9223372036854775806\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "min_plus_one",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "min_plus_one",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=-9223372036854775807\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "ordinary",
+    "slot": "n",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "ordinary",
+    "slot": "a(n)",
+    "variable": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    },
+    "literal": {
+      "file": {
+        "exit": 0,
+        "stdout": "value=42\n",
+        "stderr": ""
+      },
+      "source": {
+        "exit": 0,
+        "stdout": "value=42\nSOURCE_RESULT 0 {}\n",
+        "stderr": ""
+      }
+    }
+  }
+]
