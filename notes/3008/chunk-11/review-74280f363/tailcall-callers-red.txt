@@ -1,0 +1,36 @@
+8.6 native
+direct {direct {}}
+dynamic {dynamic {}}
+nested {direct ::nested}
+aliased {aliased {}}
+coroutine {{coroutine c direct} {}}
+8.6 published
+direct {{tailcall info frame 0} ::direct}
+dynamic {{} {}}
+nested {{tailcall info frame 0} ::direct}
+aliased {{tailcall info frame 0} ::direct}
+coroutine {{tailcall info frame 0} ::direct}
+9.0 native
+direct {direct {}}
+dynamic {dynamic {}}
+nested {direct ::nested}
+aliased {aliased {}}
+coroutine {{coroutine c direct} {}}
+9.0 published
+direct {{tailcall info frame 0} ::direct}
+dynamic {{} {}}
+nested {{tailcall info frame 0} ::direct}
+aliased {{tailcall info frame 0} ::direct}
+coroutine {{tailcall info frame 0} ::direct}
+9.1 native
+direct {direct {}}
+dynamic {dynamic {}}
+nested {direct ::nested}
+aliased {aliased {}}
+coroutine {{coroutine c direct} {}}
+9.1 published
+direct {{tailcall info frame 0} ::direct}
+dynamic {{} {}}
+nested {{tailcall info frame 0} ::direct}
+aliased {{tailcall info frame 0} ::direct}
+coroutine {{tailcall info frame 0} ::direct}

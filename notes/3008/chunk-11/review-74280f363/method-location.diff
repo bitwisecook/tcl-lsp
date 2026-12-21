@@ -1,0 +1,119 @@
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+index 6de1e00a0..deeea3f1c 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -309,0 +310,42 @@ c
++#[test]
++fn info_frame_uses_the_release_selected_method_definition_word() {
++    let script = r"oo::class create C
++set body {return [info frame 0]}
++oo::define C method inlineDynamic {} $body
++oo::define C {
++    method blockDynamic {} $::body
++    method blockLiteral {
++    } {return [info frame 0]}
++}
++oo::define C method inlineLiteral {
++} {return [info frame 0]}
++set dynamicName namedDynamic
++oo::define C method $dynamicName {} {return [info frame 0]}
++C create o
++foreach method {inlineDynamic blockDynamic blockLiteral inlineLiteral namedDynamic} {
++    set frame [o $method]
++    puts [list $method [dict get $frame type] [dict get $frame line] [dict exists $frame file]]
++}
++";
++    assert_releases(
++        &["8.6"],
++        script,
++        false,
++        (
++            "inlineDynamic source 3 1\nblockDynamic proc 1 0\nblockLiteral source 7 1\ninlineLiteral source 9 1\nnamedDynamic proc 1 0\n",
++            "",
++            0,
++        ),
++    );
++    assert_releases(
++        &["9.0", "9.1"],
++        script,
++        false,
++        (
++            "inlineDynamic proc 1 0\nblockDynamic proc 1 0\nblockLiteral source 7 1\ninlineLiteral source 10 1\nnamedDynamic source 12 1\n",
++            "",
++            0,
++        ),
++    );
++}
++
+diff --git a/rust/tcl-vm/src/cmd_frames.rs b/rust/tcl-vm/src/cmd_frames.rs
+index e54f0299f..1493a8b49 100644
+--- a/rust/tcl-vm/src/cmd_frames.rs
++++ b/rust/tcl-vm/src/cmd_frames.rs
+@@ -191,0 +192,5 @@ fn direct_substitutions(instruction: &Instruction) -> impl Iterator<Item = (&str
++enum CommandWord {
++    FromStart(usize),
++    FromEnd(usize),
++}
++
+@@ -298,7 +303,6 @@ impl CommandFrame {
+-    pub(crate) fn definition_location(&self) -> Option<FrameOrigin> {
+-        let file = self.effective_file()?;
+-        let (_, line) = self.position();
+-        Some(FrameOrigin {
+-            file: Some(file),
+-            line_base: line.saturating_sub(1),
+-        })
++    pub(crate) fn literal_argument_at_index(
++        &self,
++        config: tcl_lexer::LexerConfig,
++        index: usize,
++    ) -> Option<FrameOrigin> {
++        self.literal_word_location(config, CommandWord::FromStart(index), None)
+@@ -314,0 +319,9 @@ impl CommandFrame {
++    ) -> Option<FrameOrigin> {
++        self.literal_word_location(config, CommandWord::FromEnd(from_end), Some(value))
++    }
++
++    fn literal_word_location(
++        &self,
++        config: tcl_lexer::LexerConfig,
++        position: CommandWord,
++        value: Option<&Value>,
+@@ -323,3 +336,8 @@ impl CommandFrame {
+-        let first = entry.words.len().checked_sub(from_end + 1)?;
+-        let words = &entry.words[first..];
+-        if words.iter().any(|word| word.expand) {
++        let (index, aligned_words) = match position {
++            CommandWord::FromStart(index) => (index, entry.words.get(..=index)?),
++            CommandWord::FromEnd(from_end) => {
++                let index = entry.words.len().checked_sub(from_end + 1)?;
++                (index, &entry.words[index..])
++            }
++        };
++        if aligned_words.iter().any(|word| word.expand) {
+@@ -328 +346 @@ impl CommandFrame {
+-        let word = &words[0];
++        let word = &entry.words[index];
+@@ -339 +357 @@ impl CommandFrame {
+-        if text.as_ref() != value.to_str().as_ref() {
++        if value.is_some_and(|value| text.as_ref() != value.to_str().as_ref()) {
+diff --git a/rust/tcl-vm/src/cmd_oo.rs b/rust/tcl-vm/src/cmd_oo.rs
+index a398e3fc5..07005ade1 100644
+--- a/rust/tcl-vm/src/cmd_oo.rs
++++ b/rust/tcl-vm/src/cmd_oo.rs
+@@ -2547,7 +2547,8 @@ fn method_location(vm: &Vm, body: &Value) -> Option<crate::cmd_frames::FrameOrig
+-    vm.literal_body_location(body).or_else(|| {
+-        // Tcl 8.6 also locates a substituted body at its definition command.
+-        if vm.runtime_version() == tcl_dialect::TclVersion::V8_6 {
+-            return vm.command_frame.as_ref()?.definition_location();
+-        }
+-        None
+-    })
++    if vm.runtime_version() == tcl_dialect::TclVersion::V8_6 {
++        // Tcl 8.6 reads word 3 of the original definition command.
++        return vm
++            .command_frame
++            .as_ref()?
++            .literal_argument_at_index(vm.lexer_config(), 3);
++    }
++    vm.literal_body_location(body)

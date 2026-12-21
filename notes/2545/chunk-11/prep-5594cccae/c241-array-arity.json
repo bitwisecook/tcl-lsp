@@ -1,0 +1,341 @@
+{
+  "product": "5594cccaeaa37bf38d93fb496a41c9f82fb5b388",
+  "comparisons": [
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "qualified-set 1 {invalid command name \"::tcl::array::set\"}\nqualified-exists 1 {invalid command name \"::tcl::array::exists\"}\nqualified-size 1 {invalid command name \"::tcl::array::size\"}\nqualified-unset 1 {invalid command name \"::tcl::array::unset\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array option arrayName ?arg ...?\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {invalid command name \"::tcl::array::set\"}\nqualified-exists 1 {invalid command name \"::tcl::array::exists\"}\nqualified-size 1 {invalid command name \"::tcl::array::size\"}\nqualified-unset 1 {invalid command name \"::tcl::array::unset\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {invalid command name \"::tcl::array::set\"}\nqualified-exists 1 {invalid command name \"::tcl::array::exists\"}\nqualified-size 1 {invalid command name \"::tcl::array::size\"}\nqualified-unset 1 {invalid command name \"::tcl::array::unset\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "qualified-set 1 {invalid command name \"::tcl::array::set\"}\nqualified-exists 1 {invalid command name \"::tcl::array::exists\"}\nqualified-size 1 {invalid command name \"::tcl::array::size\"}\nqualified-unset 1 {invalid command name \"::tcl::array::unset\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array option arrayName ?arg ...?\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {invalid command name \"::tcl::array::set\"}\nqualified-exists 1 {invalid command name \"::tcl::array::exists\"}\nqualified-size 1 {invalid command name \"::tcl::array::size\"}\nqualified-unset 1 {invalid command name \"::tcl::array::unset\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {invalid command name \"::tcl::array::set\"}\nqualified-exists 1 {invalid command name \"::tcl::array::exists\"}\nqualified-size 1 {invalid command name \"::tcl::array::size\"}\nqualified-unset 1 {invalid command name \"::tcl::array::unset\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "qualified-set 1 {invalid command name \"::tcl::array::set\"}\nqualified-exists 1 {invalid command name \"::tcl::array::exists\"}\nqualified-size 1 {invalid command name \"::tcl::array::size\"}\nqualified-unset 1 {invalid command name \"::tcl::array::unset\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array option arrayName ?arg ...?\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {invalid command name \"::tcl::array::set\"}\nqualified-exists 1 {invalid command name \"::tcl::array::exists\"}\nqualified-size 1 {invalid command name \"::tcl::array::size\"}\nqualified-unset 1 {invalid command name \"::tcl::array::unset\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {invalid command name \"::tcl::array::set\"}\nqualified-exists 1 {invalid command name \"::tcl::array::exists\"}\nqualified-size 1 {invalid command name \"::tcl::array::size\"}\nqualified-unset 1 {invalid command name \"::tcl::array::unset\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "qualified-set 1 {invalid command name \"::tcl::array::set\"}\nqualified-exists 1 {invalid command name \"::tcl::array::exists\"}\nqualified-size 1 {invalid command name \"::tcl::array::size\"}\nqualified-unset 1 {invalid command name \"::tcl::array::unset\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array option arrayName ?arg ...?\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {bad option \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {invalid command name \"::tcl::array::set\"}\nqualified-exists 1 {invalid command name \"::tcl::array::exists\"}\nqualified-size 1 {invalid command name \"::tcl::array::size\"}\nqualified-unset 1 {invalid command name \"::tcl::array::unset\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {invalid command name \"::tcl::array::set\"}\nqualified-exists 1 {invalid command name \"::tcl::array::exists\"}\nqualified-size 1 {invalid command name \"::tcl::array::size\"}\nqualified-unset 1 {invalid command name \"::tcl::array::unset\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"::tcl::array::set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"::tcl::array::exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"::tcl::array::size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"::tcl::array::unset arrayName ?pattern?\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"::tcl::array::set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"::tcl::array::exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"::tcl::array::size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"::tcl::array::unset arrayName ?pattern?\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"::tcl::array::set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"::tcl::array::exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"::tcl::array::size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"::tcl::array::unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"::tcl::array::set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"::tcl::array::exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"::tcl::array::size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"::tcl::array::unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"::tcl::array::set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"::tcl::array::exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"::tcl::array::size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"::tcl::array::unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"::tcl::array::set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"::tcl::array::exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"::tcl::array::size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"::tcl::array::unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "file",
+      "reference": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"::tcl::array::set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"::tcl::array::exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"::tcl::array::size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"::tcl::array::unset arrayName ?pattern?\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "8.6.16",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"::tcl::array::set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"::tcl::array::exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"::tcl::array::size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"::tcl::array::unset arrayName ?pattern?\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {invalid command name \"::tcl::array::default\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {unknown or ambiguous subcommand \"default\": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "file",
+      "reference": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"::tcl::array::set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"::tcl::array::exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"::tcl::array::size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"::tcl::array::unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "9.0.4",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"::tcl::array::set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"::tcl::array::exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"::tcl::array::size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"::tcl::array::unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "file",
+      "reference": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"::tcl::array::set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"::tcl::array::exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"::tcl::array::size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"::tcl::array::unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "array-invocation-arity.tcl",
+      "patchlevel": "9.1b0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"::tcl::array::set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"::tcl::array::exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"::tcl::array::size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"::tcl::array::unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"::tcl::array::default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "qualified-set 1 {wrong # args: should be \"array set arrayName list\"}\nqualified-exists 1 {wrong # args: should be \"array exists arrayName\"}\nqualified-size 1 {wrong # args: should be \"array size arrayName\"}\nqualified-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\nqualified-default 1 {wrong # args: should be \"array default set arrayName value\"}\ncompiled-set 1 {wrong # args: should be \"array set arrayName list\"}\ncompiled-exists 1 {wrong # args: should be \"array exists arrayName\"}\ncompiled-size 1 {wrong # args: should be \"array size arrayName\"}\ncompiled-unset 1 {wrong # args: should be \"array unset arrayName ?pattern?\"}\ncompiled-default 1 {wrong # args: should be \"array default set arrayName value\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+8.6 tailcall-frame.tcl
+direct 0
+{tailcall info frame 0} 1
+8.6 tcloo-dynamic-method-frame.tcl
+inlineDynamic source 4 1
+blockDynamic proc 1 0
+blockLiteral source 8 1
+inlineLiteral source 10 1
+inlineDynamic source 4 1
+blockDynamic source 6 1
+blockLiteral source 8 1
+inlineLiteral source 11 1
+9.0 tailcall-frame.tcl
+direct 0
+{tailcall info frame 0} 1
+9.0 tcloo-dynamic-method-frame.tcl
+inlineDynamic proc 1 0
+blockDynamic proc 1 0
+blockLiteral source 8 1
+inlineLiteral source 11 1
+inlineDynamic proc 1 0
+blockDynamic proc 1 0
+blockLiteral source 8 1
+inlineLiteral source 11 1
+9.1 tailcall-frame.tcl
+direct 0
+{tailcall info frame 0} 1
+9.1 tcloo-dynamic-method-frame.tcl
+inlineDynamic proc 1 0
+blockDynamic proc 1 0
+blockLiteral source 8 1
+inlineLiteral source 11 1
+inlineDynamic proc 1 0
+blockDynamic proc 1 0
+blockLiteral source 8 1
+inlineLiteral source 11 1

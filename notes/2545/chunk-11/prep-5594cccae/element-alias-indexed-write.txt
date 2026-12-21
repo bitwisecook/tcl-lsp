@@ -1,0 +1,8 @@
+9.0 native / published #3218 / synced preparation
+1 {can't set "untouched(child)": variable isn't array} 0 written
+0 premature 0 written
+1 {can't set "untouched(child)": variable isn't array} 1 {can't set "promoted(child)": variable isn't array}
+9.1 native / published #3218 / synced preparation
+1 {can't set "untouched(child)": variable isn't array} 0 written
+0 premature 0 written
+1 {can't set "untouched(child)": variable isn't array} 1 {can't set "promoted(child)": variable isn't array}

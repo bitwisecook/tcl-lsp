@@ -1,0 +1,63 @@
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+remerge CONFLICT (content): Merge conflict in rust/tcl-vm-cli/tests/top_level_e2e.rs
+index 4409d55ab..150b5b9ea 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -1689,27 +1688,0 @@ fn a_braced_or_escaped_name_before_a_paren_is_not_an_element() {
+-<<<<<<< cc02bb57b (Merge remote-tracking branch 'origin/rust' into codex/2.2.8-11-2545)
+-fn info_locals_follows_compiled_slot_order() {
+-    let script = r"set exterior 7
+-proc inspect {arg_z arg_a} {
+-    set local_y 1
+-    array set local_b {k 2}
+-    global exterior
+-    set gone 0
+-    unset gone
+-    return [list [info locals] [info locals *_?]]
+-}
+-puts [inspect 3 4]
+-puts [list [info locals]]
+-";
+-    for stdin in [true, false] {
+-        assert_releases(
+-            &["8.4", "8.5", "8.6", "9.0", "9.1"],
+-            script,
+-            stdin,
+-            (
+-                "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+-                "",
+-                0,
+-            ),
+-        );
+-    }
+-=======
+@@ -1893 +1866,28 @@ puts [list $encodingMessage [dict get $options -errorcode] $encodingIsPath]
+->>>>>>> 74280f363 (Merge commit '1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f' into codex/2.2.8-11-3008-prep)
++}
++
++#[test]
++fn info_locals_follows_compiled_slot_order() {
++    let script = r"set exterior 7
++proc inspect {arg_z arg_a} {
++    set local_y 1
++    array set local_b {k 2}
++    global exterior
++    set gone 0
++    unset gone
++    return [list [info locals] [info locals *_?]]
++}
++puts [inspect 3 4]
++puts [list [info locals]]
++";
++    for stdin in [true, false] {
++        assert_releases(
++            &["8.4", "8.5", "8.6", "9.0", "9.1"],
++            script,
++            stdin,
++            (
++                "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
++                "",
++                0,
++            ),
++        );
++    }
