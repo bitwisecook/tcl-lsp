@@ -509,6 +509,15 @@ pub mod bootstrap {
             &self.environment
         }
 
+        /// Whether the attached host opts fresh interpreters into latest
+        /// package selection. Presence includes an empty environment value.
+        #[must_use]
+        pub fn prefers_latest_package(&self) -> bool {
+            self.environment
+                .binary_search_by(|(name, _)| name.as_str().cmp("TCL_PKG_PREFER_LATEST"))
+                .is_ok()
+        }
+
         /// The selected host's Tcl script-library directory.
         #[must_use]
         pub fn tcl_library(&self) -> &str {

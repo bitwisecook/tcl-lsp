@@ -699,6 +699,17 @@ parse, or one with no source to walk, abstains. A statement the registry
 projects as writing the formal, a frame-reaching command such as `upvar`, or
 a procedure call forgets the value. This is how Tcllib's `::clay::class`
 factory is proved through `::clay::PROC`'s guarded `eval $ninja` (#1655).
+A procedure called during the prefix walk must have been defined by the
+declaration whose body the walk reads (#3202). The proof uses registry
+transitions in execution order. A body that may be skipped contributes only
+possible changes to the table. A definite declaration supersedes an earlier
+possible binding. Renames and aliases can invalidate an existing fact. A
+namespace path the walk cannot resolve or a table mutation it cannot place
+makes the affected lookup uncertain. Current-frame `eval` requires a
+completion proof for its script, and a bounded collection loop uses the same
+positioned calls when it walks the loop body. Definition bodies keep the
+definer's command context. Argument expansion (`{*}`) leaves procedure and
+`apply` formals unproved.
 
 `DefinitionBodyGrammar::manufacturers` and command-level
 `manufacturer_methods` carry each method's name, visibility, instance-name

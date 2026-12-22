@@ -52,7 +52,7 @@ use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 use crate::builtins;
 use crate::frame::{FrameStack, Link, VarError};
 use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 use crate::parse::{self, WordBody, WordPart};
 
 /// Tcl completion codes (`tcl.h` `TCL_OK`..`TCL_CONTINUE`, plus arbitrary
@@ -286,16 +286,23 @@ struct CmdFrame {
     /// TclOO method context for `info frame`: `(method-name, declarer-kind,
     /// declarer-name)` where kind is `class`/`object`. Present for a method
     /// body, where C reports `method`/`class`|`object` instead of `proc`.
-    /// `method-name` is empty for a constructor/destructor.
+    /// Lifecycle methods use their display names, `<constructor>` and `<destructor>`.
     oo: Option<(Vec<u8>, Vec<u8>, Vec<u8>)>,
     /// The lambda expression for an `apply` body's `info frame` (`lambda <expr>`
     /// in place of `proc`, C's `TclInfoFrame`). `None` for a normal proc/method.
     lambda: Option<Vec<u8>>,
 }
 
-/// A TIP 280 literal-argument location: `(objPtr, file, line)` (C's `lineLABCPtr`
-/// entry) — see [`Interp::arg_locs`].
-type ArgLoc = (*mut TclObj, Option<Rc<[u8]>>, u32);
+/// A TIP 280 literal-argument location (C's `lineLABCPtr` entry).
+struct ArgLoc {
+    obj: *mut TclObj,
+    file: Option<Rc<[u8]>>,
+    line: u32,
+    /// The original argument vector's end also identifies slices passed on to
+    /// definition subcommands.
+    argv_end: *const *mut TclObj,
+    index: usize,
+}
 
 /// One variable-trace callback collected during namespace teardown: the
 /// variable's reported name (including any `(element)`), the trace's command
@@ -494,7 +501,6 @@ pub(crate) struct CoroContext {
     cmd_frames: Vec<CmdFrame>,
     current_ns: NsId,
     recursion_depth: usize,
-    script_stack: Vec<Vec<u8>>,
     return_code: Code,
     return_level: usize,
     return_options: Vec<(Vec<u8>, Vec<u8>)>,
@@ -503,7 +509,7 @@ pub(crate) struct CoroContext {
     exc: ExceptionState,
     error_stack: ErrorStack<Vec<u8>>,
     error_line: u32,
-    arg_lines: Vec<u32>,
+    arg_locs: Vec<ArgLoc>,
     eval_depth: u32,
     oo: crate::cmd_oo::OoExec,
 }
@@ -518,7 +524,6 @@ impl CoroContext {
             cmd_frames: Vec::new(),
             current_ns: ns,
             recursion_depth: 0,
-            script_stack: Vec::new(),
             return_code: Code::Ok,
             return_level: 1,
             return_options: Vec::new(),
@@ -527,7 +532,7 @@ impl CoroContext {
             exc: ExceptionState::default(),
             error_stack: ErrorStack::default(),
             error_line: 1,
-            arg_lines: Vec::new(),
+            arg_locs: Vec::new(),
             eval_depth: 0,
             oo: crate::cmd_oo::OoExec::default(),
         }
@@ -1033,8 +1038,8 @@ pub struct InterpState {
     skip_inline_handlers: Cell<bool>,
     /// The package database (`package provide`/`require`/`ifneeded`/`unknown`).
     pub(crate) packages: RefCell<crate::cmd_package::PackageState>,
-    /// The `source` script stack (`info script` — the file being sourced).
-    script_stack: RefCell<Vec<Vec<u8>>>,
+    /// The retained filename object returned by `info script`.
+    script_filename: RefCell<Option<Owned>>,
     /// Open channels (`open`/`read`/`gets`/`puts`/`close`).
     pub(crate) channels: RefCell<crate::cmd_chan::ChannelTable>,
     /// Pending `return -code`/`-level` state (`TclUpdateReturnInfo`): the code to
@@ -1109,20 +1114,10 @@ pub struct InterpState {
     pub(crate) oo: RefCell<crate::cmd_oo::OoState>,
     /// The source-location stack (`cmdFramePtr`; PC-5) — what `info frame` reads.
     cmd_frames: RefCell<Vec<CmdFrame>>,
-    /// TIP 280 argument lines of the command currently being dispatched: each
-    /// word's file-absolute source line. A body-defining command reads its body
-    /// word's line to stamp the body's source provenance (so a method/proc body
-    /// reports file-relative `info frame` lines). Set per command just before
-    /// dispatch; consumers must read it before re-entering the eval loop.
-    arg_lines: RefCell<Vec<u32>>,
-    /// TIP 280 literal-argument locations (C's `lineLABCPtr`): a stack of
-    /// `(objPtr, file, line)` for each literal word of every command executing in
-    /// a *sourced* context. When such a literal is later evaluated as a script
-    /// (`eval`/`uplevel $bodyVar`), the eval reports `type source` at the
-    /// literal's original file+line instead of `type eval` — the test-body case
-    /// (tcltest's `uplevel 1 $script`). Entries are pushed before a command
-    /// dispatches and truncated after it returns (dynamic scope), so the obj
-    /// pointers stay valid for the lookup.
+    /// TIP 280 literal-argument locations (C's `lineLABCPtr`). Sourced
+    /// literals can supply file and line to `eval` and `uplevel`. A
+    /// procedure with no source file still records the lines of literal
+    /// inline control bodies. Entries live for the dispatch of their command.
     arg_locs: RefCell<Vec<ArgLoc>>,
     /// How the emulated release evaluates the commands of the script now
     /// running: compiled, as it does a body, an `eval` or `uplevel` script, a
@@ -1300,14 +1295,24 @@ pub struct InterpState {
 #[derive(Clone)]
 pub(crate) struct EnsembleRewrite {
     /// The original command words as the user wrote them (e.g. `foo test 1 2 3`),
-    /// with the subcommand spell-fixed to its resolved name.
-    pub source: Vec<Vec<u8>>,
+    /// with the subcommand spell-fixed to its resolved name. Retain the objects
+    /// and only read their string representations when formatting usage.
+    pub source: Rc<[Owned]>,
     /// How many leading `source` words to print (C's `numRemovedObjs`).
     pub removed: usize,
     /// How many leading words of the rewritten call the inserted prefix occupies
     /// (C's `numInsertedObjs`); `inserted - 1` formal parameters are already
     /// filled and so dropped from the usage message.
     pub inserted: usize,
+}
+
+impl EnsembleRewrite {
+    pub(crate) fn prefix_words(&self) -> impl Iterator<Item = Vec<u8>> + '_ {
+        self.source
+            .iter()
+            .take(self.removed)
+            .map(|word| obj_bytes(word.as_ptr()))
+    }
 }
 
 /// `interp limit` configuration for one interpreter — the `commands` and `time`
@@ -1542,7 +1547,7 @@ impl Interp {
             packages: RefCell::new(crate::cmd_package::PackageState::with_core(
                 DEFAULT_RUNTIME_VERSION,
             )),
-            script_stack: RefCell::new(Vec::new()),
+            script_filename: RefCell::new(None),
             channels: RefCell::new(crate::cmd_chan::ChannelTable::new(
                 DEFAULT_RUNTIME_VERSION,
                 system_encoding,
@@ -1564,7 +1569,6 @@ impl Interp {
             host: RefCell::new(host),
             oo: RefCell::new(crate::cmd_oo::OoState::default()),
             cmd_frames: RefCell::new(Vec::new()),
-            arg_lines: RefCell::new(Vec::new()),
             arg_locs: RefCell::new(Vec::new()),
             evaluation: Cell::new(CommandEvaluation::Direct),
             next_evaluation: Cell::new(None),
@@ -1650,7 +1654,7 @@ impl Interp {
             .borrow()
             .reset_process_state_if_owner(self.runtime_version(), system_encoding);
         let mut interp = self.clone();
-        interp.rebootstrap_host_globals();
+        interp.rebootstrap_host_globals(false);
         if interp.is_safe.get() {
             interp.scrub_host_globals_for_safe();
         }
@@ -1751,6 +1755,9 @@ impl Interp {
         self.0.dialect_point.set(Some(
             tcl_registry::model::runtime_context::execution_surface_point(profile, version),
         ));
+        if self.runtime_version() != version {
+            self.packages.borrow_mut().repin_loaders(version);
+        }
         self.0.runtime_version.set(version);
         self.channels
             .borrow()
@@ -1901,6 +1908,9 @@ impl Interp {
                 });
                 self.builtin_command_visible_for_surface(registry_name.as_deref().unwrap_or(fqn))
             }
+            Command::Ensemble(token) => token
+                .shipped_name()
+                .is_none_or(|name| self.builtin_command_visible_for_surface(name.as_bytes())),
             Command::OoObject(id) => self
                 .0
                 .registry_object_roots
@@ -2114,7 +2124,11 @@ impl Interp {
             if identities.is_empty() {
                 continue;
             }
-            let Some(generation) = self.shipped_builtin_generation(spec.name.as_bytes()) else {
+            let name = spec.name.as_bytes();
+            let Some(generation) = self
+                .shipped_builtin_generation(name)
+                .or_else(|| self.shipped_ensemble_generation(name))
+            else {
                 continue;
             };
             self.attest(generation, None, identities);
@@ -2130,6 +2144,34 @@ impl Interp {
         let fqn = namespaces.resolve_fqn(GLOBAL, name)?;
         (self.0.registry_builtin_names.borrow().get(&generation) == Some(&fqn))
             .then_some(generation)
+    }
+
+    /// The generation registered for this shipped ensemble at its canonical name.
+    fn shipped_ensemble_generation(&self, name: &[u8]) -> Option<u64> {
+        let namespaces = self.namespaces.borrow();
+        let Command::Ensemble(token) = namespaces.resolve(GLOBAL, name)? else {
+            return None;
+        };
+        if token.shipped_name().map(str::as_bytes) != Some(name) {
+            return None;
+        }
+        namespaces.resolve_generation(GLOBAL, name)
+    }
+
+    /// An ensemble intrinsic is valid while the shipped map and the builtins
+    /// it targets retain their registered identities.
+    fn ensemble_uses_shipped_targets(&self, token: &crate::ensemble::EnsembleToken) -> bool {
+        let release = self.runtime_version();
+        !token.is_deleted()
+            && token.has_shipped_config(release, PartialEq::eq)
+            && token.config_for(release).map.as_deref().is_some_and(|map| {
+                map.iter().all(|(_, prefix)| {
+                    let [target] = prefix.as_slice() else {
+                        return false;
+                    };
+                    self.shipped_builtin_generation(target).is_some()
+                })
+            })
     }
 
     /// What this interpreter's handler table backs, by command name: the
@@ -2164,6 +2206,9 @@ impl Interp {
                             } else {
                                 RegisteredBacking::Builtin
                             }
+                        }
+                        Some(Command::Ensemble(token)) if token.shipped_name().is_some() => {
+                            RegisteredBacking::Builtin
                         }
                         Some(Command::OoObject(id)) if roots.contains_key(&id) => {
                             RegisteredBacking::Object
@@ -2221,7 +2266,12 @@ impl Interp {
         if !self.command_visible_for_surface_at(&command, &fqn, Some(generation)) {
             return None;
         }
-        self.guarded_commands.borrow().get(&generation).cloned()
+        let identities = self.guarded_commands.borrow().get(&generation).cloned()?;
+        if matches!(&command, Command::Ensemble(token) if !self.ensemble_uses_shipped_targets(token))
+        {
+            return None;
+        }
+        Some(identities)
     }
 
     /// Verify live command identity and issue a guard over `domains`.
@@ -2618,60 +2668,111 @@ impl Interp {
         name: &[u8],
         target: Vec<u8>,
         prefix: Vec<Vec<u8>>,
-    ) -> Result<(), Vec<u8>> {
-        let simple = tcl_syntax::naming::written_command_tail(name).to_vec();
-        let ns = self.namespaces.borrow_mut().command_home_ns(GLOBAL, name);
-        self.bind_command_replacement(
-            ns,
-            &simple,
-            Command::Alias {
-                target,
-                prefix,
-                identity: Rc::new(()),
-            },
-        );
-        let mut namespaces = self.namespaces.borrow_mut();
-        if namespaces.alias_chain_loops(ns, &simple) {
-            namespaces.unbind_in(ns, &simple);
-            return Err(simple);
-        }
-        Ok(())
+    ) -> Result<Vec<u8>, Vec<u8>> {
+        self.install_alias_binding(name, target, prefix, false)
     }
 
-    /// Install a cross-interp alias in child `child`: `name` (in the child)
-    /// delegates to `target ?prefix...?` run in this (the parent) interp.
-    /// Returns whether the child exists.
+    fn install_alias_binding(
+        &mut self,
+        name: &[u8],
+        target: Vec<u8>,
+        prefix: Vec<Vec<u8>>,
+        in_parent: bool,
+    ) -> Result<Vec<u8>, Vec<u8>> {
+        let command = if in_parent {
+            Command::ParentAlias {
+                target: target.clone(),
+                prefix: prefix.clone(),
+                identity: Rc::new(()),
+            }
+        } else {
+            Command::Alias {
+                target: target.clone(),
+                prefix: prefix.clone(),
+                identity: Rc::new(()),
+            }
+        };
+        let simple = tcl_syntax::naming::written_command_tail(name).to_vec();
+        let origin = if tcl_cmd_core::namespace::qualifiers(name).is_empty() {
+            GLOBAL
+        } else {
+            self.current_ns.get()
+        };
+        let ns = self.namespaces.borrow_mut().command_home_ns(origin, name);
+        self.bind_command_replacement(ns, &simple, command);
+        let generation = {
+            let mut namespaces = self.namespaces.borrow_mut();
+            if !in_parent && namespaces.alias_chain_loops(ns, &simple) {
+                namespaces.unbind_in(ns, &simple);
+                return Err(simple);
+            }
+            namespaces
+                .command_generation(ns, &simple)
+                .expect("the alias command was just bound")
+        };
+
+        if self.runtime_version() == tcl_dialect::TclVersion::V8_4 {
+            while let Some(old) = self.alias_generation(name) {
+                self.retire_alias_generation(old);
+            }
+        }
+        if self.raw_command_by_generation(generation).is_some() {
+            return Ok(self.namespaces.borrow_mut().alias_tokens.record(
+                name,
+                generation,
+                (target, prefix),
+            ));
+        }
+        Ok(name.to_vec())
+    }
+
+    /// Bind an alias in an immediate child whose target is in this interpreter.
     pub(crate) fn install_parent_alias(
         &mut self,
         child: &[u8],
         name: &[u8],
         target: Vec<u8>,
         prefix: Vec<Vec<u8>>,
-    ) -> bool {
+    ) -> Option<Vec<u8>> {
         self.with_child(child, |c| {
-            c.ns_register(
-                name,
-                Command::ParentAlias {
-                    target,
-                    prefix,
-                    identity: Rc::new(()),
-                },
-            );
+            c.install_alias_binding(name, target, prefix, true).ok()
         })
-        .is_some()
+        .flatten()
     }
 
-    /// The `(target, prefix)` of the alias bound to `name` (the query form), or
-    /// `None` if `name` resolves to something that isn't an alias.
-    pub(crate) fn alias_info(&self, name: &[u8]) -> Option<(Vec<u8>, Vec<Vec<u8>>)> {
-        match self
-            .namespaces
+    /// Look up the exact registration token in this interpreter.
+    pub(crate) fn alias_info(&self, token: &[u8]) -> Option<crate::namespace::AliasPrefix> {
+        self.namespaces
             .borrow()
-            .resolve(self.current_ns.get(), name)
-        {
-            Some(Command::Alias { target, prefix, .. }) => Some((target, prefix)),
-            _ => None,
+            .alias_tokens
+            .get(token)
+            .map(|(_, prefix)| prefix.clone())
+    }
+
+    pub(crate) fn alias_generation(&self, token: &[u8]) -> Option<u64> {
+        self.namespaces
+            .borrow()
+            .alias_tokens
+            .get(token)
+            .map(|(generation, _)| generation)
+    }
+
+    pub(crate) fn retire_alias_generation(&mut self, generation: u64) {
+        if let Some((fqn, _)) = self.raw_command_location_by_generation(generation) {
+            self.fire_delete_traces_of_token(&fqn, Some(generation));
         }
+        self.namespaces
+            .borrow_mut()
+            .retire_alias_generation(generation);
+        let hidden =
+            self.hidden.borrow().iter().find_map(|(name, binding)| {
+                (binding.generation == generation).then(|| name.clone())
+            });
+        if let Some(hidden) = hidden {
+            self.hidden.borrow_mut().remove(&hidden);
+        }
+        self.namespaces.borrow_mut().alias_tokens.retire(generation);
+        self.remove_imports_for_deleted_origins([generation], &[]);
     }
 
     /// The interp-path (from `self`) to the target interpreter of the alias
@@ -2692,7 +2793,8 @@ impl Interp {
     ) -> Option<Vec<Vec<u8>>> {
         let path_owned = path.to_vec();
         self.with_child_path(path, move |c| {
-            match c.namespaces.borrow().resolve(c.current_ns.get(), alias) {
+            let generation = c.alias_generation(alias)?;
+            match c.raw_command_by_generation(generation) {
                 Some(Command::Alias { .. }) => Some(path_owned),
                 Some(Command::ParentAlias { .. }) => {
                     Some(path_owned[..path_owned.len().saturating_sub(1)].to_vec())
@@ -2728,6 +2830,19 @@ impl Interp {
             }
         }
         deleted
+    }
+
+    pub(crate) fn register_shipped_ensemble(
+        &mut self,
+        name: &[u8],
+        cfg: crate::ensemble::EnsembleConfig,
+        registry_name: &'static str,
+        set_default_map: fn(&mut crate::ensemble::EnsembleConfig, tcl_dialect::TclVersion),
+    ) {
+        let fqn = self.fqn_for(name);
+        let token =
+            crate::ensemble::EnsembleToken::new_shipped(cfg, fqn, registry_name, set_default_map);
+        self.bind_command_replacement(GLOBAL, name, Command::Ensemble(Rc::new(token)));
     }
 
     /// Register an ensemble command (`namespace ensemble create`); `name` is the
@@ -3196,28 +3311,6 @@ impl Interp {
         self.cmd_frames.borrow().last().map_or(1, |f| f.line)
     }
 
-    /// The file-absolute source line of argument `idx` of the command currently
-    /// being dispatched (TIP 280); falls back to the command line. Read by a
-    /// body-defining command for its body word.
-    pub(crate) fn arg_line(&self, idx: usize) -> u32 {
-        let lines = self.arg_lines.borrow();
-        lines
-            .get(idx)
-            .copied()
-            .unwrap_or_else(|| self.current_cmd_line())
-    }
-
-    /// Snapshot / restore the current argument lines (TIP 280) — used when a
-    /// command re-dispatches a sub-slice of its own words (e.g. the
-    /// single-command `oo::define <target> <sub> …` form), so the dispatched
-    /// subcommand's body word is found at the right index.
-    pub(crate) fn arg_lines_snapshot(&self) -> Vec<u32> {
-        self.arg_lines.borrow().clone()
-    }
-    pub(crate) fn set_arg_lines(&self, lines: Vec<u32>) {
-        *self.arg_lines.borrow_mut() = lines;
-    }
-
     /// Whether `name` resolves to an ensemble command (`namespace ensemble
     /// exists`).
     pub(crate) fn is_ensemble(&self, name: &[u8]) -> bool {
@@ -3310,7 +3403,9 @@ impl Interp {
     /// `::errorInfo` and `::errorCode` after decrementing the depth. The event
     /// queue delivers background errors at idle.
     pub(crate) fn codegen_activation_leave(&mut self, code: Code) {
-        self.eval_depth.set(self.eval_depth.get().saturating_sub(1));
+        let depth = self.eval_depth.get().saturating_sub(1);
+        self.eval_depth.set(depth);
+        self.cancellation.borrow_mut().finish_evaluation(depth == 0);
         self.finish_outermost_eval(code);
     }
 
@@ -3427,20 +3522,19 @@ impl Interp {
     /// Begin an ensemble-rewrite (a forward / ensemble / constructor replacing
     /// the original command words). Returns `true` if this is the *root* rewrite
     /// (no rewrite was active) — the caller must `clear_ensemble_rewrite` when
-    /// its dispatch returns. A nested rewrite is ignored (the root's `source` is
-    /// what `wrong # args` reports), matching the common case of C's
-    /// `TclInitRewriteEnsemble` chaining.
+    /// its dispatch returns. Only the root records source words. Nested steps
+    /// update the counts in the root, as in C's `TclInitRewriteEnsemble`.
     pub(crate) fn begin_ensemble_rewrite(
         &self,
-        source: Vec<Vec<u8>>,
         removed: usize,
         inserted: usize,
+        source: impl FnOnce() -> Vec<Owned>,
     ) -> bool {
         let mut rw = self.ensemble_rewrite.borrow_mut();
         match rw.as_mut() {
             None => {
                 *rw = Some(EnsembleRewrite {
-                    source,
+                    source: source().into(),
                     removed,
                     inserted,
                 });
@@ -3470,6 +3564,18 @@ impl Interp {
     /// The active ensemble-rewrite, if any.
     pub(crate) fn ensemble_rewrite(&self) -> Option<EnsembleRewrite> {
         self.ensemble_rewrite.borrow().clone()
+    }
+
+    /// Suspend an outer usage rewrite while running a trace callback or a
+    /// native member that has already captured its usage prefix.
+    pub(crate) fn with_suspended_ensemble_rewrite(
+        &mut self,
+        run: impl FnOnce(&mut Self) -> Code,
+    ) -> Code {
+        let rewrite = self.ensemble_rewrite.take();
+        let code = run(self);
+        *self.ensemble_rewrite.borrow_mut() = rewrite;
+        code
     }
 
     /// The namespace tree (read) — for the `namespace` builtin's queries. The
@@ -3511,7 +3617,7 @@ impl Interp {
         set(self, b"::argv", b"");
         set(self, b"::argv0", b"");
         set(self, b"::argc", b"0");
-        self.rebootstrap_host_globals();
+        self.rebootstrap_host_globals(true);
     }
 
     fn set_global_raw(&mut self, name: &[u8], value: &[u8]) {
@@ -3530,9 +3636,12 @@ impl Interp {
 
     /// Replace the complete host-derived bootstrap surface without firing Tcl
     /// variable traces between its clear and install phases.
-    fn rebootstrap_host_globals(&mut self) {
+    fn rebootstrap_host_globals(&mut self, fresh: bool) {
         let snapshot =
             tcl_platform::bootstrap::snapshot(&*self.host(), "treewalk", env!("CARGO_PKG_VERSION"));
+        if fresh && snapshot.prefers_latest_package() {
+            self.packages.borrow_mut().prefer_latest();
+        }
         self.disarm_env_trace();
         for name in tcl_platform::bootstrap::HOST_ARRAYS {
             self.var_unset_at(format!("::{name}").as_bytes(), 0);
@@ -3689,28 +3798,32 @@ impl Interp {
     fn eval_sourced_boundary<T>(
         &mut self,
         script: ScriptSource<'_>,
-        name: &[u8],
+        filename: Owned,
         evaluation: CommandEvaluation,
         project: impl FnOnce(&mut Self, Code) -> T,
     ) -> T {
         self.clear_return_options();
-        self.script_stack.borrow_mut().push(name.to_vec());
+        let name = obj_bytes(filename.as_ptr());
+        let previous_filename = self.script_filename.replace(Some(filename));
         // A `source`d file is its own `info frame` level: `type source` + the
         // file path, inheriting the enclosing proc/level. Its commands are
         // numbered by the file's own lines (base 0, the file *is* the script).
         let mut frame = self.inherited_cmd_frame();
         frame.kind = FrameKind::Source;
-        frame.file = Some(Rc::from(name));
+        frame.file = Some(
+            self.normalised_script_filename()
+                .unwrap_or_else(|| Rc::from(name.as_slice())),
+        );
         frame.line_base = 0;
         self.next_evaluation.set(Some(evaluation));
         let code = self.eval_framed_unpublished(script, frame);
-        self.script_stack.borrow_mut().pop();
+        self.script_filename.replace(previous_filename);
         // An error a `return` settles to names no file, as C's `else if`.
         let raised = code == Code::Error;
         let code = self.settle_return(code);
         if raised {
             self.append_frame_line(&tcl_cmd_core::error::file_frame_text(
-                name,
+                &name,
                 self.runtime_version(),
             ));
             self.clear_error_logged();
@@ -3720,22 +3833,26 @@ impl Interp {
         projected
     }
 
-    /// `source`: evaluate `script` as a sourced file named `name`, tracking it on
-    /// the script stack (`info script`). A top-level `return` ends the file (the
+    /// `source`: evaluate `script` as a sourced file named `name` (`info script`).
+    /// A top-level `return` ends the file (the
     /// return boundary maps `return` → Ok); other codes propagate.
     ///
     /// Each command is compiled, as the `source` command's script is, but
     /// where the release evaluates a sourced file directly (8.4's
     /// `Tcl_EvalFile`).
     pub fn eval_sourced(&mut self, script: &[u8], name: &[u8]) -> Code {
-        self.eval_sourced_input(ScriptSource::Bytes(script), name)
+        self.eval_sourced_input(ScriptSource::Bytes(script), Owned::fresh(new_string(name)))
     }
 
-    pub(crate) fn eval_sourced_utf8(&mut self, script: &str, name: &[u8]) -> Code {
-        self.eval_sourced_input(ScriptSource::Utf8(script), name)
+    pub(crate) fn eval_sourced_obj(&mut self, script: &[u8], filename: Owned) -> Code {
+        self.eval_sourced_input(ScriptSource::Bytes(script), filename)
     }
 
-    fn eval_sourced_input(&mut self, script: ScriptSource<'_>, name: &[u8]) -> Code {
+    pub(crate) fn eval_sourced_utf8(&mut self, script: &str, filename: Owned) -> Code {
+        self.eval_sourced_input(ScriptSource::Utf8(script), filename)
+    }
+
+    fn eval_sourced_input(&mut self, script: ScriptSource<'_>, filename: Owned) -> Code {
         let evaluation = if tcl_registry::release_compilation::evaluates_script_directly(
             self.runtime_version(),
             "source",
@@ -3745,7 +3862,7 @@ impl Interp {
         } else {
             CommandEvaluation::Compiled
         };
-        self.eval_sourced_boundary(script, name, evaluation, |_, code| code)
+        self.eval_sourced_boundary(script, filename, evaluation, |_, code| code)
     }
 
     /// Run `f`, whose script loop evaluates the script the command `command`
@@ -3786,7 +3903,7 @@ impl Interp {
         self.next_top_level_file.set(true);
         self.eval_sourced_boundary(
             ScriptSource::Bytes(script),
-            name,
+            Owned::fresh(new_string(name)),
             CommandEvaluation::Direct,
             crate::completion::capture_bytes,
         )
@@ -3806,39 +3923,43 @@ impl Interp {
     ) -> tcl_runtime_api::ScriptCompletion {
         self.eval_sourced_boundary(
             ScriptSource::Bytes(script),
-            name,
+            Owned::fresh(new_string(name)),
             CommandEvaluation::Direct,
             crate::completion::capture_bytes,
         )
     }
 
-    /// `info script` — the file currently being sourced (empty at top level).
-    pub(crate) fn current_script(&self) -> Vec<u8> {
-        self.script_stack
-            .borrow()
-            .last()
-            .cloned()
-            .unwrap_or_default()
+    /// The retained filename object for `info script`.
+    pub(crate) fn current_script(&self) -> Option<*mut TclObj> {
+        self.script_filename.borrow().as_ref().map(Owned::as_ptr)
     }
 
-    /// `info script filename` — set the current script name (C's
-    /// `iPtr->scriptFile`), replacing the innermost entry (or seeding one at the
-    /// top level).
-    pub(crate) fn set_current_script(&self, name: &[u8]) {
-        let mut s = self.script_stack.borrow_mut();
-        match s.last_mut() {
-            Some(last) => *last = name.to_vec(),
-            None => s.push(name.to_vec()),
+    /// Normalise the retained filename for a source frame.
+    fn normalised_script_filename(&self) -> Option<Rc<[u8]>> {
+        self.normalise_filename(self.current_script()?)
+    }
+
+    /// Convert the original filename object to a path while keeping its spelling.
+    pub(crate) fn normalise_filename(&self, filename: *mut TclObj) -> Option<Rc<[u8]>> {
+        let release = self.runtime_version();
+        let host = self.host();
+        if let Some(path) = obj::normalised_path(filename)
+            .and_then(|path| path.bytes_if_current(release, host.env()))
+        {
+            return Some(path);
         }
+        let name = obj_bytes(filename);
+        let path =
+            tcl_cmd_core::path::NormalisedPath::new(&name, release, host.env(), host.filesystem())
+                .ok()?;
+        let bytes = Rc::clone(path.bytes());
+        obj::set_normalised_path(filename, path);
+        Some(bytes)
     }
 
-    /// The file currently being sourced, as a shared handle (`None` at the top
-    /// level) — for stamping a definition/method body's source provenance.
-    pub(crate) fn current_source_file(&self) -> Option<Rc<[u8]>> {
-        self.script_stack
-            .borrow()
-            .last()
-            .map(|f| Rc::from(f.as_slice()))
+    /// Replace the object returned by `info script`.
+    pub(crate) fn set_current_script(&self, filename: Owned) {
+        self.script_filename.replace(Some(filename));
     }
 
     /// Evaluate a TclOO definition body. With `src = Some((file, line_base))`
@@ -4499,8 +4620,8 @@ impl Interp {
         )
     }
 
-    pub(crate) fn discard_traced_array_element(&self, name: &[u8]) {
-        crate::vars::discard_traced_array_element(
+    pub(crate) fn discard_trace_binding(&self, name: &[u8]) {
+        crate::vars::discard_trace_binding(
             &mut self.frames.borrow_mut(),
             &mut self.namespaces.borrow_mut(),
             self.current_ns.get(),
@@ -4611,14 +4732,14 @@ impl Interp {
                 level: Some(level),
                 base: name.clone(),
                 link_elem: None,
+                detached: None,
             };
             victims.extend(self.cell_unset_traces(&home, None, &name, b""));
             let elements = self
                 .frames
                 .borrow()
                 .table(level)
-                .and_then(|t| t.array_names(&name))
-                .map(|keys| keys.into_iter().map(<[u8]>::to_vec).collect::<Vec<_>>())
+                .and_then(|t| t.physical_array_names(&name))
                 .unwrap_or_default();
             for elem in elements {
                 victims.extend(self.cell_unset_traces(&home, Some(&elem), &name, &elem));
@@ -4791,7 +4912,13 @@ impl Interp {
         // (tclVar.c). The elements have to be read while the array is still
         // there.
         let elements = if !self.traces.borrow().traces.is_empty() && elem.is_none() {
-            self.array_names(&base).unwrap_or_default()
+            crate::vars::physical_array_names(
+                &self.frames.borrow(),
+                &self.namespaces.borrow(),
+                self.current_ns.get(),
+                &base,
+            )
+            .unwrap_or_default()
         } else {
             Vec::new()
         };
@@ -4801,24 +4928,29 @@ impl Interp {
             && key
                 .as_ref()
                 .is_some_and(|home| home.link_elem.is_none() && self.env_trace_reaches(home));
-        let existed = crate::vars::unset(
+        let result = crate::vars::unset(
             &mut self.frames.borrow_mut(),
             &mut self.namespaces.borrow_mut(),
             self.current_ns.get(),
             name,
             self.runtime_version().traces_recover_linked_array_element(),
         );
-        if existed && unsets_env {
+        if result.is_ok() && unsets_env {
             self.disarm_env_trace();
         }
-        if let (true, Some(home)) = (existed, key) {
+        let had_cell = matches!(
+            result,
+            Ok(()) | Err(tcl_cmd_core::VarMiss::UndefinedElement)
+        );
+        if let Some(home) = key.filter(|home| had_cell || home.detached.is_some()) {
+            let first_new_trace = self.traces.borrow().next_var_trace_id;
             let access = self.trace_access(name, &base, elem.as_deref(), &home, true);
-            self.fire_var_trace_resolved(&home, &access, b"unset");
             // Then, for a whole-array unset, each element cell in turn.
             let per_element: Vec<VarTeardownCallback> = elements
                 .iter()
                 .flat_map(|e| self.cell_unset_traces(&home, Some(e), &access.reported, e))
                 .collect();
+            self.fire_var_trace_resolved(&home, &access, b"unset");
             self.fire_unset_callbacks(per_element);
             // The variable (and its traces) go away — drop every trace on it
             // (C frees the Var's trace list on unset). Element unset drops only
@@ -4826,29 +4958,14 @@ impl Interp {
             // alias for an element (`upvar #0 a(k) e; unset e`) is an element
             // unset, so the element comes from the access shape, not the
             // spelling.
-            let mut t = self.traces.borrow_mut();
-            let before = t.traces.len();
-            match access.match_elem.as_deref() {
-                Some(e) => t.traces.retain(|v| {
-                    !(crate::cmd_trace::same_variable(v, &home.base, home.ns, home.level)
-                        && v.elem.as_deref() == Some(e))
-                }),
-                None => t.traces.retain(|v| {
-                    !crate::cmd_trace::same_variable(v, &home.base, home.ns, home.level)
-                }),
-            }
-            let removed = t.traces.len() != before;
-            drop(t);
-            if removed {
-                self.invalidate_guard_domain(GuardDomain::VariableTrace);
-            }
+            self.retire_unset_traces(&home, access.match_elem.as_deref(), first_new_trace);
         }
-        existed
+        result.is_ok()
     }
 
     /// `unset name(key)` — returns whether it existed.
     pub(crate) fn var_unset_elem(&mut self, name: &[u8], key: &[u8]) -> bool {
-        self.var_unset_elem_reported(name, None, key)
+        self.var_unset_elem_result(name, None, key).is_ok()
     }
 
     /// [`Self::var_unset_elem`], with `reported` (when given) as the name the
@@ -4861,18 +4978,29 @@ impl Interp {
         reported: Option<&[u8]>,
         key: &[u8],
     ) -> bool {
+        self.var_unset_elem_result(name, reported, key).is_ok()
+    }
+
+    pub(crate) fn var_unset_elem_result(
+        &mut self,
+        name: &[u8],
+        reported: Option<&[u8]>,
+        key: &[u8],
+    ) -> Result<(), tcl_cmd_core::VarMiss> {
         // Resolved before the removal — see [`Self::var_unset`].
         let trace_key = self
             .traces_may_observe(name)
             .then(|| self.trace_identity(name));
-        let existed = crate::vars::unset_elem(
+        let result = crate::vars::unset_elem(
             &mut self.frames.borrow_mut(),
             &mut self.namespaces.borrow_mut(),
             self.current_ns.get(),
             name,
             key,
         );
-        if let (true, Some(home)) = (existed, trace_key) {
+        if let (Ok(()) | Err(tcl_cmd_core::VarMiss::UndefinedElement), Some(home)) =
+            (result, trace_key)
+        {
             let access = if let Some(reported) = reported {
                 self.trace_access(reported, reported, Some(key), &home, true)
             } else {
@@ -4882,21 +5010,32 @@ impl Interp {
                 spelling.push(b')');
                 self.trace_access(&spelling, name, Some(key), &home, true)
             };
+            let first_new_trace = self.traces.borrow().next_var_trace_id;
             self.fire_var_trace_resolved(&home, &access, b"unset");
-            // Drop this element's traces (whole-array traces survive).
-            let mut t = self.traces.borrow_mut();
-            let before = t.traces.len();
-            t.traces.retain(|v| {
-                !(crate::cmd_trace::same_variable(v, &home.base, home.ns, home.level)
-                    && v.elem.as_deref() == Some(key))
-            });
-            let removed = t.traces.len() != before;
-            drop(t);
-            if removed {
-                self.invalidate_guard_domain(GuardDomain::VariableTrace);
-            }
+            self.retire_unset_traces(&home, Some(key), first_new_trace);
         }
-        existed
+        result
+    }
+
+    /// Retire registrations on the old binding after its unset callbacks run.
+    fn retire_unset_traces(
+        &self,
+        home: &crate::vars::TraceHome,
+        elem: Option<&[u8]>,
+        first_new_trace: u64,
+    ) {
+        let mut traces = self.traces.borrow_mut();
+        let before = traces.traces.len();
+        traces.traces.retain(|trace| {
+            trace.id >= first_new_trace
+                || !crate::cmd_trace::same_trace_home(trace, home)
+                || elem.is_some_and(|key| trace.elem.as_deref() != Some(key))
+        });
+        let removed = traces.traces.len() != before;
+        drop(traces);
+        if removed {
+            self.invalidate_guard_domain(GuardDomain::VariableTrace);
+        }
     }
 
     /// Invoke every variable trace matching `(base, elem, op)`, as
@@ -4913,6 +5052,9 @@ impl Interp {
         // matches every spelling of the variable it is on (`::v` vs `v`, an
         // `upvar` alias, and the 8.x namespace-scope fallback).
         let home = self.trace_identity(base);
+        if elem.is_some() && home.link_elem.is_some() {
+            return false;
+        }
         let access = self.trace_access(base, base, elem, &home, false);
         self.fire_var_trace_resolved(&home, &access, op)
     }
@@ -4957,7 +5099,7 @@ impl Interp {
                 match_elem: Some(k.to_vec()),
                 report_elem: recover.then(|| k.to_vec()),
                 spelling_elem: None,
-                whole_array: recover,
+                whole_array: recover && home.detached.is_none(),
             },
             (None, None) => TraceAccess {
                 reported: base.to_vec(),
@@ -4978,12 +5120,11 @@ impl Interp {
         access: &TraceAccess,
         op: &[u8],
     ) -> bool {
-        let (access_ns, access_frame_level, base) = (home.ns, home.level, home.base.as_slice());
         let elem = access.match_elem.as_deref();
         let reported = access.reported.as_slice();
         // The cell this access reaches, and the array cell containing it — C's
         // `varPtr` and `arrayPtr`, each with its own `VAR_TRACE_ACTIVE`.
-        let cell = crate::cmd_trace::VarTraceScope::cell(base, elem, access_ns, access_frame_level);
+        let cell = crate::cmd_trace::VarTraceScope::cell(home, elem);
         let traces = self.traces.borrow();
         // "If there are already similar trace functions active for the
         // variable, don't call them again" — C's early return on
@@ -5001,7 +5142,7 @@ impl Interp {
         let whole_array = access.whole_array && !array_active;
         let any = traces.traces.iter().any(|trace| {
             (trace.elem.is_some() || whole_array)
-                && crate::cmd_trace::matches(trace, base, elem, op, access_ns, access_frame_level)
+                && crate::cmd_trace::matches(trace, home, elem, op)
         });
         drop(traces);
         if !(any || (whole_array && self.env_trace_reaches(home))) {
@@ -5036,9 +5177,7 @@ impl Interp {
                 .iter()
                 .rev()
                 .filter(|trace| trace.elem.is_none() == whole_array_group)
-                .filter(|trace| {
-                    crate::cmd_trace::matches(trace, base, elem, op, access_ns, access_frame_level)
-                })
+                .filter(|trace| crate::cmd_trace::matches(trace, home, elem, op))
                 .map(|trace| trace.id)
                 .collect();
             for id in order {
@@ -5658,7 +5797,7 @@ impl Interp {
             drop_fresh(args);
             self.traces.borrow_mut().firing_exec_traces.push(id);
             self.clear_return_options();
-            let c = self.eval_str(&line);
+            let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
                 // The callback's result becomes the command's result; abort.
@@ -5738,7 +5877,7 @@ impl Interp {
             drop_fresh(args);
             self.traces.borrow_mut().firing_exec_traces.push(id);
             self.clear_return_options();
-            let c = self.eval_str(&line);
+            let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
                 override_code = Some(c);
@@ -6548,15 +6687,19 @@ impl Interp {
     }
 
     /// `upvar` — link `local` in the current frame to the resolved `target`.
-    pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) {
-        self.note_variable_link(local, &target.name);
-        crate::vars::make_upvar(
+    pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) -> bool {
+        let target_name = target.name.clone();
+        let installed = crate::vars::make_upvar(
             &mut self.frames.borrow_mut(),
             &mut self.namespaces.borrow_mut(),
             self.current_ns.get(),
             target,
             local,
         );
+        if installed {
+            self.note_variable_link(local, &target_name);
+        }
+        installed
     }
 
     /// The storage resolver's lifetime check for an `upvar` alias.
@@ -6572,15 +6715,19 @@ impl Interp {
 
     /// `upvar … target ns::tail` — install the link as namespace variable
     /// `home_ns::tail` (a qualified local name).
-    pub(crate) fn make_upvar_in(&mut self, home_ns: NsId, tail: &[u8], target: Link) {
-        self.note_variable_link(tail, &target.name);
-        crate::vars::make_upvar_in(
+    pub(crate) fn make_upvar_in(&mut self, home_ns: NsId, tail: &[u8], target: Link) -> bool {
+        let target_name = target.name.clone();
+        let installed = crate::vars::make_upvar_in(
             &mut self.frames.borrow_mut(),
             &mut self.namespaces.borrow_mut(),
             home_ns,
             tail,
             target,
         );
+        if installed {
+            self.note_variable_link(tail, &target_name);
+        }
+        installed
     }
 
     // result
@@ -7052,15 +7199,14 @@ impl Interp {
     /// coroutine handoff installs the resuming side's context: a single swap is
     /// its own inverse, so resume (caller→coro) and yield (coro→caller) each
     /// call it once. The shared *definitions* (namespaces, commands, classes,
-    /// channels, the result object) are not swapped — coroutines share them.
+    /// channels, the result object, and the script filename) are shared.
     pub(crate) fn swap_coro_ctx(&self, ctx: &mut CoroContext) {
         {
             let mut f = self.frames.borrow_mut();
             std::mem::swap(&mut *f, &mut ctx.frames);
         }
         std::mem::swap(&mut *self.cmd_frames.borrow_mut(), &mut ctx.cmd_frames);
-        std::mem::swap(&mut *self.script_stack.borrow_mut(), &mut ctx.script_stack);
-        std::mem::swap(&mut *self.arg_lines.borrow_mut(), &mut ctx.arg_lines);
+        std::mem::swap(&mut *self.arg_locs.borrow_mut(), &mut ctx.arg_locs);
         std::mem::swap(&mut *self.exc.borrow_mut(), &mut ctx.exc);
         std::mem::swap(&mut *self.error_stack.borrow_mut(), &mut ctx.error_stack);
         self.oo.borrow_mut().swap_exec(&mut ctx.oo);
@@ -7382,7 +7528,7 @@ impl Interp {
             .borrow()
             .traces
             .iter()
-            .any(|t| crate::cmd_trace::matches(t, &home.base, None, b"write", home.ns, home.level))
+            .any(|t| crate::cmd_trace::matches(t, &home, None, b"write"))
     }
 
     /// Append the `(procedure "NAME" line N)` / `(lambda term "..." line N)`
@@ -8059,6 +8205,8 @@ impl Interp {
         if let Some(f) = owned {
             self.cmd_frames.borrow_mut().push(f);
         }
+        // Commands in an evaluated script start their own usage rewrites.
+        let rewrite = self.ensemble_rewrite.take();
         let mut last = Code::Ok;
         let commands = script.parse(self.lexer_config());
         if commands.is_empty() {
@@ -8078,12 +8226,15 @@ impl Interp {
                 break; // error/return/break/continue propagate up
             }
         }
+        *self.ensemble_rewrite.borrow_mut() = rewrite;
         if pushed {
             self.cmd_frames.borrow_mut().pop();
         }
         self.evaluation.set(outer_evaluation);
         self.proc_body.set(outer_proc_body);
-        self.eval_depth.set(self.eval_depth.get() - 1);
+        let depth = self.eval_depth.get() - 1;
+        self.eval_depth.set(depth);
+        self.cancellation.borrow_mut().finish_evaluation(depth == 0);
         last
     }
 
@@ -8093,7 +8244,6 @@ impl Interp {
         if self.eval_depth.get() != 0 {
             return;
         }
-        self.cancellation.borrow_mut().reset();
         // Publish the accumulated trace to the globals so an uncaught error
         // leaves `::errorInfo`/`::errorCode` set, exactly as a `catch` would.
         if code == Code::Error {
@@ -8190,15 +8340,15 @@ impl Interp {
     /// pushes a cmdframe — `info frame` reports `line 3` for the body's 3rd line,
     /// not the enclosing command's line).
     pub(crate) fn eval_control_body(&mut self, body: *mut TclObj) -> Code {
-        let inline = self
-            .compiled_control_body
-            .take()
-            .unwrap_or_else(|| self.in_proc());
+        let compiled = self.compiled_control_body.take();
+        let inline = compiled.unwrap_or_else(|| self.in_proc());
         if crate::list::is_pure_list(body) {
             let frame = self.unlocated_frame();
             return self.dispatch_list_obj(body, frame);
         }
-        if let Some((file, line)) = self.arg_loc(body) {
+        // A compiled literal can advance its enclosing frame even when it
+        // has only a procedure-relative line, as on stdin.
+        if let Some((file, line)) = self.literal_arg_loc(body, compiled == Some(true)) {
             // A command the release compiles inline (inside a proc where its
             // caller cannot say) runs its literal body in the **same** `info
             // frame` level — no new frame, the shared frame's line just
@@ -8268,6 +8418,29 @@ impl Interp {
     /// enclosing file + the list word's line, to derive its sub-bodies' lines.
     pub(crate) fn arg_location(&self, obj: *mut TclObj) -> Option<(Option<Rc<[u8]>>, u32)> {
         self.arg_loc(obj)
+    }
+
+    /// Locate a literal word by its index in the original call (or its last
+    /// word when `index` is `None`). Definition subcommands may receive a
+    /// tail of that call's argument vector.
+    pub(crate) fn original_arg_location(
+        &self,
+        argv: &[*mut TclObj],
+        index: Option<usize>,
+    ) -> Option<(Rc<[u8]>, u32)> {
+        let argv_end = argv.as_ptr_range().end;
+        self.arg_locs
+            .borrow()
+            .iter()
+            .rev()
+            .find(|loc| {
+                loc.argv_end == argv_end
+                    && match index {
+                        Some(index) => loc.index == index,
+                        None => argv.last() == Some(&loc.obj),
+                    }
+            })
+            .and_then(|loc| loc.file.clone().map(|file| (file, loc.line)))
     }
 
     /// Point the current shared frame's `line_base` at `line` (a condition word's
@@ -8371,11 +8544,30 @@ impl Interp {
     /// reporting its own line once the substitution returns.
     fn eval_command_subst(&mut self, src: &[u8], script: &[u8]) -> Code {
         let offset = (script.as_ptr() as usize).wrapping_sub(src.as_ptr() as usize);
+        let source = self.evaluation.get() == CommandEvaluation::Direct
+            && self
+                .cmd_frames
+                .borrow()
+                .last()
+                .is_some_and(|frame| frame.kind == FrameKind::Source);
+        let file = if source {
+            self.normalised_script_filename()
+        } else {
+            None
+        };
         let saved = {
             let mut frames = self.cmd_frames.borrow_mut();
             match frames.last_mut() {
                 Some(top) if offset <= src.len() => {
-                    let saved = (top.line_base, top.line, std::mem::take(&mut top.cmd));
+                    let saved = (
+                        top.line_base,
+                        top.line,
+                        std::mem::take(&mut top.cmd),
+                        top.file.clone(),
+                    );
+                    if let Some(file) = file {
+                        top.file = Some(file);
+                    }
                     // Shift the body-relative base so the inner script's line 1
                     // maps to the bracket's file-absolute line.
                     top.line_base = (top.line_base + line_of(src, offset)).saturating_sub(1);
@@ -8392,11 +8584,12 @@ impl Interp {
         if code == Code::Error && self.evaluation.get() == CommandEvaluation::Direct {
             self.clear_error_logged();
         }
-        if let Some((line_base, line, cmd)) = saved {
+        if let Some((line_base, line, cmd, file)) = saved {
             if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
                 top.line_base = line_base;
                 top.line = line;
                 top.cmd = cmd;
+                top.file = file;
             }
         }
         code
@@ -8460,7 +8653,9 @@ impl Interp {
             // SAFETY: live element; take an owning +1 for the call.
             unsafe { obj::incr_ref_count(e) };
         }
+        let rewrite = self.ensemble_rewrite.take();
         let code = self.dispatch(&elems);
+        *self.ensemble_rewrite.borrow_mut() = rewrite;
         release_all(&elems);
         self.cmd_frames.borrow_mut().pop();
         code
@@ -8588,7 +8783,7 @@ impl Interp {
 
         for w in words {
             let word_line = cmd_line + count_newlines(&src[w0..w.start.min(src.len())]);
-            let is_literal = matches!(w.body, parse::WordBody::Literal(_));
+            let is_literal = w.is_literal();
             let obj = match self.substitute_word(src, &w.body) {
                 Ok(o) => o, // owned (+1)
                 Err(code) => {
@@ -8653,34 +8848,28 @@ impl Interp {
             return Code::Ok;
         }
 
-        // TIP 280 LABC: record each literal argument's obj → (file, line) so a
-        // later `eval`/`uplevel`/`proc`-body of that obj reports `type source`.
+        // TIP 280 LABC: keep the word's line and any source file for a command
+        // that evaluates the argument as a script.
         // Popped after dispatch (dynamic scope; the objs live until then).
-        let pushed = labc.len();
-        if pushed > 0 {
-            let mut locs = self.arg_locs.borrow_mut();
-            for &idx in &labc {
-                locs.push((argv[idx], file.clone(), arg_lines[idx]));
-            }
-        }
-        *self.arg_lines.borrow_mut() = arg_lines;
         if !compiled || literals.first() != Some(&0) {
             literals.clear();
         }
-        let compiled_pushed = literals.len();
-        if compiled_pushed > 0 {
-            let base = argv.as_ptr() as usize;
-            self.compiled_literals
-                .borrow_mut()
-                .extend(literals.iter().map(|&idx| (base, idx)));
+        let located = if file.is_some() {
+            labc.as_slice()
+        } else if self.compiles_locals() {
+            literals.as_slice()
+        } else {
+            &[]
+        };
+        let pushed = located.len();
+        if pushed > 0 {
+            self.push_arg_locations(&argv, &arg_lines, file.as_ref(), located);
         }
-
-        let code = self.dispatch(&argv);
-        if compiled_pushed > 0 {
-            let mut literals = self.compiled_literals.borrow_mut();
-            let keep = literals.len() - compiled_pushed;
-            literals.truncate(keep);
-        }
+        let code = if literals.is_empty() {
+            self.dispatch(&argv)
+        } else {
+            self.dispatch_with_literals(&argv, literals.into_iter())
+        };
         if pushed > 0 {
             let mut locs = self.arg_locs.borrow_mut();
             let keep = locs.len() - pushed;
@@ -8689,6 +8878,66 @@ impl Interp {
         // Safe to release argv now: a command that made an argv element its
         // result did so via set_obj_result, which holds an independent +1.
         release_all(&argv);
+        code
+    }
+
+    /// Finish building location entries before dispatch can recurse.
+    fn push_arg_locations(
+        &self,
+        argv: &[*mut TclObj],
+        arg_lines: &[u32],
+        file: Option<&Rc<[u8]>>,
+        indices: &[usize],
+    ) {
+        let mut locations = self.arg_locs.borrow_mut();
+        let argv_end = argv.as_ptr_range().end;
+        locations.extend(indices.iter().map(|&index| ArgLoc {
+            obj: argv[index],
+            file: file.cloned(),
+            line: arg_lines[index],
+            argv_end,
+            index,
+        }));
+    }
+
+    /// Record the literal operands an alias passes on against its target's
+    /// argument vector, each at its index in the original call. Returns the
+    /// table length to restore after the dispatch.
+    fn forward_arg_locations(&self, argv: &[*mut TclObj], target_argv: &[*mut TclObj]) -> usize {
+        let mut locations = self.arg_locs.borrow_mut();
+        let keep = locations.len();
+        let argv_end = argv.as_ptr_range().end;
+        let target_end = target_argv.as_ptr_range().end;
+        for at in 0..keep {
+            let loc = &locations[at];
+            if loc.argv_end == argv_end && argv[1..].contains(&loc.obj) {
+                let forwarded = ArgLoc {
+                    obj: loc.obj,
+                    file: loc.file.clone(),
+                    line: loc.line,
+                    argv_end: target_end,
+                    index: loc.index,
+                };
+                locations.push(forwarded);
+            }
+        }
+        keep
+    }
+
+    fn dispatch_with_literals(
+        &mut self,
+        argv: &[*mut TclObj],
+        literal_indices: impl Iterator<Item = usize>,
+    ) -> Code {
+        let base = argv.as_ptr() as usize;
+        let keep = {
+            let mut literals = self.compiled_literals.borrow_mut();
+            let keep = literals.len();
+            literals.extend(literal_indices.map(|idx| (base, idx)));
+            keep
+        };
+        let code = self.dispatch(argv);
+        self.compiled_literals.borrow_mut().truncate(keep);
         code
     }
 
@@ -8897,12 +9146,20 @@ impl Interp {
     /// The recorded TIP 280 source location of a script obj (C's `lineLABCPtr`
     /// lookup), or `None` for a dynamic/computed script. Scans newest-first.
     fn arg_loc(&self, obj: *mut TclObj) -> Option<(Option<Rc<[u8]>>, u32)> {
+        self.literal_arg_loc(obj, false)
+    }
+
+    fn literal_arg_loc(
+        &self,
+        obj: *mut TclObj,
+        include_fileless: bool,
+    ) -> Option<(Option<Rc<[u8]>>, u32)> {
         self.arg_locs
             .borrow()
             .iter()
             .rev()
-            .find(|(o, _, _)| *o == obj)
-            .map(|(_, f, l)| (f.clone(), *l))
+            .find(|loc| loc.obj == obj && (include_fileless || loc.file.is_some()))
+            .map(|loc| (loc.file.clone(), loc.line))
     }
 
     /// Look up `argv[0]` and invoke it; on a miss, fall to the `unknown` handler
@@ -8994,6 +9251,9 @@ impl Interp {
             }
             code
         };
+        self.cancellation
+            .borrow_mut()
+            .finish_evaluation(self.eval_depth.get() == 0);
         self.charge_result(code)
     }
 
@@ -9189,7 +9449,7 @@ impl Interp {
             line.extend_from_slice(&obj_bytes(args));
             drop_fresh(args);
             self.clear_return_options();
-            let c = self.eval_str(&line);
+            let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
             if c != Code::Ok {
                 outcome = Some(c);
                 break;
@@ -9230,56 +9490,56 @@ impl Interp {
                 return code;
             }
         }
-        // Command miss: dispatch through the current namespace's `namespace
-        // unknown` handler if it has a custom one, else the global `unknown`
-        // command (and only if we're not already resolving `unknown` itself).
-        if name != b"unknown" {
-            // A custom unknown handler is a command *prefix* (a list), invoked as
-            // `handler… name args…`. The current namespace's handler wins; a
-            // namespace with none falls back to the global namespace's (which a
-            // script can set to override `::unknown`), else the `unknown` command.
-            let ns_handler = {
-                let ns = self.namespaces.borrow();
-                let cur = self.current_ns.get();
-                ns.unknown_handler(cur).map(<[u8]>::to_vec).or_else(|| {
-                    (cur != GLOBAL)
-                        .then(|| ns.unknown_handler(GLOBAL).map(<[u8]>::to_vec))
-                        .flatten()
-                })
-            };
-            if let Some(handler) = ns_handler {
-                if let Ok(prefix) = crate::parse::split_list(&handler) {
-                    let mut new_argv: Vec<*mut TclObj> =
-                        Vec::with_capacity(prefix.len() + argv.len());
-                    for w in &prefix {
-                        let o = new_string(w);
-                        unsafe { obj::incr_ref_count(o) };
-                        new_argv.push(o);
-                    }
-                    for &a in argv {
-                        unsafe { obj::incr_ref_count(a) };
-                        new_argv.push(a);
-                    }
-                    let code = self.dispatch(&new_argv);
-                    release_all(&new_argv);
-                    return code;
+        // A custom unknown handler is a command *prefix* (a list), invoked as
+        // `handler… name args…`. The current namespace's handler wins; a
+        // namespace with none falls back to the global namespace's (which a
+        // script can set to override `::unknown`), else the `unknown` command.
+        let ns_handler = {
+            let ns = self.namespaces.borrow();
+            let cur = self.current_ns.get();
+            ns.unknown_handler(cur).map(<[u8]>::to_vec).or_else(|| {
+                (cur != GLOBAL)
+                    .then(|| ns.unknown_handler(GLOBAL).map(<[u8]>::to_vec))
+                    .flatten()
+            })
+        };
+        if let Some(handler) = ns_handler {
+            if let Ok(prefix) = crate::parse::split_list(&handler) {
+                if !prefix.first().is_some_and(|head| {
+                    self.resolve_dispatchable(self.current_ns.get(), head)
+                        .is_some()
+                }) {
+                    return self.invalid_command(&name);
                 }
-            }
-            let unk = self.resolve_dispatchable(GLOBAL, b"unknown");
-            if let Some(unk) = unk {
-                let mut new_argv: Vec<*mut TclObj> = Vec::with_capacity(argv.len() + 1);
-                let head = new_string(b"unknown");
-                // SAFETY: fresh + live argv elements; take the owning +1.
-                unsafe { obj::incr_ref_count(head) };
-                new_argv.push(head);
+                let mut new_argv: Vec<*mut TclObj> = Vec::with_capacity(prefix.len() + argv.len());
+                for w in &prefix {
+                    let o = new_string(w);
+                    unsafe { obj::incr_ref_count(o) };
+                    new_argv.push(o);
+                }
                 for &a in argv {
                     unsafe { obj::incr_ref_count(a) };
                     new_argv.push(a);
                 }
-                let code = self.invoke(unk, &new_argv);
+                let code = self.dispatch(&new_argv);
                 release_all(&new_argv);
                 return code;
             }
+        }
+        let unk = self.resolve_dispatchable(GLOBAL, b"::unknown");
+        if let Some(unk) = unk {
+            let mut new_argv: Vec<*mut TclObj> = Vec::with_capacity(argv.len() + 1);
+            let head = new_string(b"::unknown");
+            // SAFETY: fresh + live argv elements; take the owning +1.
+            unsafe { obj::incr_ref_count(head) };
+            new_argv.push(head);
+            for &a in argv {
+                unsafe { obj::incr_ref_count(a) };
+                new_argv.push(a);
+            }
+            let code = self.invoke(unk, &new_argv);
+            release_all(&new_argv);
+            return code;
         }
         self.invalid_command(&name)
     }
@@ -9534,6 +9794,31 @@ impl Interp {
     /// `kid hidd extra` is `"kid hidden"`, not `"kid hidd"` (tclsh
     /// 8.6.16 / 9.0.4-pinned). Written word for the command, canonical word
     /// for the subcommand.
+    fn dispatch_child_alias(&mut self, child: &[u8], argv: &[*mut TclObj]) -> Code {
+        let usage = tcl_cmd_core::alias::child_alias_usage(self.runtime_version());
+        let Some(alias) = argv.get(2).map(|&word| obj_bytes(word)) else {
+            return self.child_wrong_args(argv, usage.as_bytes());
+        };
+        let path = [child.to_vec()];
+        let [target, args @ ..] = &argv[3..] else {
+            return crate::cmd_alias::alias_describe(self, &path, &alias);
+        };
+        let target = obj_bytes(*target);
+        if target.is_empty() {
+            return if args.is_empty() {
+                crate::cmd_alias::alias_delete(self, &path, &alias)
+            } else {
+                self.child_wrong_args(argv, usage.as_bytes())
+            };
+        }
+        let prefix = args.iter().map(|&a| obj_bytes(a)).collect();
+        let Some(token) = self.install_parent_alias(child, &alias, target, prefix) else {
+            return self.error(b"could not find interpreter");
+        };
+        self.set_result_bytes(&token);
+        Code::Ok
+    }
+
     fn child_wrong_args(&mut self, argv: &[*mut TclObj], tail: &[u8]) -> Code {
         let mut message = b"wrong # args: should be \"".to_vec();
         message.extend_from_slice(&invoked_word(argv));
@@ -9650,28 +9935,9 @@ impl Interp {
                 if argv.len() != 2 {
                     return self.child_wrong_args(argv, b" aliases");
                 }
-                let names = self
-                    .with_child(name, |c| c.alias_names())
-                    .unwrap_or_default();
-                let elems: Vec<*mut TclObj> =
-                    names.iter().map(|n| obj::new_string_bytes(n)).collect();
-                self.set_result(crate::list::new_list_obj(&elems));
-                Code::Ok
+                crate::cmd_alias::alias_list(self, &[name.to_vec()])
             }
-            // `$child alias srcCmd targetCmd ?arg ...?` — a cross-interp alias in
-            // the child delegating to `targetCmd` in this (parent) interp. (The
-            // target is implicitly the parent, so there is no target-path arg.)
-            b"alias" => {
-                if argv.len() < 4 {
-                    return self.child_wrong_args(argv, b" alias aliasName ?targetName? ?arg ...?");
-                }
-                let alias = obj_bytes(argv[2]);
-                let target = obj_bytes(argv[3]);
-                let prefix: Vec<Vec<u8>> = argv[4..].iter().map(|&a| obj_bytes(a)).collect();
-                self.install_parent_alias(name, &alias, target, prefix);
-                self.set_result(obj::new_string_bytes(&alias));
-                Code::Ok
-            }
+            b"alias" => self.dispatch_child_alias(name, argv),
             // `$child recursionlimit ?newlimit?` — the path-less child form.
             b"recursionlimit" => {
                 if argv.len() > 3 {
@@ -10343,16 +10609,21 @@ impl Interp {
             self.hide_command(name.as_bytes(), name.as_bytes());
         }
         self.scrub_host_globals_for_safe();
-        // A safe interp's `clock` is aliased to the parent's, so date/time
-        // formatting works without the child reaching the timezone files.
-        self.ns_register(
-            b"clock",
-            Command::ParentAlias {
-                target: b"clock".to_vec(),
-                prefix: Vec::new(),
-                identity: Rc::new(()),
-            },
-        );
+        // Use the parent's clock for timezone data. Tcl 8.4 exposes it as
+        // an ordinary command; later releases expose its alias token as well.
+        if self.runtime_version() == tcl_dialect::TclVersion::V8_4 {
+            self.ns_register(
+                b"clock",
+                Command::ParentAlias {
+                    target: b"clock".to_vec(),
+                    prefix: Vec::new(),
+                    identity: Rc::new(()),
+                },
+            );
+        } else {
+            self.install_alias_binding(b"clock", b"clock".to_vec(), Vec::new(), true)
+                .expect("the safe child clock alias targets its parent");
+        }
         self.is_safe.set(true);
     }
 
@@ -10685,9 +10956,6 @@ impl Interp {
             .borrow_mut()
             .error()
             .map(|(message, code)| (message.to_vec(), code))?;
-        if self.eval_depth.get() == 0 {
-            self.cancellation.borrow_mut().reset();
-        }
         Some(self.error_with_code(&message, &code))
     }
 
@@ -10973,7 +11241,8 @@ impl Interp {
             ProcFrame::Method { kind, owner, what } => {
                 let method = match what {
                     MethodFrameWhat::Named(n) => n.to_vec(),
-                    MethodFrameWhat::Constructor | MethodFrameWhat::Destructor => Vec::new(),
+                    MethodFrameWhat::Constructor => b"<constructor>".to_vec(),
+                    MethodFrameWhat::Destructor => b"<destructor>".to_vec(),
                 };
                 Some((method, kind.to_vec(), owner.to_vec()))
             }
@@ -11028,6 +11297,9 @@ impl Interp {
             .native
             .filter(|_| self.traces.borrow().step_active.is_empty());
         self.clear_return_options();
+        // The usage rewrite belongs to the call's arity check. The body runs
+        // its own commands in a separate scope.
+        let rewrite = self.ensemble_rewrite.take();
         let code = match native {
             Some(entry) => match self.run_native_body(entry, call_args, proc_frame) {
                 Ok(code) => code,
@@ -11035,6 +11307,7 @@ impl Interp {
             },
             None => self.eval_proc_body(body, proc_frame),
         };
+        *self.ensemble_rewrite.borrow_mut() = rewrite;
         // The frame's local variables (and any traces on them) die with it.
         let proc_level = self.frames.borrow().current_level();
         // Capture `[info level 0]` (the invocation words) before the frame is
@@ -11196,7 +11469,7 @@ impl Interp {
         token: &crate::ensemble::EnsembleToken,
         argv: &[*mut TclObj],
     ) -> Code {
-        let mut current = token.config();
+        let mut current = token.config_for(self.runtime_version());
         let mut reparsed = false;
         loop {
             // Re-read every structural field after an empty `-unknown` result:
@@ -11227,6 +11500,8 @@ impl Interp {
                         .map(|(_, p)| p.clone())
                 });
                 let default_target = mapped.is_none();
+                let accepts_compiled_target =
+                    !default_target && token.shipped_name().is_some() && cfg.parameters.is_empty();
                 let prefix: Vec<Vec<u8>> = mapped.unwrap_or_else(|| {
                     let mut t = self.namespaces.borrow().qualified_name(cfg.ns);
                     if cfg.ns != GLOBAL {
@@ -11235,17 +11510,13 @@ impl Interp {
                     t.extend_from_slice(resolved);
                     vec![t]
                 });
-                // Spell-fix the subcommand to its resolved name in the recorded
-                // source, so an abbreviated `ev` is reported as `event` (C's
-                // `TclSpellFix`).
-                let mut source: Vec<Vec<u8>> = argv.iter().map(|&a| obj_bytes(a)).collect();
-                source[layout.subcommand] = resolved.clone();
                 return self.dispatch_ensemble_target(
                     &prefix,
                     argv,
                     &layout,
-                    source,
+                    Some(resolved),
                     default_target.then_some(resolved.as_slice()),
+                    accepts_compiled_target,
                 );
             }
             // Miss: try the `-unknown` handler once.
@@ -11253,7 +11524,7 @@ impl Interp {
                 reparsed = true;
                 match self.ensemble_unknown(token, cfg, argv) {
                     EnsembleUnknown::Prefix(prefix) => {
-                        let live = token.config();
+                        let live = token.config_for(self.runtime_version());
                         let Some(live_layout) = tcl_cmd_core::ensemble::invocation_layout(
                             argv.len(),
                             1,
@@ -11268,17 +11539,17 @@ impl Interp {
                             m.extend_from_slice(b" subcommand ?arg ...?\"");
                             return self.error(&m);
                         };
-                        let source: Vec<Vec<u8>> = argv.iter().map(|&a| obj_bytes(a)).collect();
                         return self.dispatch_ensemble_target(
                             &prefix,
                             argv,
                             &live_layout,
-                            source,
                             None,
+                            None,
+                            false,
                         );
                     }
                     EnsembleUnknown::Reparse => {
-                        current = token.config();
+                        current = token.config_for(self.runtime_version());
                         continue;
                     }
                     EnsembleUnknown::Failed(code) => return code,
@@ -11322,8 +11593,9 @@ impl Interp {
         prefix: &[Vec<u8>],
         argv: &[*mut TclObj],
         layout: &tcl_cmd_core::ensemble::InvocationLayout,
-        source: Vec<Vec<u8>>,
+        resolved_subcommand: Option<&[u8]>,
         default_name: Option<&[u8]>,
+        accepts_compiled_target: bool,
     ) -> Code {
         let default_target_was_missing = default_name.is_some()
             && self
@@ -11351,8 +11623,41 @@ impl Interp {
         // ensemble command, its `-parameters`, and the subcommand word (`2 +
         // nparams`) are removed; the target prefix + `-parameters` are inserted.
         let nparams = layout.parameters.len();
-        let is_root = self.begin_ensemble_rewrite(source, layout.arguments, prefix.len() + nparams);
-        let code = self.dispatch(&new_argv);
+        let is_root = self.begin_ensemble_rewrite(layout.arguments, prefix.len() + nparams, || {
+            argv.iter()
+                .enumerate()
+                .map(|(index, &word)| match resolved_subcommand {
+                    // Spell-fix an abbreviation in usage messages (C's TclSpellFix).
+                    Some(spelling) if index == layout.subcommand => {
+                        Owned::fresh(new_string(spelling))
+                    }
+                    // SAFETY: argv owns a live reference to each word.
+                    _ => unsafe { Owned::retain_live(word) },
+                })
+                .collect()
+        });
+        let literals = match prefix {
+            [target]
+                if accepts_compiled_target && self.shipped_builtin_generation(target).is_some() =>
+            {
+                self.compiled_exception_words(argv)
+                    .filter(|literals| literals[layout.subcommand])
+            }
+            _ => None,
+        };
+        let code = if let Some(literals) = literals {
+            // The source ensemble's compiler and its implementation command
+            // share the callback rules. Carry the original literal arguments
+            // through this stock one-command rewrite.
+            let operand_literals = literals
+                .into_iter()
+                .skip(layout.arguments)
+                .enumerate()
+                .filter_map(|(index, literal)| literal.then_some(prefix.len() + nparams + index));
+            self.dispatch_with_literals(&new_argv, std::iter::once(0).chain(operand_literals))
+        } else {
+            self.dispatch(&new_argv)
+        };
         if code == Code::Error && default_target_was_missing {
             if let Some(name) = default_name {
                 let mut qualified = b"invalid command name \"".to_vec();
@@ -11529,6 +11834,7 @@ impl Interp {
         for &a in &argv[1..] {
             push_owned(&mut new_argv, a);
         }
+        let located = self.forward_arg_locations(argv, &new_argv);
         ALIAS_DISPATCH_DEPTH.with(|d| d.set(d.get() + 1));
         let code = match target_cmd {
             Some(target_cmd) => self.invoke(target_cmd, &new_argv),
@@ -11549,6 +11855,7 @@ impl Interp {
             }
         };
         ALIAS_DISPATCH_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
+        self.arg_locs.borrow_mut().truncate(located);
         release_all(&new_argv);
         code
     }
@@ -11968,13 +12275,7 @@ impl Interp {
             // Only rewrite when the dropped parameters are actually present (C's
             // `objc < toSkip` guard); otherwise fall back to the plain message.
             if drop <= params.len() {
-                let prefix: Vec<&[u8]> = rw
-                    .source
-                    .iter()
-                    .take(rw.removed)
-                    .map(Vec::as_slice)
-                    .collect();
-                return proc_usage_words(&prefix, &params[drop..], params);
+                return proc_usage_words(rw.prefix_words(), &params[drop..], params);
             }
         }
         proc_usage(called, params, quote_name)
@@ -11983,14 +12284,18 @@ impl Interp {
 
 /// Build a `wrong # args` message from explicit leading `words` followed by the
 /// formal `shown` parameters (`all` is the full parameter list, for the `args`
-/// catch-all test). Shared by the plain and ensemble-rewritten forms.
-fn proc_usage_words(words: &[&[u8]], shown: &[Param], all: &[Param]) -> Vec<u8> {
+/// catch-all test).
+fn proc_usage_words(
+    words: impl Iterator<Item = Vec<u8>>,
+    shown: &[Param],
+    all: &[Param],
+) -> Vec<u8> {
     let mut m = b"wrong # args: should be \"".to_vec();
-    for (i, w) in words.iter().enumerate() {
+    for (i, w) in words.enumerate() {
         if i > 0 {
             m.push(b' ');
         }
-        m.extend_from_slice(w);
+        m.extend_from_slice(&w);
     }
     let last_is_args = all.last().is_some_and(|p| p.name == b"args");
     for p in shown {
@@ -12868,6 +13173,27 @@ mod tests {
         });
     }
 
+    #[test]
+    fn dict_attestation_follows_the_live_ensemble_and_its_targets() {
+        leak_free(|i| {
+            let attested = |i: &Interp| i.attested_identities(b"dict").is_some();
+            assert!(attested(i));
+            ok(i, b"rename ::tcl::dict::size ::saved_size");
+            ok(i, b"proc ::tcl::dict::size args {return replaced}");
+            assert!(!attested(i));
+            ok(
+                i,
+                b"rename ::tcl::dict::size {}; rename ::saved_size ::tcl::dict::size",
+            );
+            assert!(attested(i));
+            ok(
+                i,
+                b"namespace ensemble configure ::dict -map {size ::tcl::dict::size}",
+            );
+            assert!(!attested(i));
+        });
+    }
+
     /// The backing report says what the handler table holds: handlers, the
     /// engine's `TclOO` roots and the commands the object system binds in every
     /// object, handlers that only refuse, and absences; and nothing a script
@@ -12888,7 +13214,7 @@ mod tests {
             assert_eq!(before.of("oo::object"), RegisteredBacking::Object);
             assert_eq!(before.of("my"), RegisteredBacking::Object);
             assert_eq!(before.of("zipfs"), RegisteredBacking::Absent);
-            assert_eq!(before.of("tcl::dict::get"), RegisteredBacking::Absent);
+            assert_eq!(before.of("tcl::dict::get"), RegisteredBacking::Builtin);
             #[cfg(have_tommath)]
             assert_eq!(before.of("expr"), RegisteredBacking::Builtin);
             #[cfg(not(have_tommath))]

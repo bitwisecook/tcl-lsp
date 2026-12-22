@@ -57,7 +57,7 @@ use crate::interp::{
 };
 use crate::list;
 use crate::namespace::{NsId, GLOBAL};
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 
 /// Maximum superclass/mixin linearisation depth for [`Interp::linearize_class`]
 /// / [`Interp::gather_class_props`]. `tcl_syntax::mro::MAX_MRO_DEPTH` fixes
@@ -118,7 +118,7 @@ struct Class {
     supers: Vec<OoId>,
     methods: BTreeMap<Vec<u8>, Method>,
     constructor: Option<Method>,
-    destructor: Option<Vec<u8>>,
+    destructor: Option<Method>,
     /// Declared instance-variable names (auto-linked into every method frame).
     variables: Vec<Vec<u8>>,
     /// TIP 500 private instance variables (`private variable`): listed by
@@ -339,46 +339,58 @@ fn oo_display(interp: &Interp, obj: OoId) -> Vec<u8> {
 /// Exact command words whose dispatch entered a TclOO method body. Keeping
 /// this construction beside the OO dispatcher makes `info level 0` and TIP
 /// 348's `CALL` record agree for every proc-like consumer of [`CallMeta`].
-struct MethodInvocation {
+struct MethodInvocation<'a> {
     external: bool,
-    level_words: Option<Vec<Vec<u8>>>,
+    level_prefix: Vec<Vec<u8>>,
+    level_args: Option<&'a [*mut TclObj]>,
 }
 
-impl MethodInvocation {
+impl<'a> MethodInvocation<'a> {
     fn internal() -> Self {
         Self {
             external: false,
-            level_words: None,
+            level_prefix: Vec::new(),
+            level_args: None,
         }
     }
 
-    fn with_words(external: bool, words: Vec<Vec<u8>>) -> Self {
+    fn with_argv(external: bool, argv: &'a [*mut TclObj]) -> Self {
         Self {
             external,
-            level_words: Some(words),
+            level_prefix: Vec::new(),
+            level_args: Some(argv),
         }
+    }
+
+    fn into_level_words(self) -> Option<Vec<Vec<u8>>> {
+        let args = self.level_args?;
+        let mut words = self.level_prefix;
+        words.reserve(args.len());
+        words.extend(args.iter().map(|&arg| obj_bytes(arg)));
+        Some(words)
     }
 }
 
-fn method_invocation(
+fn method_invocation<'a>(
     interp: &Interp,
     obj: OoId,
     invoked: Option<&[u8]>,
     method: &[u8],
-    args: &[*mut TclObj],
+    args: &'a [*mut TclObj],
     external: bool,
-) -> MethodInvocation {
-    let mut words = Vec::with_capacity(args.len() + 2);
-    words.push(if external {
+) -> MethodInvocation<'a> {
+    let command = if external {
         invoked
             .map(<[u8]>::to_vec)
             .unwrap_or_else(|| oo_display(interp, obj))
     } else {
         b"my".to_vec()
-    });
-    words.push(method.to_vec());
-    words.extend(args.iter().map(|&arg| obj_bytes(arg)));
-    MethodInvocation::with_words(external, words)
+    };
+    MethodInvocation {
+        external,
+        level_prefix: vec![command, method.to_vec()],
+        level_args: Some(args),
+    }
 }
 
 /// The TclOO *execution* state (the per-flow stacks, not the shared class/object
@@ -1995,9 +2007,7 @@ fn def_method(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Err(e) => return err(interp, &e),
     };
     let vis = flag_vis.unwrap_or_else(|| default_vis(interp, &name));
-    // Source provenance for `info frame` (TIP 280): the body word is the last
-    // argument; its file-absolute line (minus one) is the body's line base.
-    let src = method_body_src(interp, argv.len() - 1);
+    let src = definition_body_src(interp, argv);
     install_method_vis(
         interp,
         name,
@@ -2010,13 +2020,16 @@ fn def_method(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     )
 }
 
-/// The source provenance `(file, body_line_base)` for a method/constructor body
-/// at argument index `body_idx`, when defined while sourcing a file; `None`
-/// otherwise (an eval-defined body keeps body-relative lines).
-fn method_body_src(interp: &Interp, body_idx: usize) -> Option<(Rc<[u8]>, u32)> {
+/// The source provenance `(file, body_line_base)` of the body a `method`,
+/// `constructor` or `destructor` definition supplies, or `None` for a body
+/// with no literal location. Tcl 8.6 reads word 3 of the original call even
+/// when `oo::define` has dispatched a shorter argv. Tcl 9 reads the last word,
+/// the body.
+fn definition_body_src(interp: &Interp, argv: &[*mut TclObj]) -> Option<(Rc<[u8]>, u32)> {
+    let word = (interp.runtime_version() < tcl_dialect::TclVersion::V9_0).then_some(3);
     interp
-        .current_source_file()
-        .map(|f| (f, interp.arg_line(body_idx).saturating_sub(1)))
+        .original_arg_location(argv, word)
+        .map(|(file, line)| (file, line.saturating_sub(1)))
 }
 
 /// A method/forward is exported by default only when its name begins with an
@@ -2047,7 +2060,7 @@ fn def_constructor(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(p) => p,
         Err(e) => return err(interp, &e),
     };
-    let src = method_body_src(interp, 2);
+    let src = definition_body_src(interp, argv);
     interp
         .oo
         .borrow_mut()
@@ -2072,13 +2085,18 @@ fn def_destructor(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(DefTarget::Object(_)) => return err(interp, b"destructors are only for classes"),
         Err(code) => return code,
     };
+    let src = definition_body_src(interp, argv);
     interp
         .oo
         .borrow_mut()
         .classes
         .get_mut(&class)
         .unwrap()
-        .destructor = Some(obj_bytes(argv[1]));
+        .destructor = Some(Method::Body {
+        params: Vec::new(),
+        body: obj_bytes(argv[1]),
+        src,
+    });
     interp.set_result_bytes(b"");
     Code::Ok
 }
@@ -3064,10 +3082,7 @@ fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             index + 1,
             &target,
             &argv[1..],
-            MethodInvocation::with_words(
-                external,
-                argv.iter().map(|&word| obj_bytes(word)).collect(),
-            ),
+            MethodInvocation::with_argv(external, argv),
         );
         interp.oo.borrow_mut().filter_handling = saved_fh;
         code
@@ -3133,10 +3148,7 @@ fn nextto_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 i,
                 &target,
                 &argv[2..],
-                MethodInvocation::with_words(
-                    external,
-                    argv.iter().map(|&word| obj_bytes(word)).collect(),
-                ),
+                MethodInvocation::with_argv(external, argv),
             );
         }
     }
@@ -4049,10 +4061,10 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Code::Ok
         }
         b"destructor" => {
-            let body = interp.oo.borrow().classes[&cls]
-                .destructor
-                .clone()
-                .unwrap_or_default();
+            let body = match &interp.oo.borrow().classes[&cls].destructor {
+                Some(Method::Body { body, .. }) => body.clone(),
+                _ => Vec::new(),
+            };
             interp.set_result(obj::new_string_bytes(&body));
             Code::Ok
         }
@@ -4275,7 +4287,9 @@ impl Interp {
             let body = obj_bytes(argv[2]);
             // The body word is argv[2]; capture its source provenance (TIP 280)
             // now, while the argument lines are still those of this command.
-            let body_src = method_body_src(self, 2);
+            let body_src = self
+                .original_arg_location(argv, Some(2))
+                .map(|(file, line)| (file, line.saturating_sub(1)));
             return self.oo_define_body(target, &body, body_src);
         }
         // Single-command form: a subcommand's `wrong # args` names the whole
@@ -4291,15 +4305,7 @@ impl Interp {
         };
         let cid = self.oo.borrow().objects.get(&tfqn).map(|o| o.creation_id);
         self.oo.borrow_mut().def_stack.push((target, lvl, cid));
-        // Re-base the TIP 280 argument lines onto the dispatched subcommand
-        // (drop the `oo::define <target>` prefix) so a defined body word's line
-        // is found at the subcommand's own index, then restore.
-        let saved_lines = self.arg_lines_snapshot();
-        if saved_lines.len() >= 2 {
-            self.set_arg_lines(saved_lines[2..].to_vec());
-        }
         let code = self.dispatch(&argv[2..]);
-        self.set_arg_lines(saved_lines);
         self.oo.borrow_mut().def_stack.pop();
         self.oo.borrow_mut().def_rewrite = saved;
         code
@@ -5601,12 +5607,9 @@ impl Interp {
         index: usize,
         target: &[u8],
         args: &[*mut TclObj],
-        invocation: MethodInvocation,
+        invocation: MethodInvocation<'_>,
     ) -> Code {
-        let MethodInvocation {
-            external,
-            level_words,
-        } = invocation;
+        let external = invocation.external;
         let prov = chain[index].provider;
         let method = chain[index].method.clone();
         // Object-vs-class facet of this step (a class mixed into its own instance
@@ -5636,11 +5639,6 @@ impl Interp {
                 .classes
                 .get(&prov)
                 .and_then(|c| c.destructor.clone())
-                .map(|body| Method::Body {
-                    params: Vec::new(),
-                    body,
-                    src: None,
-                })
         } else if is_object {
             self.oo
                 .borrow()
@@ -5711,10 +5709,17 @@ impl Interp {
             fwd.push(b' ');
             fwd.extend_from_slice(target);
             self.oo.borrow_mut().fwd_usage = Some(fwd);
-            let mut source = vec![head, target.to_vec()];
-            source.extend(args.iter().map(|&a| obj_bytes(a)));
             // `obj method` (2 words) is replaced by the forward `prefix`.
-            let is_root = self.begin_ensemble_rewrite(source, 2, prefix.len());
+            let is_root = self.begin_ensemble_rewrite(2, prefix.len(), || {
+                let mut source = Vec::with_capacity(2 + args.len());
+                source.push(Owned::fresh(obj::new_string_bytes(&head)));
+                source.push(Owned::fresh(obj::new_string_bytes(target)));
+                source.extend(args.iter().map(|&arg| {
+                    // SAFETY: the forwarding call holds a live reference to each argument.
+                    unsafe { Owned::retain_live(arg) }
+                }));
+                source
+            });
             self.oo.borrow_mut().call_stack.push(OoFrame {
                 object: obj,
                 chain,
@@ -5850,11 +5855,12 @@ impl Interp {
         // A constructor's `info level 0` reports the originating `create`/`new`
         // invocation (e.g. `oo::object create foo`), captured by the dispatcher,
         // rather than the synthetic `<constructor>` name (oo-2.1).
-        let level_words = if method.is_empty() {
-            self.oo.borrow_mut().ctor_words.take().or(level_words)
+        let ctor_words = if method.is_empty() {
+            self.oo.borrow_mut().ctor_words.take()
         } else {
-            level_words
+            None
         };
+        let level_words = ctor_words.or_else(|| invocation.into_level_words());
         // A filter step (its method differs from the invoked target) runs with
         // `filter_handling` set, so its own `my` calls — and everything they
         // call — are not re-wrapped by the same filters. A `next` from the filter

@@ -42,8 +42,8 @@
 //!  1. SPECIALISED string/dict-subcommand opcodes. The emitter (verified by
 //!     probing `codegen_module`) routes `string length`/`index`/`toupper`/
 //!     `trim*`/`match`/`equal`/`compare`/`range`/`first`/`last`/`replace`/`map`,
-//!     `lindex`, and `dict get`/`exists` through a generic `invokeStk1` both at
-//!     top level AND in proc bodies — the dedicated `STR_*`/`LIST_INDEX_IMM`/
+//!     and `dict get`/`exists` through a generic `invokeStk1` both at
+//!     top level AND in proc bodies — the dedicated `STR_*`/
 //!     `DICT_*` opcodes exist in `Op` but the bytecode emitter does not select
 //!     them for these commands. The corresponding tests assert "compiles to a
 //!     generic invoke and the literal `<subcmd>`/operand pool is correct" so the
@@ -1316,10 +1316,6 @@ fn incr_large_amount() {
 
 // Bytecoded list commands
 //
-// Only the list commands the emitter actually specialises are asserted
-// with their opcodes; `lindex` routes through a generic invoke (no
-// LIST_INDEX_IMM specialisation) and is asserted accordingly.
-
 #[test]
 fn llength_bytecoded() {
     // tclsh: llength "a b c"  →  3   (8.6 + 9.0)
@@ -1327,13 +1323,12 @@ fn llength_bytecoded() {
 }
 
 #[test]
-fn lindex_routes_through_generic_invoke() {
+fn lindex_bytecodes_small_literal_index() {
     // tclsh: lindex "a b c" 1  →  b   (8.6 + 9.0)
-    // Emits a generic invoke (no LIST_INDEX_IMM specialisation).
     let fa = top_asm("lindex \"a b c\" 1");
-    let ops = opcodes(&fa);
-    assert!(ops.contains(&Op::INVOKE_STK1));
-    assert!(fa.literals.entries().iter().any(|l| l == "lindex"));
+    assert!(fa.instructions.iter().any(|instruction| {
+        instruction.op == Op::LIST_INDEX_IMM && instruction.operands == [Operand::Imm(1)]
+    }));
 }
 
 #[test]

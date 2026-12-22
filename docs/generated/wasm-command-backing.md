@@ -19,8 +19,8 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | --- | --- | --- |
 | none | absent | 50 |
 | none | unsupported | 5 |
-| shipped-builtin | absent (known gap) | 35 |
-| shipped-builtin | builtin | 286 |
+| shipped-builtin | absent (known gap) | 13 |
+| shipped-builtin | builtin | 308 |
 | shipped-builtin | object | 6 |
 | tcl-body init.tcl | stdlib init.tcl | 7 |
 | tcl-body package.tcl | stdlib package.tcl | 3 |
@@ -38,28 +38,28 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `+` | none | absent | absent |  |
 | `-` | none | absent | absent |  |
 | `/` | none | absent | absent |  |
-| `::tcl::dict::append` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::create` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::exists` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::filter` | shipped-builtin | absent (known gap) | absent | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::for` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::get` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::getdef` | shipped-builtin | absent (known gap) | absent | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::getwithdefault` | shipped-builtin | absent (known gap) | absent | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::incr` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::info` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::keys` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::lappend` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::map` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::merge` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::remove` | shipped-builtin | absent (known gap) | absent | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::replace` | shipped-builtin | absent (known gap) | absent | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::set` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::size` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::unset` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::update` | shipped-builtin | absent (known gap) | absent | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::values` | shipped-builtin | absent (known gap) | builtin | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
-| `::tcl::dict::with` | shipped-builtin | absent (known gap) | absent | standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name` |
+| `::tcl::dict::append` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::create` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::exists` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::filter` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::for` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::get` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::getdef` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::getwithdefault` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::incr` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::info` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::keys` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::lappend` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::map` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::merge` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::remove` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::replace` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::set` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::size` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::unset` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::update` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::values` | shipped-builtin | builtin | builtin |  |
+| `::tcl::dict::with` | shipped-builtin | builtin | builtin |  |
 | `::tcl::mathfunc::abs` | shipped-builtin | builtin | builtin |  |
 | `::tcl::mathfunc::acos` | shipped-builtin | builtin | builtin |  |
 | `::tcl::mathfunc::acosh` | shipped-builtin | builtin | builtin |  |

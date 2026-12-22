@@ -206,11 +206,7 @@ impl CodegenCtx<'_> {
         braced: bool,
     ) {
         if let Some(e) = expr {
-            // Proc with `return [expr {...}]` lowered to an expression
-            let guaranteed_numeric = self.emit_expr(e);
-            if !guaranteed_numeric {
-                self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
-            }
+            self.emit_return_expr(e, value.unwrap_or(""), word);
         } else {
             self.emit_return_word(value.unwrap_or(""), word, braced);
         }
@@ -229,6 +225,15 @@ impl CodegenCtx<'_> {
             self.push_lit("");
             self.emit(Op::RETURN_IMM, vec![Operand::Imm(0), Operand::Imm(1)]);
         }
+    }
+
+    fn emit_return_expr(&mut self, expr: &ExprNode, value: &str, word: Option<&WordExpr>) {
+        let start = self.instructions.len();
+        if !self.emit_expr(expr) {
+            self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
+        }
+        let site = word.and_then(WordExpr::command_substitution_site);
+        self.stamp_substitution_error_info(start, value, None, site);
     }
 
     fn emit_return_word(&mut self, value: &str, word: Option<&WordExpr>, braced: bool) {
@@ -335,10 +340,7 @@ impl CodegenCtx<'_> {
         self.cmd_index += 1;
 
         if let Some(e) = expr.as_ref() {
-            let guaranteed_numeric = self.emit_expr(e);
-            if !guaranteed_numeric {
-                self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
-            }
+            self.emit_return_expr(e, val, value_word.as_ref());
         } else if self.is_proc && is_cmd_subst {
             // In a proc body, a return value of [cmd ...] inlines.
             let tokens = value_word.as_ref().and_then(|word| {

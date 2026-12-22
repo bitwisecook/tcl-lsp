@@ -56,6 +56,7 @@ pub(crate) struct VarCell {
     array_revision: u64,
     array_state: Option<Box<ArrayMetadata>>,
     link_origin: FrameLinkOrigin,
+    namespace_declared: bool,
 }
 
 impl VarCell {
@@ -65,6 +66,10 @@ impl VarCell {
 
     pub(crate) const fn link_origin(&self) -> FrameLinkOrigin {
         self.link_origin
+    }
+
+    pub(crate) const fn is_listed(&self) -> bool {
+        self.namespace_declared || !matches!(self.state, VarState::Undefined)
     }
 
     pub(crate) fn array_state(&self) -> Option<&ArrayState> {
@@ -153,6 +158,7 @@ impl VarArena {
                 operation_refs: 0,
                 array_revision: 0,
                 link_origin,
+                namespace_declared: false,
             },
         );
         if let Some(target) = link
@@ -267,6 +273,23 @@ impl VarArena {
         matches!(cell.state, VarState::Array(_)).then_some(cell.array_revision)
     }
 
+    pub(crate) fn declare_namespace_variable(&mut self, id: VarId) {
+        if let Some(cell) = self.cells.get_mut(&id) {
+            cell.namespace_declared = true;
+        }
+    }
+
+    pub(crate) fn discardable_variable(&self, id: VarId, operation_refs: u64) -> bool {
+        self.cells.get(&id).is_some_and(|cell| {
+            matches!(cell.state, VarState::Undefined)
+                && !cell.namespace_declared
+                && cell.parent.is_none()
+                && cell.link_refs == 0
+                && cell.pins == 0
+                && cell.operation_refs == operation_refs
+        })
+    }
+
     pub(crate) fn has_link_refs(&self, id: VarId) -> bool {
         self.cells.get(&id).is_some_and(|cell| cell.link_refs != 0)
     }
@@ -357,6 +380,7 @@ impl VarArena {
     /// remaining old cells.
     pub(crate) fn take_state(&mut self, id: VarId) -> Option<VarState> {
         let cell = self.cells.get_mut(&id)?;
+        cell.namespace_declared = false;
         let old = std::mem::replace(&mut cell.state, VarState::Undefined);
         if matches!(old, VarState::Array(_)) {
             cell.array_state = None;
@@ -463,12 +487,6 @@ impl VarArena {
         self.cells
             .get(&id)
             .is_some_and(|cell| cell.operation_refs != 0)
-    }
-
-    pub(crate) fn is_final_operation_ref(&self, id: VarId) -> bool {
-        self.cells
-            .get(&id)
-            .is_some_and(|cell| cell.operation_refs == 1)
     }
 
     fn release_link(&mut self, target: VarId) {

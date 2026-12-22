@@ -1,0 +1,475 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Command locations (TIP 280), independent of the variable-scope stack.
+
+use std::cell::{Cell, RefCell};
+use std::rc::{Rc, Weak};
+
+use tcl_bytecode::{ErrorRegion, ErrorRegionFrame, FunctionAsm, Instruction};
+use tcl_lexer::{Lexer, SourceMap, TokenType, group_commands};
+use tcl_runtime_api::Completion;
+use tcl_syntax::text::TclText;
+use tcl_syntax::word_rules::WordValueRules;
+
+use crate::command::completion_from_tcl_error;
+use crate::interp::{Vm, err_wrong_args, ok};
+use crate::value::Value;
+
+/// The physical location at which a script begins. This travels with a
+/// definition even if the script that defined it has finished or was renamed
+/// with `info script`.
+#[derive(Clone, Default)]
+pub(crate) struct FrameOrigin {
+    pub(crate) file: Option<Rc<[u8]>>,
+    pub(crate) line_base: u32,
+}
+
+impl FrameOrigin {
+    pub(crate) fn list_body(mut self, text: &str) -> Option<Self> {
+        let first = tcl_syntax::list::find_element(text, 0).ok()??;
+        let body = tcl_syntax::list::find_element(text, first.next).ok()??;
+        if !body.literal {
+            return None;
+        }
+        let offset = u32::try_from(body.value.start).ok()?;
+        self.line_base = self
+            .line_base
+            .saturating_add(SourceMap::new(text).position_at(offset).line);
+        Some(self)
+    }
+}
+
+#[derive(Default)]
+pub(crate) enum ScriptFrame {
+    #[default]
+    Eval,
+    Source(FrameOrigin),
+    DirectSource(FrameOrigin),
+    Procedure {
+        origin: Option<FrameOrigin>,
+        owner: FrameOwner,
+    },
+    Uplevel(Option<FrameOrigin>),
+    Transparent,
+    Substitution {
+        first_line: Option<u32>,
+        display_file: Option<Rc<[u8]>>,
+    },
+}
+
+impl ScriptFrame {
+    pub(crate) fn context(
+        &self,
+        scope: Option<u64>,
+        caller: Option<&CommandFrame>,
+    ) -> Option<FrameContext> {
+        let inherited = caller.map(|frame| &frame.context);
+        let mut context = FrameContext {
+            owner: inherited
+                .filter(|parent| parent.scope == scope)
+                .and_then(|parent| parent.owner.clone()),
+            scope,
+            ..FrameContext::default()
+        };
+        match self {
+            Self::Eval => {}
+            Self::Source(origin) => context.origin = origin.clone(),
+            Self::DirectSource(origin) => {
+                context.origin = origin.clone();
+                context.direct_source = true;
+            }
+            Self::Procedure { origin, owner } => {
+                context.origin = origin.clone().unwrap_or_default();
+                context.owner = Some(owner.clone());
+                context.procedure_body = true;
+            }
+            Self::Uplevel(origin) => {
+                context.origin = origin.clone().unwrap_or_default();
+                context.owner = inherited.and_then(|parent| parent.owner.clone());
+                context.scope = inherited.and_then(|parent| parent.scope);
+            }
+            Self::Substitution {
+                first_line,
+                display_file,
+            } => {
+                if let Some(parent) = inherited {
+                    context = parent.clone();
+                    context.shared = true;
+                }
+                if let Some(first_line) = first_line {
+                    context.origin.line_base = context
+                        .origin
+                        .line_base
+                        .saturating_add(first_line.saturating_sub(1));
+                }
+                if let Some(file) = display_file {
+                    context.origin.file = Some(Rc::clone(file));
+                    context.display_file = Some(Rc::clone(file));
+                }
+            }
+            Self::Transparent => return None,
+        }
+        Some(context)
+    }
+}
+
+#[derive(Clone)]
+pub(crate) enum FrameOwner {
+    Proc(String),
+    Lambda(Value),
+    Method {
+        name: String,
+        declaring_key: &'static str,
+        declaring_name: String,
+    },
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct FrameContext {
+    pub(crate) origin: FrameOrigin,
+    pub(crate) display_file: Option<Rc<[u8]>>,
+    pub(crate) owner: Option<FrameOwner>,
+    pub(crate) scope: Option<u64>,
+    pub(crate) procedure_body: bool,
+    pub(crate) direct_source: bool,
+    /// A command substitution or inlined body replaces the preceding
+    /// command's location at the same logical depth.
+    pub(crate) shared: bool,
+}
+
+pub(crate) struct CommandFrame {
+    asm: Rc<FunctionAsm>,
+    pc: Cell<usize>,
+    substitution_paths: RefCell<Vec<Option<Rc<[u8]>>>>,
+    // Each activation owns its own location. A long unwind can release one
+    // location at a time without recursively dropping the caller chain.
+    caller: RefCell<Weak<Self>>,
+    pub(crate) context: FrameContext,
+}
+
+/// Inlined literal `eval` may still be a separate evaluation in C Tcl.
+pub(crate) fn inlined_eval_region<'asm>(
+    asm: &'asm FunctionAsm,
+    instruction: &Instruction,
+) -> Option<&'asm ErrorRegion> {
+    let span = instruction.source_span?;
+    asm.error_regions
+        .iter()
+        .filter(|region| {
+            matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
+                && region.start <= span.start()
+                && span.end() <= region.end
+        })
+        .max_by_key(|region| region.start)
+}
+
+fn direct_substitutions(instruction: &Instruction) -> impl Iterator<Item = (&str, u32)> {
+    let enclosing = instruction.error_info_enclosing();
+    enclosing
+        .iter()
+        .rev()
+        .skip(1)
+        .map(|(text, line)| (text.as_str(), *line))
+        .chain(std::iter::once(instruction.error_info_text()))
+        .take(enclosing.len())
+}
+
+#[derive(Clone, Copy)]
+enum CommandWord {
+    Index { index: usize, argc: usize },
+    FromEnd(usize),
+}
+
+impl CommandFrame {
+    pub(crate) fn new(asm: Rc<FunctionAsm>, context: FrameContext) -> Self {
+        Self {
+            asm,
+            pc: Cell::new(0),
+            substitution_paths: RefCell::new(Vec::new()),
+            caller: RefCell::new(Weak::new()),
+            context,
+        }
+    }
+
+    pub(crate) fn set_pc(&self, pc: usize, normalise: impl Fn() -> Option<Rc<[u8]>>) {
+        let previous = self.pc.replace(pc);
+        if !self.context.direct_source {
+            return;
+        }
+        let Some(instruction) = self.instruction() else {
+            return;
+        };
+        let mut paths = self.substitution_paths.borrow_mut();
+        // Direct substitutions are emitted inline. The existing enclosing
+        // command metadata identifies their logical nesting and exit points.
+        let common = self.asm.instructions.get(previous).map_or(0, |prior| {
+            if pc <= previous || instruction.source_span != prior.source_span {
+                return 0;
+            }
+            let prior_chain = prior.error_info_enclosing();
+            let current_chain = instruction.error_info_enclosing();
+            if prior_chain.last() != current_chain.last() {
+                return 0;
+            }
+            direct_substitutions(prior)
+                .zip(direct_substitutions(instruction))
+                .take_while(|(old, current)| old == current)
+                .count()
+        });
+        paths.truncate(common);
+        paths.resize_with(instruction.error_info_enclosing().len(), normalise);
+    }
+
+    fn effective_file(&self) -> Option<Rc<[u8]>> {
+        self.substitution_paths
+            .borrow()
+            .last()
+            .cloned()
+            .flatten()
+            .or_else(|| self.context.display_file.clone())
+            .or_else(|| self.context.origin.file.clone())
+    }
+
+    pub(crate) fn attach(&self, caller: Option<&Rc<Self>>) {
+        self.caller
+            .replace(caller.map_or_else(Weak::new, Rc::downgrade));
+    }
+
+    pub(crate) fn physical_caller(&self) -> Option<Rc<Self>> {
+        self.caller.borrow().upgrade()
+    }
+
+    fn caller(&self) -> Option<Rc<Self>> {
+        let mut caller = self.physical_caller();
+        if self.context.shared {
+            while caller.as_ref().is_some_and(|frame| frame.context.shared) {
+                caller = caller.and_then(|frame| frame.caller.borrow().upgrade());
+            }
+            caller = caller.and_then(|frame| frame.caller.borrow().upgrade());
+        }
+        caller
+    }
+
+    fn instruction(&self) -> Option<&Instruction> {
+        self.asm.instructions.get(self.pc.get())
+    }
+
+    pub(crate) fn in_inlined_eval(&self) -> bool {
+        let in_region = |frame: &Self| {
+            frame
+                .instruction()
+                .and_then(|instruction| inlined_eval_region(&frame.asm, instruction))
+                .is_some()
+        };
+        let shared_caller = |frame: &Self| {
+            frame
+                .context
+                .shared
+                .then(|| frame.caller.borrow().upgrade())
+                .flatten()
+        };
+        // A substitution can use a separate activation inside an inlined eval.
+        in_region(self)
+            || std::iter::successors(shared_caller(self), |frame| shared_caller(frame))
+                .any(|frame| in_region(&frame))
+    }
+
+    fn position(&self) -> (&str, u32) {
+        let (command, line) = self
+            .instruction()
+            .map_or(("", 1), Instruction::error_info_text);
+        let line = if self.asm.body_base_line == 0 {
+            line
+        } else {
+            line.saturating_sub(self.asm.body_base_line)
+                .saturating_add(1)
+        };
+        (
+            command,
+            self.context.origin.line_base.saturating_add(line.max(1)),
+        )
+    }
+
+    pub(crate) fn literal_argument_at_index(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        index: usize,
+        argc: usize,
+    ) -> Option<FrameOrigin> {
+        self.literal_word_location(config, CommandWord::Index { index, argc }, None)
+    }
+
+    /// Locate a script's literal argument in the current command. Use the
+    /// shared lexer to recover word positions from the retained command
+    /// spelling. An expanded or substituted word carries no literal location.
+    pub(crate) fn literal_argument(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        from_end: usize,
+        value: &Value,
+    ) -> Option<FrameOrigin> {
+        self.literal_word_location(config, CommandWord::FromEnd(from_end), Some(value))
+    }
+
+    fn literal_word_location(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        position: CommandWord,
+        value: Option<&Value>,
+    ) -> Option<FrameOrigin> {
+        let file = self.effective_file()?;
+        let (command, line) = self.position();
+        let tokens = Lexer::with_config(command, config).tokenise_all().ok()?;
+        let grouped = group_commands(&tokens, command, config);
+        let [entry] = grouped.as_slice() else {
+            return None;
+        };
+        let from_end = match position {
+            CommandWord::Index { index, argc } => argc.checked_sub(index + 1)?,
+            CommandWord::FromEnd(from_end) => from_end,
+        };
+        // A literal word has a known argv slot if the words through it are
+        // unexpanded from either the start or the end of the command.
+        let index = match position {
+            CommandWord::Index { index, .. }
+                if entry.words.iter().take(index + 1).all(|word| !word.expand) =>
+            {
+                index
+            }
+            _ => {
+                let index = entry.words.len().checked_sub(from_end + 1)?;
+                if entry.words[index..].iter().any(|word| word.expand) {
+                    return None;
+                }
+                index
+            }
+        };
+        let word = entry.words.get(index)?;
+        let [token] = tokens.get(word.tokens.clone())? else {
+            return None;
+        };
+        let source_map = SourceMap::new(command);
+        let inner = source_map.token_text(*token);
+        let text = match token.kind {
+            TokenType::Str => WordValueRules::from_config(&config).collapse_braced_word(inner),
+            TokenType::Esc => config.read_escapes(inner)?,
+            _ => return None,
+        };
+        if value.is_some_and(|value| text.as_ref() != value.to_str().as_ref()) {
+            return None;
+        }
+        let line_offset = source_map.position_at(word.span.start()).line;
+        Some(FrameOrigin {
+            line_base: line.saturating_add(line_offset).saturating_sub(1),
+            file: Some(file),
+        })
+    }
+
+    fn value(&self, vm: &Vm) -> Value {
+        let (command, line) = self.position();
+        let file = self.effective_file();
+        let kind = match (file.as_ref(), self.context.procedure_body) {
+            (Some(_), _) => "source",
+            (None, true) => "proc",
+            (None, false) => "eval",
+        };
+        let mut words = vec![
+            Value::string("type"),
+            Value::string(kind),
+            Value::string("line"),
+            Value::int(i64::from(line)),
+        ];
+        if let Some(file) = file {
+            words.extend([
+                Value::string("file"),
+                Value::text(TclText::from_bytes(file.to_vec())),
+            ]);
+        }
+        words.extend([Value::string("cmd"), Value::string(command)]);
+        match &self.context.owner {
+            Some(FrameOwner::Proc(name)) => {
+                words.extend([Value::string("proc"), Value::string(format!("::{name}"))]);
+            }
+            Some(FrameOwner::Lambda(lambda)) => {
+                words.extend([Value::string("lambda"), lambda.clone()]);
+            }
+            Some(FrameOwner::Method {
+                name,
+                declaring_key,
+                declaring_name,
+            }) => {
+                words.extend([
+                    Value::string("method"),
+                    Value::string(name.as_str()),
+                    Value::string(*declaring_key),
+                    Value::string(declaring_name.as_str()),
+                ]);
+            }
+            None => {}
+        }
+        if let Some(level) = self
+            .context
+            .scope
+            .and_then(|scope| vm.frame_distance(scope))
+        {
+            words.extend([
+                Value::string("level"),
+                Value::int(i64::try_from(level).unwrap_or(i64::MAX)),
+            ]);
+        }
+        Value::list(words)
+    }
+}
+
+pub(crate) fn info_frame(vm: &Vm, args: &[Value]) -> Completion<Value> {
+    let mut frames = Vec::new();
+    let mut current = vm.command_frame.clone();
+    while let Some(frame) = current {
+        current = frame.caller();
+        frames.push(frame);
+    }
+    let depth = i64::try_from(frames.len().max(1)).unwrap_or(i64::MAX);
+    match args {
+        [] => ok(Value::int(depth)),
+        [number] => {
+            let number_value = match number.as_c_int() {
+                Ok(n) => i64::from(n),
+                Err(error) => return completion_from_tcl_error(error),
+            };
+            let distance = if number_value > 0 {
+                depth - number_value
+            } else {
+                -number_value
+            };
+            if distance >= depth || distance < 0 {
+                return vm.cmd_error(tcl_cmd_core::frame::bad_level(&number.to_str()));
+            }
+            let result = usize::try_from(distance)
+                .ok()
+                .and_then(|index| frames.get(index));
+            ok(result.map_or_else(
+                || Value::list(vec![Value::string("type"), Value::string("precompiled")]),
+                |frame| frame.value(vm),
+            ))
+        }
+        _ => {
+            let invoked = vm.invoked_name().unwrap_or("info");
+            err_wrong_args(&format!("{invoked} frame ?number?"))
+        }
+    }
+}

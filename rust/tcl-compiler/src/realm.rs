@@ -256,6 +256,8 @@ pub struct CommandBindingRealm {
     namespace_names: Vec<String>,
     /// The `namespace eval` bodies the scan descended into, in source order.
     namespaces: Vec<NamespaceScope>,
+    /// Namespace removals also affect commands discovered after this scan.
+    namespace_deletions: Vec<(String, u32)>,
 }
 
 /// The shared empty map, for a consumer that has no document to scan (an
@@ -277,6 +279,37 @@ impl CommandBindingRealm {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.facts.is_empty()
+    }
+
+    /// Deletion offsets for the namespace, optionally delayed until active
+    /// frames unwind. Includes deletions of ancestor namespaces.
+    pub(crate) fn namespace_teardowns<'a>(
+        &'a self,
+        namespace: &'a str,
+        defer_active: bool,
+    ) -> impl Iterator<Item = u32> + 'a {
+        self.namespace_deletions
+            .iter()
+            .filter(move |(deleted, _)| namespace_tree_contains(deleted, namespace))
+            .map(move |(deleted, at)| {
+                if !defer_active {
+                    return *at;
+                }
+                // Tcl retains a deleted namespace while its frame is active.
+                self.namespaces
+                    .iter()
+                    .filter(|scope| scope.start <= *at && *at < scope.end)
+                    .filter(|scope| {
+                        self.scope_name(Some(scope.namespace))
+                            .is_some_and(|active| {
+                                namespace_tree_contains(deleted, active)
+                                    && namespace_tree_contains(active, namespace)
+                            })
+                    })
+                    .map(|scope| scope.end)
+                    .max()
+                    .unwrap_or(*at)
+            })
     }
 
     /// The effective identity of `head` invoked at byte offset `at`.
@@ -932,6 +965,25 @@ fn record_segment_bindings(
         let args = &seg.texts[1..];
         let transitions = command_table_transitions(registry, head, args);
         let at = seg.argv[0].span.start();
+        let resolved = map.head_words(head, at).resolved;
+        let rewritten = resolved != head;
+        let resolved_transitions =
+            rewritten.then(|| command_table_transitions(registry, resolved, args));
+        for transition in resolved_transitions
+            .as_ref()
+            .unwrap_or(&transitions)
+            .namespace_transitions()
+        {
+            if let NamespaceTransition::Delete {
+                namespace: NamespaceTransitionTarget::Named(name),
+            } = transition
+                && let Some(written) = static_subject(name)
+                && let Some(deleted) = qualify_namespace(namespace, written)
+                && deleted != "::"
+            {
+                map.namespace_deletions.push((deleted, at));
+            }
+        }
         if transitions.command_bindings().next().is_some() {
             // A `proc` declaration is the one binding fact whose *validity*
             // is dialect-gated: iRules restricts `proc` to its shared
@@ -987,6 +1039,13 @@ fn record_segment_bindings(
         }
         descend_into_namespace_body(map, imports, source, seg, walk, config, registry);
     }
+}
+
+fn namespace_tree_contains(root: &str, namespace: &str) -> bool {
+    namespace == root
+        || namespace
+            .strip_prefix(root)
+            .is_some_and(|rest| rest.starts_with("::"))
 }
 
 /// Descend into `seg`'s body when it evaluates one in a namespace.
@@ -1150,7 +1209,7 @@ fn record_binding_transition(
 
 /// Tcl installs an unqualified interpreter alias in the global command table.
 /// A relative qualified name is resolved from the creating frame.
-fn alias_namespace<'ns>(namespace: &'ns str, name: &str) -> &'ns str {
+pub(crate) fn alias_namespace<'ns>(namespace: &'ns str, name: &str) -> &'ns str {
     if tcl_syntax::naming::is_qualified(name.as_bytes()) {
         namespace
     } else {
@@ -1836,12 +1895,7 @@ impl ImportScan {
         if deleted == "::" {
             return;
         }
-        let within = |namespace: &str| {
-            namespace == deleted
-                || namespace
-                    .strip_prefix(deleted)
-                    .is_some_and(|rest| rest.starts_with("::"))
-        };
+        let within = |namespace: &str| namespace_tree_contains(deleted, namespace);
         let mut gone: FxHashSet<String> = FxHashSet::default();
         for (head, facts) in &map.facts {
             for fact in facts {

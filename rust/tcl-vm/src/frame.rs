@@ -31,6 +31,9 @@ use crate::vars::VarTable;
 
 /// One call frame.
 pub(crate) struct CallFrame {
+    /// Distinguishes scopes that use the same level after a coroutine switch
+    /// or an `uplevel` redirection.
+    pub id: u64,
     /// Local variables by name.
     pub locals: VarTable,
     /// The namespace this frame executes in (currently global-only).
@@ -62,8 +65,15 @@ pub(crate) struct CallFrame {
 
 impl CallFrame {
     /// A fresh frame at `level` in namespace `ns`.
-    pub fn new(level: usize, ns: NsId, proc_name: Option<String>, call_argv: Vec<Value>) -> Self {
+    pub fn new(
+        id: u64,
+        level: usize,
+        ns: NsId,
+        proc_name: Option<String>,
+        call_argv: Vec<Value>,
+    ) -> Self {
         Self {
+            id,
             locals: VarTable::new(),
             ns,
             level,

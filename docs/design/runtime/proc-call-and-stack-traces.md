@@ -475,6 +475,13 @@ file-absolute base. An `uplevel` body is `type eval`, carries no file, is
 body-relative, names the invoking proc, and **omits the `level` key**, because
 its scope is redirected — C's var-chain-reachability rule.
 
+TclVM associates command locations with its bytecode activations. The driver
+projects the instruction's command text and line at introspection time.
+Procedure definitions carry their literal body provenance. A substitution
+uses its enclosing frame's logical depth, and a coroutine reads the current
+resumer's frame as its caller. The physical definition location and the
+mutable `info script` filename travel separately.
+
 ### Known approximations
 
 These are places where the message is always correct and only the trace framing
