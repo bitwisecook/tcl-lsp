@@ -4221,8 +4221,17 @@ impl Interp {
         oo.objects.is_empty() && oo.classes.is_empty()
     }
 
-    /// Create class `fqn` (running its optional definition script).
-    fn oo_make_class(&mut self, fqn: &[u8], display: &[u8], script: Option<&[u8]>) -> Code {
+    /// Where a class constructor's definition script begins. C hands it to
+    /// `oo::define`, which reads the line of word 2 of the command that was
+    /// written: usually the class name.
+    fn class_body_src(&self, args: &[*mut TclObj]) -> Option<(Rc<[u8]>, u32)> {
+        self.original_arg_location(args, Some(2))
+            .map(|(file, line)| (file, line.saturating_sub(1)))
+    }
+
+    /// Create class `fqn`, running the optional definition script that follows
+    /// its name in `args`.
+    fn oo_make_class(&mut self, fqn: &[u8], display: &[u8], args: &[*mut TclObj]) -> Code {
         self.retire_gate_hidden_object_root(fqn);
         let existing = self.oo_resolve_object(fqn);
         let taken = self.oo.borrow().classes.contains_key(&existing)
@@ -4265,8 +4274,9 @@ impl Interp {
         );
         self.ns_register(fqn, Command::OoObject(object));
         self.oo_register_my(object);
-        if let Some(script) = script {
-            let code = self.oo_define_body(DefTarget::Class(object), script, None);
+        if let Some(&script) = args.get(1) {
+            let body_src = self.class_body_src(args);
+            let code = self.oo_define_body(DefTarget::Class(object), &obj_bytes(script), body_src);
             if code != Code::Ok {
                 // Roll back a failed definition so the name frees up (C destroys
                 // a partially-created class whose definition script errors).
@@ -4485,7 +4495,7 @@ impl Interp {
                 }
                 let name = self.fqn_for(&raw);
                 Some(if is_meta {
-                    self.oo_make_class(&name, &raw, args.get(1).map(|&a| obj_bytes(a)).as_deref())
+                    self.oo_make_class(&name, &raw, args)
                 } else {
                     self.oo_new(class, Some(name), &raw, &args[1..])
                 })
@@ -5610,7 +5620,8 @@ impl Interp {
                 self.set_result_bytes(b"");
                 return Code::Ok;
             }
-            return self.oo_define_body(DefTarget::Class(obj), &body, None);
+            let body_src = self.class_body_src(args);
+            return self.oo_define_body(DefTarget::Class(obj), &body, body_src);
         }
         let m = if method.is_empty() {
             self.oo

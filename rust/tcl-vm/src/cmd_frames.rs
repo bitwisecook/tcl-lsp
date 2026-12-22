@@ -17,12 +17,13 @@
 
 //! Command locations (TIP 280), independent of the variable-scope stack.
 
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 use tcl_bytecode::{ErrorRegion, ErrorRegionFrame, FunctionAsm, Instruction};
 use tcl_core_types::OoId;
-use tcl_lexer::{Lexer, SourceMap, TokenType, group_commands};
+use tcl_lexer::{Lexer, SourceMap, Token, TokenType, group_commands};
 use tcl_runtime_api::Completion;
 use tcl_syntax::text::TclText;
 use tcl_syntax::word_rules::WordValueRules;
@@ -219,6 +220,68 @@ enum CommandWord {
     FromEnd(usize),
 }
 
+/// What a word of a command's source contributes to its argument vector.
+enum ArgvWord<'src> {
+    Literal {
+        text: Cow<'src, str>,
+        start: u32,
+    },
+    Substituted,
+    /// An expansion whose length only its value tells.
+    Unknown,
+}
+
+fn literal_word<'src>(
+    config: tcl_lexer::LexerConfig,
+    source_map: &SourceMap<'src>,
+    tokens: &[Token],
+) -> Option<Cow<'src, str>> {
+    let [token] = tokens else {
+        return None;
+    };
+    let inner = source_map.token_text(*token);
+    match token.kind {
+        TokenType::Str => Some(WordValueRules::from_config(&config).collapse_braced_word(inner)),
+        TokenType::Esc => config.read_escapes(inner),
+        _ => None,
+    }
+}
+
+/// The words a literal `{*}` list expands to. The parser splits such a list in
+/// place, so each element keeps its position, unless the word or any element
+/// needs a backslash read (C's `Tcl_ParseCommand`).
+fn expanded_words<'src>(
+    source_map: &SourceMap<'src>,
+    tokens: &[Token],
+) -> Option<Vec<ArgvWord<'src>>> {
+    let [token] = tokens else {
+        return None;
+    };
+    let list = source_map.token_text(*token);
+    let substitutes = match token.kind {
+        TokenType::Str => list.contains("\\\n"),
+        TokenType::Esc => list.contains('\\'),
+        _ => true,
+    };
+    if substitutes {
+        return None;
+    }
+    let list_start = token.span.start() + u32::from(token.content_offset);
+    let mut words = Vec::new();
+    let mut next = 0;
+    while let Some(element) = tcl_syntax::list::find_element(list, next).ok()? {
+        if !element.literal {
+            return None;
+        }
+        words.push(ArgvWord::Literal {
+            start: list_start + u32::try_from(element.value.start).ok()?,
+            text: Cow::Borrowed(&list[element.value]),
+        });
+        next = element.next;
+    }
+    Some(words)
+}
+
 impl CommandFrame {
     pub(crate) fn new(
         asm: Rc<FunctionAsm>,
@@ -362,41 +425,50 @@ impl CommandFrame {
         let [entry] = grouped.as_slice() else {
             return None;
         };
+        let source_map = SourceMap::new(command);
+        let words: Vec<_> = entry
+            .words
+            .iter()
+            .flat_map(|word| {
+                let tokens = &tokens[word.tokens.clone()];
+                if word.expand {
+                    return expanded_words(&source_map, tokens)
+                        .unwrap_or_else(|| vec![ArgvWord::Unknown]);
+                }
+                vec![literal_word(config, &source_map, tokens).map_or(
+                    ArgvWord::Substituted,
+                    |text| ArgvWord::Literal {
+                        text,
+                        start: word.span.start(),
+                    },
+                )]
+            })
+            .collect();
+        let known =
+            |words: &[ArgvWord]| !words.iter().any(|word| matches!(word, ArgvWord::Unknown));
         let from_end = match position {
             CommandWord::Index { index, argc } => argc.checked_sub(index + 1)?,
             CommandWord::FromEnd(from_end) => from_end,
         };
-        // A literal word has a known argv slot if the words through it are
-        // unexpanded from either the start or the end of the command.
+        // A literal word has a known argv slot if every expansion between it
+        // and either end of the command has a known length.
         let index = match position {
-            CommandWord::Index { index, .. }
-                if entry.words.iter().take(index + 1).all(|word| !word.expand) =>
-            {
-                index
-            }
+            CommandWord::Index { index, .. } if known(words.get(..=index)?) => index,
             _ => {
-                let index = entry.words.len().checked_sub(from_end + 1)?;
-                if entry.words[index..].iter().any(|word| word.expand) {
+                let index = words.len().checked_sub(from_end + 1)?;
+                if !known(&words[index..]) {
                     return None;
                 }
                 index
             }
         };
-        let word = entry.words.get(index)?;
-        let [token] = tokens.get(word.tokens.clone())? else {
+        let ArgvWord::Literal { text, start } = &words[index] else {
             return None;
-        };
-        let source_map = SourceMap::new(command);
-        let inner = source_map.token_text(*token);
-        let text = match token.kind {
-            TokenType::Str => WordValueRules::from_config(&config).collapse_braced_word(inner),
-            TokenType::Esc => config.read_escapes(inner)?,
-            _ => return None,
         };
         if value.is_some_and(|value| text.as_ref() != value.to_str().as_ref()) {
             return None;
         }
-        let line_offset = source_map.position_at(word.span.start()).line;
+        let line_offset = source_map.position_at(*start).line;
         Some(FrameOrigin {
             line_base: line.saturating_add(line_offset).saturating_sub(1),
             file: Some(file),

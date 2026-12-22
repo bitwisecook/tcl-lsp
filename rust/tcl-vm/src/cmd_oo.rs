@@ -3332,7 +3332,17 @@ pub(crate) fn make_class(
             level,
             inline_command: None,
         });
-        let res = match vm.eval_located_body(body) {
+        // C hands the body to `oo::define`, which reads the line of word 2 of
+        // the command that was written: usually the class name.
+        let location = vm
+            .command_frame
+            .as_ref()
+            .and_then(|frame| frame.literal_argument_at_index(vm.lexer_config(), 2, 4));
+        let res = match vm.eval_source_with_location(
+            &body.to_str(),
+            tcl_runtime_api::CommandEvaluation::Compiled,
+            location,
+        ) {
             Ok(c) if c.code == Code::Return => ok(c.result),
             Ok(c) if c.code == Code::Error => {
                 append_define_frame(vm, true, class_id, &c.result.to_str());
