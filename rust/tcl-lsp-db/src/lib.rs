@@ -4196,6 +4196,11 @@ fn accumulate_event_substitutions(
         return;
     }
     let mut owner_trust = HashMap::new();
+    let runs_in_foreign_frame = |head: &str| {
+        registry
+            .get(head)
+            .is_some_and(tcl_registry::CommandSpec::runs_script_in_foreign_frame)
+    };
     let unchanged_oo_definition_namespaces = std::cell::OnceCell::new();
     sites.retain(|site| {
         let offset = site.head.start();
@@ -4236,68 +4241,56 @@ fn accumulate_event_substitutions(
             .iter()
             .flat_map(|owners| owners.iter())
             .filter_map(|owner| text.get(owner.as_range()))
-            .any(|head| runs_body_in_foreign_frame(registry, head))
+            .any(&runs_in_foreign_frame)
         {
             // Such a command is itself an unbounded mutation of the module, so
-            // the whole-module stance would never admit its body.
+            // the whole-module stance would never admit its body. As in a
+            // method, a rebinding behind a computed head is not seen here.
             FoldTrust::ObservedBindings
         } else {
             FoldTrust::WholeModule
         };
+        // The commands before an owner in its chain are fixed by where it is
+        // written, so the cached answer does not depend on the site.
         let mut named_frame = true;
-        let owners_are_builtins = site.control_body_owners.as_deref().is_none_or(|owners| {
-            owners.iter().all(|owner| {
-                let head = text.get(owner.as_range()).unwrap_or_default();
-                let trusted = *owner_trust
-                    .entry((*owner, trust == FoldTrust::ObservedBindings))
-                    .or_insert_with(|| {
-                        completion_head_is_builtin(
-                            unit,
-                            analysis,
-                            head,
-                            named_frame.then_some(owner.start()),
-                            trust,
-                        )
-                    });
-                named_frame &= !runs_body_in_foreign_frame(registry, head);
-                trusted
-            })
-        });
-        owners_are_builtins
-            && text.get(site.head.as_range()).is_some_and(|head| {
-                if is_irules {
-                    unit.command_mutations.observed_binding_is_the_builtin(head)
-                } else if site.control_body_owners.is_none() {
-                    unit.command_mutations.trusts(head)
-                } else {
-                    completion_head_is_builtin(
-                        unit,
-                        analysis,
-                        head,
-                        named_frame.then_some(offset),
-                        trust,
-                    )
-                }
-            })
+        for owner in site
+            .control_body_owners
+            .iter()
+            .flat_map(|owners| owners.iter())
+        {
+            let head = text.get(owner.as_range()).unwrap_or_default();
+            let trusted = *owner_trust
+                .entry((*owner, trust == FoldTrust::ObservedBindings))
+                .or_insert_with(|| {
+                    let offset = named_frame.then_some(owner.start());
+                    completion_head_is_builtin(unit, analysis, head, offset, trust)
+                });
+            if !trusted {
+                return false;
+            }
+            named_frame &= !runs_in_foreign_frame(head);
+        }
+        text.get(site.head.as_range()).is_some_and(|head| {
+            if is_irules {
+                unit.command_mutations.observed_binding_is_the_builtin(head)
+            } else if site.control_body_owners.is_none() {
+                unit.command_mutations.trusts(head)
+            } else {
+                completion_head_is_builtin(
+                    unit,
+                    analysis,
+                    head,
+                    named_frame.then_some(offset),
+                    trust,
+                )
+            }
+        })
     });
     if !sites.is_empty() {
         use salsa::Accumulator as _;
         sites.sort_unstable_by_key(|site| site.head.start());
         EventSubstitutionSites(registry.generation(), sites.into()).accumulate(db);
     }
-}
-
-/// Whether the command evaluates its script in a namespace other than the one
-/// it is written in: a caller's frame, or the namespace a lambda names.
-fn runs_body_in_foreign_frame(registry: &CommandRegistry, head: &str) -> bool {
-    registry.get(head).is_some_and(|spec| {
-        spec.traits
-            .contains(tcl_registry::Traits::EVALUATES_IN_SHIFTED_FRAME)
-            || spec
-                .arg_roles
-                .iter()
-                .any(|(_, role)| *role == tcl_registry::ArgRole::LambdaLiteral)
-    })
 }
 
 /// A written head can use the global registry grammar only while closer

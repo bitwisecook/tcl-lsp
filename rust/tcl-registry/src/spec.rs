@@ -3368,6 +3368,20 @@ impl CommandSpec {
         self.case_list.is_some()
     }
 
+    /// Whether a script this command evaluates runs in a frame other than the
+    /// one the call is written in: a caller's frame, or an anonymous
+    /// procedure's own frame and namespace.
+    #[must_use]
+    pub fn runs_script_in_foreign_frame(&self) -> bool {
+        self.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME)
+            || self
+                .arg_roles
+                .iter()
+                .map(|(_, role)| role)
+                .chain(self.arg_role_resolver_roles)
+                .any(|role| *role == ArgRole::LambdaLiteral)
+    }
+
     /// Whether any of this command's subcommands performs an irreversible
     /// operation.
     ///

@@ -2969,11 +2969,24 @@ impl Analyser {
             return None;
         }
 
-        Some(super::scope::lambda_elements(
+        // Split the lambda literal into its list elements. Re-segmenting the
+        // brace-stripped content (`args[0]`) at the lambda's absolute content
+        // offset yields the elements as command words carrying absolute-span
+        // tokens; flattening across commands keeps params / body paired even
+        // when a multi-line lambda puts them on separate lines (a newline
+        // splits *commands*, not *list elements*).
+        let base = lambda_tok.span.start() + u32::from(lambda_tok.content_offset);
+        let segmented = crate::segmenter::segment_commands_with_offset_and_config(
             &args[0],
-            lambda_tok,
+            base,
             self.lexer_config(),
-        ))
+        );
+        Some(
+            segmented
+                .iter()
+                .flat_map(|c| c.argv.iter().copied().zip(c.texts.iter().cloned()))
+                .collect(),
+        )
     }
 
     fn lambda_completion_owners(
@@ -2983,11 +2996,12 @@ impl Analyser {
         elements: &[(Token, String)],
     ) -> Option<std::sync::Arc<[Span]>> {
         owner?;
-        let lambda = *arg_tokens.first()?;
-        let body = super::scope::written_lambda_body(&self.source, elements)?;
-        super::scope::is_closed_braced_word(&self.source, lambda)
-            .then(|| self.written_body_completion_owners(owner, body))
-            .flatten()
+        let body = super::scope::written_lambda_body(&self.source, *arg_tokens.first()?)?;
+        let (walked, text) = elements.get(1)?;
+        (walked.span == body.span
+            && super::scope::inner_of(&self.source, body).is_some_and(|(inner, _)| inner == text))
+        .then(|| self.written_body_completion_owners(owner, body))
+        .flatten()
     }
 
     /// Handle an `apply {{params} body ?ns?} ?arg ...?` invocation.

@@ -3897,13 +3897,13 @@ impl Analyser {
         }
         let fragment = match fragment.kind {
             TokenType::Var => {
-                match super::scope::array_index_substitutions(
+                let (substitutions, _) = super::scope::array_index_substitutions(
                     &self.source,
                     self.source.len(),
                     *fragment,
                     cfg,
-                )[..]
-                {
+                );
+                match substitutions[..] {
                     [open] => open,
                     _ => return,
                 }

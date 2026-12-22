@@ -1129,6 +1129,9 @@ fn completion_3019_inside_apply_bodies() {
             "namespace eval n {proc string {a b} {return local}}\nputs [apply {{} {return [string le abc]} n}]\n",
             "proc apply {args} {}\nputs [apply {{} {return [string le abc]}}]\n",
             "apply {{[string le]} {return 1}} 1\n",
+            "apply {\n{}\n# c\n{set r [string le abc]}}\n",
+            "apply {{} {set r [string le abc]};}\n",
+            "apply {{} {set r [string le abc]} n extra}\n",
         ],
     );
 }
@@ -1188,7 +1191,15 @@ fn completion_3019_inside_unfinished_array_indices() {
     );
     assert_string_length_offered(
         false,
-        &["set c $a(\\[string le\n", "set c {$a([string le}\n"],
+        &[
+            "set c $a(\\[string le\n",
+            "set c {$a([string le}\n",
+            // An open index swallows the lines below it.
+            "set c $a(x\n# old: [string le abc]\nputs hi\n",
+            "set c $a(\nregexp {^[string le]$} $x\n",
+            "set c $a([list 1\nproc string {a b} {}\nputs [string le abc]\n",
+            "proc p {} {set c $a(\nif {$y} {puts {usage: [string le]}}}\n",
+        ],
     );
 }
 
@@ -1200,7 +1211,7 @@ fn irule_clock_completes_inside_expression_3019() {
         1,
         19,
     );
-    assert_irule_clock_subcommands("when CLIENT_DATA {\n    set c $a([clock s", 1, 20);
+    assert_irule_clock_subcommands("when CLIENT_DATA {\n    set c $a([clock s", 1, 21);
 }
 
 #[test]
