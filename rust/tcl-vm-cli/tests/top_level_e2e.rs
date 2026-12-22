@@ -352,6 +352,43 @@ foreach method {inlineDynamic blockDynamic blockLiteral inlineLiteral namedDynam
 }
 
 #[test]
+fn info_frame_counts_separately_evaluated_bodies() {
+    let script = r"proc depth {} {expr {[info frame] - 1}}
+puts [depth]
+if 1 {puts [depth]}
+while 1 {puts [depth]; break}
+for {set i 0} {$i < 1} {incr i} {puts [depth]}
+switch a {a {puts [depth]}}
+eval {puts [depth]}
+eval {
+    if 1 {puts [depth]}
+}
+proc p {} {eval {if 1 {puts [depth]}; while 1 {puts [depth]; break}}}
+p
+";
+    // A file is evaluated command by command, so each body is apart from it.
+    // Before 8.6 `eval` evaluates its script that way as well.
+    assert_releases(
+        &["8.5"],
+        script,
+        false,
+        ("1\n2\n2\n2\n2\n2\n3\n4\n4\n", "", 0),
+    );
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("1\n2\n2\n2\n2\n2\n2\n3\n3\n", "", 0),
+    );
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        true,
+        ("1\n1\n1\n1\n1\n2\n2\n3\n3\n", "", 0),
+    );
+}
+
+#[test]
 fn info_frame_locates_aliased_lifecycle_bodies() {
     let script = r"proc record {label frame} {
     puts [list $label [dict get $frame type] [dict get $frame line] [dict exists $frame file]]

@@ -7,9 +7,12 @@ proc chain {} {
     }
     return $out
 }
-if {[catch {info frame}]} {
-    puts legacy
-} else {
+proc main {} {
+    set legacy [catch {info frame}]
+    if {$legacy} {
+        puts legacy
+        return
+    }
     proc p {} {eval {info frame}}
     puts [p]
     proc p {} {eval {info frame -1}}
@@ -20,10 +23,6 @@ if {[catch {info frame}]} {
     puts [p]
     proc p {} {eval {foreach x 1 {set r [chain]}}; set r}
     puts [p]
-    proc p {} {eval {if 1 {set r [chain]}}; set r}
-    puts [p]
-    proc p {} {eval {while 1 {set r [chain]; break}}; set r}
-    puts [p]
     proc p {} {foreach x 1 {set r [chain]}; while 1 {lappend r [chain]; break}; set r}
     puts [p]
     proc p {} {catch {eval {error x}}; chain}
@@ -32,12 +31,4 @@ if {[catch {info frame}]} {
     proc p {} {eval {callee}}
     puts [p]
 }
-if {![catch {info frame}]} {
-    if 1 {puts [chain]}
-    while 1 {puts [chain]; break}
-    switch a {a {puts [chain]}}
-    eval {puts [chain]}
-    eval {
-        if 1 {puts [chain]}
-    }
-}
+main
