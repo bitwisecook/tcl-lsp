@@ -153,7 +153,7 @@ fn renamed_increment_in_a_condition_preserves_liveness() {
 }
 
 /// #3230: O125 moves no store past a renamed update, whichever word or
-/// condition runs it, and still sinks a store none of them touches.
+/// condition runs it, and still sinks a store where no substitution runs one.
 #[test]
 fn a_store_does_not_sink_past_a_renamed_increment() {
     let kept = [
@@ -166,8 +166,18 @@ fn a_store_does_not_sink_past_a_renamed_increment() {
         ),
         ("if {$x} {while {[plus n] < 50} {}; puts $n}", "50\n"),
         ("if {$x} {puts $n}; set y [plus n]; puts $y", "42\n41\n42\n"),
+        (
+            "if {$x} {set y [plus n]; puts $y}; catch {if {[info exists n]} {puts e}}",
+            "e\n42\ne\n",
+        ),
+        ("set k -3; if {$x} {while {[plus k]} {}; puts $k}", "0\n"),
+        ("catch {set k 1; if {[plus k]} {puts $k}}", "2\n2\n"),
+        (
+            "switch -glob -- $x {* {set k 1; if {[plus k]} {puts $k}}}",
+            "2\n2\n",
+        ),
     ];
-    let sunk = ("if {$x} {puts $n} else {puts [plus m]}", "8\n41\n");
+    let sunk = ("if {$x} {puts $n} else {plus m; puts $m}", "8\n41\n");
     for (series, tclsh) in tclshs_from("8.4") {
         for (body, expected) in kept.into_iter().chain([sunk]) {
             let source =
