@@ -194,6 +194,10 @@ pub(super) enum EarlierScript {
     Unknown,
 }
 
+/// The [`EarlierScript`] a statement of the block, by its index, leaves of a
+/// place.
+pub(super) type EarlierScripts<'a> = &'a dyn Fn(usize, &str) -> EarlierScript;
+
 impl Analyser {
     /// The caller's place fact before one invocation's eager words run.
     /// A name used only by a projected script may have no SSA symbol.
@@ -237,7 +241,7 @@ impl Analyser {
         block: BlockId,
         index: i32,
         name: &str,
-        (entry, earlier): (OrderedEntry, &dyn Fn(usize, &str) -> EarlierScript),
+        (entry, earlier): (OrderedEntry, EarlierScripts<'_>),
     ) -> Existence {
         let fact = self.script_entry_existence(fu, frame, block, index, name);
         if entry == OrderedEntry::Invocation && fact != Existence::MayBound {
