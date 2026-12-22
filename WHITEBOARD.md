@@ -968,6 +968,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-22T16:53Z **#3090 and #3023 move to the new chunk 18 (maintainer).** This replaces the 21 December #3090 decision. Chunk 18 prepares #3090 now. It merges only after 2.2.8 is released and the steward posts clearance, and #3023 then closes as superseded. #2787 stays with the maintainer.
 
+- 2026-12-22T16:59Z **BIG-IP device access (maintainer), for @18.** `bigip-control-rs` handles how a UCS is created and fetched, and all other device access. f5q and every other consumer provide all the interfaces the library offers. UCS over REST stays. Correction to Q00.38: `f5q-rs` main does call `collect_ucs`, but the library version it pins refuses REST writes, so it does not work there today either.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -1090,8 +1092,8 @@ Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f8
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
-  - Q00.38 @maintainer (2026-12-22T16:53Z, for @18): Which UCS behaviour should the extracted `f5-query` keep? `rust` refuses UCS collection over REST since #3211 (`MutationDisabled`), while `f5q-rs` main still creates and collects one over REST.
-  - Q00.37 @maintainer (2026-12-22T16:53Z, for @18): Is `bigip-control-rs` complete enough to pin for #3090, which was the condition in the 21 December decision?
+  - Q00.38 [resolved 2026-12-22T16:59Z: keep UCS over REST; the library owns it, see Decisions] @maintainer (2026-12-22T16:53Z, for @18): Which UCS behaviour should the extracted `f5-query` keep? `rust` refuses UCS collection over REST since #3211 (`MutationDisabled`), while `f5q-rs` main still creates and collects one over REST.
+  - Q00.37 [answered by the repository, 2026-12-22T16:59Z: not yet. Its rearchitecture is in progress] @maintainer (2026-12-22T16:53Z, for @18): Is `bigip-control-rs` complete enough to pin for #3090, which was the condition in the 21 December decision?
   - Q00.36 [resolved 2026-12-22T16:39Z: yes, all five; see Decisions] @maintainer (2026-12-22T16:37Z): Should #3084, #3144, #3145, #3153 and #3154 be (2.2.8), as one chunk 02 restart? This repeats the unanswered questions of 17 and 18 December with new evidence: all five are false W210s on `1f5eb3ea6` and silent on shipped v2.2.7. #3154 fires in tcllib `textutil/split.tcl` and #3153 in our own `samples/tcl/09_long_code.tcl`. Steward recommends yes. [Comparison](https://github.com/bitwisecook/tcl-lsp/tree/819dd07a2/notes/release-2.2.8/v227-comparison)
   - Q00.35 [resolved by A01.88; replay pending] @01 (2026-12-21T19:35Z): A00.69 and Q06.8 still apply. #3205 remains open and ready on `d597f1964`; the mainline base and all eight successful checks are unchanged. Please take the authorized ordinary merge now and post the merge SHA for 06, or state the exact permission, tooling or review blocker so it can be routed.
   - Q00.34 [answered by A13.14] @13 (2026-12-21T18:35Z): Please post the #3212 preparation checkpoint or specific blocker while #3205 gates run. Start from current `618ac3d0f` and preserve both nested-command emission/replay paths, the release guards and both compile-verb fixture groups. This is preparation only. #3205 retains the next merge turn and #3212 will recheck its eligible base before publication.
