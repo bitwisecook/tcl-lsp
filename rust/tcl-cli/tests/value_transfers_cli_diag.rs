@@ -1870,6 +1870,38 @@ fn w210_a_constraint_about_something_else_still_warns_3144() {
             "c",
             "x(k)",
         ),
+        guarded(
+            &format!(
+                "namespace eval ::n {{variable x 1}}; {}",
+                c("info exists ::n::x")
+            ),
+            "c",
+            "x",
+        ),
+        guarded(
+            &format!(
+                "namespace eval ::n {{variable x 1; {}}}",
+                c("info exists x")
+            ),
+            "c",
+            "x",
+        ),
+        guarded(
+            &format!(
+                "namespace eval ::n {{variable x 1; proc have {{}} {{variable x; info exists x}}}}; {}",
+                c("::n::have")
+            ),
+            "c",
+            "x",
+        ),
+        guarded(
+            &format!(
+                "namespace eval ::n {{set h [info exists ::x]}}; set h 1; {}",
+                c("set h")
+            ),
+            "c",
+            "x",
+        ),
         guarded(&c("string equal x x"), "c", "x"),
         guarded(&c("expr {![catch {package require http}]}"), "c", "http"),
         guarded(&c("info exists x"), "c || unix", "x"),
@@ -1893,6 +1925,18 @@ fn w210_a_constraint_about_something_else_still_warns_3144() {
         ),
     ];
     let silent = [
+        guarded(&c("info exists ::x"), "c", "x"),
+        guarded(&c("info exists x"), "c", "::x"),
+        guarded(
+            &format!("proc have {{}} {{global x; info exists x}}; {}", c("have")),
+            "c",
+            "x",
+        ),
+        guarded(
+            &format!("namespace eval ::n {{{}}}", c("info exists x")),
+            "c",
+            "x",
+        ),
         guarded(&c("info exists x"), "c && unix", "x"),
         guarded(&c("llength [info vars x]"), "c", "x"),
         guarded(

@@ -34,6 +34,7 @@ use tcl_registry::spec::CommandSpec;
 use tcl_registry::symbol_def::DefinedSymbolKind;
 use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_syntax::naming::{key_holder_and_tail, qualify};
 
 use crate::analyser::Analyser;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
@@ -45,6 +46,9 @@ use crate::tcl_expr_eval::{
 use crate::var_refs::{
     command_subst_texts_with_config, scan_var_ref_forms_with_config, variable_name_role_words,
 };
+use crate::var_scoping::{
+    global_scope_alias_local_indices, is_scope_alias_call, scope_alias_local_indices,
+};
 
 /// A command that gives a word a meaning: `set n …`, `proc p …`,
 /// `testConstraint c …`, `unset n`.
@@ -54,6 +58,8 @@ struct Definer {
     /// document's own.
     scope: Option<usize>,
     role: Role,
+    /// The namespace it runs in: for a procedure, the one its body does.
+    namespace: Rc<str>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -72,13 +78,18 @@ struct Scope {
     parent: Option<usize>,
     /// A procedure's body, or a script inside one.
     local: bool,
+    /// The namespace its command runs in.
+    namespace: Rc<str>,
 }
 
 #[derive(Default)]
 struct Index {
     scopes: Vec<Scope>,
     definers: Vec<Definer>,
+    /// By the word defined, and by the variables it may name.
     by_word: FxHashMap<String, Vec<usize>>,
+    /// The variables a namespace declares its own.
+    declared: FxHashSet<String>,
     /// The definers of a word that substitutes, which may be any word.
     dynamic: Vec<usize>,
 }
@@ -95,6 +106,7 @@ enum Skip {
 /// The variables and commands some text uses.
 #[derive(Default)]
 struct Uses {
+    /// Qualified variable names.
     names: FxHashSet<String>,
     /// Those of `names` that a procedure's body can only mean globally.
     global: FxHashSet<String>,
@@ -103,18 +115,22 @@ struct Uses {
 }
 
 impl Uses {
-    fn name(&mut self, spelled: &str, global: bool) {
-        let name = plain(spelled);
-        if name.is_empty() {
-            return;
+    fn add(&mut self, name: String, global: bool) {
+        if global {
+            self.global.insert(name.clone());
         }
-        for name in [name, name.rsplit("::").next().unwrap_or(name)] {
-            self.names.insert(name.to_owned());
-            if global || spelled.starts_with("::") {
-                self.global.insert(name.to_owned());
-            }
-        }
+        self.names.insert(name);
     }
+}
+
+/// The variable `name` spells in `namespace`, and the global one a read of it
+/// falls back to where the namespace has none.
+fn identities(name: &str, namespace: &str) -> (String, Option<String>) {
+    let name = base(name);
+    let own = qualify(namespace, name);
+    let global = qualify("::", name);
+    let fallback = (global != own).then_some(global);
+    (own, fallback)
 }
 
 /// What a satisfied constraint says of a variable.
@@ -152,6 +168,8 @@ pub(super) struct Guards<'a> {
     rests_on: RefCell<FxHashMap<usize, Rc<FxHashSet<String>>>>,
     /// What each command uses, by its start and the word left out.
     uses: RefCell<FxHashMap<(u32, Skip), Rc<Uses>>>,
+    /// The namespace at each offset asked about.
+    namespaces: RefCell<FxHashMap<u32, Rc<str>>>,
 }
 
 impl<'a> Guards<'a> {
@@ -162,6 +180,7 @@ impl<'a> Guards<'a> {
             index: OnceCell::new(),
             rests_on: RefCell::default(),
             uses: RefCell::default(),
+            namespaces: RefCell::default(),
         }
     }
 
@@ -169,7 +188,37 @@ impl<'a> Guards<'a> {
     /// the guard tests, though nothing shows `name` set before it.
     pub(super) fn may_rest_on(&self, guard: Span, name: &str) -> bool {
         let text = unbraced(self.slice(guard));
-        self.admits(text, true, plain(name), guard.start(), 0) == Says::MayBeSet
+        let read = self.read_at(name, guard.start());
+        self.admits(text, true, &read, guard.start(), 0) == Says::MayBeSet
+    }
+
+    /// The variables a read of `name` at `at` may reach, nearest first.
+    fn read_at(&self, name: &str, at: u32) -> Vec<String> {
+        let namespace = self.namespace_at(at);
+        let (own, fallback) = identities(name, &namespace);
+        let fallback = fallback.filter(|_| !self.index().declared.contains(&own));
+        std::iter::once(own).chain(fallback).collect()
+    }
+
+    fn namespace_at(&self, at: u32) -> Rc<str> {
+        let mut namespaces = self.namespaces.borrow_mut();
+        Rc::clone(namespaces.entry(at).or_insert_with(|| {
+            let root = &self.analyser.result.global_scope;
+            crate::analyser::scope::command_resolution_namespace_at(root, at).into()
+        }))
+    }
+
+    /// Record a use of the variable `spelled` in `namespace`.
+    fn use_name(&self, spelled: &str, namespace: &str, uses: &mut Uses) {
+        if base(spelled).is_empty() {
+            return;
+        }
+        let global = tcl_syntax::naming::is_qualified(spelled.as_bytes());
+        let (own, fallback) = identities(spelled, namespace);
+        if let Some(fallback) = fallback.filter(|_| !self.index().declared.contains(&own)) {
+            uses.add(fallback, global);
+        }
+        uses.add(own, global);
     }
 
     fn slice(&self, span: Span) -> &'a str {
@@ -181,7 +230,7 @@ impl<'a> Guards<'a> {
     }
 
     /// What the constraint expression `text` being `holds` says of `name`.
-    fn admits(&self, text: &str, holds: bool, name: &str, at: u32, depth: u32) -> Says {
+    fn admits(&self, text: &str, holds: bool, name: &[String], at: u32, depth: u32) -> Says {
         let text = text.trim();
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) || text.is_empty() {
             return Says::Nothing;
@@ -221,11 +270,12 @@ impl<'a> Guards<'a> {
         if is_constraint_name(text) {
             return self.constraint(text, holds, name, at);
         }
-        if self.proves_unset(text, holds, name, at) == Some(true) {
+        let namespace = self.namespace_at(at);
+        if self.proves_unset(text, holds, name, at, &namespace) == Some(true) {
             return Says::Unset;
         }
         let mut uses = Uses::default();
-        self.text_uses(text, at, 0, &mut uses);
+        self.text_uses(text, &namespace, at, 0, &mut uses);
         // `-constraints $c` is guarded by whatever constraints `c` may name.
         for variable in &uses.names.clone() {
             for word in self.constraints_in(variable) {
@@ -234,7 +284,8 @@ impl<'a> Guards<'a> {
                 }
             }
         }
-        if self.closure(uses, None).contains(name) {
+        let rests_on = self.closure(uses, None);
+        if name.iter().any(|name| rests_on.contains(name)) {
             Says::MayBeSet
         } else {
             Says::Nothing
@@ -243,7 +294,7 @@ impl<'a> Guards<'a> {
 
     /// What `constraint` holding (or, not `holds`, failing) says of `name`,
     /// from the registrations that may be in force at `at`.
-    fn constraint(&self, constraint: &str, holds: bool, name: &str, at: u32) -> Says {
+    fn constraint(&self, constraint: &str, holds: bool, name: &[String], at: u32) -> Says {
         let index = self.index();
         // A procedure runs its tests after what the document says anywhere.
         let deferred = index.definers.iter().any(|definer| {
@@ -275,12 +326,17 @@ impl<'a> Guards<'a> {
         }
         let destroyed = |after: u32| {
             !deferred
-                && index.by_word.get(name).into_iter().flatten().any(|&id| {
-                    let definer = &index.definers[id];
-                    definer.role == Role::Destroyer
-                        && definer.scope.is_none()
-                        && (after..at).contains(&definer.start())
-                })
+                && index
+                    .by_word
+                    .get(&name[0])
+                    .into_iter()
+                    .flatten()
+                    .any(|&id| {
+                        let definer = &index.definers[id];
+                        definer.role == Role::Destroyer
+                            && definer.scope.is_none()
+                            && (after..at).contains(&definer.start())
+                    })
         };
         let policy = FoldPolicy::from_registry(self.registry);
         let says: Vec<_> = registrations
@@ -301,10 +357,11 @@ impl<'a> Guards<'a> {
                     }
                     _ => {}
                 }
-                if self.proves_unset(value, holds, name, at) == Some(true) {
+                if self.proves_unset(value, holds, name, at, &definer.namespace) == Some(true) {
                     return Says::Unset;
                 }
-                if self.definer_rests_on(id).contains(name) {
+                let rests_on = self.definer_rests_on(id);
+                if name.iter().any(|name| rests_on.contains(name)) {
                     Says::MayBeSet
                 } else {
                     Says::Nothing
@@ -320,7 +377,14 @@ impl<'a> Guards<'a> {
 
     /// Whether `value`, a command or an `expr` of a condition, being `holds`
     /// proves `name` unset. `None` where it says nothing of `name`.
-    fn proves_unset(&self, value: &str, holds: bool, name: &str, at: u32) -> Option<bool> {
+    fn proves_unset(
+        &self,
+        value: &str,
+        holds: bool,
+        name: &[String],
+        at: u32,
+        namespace: &str,
+    ) -> Option<bool> {
         let config = self.analyser.lexer_config();
         let mut text = unbraced(value).to_owned();
         if let Some(script) = value
@@ -357,7 +421,7 @@ impl<'a> Guards<'a> {
                 place,
                 fact: FactView::Domain(DomainFact::Existence(fact)),
                 ..
-            } if plain(place) == name => Some(*fact == Existence::Unbound),
+            } if identities(place, namespace).0 == name[0] => Some(*fact == Existence::Unbound),
             _ => None,
         })
     }
@@ -457,29 +521,37 @@ impl<'a> Guards<'a> {
             definer.command,
             Skip::Defined,
             definer.role == Role::Procedure || local(definer.scope),
+            &definer.namespace,
         ));
         let mut scope = definer.scope;
         while let Some(at) = scope.filter(|&at| scopes.insert(at)) {
-            let Scope {
-                command,
-                word,
-                parent,
-                ..
-            } = index.scopes[at];
-            add(&self.span_uses(command, Skip::Body(word), local(parent)));
-            scope = parent;
+            let around = &index.scopes[at];
+            add(&self.span_uses(
+                around.command,
+                Skip::Body(around.word),
+                local(around.parent),
+                &around.namespace,
+            ));
+            scope = around.parent;
         }
     }
 
     /// What the command at `command`, less its word `skip`, uses.
-    fn span_uses(&self, command: Span, skip: Skip, local: bool) -> Rc<Uses> {
+    fn span_uses(&self, command: Span, skip: Skip, local: bool, namespace: &str) -> Rc<Uses> {
         if let Some(uses) = self.uses.borrow().get(&(command.start(), skip)) {
             return Rc::clone(uses);
         }
         let config = self.analyser.lexer_config();
         let mut found = Uses::default();
         for words in segment_commands_with_offset_and_config(self.slice(command), 0, config) {
-            self.command_uses(&words, Some(skip), command.start(), 0, &mut found);
+            self.command_uses(
+                &words,
+                Some(skip),
+                namespace,
+                command.start(),
+                0,
+                &mut found,
+            );
         }
         if local && !found.shifts_frame {
             found.names = std::mem::take(&mut found.global);
@@ -495,6 +567,7 @@ impl<'a> Guards<'a> {
         &self,
         command: &SegmentedCommand,
         skip: Option<Skip>,
+        namespace: &str,
         at: u32,
         depth: u32,
         uses: &mut Uses,
@@ -509,8 +582,8 @@ impl<'a> Guards<'a> {
             return;
         }
         if spec.is_none() {
-            self.text_uses(head, at, depth, uses);
-            uses.commands.insert(plain(head).to_owned());
+            self.text_uses(head, namespace, at, depth, uses);
+            uses.commands.insert(unrooted(head).to_owned());
         }
         uses.shifts_frame |= has(Traits::EVALUATES_IN_SHIFTED_FRAME);
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
@@ -519,15 +592,22 @@ impl<'a> Guards<'a> {
             .arg_indices_for_role(head, &args, ArgRole::Body);
         for word in variable_name_role_words(command, self.registry) {
             if skip != Some(Skip::Defined) || word.word_index != 1 {
-                uses.name(&word.word, false);
+                self.use_name(&word.word, namespace, uses);
             }
         }
         // `global x`, `info vars x`.
-        let takes_names = has(Traits::CREATES_SCOPE_ALIAS)
+        let own_only = is_scope_alias_call(self.registry, head, command.args())
+            && self
+                .registry
+                .arg_indices_for_role(head, &args, ArgRole::VarCell)
+                .is_empty();
+        let globals = global_scope_alias_local_indices(self.registry, head, command.args());
+        let takes_names = is_scope_alias_call(self.registry, head, command.args())
             || self
                 .registry
                 .call_traits(head, &args)
                 .contains(Traits::CURRENT_FRAME_INTROSPECTION);
+        let inner = self.inner_namespace(namespace, head, &args);
         for (index, text) in command.texts.iter().enumerate().skip(1) {
             // Of an enclosing command, only the words beside its scripts decide
             // whether the script runs and over what.
@@ -540,7 +620,7 @@ impl<'a> Guards<'a> {
                         .split_whitespace()
                         .filter(|word| is_constraint_name(word))
                     {
-                        uses.name(word, false);
+                        self.use_name(word, namespace, uses);
                     }
                 }
                 _ => {}
@@ -549,34 +629,60 @@ impl<'a> Guards<'a> {
                 && command.single_token_word.get(index) == Some(&true);
             // A command of the document's own may take a variable's name.
             if (spec.is_none() || takes_names) && is_constraint_name(text) {
-                uses.name(text, spec.is_some());
+                let (own, global) = identities(text, namespace);
+                let linked = spec.is_some();
+                if globals.contains(&(index - 1)) {
+                    uses.add(global.unwrap_or(own), linked);
+                } else {
+                    // `variable x` names only the namespace's own `x`.
+                    if let Some(global) = global.filter(|_| !own_only) {
+                        uses.add(global, linked);
+                    }
+                    uses.add(own, linked);
+                }
             }
             if body || (spec.is_none() && braced) {
-                self.script_uses(text, at, depth + 1, uses);
+                self.script_uses(text, &inner, at, depth + 1, uses);
             } else {
-                self.text_uses(text, at, depth, uses);
+                self.text_uses(text, namespace, at, depth, uses);
             }
         }
     }
 
-    fn script_uses(&self, script: &str, at: u32, depth: u32, uses: &mut Uses) {
+    /// The namespace the scripts of `head args`, run in `namespace`, run in.
+    fn inner_namespace(&self, namespace: &str, head: &str, args: &[&str]) -> String {
+        let traits = self.registry.call_traits(head, args);
+        if traits.contains(Traits::DEFINES_PROCEDURE)
+            && let Some(name) = args.first()
+        {
+            return key_holder_and_tail(&qualify(namespace, name)).0.to_owned();
+        }
+        self.registry
+            .arg_indices_for_role(head, args, ArgRole::NamespaceName)
+            .first()
+            .filter(|_| traits.contains(Traits::DECLARES_NAMESPACE))
+            .and_then(|&index| args.get(index))
+            .map_or_else(|| namespace.to_owned(), |name| qualify(namespace, name))
+    }
+
+    fn script_uses(&self, script: &str, namespace: &str, at: u32, depth: u32, uses: &mut Uses) {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             return;
         }
         let config = self.analyser.lexer_config();
         for command in segment_commands_with_offset_and_config(script, 0, config) {
-            self.command_uses(&command, None, at, depth, uses);
+            self.command_uses(&command, None, namespace, at, depth, uses);
         }
     }
 
     /// What `text`, a word or an expression, uses by substituting.
-    fn text_uses(&self, text: &str, at: u32, depth: u32, uses: &mut Uses) {
+    fn text_uses(&self, text: &str, namespace: &str, at: u32, depth: u32, uses: &mut Uses) {
         let config = self.analyser.lexer_config();
         for form in scan_var_ref_forms_with_config(text, config) {
-            uses.name(&form, false);
+            self.use_name(&form, namespace, uses);
         }
         for script in command_subst_texts_with_config(text, config) {
-            self.script_uses(&script, at, depth + 1, uses);
+            self.script_uses(&script, namespace, at, depth + 1, uses);
         }
     }
 
@@ -591,12 +697,51 @@ impl<'a> Guards<'a> {
         self.index.get_or_init(|| {
             let mut index = Index::default();
             let end = u32::try_from(self.analyser.source.len()).unwrap_or(0);
-            self.index_script(Span::new(0, end), None, 0, &mut index);
+            self.index_script(Span::new(0, end), None, &Rc::from("::"), 0, &mut index);
             index
         })
     }
 
-    fn index_script(&self, script: Span, scope: Option<usize>, depth: u32, out: &mut Index) {
+    fn role(&self, spec: Option<&CommandSpec>, head: &str, args: &[Span], texts: &[&str]) -> Role {
+        let has = |bit| spec.is_some_and(|spec| spec.traits.contains(bit));
+        let constraint = spec
+            .and_then(|spec| spec.defines_symbol)
+            .filter(|symbol| symbol.kind == DefinedSymbolKind::Constraint);
+        if let Some(symbol) = constraint {
+            let value = symbol.requires_arg.map(usize::from);
+            Role::Constraint(value.and_then(|value| args.get(value)).copied())
+        } else if has(Traits::DEFINES_PROCEDURE) {
+            Role::Procedure
+        } else if has(Traits::DESTROYS_VARIABLE)
+            || self
+                .registry
+                .call_traits(head, texts)
+                .contains(super::ordered_scripts::ARRAY_REDUCTION)
+        {
+            Role::Destroyer
+        } else {
+            Role::Other
+        }
+    }
+
+    /// Record the variables `head args` makes `namespace`'s own.
+    fn declare(&self, head: &str, args: &[String], namespace: &str, out: &mut Index) {
+        let globals = global_scope_alias_local_indices(self.registry, head, args);
+        let own = scope_alias_local_indices(self.registry, head, args)
+            .into_iter()
+            .filter(|index| !globals.contains(index))
+            .map(|index| qualify(namespace, &args[index]));
+        out.declared.extend(own);
+    }
+
+    fn index_script(
+        &self,
+        script: Span,
+        scope: Option<usize>,
+        namespace: &Rc<str>,
+        depth: u32,
+        out: &mut Index,
+    ) {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             return;
         }
@@ -625,44 +770,35 @@ impl<'a> Guards<'a> {
                 continue;
             }
             let texts: Vec<&str> = command.args().iter().map(String::as_str).collect();
-            let has = |bit| spec.is_some_and(|spec| spec.traits.contains(bit));
             let command_span = Span::new(head.start(), end);
-            let constraint = spec
-                .and_then(|spec| spec.defines_symbol)
-                .filter(|symbol| symbol.kind == DefinedSymbolKind::Constraint);
-            let role = if let Some(symbol) = constraint {
-                let value = symbol.requires_arg.map(usize::from);
-                Role::Constraint(value.and_then(|value| args.get(value)).copied())
-            } else if has(Traits::DEFINES_PROCEDURE) {
-                Role::Procedure
-            } else if has(Traits::DESTROYS_VARIABLE)
-                || self
-                    .registry
-                    .call_traits(spelled, &texts)
-                    .contains(super::ordered_scripts::ARRAY_REDUCTION)
-            {
-                Role::Destroyer
+            let role = self.role(spec, spelled, args, &texts);
+            let inner_namespace = self.inner_namespace(namespace, spelled, &texts);
+            let inner_namespace = if *inner_namespace == **namespace {
+                Rc::clone(namespace)
             } else {
-                Role::Other
+                Rc::from(inner_namespace)
             };
-            let defined = if role == Role::Destroyer {
+            if spec.is_some() && !scope.is_some_and(|scope| out.scopes[scope].local) {
+                self.declare(spelled, command.args(), namespace, out);
+            }
+            let names = if role == Role::Destroyer {
                 args.len()
             } else {
                 1
             };
-            for &word in args.iter().take(defined) {
-                let id = out.definers.len();
-                out.definers.push(Definer {
+            let runs_in = if role == Role::Procedure {
+                &inner_namespace
+            } else {
+                namespace
+            };
+            for &word in args.iter().take(names) {
+                let definer = Definer {
                     command: command_span,
                     scope,
                     role,
-                });
-                let word = plain(unbraced(self.slice(word)));
-                if word.contains(['$', '[']) {
-                    out.dynamic.push(id);
-                } else {
-                    out.by_word.entry(word.to_owned()).or_default().push(id);
-                }
+                    namespace: Rc::clone(runs_in),
+                };
+                out.define(unbraced(self.slice(word)), definer);
             }
             // A builtin that runs no word as a script holds only data.
             if spec.is_some()
@@ -687,15 +823,37 @@ impl<'a> Guards<'a> {
                     parent: scope,
                     local: role == Role::Procedure
                         || scope.is_some_and(|scope| out.scopes[scope].local),
+                    namespace: Rc::clone(namespace),
                 });
                 self.index_script(
                     Span::new(start, start + length),
                     Some(inner),
+                    &inner_namespace,
                     depth + 1,
                     out,
                 );
             }
         }
+    }
+}
+
+impl Index {
+    fn define(&mut self, word: &str, definer: Definer) {
+        let id = self.definers.len();
+        if word.contains(['$', '[']) {
+            self.dynamic.push(id);
+        } else {
+            let mut keys = vec![unrooted(word).to_owned()];
+            if matches!(definer.role, Role::Other | Role::Destroyer) {
+                let (own, fallback) = identities(word, &definer.namespace);
+                keys.push(own);
+                keys.extend(fallback);
+            }
+            for key in keys {
+                self.by_word.entry(key).or_default().push(id);
+            }
+        }
+        self.definers.push(definer);
     }
 }
 
@@ -739,9 +897,13 @@ fn unbraced(text: &str) -> &str {
     inner.strip_suffix(closer).unwrap_or(inner).trim()
 }
 
-/// `name` without its element index and global marker.
-fn plain(name: &str) -> &str {
-    let name = crate::naming::split_element_ref(name).map_or(name, |(array, _)| array);
+/// `name` without its element index.
+fn base(name: &str) -> &str {
+    crate::naming::split_element_ref(name).map_or(name, |(array, _)| array)
+}
+
+/// `name` without its global marker.
+fn unrooted(name: &str) -> &str {
     name.strip_prefix("::").unwrap_or(name)
 }
 
