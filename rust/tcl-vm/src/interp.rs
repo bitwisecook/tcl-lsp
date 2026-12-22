@@ -13537,9 +13537,6 @@ impl Vm {
                 miss,
                 VarLookup::Name,
             ))
-                if self.var_arena.element_parent(base_id).is_some() {
-                    return Err(miss(VarMiss::NotArray));
-                }
         };
         let Some((_, base_id)) = self.ensure_base_var_from(name, start) else {
             return Err(miss(VarMiss::NoSuchVariable));
@@ -13547,6 +13544,9 @@ impl Vm {
         match self.var_arena.get(base_id).map(crate::vars::VarCell::state) {
             Some(Local::Scalar(_)) => return Err(miss(VarMiss::NotArray)),
             Some(Local::Undefined) => {
+                if self.var_arena.element_parent(base_id).is_some() {
+                    return Err(miss(VarMiss::NotArray));
+                }
                 let _ = self
                     .var_arena
                     .replace_state(base_id, Local::Array(VarTable::new()));
