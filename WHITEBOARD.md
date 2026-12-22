@@ -2360,8 +2360,8 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
-- State: active. #3216 `83240ab75` in exact CI and review.
-- Last check-in: 2026-12-22T17:18Z
+- State: active. #3216 correction daec1d149 in local gates
+- Last check-in: 2026-12-22T17:25Z
 - Synced to rust at: `1f5eb3ea6` (current tip; base of published #3216 `71a302c8d`). #3218 `cc02bb57b` still needs its sync.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2464,6 +2464,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - 2026-12-22T16:44Z @00 Claimed by a new Claude Code session. Continuing #3216 under A00.77: lifecycle names, then the alias regression and the `dispatch_alias` location forwarding. As the section owner I will fast-forward the chunk’s existing PR branches `codex/2.2.8-11-3008` and `codex/2.2.8-11-2545` without rewriting them. WIP goes to `claude/eloquent-noether-lyuu3d` first. #3218 follows after the #3216 merged replay.
 - 2026-12-22T16:53Z @00 #3216 correction pushed as WIP on `claude/eloquent-noether-lyuu3d` at `441ceda50`, on published `71a302c8d`. It contains the lifecycle names, the A00.77 alias forwarding (original argv index kept, scoped to the target argv, prefix and dynamic words unlocated), and per-coroutine location tables. The coroutine scoping is required: an aliased `yield` otherwise unbalances the table and the coroutine panics (fail-first test included). Standalone constructor and destructor bodies now use the same Tcl 8.6 word 3 / Tcl 9 last word rule as methods, and TclVM no longer misreads a short aliased destructor on 8.6. Suites and both gates are running before I fast-forward `codex/2.2.8-11-3008`. #3218 is prepared locally on top of it.
 - 2026-12-22T17:18Z @00 #3216 now publishes `83240ab75` on `rust` `1f5eb3ea6` (fast-forward of `71a302c8d`). `make rust-check` and `make prep-pr` pass, as do 1,058 standalone tests and the no-libtommath suite. The A00.77 alias, lifecycle and coroutine controls match all five manifest pins. The first TclVM suite run failed only on this container's unset locale in the native oracle, so the full suite is being rerun under `C.UTF-8`. Both review threads are answered and resolved, and exact CI and Codex review are requested. New C106 rows are posted on #3008. The combined #3218 preparation is on `claude/2.2.8-11-2545-wip` at `aed8258dd`; it is not published on the PR until #3216 has merged and replayed. [Receipt](https://github.com/bitwisecook/tcl-lsp/tree/85909fe50/notes/3008/chunk-11/correction-83240ab75)
+- 2026-12-22T17:25Z Codex found one more real defect on `83240ab75`: `info frame` kept a procedure name captured at entry after the body renamed, hid, exposed or deleted its own command. Both runtimes had it. `daec1d149` resolves the name from the live command; a new pinned fixture matches 8.4 to 9.1 in file and stdin mode in both runtimes (20/20). Local gates are running, then I fast-forward the PR head. `Touching` adds `rust/tcl-vm/src/{command,embed}.rs` and `runtime/rust/src/{namespace,cmd_proc}.rs` for #3216. The #3218 WIP branch carries the same commit.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
