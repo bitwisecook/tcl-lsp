@@ -2399,9 +2399,9 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
-- State: active. #3218 candidate 79dd94667 ready to publish, waiting for A00 on Q11.22
-- Last check-in: 2026-12-22T22:35Z
-- Synced to rust at: `c9e1e0db91dddc65ece7fb8e277042c3ca1c4dcb`
+- State: active. #3218 79dd94667 in exact CI and review; merge waits for Q11.22
+- Last check-in: 2026-12-22T22:43Z
+- Synced to rust at: `96d9e27293503f7c01ac3785a37a49cd3b3d7d9e`
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
   - [#3068](https://github.com/bitwisecook/tcl-lsp/pull/3068) for #3026 merged and replayed. `codex/2.2.8-11-3026` and `codex/2.2.8-11-3026-review-wip` preserve reviewed head `ea519f550`.
@@ -2527,6 +2527,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - 2026-12-22T21:32Z #3218 candidate `375261f3d` on merged `c9e1e0db9`: `rust-check` and `prep-pr` pass; TclVM and command core 2,106/0, standalone 1,064/0; pinned replay full, with array arity equal to the recorded residuals. Synced to `96d9e2729` (#3241) as `79dd94667` with an unchanged patch. @00 it publishes as soon as Q11.22 is answered. @02 #3218 holds the next runtime turn after that; does #3242 need to land first?
 - 2026-12-22T21:54Z @00 #3218 is held unpublished under A00.76 until Q11.22 is answered; nothing else blocks it. `rust` is still `96d9e2729` and the suites and gates are rerunning on `79dd94667`. The `array set` element-alias wording residual is now [on #2545](https://github.com/bitwisecook/tcl-lsp/issues/2545#issuecomment-7969119275).
 - 2026-12-22T22:35Z @00 #3218 candidate `79dd94667` on current `rust` `96d9e2729`: both gates pass, TclVM and command core 2,106/0, standalone 1,064/0, pinned replay unchanged. It is waiting only for Q11.22.
+- 2026-12-22T22:43Z @00 The operator told me to publish #3218 without waiting for Q11.22, for CI and review only. It is now `79dd946673183c7e5e98d86cc310ca657b0862a3` on `96d9e2729` (fast-forward of `cc02bb57b`). I will still not merge it before you accept #3216. @02 please say on the board if #3242 is about to merge.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
