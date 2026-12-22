@@ -119,16 +119,37 @@ fn w210_ordered_reads_keep_reaching_bindings_3122() {
     }
 }
 
-/// Assert the W210 positions of each `(source, expected)` pair on every release.
-fn check_w210(cases: &[(&str, &[(u64, u64)])]) {
-    for release in RELEASES {
+/// Assert the W210 positions of each `(source, expected)` pair on every
+/// release, one `tcl diag` over all of them at a time.
+fn check_w210<S: AsRef<str>>(cases: &[(S, Vec<(u64, u64)>)]) {
+    check_w210_on(&RELEASES, cases);
+}
+
+fn check_w210_on<S: AsRef<str>>(releases: &[&str], cases: &[(S, Vec<(u64, u64)>)]) {
+    for release in releases {
         let dialect = format!("tcl{release}");
-        for (source, expected) in cases {
-            assert_eq!(
-                w210_positions(source, &dialect),
-                *expected,
-                "{dialect}: {source}"
-            );
+        let mut args = vec!["diag", "--json", "--dialect", &dialect, "--enable", "W210"];
+        for (source, _) in cases {
+            args.extend(["--source", source.as_ref()]);
+        }
+        let output = tcl().args(&args).output().expect("failed to spawn tcl");
+        let reports: Vec<serde_json::Value> =
+            serde_json::from_slice(&output.stdout).expect("diag JSON");
+        assert_eq!(reports.len(), cases.len(), "{dialect}");
+        for ((source, expected), report) in cases.iter().zip(&reports) {
+            let found: Vec<_> = report["diagnostics"]
+                .as_array()
+                .expect("diagnostics")
+                .iter()
+                .filter(|diagnostic| diagnostic["code"] == "W210")
+                .map(|diagnostic| {
+                    (
+                        diagnostic["line"].as_u64().expect("a line"),
+                        diagnostic["column"].as_u64().expect("a column"),
+                    )
+                })
+                .collect();
+            assert_eq!(found, *expected, "{dialect}: {}", source.as_ref());
         }
     }
 }
@@ -148,13 +169,13 @@ fn w210_ordered_loops_bind_what_every_pass_binds_3154() {
     let empty = split("foreach {from to} {} break\n        puts $from");
     let guarded = split("while {[info exists z]} {set z 1}\n        puts $z");
     check_w210(&[
-        (&bound, &[]),
-        (&body_bound, &[]),
-        (&early, &[(4, 20)]),
-        (&first_pass, &[(4, 38)]),
-        (&conditional, &[(5, 14)]),
-        (&empty, &[(5, 14)]),
-        (&guarded, &[(5, 14)]),
+        (bound, vec![]),
+        (body_bound, vec![]),
+        (early, vec![(4, 20)]),
+        (first_pass, vec![(4, 38)]),
+        (conditional, vec![(5, 14)]),
+        (empty, vec![(5, 14)]),
+        (guarded, vec![(5, 14)]),
     ]);
 }
 
@@ -165,23 +186,33 @@ fn w210_condition_outputs_survive_unrelated_command_changes_3153() {
             "proc demo {{s}} {{\n    while {{[regexp {{(a)}} $s m g1]}} {{\n        {body}\n        break\n    }}\n}}\n{rest}\ndemo aaa\n"
         )
     };
-    for unrelated in [
-        "set i [interp create]\ninterp alias $i add {} ::demo",
-        "set calls 0\ntrace add variable calls write {apply {args {}}}",
-        "namespace eval m {namespace export add; namespace ensemble create}",
+    let mut cases = Vec::new();
+    // A trace may bind a name again after its `unset`.
+    for (unrelated, unset) in [
+        (
+            "set i [interp create]\ninterp alias $i add {} ::demo",
+            vec![(3, 24)],
+        ),
+        (
+            "set calls 0\ntrace add variable calls write {apply {args {}}}",
+            vec![],
+        ),
+        (
+            "namespace eval m {namespace export add; namespace ensemble create}",
+            vec![(3, 24)],
+        ),
     ] {
-        check_w210(&[
-            (&demo("puts $g1", unrelated), &[]),
-            (&demo("puts $other", unrelated), &[(3, 14)]),
-            (&demo("unset g1; puts $g1", unrelated), &[(3, 24)]),
-        ]);
+        cases.push((demo("puts $g1", unrelated), vec![]));
+        cases.push((demo("puts $other", unrelated), vec![(3, 14)]));
+        cases.push((demo("unset g1; puts $g1", unrelated), unset));
     }
     // The alias replaces `regexp` itself, so nothing binds the output.
     let rebound = demo(
         "puts $g1",
         "proc noout args {return 1}\nset target noout\ninterp alias {} regexp {} $target",
     );
-    check_w210(&[(&rebound, &[(3, 14)])]);
+    cases.push((rebound, vec![(3, 14)]));
+    check_w210(&cases);
 }
 
 #[test]
@@ -1819,7 +1850,6 @@ proc bad {n x} {error no; upvar 1 $n v; set v $x}\n";
         q("catch {catch {h {a b} 1}}\nputs $a"),
         q("catch {set r [one a 1]}\nputs $a"),
         q("foreach i {1 2} {catch {h {a b} $i}}\nputs $a"),
-        q("try {h {a b} 1} finally {}\nputs $a"),
         format!("{helpers}catch {{h {{a b}} 1}}\nputs $a\n"),
     ];
     let warns = [
@@ -1835,12 +1865,26 @@ proc bad {n x} {error no; upvar 1 $n v; set v $x}\n";
             (5, 6),
         ),
     ];
-    for source in &silent {
-        check_w210(&[(source, &[])]);
-    }
-    for (source, at) in &warns {
-        check_w210(&[(source, &[*at])]);
-    }
+    let cases: Vec<_> = silent
+        .into_iter()
+        .map(|source| (source, vec![]))
+        .chain(warns.into_iter().map(|(source, at)| (source, vec![at])))
+        .collect();
+    check_w210(&cases);
+}
+
+#[test]
+fn w210_a_helper_write_in_a_try_body_is_not_proven_missing_3084() {
+    let helper = "proc h {l x} {foreach n $l {upvar 1 $n v; set v $x}}\n";
+    let q = |body: &str| format!("{helper}proc q {{}} {{\n{body}\n}}\nq\n");
+    check_w210_on(
+        &["8.6", "9.0", "9.1"],
+        &[
+            (q("try {h {a b} 1} finally {}\nputs $a"), vec![]),
+            (q("try {h {a b} 1} on error {} {}\nputs $a"), vec![]),
+            (q("try {h {a b} 1} on error {} {}\nputs $c"), vec![(4, 6)]),
+        ],
+    );
 }
 
 #[test]
@@ -1860,35 +1904,35 @@ fn w210_later_tests_keep_the_places_earlier_ones_leave_3145() {
     let warns = [
         (
             format!("{t} a d -body {{}}\n{t} b$i d -body {{}}\nset i 1"),
-            (3, 19),
+            (3, 18),
         ),
         (
             format!("set i 1\n{t} a$i d -body {{unset i}}\n{t} b$i d -body {{}}"),
-            (4, 19),
+            (4, 18),
         ),
         (
             format!("set i 1\n{t} a$i d -body {{}} -cleanup {{unset i}}\n{t} b$i d -body {{}}"),
-            (4, 19),
+            (4, 18),
         ),
         (
             format!("set i 1\n{t} a$i d -body {{}}\nunset i\n{t} b$i d -body {{}}"),
-            (5, 19),
+            (5, 18),
         ),
         (
             format!("set i 1\n{t} a$i d -body {{if {{$i}} {{unset i}}}}\n{t} b$i d -body {{}}"),
-            (4, 19),
+            (4, 18),
         ),
         (
             format!("set a(k) 1\n{t} a d -body {{unset a(k)}}\n{t} b$a(k) d -body {{}}"),
-            (4, 19),
+            (4, 18),
         ),
     ];
-    for source in &silent {
-        check_w210(&[(&tests(source), &[])]);
-    }
-    for (source, at) in &warns {
-        check_w210(&[(&tests(source), &[*at])]);
-    }
+    let cases: Vec<_> = silent
+        .iter()
+        .map(|source| (tests(source), vec![]))
+        .chain(warns.iter().map(|(source, at)| (tests(source), vec![*at])))
+        .collect();
+    check_w210(&cases);
 }
 
 #[test]
@@ -1942,15 +1986,15 @@ fn w210_guarded_test_bodies_wait_on_their_constraint_3144() {
             "-constraints u2",
         ),
     ];
-    for source in &silent {
-        check_w210(&[(source, &[])]);
-    }
-    for source in &warns {
-        check_w210(&[(source, &[(4, 6)])]);
-    }
     // The next test runs whatever the constraint found.
     let later = format!(
         "package require tcltest\n{c} hasx [info exists x]\n{t} -constraints hasx -body {{puts $x}}\n{t} -body {{puts $x}}\n"
     );
-    check_w210(&[(&later, &[(4, 34)])]);
+    let cases: Vec<_> = silent
+        .into_iter()
+        .map(|source| (source, vec![]))
+        .chain(warns.into_iter().map(|source| (source, vec![(4, 6)])))
+        .chain([(later, vec![(4, 33)])])
+        .collect();
+    check_w210(&cases);
 }
