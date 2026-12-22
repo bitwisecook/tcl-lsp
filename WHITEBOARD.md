@@ -2085,17 +2085,19 @@ Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f8
 <!-- end 07: add lines above this marker -->
 
 ### 08 Editor: completion, rename and settling
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
+- Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
+- State: active
+- Last check-in: 2026-12-22T16:43Z
+- Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
+- Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
-- Touching:
+  - #3019: `claude/eloquent-pasteur-rq0n2c` (from `1f5eb3ea6`), no PR yet
+- Touching: read-only triage of the completion, rename and settle paths in `tcl-lsp-core` and `tcl-lsp-server`. Exact functions follow before the first edit.
 - Merged & replayed:
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-22T16:43Z: claimed. Reading the #2733 completion controls and the #3019 receipts first.
 <!-- end 08: add lines above this marker -->
 
 ### 09 Registry, Tk, packs and SpecTcl
