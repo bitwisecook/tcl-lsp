@@ -225,6 +225,7 @@ impl OoFrame {
         crate::cmd_frames::FrameOwner::Method {
             name: name.to_owned(),
             declaring_key: if step.is_object { "object" } else { "class" },
+            declaring: step.provider,
             declaring_name: display_oo(vm, step.provider),
         }
     }
@@ -324,6 +325,11 @@ fn resolve_class(vm: &Vm, name: &str) -> Option<OoId> {
 
 fn display_oo(vm: &Vm, id: OoId) -> String {
     display(vm.oo.name(id))
+}
+
+/// The current name of an object, or `None` once it is destroyed.
+pub(crate) fn live_display_name(vm: &Vm, id: OoId) -> Option<String> {
+    vm.oo.names.get(&id).map(|name| display(name))
 }
 
 /// A method is exported by default iff its name begins with an ASCII lowercase

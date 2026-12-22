@@ -21,6 +21,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 use tcl_bytecode::{ErrorRegion, ErrorRegionFrame, FunctionAsm, Instruction};
+use tcl_core_types::OoId;
 use tcl_lexer::{Lexer, SourceMap, TokenType, group_commands};
 use tcl_runtime_api::Completion;
 use tcl_syntax::text::TclText;
@@ -135,6 +136,8 @@ pub(crate) enum FrameOwner {
     Method {
         name: String,
         declaring_key: &'static str,
+        declaring: OoId,
+        /// Reported once the declaring object is gone and has no name.
         declaring_name: String,
     },
 }
@@ -160,6 +163,29 @@ pub(crate) struct CommandFrame {
     // location at a time without recursively dropping the caller chain.
     caller: RefCell<Weak<Self>>,
     pub(crate) context: FrameContext,
+    part_of_procedure: bool,
+}
+
+/// The inlined bodies around `instruction` that the release evaluates apart
+/// from the script holding them, innermost first. `part_of_procedure` is for a
+/// script the release compiled into a procedure body.
+pub(crate) fn separate_evaluations<'asm>(
+    asm: &'asm FunctionAsm,
+    instruction: Option<&Instruction>,
+    part_of_procedure: bool,
+) -> Vec<&'asm ErrorRegion> {
+    let Some(span) = instruction.and_then(|instruction| instruction.source_span) else {
+        return Vec::new();
+    };
+    let mut covering: Vec<_> = asm
+        .error_regions
+        .iter()
+        .filter(|region| region.start <= span.start() && span.end() <= region.end)
+        .filter(|region| !(region.compiled_in_procedure && part_of_procedure))
+        .collect();
+    // A deeper body starts later, or starts with its parent and ends sooner.
+    covering.sort_by(|a, b| b.start.cmp(&a.start).then(a.end.cmp(&b.end)));
+    covering
 }
 
 /// Inlined literal `eval` may still be a separate evaluation in C Tcl.
@@ -196,13 +222,18 @@ enum CommandWord {
 }
 
 impl CommandFrame {
-    pub(crate) fn new(asm: Rc<FunctionAsm>, context: FrameContext) -> Self {
+    pub(crate) fn new(
+        asm: Rc<FunctionAsm>,
+        context: FrameContext,
+        part_of_procedure: bool,
+    ) -> Self {
         Self {
             asm,
             pc: Cell::new(0),
             substitution_paths: RefCell::new(Vec::new()),
             caller: RefCell::new(Weak::new()),
             context,
+            part_of_procedure,
         }
     }
 
@@ -254,15 +285,8 @@ impl CommandFrame {
         self.caller.borrow().upgrade()
     }
 
-    fn caller(&self) -> Option<Rc<Self>> {
-        let mut caller = self.physical_caller();
-        if self.context.shared {
-            while caller.as_ref().is_some_and(|frame| frame.context.shared) {
-                caller = caller.and_then(|frame| frame.caller.borrow().upgrade());
-            }
-            caller = caller.and_then(|frame| frame.caller.borrow().upgrade());
-        }
-        caller
+    fn separate_evaluations(&self) -> Vec<&ErrorRegion> {
+        separate_evaluations(&self.asm, self.instruction(), self.part_of_procedure)
     }
 
     fn instruction(&self) -> Option<&Instruction> {
@@ -293,16 +317,17 @@ impl CommandFrame {
         let (command, line) = self
             .instruction()
             .map_or(("", 1), Instruction::error_info_text);
+        (command, self.reported_line(line))
+    }
+
+    fn reported_line(&self, line: u32) -> u32 {
         let line = if self.asm.body_base_line == 0 {
             line
         } else {
             line.saturating_sub(self.asm.body_base_line)
                 .saturating_add(1)
         };
-        (
-            command,
-            self.context.origin.line_base.saturating_add(line.max(1)),
-        )
+        self.context.origin.line_base.saturating_add(line.max(1))
     }
 
     pub(crate) fn literal_argument_at_index(
@@ -380,8 +405,21 @@ impl CommandFrame {
         })
     }
 
-    fn value(&self, vm: &Vm) -> Value {
-        let (command, line) = self.position();
+    /// The frame's dictionary. `evaluation` selects the command around one of
+    /// [`Self::separate_evaluations`] instead of the current command.
+    fn value(&self, vm: &Vm, evaluation: Option<usize>) -> Value {
+        let evaluations = self.separate_evaluations();
+        let (command, line) = evaluation
+            .and_then(|index| evaluations.get(index))
+            .map_or_else(
+                || self.position(),
+                |region| {
+                    (
+                        region.cmd_text.as_str(),
+                        self.reported_line(region.cmd_line),
+                    )
+                },
+            );
         let file = self.effective_file();
         let kind = match (file.as_ref(), self.context.procedure_body) {
             (Some(_), _) => "source",
@@ -413,13 +451,15 @@ impl CommandFrame {
             Some(FrameOwner::Method {
                 name,
                 declaring_key,
+                declaring,
                 declaring_name,
             }) => {
+                let live_name = crate::cmd_oo::live_display_name(vm, *declaring);
                 words.extend([
                     Value::string("method"),
                     Value::string(name.as_str()),
                     Value::string(*declaring_key),
-                    Value::string(declaring_name.as_str()),
+                    Value::string(live_name.as_ref().unwrap_or(declaring_name).as_str()),
                 ]);
             }
             None => {}
@@ -441,9 +481,15 @@ impl CommandFrame {
 pub(crate) fn info_frame(vm: &Vm, args: &[Value]) -> Completion<Value> {
     let mut frames = Vec::new();
     let mut current = vm.command_frame.clone();
+    let mut replaced = false;
     while let Some(frame) = current {
-        current = frame.caller();
-        frames.push(frame);
+        if !replaced {
+            frames.push((Rc::clone(&frame), None));
+        }
+        let evaluations = frame.separate_evaluations().len();
+        frames.extend((0..evaluations).map(|index| (Rc::clone(&frame), Some(index))));
+        replaced = frame.context.shared;
+        current = frame.physical_caller();
     }
     let depth = i64::try_from(frames.len().max(1)).unwrap_or(i64::MAX);
     match args {
@@ -466,7 +512,7 @@ pub(crate) fn info_frame(vm: &Vm, args: &[Value]) -> Completion<Value> {
                 .and_then(|index| frames.get(index));
             ok(result.map_or_else(
                 || Value::list(vec![Value::string("type"), Value::string("precompiled")]),
-                |frame| frame.value(vm),
+                |(frame, evaluation)| frame.value(vm, *evaluation),
             ))
         }
         _ => {

@@ -348,3 +348,27 @@ set results";
         );
     }
 }
+
+#[test]
+fn method_frames_name_the_renamed_declarer() {
+    let script = br"set results {}
+oo::class create C {
+    constructor {} {rename ::C ::D; lappend ::results [dict get [info frame 0] class]}
+    method m {} {rename ::D ::E; dict get [info frame 0] class}
+}
+lappend results [[C new] m]
+oo::object create o
+oo::objdefine o method m {} {rename ::o ::p; dict get [info frame 0] object}
+lappend results [o m]";
+    for release in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+        let mut interp = Interp::new();
+        interp.set_runtime_version(release);
+        let completion = interp.eval_script_file_completion(script, b"declarer.tcl");
+        assert_eq!(completion.code, Code::Ok, "{release:?}: {completion:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&completion.result),
+            "::D ::E ::p",
+            "{release:?}"
+        );
+    }
+}

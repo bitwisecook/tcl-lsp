@@ -172,8 +172,17 @@ pub(crate) enum ProcFrame<'a> {
     Method {
         kind: &'a [u8],
         owner: &'a [u8],
+        declarer: OoId,
         what: MethodFrameWhat<'a>,
     },
+}
+
+/// The object or class that declares a running method.
+#[derive(Clone)]
+struct MethodDeclarer {
+    id: OoId,
+    /// Reported once the declarer is destroyed and has no name.
+    entry_name: Vec<u8>,
 }
 
 /// What a TclOO method-body error frame names: a method (`method "NAME"`) or a
@@ -286,10 +295,10 @@ struct CmdFrame {
     cmd: Vec<u8>,
     line: u32,
     /// TclOO method context for `info frame`: `(method-name, declarer-kind,
-    /// declarer-name)` where kind is `class`/`object`. Present for a method
+    /// declarer)` where kind is `class`/`object`. Present for a method
     /// body, where C reports `method`/`class`|`object` instead of `proc`.
     /// Lifecycle methods use their display names, `<constructor>` and `<destructor>`.
-    oo: Option<(Vec<u8>, Vec<u8>, Vec<u8>)>,
+    oo: Option<(Vec<u8>, Vec<u8>, MethodDeclarer)>,
     /// The lambda expression for an `apply` body's `info frame` (`lambda <expr>`
     /// in place of `proc`, C's `TclInfoFrame`). `None` for a normal proc/method.
     lambda: Option<Vec<u8>>,
@@ -7578,7 +7587,9 @@ impl Interp {
                 push_ellipsified(&mut inner, n);
                 inner
             }
-            ProcFrame::Method { kind, owner, what } => {
+            ProcFrame::Method {
+                kind, owner, what, ..
+            } => {
                 // `KIND "OWNER" method "NAME"` / `KIND "OWNER" constructor`.
                 let mut inner = Vec::new();
                 inner.extend_from_slice(kind);
@@ -7769,11 +7780,15 @@ impl Interp {
         // A TclOO method frame reports `method`/`class`|`object` (the declarer),
         // and an `apply` lambda reports `lambda <expr>`, in place of `proc`
         // (C's `TclInfoFrame`).
-        if let Some((method, kind, owner)) = &f.oo {
+        if let Some((method, kind, declarer)) = &f.oo {
             if !method.is_empty() {
                 pairs.push((b"method".to_vec(), method.clone()));
             }
-            pairs.push((kind.clone(), owner.clone()));
+            let mut name = self.oo_name(declarer.id);
+            if name.is_empty() {
+                name.clone_from(&declarer.entry_name);
+            }
+            pairs.push((kind.clone(), name));
         } else if let Some(l) = &f.lambda {
             pairs.push((b"lambda".to_vec(), l.clone()));
         } else if let Some(name) = f.proc.as_ref().and_then(|p| self.procedure_name(p)) {
@@ -11258,13 +11273,25 @@ impl Interp {
         // A TclOO method body carries its method context for `info frame`
         // (`method`/`class`|`object`), which displaces the `proc` key.
         let oo = match &meta.err {
-            ProcFrame::Method { kind, owner, what } => {
+            ProcFrame::Method {
+                kind,
+                owner,
+                declarer,
+                what,
+            } => {
                 let method = match what {
                     MethodFrameWhat::Named(n) => n.to_vec(),
                     MethodFrameWhat::Constructor => b"<constructor>".to_vec(),
                     MethodFrameWhat::Destructor => b"<destructor>".to_vec(),
                 };
-                Some((method, kind.to_vec(), owner.to_vec()))
+                Some((
+                    method,
+                    kind.to_vec(),
+                    MethodDeclarer {
+                        id: *declarer,
+                        entry_name: owner.to_vec(),
+                    },
+                ))
             }
             _ => None,
         };
