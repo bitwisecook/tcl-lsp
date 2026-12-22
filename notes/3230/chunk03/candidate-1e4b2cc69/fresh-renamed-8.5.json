@@ -1,0 +1,51 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl",
+    "mtime": "2026-12-22T19:16:45Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+    "newest_source_mtime": "2026-12-22T19:05:43Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.5",
+      "command": "/home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.5 /tmp/claude-0/s/054335200927/scratchpad/w/r.tcl",
+      "exit_code": 0,
+      "files": [
+        "/tmp/claude-0/s/054335200927/scratchpad/w/r.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [],
+  "summary": [
+    {
+      "file": "/tmp/claude-0/s/054335200927/scratchpad/w/r.tcl",
+      "dialect": "tcl8.5",
+      "exit_code": 0,
+      "diagnostics": 0,
+      "suppressed": 0,
+      "shown_after_filter": 0
+    }
+  ],
+  "oracle": [
+    {
+      "file": "/tmp/claude-0/s/054335200927/scratchpad/w/r.tcl",
+      "dialect": "tcl8.5",
+      "tclsh": "/root/.local/bin/tclsh8.5",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "42\n42\n42\n",
+      "stderr": "",
+      "verdict": "AGREE_CLEAN"
+    }
+  ]
+}

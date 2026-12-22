@@ -1,0 +1,67 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl",
+    "mtime": "2026-12-22T19:16:45Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+    "newest_source_mtime": "2026-12-22T19:05:43Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl9.0",
+      "command": "/home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl9.0 /tmp/claude-0/s/054335200927/scratchpad/w/w.tcl",
+      "exit_code": 1,
+      "files": [
+        "/tmp/claude-0/s/054335200927/scratchpad/w/w.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/tmp/claude-0/s/054335200927/scratchpad/w/w.tcl",
+      "dialect": "tcl9.0",
+      "line1": 2,
+      "col1": 17,
+      "line0": 1,
+      "col0": 16,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'never' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    }
+  ],
+  "summary": [
+    {
+      "file": "/tmp/claude-0/s/054335200927/scratchpad/w/w.tcl",
+      "dialect": "tcl9.0",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 0,
+      "shown_after_filter": 1
+    }
+  ],
+  "oracle": [
+    {
+      "file": "/tmp/claude-0/s/054335200927/scratchpad/w/w.tcl",
+      "dialect": "tcl9.0",
+      "tclsh": "/root/.local/bin/tclsh9.0",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "1\n1\n42\n42\n",
+      "stderr": "",
+      "verdict": "RUNS_OK (non-error diagnostics)"
+    }
+  ]
+}
