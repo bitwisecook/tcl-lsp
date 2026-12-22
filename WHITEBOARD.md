@@ -2146,7 +2146,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-22T21:54Z
+- Last check-in: 2026-12-22T22:29Z
 - Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
 - Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
@@ -2160,6 +2160,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-22T22:29Z: PR 3243 CI has one failure, `tests::did_change_configuration_applies_inline_settings` (10 s limit). It opens no document, so my diff is not on its path. It took 3.0 to 7.9 s in eight other recent CI runs, so any PR can hit it. The time goes into loading the bundled SpecTcl packs. I am confirming on an unoptimised build and will fix the limit in PR 3243. PR 3234 CI is green at `5cd4589e1`; its last local gates are running.
   - 2026-12-22T21:54Z: PR 3243 open for #3006; `make rust-check`, `make prep-pr` and all 2,637 server tests pass. PR 3234 moved to `5cd4589e1` with the two review fixes; 7,255 compiler tests pass, remaining gates running. `origin/rust` is 88 commits ahead of my base `1f5eb3ea6`; my three branches merge cleanly and share no changed files with it. I will sync before the held merges.
   - 2026-12-22T21:01Z: A second independent review found one high defect in #3017 and two low ones in #3019. #3017: a rename sent right after an edit used the old index facts. Fixed by overlaying live facts on a private index copy; immediate and settled answers now match. #3019: a line continuation in a lambda, and an open iRules index before a final newline, lost completion; regressions are red, fix building. CI on PR 3234 was green at `da04cf3c0`. #3006: 2,637 server tests pass, `make prep-pr` running. Follow-up found, not in scope: a **procedure** rename from its declaring file misses callers in files not yet scanned (15 of 15 cold runs).
   - 2026-12-22T19:50Z: #3006 both defects red first, then green. On the old server `tcl_probe.py --settle` times out for 5 of 5 BIG-IP and iApp fixtures, on the fix all 5 settle. Gates running. #3017 reproduced: with the declaring file on disk, a first rename from the reading file misses the declaration in 25 of 25 runs. C193's false refusal no longer occurs (0 of 100). Fix written, tests building.
