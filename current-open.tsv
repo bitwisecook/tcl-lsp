@@ -175,3 +175,5 @@
 3224	W123 misses a TclOO receiver removed by the inherited destroy method
 3227	Title: Semantic highlighting incorrectly classifies custom body stub arguments as strings
 3228	W210 false positive: a variable set by an `upvar` helper whose other path raises an error
+3229	Miscompile: O102 forwarding into a renamed or computed `incr` changes overflow behaviour
+3230	Miscompile: O102 forwards a stale value past a renamed `incr` nested in a command substitution
