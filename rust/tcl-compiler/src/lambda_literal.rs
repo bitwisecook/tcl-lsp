@@ -292,6 +292,21 @@ mod tests {
     }
 
     #[test]
+    fn exact_accepts_only_the_lists_apply_accepts() {
+        for (src, exact) in [
+            ("apply {{} {set r 1}}", true),
+            ("apply {{} {set r 1} n}", true),
+            ("apply {\n{}\n{set r 1}\n}", true),
+            ("apply {{} {set r 1} n extra}", false),
+            ("apply {{} {set r 1};}", false),
+            ("apply {{}}", false),
+        ] {
+            let elements = split_lambda_literal(src, lambda_tok(src)).unwrap();
+            assert_eq!(elements.exact, exact, "{src}");
+        }
+    }
+
+    #[test]
     fn dynamic_lambda_is_not_split() {
         let src = "apply $lambda /tmp";
         let cmds = segment_commands(src);
