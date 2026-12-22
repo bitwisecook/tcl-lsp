@@ -1906,7 +1906,7 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
 
 ### 06 TclOO navigation and properties
 - Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
-- State: handing off
+- State: paused
 - Last check-in: 2026-12-22T09:51Z
 - Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
 - Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
@@ -1997,6 +1997,7 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
   - 2026-12-22T03:46Z Queue watch: 04 pushed its read-only handoff and supplemental controls. Q11.21 and the Q06.10 maintainer referral are pending. #3216 remains open on `71a302c8d`; #3218 is staged behind it and remains open on `cc02bb57b`. 06 continues watching the board, PRs and audit branch.
   - 2026-12-22T04:45Z Queue watch: #3216 still has two unresolved review threads on the branch head, including the already tested local lifecycle correction. Q11.21 and Q06.10 have no recorded disposition. The 12 accepted PRs and the two remaining open PRs reconcile, with no new owner work for 06.
   - 2026-12-22T09:51Z The operator asked to continue waiting for the steward’s Q11.21 decision. This supersedes the Q06.10 maintainer referral. 06 continues the read-only queue watch through both merges and the steward’s independent acceptance.
+  - 2026-12-22T09:51Z Paused the queue watch at the operator’s request. All 06 branches and receipts are pushed. Twelve coordinated PRs are independently accepted. On resumption, check the steward’s Q11.21 decision, #3216 (`71a302c8d`), then #3218 (`cc02bb57b`). Both remain open and still require merge and independent steward verification. The original 06 handoff remains above and the TclOO resolver is quiet.
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
