@@ -80,7 +80,7 @@ fn ordered_scripts(args: InvocationArguments<'_>) -> Option<OrderedCallerScripts
             return None;
         }
         scripts.body = Some(tail);
-        scripts.guarded = tail == 3 && args.literal_at(2) != Some("");
+        scripts.guard = (tail == 3 && args.literal_at(2) != Some("")).then_some(2);
         return Some(scripts);
     }
     if tail % 2 != 0 {
@@ -92,7 +92,9 @@ fn ordered_scripts(args: InvocationArguments<'_>) -> Option<OrderedCallerScripts
             "-setup" => scripts.setup = Some(option + 1),
             "-body" => scripts.body = Some(option + 1),
             "-cleanup" => scripts.cleanup = Some(option + 1),
-            "-constraints" => scripts.guarded = args.literal_at(option + 1) != Some(""),
+            "-constraints" => {
+                scripts.guard = (args.literal_at(option + 1) != Some("")).then_some(option + 1);
+            }
             _ if OPTIONS.iter().any(|entry| entry.name == flag) => {}
             _ => return None,
         }

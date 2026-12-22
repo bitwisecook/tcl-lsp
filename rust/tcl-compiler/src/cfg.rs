@@ -414,6 +414,10 @@ pub struct Function {
     pub(crate) rebound_command_bindings: FxHashSet<Span>,
     /// Post-dispatch effects of literal calls for the read-before-set verdict.
     pub(crate) diagnostic_call_frames: FxHashMap<Span, DiagnosticCallFrame>,
+    /// The names of this frame that a procedure each statement reaches writes
+    /// through `upvar`. For a `catch` or `try` kept opaque, those its scripts
+    /// reach and leave written.
+    pub(crate) callee_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -506,6 +510,7 @@ impl Function {
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
             diagnostic_call_frames: FxHashMap::default(),
+            callee_writes: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),

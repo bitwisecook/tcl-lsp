@@ -181,6 +181,17 @@ pub(super) enum OrderedEntry {
     SelectedScript,
 }
 
+/// What an earlier selected script in the block leaves of a bound place.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum EarlierScript {
+    /// The place is still bound.
+    Keeps,
+    /// The script may have unbound it.
+    Unbinds,
+    /// No replay of the statement says.
+    Unknown,
+}
+
 impl Analyser {
     /// The caller's place fact before one invocation's eager words run.
     /// A name used only by a projected script may have no SSA symbol.
@@ -224,7 +235,7 @@ impl Analyser {
         block: BlockId,
         index: i32,
         name: &str,
-        entry: OrderedEntry,
+        (entry, earlier): (OrderedEntry, &dyn Fn(usize, &str) -> EarlierScript),
     ) -> Existence {
         let fact = self.script_entry_existence(fu, frame, block, index, name);
         if entry == OrderedEntry::Invocation && fact != Existence::MayBound {
@@ -289,18 +300,33 @@ impl Analyser {
             _ => fact,
         };
         let start = defining.map_or(0, |(at, _)| at + 1);
+        let mut clobbers = (start..index).filter(|&at| {
+            crate::sccp::may_clobber_existence(
+                &body.statements[at].statement,
+                (&fu.ssa, &fu.cfg),
+                registry,
+                self.lexer_config(),
+                (name, projected),
+            )
+        });
         if projected != fact
-            && body.statements[start..index].iter().all(|statement| {
-                !crate::sccp::may_clobber_existence(
-                    &statement.statement,
-                    (&fu.ssa, &fu.cfg),
-                    registry,
-                    self.lexer_config(),
-                    (name, projected),
-                )
-            })
+            && fact == Existence::MayBound
+            && entry == OrderedEntry::SelectedScript
         {
-            if entry != OrderedEntry::SelectedScript && fact == Existence::MayBound {
+            // The place was bound, and no statement since names it: only what
+            // an earlier script's replay shows it unbinding is evidence.
+            let mut entered = projected;
+            for at in clobbers {
+                match earlier(at, name) {
+                    EarlierScript::Keeps => {}
+                    EarlierScript::Unbinds => return fact,
+                    EarlierScript::Unknown => entered = Existence::Pending,
+                }
+            }
+            return entered;
+        }
+        if projected != fact && clobbers.next().is_none() {
+            if fact == Existence::MayBound {
                 Existence::Pending
             } else {
                 projected

@@ -29,7 +29,8 @@ use tcl_registry::{
     InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming, Traits,
 };
 
-use super::read_verdict::{OrderedEntry, ReadFrame, TraceEvidence};
+use super::ordered_guards::Guards;
+use super::read_verdict::{EarlierScript, OrderedEntry, ReadFrame, TraceEvidence};
 use crate::analyser::bounds_checks::loop_termination_candidate;
 use crate::analyser::state::Analyser;
 use crate::cfg::BlockId;
@@ -56,6 +57,22 @@ impl Facts {
         self.places.clear();
         self.written.clear();
         self.opaque = true;
+    }
+
+    /// What these facts, once their script has completed, leave of `name`,
+    /// which was bound before it ran. A `guarded` script may not have run.
+    fn leaves_bound(&self, name: &str, guarded: bool) -> EarlierScript {
+        let base = crate::naming::split_element_ref(name).map(|(base, _)| base);
+        let fact = self
+            .places
+            .get(name)
+            .or_else(|| base.and_then(|base| self.places.get(base)));
+        match fact {
+            Some(Existence::Unbound | Existence::MayBound) if !guarded => EarlierScript::Unbinds,
+            Some(Existence::Bound(_)) => EarlierScript::Keeps,
+            None if !self.opaque && !self.dispatch_uncertain => EarlierScript::Keeps,
+            _ => EarlierScript::Unknown,
+        }
     }
 
     fn write(&mut self, name: String, fact: Existence) {
@@ -132,6 +149,9 @@ struct Reads<'a> {
     may_have_trace: bool,
     unbind_evidence: UnbindEvidence,
     work_left: usize,
+    guards: &'a Guards<'a>,
+    /// The guard of the scripts being replayed.
+    guard: Option<Span>,
 }
 
 #[derive(Clone, Copy)]
@@ -192,7 +212,14 @@ impl Reads<'_> {
         if facts.opaque {
             return Existence::Pending;
         }
-        (self.entry)(name)
+        match ((self.entry)(name), self.guard) {
+            (Existence::Unbound | Existence::MayBound, Some(guard))
+                if self.guards.may_rest_on(guard, name) =>
+            {
+                Existence::Pending
+            }
+            (fact, _) => fact,
+        }
     }
 
     fn join(&self, slot: &mut Option<Facts>, incoming: Option<Facts>) {
@@ -625,7 +652,7 @@ impl Reads<'_> {
     fn refine_true(&self, path: &mut Option<Facts>, condition: &Condition) {
         self.refine_existence(path, &condition.edges.on_true);
         if let Some(facts) = path {
-            for outputs in &condition.truthy_outputs {
+            if let Some(outputs) = &condition.truthy_outputs {
                 for name in &outputs.names {
                     if outputs.fact != Existence::Pending
                         || matches!(self.at(facts, name), Existence::Unbound | Existence::MayBound)
@@ -1663,6 +1690,9 @@ impl Reads<'_> {
         flow: &mut Flow,
     ) {
         self.words(args, base, flow, 0);
+        self.guard = phases
+            .guard
+            .and_then(|index| Some(absolute_span(args.get(index)?.source().span, base)));
         let mut scripts = Flow {
             normal: flow.normal.take(),
             ..Flow::default()
@@ -1675,6 +1705,7 @@ impl Reads<'_> {
             self.script_word(&args[index], base, &mut scripts, 0);
         }
         self.observe_completion(&mut scripts);
+        self.guard = None;
         flow.normal = scripts.normal;
     }
 }
@@ -1940,6 +1971,7 @@ impl ProjectionCall<'_> {
         frame: &ReadFrame<'_>,
         registry: &CommandRegistry,
         name: &str,
+        replayed: &FxHashMap<usize, (Facts, bool)>,
     ) -> Existence {
         let point = eager_entry_index(
             fu,
@@ -1957,7 +1989,12 @@ impl ProjectionCall<'_> {
         } else {
             OrderedEntry::Invocation
         };
-        analyser.ordered_entry_existence(fu, frame, self.block, point, name, entry)
+        let earlier = |at: usize, name: &str| {
+            replayed.get(&at).map_or(EarlierScript::Unknown, |(facts, guarded)| {
+                facts.leaves_bound(name, *guarded)
+            })
+        };
+        analyser.ordered_entry_existence(fu, frame, self.block, point, name, (entry, &earlier))
     }
 
     fn trace_evidence(
@@ -2103,7 +2140,9 @@ pub(super) fn collect(
         || frame.trace_evidence != TraceEvidence::TopLevelTraceFree
         || host_count != 1;
     let map = analyser.cached_source_map();
+    let guards = Guards::new(analyser, registry);
     let mut previous = None;
+    let mut replayed = (None, FxHashMap::default());
     for call in calls {
         let ProjectionCall {
             block,
@@ -2112,6 +2151,9 @@ pub(super) fn collect(
             projection,
             ..
         } = call;
+        if replayed.0 != Some(block) {
+            replayed = (Some(block), FxHashMap::default());
+        }
         let selected_script = matches!(projection, Projection::Phases(_));
         let inherited = previous
             .as_ref()
@@ -2120,7 +2162,7 @@ pub(super) fn collect(
                 prior_script_writes(analyser, fu, registry, (block, index), prior)
             });
         let entry = |name: &str| {
-            let fact = call.entry_existence(analyser, fu, frame, registry, name);
+            let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed.1);
             if fact == Existence::Unbound && inherited.contains(name) {
                 Existence::Pending
             } else {
@@ -2150,6 +2192,8 @@ pub(super) fn collect(
             may_have_trace,
             unbind_evidence,
             work_left,
+            guards: &guards,
+            guard: None,
         };
         if let Some(flow) = call.replay(&mut reads, base) {
             for (name, span) in ordered {
@@ -2160,6 +2204,9 @@ pub(super) fn collect(
             }
             projected.insert((block, index));
             if let Projection::Phases(phases) = projection {
+                if let (Some(facts), Ok(at)) = (&flow.normal, usize::try_from(index)) {
+                    replayed.1.insert(at, (facts.clone(), phases.guard.is_some()));
+                }
                 previous = flow
                     .normal
                     .filter(|facts| !facts.opaque && !facts.dispatch_uncertain)
@@ -2225,7 +2272,7 @@ fn completed_script_writes(
             && crate::naming::split_element_ref(name)
                 .is_none_or(|(array, _)| !facts.written.contains(array))
     });
-    if !phases.guarded {
+    if phases.guard.is_none() {
         earlier.extend(
             facts
                 .written

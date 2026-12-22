@@ -828,6 +828,75 @@ fn add_nested_unbind_may_defs(
     }
 }
 
+/// The exception edges into the end of a flattened `catch` or `try` body, by
+/// handler block and name, that no longer count as leaving the name unset: a
+/// procedure the body reaches writes the name through `upvar`. Whether the
+/// body failed before that write is not known, so the name is not proven unset
+/// where the region ends (#3084). A callee whose summary says it leaves an
+/// unset name unset writes nothing.
+fn caught_callee_writes(
+    fu: &crate::compilation_unit::FunctionUnit,
+    considered: &HashSet<BlockId>,
+    steps: &CallStepMap,
+) -> FxHashMap<(BlockId, crate::ssa::Symbol), FxHashSet<BlockId>> {
+    use tcl_registry::value_transfer::Existence;
+    let mut caught: FxHashMap<_, FxHashSet<BlockId>> = FxHashMap::default();
+    if fu.cfg.callee_writes.is_empty() {
+        return caught;
+    }
+    let handlers: FxHashSet<BlockId> = fu.cfg.region_entries.iter().map(|e| e.handler).collect();
+    for handler in handlers {
+        let sources: FxHashSet<BlockId> = fu
+            .cfg
+            .exception_edges
+            .iter()
+            .filter(|&&(_, to)| to == handler)
+            .map(|&(from, _)| from)
+            .collect();
+        let entries: FxHashSet<BlockId> = fu
+            .cfg
+            .region_entries
+            .iter()
+            .filter(|entry| entry.handler == handler)
+            .map(|entry| entry.source)
+            .collect();
+        let failures: FxHashSet<BlockId> = sources
+            .iter()
+            .copied()
+            .filter(|from| {
+                fu.cfg
+                    .blocks
+                    .get(from)
+                    .and_then(|block| block.terminator.as_ref())
+                    .is_none_or(|exit| !exit.successors().contains(&handler))
+            })
+            .collect();
+        for block in sources.difference(&entries).filter(|b| considered.contains(b)) {
+            let Some(sblock) = fu.ssa.blocks.get(block) else {
+                continue;
+            };
+            for statement in &sblock.statements {
+                let Some(names) = fu.cfg.callee_writes.get(&statement.statement.span()) else {
+                    continue;
+                };
+                for (&symbol, &version) in &statement.defs {
+                    let name = fu.ssa.var_name(symbol);
+                    let binds = steps
+                        .get(&(name.to_owned(), version))
+                        .is_none_or(|(step, ..)| step.apply(Existence::Unbound) != Existence::Unbound);
+                    if names.contains(name) && binds {
+                        caught
+                            .entry((handler, symbol))
+                            .or_default()
+                            .extend(&failures);
+                    }
+                }
+            }
+        }
+    }
+    caught
+}
+
 /// Build the `(name, version) → Phi` index, the `(name, version) → block`
 /// index, and the set of `unset`-killed versions for [`phi_can_undef`],
 /// restricted to `considered` (executable) blocks.
@@ -845,12 +914,17 @@ pub(super) fn build_phi_undef_index(
     let mut phi_block: PhiBlockMap = FxHashMap::default();
     let mut killed: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
     let mut may_defs: MayDefMap = FxHashMap::default();
+    let caught_writes = caught_callee_writes(fu, considered, steps);
     for &bn in considered {
         let Some(sblock) = ssa.blocks.get(&bn) else {
             continue;
         };
         for phi in &sblock.phis {
             let phi_name = ssa.var_name(phi.name).to_owned();
+            let mut phi = phi.clone();
+            if let Some(failures) = caught_writes.get(&(bn, phi.name)) {
+                phi.incoming.retain(|pred, _| !failures.contains(pred));
+            }
             phi_def.insert((phi_name.clone(), phi.version), phi.clone());
             phi_block.insert((phi_name, phi.version), bn);
         }
@@ -874,8 +948,14 @@ pub(super) fn build_phi_undef_index(
                     &s.statement,
                     registry.unwrap_or_else(|| tcl_registry::default_registry()),
                 );
+                let caught = crate::ssa::is_effect_marker(&s.statement)
+                    .then(|| fu.cfg.callee_writes.get(&s.statement.span()))
+                    .flatten();
                 for symbol in &s.may_defs {
-                    if refreshed.iter().any(|base| base == ssa.var_name(*symbol)) {
+                    let name = ssa.var_name(*symbol);
+                    if refreshed.iter().any(|base| base == name)
+                        || caught.is_some_and(|names| names.contains(name))
+                    {
                         continue;
                     }
                     if let (Some(&version), Some(&prior)) = (s.defs.get(symbol), s.uses.get(symbol))

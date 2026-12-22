@@ -478,6 +478,7 @@ pub(crate) struct CfgBuilder<'a> {
     command_binding_sites: Vec<CommandBindingSite>,
     rebound_command_bindings: FxHashSet<Span>,
     diagnostic_call_frames: FxHashMap<Span, crate::cfg::DiagnosticCallFrame>,
+    callee_writes: FxHashMap<Span, BTreeSet<String>>,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -642,6 +643,7 @@ impl<'a> CfgBuilder<'a> {
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
             diagnostic_call_frames: FxHashMap::default(),
+            callee_writes: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
@@ -1001,6 +1003,12 @@ impl<'a> CfgBuilder<'a> {
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
         self.record_caller_frame_barrier(&direct_effects, &embedded_effects, embedded.opaque);
         self.record_alias_observed(&stmt, &embedded, &direct_effects, &embedded_effects);
+        if !(direct_effects.defs.is_empty() && embedded_effects.defs.is_empty()) {
+            self.callee_writes
+                .entry(stmt.span())
+                .or_default()
+                .extend(direct_effects.defs.iter().chain(&embedded_effects.defs).cloned());
+        }
         self.upvar_invalidated(stmt, &embedded, &direct_effects, &embedded_effects)
     }
 
@@ -1286,6 +1294,45 @@ impl<'a> CfgBuilder<'a> {
             effects.push(Statement::unseen_call_marker(span));
         }
         effects
+    }
+
+    /// Record against `span`, a `catch` or `try` kept opaque, the names the
+    /// procedures its `scripts` reach write in this frame.
+    fn record_caught_callee_writes(&mut self, span: Span, scripts: &[&Script]) {
+        let mut names = BTreeSet::new();
+        for script in scripts {
+            names.append(&mut self.reached_callee_writes(script));
+        }
+        if !names.is_empty() {
+            self.callee_writes.entry(span).or_default().append(&mut names);
+        }
+    }
+
+    /// The names the procedures `script` reaches write in this frame, less
+    /// those a later command of it destroys. Nothing after a command that
+    /// never completes is reached.
+    fn reached_callee_writes(&self, script: &Script) -> BTreeSet<String> {
+        let mut names = BTreeSet::new();
+        for stmt in &script.statements {
+            if let Statement::Call { command, args, .. } = stmt
+                && self
+                    .registry
+                    .get(command)
+                    .is_some_and(|spec| spec.traits.contains(Traits::DESTROYS_VARIABLE))
+            {
+                names.retain(|name| !args.contains(name));
+            }
+            names.extend(self.callee_writes.get(&stmt.span()).into_iter().flatten().cloned());
+            if !matches!(stmt, Statement::UpFrame { .. }) {
+                for body in crate::ir_helpers::nested_bodies(stmt) {
+                    names.append(&mut self.reached_callee_writes(body));
+                }
+            }
+            if flow_facts_stmt_with_classes(stmt, &self.command_classes).1 != Completion::Normal {
+                break;
+            }
+        }
+        names
     }
 
     /// The statement that states the names a statement keeps its scripts in
@@ -2538,6 +2585,7 @@ impl<'a> CfgBuilder<'a> {
         func.command_binding_sites = std::mem::take(&mut self.command_binding_sites);
         func.rebound_command_bindings = std::mem::take(&mut self.rebound_command_bindings);
         func.diagnostic_call_frames = std::mem::take(&mut self.diagnostic_call_frames);
+        func.callee_writes = std::mem::take(&mut self.callee_writes);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
@@ -3463,6 +3511,7 @@ impl<'a> CfgBuilder<'a> {
         ) {
             self.block_mut(current).statements.push(effect);
         }
+        self.record_caught_callee_writes(*span, &[body]);
         let mut catch_defs: Vec<String> = result_var.iter().chain(options_var).cloned().collect();
         dedup_preserve_order(&mut catch_defs);
         // Preserve ``tokens`` on the synthetic ``Statement::Call``
@@ -3537,6 +3586,7 @@ impl<'a> CfgBuilder<'a> {
             ) {
                 self.block_mut(current).statements.push(effect);
             }
+            self.record_caught_callee_writes(*span, &scripts);
             self.block_mut(current).statements.push(Statement::Call {
                 span: *span,
                 command: "try".into(),

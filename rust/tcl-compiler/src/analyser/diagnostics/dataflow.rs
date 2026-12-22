@@ -45,6 +45,7 @@ use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
 use crate::unseen_effects::Policy;
 
+mod ordered_guards;
 mod ordered_scripts;
 mod read_verdict;
 mod same_frame_links;
