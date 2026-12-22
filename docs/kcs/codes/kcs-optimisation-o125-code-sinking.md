@@ -40,6 +40,7 @@ if {$ok} { return } else { set msg "error"; log $msg }
 - Skipped when something besides this code's own reads can see the variable: a `global`, `variable` or `upvar` alias, a `trace`, a procedure the code hands the name to (`[show x]` where `show` uses `upvar`), or, at the top level, the same variable spelled `::x`.
 - Skipped when the variable may be written before the branch reads it. The write can be earlier in the branch, in a nested branch, or in a command substitution in the `if` condition or `switch` subject (`switch -- [incr x] …`). It can also be anywhere inside an earlier command of the branch: a `while` or `foreach` body or condition, a `catch` or `try` script, handler or result variable, a bare `expr {[incr x]}`, or an inner `switch` arm. The moved copy would replace that write.
 - Skipped when a command the analyser cannot see (one defined in a sourced file, say) may run after the assignment and before the moved copy, because it could read the variable through `uplevel`, or when a trace such a command added would print the stored value.
+- Skipped in a procedure, or at the top level, when a command substitution there runs a renamed or aliased command (`[plus n]` after `rename incr plus`), because that command may read or write the variable.
 
 ## How to disable
 
