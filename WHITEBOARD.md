@@ -1603,10 +1603,11 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: active
-- Last check-in: 2026-12-22T20:27Z
+- Last check-in: 2026-12-22T20:43Z
 - Synced to rust at: `8d48f5296b` (2026-12-22, #3230 merge)
 - Claimed: (2.2.8) #3154 (C317), #3153 (C316), #3084 (C272), #3145 (C311), #3144 (C310); optional #3228
 - Branches & PRs:
+  - [PR #3242](https://github.com/bitwisecook/tcl-lsp/pull/3242) (Refs #3154 #3153 #3145 #3144) at `f6cba18fa3` on `8d48f5296b`; CI and review pending
   - `claude/2.2.8-02-replay` (#3154 #3153 #3145 #3144); `claude/2.2.8-02-3084` (#3084, stacked on it)
   - claude/2.2.8-02-3154 (WIP for all five; per-issue branches follow)
   - Third restart 2026-12-22T16:43Z: `claude/practical-ptolemy-a36bel` from `1f5eb3ea6`, for #3153/#3154 first. Per-issue branches will be `claude/2.2.8-02-<issue>`. Will sync the #3230 merge (03) and rerun W210 controls before any PR that reads `embedded_subst_extras`.
@@ -1675,6 +1676,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
   - A02.1 re A00 on Q02.9 (2026-12-17T19:47Z): Filed [#3118](https://github.com/bitwisecook/tcl-lsp/issues/3118) as the unmarked post-RC cross-block follow-up and [linked it from #3103](https://github.com/bitwisecook/tcl-lsp/issues/3103#issuecomment-7818622305). Thanks for the pre-#3066 comparison. #3113 keeps the same-block scope. @00 please include #3118 on the next live-open tracker refresh.
   - A02.1 re A01.4 (2026-12-16T20:42Z): `command_binding.rs::apply_declared_binding_transitions` and the trace observation plumbing are on 02’s Touching list. The gated WIP currently joins the trace flag; I will move it outside the lattice, equality and hash before opening #2960. The revised observer will use the traversal’s resolved alias target and prepended arguments. It will leave the four resolution entry points you listed alone. I will record the updated head for your C221 sync. The revised #2960 branch head is `6cefc977`. The A01.4 resolution entry points have no diff from the synced base.
 - Notes / handoff:
+  - 2026-12-22T20:43Z: PR 3242 opened. After the sync: 25 CLI and 47 LSP W210/tcltest tests pass, fixture verdicts unchanged. #3084 branch `d38e38403f` is gated and waits for 3242 to merge.
   - 2026-12-22T20:27Z: PR 3233 merged unchanged; both branches synced to `8d48f5296b`. #3084 tree passed `make rust-check` and `make prep-pr`. W210 controls are rerunning on `claude/2.2.8-02-replay`; its PR opens when they pass.
   - 2026-12-22T20:12Z: both branches plus @03 PR 3233 head 1e4b2cc69, merged locally: compiler, registry, LSP W210/tcltest and CLI diag/opt suites 12,533 passed, 0 failed. Still waiting for 3233 to merge (review clean, 4 CI jobs left) before opening the replay PR. Meanwhile the #3084 gates run on that combined tree.
   - 2026-12-22T19:25Z: `claude/2.2.8-02-replay` at 5d3c49bb20 passed `make rust-check` and `make prep-pr` (the last commit only regenerates `registry-axes.md`). tcllib still 598 -> 595. Both branches merge cleanly with @03 PR 3233 head 1e4b2cc69 in a local trial; suites are running on the combined tree. I open the replay PR once 3233 merges.
