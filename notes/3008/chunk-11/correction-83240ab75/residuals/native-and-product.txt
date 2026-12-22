@@ -1,0 +1,116 @@
+MISMATCH vm oneblock.tcl 8.6 file status 0 0
+   native: defblock proc 2 0 defblock 
+   ours:   defblock source 8 1 defblock
+MISMATCH rt oneblock.tcl 8.6 file status 0 0
+   native: defblock proc 2 0 defblock 
+   ours:   defblock source 7 1 defblock
+MISMATCH vm oneblock.tcl 9.0 file status 0 0
+   native: defblock proc 2 0 defblock 
+   ours:   defblock source 8 1 defblock
+MISMATCH rt oneblock.tcl 9.0 file status 0 0
+   native: defblock proc 2 0 defblock 
+   ours:   defblock source 7 1 defblock
+MISMATCH vm oneblock.tcl 9.1 file status 0 0
+   native: defblock proc 2 0 defblock 
+   ours:   defblock source 8 1 defblock
+MISMATCH rt oneblock.tcl 9.1 file status 0 0
+   native: defblock proc 2 0 defblock 
+   ours:   defblock source 7 1 defblock
+ok 12 bad 8
+MISMATCH vm scripts.tcl 8.6 file status 0 0
+   native: ev source 13 1 - 
+   ours:   ev source 12 1 -
+MISMATCH vm scripts.tcl 8.6 stdin status 0 0
+   native: ev eval 2 0 - 
+   ours:   ev eval 1 0 -
+MISMATCH vm scripts.tcl 9.0 file status 0 0
+   native: ev source 13 1 - 
+   ours:   ev source 12 1 -
+MISMATCH vm scripts.tcl 9.0 stdin status 0 0
+   native: ev eval 2 0 - 
+   ours:   ev eval 1 0 -
+MISMATCH vm scripts.tcl 9.1 file status 0 0
+   native: ev source 13 1 - 
+   ours:   ev source 12 1 -
+MISMATCH vm scripts.tcl 9.1 stdin status 0 0
+   native: ev eval 2 0 - 
+   ours:   ev eval 1 0 -
+ok 12 bad 8
+MISMATCH vm coro_direct.tcl 9.0 file status 0 0
+   native: late source 10 1 late 
+   ours:   late source 9 1 late
+MISMATCH rt coro_direct.tcl 9.0 file status 0 0
+   native: late source 10 1 late 
+   ours:   late source 9 1 late
+MISMATCH vm coro_direct.tcl 9.1 file status 0 0
+   native: late source 10 1 late 
+   ours:   late source 9 1 late
+MISMATCH rt coro_direct.tcl 9.1 file status 0 0
+   native: late source 10 1 late 
+   ours:   late source 9 1 late
+ok 14 bad 6
+MISMATCH vm unknown.tcl 8.6 file status 0 0
+   native: dno source 9 1 - 
+   ours:   dno eval 2 0 -
+   native: no source 12 1 - 
+   ours:   no eval 2 0 -
+MISMATCH vm unknown.tcl 9.0 file status 0 0
+   native: dno source 9 1 - 
+   ours:   dno eval 2 0 -
+   native: no source 12 1 - 
+   ours:   no eval 2 0 -
+MISMATCH vm unknown.tcl 9.1 file status 0 0
+   native: dno source 9 1 - 
+   ours:   dno eval 2 0 -
+   native: no source 12 1 - 
+   ours:   no eval 2 0 -
+ok 15 bad 5
+MISMATCH vm err.tcl 8.6 file status 0 0
+   native: wrong # args: should be "def method name args body" 
+   ours:   wrong # args: should be "method name ?option? args body"
+   native: 1 
+   ours:   0
+MISMATCH rt err.tcl 8.6 file status 0 0
+   native: wrong # args: should be "def method name args body" 
+   ours:   wrong # args: should be "oo::define C method name ?option? args body"
+MISMATCH vm err.tcl 8.6 stdin status 0 0
+   native: wrong # args: should be "def method name args body" 
+   ours:   wrong # args: should be "method name ?option? args body"
+   native: 1 
+   ours:   0
+MISMATCH rt err.tcl 8.6 stdin status 0 0
+   native: wrong # args: should be "def method name args body" 
+   ours:   wrong # args: should be "oo::define C method name ?option? args body"
+MISMATCH vm err.tcl 9.0 file status 0 0
+   native: wrong # args: should be "def method name ?option? args body" 
+   ours:   wrong # args: should be "method name ?option? args body"
+   native: 1 
+   ours:   0
+MISMATCH rt err.tcl 9.0 file status 0 0
+   native: wrong # args: should be "def method name ?option? args body" 
+   ours:   wrong # args: should be "oo::define C method name ?option? args body"
+MISMATCH vm err.tcl 9.0 stdin status 0 0
+   native: wrong # args: should be "def method name ?option? args body" 
+   ours:   wrong # args: should be "method name ?option? args body"
+   native: 1 
+   ours:   0
+MISMATCH rt err.tcl 9.0 stdin status 0 0
+   native: wrong # args: should be "def method name ?option? args body" 
+   ours:   wrong # args: should be "oo::define C method name ?option? args body"
+MISMATCH vm err.tcl 9.1 file status 0 0
+   native: wrong # args: should be "def method name ?option? args body" 
+   ours:   wrong # args: should be "method name ?option? args body"
+   native: 1 
+   ours:   0
+MISMATCH rt err.tcl 9.1 file status 0 0
+   native: wrong # args: should be "def method name ?option? args body" 
+   ours:   wrong # args: should be "oo::define C method name ?option? args body"
+MISMATCH vm err.tcl 9.1 stdin status 0 0
+   native: wrong # args: should be "def method name ?option? args body" 
+   ours:   wrong # args: should be "method name ?option? args body"
+   native: 1 
+   ours:   0
+MISMATCH rt err.tcl 9.1 stdin status 0 0
+   native: wrong # args: should be "def method name ?option? args body" 
+   ours:   wrong # args: should be "oo::define C method name ?option? args body"
+ok 6 bad 14
