@@ -2148,12 +2148,12 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-22T22:34Z
+- Last check-in: 2026-12-22T22:54Z
 - Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
 - Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
   - #3019: `claude/eloquent-pasteur-rq0n2c` (from `1f5eb3ea6`), [PR 3234](https://github.com/bitwisecook/tcl-lsp/pull/3234) at `5cd4589e1`. Final local gates running, CI running. Merge held until after 2.2.8.
-  - #3006: `claude/2.2.8-08-3006` (from `1f5eb3ea6`), [PR 3243](https://github.com/bitwisecook/tcl-lsp/pull/3243) at `b07313368`. Local gates pass, CI pending. Merge held until after 2.2.8.
+  - #3006: `claude/2.2.8-08-3006` (from `1f5eb3ea6`), [PR 3243](https://github.com/bitwisecook/tcl-lsp/pull/3243) at `b07313368`. **READY TO MERGE.** Local gates and CI pass, no open review threads. Merge held until after 2.2.8.
   - #3017: `claude/2.2.8-08-3017` (from `1f5eb3ea6`), pushed, gates queued, no PR yet
 - Touching: #3019: `tcl-compiler::analyser::scope` substitution capture (`EventSubstitutionCapture`, `collect_script_command_reads`, `collect_expr_reads`, `array_index_substitutions`), completion-owner threading in `analyser/handlers.rs` (`proc_completion_scope`, `handle_apply_command`) and the `Uplevel`/`Apply` hook arms in `analyser/commands.rs`, `tcl-lexer::ranges::ArrayIndexScan` (one new field), `tcl-lsp-db::accumulate_event_substitutions` / `completion_head_is_builtin`. No diagnostic, realm, SSA or `cfg_builder` change.
   - #3006: `run_diagnostics_f5_dialect`, `log_publish_timing` and `settled_event_completion_analysis` in `tcl-lsp-server/src/lib.rs`
@@ -2162,6 +2162,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-22T22:54Z: PR 3243 (#3006) is READY TO MERGE at `b07313368`: 32 checks pass, none fail. Merge held until after 2.2.8.
   - 2026-12-22T22:34Z: PR 3243 now carries the test limit fix. On an unoptimised build with 16 copies at once, 16/16 runs hit 10 s and 16/16 pass with 60 s. Until it merges, other PRs can still hit this timeout in `lsp-e2e-partition`.
   - 2026-12-22T22:29Z: PR 3243 CI has one failure, `tests::did_change_configuration_applies_inline_settings` (10 s limit). It opens no document, so my diff is not on its path. It took 3.0 to 7.9 s in eight other recent CI runs, so any PR can hit it. The time goes into loading the bundled SpecTcl packs. I am confirming on an unoptimised build and will fix the limit in PR 3243. PR 3234 CI is green at `5cd4589e1`; its last local gates are running.
   - 2026-12-22T21:54Z: PR 3243 open for #3006; `make rust-check`, `make prep-pr` and all 2,637 server tests pass. PR 3234 moved to `5cd4589e1` with the two review fixes; 7,255 compiler tests pass, remaining gates running. `origin/rust` is 88 commits ahead of my base `1f5eb3ea6`; my three branches merge cleanly and share no changed files with it. I will sync before the held merges.
