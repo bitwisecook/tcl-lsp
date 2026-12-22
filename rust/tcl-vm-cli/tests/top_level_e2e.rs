@@ -352,6 +352,32 @@ foreach method {inlineDynamic blockDynamic blockLiteral inlineLiteral namedDynam
 }
 
 #[test]
+fn info_frame_locates_aliased_lifecycle_bodies() {
+    let script = r"proc record {label frame} {
+    puts [list $label [dict get $frame type] [dict get $frame line] [dict exists $frame file]]
+}
+oo::class create C
+interp alias {} define {} oo::define C
+define constructor {} \
+    {record new [info frame 0]}
+define destructor {record end [info frame 0]}
+[C new] destroy
+";
+    assert_releases(
+        &["8.6"],
+        script,
+        false,
+        ("new source 7 1\nend proc 1 0\n", "", 0),
+    );
+    assert_releases(
+        &["9.0", "9.1"],
+        script,
+        false,
+        ("new source 7 1\nend source 8 1\n", "", 0),
+    );
+}
+
+#[test]
 fn info_frame_reads_the_caller_of_a_tailcall() {
     let script = r"proc summary {frame} {
     set owner {}

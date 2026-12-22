@@ -347,10 +347,7 @@ impl CommandFrame {
         // unexpanded from either the start or the end of the command.
         let index = match position {
             CommandWord::Index { index, .. }
-                if entry
-                    .words
-                    .get(..=index)
-                    .is_some_and(|prefix| prefix.iter().all(|word| !word.expand)) =>
+                if entry.words.iter().take(index + 1).all(|word| !word.expand) =>
             {
                 index
             }
@@ -362,7 +359,7 @@ impl CommandFrame {
                 index
             }
         };
-        let word = &entry.words[index];
+        let word = entry.words.get(index)?;
         let [token] = tokens.get(word.tokens.clone())? else {
             return None;
         };
