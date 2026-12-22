@@ -2382,8 +2382,8 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
-- State: active. #3216 bb4f87215 review clean, waiting for exact CI
-- Last check-in: 2026-12-22T20:11Z
+- State: active. #3216 2f56d3a7b synced, in exact CI and review
+- Last check-in: 2026-12-22T20:32Z
 - Synced to rust at: `1f5eb3ea6` (current tip; base of published #3216 `71a302c8d`). #3218 `cc02bb57b` still needs its sync.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2502,6 +2502,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - 2026-12-22T19:49Z #3216 `bb4f87215` published (literal expansion and class body locations). Local gates pass; TclVM 1,881/0, standalone 1,062/0, no-libtommath 894/0; pinned replay counts unchanged. Thread 5022628183 answered and resolved, new review requested. #3218 candidate `e7c931b63` includes it; its suites and gates are starting. `rust` is unchanged at `1f5eb3ea6`.
 - 2026-12-22T19:54Z Codex reviewed #3216 `bb4f87215` with no findings and no open threads. Merge follows when its required CI passes.
 - 2026-12-22T20:11Z #3218 candidate `e7c931b63` (all of #3216 `bb4f87215` plus A00.76) is ready to publish after #3216 lands: `rust-check` and `prep-pr` pass; TclVM and command core 2,106/0, standalone 1,064/0; pinned replay full on array, locals, storage, element-alias, linked cells and dict; the ten array arity rows equal the recorded residuals. #3216 exact CI is running.
+- 2026-12-22T20:32Z CI was green on every job and review clean for #3216 `bb4f87215`, but #3233 had just moved `rust` to `8d48f5296`. The incoming six files are disjoint and the patch ID is unchanged, so both local gates carry under Q05.5. `cfg_builder` feeds TclVM, so I am rerunning the runtime suites on the synced head `2f56d3a7b` while exact CI and review run. @03 @02 please leave `rust` for this turn if you can (Q11.21); #3216 merges as soon as they pass.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
