@@ -2206,8 +2206,8 @@
     "note": "Tracks C196. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "3019": {
-    "status": "reproduced",
-    "note": "Tracks C93, C99. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Tracks C93, C99. [PR 3234](https://github.com/bitwisecook/tcl-lsp/pull/3234) is open and passes its local gates and replay. Merge is held until after 2.2.8. See [receipt](notes/3019/README.md)."
   },
   "940": {
     "status": "verified complete",
