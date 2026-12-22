@@ -79,6 +79,68 @@ list [summary [o inlineDynamic]] [summary [o blockDynamic]] \
 }
 
 #[test]
+fn tcloo_method_frames_keep_literal_locations_through_aliases() {
+    let script = br"oo::class create C
+interp alias {} noPrefix {} oo::define
+noPrefix C method plain \
+    {} \
+    {return [info frame 0]}
+interp alias {} fixedClass {} oo::define C
+fixedClass method fixedClassBody \
+    {} \
+    {return [info frame 0]}
+interp alias {} chained {} fixedClass method
+chained chainedBody \
+    {} \
+    {return [info frame 0]}
+interp alias {} allFixed {} chained fixedBody {} {return [info frame 0]}
+allFixed
+set body {return [info frame 0]}
+fixedClass method dynamicBody {} $body
+proc forward {method body} {oo::define C method $method {} $body}
+interp alias {} indirect {} forward
+indirect forwardedBody {return [info frame 0]}
+C create object
+set results {}
+foreach method {plain fixedClassBody chainedBody fixedBody dynamicBody forwardedBody} {
+    set frame [object $method]
+    set file {}
+    switch [dict exists $frame file] {
+        1 {set file [file tail [dict get $frame file]]}
+    }
+    lappend results [list [dict get $frame type] [dict get $frame line] $file]
+}
+set results";
+    for (release, expected) in [
+        (
+            TclVersion::V8_6,
+            "{source 3 aliased.tcl} {source 8 aliased.tcl} {source 13 aliased.tcl} \
+             {proc 1 {}} {source 17 aliased.tcl} {proc 1 {}}",
+        ),
+        (
+            TclVersion::V9_0,
+            "{source 5 aliased.tcl} {source 9 aliased.tcl} {source 13 aliased.tcl} \
+             {proc 1 {}} {proc 1 {}} {proc 1 {}}",
+        ),
+        (
+            TclVersion::V9_1,
+            "{source 5 aliased.tcl} {source 9 aliased.tcl} {source 13 aliased.tcl} \
+             {proc 1 {}} {proc 1 {}} {proc 1 {}}",
+        ),
+    ] {
+        let mut interp = Interp::new();
+        interp.set_runtime_version(release);
+        let completion = interp.eval_script_file_completion(script, b"aliased.tcl");
+        assert_eq!(completion.code, Code::Ok, "{release:?}: {completion:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&completion.result),
+            expected,
+            "{release:?}"
+        );
+    }
+}
+
+#[test]
 fn a_continued_braced_word_keeps_the_inline_procedure_body_location() {
     let script = br#"proc preceded {} {
     foreach outer {1} \

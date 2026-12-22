@@ -133,7 +133,7 @@ pub(crate) enum FrameOwner {
     Proc(String),
     Lambda(Value),
     Method {
-        name: Option<String>,
+        name: String,
         declaring_key: &'static str,
         declaring_name: String,
     },
@@ -416,10 +416,9 @@ impl CommandFrame {
                 declaring_key,
                 declaring_name,
             }) => {
-                if let Some(name) = name {
-                    words.extend([Value::string("method"), Value::string(name.as_str())]);
-                }
                 words.extend([
+                    Value::string("method"),
+                    Value::string(name.as_str()),
                     Value::string(*declaring_key),
                     Value::string(declaring_name.as_str()),
                 ]);

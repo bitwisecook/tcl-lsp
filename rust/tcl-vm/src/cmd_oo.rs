@@ -217,9 +217,13 @@ impl OoFrame {
     pub(crate) fn command_frame_owner(&self, vm: &Vm) -> crate::cmd_frames::FrameOwner {
         let step = &self.chain[self.index];
         let name = step.method_name(&self.method);
-        let name = (!matches!(name, "" | "<destructor>")).then(|| name.to_owned());
+        let name = if name.is_empty() {
+            "<constructor>"
+        } else {
+            name
+        };
         crate::cmd_frames::FrameOwner::Method {
-            name,
+            name: name.to_owned(),
             declaring_key: if step.is_object { "object" } else { "class" },
             declaring_name: display_oo(vm, step.provider),
         }

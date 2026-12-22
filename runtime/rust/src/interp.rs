@@ -286,7 +286,7 @@ struct CmdFrame {
     /// TclOO method context for `info frame`: `(method-name, declarer-kind,
     /// declarer-name)` where kind is `class`/`object`. Present for a method
     /// body, where C reports `method`/`class`|`object` instead of `proc`.
-    /// `method-name` is empty for a constructor/destructor.
+    /// Lifecycle methods use their display names, `<constructor>` and `<destructor>`.
     oo: Option<(Vec<u8>, Vec<u8>, Vec<u8>)>,
     /// The lambda expression for an `apply` body's `info frame` (`lambda <expr>`
     /// in place of `proc`, C's `TclInfoFrame`). `None` for a normal proc/method.
@@ -8938,6 +8938,30 @@ impl Interp {
         }));
     }
 
+    /// Record the literal operands an alias passes on against its target's
+    /// argument vector, each at its index in the original call. Returns the
+    /// table length to restore after the dispatch.
+    fn forward_arg_locations(&self, argv: &[*mut TclObj], target_argv: &[*mut TclObj]) -> usize {
+        let mut locations = self.arg_locs.borrow_mut();
+        let keep = locations.len();
+        let argv_end = argv.as_ptr_range().end;
+        let target_end = target_argv.as_ptr_range().end;
+        for at in 0..keep {
+            let loc = &locations[at];
+            if loc.argv_end == argv_end && argv[1..].contains(&loc.obj) {
+                let forwarded = ArgLoc {
+                    obj: loc.obj,
+                    file: loc.file.clone(),
+                    line: loc.line,
+                    argv_end: target_end,
+                    index: loc.index,
+                };
+                locations.push(forwarded);
+            }
+        }
+        keep
+    }
+
     fn dispatch_with_literals(
         &mut self,
         argv: &[*mut TclObj],
@@ -11255,7 +11279,8 @@ impl Interp {
             ProcFrame::Method { kind, owner, what } => {
                 let method = match what {
                     MethodFrameWhat::Named(n) => n.to_vec(),
-                    MethodFrameWhat::Constructor | MethodFrameWhat::Destructor => Vec::new(),
+                    MethodFrameWhat::Constructor => b"<constructor>".to_vec(),
+                    MethodFrameWhat::Destructor => b"<destructor>".to_vec(),
                 };
                 Some((method, kind.to_vec(), owner.to_vec()))
             }
@@ -11847,6 +11872,7 @@ impl Interp {
         for &a in &argv[1..] {
             push_owned(&mut new_argv, a);
         }
+        let located = self.forward_arg_locations(argv, &new_argv);
         ALIAS_DISPATCH_DEPTH.with(|d| d.set(d.get() + 1));
         let code = match target_cmd {
             Some(target_cmd) => self.invoke(target_cmd, &new_argv),
@@ -11867,6 +11893,7 @@ impl Interp {
             }
         };
         ALIAS_DISPATCH_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
+        self.arg_locs.borrow_mut().truncate(located);
         release_all(&new_argv);
         code
     }
