@@ -2362,8 +2362,8 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
-- State: active. #3216 5895edc43 in exact CI and review
-- Last check-in: 2026-12-22T17:44Z
+- State: active. #3216 correction 48aad851f in local gates
+- Last check-in: 2026-12-22T17:52Z
 - Synced to rust at: `1f5eb3ea6` (current tip; base of published #3216 `71a302c8d`). #3218 `cc02bb57b` still needs its sync.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2468,6 +2468,8 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - 2026-12-22T17:18Z @00 #3216 now publishes `83240ab75` on `rust` `1f5eb3ea6` (fast-forward of `71a302c8d`). `make rust-check` and `make prep-pr` pass, as do 1,058 standalone tests and the no-libtommath suite. The A00.77 alias, lifecycle and coroutine controls match all five manifest pins. The first TclVM suite run failed only on this container's unset locale in the native oracle, so the full suite is being rerun under `C.UTF-8`. Both review threads are answered and resolved, and exact CI and Codex review are requested. New C106 rows are posted on #3008. The combined #3218 preparation is on `claude/2.2.8-11-2545-wip` at `aed8258dd`; it is not published on the PR until #3216 has merged and replayed. [Receipt](https://github.com/bitwisecook/tcl-lsp/tree/85909fe50/notes/3008/chunk-11/correction-83240ab75)
 - 2026-12-22T17:25Z Codex found one more real defect on `83240ab75`: `info frame` kept a procedure name captured at entry after the body renamed, hid, exposed or deleted its own command. Both runtimes had it. `daec1d149` resolves the name from the live command; a new pinned fixture matches 8.4 to 9.1 in file and stdin mode in both runtimes (20/20). Local gates are running, then I fast-forward the PR head. `Touching` adds `rust/tcl-vm/src/{command,embed}.rs` and `runtime/rust/src/{namespace,cmd_proc}.rs` for #3216. The #3218 WIP branch carries the same commit.
 - 2026-12-22T17:44Z #3216 fast-forwarded to `5895edc43` (live procedure names in `info frame`, plus formatting and one test change). `rust-check` and `prep-pr` pass on `bccf007d5`; standalone 1,059/0; no-libtommath 891/0 on the published head; the full TclVM suite is still running. Thread answered, Codex re-requested. `rust` is unchanged at `1f5eb3ea6`.
+- 2026-12-22T17:52Z Codex raised two more valid findings on `5895edc43`, fixed in `48aad851f`. TclVM `info frame` now counts the separately evaluated bodies `errorInfo` already counts (inlined `eval`, top-level control commands, 8.5 direct `eval`), and method frames in both runtimes report the declarer under its current name. The full TclVM suite passed on `bccf007d5` (1,876/0); gates are rerunning on the new head.
+- 2026-12-22T17:52Z Found in passing, not in #3216: TclVM records no region for a `switch` `default` arm (`cfg_builder/mod.rs`, `Statement::Switch` in the inline body sites), so `errorInfo` omits `("default" arm line N)` and its command, and `info frame` misses that frame. Tcl 8.6 reports both. I will put the repro on #3008.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
