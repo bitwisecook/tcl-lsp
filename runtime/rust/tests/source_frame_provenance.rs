@@ -302,3 +302,49 @@ set results";
         );
     }
 }
+
+#[test]
+fn procedure_frames_name_the_command_that_now_holds_the_body() {
+    let script = br"proc owner {frame} {
+    if {[dict exists $frame proc]} {return [dict get $frame proc]}
+    return none
+}
+namespace eval away {}
+set results {}
+proc p {} {rename p ::away::q; info frame 0}
+lappend results [owner [p]]
+proc p {} {rename p {}; info frame 0}
+lappend results [owner [p]]
+proc p {} {proc p {} {}; info frame 0}
+lappend results [owner [p]]
+proc p {} {
+    interp hide {} p concealed
+    set hidden [owner [info frame 0]]
+    interp expose {} concealed shown
+    list $hidden [owner [info frame 0]]
+}
+lappend results [p]
+namespace eval gone {proc p {} {namespace delete ::gone; info frame 0}}
+lappend results [owner [gone::p]]
+proc watch {old new op} {lappend ::results [owner [info frame -1]]}
+proc p {} {rename p traced}
+trace add command p rename watch
+p
+set results";
+    for release in [
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let mut interp = Interp::new();
+        interp.set_runtime_version(release);
+        let completion = interp.eval_script_file_completion(script, b"renamed.tcl");
+        assert_eq!(completion.code, Code::Ok, "{release:?}: {completion:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&completion.result),
+            "::away::q none none {::concealed ::shown} ::gone::p ::traced",
+            "{release:?}"
+        );
+    }
+}

@@ -5185,15 +5185,6 @@ impl Interp {
             .iter()
             .map(|n| n.to_vec())
             .collect();
-        // The destination namespace's FQN, for re-pointing copied procs.
-        let dst_qual = {
-            let q = self.namespaces().qualified_name(dst_ns);
-            if q == b"::" {
-                Vec::new()
-            } else {
-                q
-            }
-        };
         for n in &names {
             // Bind the resolved command before borrowing mutably (the `Ref` from
             // `namespaces()` must be dropped first).
@@ -5203,12 +5194,7 @@ impl Interp {
                 // `variable`/unqualified names resolve there, not in the source.
                 let mut new_def = (*def).clone();
                 new_def.ns = dst_ns;
-                new_def.fqn = {
-                    let mut f = dst_qual.clone();
-                    f.extend_from_slice(b"::");
-                    f.extend_from_slice(n);
-                    f
-                };
+                new_def.identity = std::rc::Rc::default();
                 self.namespaces_mut(NamespaceEvent::ContentsCopied).bind(
                     dst_ns,
                     n,
@@ -5883,7 +5869,7 @@ impl Interp {
                     owner: &self.oo_name(prov),
                     what,
                 },
-                fqn: None,
+                identity: None,
                 source,
                 body_line_base,
                 link_vars: &vars,

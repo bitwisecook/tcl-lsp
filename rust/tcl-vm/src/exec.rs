@@ -557,7 +557,7 @@ impl Frame {
             origin: proc.body_location.clone(),
             owner: owner.unwrap_or_else(|| {
                 proc.lambda_term.as_ref().map_or_else(
-                    || FrameOwner::Proc(proc.name.clone()),
+                    || FrameOwner::Proc(Rc::clone(&proc.identity)),
                     |term| FrameOwner::Lambda(term.clone()),
                 )
             }),

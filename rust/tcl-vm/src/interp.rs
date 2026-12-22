@@ -3652,6 +3652,40 @@ impl Vm {
             .then_some(CommandTokenIdentity { key, generation })
     }
 
+    /// The unrooted name of the command that now holds a procedure definition,
+    /// or `None` once it is deleted.
+    pub(crate) fn procedure_command_name(&self, identity: &Rc<()>) -> Option<String> {
+        let holds = |command: &Command| {
+            matches!(command, Command::Proc(def) if Rc::ptr_eq(&def.identity, identity))
+        };
+        let retained = self
+            .ns_deferral
+            .retained
+            .values()
+            .flat_map(|record| &record.commands);
+        self.commands
+            .iter()
+            .chain(retained)
+            .filter(|(_, command)| holds(command))
+            .map(|(name, _)| CommandSidecarKey::visible(name))
+            .chain(
+                self.hidden_commands
+                    .iter()
+                    .filter(|(_, command)| holds(command))
+                    .map(|(name, _)| CommandSidecarKey::hidden(name)),
+            )
+            .find_map(|key| {
+                let key = self.renamed_command_key(key);
+                // An import holds a copy of its source's definition.
+                if self.import_binding_at_sidecar_key(&key).is_some() {
+                    return None;
+                }
+                self.command_at_sidecar_key(&key)
+                    .is_some_and(holds)
+                    .then(|| self.command_sidecar_display(&key).to_owned())
+            })
+    }
+
     fn command_at_sidecar_key(&self, key: &CommandSidecarKey) -> Option<&Command> {
         match key {
             CommandSidecarKey::Visible(name) => self.visible_command_at_key(name),
