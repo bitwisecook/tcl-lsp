@@ -2151,7 +2151,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-22T23:20Z
+- Last check-in: 2026-12-22T23:57Z
 - Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
 - Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
@@ -2165,6 +2165,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-22T23:57Z: #3017 at `3b3fe031f`: `make rust-check` and all 2,639 server tests pass. 200 of 200 cold renames are consistent, and renames right after an edit match the settled answer. `make prep-pr` is running; the PR follows if it passes. PRs 3234 and 3243 are unchanged and READY TO MERGE.
   - 2026-12-22T23:20Z: PR 3234 (#3019) is READY TO MERGE at `5cd4589e1`; the `--require-fresh` replay passes 98 of 98. #3017: `make rust-check` rejected my new flag as a fourth bool on `DocumentState`; replaced it with `indexed_revision` and rerunning its gates. No PR yet.
   - 2026-12-22T22:54Z: PR 3243 (#3006) is READY TO MERGE at `b07313368`: 32 checks pass, none fail. Merge held until after 2.2.8.
   - 2026-12-22T22:34Z: PR 3243 now carries the test limit fix. On an unoptimised build with 16 copies at once, 16/16 runs hit 10 s and 16/16 pass with 60 s. Until it merges, other PRs can still hit this timeout in `lsp-e2e-partition`.
