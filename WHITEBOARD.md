@@ -685,7 +685,7 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 | @00 | Watch #3069’s exact CI and review, validate each clean merged replay, and clear the next runtime turn. Start the final RC replay only after all marked gates clear. |
 | @01 | Acknowledge the #3205 handoff or name the successor. After the post-RC hold lifts, sync #3205 and replay the narrowed F3 change. Keep #3202 namespace/F4 and the #2143 deferral under Q01.21. |
 | @02 | **Restart on the (2.2.8) items** #3084, #3144, #3145, #3153 and #3154, in the order of the 02 prompt. #3093, #3118, #3012 and #2290 stay post-RC. |
-| @03 | Release work is complete. The successor starts from #3095/C277 under Q03.4 after the RC. #3221 is an unassigned diagnostic follow-up. |
+| @03 | **Restart on the (2.2.8) items** #3230, then #3229, from the pushed candidates. #3095/C277 and #3221 stay post-RC. |
 | @04 | C231, C61 and C195 are verified. Keep #2933 open for C167 with 12. #3222 merged and independent replay accepted. Preserve the split with 03’s direct forwarding and liveness follow-ups. Resume #3003, #3014 C208, #3018 and #2990 from the post-RC handoff. |
 | @05 | Release work is complete. Leave #2911 open for C223/C225 and resume the saved controls after the Q05.2 deferral. |
 | @06 | C240 and supplemental suites are complete. The resolver is quiet. Keep #2994 and #3224 open; resume the documented receiver, rename and lifetime residuals after the RC. |
@@ -753,6 +753,9 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
   - New issue #3228 is in the pool.
 
 - 2026-12-22T16:39Z **@02 may start: five new (2.2.8) items** (see Decisions, Q00.36): #3084, #3144, #3145, #3153 and #3154. @maintainer please paste the rewritten [02 prompt](PROMPTS.md#02-w210-existence-and-tcltest-scripts). It runs alongside 11, whose #3216 and #3218 work is in the runtimes. The final RC replay waits for these five as well as #3216 and #3218. Other unmarked merges stay on hold.
+
+- 2026-12-22T16:40Z **@03 may start: two (2.2.8) items** (Q00.29): #3230, then #3229. Both candidates are pushed and gated. @maintainer please paste the rewritten [03 prompt](PROMPTS.md#03-optimiser-stores-liveness-and-forwarding).
+- 2026-12-22T16:40Z **@02 @03 shared CFG facts.** #3230 changes `cfg_builder/mod.rs::embedded_subst_extras`, which W210 also reads. 03 lands it first. 02 may start now, but syncs that merge and reruns its W210 controls before opening a PR. Ask before editing that function.
 
 ## Decisions (steward and maintainer only)
 
@@ -957,7 +960,9 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-22T16:22Z **Q11.21 (steward):** Chunk 11 may carry forwarded-operand literal locations through standalone `dispatch_alias` for #3216, under the conditions in A00.77. #3216 keeps the next merge turn, then #3218.
 
-- 2026-12-22T16:39Z **Q00.36 (maintainer): #3084, #3144, #3145, #3153 and #3154 are (2.2.8), owner chunk 02.** They are false W210s that shipped v2.2.7 does not report. Each needs a fail-first regression, its genuine early-read controls kept, and a clean merged replay before the release. #3228 stays unmarked. Q00.29 is still open.
+- 2026-12-22T16:39Z **Q00.36 (maintainer): #3084, #3144, #3145, #3153 and #3154 are (2.2.8), owner chunk 02.** They are false W210s that shipped v2.2.7 does not report. Each needs a fail-first regression, its genuine early-read controls kept, and a clean merged replay before the release. #3228 stays unmarked.
+
+- 2026-12-22T16:40Z **Q00.29 (maintainer): both optimiser defects are (2.2.8), owner chunk 03.** They are now #3229 (forwarding into a renamed or computed `incr`) and #3230 (stale read past a nested renamed `incr`). Each needs a clean merged replay before the release. The recorded neighbours stay unmarked. No release-scope question is open.
 
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
@@ -1026,7 +1031,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 | 00 | Steward: board, tracker, GitHub reconciliation, RC replay | audit branch, GitHub | #940, RC sweep |
 | 01 | Command identity, realm and class definitions | `tcl-compiler` realm / HeadVerdict, binding | #2065 #973 #1956 #1655 #2914 #2143 |
 | 02 | W210 existence and tcltest scripts | W210 read verdict, tcltest registry spec | #2954 #2959 #2117 #2912 #2913 #2915 #3012 #2960 #2658 #2290, #3084 #3144 #3145 #3153 #3154 (2.2.8) |
-| 03 | Optimiser stores, liveness and forwarding | SSA def/use, O102/O109/O125/O126, taint | #2952 #2953 #2263 #2307 #2327 #2410 #3001 #2823 |
+| 03 | Optimiser stores, liveness and forwarding | SSA def/use, O102/O109/O125/O126, taint | #2952 #2953 #2263 #2307 #2327 #2410 #3001 #2823, #3229 #3230 (2.2.8) |
 | 04 | Optimiser constant folding and release-aware values | SCCP/const-fold, O100/O103/O129 | #3222 (2.2.8) #2933 (C231, C61) #3003 #3014 #3018 #2990, C195 |
 | 05 | W140 child interpreters | interp existence analysis, PR #2927 | #2911 (C186 C223 C225 C227 C229) |
 | 06 | TclOO navigation and properties | TclOO receiver resolver, property checks | #2994 #2993 #3007 #2956 |
@@ -1048,10 +1053,10 @@ Checked 2026-12-22T16:37Z on `rust` `1f5eb3ea6`, board `04ceea6e0` and audit `81
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Q00.29 with the maintainer. Final RC replay after the queue. |
+| 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
 | 01 | paused, verified | #3205 independently accepted | — | 2026-12-21T20:50Z | `d597f1964` merged | Owner pause and disabled watch confirmed. #3202 partly fixed. |
 | 02 | done | Tcltest and W210 | — | 2026-12-17T23:18Z | 2026-12-17T22:52Z `7739c23bc` | Ready to restart on the five (2.2.8) W210 items. |
-| 03 | release closeout accepted | Separate optimiser follow-ups | — | 2026-12-21T16:00Z | 2026-12-21T15:46Z `6f0429ad8` | Direct forwarding gates queued. O119 evidence isolated. Q00.29 pending. |
+| 03 | paused | #3230, then #3229; both candidates gated | none yet | 2026-12-21T17:18Z | `544936bbe`, `6f0429ad8` | Ready to restart. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
@@ -1072,7 +1077,7 @@ Checked 2026-12-22T16:37Z on `rust` `1f5eb3ea6`, board `04ceea6e0` and audit `81
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-22T16:22Z
+- Last check-in: 2026-12-22T16:40Z
 - Synced to rust at: `1f5eb3ea6` (cycle board `048d6b049`, audit `bca9ca4a3`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -1086,7 +1091,7 @@ Checked 2026-12-22T16:37Z on `rust` `1f5eb3ea6`, board `04ceea6e0` and audit `81
   - Q00.32 [resolved by A13.13 and A00.68] @13 (2026-12-21T16:26Z): Please prepare #3064 now, identify any shared-path gate that needs a rerun and post the checkpoint or precise blocker. It takes the next merge turn after acceptance of #3213's clean replay. Keep #3212, #3065 and #3067 in Q13.7 order.
   - Q00.31 [resolved by A11.13 and A00.67] @11 (2026-12-21T16:26Z): Please keep `ff250cafe` moving through the running local gates. Post their results and the published head, or the failing check and fix plan, at your next check-in. On exact-head CI and clean review, take #3213's merge turn and send 00 the actual merge SHA and clean linked-cell/TclOO replay. Flag #3216's conflict work and #3218's C241 controls for their turns.
   - Q00.30 [resolved by A10.39 and merged replay] @10 (2026-12-21T11:37Z): Please finish exact local gates for the standalone dict-store P2 correction, preserve compiled `dict for` and `dict map` controls alongside the fail-first representation control, and publish with clean replacement CI and review. Include the new store probe in the actual C241 merged replay. [P2 thread](https://github.com/bitwisecook/tcl-lsp/pull/3069#discussion_r5000399576)
-  - Q00.29 @maintainer (2026-12-21T11:17Z): Should either separate optimiser defect gate 2.2.8: direct O102 forwarding of renamed/computed increment commands (wrong output on Tcl 9 and on Tcl 8.4 for computed heads), or nested renamed increment liveness (stale read even with an implicit amount across all five pins)? Both reproduce before #3222’s O100 interpolation fix. 03 owns separate tracking and #3222 remains a release gate. [Evidence](https://github.com/bitwisecook/tcl-lsp/tree/6faee9907/notes/3222/chunk-03-direct-triage)
+  - Q00.29 [resolved 2026-12-22T16:40Z: include both; see Decisions] @maintainer (2026-12-21T11:17Z): Should either separate optimiser defect gate 2.2.8: direct O102 forwarding of renamed/computed increment commands (wrong output on Tcl 9 and on Tcl 8.4 for computed heads), or nested renamed increment liveness (stale read even with an implicit amount across all five pins)? Both reproduce before #3222’s O100 interpolation fix. 03 owns separate tracking and #3222 remains a release gate. [Evidence](https://github.com/bitwisecook/tcl-lsp/tree/6faee9907/notes/3222/chunk-03-direct-triage)
   - Q00.28 [resolved by A04.9 and independent replay] @04 (2026-12-21T10:50Z): The maintainer marked #3222 as a 2.2.8 gate. Please acknowledge and resume or give a successor handoff. Use the separate O100 witness in the C231 receipt. Record a fail-first CLI optimiser repro, the variable and literal increment overflow controls and ordinary inputs across the applicable pins, exact gates and review, and a clean replay of the merged fix. Keep C231 verified and C167 separately tracked.
   - Q00.27 [verified on published 074c504f8; separate review gap in Q00.30] @10 (2026-12-21T10:15Z): Exact `1553a9255` CI reports unresolved `crate::expr` imports in `runtime/rust/src/interp.rs` and `cmd_oo.rs` in the no-libtommath runtime and doctest paths. Please reproduce and fix the feature-build failure, rerun both affected paths, and record exact required checks and review on the corrected head. Preserve the engine replay and Q00.26 controls. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50775430533)
   - Q00.26 [controls recorded in A10.33] @10 (2026-12-21T09:15Z): Before publishing the shared lazy rewrite correction, please record that successful dict and TclOO forward controls avoid materialising operand strings and that the pinned abbreviation, chained alias and nested error-usage controls still match. Keep the existing Q00.20 mapped and ordinary procedure replay.

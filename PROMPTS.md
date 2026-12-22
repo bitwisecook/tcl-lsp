@@ -312,15 +312,15 @@ Rules
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-Scope (in order). Each is a `tcl opt` miscompile, so compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl.
-1. (2.2.8) #2952 (C217): a read-modify-write that selects the variable or array name at runtime loses the earlier store. The TclVM value path also uses the written name as a local slot in a computed `return [incr …]`. Split it by owner: the VM half goes to chunk 11 or 13, so post the question. Evidence: `notes/2822/follow-up/README.md`.
-2. (2.2.8) #2953 (C221): O126 removes a typed store whose binding a sourced file changed. It needs the command-table entry proof for sourced code, so coordinate with chunk 01. Evidence: `notes/release-2.2.8/c221/README.md`.
-3. (2.2.8) #2263 (C42): a read after a nested `[unset x]` folds to 1 (O102). Nested-unbind draft: `notes/2263/g7/draft.patch` and `patches/2263`.
-4. (2.2.8) #2327: O125 sinking moves a store past a read, in the switch-arm overwrite, nested v2 and `[incr x]` switch-subject cases. SinkFacts draft in `patches/2327`.
-5. (2.2.8) #2410: a stale value is forwarded across a procedure call for an `upvar #0` alias and for `c` → `twice ::g`. GlobalWriteInfo linked-writes draft in `patches/2415` and the #2410 notes.
-6. (2.2.8) #2307 (C49): O109 deletes the final `incr go`. It needs C49, the shared implicit-result contract. See `notes/2307/README.md` and `patches/2307`.
-7. (2.2.8) #2823 (C178): T100 misses input read through same-frame aliases. It needs shared per-cell reaching writes. Keep the earlier-read and unrelated-cell controls. Evidence: `notes/release-2.2.8/2823/README.md`.
-8. #3001 (C38, C41, C51, C52, C74): preserve frame-sensitive and ordered effects in optimiser substitutions.
+This is a restart. The chunk's original release issues are merged and closed: do not redo them, but keep their regressions passing. Read section 03's handoff on the board first.
+
+Scope (in order). Both are (2.2.8), marked by the maintainer on 22 December (Q00.29). Each has a finished, gated candidate that needs a sync with `rust`, a PR, CI, review and a merged replay. Both merged cleanly with `rust` `1f5eb3ea6`. Continue the pushed branches and never rewrite them. Compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl.
+1. (2.2.8) #3230: O102 forwards a stale value past a renamed `incr` nested in a command substitution. Branch `codex/2.2.8-03-renamed-rmw` at `544936bbe`. It changes `embedded_subst_extras` in `cfg_builder/mod.rs`, cleared by A01.82 and A00.60. Land it first, because chunk 02 is working on W210 from the same CFG facts, and tell 02 when it merges. Keep the W210 controls unchanged. Evidence: `notes/3222/chunk-03-renamed-rmw/`.
+2. (2.2.8) #3229: O102 forwarding into a renamed or computed `incr` changes overflow behaviour. Branch `codex/2.2.8-03-direct-increment-forwarding` at `6f0429ad8`, in `optimiser/propagation.rs`. Evidence: `notes/3222/chunk-03-direct-triage/` and `notes/3222/chunk-03-direct-candidate/`.
+
+Do not widen either PR to the recorded neighbours: the O119 `foreach` packing rows on Tcl 8.4, computed whole-variable names, and renames onto an occupied builtin name. File those as unmarked issues after a duplicate search.
+
+Post-RC, not in this restart: #3095, #3221 and the open miscompiles in the Unassigned pool.
 
 Boundaries
 - You own SSA def/use, liveness, store forwarding and the O102, O109, O125 and O126 passes.
