@@ -359,7 +359,9 @@ oo::class create C {
 lappend results [[C new] m]
 oo::object create o
 oo::objdefine o method m {} {rename ::o ::p; dict get [info frame 0] object}
-lappend results [o m]";
+lappend results [o m]
+oo::objdefine p method gone {} {rename ::p {}; dict get [info frame 0] object}
+lappend results [p gone]";
     for release in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
         let mut interp = Interp::new();
         interp.set_runtime_version(release);
@@ -367,7 +369,7 @@ lappend results [o m]";
         assert_eq!(completion.code, Code::Ok, "{release:?}: {completion:?}");
         assert_eq!(
             String::from_utf8_lossy(&completion.result),
-            "::D ::E ::p",
+            "::D ::E ::p {}",
             "{release:?}"
         );
     }

@@ -137,8 +137,6 @@ pub(crate) enum FrameOwner {
         name: String,
         declaring_key: &'static str,
         declaring: OoId,
-        /// Reported once the declaring object is gone and has no name.
-        declaring_name: String,
     },
 }
 
@@ -452,14 +450,12 @@ impl CommandFrame {
                 name,
                 declaring_key,
                 declaring,
-                declaring_name,
             }) => {
-                let live_name = crate::cmd_oo::live_display_name(vm, *declaring);
                 words.extend([
                     Value::string("method"),
                     Value::string(name.as_str()),
                     Value::string(*declaring_key),
-                    Value::string(live_name.as_ref().unwrap_or(declaring_name).as_str()),
+                    Value::string(crate::cmd_oo::live_display_name(vm, *declaring)),
                 ]);
             }
             None => {}

@@ -214,7 +214,7 @@ pub(crate) struct OoFrame {
 }
 
 impl OoFrame {
-    pub(crate) fn command_frame_owner(&self, vm: &Vm) -> crate::cmd_frames::FrameOwner {
+    pub(crate) fn command_frame_owner(&self) -> crate::cmd_frames::FrameOwner {
         let step = &self.chain[self.index];
         let name = step.method_name(&self.method);
         let name = if name.is_empty() {
@@ -226,7 +226,6 @@ impl OoFrame {
             name: name.to_owned(),
             declaring_key: if step.is_object { "object" } else { "class" },
             declaring: step.provider,
-            declaring_name: display_oo(vm, step.provider),
         }
     }
 }
@@ -327,9 +326,9 @@ fn display_oo(vm: &Vm, id: OoId) -> String {
     display(vm.oo.name(id))
 }
 
-/// The current name of an object, or `None` once it is destroyed.
-pub(crate) fn live_display_name(vm: &Vm, id: OoId) -> Option<String> {
-    vm.oo.names.get(&id).map(|name| display(name))
+/// The current name of an object, empty once it is destroyed.
+pub(crate) fn live_display_name(vm: &Vm, id: OoId) -> String {
+    vm.oo.names.get(&id).map_or_default(|name| display(name))
 }
 
 /// A method is exported by default iff its name begins with an ASCII lowercase
