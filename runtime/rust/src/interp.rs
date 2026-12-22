@@ -509,7 +509,7 @@ pub(crate) struct CoroContext {
     exc: ExceptionState,
     error_stack: ErrorStack<Vec<u8>>,
     error_line: u32,
-    arg_lines: Vec<u32>,
+    arg_locs: Vec<ArgLoc>,
     eval_depth: u32,
     oo: crate::cmd_oo::OoExec,
 }
@@ -532,7 +532,7 @@ impl CoroContext {
             exc: ExceptionState::default(),
             error_stack: ErrorStack::default(),
             error_line: 1,
-            arg_lines: Vec::new(),
+            arg_locs: Vec::new(),
             eval_depth: 0,
             oo: crate::cmd_oo::OoExec::default(),
         }
@@ -1114,12 +1114,6 @@ pub struct InterpState {
     pub(crate) oo: RefCell<crate::cmd_oo::OoState>,
     /// The source-location stack (`cmdFramePtr`; PC-5) — what `info frame` reads.
     cmd_frames: RefCell<Vec<CmdFrame>>,
-    /// TIP 280 argument lines of the command currently being dispatched: each
-    /// word's file-absolute source line. A body-defining command reads its body
-    /// word's line to stamp the body's source provenance (so a method/proc body
-    /// reports file-relative `info frame` lines). Set per command just before
-    /// dispatch; consumers must read it before re-entering the eval loop.
-    arg_lines: RefCell<Vec<u32>>,
     /// TIP 280 literal-argument locations (C's `lineLABCPtr`). Sourced
     /// literals can supply file and line to `eval` and `uplevel`. A
     /// procedure with no source file still records the lines of literal
@@ -1575,7 +1569,6 @@ impl Interp {
             host: RefCell::new(host),
             oo: RefCell::new(crate::cmd_oo::OoState::default()),
             cmd_frames: RefCell::new(Vec::new()),
-            arg_lines: RefCell::new(Vec::new()),
             arg_locs: RefCell::new(Vec::new()),
             evaluation: Cell::new(CommandEvaluation::Direct),
             next_evaluation: Cell::new(None),
@@ -3318,28 +3311,6 @@ impl Interp {
         self.cmd_frames.borrow().last().map_or(1, |f| f.line)
     }
 
-    /// The file-absolute source line of argument `idx` of the command currently
-    /// being dispatched (TIP 280); falls back to the command line. Read by a
-    /// body-defining command for its body word.
-    pub(crate) fn arg_line(&self, idx: usize) -> u32 {
-        let lines = self.arg_lines.borrow();
-        lines
-            .get(idx)
-            .copied()
-            .unwrap_or_else(|| self.current_cmd_line())
-    }
-
-    /// Snapshot / restore the current argument lines (TIP 280) — used when a
-    /// command re-dispatches a sub-slice of its own words (e.g. the
-    /// single-command `oo::define <target> <sub> …` form), so the dispatched
-    /// subcommand's body word is found at the right index.
-    pub(crate) fn arg_lines_snapshot(&self) -> Vec<u32> {
-        self.arg_lines.borrow().clone()
-    }
-    pub(crate) fn set_arg_lines(&self, lines: Vec<u32>) {
-        *self.arg_lines.borrow_mut() = lines;
-    }
-
     /// Whether `name` resolves to an ensemble command (`namespace ensemble
     /// exists`).
     pub(crate) fn is_ensemble(&self, name: &[u8]) -> bool {
@@ -3989,14 +3960,6 @@ impl Interp {
     /// Replace the object returned by `info script`.
     pub(crate) fn set_current_script(&self, filename: Owned) {
         self.script_filename.replace(Some(filename));
-    }
-
-    /// The command frame's physical source file for a definition body.
-    pub(crate) fn current_source_file(&self) -> Option<Rc<[u8]>> {
-        self.cmd_frames
-            .borrow()
-            .last()
-            .and_then(|frame| frame.file.clone())
     }
 
     /// Evaluate a TclOO definition body. With `src = Some((file, line_base))`
@@ -7243,7 +7206,7 @@ impl Interp {
             std::mem::swap(&mut *f, &mut ctx.frames);
         }
         std::mem::swap(&mut *self.cmd_frames.borrow_mut(), &mut ctx.cmd_frames);
-        std::mem::swap(&mut *self.arg_lines.borrow_mut(), &mut ctx.arg_lines);
+        std::mem::swap(&mut *self.arg_locs.borrow_mut(), &mut ctx.arg_locs);
         std::mem::swap(&mut *self.exc.borrow_mut(), &mut ctx.exc);
         std::mem::swap(&mut *self.error_stack.borrow_mut(), &mut ctx.error_stack);
         self.oo.borrow_mut().swap_exec(&mut ctx.oo);
@@ -8902,7 +8865,6 @@ impl Interp {
         if pushed > 0 {
             self.push_arg_locations(&argv, &arg_lines, file.as_ref(), located);
         }
-        *self.arg_lines.borrow_mut() = arg_lines;
         let code = if literals.is_empty() {
             self.dispatch(&argv)
         } else {
