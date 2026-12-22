@@ -374,3 +374,123 @@ lappend results [p gone]";
         );
     }
 }
+
+fn assert_placed(releases: &[TclVersion], script: &str, expected: &str) {
+    for &release in releases {
+        let mut interp = Interp::new();
+        interp.set_runtime_version(release);
+        let completion = interp.eval_script_file_completion(script.as_bytes(), b"placed.tcl");
+        assert_eq!(completion.code, Code::Ok, "{release:?}: {completion:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&completion.result),
+            expected,
+            "{release:?}"
+        );
+    }
+}
+
+#[test]
+fn frames_locate_the_words_of_a_literal_expansion() {
+    let script = r#"proc place {tag frame} {
+    lappend ::placed "$tag [dict get $frame type] [dict get $frame line]"
+}
+{*}{proc a {} {info frame 0}}
+place command [a]
+proc b {*}{{} {
+    info frame 0
+}}
+place multi-line [b]
+proc c {*}"{} {info frame 0}"
+place quoted [c]
+proc d {*}{{}} {*}{{info frame 0}}
+place two-lists [d]
+proc e {*}{{} info\ frame\ 0}
+place escaped-element [e]
+proc f {*}[list {} {info frame 0}]
+place computed [f]
+proc g {*}{{} {info frame 0} \
+}
+place continued [g]
+place eval [eval {*}{{info frame 0}}]
+proc runner {body} {eval $body}
+place forwarded [runner {*}{{info frame 0}}]
+place namespace [namespace eval {*}{:: {info frame 0}}]
+place apply [apply {*}{{{} {info frame 0}}}]
+join $placed \n"#;
+    let expected = concat!(
+        "command source 4\n",
+        "multi-line source 7\n",
+        "quoted source 10\n",
+        "two-lists source 12\n",
+        "escaped-element proc 1\n",
+        "computed proc 1\n",
+        "continued proc 1\n",
+        "eval source 21\n",
+        "forwarded source 23\n",
+        "namespace source 24\n",
+        "apply source 25\n",
+    );
+    assert_placed(
+        &[
+            TclVersion::V8_5,
+            TclVersion::V8_6,
+            TclVersion::V9_0,
+            TclVersion::V9_1,
+        ],
+        script,
+        expected.trim_end(),
+    );
+}
+
+#[test]
+fn frames_locate_class_bodies_by_the_name_word() {
+    let script = r#"proc place {tag frame} {
+    lappend ::placed "$tag [dict get $frame type] [dict get $frame line]"
+}
+oo::class create A {
+    method m {} {info frame 0}
+}
+place class [[A new] m]
+oo::class create B {*}{{
+    method m {} {info frame 0}
+}}
+place expanded-class [[B new] m]
+oo::class create C \
+{
+    method m {} {info frame 0}
+}
+place name-line [[C new] m]
+set name D
+oo::class create $name {
+    method m {} {info frame 0}
+}
+place substituted-name [[D new] m]
+interp alias {} class {} oo::class create
+class E {
+    method m {} {info frame 0}
+}
+place alias [[E new] m]
+set body {
+    method m {} {info frame 0}
+}
+oo::class create F
+oo::define F $body
+place definition-variable [[F new] m]
+oo::objdefine F {*}{method own {} {info frame 0}}
+place object-method [F own]
+join $placed \n"#;
+    let expected = concat!(
+        "class source 5\n",
+        "expanded-class source 9\n",
+        "name-line source 13\n",
+        "substituted-name proc 1\n",
+        "alias source 24\n",
+        "definition-variable proc 1\n",
+        "object-method source 33\n",
+    );
+    assert_placed(
+        &[TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1],
+        script,
+        expected.trim_end(),
+    );
+}

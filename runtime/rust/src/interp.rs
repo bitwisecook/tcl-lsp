@@ -3981,20 +3981,17 @@ impl Interp {
     /// Evaluate a TclOO definition body. With `src = Some((file, line_base))`
     /// (the body was defined while sourcing a file) it runs in a `type source`
     /// frame, so its commands — and the method bodies they define — report
-    /// file-absolute `info frame` lines (TIP 280). Otherwise it runs inline.
+    /// file-absolute `info frame` lines (TIP 280). Otherwise it is a plain
+    /// evaluation with lines of its own.
     pub(crate) fn eval_def_body(&mut self, body: &[u8], src: Option<(Rc<[u8]>, u32)>) -> Code {
         self.clear_return_options();
-        match src {
-            Some((file, line_base)) => {
-                let mut frame = self.inherited_cmd_frame();
-                frame.kind = FrameKind::Source;
-                frame.file = Some(file);
-                frame.line_base = line_base;
-                frame.oo = None;
-                self.eval_framed(body, frame)
-            }
-            None => self.eval_str(body),
-        }
+        let mut frame = self.inherited_cmd_frame();
+        frame.oo = None;
+        (frame.kind, frame.file, frame.line_base) = match src {
+            Some((file, line_base)) => (FrameKind::Source, Some(file), line_base),
+            None => (FrameKind::Eval, None, 0),
+        };
+        self.eval_framed(body, frame)
     }
 
     /// `uplevel`: evaluate `script` in the variable scope **and** namespace of
@@ -8825,7 +8822,11 @@ impl Interp {
                 // line (its offset within the literal — C's `TclListLines`), so a
                 // body-defining element (`namespace {*}{eval ns {proc …}}`) is
                 // `type source`. A dynamic `{*}$v` has no per-element location.
-                let offsets = is_literal.then(|| scan_list_offsets(&bytes)).flatten();
+                // A folded continuation makes the parser leave the list to be
+                // split later, which loses the positions.
+                let offsets = matches!(w.body, parse::WordBody::Literal(_))
+                    .then(|| scan_list_offsets(&bytes))
+                    .flatten();
                 let parsed = offsets
                     .as_ref()
                     .is_some_and(|o| o.iter().all(|&(_, lit)| lit));
