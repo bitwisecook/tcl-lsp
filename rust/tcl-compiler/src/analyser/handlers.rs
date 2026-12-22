@@ -2976,6 +2976,20 @@ impl Analyser {
         ))
     }
 
+    fn lambda_completion_owners(
+        &self,
+        owner: Option<Span>,
+        arg_tokens: &[Token],
+        elements: &[(Token, String)],
+    ) -> Option<std::sync::Arc<[Span]>> {
+        owner?;
+        let lambda = *arg_tokens.first()?;
+        let body = super::scope::written_lambda_body(&self.source, elements)?;
+        super::scope::is_closed_braced_word(&self.source, lambda)
+            .then(|| self.written_body_completion_owners(owner, body))
+            .flatten()
+    }
+
     /// Handle an `apply {{params} body ?ns?} ?arg ...?` invocation.
     ///
     /// `apply`'s first argument is a *lambda* (an anonymous procedure), **not**
@@ -3014,11 +3028,7 @@ impl Analyser {
         // the constant-value lattice before giving up
         // — same downstream shape either way, so nothing past this point
         // needs to know which path supplied `elements`.
-        let mut completion_owners = None;
         let elements = if let Some(elements) = self.parse_apply_lambda_elements(args, arg_tokens) {
-            completion_owners = super::scope::written_lambda_body(&self.source, &elements)
-                .filter(|_| super::scope::is_closed_braced_word(&self.source, arg_tokens[0]))
-                .and_then(|body| self.written_body_completion_owners(completion_owner, body));
             elements
         } else {
             let Some(&arg_tok) = arg_tokens.first() else {
@@ -3029,6 +3039,8 @@ impl Analyser {
             };
             elements
         };
+        let completion_owners =
+            self.lambda_completion_owners(completion_owner, arg_tokens, &elements);
         // A lambda needs at least a parameter list and a body.
         if elements.len() < 2 {
             return true;

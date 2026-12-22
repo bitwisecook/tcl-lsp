@@ -1200,6 +1200,7 @@ fn irule_clock_completes_inside_expression_3019() {
         1,
         19,
     );
+    assert_irule_clock_subcommands("when CLIENT_DATA {\n    set c $a([clock s", 1, 20);
 }
 
 #[test]

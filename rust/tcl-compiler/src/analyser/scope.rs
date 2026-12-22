@@ -962,19 +962,11 @@ impl Analyser {
                         registry,
                         lexer_config,
                         &mut extra,
+                        capture
+                            .as_mut()
+                            .and_then(|capture| capture.for_expression(&self.source, cmd, *arg)),
                         &mut runtime_eval,
                     );
-                    if let Some(capture) = capture.as_mut() {
-                        capture_expr_substitutions(
-                            &self.source,
-                            *arg,
-                            written_control_head(&self.source, cmd),
-                            registry,
-                            lexer_config,
-                            capture.reborrow(),
-                            runtime_eval,
-                        );
-                    }
                 }
             }
             // Registry `VarRead`-role name words of this command itself
@@ -2365,6 +2357,18 @@ impl EventSubstitutionCapture<'_> {
         }
     }
 
+    fn for_expression(
+        &mut self,
+        source: &str,
+        command: &crate::segmenter::SegmentedCommand,
+        operand: Token,
+    ) -> Option<EventSubstitutionCapture<'_>> {
+        let owner = written_control_head(source, command)?;
+        is_closed_braced_word(source, operand)
+            .then(|| self.for_body(operand.span.end() as usize, owner))
+            .flatten()
+    }
+
     fn for_body(&mut self, end: usize, owner: Span) -> Option<EventSubstitutionCapture<'_>> {
         let remaining_depth = self.remaining_depth.checked_sub(1)?;
         if end >= self.region_end {
@@ -2386,7 +2390,7 @@ impl EventSubstitutionCapture<'_> {
 ///
 /// The structural scan is the lexer's own; a scan that rejects an index byte
 /// or ends anywhere but the token's end yields none.
-fn array_index_substitutions(
+pub(super) fn array_index_substitutions(
     source: &str,
     region_end: usize,
     var: Token,
@@ -2487,24 +2491,16 @@ fn capture_array_index_substitutions(
 }
 
 /// Capture the substitutions a braced expression operand evaluates, including
-/// those in its array indices and quoted strings. `owner` is the written head
-/// of the command that evaluates it.
+/// those in its array indices and quoted strings.
 fn capture_expr_substitutions(
     source: &str,
     expr_tok: Token,
-    owner: Option<Span>,
     registry: &tcl_registry::CommandRegistry,
     lexer_config: tcl_lexer::LexerConfig,
-    mut capture: EventSubstitutionCapture<'_>,
+    capture: EventSubstitutionCapture<'_>,
     runtime_eval: Option<bool>,
 ) {
-    let Some(owner) = owner.filter(|_| is_closed_braced_word(source, expr_tok)) else {
-        return;
-    };
     let Some((inner, base)) = inner_of(source, expr_tok) else {
-        return;
-    };
-    let Some(capture) = capture.for_body(expr_tok.span.end() as usize, owner) else {
         return;
     };
     let profile = registry
@@ -2872,14 +2868,8 @@ fn collect_script_command_reads(
     collect_name_role_reads(cmd, registry, out);
     let cmd_name = cmd.texts.first().map_or("", String::as_str);
     let post: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
-    let expr_idx: std::collections::HashSet<usize> = registry
-        .arg_indices_for_role(cmd_name, &post, tcl_registry::ArgRole::Expr)
-        .into_iter()
-        .collect();
-    let body_idx: std::collections::HashSet<usize> = registry
-        .arg_indices_for_role(cmd_name, &post, tcl_registry::ArgRole::Body)
-        .into_iter()
-        .collect();
+    let expr_idx = registry.arg_indices_for_role(cmd_name, &post, tcl_registry::ArgRole::Expr);
+    let body_idx = registry.arg_indices_for_role(cmd_name, &post, tcl_registry::ArgRole::Body);
     let structural = registry
         .get(cmd_name)
         .is_some_and(|s| s.body_kind == tcl_registry::BodyKind::Structural);
@@ -2900,18 +2890,18 @@ fn collect_script_command_reads(
         }
         let pidx = i - 1;
         if expr_idx.contains(&pidx) {
-            collect_expr_reads(source, *arg, registry, lexer_config, out, runtime_eval);
-            if let Some(capture) = event_sites.as_mut() {
-                capture_expr_substitutions(
-                    source,
-                    *arg,
-                    written_control_head(source, cmd),
-                    registry,
-                    lexer_config,
-                    capture.reborrow(),
-                    *runtime_eval,
-                );
-            }
+            let capture = event_sites
+                .as_mut()
+                .and_then(|capture| capture.for_expression(source, cmd, *arg));
+            collect_expr_reads(
+                source,
+                *arg,
+                registry,
+                lexer_config,
+                out,
+                capture,
+                runtime_eval,
+            );
         } else if body_idx.contains(&pidx) && !structural {
             // Plain body inside a substitution — same scope, and the
             // main walk never reached it.
@@ -2951,8 +2941,19 @@ fn collect_expr_reads(
     registry: &tcl_registry::CommandRegistry,
     lexer_config: tcl_lexer::LexerConfig,
     out: &mut Vec<VarReadSite>,
+    event_sites: Option<EventSubstitutionCapture<'_>>,
     runtime_eval: &mut Option<bool>,
 ) {
+    if let Some(capture) = event_sites {
+        capture_expr_substitutions(
+            source,
+            expr_tok,
+            registry,
+            lexer_config,
+            capture,
+            *runtime_eval,
+        );
+    }
     let Some((inner, base)) = inner_of(source, expr_tok) else {
         return;
     };

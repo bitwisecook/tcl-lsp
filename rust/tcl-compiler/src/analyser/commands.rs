@@ -3895,13 +3895,28 @@ impl Analyser {
             self.clear_event_substitution_commands();
             return;
         }
+        let fragment = match fragment.kind {
+            TokenType::Var => {
+                match super::scope::array_index_substitutions(
+                    &self.source,
+                    self.source.len(),
+                    *fragment,
+                    cfg,
+                )[..]
+                {
+                    [open] => open,
+                    _ => return,
+                }
+            }
+            _ => *fragment,
+        };
         if fragment.kind == TokenType::Cmd
             && fragment.content_offset == 1
             && matches!(
                 self.source.get(fragment.span.end() as usize..),
                 Some("" | "]")
             )
-            && let Some((inner, start)) = super::scope::inner_of(&self.source, *fragment)
+            && let Some((inner, start)) = super::scope::inner_of(&self.source, fragment)
         {
             let mut sites = Vec::new();
             let children =
@@ -9320,6 +9335,15 @@ mod event_substitution_capture_tests {
             assert_eq!(&source[row.head.as_range()], "clock");
             assert_eq!(row.insertion_end as usize, prefix.len());
         }
+        let source = "when CLIENT_DATA {\n    set c $a([clock s";
+        let analysis = Analyser::new()
+            .with_event_substitution_commands()
+            .analyse_per_item(source, "f5-irules");
+        let [row] = analysis.event_substitution_commands.as_slice() else {
+            panic!("expected one substitution in the open index");
+        };
+        assert_eq!(&source[row.head.as_range()], "clock");
+        assert_eq!(row.insertion_end as usize, source.len());
     }
 
     #[test]
