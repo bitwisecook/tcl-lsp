@@ -17071,8 +17071,7 @@ impl Backend {
             None => format!("::{new_name}"),
         };
         let candidates: Vec<String> = {
-            let _rehoming_guard = self.rehomed_index_guard().await;
-            let index = self.workspace_index.read().await;
+            let (_rehoming_guard, index) = self.settled_index().await;
             // Collision gate: renaming onto a namespace that already exists
             // merges two namespaces into one, silently moving every name in
             // this one into a namespace that already has its own contents.
@@ -17281,10 +17280,9 @@ impl Backend {
             return Ok(changes);
         }
         let candidates: Vec<String> = {
-            let _rehoming_guard = self.rehomed_index_guard().await;
+            let (_rehoming_guard, index) = self.settled_index().await;
             let namespace = cell.rsplit_once("::").map_or("::", |(ns, _)| ns);
             let new_cell = format!("{namespace}::{new_name}");
-            let index = self.workspace_index.read().await;
             // Collision gate: the target cell already exists, so the rename
             // would silently merge two distinct namespace variables.
             // A document that only *aliases* the target cell is proof it
@@ -23809,6 +23807,43 @@ impl Backend {
         )
         .await;
         guard
+    }
+
+    /// [`Self::rehomed_index_guard`] once the index holds the whole workspace:
+    /// the first folder scan is done and every open document's live revision is
+    /// published.
+    ///
+    /// `didOpen` empties a document's index slot until its analysis lands, so
+    /// an index read in that window silently omits the document. That is a
+    /// transient miss for navigation, but a rename would edit the rest of the
+    /// program and leave the declaration behind. The check and the returned
+    /// index read are taken under the document map, so a document opened
+    /// meanwhile cannot empty its slot in between.
+    async fn settled_index(
+        &self,
+    ) -> (
+        tokio::sync::MutexGuard<'_, ()>,
+        TrackedReadGuard<'_, core_workspace_index::WorkspaceIndex>,
+    ) {
+        self.wait_for_workspace_scan().await;
+        loop {
+            let advanced = self.live_publication_advanced.notified();
+            tokio::pin!(advanced);
+            advanced.as_mut().enable();
+            let rehoming_guard = self.rehomed_index_guard().await;
+            let docs = self.documents.lock("settled_index").await;
+            if docs
+                .values()
+                .all(|doc| doc.outside_index() || doc.publication.indexed())
+            {
+                let index = self.workspace_index.read().await;
+                return (rehoming_guard, index);
+            }
+            drop(docs);
+            // The pending publisher needs the re-homing gate.
+            drop(rehoming_guard);
+            crate::transport_liveness::await_outside_request_admission(advanced).await;
+        }
     }
 
     async fn refresh_scanned_source_rehoming(
@@ -49721,6 +49756,106 @@ proc p {} {
                 .await
                 .workspace_command_exists("::live::helper"),
             "the next pass must reconcile the published live revision",
+        );
+    }
+
+    /// `didOpen` empties a document's index slot until its analysis lands. A
+    /// namespace-level rename that reads the index then must wait for the peer
+    /// rather than edit only the documents it can see.
+    #[tokio::test]
+    async fn namespace_level_renames_wait_for_an_unpublished_peer_3017() {
+        let backend = test_backend();
+        let declaring = Uri::from_str("file:///rename-3017/a.tcl").unwrap();
+        let reading = Uri::from_str("file:///rename-3017/b.tcl").unwrap();
+        let declaration = "namespace eval ::pkg { variable version 1 }\n";
+        register(&backend, &declaring, declaration).await;
+        register(
+            &backend,
+            &reading,
+            "puts $::pkg::version\nnamespace eval ::pkg {}\n",
+        )
+        .await;
+
+        for (line, character) in [(0, 14), (1, 17)] {
+            backend
+                .documents
+                .lock("test")
+                .await
+                .get_mut(&declaring)
+                .expect("the declaring document is open")
+                .publication = DocumentPublication::Pending;
+            backend
+                .workspace_index
+                .write()
+                .await
+                .remove_document(declaring.as_str());
+
+            let mut rename = std::pin::pin!(backend.rename(RenameParams {
+                text_document_position: TextDocumentPositionParams {
+                    text_document: TextDocumentIdentifier {
+                        uri: reading.clone(),
+                    },
+                    position: Position { line, character },
+                },
+                new_name: "fresh".to_owned(),
+                work_done_progress_params: WorkDoneProgressParams::default(),
+            }));
+            let early = crate::rt::timeout(std::time::Duration::from_millis(200), &mut rename);
+            assert!(
+                early.await.is_err(),
+                "{line}:{character}: the rename must wait for the declaring document",
+            );
+
+            let analysis = Analyser::new().analyse(declaration, "tcl8.6").clone();
+            backend
+                .workspace_index
+                .write()
+                .await
+                .add_document(declaring.as_str(), &analysis);
+            backend
+                .documents
+                .lock("test")
+                .await
+                .get_mut(&declaring)
+                .expect("the declaring document remains open")
+                .publication = DocumentPublication::Indexed;
+            backend.live_publication_advanced.notify_waiters();
+
+            let changes = crate::rt::timeout(std::time::Duration::from_secs(5), rename)
+                .await
+                .expect("publication releases the rename")
+                .expect("the rename is allowed")
+                .and_then(|edit| edit.changes)
+                .unwrap_or_default();
+            assert!(
+                changes.contains_key(&declaring) && changes.contains_key(&reading),
+                "{line}:{character}: {changes:?}",
+            );
+        }
+    }
+
+    /// A buffer kept out of the index never publishes, so it must not hold a
+    /// rename up.
+    #[tokio::test]
+    async fn namespace_variable_rename_ignores_a_buffer_outside_the_index_3017() {
+        let backend = test_backend();
+        let declaring = Uri::from_str("file:///rename-3017/c.tcl").unwrap();
+        let deleted = Uri::from_str("file:///rename-3017/deleted.tcl").unwrap();
+        register(
+            &backend,
+            &declaring,
+            "namespace eval ::pkg { variable version 1 }\n",
+        )
+        .await;
+        let mut orphan = DocumentState::new("set x 1\n".to_owned(), "tcl8.6".to_owned())
+            .with_publication_pending();
+        orphan.backing_file_deleted = true;
+        backend.documents.lock("test").await.insert(deleted, orphan);
+
+        drop(
+            crate::rt::timeout(std::time::Duration::from_secs(5), backend.settled_index())
+                .await
+                .expect("an orphan must not block the settled index"),
         );
     }
 

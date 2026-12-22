@@ -268,6 +268,52 @@ fn tp_namespace_variable_rename_spans_documents() {
     );
 }
 
+// The first rename of a session can arrive before the startup scan has indexed
+// the declaring file. It must answer as it does afterwards, whether that is a
+// complete edit or a refusal.
+#[test]
+fn namespace_variable_rename_waits_for_the_startup_scan_3017() {
+    let declaration = "namespace eval mypkg {\n    variable version 1\n}\n";
+    let computed = "proc p {v} {\n    upvar #0 $v local\n    return $local\n}\n";
+    for refuses in [false, true] {
+        let root = std::env::temp_dir().join(format!(
+            "tcl-lsp-rename-3017-{}-{refuses}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&root).expect("workspace");
+        let declaring = root.join("a.tcl");
+        let reading = root.join("b.tcl");
+        let source = if refuses {
+            format!("{declaration}{computed}")
+        } else {
+            declaration.to_owned()
+        };
+        std::fs::write(&declaring, source).expect("declaring file");
+        std::fs::write(&reading, "puts $::mypkg::version\n").expect("reading file");
+        let declaring = format!("file://{}", declaring.display());
+        let reading = format!("file://{}", reading.display());
+
+        let mut lsp = Lsp::at_workspace_root(&root);
+        lsp.open_document(&reading, "puts $::mypkg::version\n");
+        for attempt in ["cold", "settled"] {
+            if refuses {
+                let err = lsp.rename_error(&reading, 0, 20, "release");
+                assert!(
+                    err.to_string().contains("computed at run time"),
+                    "{attempt}: {err}"
+                );
+            } else {
+                let edits = rename_edits(&lsp.rename(&reading, 0, 20, "release"));
+                assert!(
+                    edits.contains_key(&declaring) && edits.contains_key(&reading),
+                    "{attempt}: {edits:?}"
+                );
+            }
+        }
+        std::fs::remove_dir_all(&root).ok();
+    }
+}
+
 // FN guard: a proc-local `variable v` alias in the declaring document — and
 // every unqualified `$v` it enables — renames with the cell.  Rewriting only
 // the declaration and the qualified read would leave `p` reading a cell that
