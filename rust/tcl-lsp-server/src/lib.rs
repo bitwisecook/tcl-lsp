@@ -41376,10 +41376,12 @@ mod tests {
             }),
         };
         // `did_change_configuration` ends by pulling config from the client,
-        // which errors fast against the test's detached socket; the timeout is
-        // a backstop so a future transport change can't hang the suite.
+        // which errors fast against the test's detached socket, then loading
+        // the bundled packs, which takes seconds in an unoptimised build. The
+        // timeout is a backstop so a future transport change can't hang the
+        // suite.
         crate::rt::timeout(
-            std::time::Duration::from_secs(10),
+            std::time::Duration::from_secs(60),
             backend.did_change_configuration(params),
         )
         .await
