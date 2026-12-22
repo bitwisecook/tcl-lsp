@@ -306,8 +306,8 @@ set results";
 #[test]
 fn procedure_frames_name_the_command_that_now_holds_the_body() {
     let script = br"proc owner {frame} {
-    if {[dict exists $frame proc]} {return [dict get $frame proc]}
-    return none
+    switch [dict exists $frame proc] {0 {return none}}
+    dict get $frame proc
 }
 namespace eval away {}
 set results {}
