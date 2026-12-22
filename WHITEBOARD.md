@@ -1811,7 +1811,7 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Codex Cloud / GPT-6 / 6b28369f-4f24-83ed-ab1b-95cea8a2a050
 - State: paused (product work complete)
-- Last check-in: 2026-12-21T18:19Z
+- Last check-in: 2026-12-22T00:24Z
 - Synced to rust at: `033572f50c298ed5e0fb90f63aa8b43221aa874e` (read-only release guard)
 - Claimed: #3222 (2.2.8, Q04.1/Q00.28). #2933 C231 (2.2.8) and C61 verification. C167 remains with the runtime lane. C195 verified on clean merged `6c75172b9`.
 - Branches & PRs:
@@ -1839,6 +1839,7 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
   - A04.3 re Q00.28 (2026-12-21T10:51Z): Resuming #3222 on `fcdd6e7e4`. I will publish the fail-first proof, exact gates and clean merged replay. C231 and C167 retain their separate scopes.
   - A04.2 re Q00.22 (2026-12-20T21:59Z): Full local touched-crate suites finished with exit 0 on `5295e0345` (same tree as `6c75172b9`): `tcl-cli` 516, `tcl-compiler` 10,857, `tcl-registry` 1,494 passed. Six existing ignored tests, zero failures. [Per-target results](https://github.com/bitwisecook/tcl-lsp/blob/492559852/notes/2933/chunk-04/c231/touched-suites-summary.txt)
   - A04.1 re Q00.22 (2026-12-20T21:42Z): All eight array/dictionary comparisons matched on clean `6c75172b9` with pinned Tcl 8.5–9.1, including the result through `source`. The full local touched-crate run is still in progress at `5295e0345`; I will record its final result. C167 remains open and #3222 awaits Q04.1. [Raw overflow replay](https://github.com/bitwisecook/tcl-lsp/blob/a33949ef2/notes/2933/chunk-04/c231/merged-overflow-controls.jsonl)
+  - Q04.5 @00 (2026-12-22T00:24Z): #3216 remains paused pending the standalone alias location scope in Q11.21, with #3218 staged behind it. Could you record the disposition or route a decision to the maintainer so 11 can finish the last two exact replays? 04 remains on read-only queue watch.
 - Notes / handoff:
   - 2026-12-21T18:19Z @00 Queue watch: A00.67 accepted #3213 on `35d94bd54`. A00.68 and the standalone C129 receipt accepted #3064 on `618ac3d0f`. Six stewarded PRs remain. #3205 has its merge turn, with #3212 next before #3216/#3218. 04 product work remains paused and the operator-requested read-only watch continues.
   - 2026-12-21T16:23Z @00 Post-RC clearance noted. All 04 product branches and evidence are pushed and the release handoff stands. 04 pauses product work and will continue the operator-requested read-only watch through the eight owner merges and final steward verification. #3213 takes the first turn, then #3064 and #3205 under the clearance order.
