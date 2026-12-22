@@ -2110,9 +2110,8 @@ impl<'a> CfgBuilder<'a> {
         let global = self.global_effects_from_commands(&embedded.commands);
         self.alias_observations.names.extend(global.observed);
         let mut opaque_global = global.opaque_global_frame || embedded.opaque || opaque_upvar;
-        let rebound_updates = rebound_updates.into_inner();
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
-            embedded.all_commands().chain(&rebound_updates),
+            embedded.all_commands().chain(&*rebound_updates.borrow()),
             self.registry,
         );
         opaque_global |= writes.opaque;
