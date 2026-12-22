@@ -1104,7 +1104,7 @@ You also need push access to `bitwisecook/f5q-rs`, `bigip-conf-rs`, `bigip-contr
 **First, (2.2.8) #3231.** The maintainer marked it on 22 December. `f5-query fetch` and `push` over REST are refused on `rust` and worked in v2.2.7. This is a separate small PR from fresh `origin/rust`, never part of #3090, and the merge hold above does not apply to it.
 - Keep the current pin (`6c41469f`), which has `Access::ReadWrite` and `Appliance::collect_ucs`. Use the library's interface; do not add transport code to the CLI.
 - `push` needs write access only. `pull` and other reads should stay read-only.
-- `fetch` needs a passphrase in that library. Wait for the maintainer's answer to Q00.40 before you settle that part. Start with `push` and the tests.
+- `fetch` needs a passphrase in that library (Q00.40, decided by the maintainer): `fetch --format scf` (the default) generates a random one-time passphrase, uses it to decrypt the download and never prints, logs or stores it. `--format ucs` and `both` keep the archive, so they need a passphrase from the user through the CLI's existing passphrase convention, and fail with a clear message under `--no-prompt` when there is none. Document that the archive stays on the device, as in v2.2.7, and that nobody can open the copy a generated passphrase leaves.
 - Write fail-first tests against a local mock HTTPS server for `fetch` (auto and `rest`), `push`, `push --create` and `pull`. No existing test covers them. State in the PR that no real device was used, unless one was.
 - After the merge, replay from a clean build and record it on #3231.
 

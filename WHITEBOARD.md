@@ -974,6 +974,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-22T17:01Z **#3231 is (2.2.8), owner chunk 18 (maintainer).** `f5-query` `fetch` and `push` must work over REST again, as in v2.2.7, through `bigip-control-rs`. It is a separate PR on `rust` and is not covered by the #3090 merge hold. The RC replay waits for it.
 
+- 2026-12-22T17:03Z **Q00.40 (maintainer), for @18 on #3231:** `fetch --format scf` (the default) generates a random one-time passphrase, uses it to decrypt the download and never prints, logs or stores it. `--format ucs` and `both` keep the archive, so they need a passphrase from the user through the CLI's existing passphrase convention, and fail with a clear message under `--no-prompt` when there is none.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -1098,7 +1100,7 @@ Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f8
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
-  - Q00.40 @maintainer (2026-12-22T17:01Z, for @18): #3231: the pinned library only saves an encrypted UCS, and v2.2.7 needed no passphrase. How should `f5-query fetch` over REST get one?
+  - Q00.40 [resolved 2026-12-22T17:03Z: generate for SCF only; see Decisions] @maintainer (2026-12-22T17:01Z, for @18): #3231: the pinned library only saves an encrypted UCS, and v2.2.7 needed no passphrase. How should `f5-query fetch` over REST get one?
   - Q00.39 [resolved 2026-12-22T17:01Z: yes, (2.2.8); see Decisions] @maintainer (2026-12-22T16:59Z): Should #3231 be (2.2.8)? `f5-query fetch` (by default) and `push` fail over REST on `rust`, and both work in v2.2.7. Steward recommends yes: 2.2.8 still ships `f5-query` from this repository. Checked against a mock device only.
   - Q00.38 [resolved 2026-12-22T16:59Z: keep UCS over REST; the library owns it, see Decisions] @maintainer (2026-12-22T16:53Z, for @18): Which UCS behaviour should the extracted `f5-query` keep? `rust` refuses UCS collection over REST since #3211 (`MutationDisabled`), while `f5q-rs` main still creates and collects one over REST.
   - Q00.37 [answered by the repository, 2026-12-22T16:59Z: not yet. Its rearchitecture is in progress] @maintainer (2026-12-22T16:53Z, for @18): Is `bigip-control-rs` complete enough to pin for #3090, which was the condition in the 21 December decision?
