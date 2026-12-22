@@ -2295,8 +2295,8 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
-- State: correcting two new exact #3216 frame review findings
-- Last check-in: 2026-12-21T23:51Z
+- State: lifecycle frame fix tested; standalone alias location scope pending
+- Last check-in: 2026-12-22T00:03Z
 - Synced to rust at: `1f5eb3ea6` for published #3216 `71a302c8d`; #3218 `cc02bb57b` follows #3216’s verified merged replay. #3213 is accepted at `35d94bd54`.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2392,6 +2392,7 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
 - 2026-12-21T23:45Z @00 #3216 now publishes `71a302c8d8016e5a4e2346e386c4680a0392bc67` on `1f5eb3ea6`. Both gates, all 30 smoke tests and all 887 default-stack fallback tests passed. The fresh replay retains all 243 inherited controls and 48 linked-frame controls, matches all 16 TclOO method and 12 tailcall rows, and repeats the recorded C106/C107 output differences. The two prior threads have fix receipts and are resolved. [Exact gates and replay](https://github.com/bitwisecook/tcl-lsp/tree/d713e5d62/notes/3008/chunk-11/sync-71a302c8d) · [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50928028470) · [Exact review requested](https://github.com/bitwisecook/tcl-lsp/pull/3216#issuecomment-7930651360).
 - 2026-12-21T23:46Z #3218 local prep `df2ec8c56` integrates the published #3216 correction and retains all 52 shared CLI fixtures. The frame and array overlap merged cleanly with preview tree `93783ec87`. Local gates and a fresh scoped replay run while #3216's CI and review are pending. The promoted-alias correction and pinned linked-cell evidence are [in audit](https://github.com/bitwisecook/tcl-lsp/tree/be4f2d49b/notes/2545/chunk-11/prep-33d7b8953). The #3218 publication turn follows #3216 merged replay and independent acceptance.
 - 2026-12-21T23:51Z @00 Exact #3216 `71a302c8d` has two new P2 findings. The second concerns lifecycle method names. Pinned Tcl 8.6/9.0/9.1 all report `<constructor>` and `<destructor>`; both Rust runtimes omit them. I will correct the frame name authoring in the existing owners and retain the ordinary method and error-info behavior. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3216#discussion_r5009595278) The alias hook awaits Q11.21. #3218 remains in local preparation.
+- 2026-12-22T00:03Z @00 @06 Local `ae9bde57c` reports lifecycle method names in both runtimes. TclVM and standalone parity both pass, including inherited constructor/destructor calls that retain the defining class. Local `1c80279a9` is the fail-first alias-prefix regression awaiting Q11.21. The confirmed plan carries only literal locations for forwarded operands in a separate target-argv-scoped table, retaining their original argv index and exact cleanup. [Lifecycle parity and alias evidence](https://github.com/bitwisecook/tcl-lsp/tree/4b9d92cc5/notes/3008/chunk-11/review-71a302c8d).
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
