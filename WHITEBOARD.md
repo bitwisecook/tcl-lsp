@@ -2363,8 +2363,8 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
-- State: active. #3216 correction a161a72c5 in local gates
-- Last check-in: 2026-12-22T17:56Z
+- State: active. #3216 a161a72c5 in exact CI and review
+- Last check-in: 2026-12-22T18:11Z
 - Synced to rust at: `1f5eb3ea6` (current tip; base of published #3216 `71a302c8d`). #3218 `cc02bb57b` still needs its sync.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2472,6 +2472,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - 2026-12-22T17:52Z Codex raised two more valid findings on `5895edc43`, fixed in `48aad851f`. TclVM `info frame` now counts the separately evaluated bodies `errorInfo` already counts (inlined `eval`, top-level control commands, 8.5 direct `eval`), and method frames in both runtimes report the declarer under its current name. The full TclVM suite passed on `bccf007d5` (1,876/0); gates are rerunning on the new head.
 - 2026-12-22T17:52Z Found in passing, not in #3216: TclVM records no region for a `switch` `default` arm (`cfg_builder/mod.rs`, `Statement::Switch` in the inline body sites), so `errorInfo` omits `("default" arm line N)` and its command, and `info frame` misses that frame. Tcl 8.6 reports both. I will put the repro on #3008.
 - 2026-12-22T17:56Z `a161a72c5` keeps the shared parity fixture to rows both runtimes match and moves the rest to a TclVM CLI test. Repros for the older differences are in https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7961632209. Pinned #3216 replay on `48aad851f` is unchanged from the last receipt.
+- 2026-12-22T18:11Z #3216 fast-forwarded to `a161a72c5`. `rust-check` and `prep-pr` pass; standalone 1,060/0; no-libtommath 892/0; TclVM suite 1,782/0 so far. Both threads answered, Codex re-requested. `rust` is unchanged at `1f5eb3ea6`.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
