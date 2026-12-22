@@ -75,7 +75,9 @@ invalidate that evidence. An explicitly constrained test supplies no
 bindings to later calls. Its own scripts run only where the constraint
 holds, so a read there of a variable the constraint may rest on is unproven
 (`ordered_guards`): the registration's value, or a variable or procedure
-that value uses, uses the variable. A constraint that holds only where the
+that value uses, uses the variable. Code behind a condition constant in
+itself gives no such evidence; code behind an existence test does, since
+that is what is in question. A constraint that holds only where the
 variable is unset, or that says nothing of it, leaves the read alone, as does
 an `||` with such a side or an `unset` of the variable after the
 registration. The walk uses the registry's ordered output stores

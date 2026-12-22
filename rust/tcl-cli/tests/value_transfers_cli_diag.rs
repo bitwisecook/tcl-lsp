@@ -2063,6 +2063,50 @@ fn w210_constraints_follow_the_calls_and_writes_that_reach_them_3144() {
 }
 
 #[test]
+fn w210_constraints_follow_only_what_runs_and_which_variable_it_writes_3144() {
+    let c = "::tcltest::testConstraint c";
+    let x = "[info exists x]";
+    let source = |setup: &String| {
+        format!(
+            "package require tcltest\n{setup}\n::tcltest::test t d -constraints c -body {{\nputs $x}}\n"
+        )
+    };
+    let warns = [
+        format!("set y 1; namespace eval n {{variable y 1; set y {x}}}; {c} $y"),
+        format!("set y 1; namespace eval n {{variable y}}; namespace eval n {{set y {x}}}; {c} $y"),
+        format!(
+            "namespace eval n {{}}; set y 1; set n::y 2; namespace eval n {{set y {x}}}; {c} $y"
+        ),
+        format!("{c} 1; if {{0}} {{{c} {x}}}"),
+        format!("{c} 1; if {{1}} {{}} elseif {{[info exists q]}} {{{c} {x}}} else {{{c} {x}}}"),
+        format!("{c} 1; while {{0}} {{{c} {x}}}"),
+        format!("{c} 1; for {{set i 0}} {{0}} {{incr i}} {{{c} {x}}}"),
+        format!("set y 1; if {{0}} {{set y {x}}}; {c} $y"),
+    ];
+    let silent = [
+        format!("set y 0; namespace eval n {{set y {x}; variable y 1}}; {c} $y"),
+        format!("set y 0; namespace eval n {{variable y 1; unset y; set y {x}}}; {c} $y"),
+        format!(
+            "set y 0; namespace eval n {{if {{[info exists q]}} {{variable y}}; set y {x}}}; {c} $y"
+        ),
+        format!("set y {x}; namespace eval n {{{c} $y; variable y 1}}"),
+        format!("namespace eval n {{variable y 1; set y {x}}}; {c} $n::y"),
+        // Reachable only where `x` is set, which is what the test is about.
+        format!("set y 0; if {{{x}}} {{set y 1}}; {c} $y"),
+        format!("set has {x}; set y 0; if {{$has}} {{set y 1}}; {c} $y"),
+        format!("{c} 0; if {{0}} {{}} elseif {{1}} {{{c} {x}}}"),
+        format!("{c} 0; for {{set i 0}} {{$i < 1}} {{incr i}} {{{c} {x}}}"),
+        format!("proc p {{}} {{uplevel #0 {{{c} {x}}}}}; {c} 0; p"),
+        format!("proc p {{}} {{uplevel #0 {{set y {x}}}}}; p; {c} $y"),
+        format!("{c} [apply {{{{}} {{info exists ::x}}}}]"),
+    ];
+    let warns = warns.iter().map(|setup| (source(setup), vec![(4, 6)]));
+    let silent = silent.iter().map(|setup| (source(setup), vec![]));
+    let cases: Vec<_> = warns.chain(silent).collect();
+    check_w210(&cases);
+}
+
+#[test]
 fn w210_later_tests_follow_every_unset_between_3145() {
     // Before 8.5, `incr` reads its variable.
     let incremented = "set n 1\ntest a d -body {set r 1}\ntest b d -body {incr r}\nincr n\ntest c$n d -body {incr r}";
