@@ -5521,6 +5521,14 @@ impl ModuleCommandMutations {
             .trusted()
     }
 
+    /// Whether the module names `command_name` as the subject of a shadowing
+    /// `proc`, a `rename` or an alias. `false` is no proof of the builtin:
+    /// ask [`Self::observed_binding_is_the_builtin`] for that.
+    #[must_use]
+    pub fn names_rebinding_of(&self, command_name: &str) -> bool {
+        self.names.contains(&nqn(command_name))
+    }
+
     /// Whether any body runs in a namespace chosen at run time while naming a
     /// command relatively.
     ///

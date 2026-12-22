@@ -101,7 +101,15 @@ impl Flow {
 struct Condition {
     truth: Option<bool>,
     edges: EdgeFacts,
-    truthy_outputs: Vec<String>,
+    truthy_outputs: Option<TruthyOutputs>,
+}
+
+/// The names a condition's command binds when its result is truthy.
+struct TruthyOutputs {
+    names: Vec<String>,
+    /// `Bound` where the builtin is proven to run untraced, `Pending` where
+    /// neither that nor a rebinding is.
+    fact: Existence,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -544,19 +552,16 @@ impl Reads<'_> {
         Condition {
             truth: constant_condition(&expr, policy),
             edges: local_predicate_edges(&expr, reading, bracket, flow.normal.as_ref()),
-            truthy_outputs: self.truthy_outputs(&expr, base, flow).unwrap_or_default(),
+            truthy_outputs: self.truthy_outputs(&expr, base, flow),
         }
     }
 
-    fn truthy_outputs(&self, expr: &ExprNode, base: u32, flow: &Flow) -> Option<Vec<String>> {
+    fn truthy_outputs(&self, expr: &ExprNode, base: u32, flow: &Flow) -> Option<TruthyOutputs> {
         let ExprNode::Command { text, start, .. } = expr else {
             return None;
         };
         let facts = flow.normal.as_ref()?;
-        if facts.opaque
-            || facts.dispatch_uncertain
-            || self.unbind_evidence == UnbindEvidence::TracePossible
-        {
+        if facts.opaque {
             return None;
         }
         let script = text.strip_prefix('[')?.strip_suffix(']')?;
@@ -570,15 +575,20 @@ impl Reads<'_> {
         let lookup = resolved_head(self.analyser, head, 0)?;
         let source_head = effective_invocation_word(head, &config, self.analyser.word_rules());
         let source_head = source_head.as_registry_word().literal()?;
-        let trusted = self.command_mutations.is_some_and(|mutations| {
-            mutations.observed_binding_is_the_builtin(&lookup)
-                && bareword_resolution_candidates(self.execution_namespace, source_head)
-                    .iter()
-                    .all(|candidate| mutations.observed_binding_is_the_builtin(candidate))
-        });
-        if !trusted || is_declared_head(self.declared_heads, self.execution_namespace, &lookup) {
+        if is_declared_head(self.declared_heads, self.execution_namespace, &lookup) {
             return None;
         }
+        let mut candidates = bareword_resolution_candidates(self.execution_namespace, source_head);
+        candidates.push(lookup.clone());
+        let mutations = self.command_mutations?;
+        if candidates.iter().any(|name| mutations.names_rebinding_of(name)) {
+            return None;
+        }
+        let proven = !facts.dispatch_uncertain
+            && self.unbind_evidence != UnbindEvidence::TracePossible
+            && candidates
+                .iter()
+                .all(|name| mutations.observed_binding_is_the_builtin(name));
         let args = arguments(args);
         let words = InvocationWords::structured(InvocationWord::Literal(&lookup), &args);
         let resolution = self
@@ -604,14 +614,25 @@ impl Reads<'_> {
             })
             .map(str::to_owned)
             .collect();
-        Some(names)
+        let fact = if proven {
+            Existence::Bound(BindingKind::Scalar)
+        } else {
+            Existence::Pending
+        };
+        Some(TruthyOutputs { names, fact })
     }
 
     fn refine_true(&self, path: &mut Option<Facts>, condition: &Condition) {
         self.refine_existence(path, &condition.edges.on_true);
         if let Some(facts) = path {
-            for name in &condition.truthy_outputs {
-                facts.write(name.clone(), Existence::Bound(BindingKind::Scalar));
+            for outputs in &condition.truthy_outputs {
+                for name in &outputs.names {
+                    if outputs.fact != Existence::Pending
+                        || matches!(self.at(facts, name), Existence::Unbound | Existence::MayBound)
+                    {
+                        facts.write(name.clone(), outputs.fact);
+                    }
+                }
             }
         }
     }
@@ -1032,6 +1053,7 @@ impl Reads<'_> {
                     {
                         flow.normal = body.normal;
                     } else {
+                        self.assume_a_pass_ran(&mut flow.normal, body.normal.as_ref());
                         self.refine_existence(&mut flow.normal, &loop_condition.edges.on_false);
                         self.join(&mut flow.normal, body.normal);
                     }
@@ -1044,6 +1066,22 @@ impl Reads<'_> {
             }
         }
         self.join(&mut flow.normal, alternative);
+    }
+
+    /// A loop that may run is taken to run, as for a loop in the CFG
+    /// ([`super::super::helpers::UndefSuppression::after_loop_defined`]): a
+    /// place each pass binds leaves no warning on the route that skips it.
+    fn assume_a_pass_ran(&self, skipped: &mut Option<Facts>, pass: Option<&Facts>) {
+        let (Some(skipped), Some(pass)) = (skipped.as_mut(), pass) else {
+            return;
+        };
+        for (name, fact) in &pass.places {
+            if matches!(fact, Existence::Bound(_))
+                && matches!(self.at(skipped, name), Existence::Unbound | Existence::MayBound)
+            {
+                skipped.places.insert(name.clone(), Existence::Pending);
+            }
+        }
     }
 
     fn widen_conditional_bindings(

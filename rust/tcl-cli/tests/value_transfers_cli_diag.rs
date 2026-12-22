@@ -119,6 +119,71 @@ fn w210_ordered_reads_keep_reaching_bindings_3122() {
     }
 }
 
+/// Assert the W210 positions of each `(source, expected)` pair on every release.
+fn check_w210(cases: &[(&str, &[(u64, u64)])]) {
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for (source, expected) in cases {
+            assert_eq!(
+                w210_positions(source, &dialect),
+                *expected,
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn w210_ordered_loops_bind_what_every_pass_binds_3154() {
+    let split = |body: &str| {
+        format!(
+            "proc p {{str re}} {{\n    set start 0\n    while {{[regexp -start $start -indices -- $re $str match submatch]}} {{\n        {body}\n        set start [expr {{[lindex $match 1] + 1}}]\n    }}\n}}\np a-b {{(-)}}\n"
+        )
+    };
+    let bound = split("foreach {from to} $submatch break\n        puts [list $from $to]");
+    let body_bound = split("foreach from $submatch {set z $from}\n        puts [list $z]");
+    let early = split("puts [list $from]\n        foreach {from to} $submatch break");
+    let first_pass = split("foreach from $submatch {puts $z; set z $from}");
+    let conditional = split("foreach from $submatch {if {$from eq {}} {set z 1}}\n        puts $z");
+    let empty = split("foreach {from to} {} break\n        puts $from");
+    let guarded = split("while {[info exists z]} {set z 1}\n        puts $z");
+    check_w210(&[
+        (&bound, &[]),
+        (&body_bound, &[]),
+        (&early, &[(4, 20)]),
+        (&first_pass, &[(4, 38)]),
+        (&conditional, &[(5, 14)]),
+        (&empty, &[(5, 14)]),
+        (&guarded, &[(5, 14)]),
+    ]);
+}
+
+#[test]
+fn w210_condition_outputs_survive_unrelated_command_changes_3153() {
+    let demo = |body: &str, rest: &str| {
+        format!(
+            "proc demo {{s}} {{\n    while {{[regexp {{(a)}} $s m g1]}} {{\n        {body}\n        break\n    }}\n}}\n{rest}\ndemo aaa\n"
+        )
+    };
+    for unrelated in [
+        "set i [interp create]\ninterp alias $i add {} ::demo",
+        "set calls 0\ntrace add variable calls write {apply {args {}}}",
+        "namespace eval m {namespace export add; namespace ensemble create}",
+    ] {
+        check_w210(&[
+            (&demo("puts $g1", unrelated), &[]),
+            (&demo("puts $other", unrelated), &[(3, 14)]),
+            (&demo("unset g1; puts $g1", unrelated), &[(3, 24)]),
+        ]);
+    }
+    // The alias replaces `regexp` itself, so nothing binds the output.
+    let rebound = demo(
+        "puts $g1",
+        "proc noout args {return 1}\nset target noout\ninterp alias {} regexp {} $target",
+    );
+    check_w210(&[(&rebound, &[(3, 14)])]);
+}
+
 #[test]
 fn w210_ordered_reads_keep_channel_binding_after_callback_3123() {
     let source = "proc p {} {\n    set s [socket -async 127.0.0.1 9]\n    chan event $s writable [info coroutine]\n    while {[chan configure $s -connecting]} {\n        update\n    }\n}\np\n";
