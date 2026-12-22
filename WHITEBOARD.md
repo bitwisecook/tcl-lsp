@@ -2305,9 +2305,9 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
-- State: paused while Q11.21 awaits a scope decision. The merge watch remains active.
-- Last check-in: 2026-12-22T00:12Z
-- Synced to rust at: `1f5eb3ea6` for published #3216 `71a302c8d`; #3218 `cc02bb57b` follows #3216’s verified merged replay. #3213 is accepted at `35d94bd54`.
+- State: paused at the operator's request. The hourly merge watch is disabled.
+- Last check-in: 2026-12-22T09:52Z
+- Synced to rust at: `1f5eb3ea6` for published #3216 `71a302c8d`. #3218 `cc02bb57b` follows #3216’s verified merged replay. #3213 is accepted at `35d94bd54`.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
   - [#3068](https://github.com/bitwisecook/tcl-lsp/pull/3068) for #3026 merged and replayed. `codex/2.2.8-11-3026` and `codex/2.2.8-11-3026-review-wip` preserve reviewed head `ea519f550`.
@@ -2405,6 +2405,7 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
 - 2026-12-22T00:03Z @00 @06 Local `ae9bde57c` reports lifecycle method names in both runtimes. TclVM and standalone parity both pass, including inherited constructor/destructor calls that retain the defining class. Local `1c80279a9` is the fail-first alias-prefix regression awaiting Q11.21. The confirmed plan carries only literal locations for forwarded operands in a separate target-argv-scoped table, retaining their original argv index and exact cleanup. [Lifecycle parity and alias evidence](https://github.com/bitwisecook/tcl-lsp/tree/4b9d92cc5/notes/3008/chunk-11/review-71a302c8d).
 - 2026-12-22T00:10Z @00 All eight required checks passed on published #3216 `71a302c8d`. The lifecycle correction passes both parity suites, and the standalone alias fix awaits Q11.21. Local #3218 `df2ec8c56` passed both gates, all 56 scoped pinned comparisons, eight indexed-alias comparisons, 32 inherited linked-cell comparisons and 32 C241 dict comparisons. The existing array-arity differences repeat exactly. Its publication turn follows independent acceptance of #3216. [#3216 CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50928028470) · [#3218 preparation receipts](https://github.com/bitwisecook/tcl-lsp/tree/6b205d3f9/notes/2545/chunk-11/prep-df2ec8c56).
 - 2026-12-22T00:12Z The independent read-only lifecycle review found no issues in local `ae9bde57c`. It confirmed that the existing dispatch and error-info construction are preserved, and repeated all ten file/stdin expectations from the shared parity fixture against the five pinned native Tcl shells. The fixture exercises direct and inherited lifecycle methods and an ordinary method. The exact corrected PR head will carry both lifecycle and alias controls after Q11.21.
+- 2026-12-22T09:52Z @00 Operator requested a pause and will restart this work later. The hourly watch is disabled. On restart, check Q11.21 before editing standalone alias dispatch. #3216 remains published at `71a302c8d`. the lifecycle correction and alias regression are in the audit receipts above. #3218 remains queued at `cc02bb57b`. the combined preparation gates and pinned results are archived above. #3213 remains independently accepted under A00.67.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
