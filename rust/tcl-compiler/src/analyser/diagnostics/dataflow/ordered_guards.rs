@@ -402,11 +402,11 @@ impl<'a> Guards<'a> {
         loop {
             let mut next = Vec::new();
             for command in uses.commands.drain() {
-                let named = |word: &str| index.by_word.get(word).into_iter().flatten().copied();
+                let defining = |word: &str| index.by_word.get(word).into_iter().flatten().copied();
                 let tail = command.rsplit("::").next().unwrap_or(&command);
                 next.extend(
-                    named(&command)
-                        .chain(named(tail))
+                    defining(&command)
+                        .chain(defining(tail))
                         .filter(|&id| index.definers[id].role == Role::Procedure),
                 );
             }

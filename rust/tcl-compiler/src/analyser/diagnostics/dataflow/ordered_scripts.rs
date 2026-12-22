@@ -704,17 +704,15 @@ impl Reads<'_> {
 
     fn refine_true(&self, path: &mut Option<Facts>, condition: &Condition) {
         self.refine_existence(path, &condition.edges.on_true);
-        if let Some(facts) = path {
-            if let Some(outputs) = &condition.truthy_outputs {
-                for name in &outputs.names {
-                    if outputs.fact != Existence::Pending
-                        || matches!(
-                            self.at(facts, name),
-                            Existence::Unbound | Existence::MayBound
-                        )
-                    {
-                        facts.write(name.clone(), outputs.fact);
-                    }
+        if let (Some(facts), Some(outputs)) = (path, &condition.truthy_outputs) {
+            for name in &outputs.names {
+                if outputs.fact != Existence::Pending
+                    || matches!(
+                        self.at(facts, name),
+                        Existence::Unbound | Existence::MayBound
+                    )
+                {
+                    facts.write(name.clone(), outputs.fact);
                 }
             }
         }
@@ -2083,7 +2081,7 @@ impl ProjectionCall<'_> {
         frame: &ReadFrame<'_>,
         registry: &CommandRegistry,
         name: &str,
-        replayed: &FxHashMap<usize, (Facts, bool)>,
+        replayed: &FxHashMap<(BlockId, usize), (Facts, bool)>,
     ) -> Existence {
         let point = eager_entry_index(
             fu,
@@ -2103,7 +2101,7 @@ impl ProjectionCall<'_> {
         };
         let earlier = |at: usize, name: &str| {
             replayed
-                .get(&at)
+                .get(&(self.block, at))
                 .map_or(EarlierScript::Unknown, |(facts, guarded)| {
                     facts.leave(name, *guarded)
                 })
@@ -2256,7 +2254,7 @@ pub(super) fn collect(
     let map = analyser.cached_source_map();
     let guards = Guards::new(analyser, registry);
     let mut previous = None;
-    let mut replayed = (None, FxHashMap::default());
+    let mut replayed = FxHashMap::default();
     for call in calls {
         let ProjectionCall {
             block,
@@ -2265,9 +2263,6 @@ pub(super) fn collect(
             projection,
             ..
         } = call;
-        if replayed.0 != Some(block) {
-            replayed = (Some(block), FxHashMap::default());
-        }
         let selected_script = matches!(projection, Projection::Phases(_));
         let inherited = previous
             .as_ref()
@@ -2276,7 +2271,7 @@ pub(super) fn collect(
                 prior_script_writes(analyser, fu, registry, (block, index), prior)
             });
         let entry = |name: &str| {
-            let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed.1);
+            let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
             if fact == Existence::Unbound && inherited.contains(name) {
                 Existence::Pending
             } else {
@@ -2310,18 +2305,11 @@ pub(super) fn collect(
             guard: None,
         };
         if let Some(flow) = call.replay(&mut reads, base) {
-            for (name, span) in ordered {
-                let prior = first.entry(name).or_insert(span);
-                if span.start() < prior.start() {
-                    *prior = span;
-                }
-            }
+            keep_first(first, ordered);
             projected.insert((block, index));
             if let Projection::Phases(phases) = projection {
                 if let (Some(facts), Ok(at)) = (&flow.normal, usize::try_from(index)) {
-                    replayed
-                        .1
-                        .insert(at, (facts.clone(), phases.guard.is_some()));
+                    replayed.insert((block, at), (facts.clone(), phases.guard.is_some()));
                 }
                 previous = flow
                     .normal
@@ -2339,6 +2327,18 @@ pub(super) fn collect(
         }
     }
     projected
+}
+
+fn keep_first(
+    first: &mut std::collections::HashMap<String, Span>,
+    found: std::collections::HashMap<String, Span>,
+) {
+    for (name, span) in found {
+        let prior = first.entry(name).or_insert(span);
+        if span.start() < prior.start() {
+            *prior = span;
+        }
+    }
 }
 
 /// The ordered scripts can supply a place to a later call in the same
