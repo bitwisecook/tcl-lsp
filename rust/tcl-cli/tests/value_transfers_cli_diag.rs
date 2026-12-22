@@ -1870,38 +1870,6 @@ fn w210_a_constraint_about_something_else_still_warns_3144() {
             "c",
             "x(k)",
         ),
-        guarded(
-            &format!(
-                "namespace eval ::n {{variable x 1}}; {}",
-                c("info exists ::n::x")
-            ),
-            "c",
-            "x",
-        ),
-        guarded(
-            &format!(
-                "namespace eval ::n {{variable x 1; {}}}",
-                c("info exists x")
-            ),
-            "c",
-            "x",
-        ),
-        guarded(
-            &format!(
-                "namespace eval ::n {{variable x 1; proc have {{}} {{variable x; info exists x}}}}; {}",
-                c("::n::have")
-            ),
-            "c",
-            "x",
-        ),
-        guarded(
-            &format!(
-                "namespace eval ::n {{set h [info exists ::x]}}; set h 1; {}",
-                c("set h")
-            ),
-            "c",
-            "x",
-        ),
         guarded(&c("string equal x x"), "c", "x"),
         guarded(&c("expr {![catch {package require http}]}"), "c", "http"),
         guarded(&c("info exists x"), "c || unix", "x"),
@@ -1925,18 +1893,6 @@ fn w210_a_constraint_about_something_else_still_warns_3144() {
         ),
     ];
     let silent = [
-        guarded(&c("info exists ::x"), "c", "x"),
-        guarded(&c("info exists x"), "c", "::x"),
-        guarded(
-            &format!("proc have {{}} {{global x; info exists x}}; {}", c("have")),
-            "c",
-            "x",
-        ),
-        guarded(
-            &format!("namespace eval ::n {{{}}}", c("info exists x")),
-            "c",
-            "x",
-        ),
         guarded(&c("info exists x"), "c && unix", "x"),
         guarded(&c("llength [info vars x]"), "c", "x"),
         guarded(
@@ -1984,6 +1940,34 @@ fn w210_a_constraint_about_something_else_still_warns_3144() {
             (source, vec![at])
         }))
         .collect();
+    check_w210(&cases);
+}
+
+#[test]
+fn w210_constraints_follow_qualified_names_3144() {
+    let c = "::tcltest::testConstraint c";
+    let source = |setup: &str, body: &str| {
+        format!(
+            "package require tcltest\n{setup}\n::tcltest::test t d -constraints c -body {{\nputs {body}}}\n"
+        )
+    };
+    let other = [
+        format!("namespace eval ::n {{variable x 1}}; {c} [info exists ::n::x]"),
+        format!("namespace eval ::n {{variable x 1; {c} [info exists x]}}"),
+        format!(
+            "namespace eval ::n {{variable x 1; proc have {{}} {{variable x; info exists x}}}}; {c} [::n::have]"
+        ),
+    ];
+    let same = [
+        format!("{c} [info exists ::x]"),
+        format!("namespace eval ::n {{{c} [info exists x]}}"),
+        format!("proc ::have {{}} {{global x; info exists x}}; {c} [have]"),
+    ];
+    let warns = other
+        .iter()
+        .map(|setup| (source(setup, "$x"), vec![(4, 6)]));
+    let silent = same.iter().map(|setup| (source(setup, "$x"), vec![]));
+    let cases: Vec<_> = warns.chain(silent).collect();
     check_w210(&cases);
 }
 
