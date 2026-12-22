@@ -2445,7 +2445,9 @@ pub(super) fn array_index_substitutions(
     let line_end = region[open..]
         .iter()
         .position(|byte| *byte == b'\n')
-        .map_or(region_end, |width| open + width);
+        .map_or(region_end, |width| {
+            open + width - usize::from(region[open + width - 1] == b'\r')
+        });
     let (scan, mut substitutions) = scan_to(line_end);
     if scan.invalid.is_some() {
         return none;
@@ -2650,19 +2652,42 @@ pub(super) fn written_lambda_body(source: &str, lambda: Token) -> Option<Token> 
     if !is_closed_braced_word(source, lambda) {
         return None;
     }
-    let elements = crate::lambda_literal::split_lambda_literal(source, lambda)?;
+    let base = lambda.span.start();
+    let mut literal = source.get(lambda.span.as_range())?.to_owned();
+    blank_line_continuations(&mut literal);
+    let word = Token::with_content_offset(
+        TokenType::Str,
+        Span::new(0, lambda.span.end() - base),
+        lambda.content_offset,
+    );
+    let elements = crate::lambda_literal::split_lambda_literal(&literal, word)?;
     let namespace = elements
         .namespace
-        .map_or(Some(""), |span| source.get(span.as_range()))?;
+        .map_or(Some(""), |span| literal.get(span.as_range()))?;
     let body = elements
         .braced_body()
         .filter(|_| elements.exact && !crate::naming::is_dynamic_word(namespace))?;
     let start = body.start().checked_sub(1)?;
     Some(Token::with_content_offset(
         TokenType::Str,
-        Span::new(start, body.end()),
+        Span::new(base + start, base + body.end()),
         1,
     ))
+}
+
+/// Blank each line continuation in a braced word, which Tcl reads as a space
+/// before anything splits the word as a list. Every offset is kept.
+fn blank_line_continuations(word: &mut String) {
+    let mut at = 0;
+    while let Some(found) = word[at..].find('\\') {
+        let start = at + found;
+        if let Some(end) = tcl_lexer::backslash_continuation_end(word.as_bytes(), start) {
+            word.replace_range(start..end, &" ".repeat(end - start));
+            at = end;
+        } else {
+            at = start + 1 + word[start + 1..].chars().next().map_or(0, char::len_utf8);
+        }
+    }
 }
 
 pub(super) fn is_closed_braced_word(source: &str, word: Token) -> bool {

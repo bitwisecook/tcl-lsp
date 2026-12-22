@@ -3895,7 +3895,7 @@ impl Analyser {
             self.clear_event_substitution_commands();
             return;
         }
-        let fragment = match fragment.kind {
+        let (fragment, open_index) = match fragment.kind {
             TokenType::Var => {
                 let (substitutions, _) = super::scope::array_index_substitutions(
                     &self.source,
@@ -3904,18 +3904,20 @@ impl Analyser {
                     cfg,
                 );
                 match substitutions[..] {
-                    [open] => open,
+                    [open] => (open, true),
                     _ => return,
                 }
             }
-            _ => *fragment,
+            _ => (*fragment, false),
         };
+        // An open index ends with its line, short of a final line ending.
+        let mut rest = self.source.get(fragment.span.end() as usize..);
+        if open_index {
+            rest = rest.map(str::trim_ascii_end);
+        }
         if fragment.kind == TokenType::Cmd
             && fragment.content_offset == 1
-            && matches!(
-                self.source.get(fragment.span.end() as usize..),
-                Some("" | "]")
-            )
+            && matches!(rest, Some("" | "]"))
             && let Some((inner, start)) = super::scope::inner_of(&self.source, fragment)
         {
             let mut sites = Vec::new();
@@ -9335,15 +9337,18 @@ mod event_substitution_capture_tests {
             assert_eq!(&source[row.head.as_range()], "clock");
             assert_eq!(row.insertion_end as usize, prefix.len());
         }
-        let source = "when CLIENT_DATA {\n    set c $a([clock s";
-        let analysis = Analyser::new()
-            .with_event_substitution_commands()
-            .analyse_per_item(source, "f5-irules");
-        let [row] = analysis.event_substitution_commands.as_slice() else {
-            panic!("expected one substitution in the open index");
-        };
-        assert_eq!(&source[row.head.as_range()], "clock");
-        assert_eq!(row.insertion_end as usize, source.len());
+        let prefix = "when CLIENT_DATA {\n    set c $a([clock s";
+        for suffix in ["", "\n", "\r\n\n"] {
+            let source = format!("{prefix}{suffix}");
+            let analysis = Analyser::new()
+                .with_event_substitution_commands()
+                .analyse_per_item(&source, "f5-irules");
+            let [row] = analysis.event_substitution_commands.as_slice() else {
+                panic!("expected one substitution in the open index for {suffix:?}");
+            };
+            assert_eq!(&source[row.head.as_range()], "clock");
+            assert_eq!(row.insertion_end as usize, prefix.len());
+        }
     }
 
     #[test]
@@ -9419,6 +9424,7 @@ mod event_substitution_capture_tests {
             apply {{x} {set c [clock s]} n} 1\n\
             proc q {} {puts [apply {{} {set c [string eq]}}]}\n\
             proc r {} {uplevel 1 {set c [string fi]}; puts [uplevel #0 {set c [string la]}]}\n\
+            apply {{} \\\n  {set c [string ma]} \\\n  ::} \n\
             proc s {} {while {$i([string ra]) > {[string no]}} {}}\n\
             proc t {} {uplevel 1 set c {[string no]}; set c $i([string to}\n\
             set c $i([string is])\n";
@@ -9458,6 +9464,7 @@ mod event_substitution_capture_tests {
             ("eq", "proc apply"),
             ("fi", "proc uplevel"),
             ("la", "proc uplevel"),
+            ("ma", "apply"),
             ("ra", "proc while"),
             ("to", "proc"),
             ("is", ""),
