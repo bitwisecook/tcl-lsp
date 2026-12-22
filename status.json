@@ -2153,8 +2153,8 @@
     "note": "Tracks C69, C70, C71, C72, C103, C123. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-16 chunk 10 handoff. Pinned replay identifies the descendant lookup, coroutine suspension and namespace publication gaps. Recheck C71 and C121 after the release interpreter work merges. [Controls and results](notes/3005/chunk-10/README.md). 2026-12-20 chunk 10: Q10.8/A00.36 approves separate post-RC TclVM per-member compiler binding work. [Named follow-up with pinned probe](notes/3005/chunk-10/dict-ensemble-compiler-binding.md). Under Q10.7, the ordinary TclVM namespace-ensemble procedure arity wording is a post-RC follow-up. The paired built-in dict and ordinary user ensemble control uses the same Tcl procedure. [Control and pinned results](notes/3005/chunk-10/ordinary-ensemble-procedure-arity.md) [Issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/3005#issuecomment-7888675654). Q10.11 defers TclVM arity wording for direct and ordinary alias dispatch, including the mapped zero-fixed wording exposed by C241. Fresh mainline and exact C241 comparison receipts establish identical functional results, statuses and error codes. [Scope and pinned evidence](notes/3005/chunk-10/alias-usage-wording.md). [Issue evidence for the Q10.11 wording follow-up](https://github.com/bitwisecook/tcl-lsp/issues/3005#issuecomment-7893050833)."
   },
   "3006": {
-    "status": "investigating",
-    "note": "Tracks C73, C100. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Tracks C73, C100. [PR 3243](https://github.com/bitwisecook/tcl-lsp/pull/3243) is open and passes its local gates and replay. Merge is held until after 2.2.8. See [receipt](notes/3006/README.md)."
   },
   "3007": {
     "status": "investigating",
