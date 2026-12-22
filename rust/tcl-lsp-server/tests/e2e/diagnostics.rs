@@ -2513,6 +2513,64 @@ fn tcltest_w210_points_at_the_read_2912() {
 }
 
 #[test]
+fn w210_follows_ordered_loops_and_condition_outputs_3153_3154() {
+    let source = |body: &str| {
+        format!(
+            "proc p {{s re}} {{\n    while {{[regexp -indices -- $re $s m sub]}} {{\n{body}\n    }}\n}}\n\
+             set calls 0\ntrace add variable calls write {{apply {{args {{}}}}}}\n"
+        )
+    };
+    assert_w210_reads(&source("foreach {a b} $sub break\nputs $a$b"), &[]);
+    assert_w210_reads(
+        &source("puts $a\nforeach {a b} $sub break"),
+        &[("Variable 'a' is read before it is set", 2, 5)],
+    );
+}
+
+#[test]
+fn w210_keeps_a_caught_helper_write_unproven_3084() {
+    let helper = "proc h {l x} {foreach n $l {upvar 1 $n v; set v $x}}\n";
+    assert_w210_reads(
+        &format!("{helper}proc q {{}} {{catch {{h {{a b}} 1}}; puts $a}}\nq\n"),
+        &[],
+    );
+    assert_w210_reads(
+        &format!("{helper}proc q {{}} {{catch {{h {{a b}} 1}}; puts $c}}\nq\n"),
+        &[("Variable 'c' is read before it is set", 1, 35)],
+    );
+}
+
+#[test]
+fn tcltest_w210_keeps_a_place_past_an_earlier_test_3145() {
+    let source = |body: &str| {
+        format!(
+            "package require tcltest\nnamespace import ::tcltest::*\nset i 1\n\
+             test a$i d -body {{{body}}}\ntest b$i d -body {{}}\n"
+        )
+    };
+    assert_w210_reads(&source(""), &[]);
+    assert_w210_reads(
+        &source("unset i"),
+        &[("Variable 'i' is read before it is set", 4, 6)],
+    );
+}
+
+#[test]
+fn tcltest_w210_waits_on_a_computed_constraint_3144() {
+    let source = |guard: &str| {
+        format!(
+            "package require tcltest\n::tcltest::testConstraint hasx [info exists x]\n\
+             ::tcltest::test t1 {{d}} -constraints {guard} -body {{puts $x}}\n"
+        )
+    };
+    assert_w210_reads(&source("hasx"), &[]);
+    assert_w210_reads(
+        &source("unix"),
+        &[("Variable 'x' is read before it is set", 2, 53)],
+    );
+}
+
+#[test]
 fn tcltest_w210_checks_a_second_imported_test_2913() {
     assert_w210_reads(
         "package require tcltest\nnamespace import ::tcltest::*\n\

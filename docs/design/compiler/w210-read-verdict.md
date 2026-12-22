@@ -61,11 +61,22 @@ Eager reads use the caller state before synthetic effects that may change
 the place. A may-bound fact alone does not report when the reaching binding
 has no undefined origin and no intervening clobber. A direct, trusted
 condition can also use the registry's guarantee about outputs written on
-a truthy result. Only the selected branch uses that guarantee.
+a truthy result. Only the selected branch uses that guarantee. Where a
+variable trace, or a change to commands it cannot name, keeps the walk from
+proving that the builtin ran untraced, the outputs are unproven rather than
+missing; a command the module rebinds by name gives no such guarantee.
+A place bound before an earlier selected call in the block stays bound for
+the later one's words unless that call's replay unbinds it. Where a call or
+barrier between them has no replay to consult, the place is unproven. A
+place never bound stays missing past calls whose replay leaves it alone.
 The host can skip a test, so its writes are possible bindings for a later
 selected call in the same block. An intervening write or clobber can
 invalidate that evidence. An explicitly constrained test supplies no
-bindings to later calls. The walk uses the registry's ordered output stores
+bindings to later calls. Its own scripts run only where the constraint
+holds, so a read there of a variable the constraint may rest on is unproven
+(`ordered_guards`): the registration's value, or a variable or procedure
+that value names, mentions the variable. A constraint that holds only where
+the variable is unset, or that says nothing of it, leaves the read alone. The walk uses the registry's ordered output stores
 for literal invocations and its clause grammar for local bindings. Dynamic
 script text widens the script's existence state.
 Conditional bindings and unresolved aliases widen the affected place.
@@ -77,6 +88,8 @@ existence query about one local. A command that may change dispatch ends that
 proof. A literal list-loop body runs only when a list is nonempty. The walk
 applies a conditional loop's true edge at body entry and its false edge to
 the skipped-entry route. Reachable breaks carry their own existence facts.
+A loop that is not proven to run is taken to, as rule 5 takes a CFG loop: a
+place every pass binds is unproven, not missing, on the route that skips it.
 An isolated top-level script can omit the normal successor of a direct
 continuation loop when the lexical termination check proves repetition.
 This proof also requires trace absence from the module and the selected
@@ -113,6 +126,11 @@ scripts. Another test host or a cleanup phase leaves trace presence unknown.
    substitution or a known `dict with` key that writes it, and, for the
    entry version, after code the module cannot see that runs first on every
    path (`ran_before_must`, #2871).
+   A name a procedure writes through `upvar` from inside a `catch` or `try`
+   is not proven unset after it: the edges by which the body fails carry no
+   undef origin for that name (`caught_callee_writes`, #3084). A command of
+   the body that never completes ends what it reaches, and a later `unset`
+   there takes the name back.
 6. **Links and elements.** A link-only read reports only where the link
    fact is `Unbound`; a literal-element read only where the rung holds the
    element `Unbound` and no whole-array or computed write may define it; a

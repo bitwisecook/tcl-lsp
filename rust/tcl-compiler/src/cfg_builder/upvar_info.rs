@@ -142,6 +142,11 @@ pub struct UpvarInfo {
     /// [`Self::caller_side_defs`] under-approximates and the call site must
     /// widen to an opaque caller-frame clobber instead of trusting it.
     pub has_unresolvable_caller_target: bool,
+    /// The body leaves at a command that never completes, before any of its
+    /// caller-frame effects: `proc p n {error no; upvar 1 $n v; set v 1}`.
+    /// The effects are still summarised, since the command may be rebound;
+    /// only the read-before-set verdict asks.
+    pub raises_first: bool,
     /// Literal caller-frame names the proc may write with **no nameable
     /// local alias** to key on: an `uplevel` script that runs in the
     /// caller's frame (`uplevel 1 {set n 1}`, `uplevel 1 [list ::set n 1]`),
@@ -640,6 +645,26 @@ pub(super) fn collect_upvar_targets_with_bindings(
         substitutions,
         alias_trace,
     )
+}
+
+/// [`UpvarInfo::raises_first`] of `procedure`.
+pub(super) fn leaves_before_effects(
+    procedure: &crate::ir::Procedure,
+    registry: &CommandRegistry,
+) -> bool {
+    let leaves = |stmt: &Statement| match stmt {
+        Statement::Return { .. } => true,
+        Statement::Call { command, .. } => registry
+            .get(command)
+            .is_some_and(|spec| spec.traits.contains(tcl_registry::Traits::TERMINATES_BLOCK)),
+        _ => false,
+    };
+    let Some(at) = procedure.body.statements.iter().position(leaves) else {
+        return false;
+    };
+    let mut reached = procedure.body.clone();
+    reached.statements.truncate(at);
+    collect_upvar_targets_with_registry(&reached, &procedure.params, registry).is_empty()
 }
 
 fn collect_upvar_targets_inner(

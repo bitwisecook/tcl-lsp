@@ -83,7 +83,9 @@ impl<'a> Guards<'a> {
         let text = unbraced(self.slice(guard));
         let name = plain(name);
         let at = guard.start();
-        let negated = text.strip_prefix('!').filter(|name| is_constraint_name(name));
+        let negated = text
+            .strip_prefix('!')
+            .filter(|name| is_constraint_name(name));
         if let Some(constraint) = negated {
             return self.constraint(constraint, false, name, at) == Says::MayBeSet;
         }
@@ -94,8 +96,7 @@ impl<'a> Guards<'a> {
                 .collect();
             return !says.contains(&Says::Unset) && says.contains(&Says::MayBeSet);
         }
-        self.proves_unset(text, true, name, at) != Some(true)
-            && self.mentions(vec![text], name, at)
+        self.proves_unset(text, true, name, at) != Some(true) && self.mentions(vec![text], name, at)
     }
 
     fn slice(&self, span: Span) -> &'a str {
@@ -118,7 +119,10 @@ impl<'a> Guards<'a> {
             .filter_map(|definer| Some((definer, self.slice(definer.constraint?))))
             .collect();
         registrations.sort_unstable_by_key(|(definer, _)| definer.start);
-        if let Some(last) = registrations.iter().rposition(|(definer, _)| !definer.nested) {
+        if let Some(last) = registrations
+            .iter()
+            .rposition(|(definer, _)| !definer.nested)
+        {
             registrations.drain(..last);
         }
         let policy = FoldPolicy::from_registry(self.registry);
@@ -162,7 +166,9 @@ impl<'a> Guards<'a> {
     fn proves_unset(&self, value: &str, holds: bool, name: &str, at: u32) -> Option<bool> {
         let config = self.analyser.lexer_config();
         let mut text = unbraced(value).to_owned();
-        if let Some(script) = value.strip_prefix('[').and_then(|text| text.strip_suffix(']'))
+        if let Some(script) = value
+            .strip_prefix('[')
+            .and_then(|text| text.strip_suffix(']'))
             && let [command] = segment_commands_with_offset_and_config(script, 0, config).as_slice()
             && let [head, body] = command.texts.as_slice()
             && self
@@ -251,7 +257,10 @@ impl<'a> Guards<'a> {
                 .map(|index| {
                     let start = command.argv[index].span.start();
                     let next = command.argv.get(index + 1);
-                    Span::new(start, next.map_or(end, |token| token.span.start()).max(start))
+                    Span::new(
+                        start,
+                        next.map_or(end, |token| token.span.start()).max(start),
+                    )
                 })
                 .collect();
             let [head, args @ ..] = words.as_slice() else {

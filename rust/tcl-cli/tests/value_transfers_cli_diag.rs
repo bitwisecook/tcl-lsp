@@ -1805,3 +1805,152 @@ fn w210_shapes_the_five_fixes_left_untested() {
         }
     }
 }
+
+#[test]
+fn w210_caught_helper_writes_are_not_proven_missing_3084() {
+    let helpers = "proc h {l x} {foreach n $l {upvar 1 $n v; set v $x}}\n\
+proc one {n x} {upvar 1 $n v; set v $x}\n\
+proc bad {n x} {error no; upvar 1 $n v; set v $x}\n";
+    let q = |body: &str| format!("{helpers}proc q {{}} {{\n{body}\n}}\nq\n");
+    let silent = [
+        q("catch {h {a b} 1}\nputs $a$b"),
+        q("catch {h {a b} 1} m\nputs $a"),
+        q("catch {puts x; h {a b} 1}\nputs $a"),
+        q("catch {catch {h {a b} 1}}\nputs $a"),
+        q("catch {set r [one a 1]}\nputs $a"),
+        q("foreach i {1 2} {catch {h {a b} $i}}\nputs $a"),
+        q("try {h {a b} 1} finally {}\nputs $a"),
+        format!("{helpers}catch {{h {{a b}} 1}}\nputs $a\n"),
+    ];
+    let warns = [
+        (q("catch {h {a b} 1}\nputs $c"), (6, 6)),
+        (q("puts $a\ncatch {h {a b} 1}"), (5, 6)),
+        (q("catch {error x; h {a b} 1}\nputs $a"), (6, 6)),
+        (q("catch {return; h {a b} 1}\nputs $a"), (6, 6)),
+        (q("catch {h {a b} 1; unset a}\nputs $a"), (6, 6)),
+        (q("catch {bad a 1}\nputs $a"), (6, 6)),
+        (q("catch {puts x; set a 1}\nputs $a"), (6, 6)),
+        (
+            format!("{helpers}catch {{h {{a b}} 1; unset a}}\nputs $a\n"),
+            (5, 6),
+        ),
+    ];
+    for source in &silent {
+        check_w210(&[(source, &[])]);
+    }
+    for (source, at) in &warns {
+        check_w210(&[(source, &[*at])]);
+    }
+}
+
+#[test]
+fn w210_later_tests_keep_the_places_earlier_ones_leave_3145() {
+    let tests = |body: &str| format!("package require tcltest\n{body}\n");
+    let t = "::tcltest::test";
+    let silent = [
+        format!("set i 1\n{t} a$i d -body {{}}\n{t} b$i d -body {{}}"),
+        format!(
+            "set n 5\nforeach i {{1 2}} {{\n{t} a$i.$n d -body {{}}\n{t} b$i.$n d -body {{}}\n}}\n{t} c$n d -body {{}}"
+        ),
+        format!("set i 1\nset j 1\n{t} a$i d -body {{unset j}}\n{t} b$i d -body {{}}"),
+        format!("set i 1\n{t} a$i d -constraints none -body {{unset i}}\n{t} b$i d -body {{}}"),
+        format!("set i 1\n{t} a$i d -body {{unset i; set i 2}}\n{t} b$i d -body {{}}"),
+        format!("set a(k) 1\n{t} a d -body {{}}\n{t} b$a(k) d -body {{}}"),
+    ];
+    let warns = [
+        (
+            format!("{t} a d -body {{}}\n{t} b$i d -body {{}}\nset i 1"),
+            (3, 19),
+        ),
+        (
+            format!("set i 1\n{t} a$i d -body {{unset i}}\n{t} b$i d -body {{}}"),
+            (4, 19),
+        ),
+        (
+            format!("set i 1\n{t} a$i d -body {{}} -cleanup {{unset i}}\n{t} b$i d -body {{}}"),
+            (4, 19),
+        ),
+        (
+            format!("set i 1\n{t} a$i d -body {{}}\nunset i\n{t} b$i d -body {{}}"),
+            (5, 19),
+        ),
+        (
+            format!("set i 1\n{t} a$i d -body {{if {{$i}} {{unset i}}}}\n{t} b$i d -body {{}}"),
+            (4, 19),
+        ),
+        (
+            format!("set a(k) 1\n{t} a d -body {{unset a(k)}}\n{t} b$a(k) d -body {{}}"),
+            (4, 19),
+        ),
+    ];
+    for source in &silent {
+        check_w210(&[(&tests(source), &[])]);
+    }
+    for (source, at) in &warns {
+        check_w210(&[(&tests(source), &[*at])]);
+    }
+}
+
+#[test]
+fn w210_guarded_test_bodies_wait_on_their_constraint_3144() {
+    let c = "::tcltest::testConstraint";
+    let t = "::tcltest::test t d";
+    let source = |setup: &str, guard: &str| {
+        format!("package require tcltest\n{setup}\n{t} {guard} -body {{\nputs $x\n}}\n")
+    };
+    let silent = [
+        source(&format!("{c} hasx [info exists x]"), "-constraints hasx"),
+        source(
+            &format!("{c} hasx [info exists x]"),
+            "-constraints {unix hasx}",
+        ),
+        source(
+            &format!("{c} hasx [expr {{[info exists x] && 1}}]"),
+            "-constraints hasx",
+        ),
+        source(
+            &format!("{c} nox [expr {{![info exists x]}}]"),
+            "-constraints {!nox}",
+        ),
+        source(
+            &format!("if {{[info exists x]}} {{{c} hasx 1}}"),
+            "-constraints hasx",
+        ),
+        source(
+            &format!("set h [info exists x]\n{c} hasx $h\n"),
+            "-constraints hasx",
+        ),
+        source(
+            &format!("proc hx {{}} {{info exists ::x}}\n{c} hasx [hx]"),
+            "-constraints hasx",
+        ),
+        source(&format!("{c} never 0"), "-constraints never"),
+        source("", "-constraints {[info exists x]}"),
+        format!("package require tcltest\n{c} hasx [info exists x]\n{t} hasx {{puts $x}} {{}}\n"),
+    ];
+    let warns = [
+        source("", "-constraints unix"),
+        source(&format!("{c} always 1"), "-constraints always"),
+        source(
+            &format!("{c} nox [expr {{![info exists x]}}]"),
+            "-constraints nox",
+        ),
+        source(&format!("{c} hasx [info exists x]"), "-constraints {!hasx}"),
+        source(&format!("{c} hasy [info exists y]"), "-constraints hasy"),
+        source(
+            &format!("{c} u2 [string equal $tcl_platform(platform) unix]"),
+            "-constraints u2",
+        ),
+    ];
+    for source in &silent {
+        check_w210(&[(source, &[])]);
+    }
+    for source in &warns {
+        check_w210(&[(source, &[(4, 6)])]);
+    }
+    // The next test runs whatever the constraint found.
+    let later = format!(
+        "package require tcltest\n{c} hasx [info exists x]\n{t} -constraints hasx -body {{puts $x}}\n{t} -body {{puts $x}}\n"
+    );
+    check_w210(&[(&later, &[(4, 34)])]);
+}

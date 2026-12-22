@@ -48,6 +48,9 @@ use crate::tcl_expr_eval::{ConditionReading, EdgeFacts, PlaceFact, condition_edg
 struct Facts {
     places: FxHashMap<String, Existence>,
     written: FxHashSet<String>,
+    /// Names a command unbound and nothing has written since, whatever a
+    /// variable trace may have done about it.
+    unbound: FxHashSet<String>,
     opaque: bool,
     dispatch_uncertain: bool,
 }
@@ -56,20 +59,29 @@ impl Facts {
     fn widen_places(&mut self) {
         self.places.clear();
         self.written.clear();
+        self.unbound.clear();
         self.opaque = true;
     }
 
-    /// What these facts, once their script has completed, leave of `name`,
-    /// which was bound before it ran. A `guarded` script may not have run.
-    fn leaves_bound(&self, name: &str, guarded: bool) -> EarlierScript {
+    fn unbind(&mut self, name: String, fact: Existence) {
+        self.write(name.clone(), fact);
+        self.unbound.insert(name);
+    }
+
+    /// What these facts, once their script has completed, leave of `name` as
+    /// it was before. A `guarded` script may not have run.
+    fn leave(&self, name: &str, guarded: bool) -> EarlierScript {
         let base = crate::naming::split_element_ref(name).map(|(base, _)| base);
+        let unbound =
+            self.unbound.contains(name) || base.is_some_and(|base| self.unbound.contains(base));
         let fact = self
             .places
             .get(name)
             .or_else(|| base.and_then(|base| self.places.get(base)));
         match fact {
+            _ if unbound && !guarded => EarlierScript::Unbinds,
             Some(Existence::Unbound | Existence::MayBound) if !guarded => EarlierScript::Unbinds,
-            Some(Existence::Bound(_)) => EarlierScript::Keeps,
+            Some(Existence::Bound(_)) => EarlierScript::Binds,
             None if !self.opaque && !self.dispatch_uncertain => EarlierScript::Keeps,
             _ => EarlierScript::Unknown,
         }
@@ -87,6 +99,7 @@ impl Facts {
                 split_element_ref(element).is_none_or(|(array, _)| array != name)
             });
         }
+        self.unbound.remove(&name);
         self.written.insert(name.clone());
         self.places.insert(name, fact);
     }
@@ -247,9 +260,11 @@ impl Reads<'_> {
             })
             .collect();
         current.written.extend(incoming.written);
+        current.unbound.extend(incoming.unbound);
         *current = Facts {
             places,
             written: std::mem::take(&mut current.written),
+            unbound: std::mem::take(&mut current.unbound),
             opaque: current.opaque || incoming.opaque,
             dispatch_uncertain: current.dispatch_uncertain || incoming.dispatch_uncertain,
         };
@@ -608,7 +623,10 @@ impl Reads<'_> {
         let mut candidates = bareword_resolution_candidates(self.execution_namespace, source_head);
         candidates.push(lookup.clone());
         let mutations = self.command_mutations?;
-        if candidates.iter().any(|name| mutations.names_rebinding_of(name)) {
+        if candidates
+            .iter()
+            .any(|name| mutations.names_rebinding_of(name))
+        {
             return None;
         }
         let proven = !facts.dispatch_uncertain
@@ -655,7 +673,10 @@ impl Reads<'_> {
             if let Some(outputs) = &condition.truthy_outputs {
                 for name in &outputs.names {
                     if outputs.fact != Existence::Pending
-                        || matches!(self.at(facts, name), Existence::Unbound | Existence::MayBound)
+                        || matches!(
+                            self.at(facts, name),
+                            Existence::Unbound | Existence::MayBound
+                        )
                     {
                         facts.write(name.clone(), outputs.fact);
                     }
@@ -1104,7 +1125,10 @@ impl Reads<'_> {
         };
         for (name, fact) in &pass.places {
             if matches!(fact, Existence::Bound(_))
-                && matches!(self.at(skipped, name), Existence::Unbound | Existence::MayBound)
+                && matches!(
+                    self.at(skipped, name),
+                    Existence::Unbound | Existence::MayBound
+                )
             {
                 skipped.places.insert(name.clone(), Existence::Pending);
             }
@@ -1419,7 +1443,7 @@ impl Reads<'_> {
         let mut failed = facts.clone();
         for store in outcome.ordered_stores.iter().take(written) {
             if let StoreOutcome::Unbind { target } = store {
-                failed.write((*texts.get(target.0.0)?).to_owned(), Existence::Unbound);
+                failed.unbind((*texts.get(target.0.0)?).to_owned(), Existence::Unbound);
             }
         }
         Some(failed)
@@ -1637,7 +1661,7 @@ impl Reads<'_> {
                 .variable_read_projection(call.words)
                 .literal_names
             {
-                facts.write(name, removed);
+                facts.unbind(name, removed);
             }
         }
         self.finish_invocation(call, flow, dispatch_uncertain);
@@ -1990,9 +2014,11 @@ impl ProjectionCall<'_> {
             OrderedEntry::Invocation
         };
         let earlier = |at: usize, name: &str| {
-            replayed.get(&at).map_or(EarlierScript::Unknown, |(facts, guarded)| {
-                facts.leaves_bound(name, *guarded)
-            })
+            replayed
+                .get(&at)
+                .map_or(EarlierScript::Unknown, |(facts, guarded)| {
+                    facts.leave(name, *guarded)
+                })
         };
         analyser.ordered_entry_existence(fu, frame, self.block, point, name, (entry, &earlier))
     }
@@ -2205,7 +2231,9 @@ pub(super) fn collect(
             projected.insert((block, index));
             if let Projection::Phases(phases) = projection {
                 if let (Some(facts), Ok(at)) = (&flow.normal, usize::try_from(index)) {
-                    replayed.1.insert(at, (facts.clone(), phases.guard.is_some()));
+                    replayed
+                        .1
+                        .insert(at, (facts.clone(), phases.guard.is_some()));
                 }
                 previous = flow
                     .normal

@@ -844,34 +844,34 @@ fn caught_callee_writes(
     if fu.cfg.callee_writes.is_empty() {
         return caught;
     }
-    let handlers: FxHashSet<BlockId> = fu.cfg.region_entries.iter().map(|e| e.handler).collect();
-    for handler in handlers {
-        let sources: FxHashSet<BlockId> = fu
+    let successors = |block: &BlockId| {
+        fu.cfg
+            .blocks
+            .get(block)
+            .map(crate::cfg::Block::successors)
+            .unwrap_or_default()
+    };
+    for entry in &fu.cfg.region_entries {
+        let handler = entry.handler;
+        let failures: FxHashSet<BlockId> = fu
             .cfg
             .exception_edges
             .iter()
-            .filter(|&&(_, to)| to == handler)
+            .filter(|(from, to)| *to == handler && !successors(from).contains(&handler))
             .map(|&(from, _)| from)
             .collect();
-        let entries: FxHashSet<BlockId> = fu
-            .cfg
-            .region_entries
-            .iter()
-            .filter(|entry| entry.handler == handler)
-            .map(|entry| entry.source)
-            .collect();
-        let failures: FxHashSet<BlockId> = sources
-            .iter()
-            .copied()
-            .filter(|from| {
-                fu.cfg
-                    .blocks
-                    .get(from)
-                    .and_then(|block| block.terminator.as_ref())
-                    .is_none_or(|exit| !exit.successors().contains(&handler))
-            })
-            .collect();
-        for block in sources.difference(&entries).filter(|b| considered.contains(b)) {
+        let mut body = FxHashSet::default();
+        let mut pending = vec![entry.first];
+        while let Some(block) = pending.pop() {
+            if block != handler
+                && considered.contains(&block)
+                && crate::loops::dominates(&fu.ssa, entry.first, block)
+                && body.insert(block)
+            {
+                pending.extend(successors(&block));
+            }
+        }
+        for block in &body {
             let Some(sblock) = fu.ssa.blocks.get(block) else {
                 continue;
             };
@@ -883,7 +883,9 @@ fn caught_callee_writes(
                     let name = fu.ssa.var_name(symbol);
                     let binds = steps
                         .get(&(name.to_owned(), version))
-                        .is_none_or(|(step, ..)| step.apply(Existence::Unbound) != Existence::Unbound);
+                        .is_none_or(|(step, ..)| {
+                            step.apply(Existence::Unbound) != Existence::Unbound
+                        });
                     if names.contains(name) && binds {
                         caught
                             .entry((handler, symbol))

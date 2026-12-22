@@ -242,6 +242,8 @@ struct MutableBlock {
 #[derive(Default)]
 struct ResolvedUpvarEffects {
     defs: Vec<String>,
+    /// The [`Self::defs`] of the callees that can reach their `upvar`.
+    reached_defs: BTreeSet<String>,
     alias_observations: AliasObservations,
     opaque_arguments: bool,
     /// [`Self::opaque_arguments`] from every cause but an embedded command
@@ -880,6 +882,9 @@ impl<'a> CfgBuilder<'a> {
         if info.caller_frame_unspelled_writes() {
             combined.write_names = WriteNames::Unspelled;
         }
+        if !info.raises_first {
+            combined.reached_defs.extend(effects.defs.iter().cloned());
+        }
         for name in effects.defs {
             if !combined.defs.contains(&name) {
                 combined.defs.push(name);
@@ -1003,11 +1008,16 @@ impl<'a> CfgBuilder<'a> {
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
         self.record_caller_frame_barrier(&direct_effects, &embedded_effects, embedded.opaque);
         self.record_alias_observed(&stmt, &embedded, &direct_effects, &embedded_effects);
-        if !(direct_effects.defs.is_empty() && embedded_effects.defs.is_empty()) {
+        let mut reached = direct_effects
+            .reached_defs
+            .iter()
+            .chain(&embedded_effects.reached_defs)
+            .peekable();
+        if reached.peek().is_some() {
             self.callee_writes
                 .entry(stmt.span())
                 .or_default()
-                .extend(direct_effects.defs.iter().chain(&embedded_effects.defs).cloned());
+                .extend(reached.cloned());
         }
         self.upvar_invalidated(stmt, &embedded, &direct_effects, &embedded_effects)
     }
@@ -1304,7 +1314,10 @@ impl<'a> CfgBuilder<'a> {
             names.append(&mut self.reached_callee_writes(script));
         }
         if !names.is_empty() {
-            self.callee_writes.entry(span).or_default().append(&mut names);
+            self.callee_writes
+                .entry(span)
+                .or_default()
+                .append(&mut names);
         }
     }
 
@@ -1322,7 +1335,13 @@ impl<'a> CfgBuilder<'a> {
             {
                 names.retain(|name| !args.contains(name));
             }
-            names.extend(self.callee_writes.get(&stmt.span()).into_iter().flatten().cloned());
+            names.extend(
+                self.callee_writes
+                    .get(&stmt.span())
+                    .into_iter()
+                    .flatten()
+                    .cloned(),
+            );
             if !matches!(stmt, Statement::UpFrame { .. }) {
                 for body in crate::ir_helpers::nested_bodies(stmt) {
                     names.append(&mut self.reached_callee_writes(body));
@@ -3718,6 +3737,7 @@ fn collect_procedure_upvars(
         alias_trace,
     );
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
+    info.raises_first = !info.is_empty() && upvar_info::leaves_before_effects(procedure, registry);
     info
 }
 

@@ -181,11 +181,13 @@ pub(super) enum OrderedEntry {
     SelectedScript,
 }
 
-/// What an earlier selected script in the block leaves of a bound place.
+/// What an earlier selected script in the block leaves of a place.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum EarlierScript {
-    /// The place is still bound.
+    /// The place is as it was.
     Keeps,
+    /// The place is bound, if the script ran.
+    Binds,
     /// The script may have unbound it.
     Unbinds,
     /// No replay of the statement says.
@@ -309,18 +311,15 @@ impl Analyser {
                 (name, projected),
             )
         });
-        if projected != fact
-            && fact == Existence::MayBound
-            && entry == OrderedEntry::SelectedScript
-        {
-            // The place was bound, and no statement since names it: only what
-            // an earlier script's replay shows it unbinding is evidence.
+        if projected != fact && entry == OrderedEntry::SelectedScript {
+            // No statement since the place's last binding names it, so only
+            // what an earlier script's replay shows of it is evidence.
             let mut entered = projected;
             for at in clobbers {
-                match earlier(at, name) {
-                    EarlierScript::Keeps => {}
-                    EarlierScript::Unbinds => return fact,
-                    EarlierScript::Unknown => entered = Existence::Pending,
+                match (earlier(at, name), fact) {
+                    (EarlierScript::Keeps, _) | (EarlierScript::Binds, Existence::MayBound) => {}
+                    (EarlierScript::Unknown, Existence::MayBound) => entered = Existence::Pending,
+                    _ => return fact,
                 }
             }
             return entered;
