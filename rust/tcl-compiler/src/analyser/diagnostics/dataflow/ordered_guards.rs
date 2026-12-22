@@ -83,6 +83,15 @@ struct Index {
     dynamic: Vec<usize>,
 }
 
+/// The words of a command that are not evidence of what it uses.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Skip {
+    /// The word it defines.
+    Defined,
+    /// The script the definer is in.
+    Body(usize),
+}
+
 /// The variables and commands some text uses.
 #[derive(Default)]
 struct Uses {
@@ -214,6 +223,14 @@ impl<'a> Guards<'a> {
         }
         let mut uses = Uses::default();
         self.text_uses(text, at, 0, &mut uses);
+        // `-constraints $c` is guarded by whatever constraints `c` may name.
+        for variable in &uses.names.clone() {
+            for word in self.constraints_in(variable) {
+                if self.constraint(word, holds, name, at) == Says::MayBeSet {
+                    return Says::MayBeSet;
+                }
+            }
+        }
         if self.closure(uses, None).contains(name) {
             Says::MayBeSet
         } else {
@@ -342,6 +359,29 @@ impl<'a> Guards<'a> {
         })
     }
 
+    /// The constraints a command that sets `variable` spells.
+    fn constraints_in(&self, variable: &str) -> impl Iterator<Item = &'a str> {
+        let index = self.index();
+        let mut words = Vec::new();
+        for &id in index.by_word.get(variable).into_iter().flatten() {
+            let definer = &index.definers[id];
+            if definer.role == Role::Other {
+                words.extend(
+                    self.slice(definer.command)
+                        .split(|c: char| c.is_whitespace() || matches!(c, '{' | '}' | '"'))
+                        .filter(|word| {
+                            index.by_word.get(*word).is_some_and(|ids| {
+                                ids.iter().any(|&id| {
+                                    matches!(index.definers[id].role, Role::Constraint(_))
+                                })
+                            })
+                        }),
+                );
+            }
+        }
+        words.into_iter()
+    }
+
     /// The variables `definer`, and whatever decides whether it runs, use.
     fn definer_rests_on(&self, id: usize) -> Rc<FxHashSet<String>> {
         if let Some(names) = self.rests_on.borrow().get(&id) {
@@ -401,7 +441,7 @@ impl<'a> Guards<'a> {
         let local = |scope: Option<usize>| scope.is_some_and(|scope| index.scopes[scope].local);
         self.span_uses(
             definer.command,
-            1,
+            Skip::Defined,
             definer.role == Role::Procedure || local(definer.scope),
             uses,
         );
@@ -413,13 +453,13 @@ impl<'a> Guards<'a> {
                 parent,
                 ..
             } = index.scopes[at];
-            self.span_uses(command, word, local(parent), uses);
+            self.span_uses(command, Skip::Body(word), local(parent), uses);
             scope = parent;
         }
     }
 
     /// What the command at `command`, less its word `skip`, uses.
-    fn span_uses(&self, command: Span, skip: usize, local: bool, uses: &mut Uses) {
+    fn span_uses(&self, command: Span, skip: Skip, local: bool, uses: &mut Uses) {
         let config = self.analyser.lexer_config();
         let mut found = Uses::default();
         for words in segment_commands_with_offset_and_config(self.slice(command), 0, config) {
@@ -436,7 +476,7 @@ impl<'a> Guards<'a> {
     fn command_uses(
         &self,
         command: &SegmentedCommand,
-        skip: Option<usize>,
+        skip: Option<Skip>,
         at: u32,
         depth: u32,
         uses: &mut Uses,
@@ -460,21 +500,40 @@ impl<'a> Guards<'a> {
             .registry
             .arg_indices_for_role(head, &args, ArgRole::Body);
         for word in variable_name_role_words(command, self.registry) {
-            if Some(word.word_index) != skip {
+            if skip != Some(Skip::Defined) || word.word_index != 1 {
                 uses.name(&word.word, false);
             }
         }
+        // `global x`, `info vars x`.
+        let takes_names = has(Traits::CREATES_SCOPE_ALIAS)
+            || self
+                .registry
+                .call_traits(head, &args)
+                .contains(Traits::CURRENT_FRAME_INTROSPECTION);
         for (index, text) in command.texts.iter().enumerate().skip(1) {
-            if Some(index) == skip {
-                continue;
+            // Of an enclosing command, only the words beside its scripts decide
+            // whether the script runs and over what.
+            let body = bodies.contains(&(index - 1));
+            match skip {
+                Some(Skip::Defined) if index == 1 => continue,
+                Some(Skip::Body(word)) if index == word || body => continue,
+                Some(Skip::Body(_)) => {
+                    for word in text
+                        .split_whitespace()
+                        .filter(|word| is_constraint_name(word))
+                    {
+                        uses.name(word, false);
+                    }
+                }
+                _ => {}
             }
             let braced = command.argv[index].kind == TokenType::Str
                 && command.single_token_word.get(index) == Some(&true);
             // A command of the document's own may take a variable's name.
-            if (spec.is_none() || has(Traits::CREATES_SCOPE_ALIAS)) && is_constraint_name(text) {
+            if (spec.is_none() || takes_names) && is_constraint_name(text) {
                 uses.name(text, spec.is_some());
             }
-            if bodies.contains(&(index - 1)) || (spec.is_none() && braced) {
+            if body || (spec.is_none() && braced) {
                 self.script_uses(text, at, depth + 1, uses);
             } else {
                 self.text_uses(text, at, depth, uses);

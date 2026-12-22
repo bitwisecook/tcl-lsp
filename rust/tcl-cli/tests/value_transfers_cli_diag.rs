@@ -188,6 +188,10 @@ fn w210_ordered_loops_bind_what_every_pass_binds_3154() {
             split("for {set i 0} {$i < 1} {incr i} {set z 1}\n        puts $z"),
             vec![],
         ),
+        (
+            split("set l {}\n        foreach x $l {set z 1}\n        puts $z"),
+            vec![(6, 14)],
+        ),
     ]);
 }
 
@@ -1914,6 +1918,8 @@ fn w210_a_caught_helper_that_writes_nothing_still_warns_3084() {
         ),
         (sets, "h a; catch {unset a}"),
         (sets, "h a; if {[clock seconds]} {unset a}"),
+        (sets, "if {[clock seconds]} {h a}"),
+        (sets, "switch [clock seconds] 1 {h a}"),
     ] {
         let line = u64::try_from(procs.lines().count()).unwrap() + 2;
         cases.push((
@@ -1929,6 +1935,14 @@ fn w210_a_caught_helper_that_writes_nothing_still_warns_3084() {
     cases.push((
         format!("{undone}catch {{h a; u a}}\nputs $a\n"),
         vec![(4, 6)],
+    ));
+    cases.push((
+        format!("{sets}catch {{if {{[clock seconds]}} {{h a}} else {{h a}}}}\nputs $a\n"),
+        vec![],
+    ));
+    cases.push((
+        format!("{sets}catch {{foreach x [list 1] {{h a}}}}\nputs $a\n"),
+        vec![],
     ));
     let fails = "proc h n {upvar 1 $n v; set v 1; error no}\n";
     cases.push((format!("{fails}catch {{h a}}\nputs $a\n"), vec![]));
@@ -1972,6 +1986,16 @@ fn w210_a_constraint_about_something_else_still_warns_3144() {
     ];
     let silent = [
         guarded(&c("info exists x"), "c && unix", "x"),
+        guarded(&c("llength [info vars x]"), "c", "x"),
+        guarded(
+            "foreach v {x y} {::tcltest::testConstraint has$v [info exists $v]}",
+            "hasx",
+            "x",
+        ),
+        format!(
+            "package require tcltest\n{}\nset g c\n::tcltest::test t d -constraints $g -body {{puts $x}}\n",
+            c("info exists x")
+        ),
         guarded(
             "::tcltest::testConstraint c \\\n    [info exists x]",
             "c",

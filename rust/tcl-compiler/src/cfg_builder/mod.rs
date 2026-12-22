@@ -1312,51 +1312,54 @@ impl<'a> CfgBuilder<'a> {
     /// `scripts` do to the names the procedures they reach write here.
     fn record_caught_steps(&mut self, span: Span, scripts: &[&Script]) {
         let mut steps = Vec::new();
+        let mut reached = false;
         for script in scripts {
-            self.caught_steps_of(script, true, &mut steps);
+            steps.extend(self.caught_steps_of(script, &mut reached));
         }
-        if steps.iter().any(|step| {
-            matches!(step, crate::cfg::CaughtStep::Call { writes, .. } if !writes.is_empty())
-        }) {
+        if reached {
             self.caught_steps.insert(span, steps);
         }
     }
 
-    fn caught_steps_of(
-        &self,
-        script: &Script,
-        always: bool,
-        steps: &mut Vec<crate::cfg::CaughtStep>,
-    ) {
+    fn caught_steps_of(&self, script: &Script, reached: &mut bool) -> Vec<crate::cfg::CaughtStep> {
         use crate::cfg::CaughtStep;
+        let mut steps = Vec::new();
         for stmt in &script.statements {
             if let Some(names) = destroyed_names(stmt, self.registry) {
                 steps.push(CaughtStep::Destroy(names));
-            } else {
-                let writes = self
-                    .callee_writes
-                    .get(&stmt.span())
-                    .cloned()
-                    .unwrap_or_default();
-                let unknown = matches!(stmt, Statement::Call { command, .. }
-                    if self.registry.get(command).is_none());
-                if unknown || !writes.is_empty() {
-                    steps.push(CaughtStep::Call {
-                        call: stmt.clone(),
-                        writes,
-                        always,
-                    });
-                }
             }
+            if let Some(writes) = self.callee_writes.get(&stmt.span()) {
+                *reached = true;
+                steps.push(CaughtStep::Call(stmt.clone(), writes.clone()));
+            }
+            let exhaustive = match stmt {
+                Statement::If { else_body, .. } => Some(else_body.is_some()),
+                Statement::Switch { default_body, .. } => Some(default_body.is_some()),
+                _ => None,
+            };
             if !matches!(stmt, Statement::UpFrame { .. }) {
-                for body in crate::ir_helpers::nested_bodies(stmt) {
-                    self.caught_steps_of(body, false, steps);
+                let bodies = crate::ir_helpers::nested_bodies(stmt);
+                let mut arms: Vec<_> = bodies
+                    .into_iter()
+                    .map(|body| self.caught_steps_of(body, reached))
+                    .collect();
+                // A loop that may run is taken to, and a nested `catch` ends
+                // only its own script.
+                if let Some(exhaustive) = exhaustive {
+                    steps.push(CaughtStep::Arms { arms, exhaustive });
+                } else {
+                    for arm in &mut arms {
+                        arm.retain(|step| *step != CaughtStep::Leave);
+                    }
+                    steps.extend(arms.into_iter().flatten());
                 }
             }
             if flow_facts_stmt_with_classes(stmt, &self.command_classes).1 != Completion::Normal {
+                steps.push(CaughtStep::Leave);
                 break;
             }
         }
+        steps
     }
 
     /// The statement that states the names a statement keeps its scripts in

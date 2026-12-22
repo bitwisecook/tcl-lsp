@@ -622,7 +622,7 @@ impl Reads<'_> {
         facts: Option<&Facts>,
     ) -> Option<bool> {
         let facts = facts?;
-        if self.may_have_trace || facts.values.is_empty() {
+        if self.unbind_evidence == UnbindEvidence::TracePossible || facts.values.is_empty() {
             return None;
         }
         let env = facts
@@ -1136,7 +1136,9 @@ impl Reads<'_> {
                     {
                         flow.normal = body.normal;
                     } else {
-                        if loop_condition.first != Some(false) {
+                        if loop_condition.first != Some(false)
+                            && !self.iterates_nothing(call, plan, args, flow.normal.as_ref())
+                        {
                             self.assume_a_pass_ran(&mut flow.normal, body.normal.as_ref());
                         }
                         self.refine_existence(&mut flow.normal, &loop_condition.edges.on_false);
@@ -1315,6 +1317,40 @@ impl Reads<'_> {
                             self.registry.own_surface_query(),
                         ) == Some(ScriptTiming::SameInvocation)
                 })
+            })
+    }
+
+    /// Whether a list loop walks a variable last set to an empty list.
+    fn iterates_nothing(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        plan: &tcl_registry::ClausePlan,
+        args: &[WordExpr],
+        facts: Option<&Facts>,
+    ) -> bool {
+        let Some(facts) = facts else {
+            return false;
+        };
+        let mut lists = plan
+            .clauses
+            .iter()
+            .filter(|clause| clause.timing == ClauseTiming::PerIteration)
+            .filter_map(|clause| {
+                clause.operand(ArgRole::LoopVarList)?;
+                clause.operand(ArgRole::Value)
+            })
+            .peekable();
+        lists.peek().is_some()
+            && self.unbind_evidence != UnbindEvidence::TracePossible
+            && lists.all(|list| {
+                let text = call.words.arguments().literal_at(list).or_else(|| {
+                    let WordExpr::Variable { spelling, .. } = args.get(list)? else {
+                        return None;
+                    };
+                    let name = crate::naming::normalise_var_name(spelling);
+                    facts.values.get(name).map(String::as_str)
+                });
+                text.is_some_and(|text| text.trim().is_empty())
             })
     }
 

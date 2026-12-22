@@ -840,62 +840,76 @@ fn certainly_binds(
 
 /// The names a `catch` or `try` kept opaque leaves written by a procedure its
 /// scripts reach, unless they stopped first (#3084).
-fn caught_opaque_writes(
-    fu: &crate::compilation_unit::FunctionUnit,
-    span: tcl_lexer::Span,
-    module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
-    registry: &tcl_registry::CommandRegistry,
-) -> HashSet<String> {
-    use crate::cfg::CaughtStep;
-    use tcl_registry::value_transfer::{BindingKind, Existence};
-    let mut held = HashSet::default();
-    let config = crate::dynamic_names::lexer_config_for(registry);
-    let view = (&config, registry.profile());
-    for step in fu.cfg.caught_steps.get(&span).into_iter().flatten() {
-        match step {
-            CaughtStep::Destroy(names) => held.retain(|name| !names.contains(name)),
-            CaughtStep::Call {
-                call,
-                writes,
-                always,
-            } => {
-                let steps = module.map_or_else(Vec::new, |module| {
-                    crate::value_transfer::summary_steps(module, &fu.name, call, view)
-                });
-                for name in writes {
-                    let step = steps.iter().find(|(place, _)| place == name);
-                    if step.is_none_or(|(_, step)| certainly_binds(*step, Existence::Unbound)) {
-                        held.insert(name.clone());
-                    } else if step.is_some_and(|(_, step)| {
-                        !certainly_binds(*step, Existence::Bound(BindingKind::Either))
-                    }) {
-                        held.remove(name);
+struct CaughtWrites<'a> {
+    module: Option<&'a crate::interprocedural::ModuleProcedures<'a>>,
+    function: &'a str,
+    registry: &'a tcl_registry::CommandRegistry,
+}
+
+impl CaughtWrites<'_> {
+    /// Fold `steps` into `held`, and say whether the script gets past them.
+    fn follow(&self, steps: &[crate::cfg::CaughtStep], held: &mut HashSet<String>) -> bool {
+        use crate::cfg::CaughtStep;
+        for step in steps {
+            match step {
+                CaughtStep::Leave => return false,
+                CaughtStep::Destroy(names) => held.retain(|name| !names.contains(name)),
+                CaughtStep::Call(call, writes) => self.call(call, writes, held),
+                CaughtStep::Arms { arms, exhaustive } => {
+                    let mut left: Option<HashSet<String>> = (!exhaustive).then(|| held.clone());
+                    for arm in arms {
+                        let mut after = held.clone();
+                        if self.follow(arm, &mut after) {
+                            left = Some(match left {
+                                Some(left) => left.intersection(&after).cloned().collect(),
+                                None => after,
+                            });
+                        }
                     }
-                }
-                if *always
-                    && module.is_some_and(|module| {
-                        crate::value_transfer::never_completes(module, &fu.name, call, view)
-                    })
-                {
-                    break;
+                    let Some(left) = left else {
+                        return false;
+                    };
+                    *held = left;
                 }
             }
         }
+        true
     }
-    held
+
+    fn call(
+        &self,
+        call: &crate::ir::Statement,
+        writes: &std::collections::BTreeSet<String>,
+        held: &mut HashSet<String>,
+    ) {
+        use tcl_registry::value_transfer::{BindingKind, Existence};
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        let steps = self.module.map_or_else(Vec::new, |module| {
+            let view = (&config, self.registry.profile());
+            crate::value_transfer::summary_steps(module, self.function, call, view)
+        });
+        for name in writes {
+            let step = steps.iter().find(|(place, _)| place == name);
+            if step.is_none_or(|(_, step)| certainly_binds(*step, Existence::Unbound)) {
+                held.insert(name.clone());
+            } else if step.is_some_and(|(_, step)| {
+                !certainly_binds(*step, Existence::Bound(BindingKind::Either))
+            }) {
+                held.remove(name);
+            }
+        }
+    }
 }
 
 /// The exception edges into the end of a flattened `catch` or `try` body, by
 /// handler block and name, that no longer count as leaving the name unset: a
 /// procedure the body reaches writes the name through `upvar`. Whether the
 /// body failed before that write is not known, so the name is not proven unset
-/// where the region ends (#3084). A write the body may undo, or can only reach
-/// past a call that never completes, is no such write.
+/// where the region ends (#3084). A write the body may undo is no such write.
 fn caught_callee_writes(
     fu: &crate::compilation_unit::FunctionUnit,
     considered: &HashSet<BlockId>,
     steps: &CallStepMap,
-    module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
     registry: &tcl_registry::CommandRegistry,
 ) -> FxHashMap<(BlockId, crate::ssa::Symbol), FxHashSet<BlockId>> {
     let mut caught: FxHashMap<_, FxHashSet<BlockId>> = FxHashMap::default();
@@ -909,8 +923,6 @@ fn caught_callee_writes(
             .map(crate::cfg::Block::successors)
             .unwrap_or_default()
     };
-    let config = crate::dynamic_names::lexer_config_for(registry);
-    let view = (&config, registry.profile());
     for entry in &fu.cfg.region_entries {
         let handler = entry.handler;
         let failures: FxHashSet<BlockId> = fu
@@ -960,26 +972,7 @@ fn caught_callee_writes(
                 Some((block, index, names))
             })
             .collect();
-        let never: Vec<_> = statements
-            .iter()
-            .filter(|(.., statement)| {
-                module.is_some_and(|module| {
-                    let call = &statement.statement;
-                    crate::value_transfer::never_completes(module, &fu.name, call, view)
-                })
-            })
-            .map(|&(block, index, _)| (block, index))
-            .collect();
         for (block, index, statement, names) in writers {
-            if never.iter().any(|&(at, before)| {
-                if at == block {
-                    before < index
-                } else {
-                    crate::loops::dominates(&fu.ssa, at, block)
-                }
-            }) {
-                continue;
-            }
             let after = reach(successors(&block));
             for (&symbol, &version) in &statement.defs {
                 let name = fu.ssa.var_name(symbol);
@@ -1023,7 +1016,7 @@ pub(super) fn build_phi_undef_index(
     let mut killed: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
     let mut may_defs: MayDefMap = FxHashMap::default();
     let commands = registry.unwrap_or_else(|| tcl_registry::default_registry());
-    let caught_writes = caught_callee_writes(fu, considered, steps, module, commands);
+    let caught_writes = caught_callee_writes(fu, considered, steps, commands);
     for &bn in considered {
         let Some(sblock) = ssa.blocks.get(&bn) else {
             continue;
@@ -1058,7 +1051,18 @@ pub(super) fn build_phi_undef_index(
                     registry.unwrap_or_else(|| tcl_registry::default_registry()),
                 );
                 let caught = crate::ssa::is_effect_marker(&s.statement)
-                    .then(|| caught_opaque_writes(fu, s.statement.span(), module, commands));
+                    .then(|| fu.cfg.caught_steps.get(&s.statement.span()))
+                    .flatten()
+                    .map(|steps| {
+                        let mut held = HashSet::default();
+                        CaughtWrites {
+                            module,
+                            function: &fu.name,
+                            registry: commands,
+                        }
+                        .follow(steps, &mut held);
+                        held
+                    });
                 for symbol in &s.may_defs {
                     let name = ssa.var_name(*symbol);
                     if refreshed.iter().any(|base| base == name)

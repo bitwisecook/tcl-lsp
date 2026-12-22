@@ -788,18 +788,6 @@ pub(crate) fn summary_steps(
     }
 }
 
-/// Whether `statement` calls a procedure whose summary never completes
-/// normally.
-pub(crate) fn never_completes(
-    module: &crate::interprocedural::ModuleProcedures<'_>,
-    function: &str,
-    statement: &Statement,
-    view: (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
-) -> bool {
-    statement_transfer(module, function, statement, view)
-        == Some(crate::interprocedural::CallTransfer::Never)
-}
-
 /// The transfer summary of a call statement's callee, resolved from
 /// `function` under the shared lattice's trust.
 fn statement_transfer(

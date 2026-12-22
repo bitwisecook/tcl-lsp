@@ -355,18 +355,19 @@ pub(crate) enum DiagnosticCallFrame {
 /// One step of a script kept opaque ([`Function::caught_steps`]).
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum CaughtStep {
-    /// A call the registry does not know, with the [`Function::callee_writes`]
-    /// of it. `always` when the script runs it whenever it gets there.
-    Call {
-        /// The call.
-        call: crate::ir::Statement,
-        /// The names it writes.
-        writes: std::collections::BTreeSet<String>,
-        /// Whether no branch or loop guards it.
-        always: bool,
-    },
+    /// A call, with its [`Function::callee_writes`].
+    Call(crate::ir::Statement, std::collections::BTreeSet<String>),
     /// The script destroys these names.
     Destroy(Vec<String>),
+    /// One of these scripts runs, or, unless `exhaustive`, none.
+    Arms {
+        /// What each script does.
+        arms: Vec<Vec<CaughtStep>>,
+        /// Whether one is certain to run.
+        exhaustive: bool,
+    },
+    /// The script leaves here.
+    Leave,
 }
 
 /// A complete control-flow graph for a single procedure or top-level script.
