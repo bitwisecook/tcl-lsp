@@ -352,6 +352,23 @@ pub(crate) enum DiagnosticCallFrame {
     Caller,
 }
 
+/// One step of a script kept opaque ([`Function::caught_steps`]).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum CaughtStep {
+    /// A call the registry does not know, with the [`Function::callee_writes`]
+    /// of it. `always` when the script runs it whenever it gets there.
+    Call {
+        /// The call.
+        call: crate::ir::Statement,
+        /// The names it writes.
+        writes: std::collections::BTreeSet<String>,
+        /// Whether no branch or loop guards it.
+        always: bool,
+    },
+    /// The script destroys these names.
+    Destroy(Vec<String>),
+}
+
 /// A complete control-flow graph for a single procedure or top-level script.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Function {
@@ -415,9 +432,11 @@ pub struct Function {
     /// Post-dispatch effects of literal calls for the read-before-set verdict.
     pub(crate) diagnostic_call_frames: FxHashMap<Span, DiagnosticCallFrame>,
     /// The names of this frame that a procedure each statement reaches writes
-    /// through `upvar`. For a `catch` or `try` kept opaque, those its scripts
-    /// reach and leave written.
+    /// through `upvar`.
     pub(crate) callee_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// For each `catch` or `try` kept opaque whose scripts reach such a
+    /// procedure, what they do to those names, in order.
+    pub(crate) caught_steps: FxHashMap<Span, Vec<CaughtStep>>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -511,6 +530,7 @@ impl Function {
             rebound_command_bindings: FxHashSet::default(),
             diagnostic_call_frames: FxHashMap::default(),
             callee_writes: FxHashMap::default(),
+            caught_steps: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),

@@ -481,6 +481,7 @@ pub(crate) struct CfgBuilder<'a> {
     rebound_command_bindings: FxHashSet<Span>,
     diagnostic_call_frames: FxHashMap<Span, crate::cfg::DiagnosticCallFrame>,
     callee_writes: FxHashMap<Span, BTreeSet<String>>,
+    caught_steps: FxHashMap<Span, Vec<crate::cfg::CaughtStep>>,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -646,6 +647,7 @@ impl<'a> CfgBuilder<'a> {
             rebound_command_bindings: FxHashSet::default(),
             diagnostic_call_frames: FxHashMap::default(),
             callee_writes: FxHashMap::default(),
+            caught_steps: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
@@ -1306,52 +1308,55 @@ impl<'a> CfgBuilder<'a> {
         effects
     }
 
-    /// Record against `span`, a `catch` or `try` kept opaque, the names the
-    /// procedures its `scripts` reach write in this frame.
-    fn record_caught_callee_writes(&mut self, span: Span, scripts: &[&Script]) {
-        let mut names = BTreeSet::new();
+    /// Record against `span`, a `catch` or `try` kept opaque, what its
+    /// `scripts` do to the names the procedures they reach write here.
+    fn record_caught_steps(&mut self, span: Span, scripts: &[&Script]) {
+        let mut steps = Vec::new();
         for script in scripts {
-            names.append(&mut self.reached_callee_writes(script));
+            self.caught_steps_of(script, true, &mut steps);
         }
-        if !names.is_empty() {
-            self.callee_writes
-                .entry(span)
-                .or_default()
-                .append(&mut names);
+        if steps.iter().any(|step| {
+            matches!(step, crate::cfg::CaughtStep::Call { writes, .. } if !writes.is_empty())
+        }) {
+            self.caught_steps.insert(span, steps);
         }
     }
 
-    /// The names the procedures `script` reaches write in this frame, less
-    /// those a later command of it destroys. Nothing after a command that
-    /// never completes is reached.
-    fn reached_callee_writes(&self, script: &Script) -> BTreeSet<String> {
-        let mut names = BTreeSet::new();
+    fn caught_steps_of(
+        &self,
+        script: &Script,
+        always: bool,
+        steps: &mut Vec<crate::cfg::CaughtStep>,
+    ) {
+        use crate::cfg::CaughtStep;
         for stmt in &script.statements {
-            if let Statement::Call { command, args, .. } = stmt
-                && self
-                    .registry
-                    .get(command)
-                    .is_some_and(|spec| spec.traits.contains(Traits::DESTROYS_VARIABLE))
-            {
-                names.retain(|name| !args.contains(name));
-            }
-            names.extend(
-                self.callee_writes
+            if let Some(names) = destroyed_names(stmt, self.registry) {
+                steps.push(CaughtStep::Destroy(names));
+            } else {
+                let writes = self
+                    .callee_writes
                     .get(&stmt.span())
-                    .into_iter()
-                    .flatten()
-                    .cloned(),
-            );
+                    .cloned()
+                    .unwrap_or_default();
+                let unknown = matches!(stmt, Statement::Call { command, .. }
+                    if self.registry.get(command).is_none());
+                if unknown || !writes.is_empty() {
+                    steps.push(CaughtStep::Call {
+                        call: stmt.clone(),
+                        writes,
+                        always,
+                    });
+                }
+            }
             if !matches!(stmt, Statement::UpFrame { .. }) {
                 for body in crate::ir_helpers::nested_bodies(stmt) {
-                    names.append(&mut self.reached_callee_writes(body));
+                    self.caught_steps_of(body, false, steps);
                 }
             }
             if flow_facts_stmt_with_classes(stmt, &self.command_classes).1 != Completion::Normal {
                 break;
             }
         }
-        names
     }
 
     /// The statement that states the names a statement keeps its scripts in
@@ -2605,6 +2610,7 @@ impl<'a> CfgBuilder<'a> {
         func.rebound_command_bindings = std::mem::take(&mut self.rebound_command_bindings);
         func.diagnostic_call_frames = std::mem::take(&mut self.diagnostic_call_frames);
         func.callee_writes = std::mem::take(&mut self.callee_writes);
+        func.caught_steps = std::mem::take(&mut self.caught_steps);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
@@ -3530,7 +3536,7 @@ impl<'a> CfgBuilder<'a> {
         ) {
             self.block_mut(current).statements.push(effect);
         }
-        self.record_caught_callee_writes(*span, &[body]);
+        self.record_caught_steps(*span, &[body]);
         let mut catch_defs: Vec<String> = result_var.iter().chain(options_var).cloned().collect();
         dedup_preserve_order(&mut catch_defs);
         // Preserve ``tokens`` on the synthetic ``Statement::Call``
@@ -3605,7 +3611,7 @@ impl<'a> CfgBuilder<'a> {
             ) {
                 self.block_mut(current).statements.push(effect);
             }
-            self.record_caught_callee_writes(*span, &scripts);
+            self.record_caught_steps(*span, &scripts);
             self.block_mut(current).statements.push(Statement::Call {
                 span: *span,
                 command: "try".into(),
@@ -3623,6 +3629,17 @@ impl<'a> CfgBuilder<'a> {
 
         self.lower_try(stmt, current)
     }
+}
+
+/// The names a statement that destroys variables names, `None` for any other.
+pub(crate) fn destroyed_names(stmt: &Statement, registry: &CommandRegistry) -> Option<Vec<String>> {
+    let Statement::Call { command, args, .. } = stmt else {
+        return None;
+    };
+    registry
+        .get(command)
+        .is_some_and(|spec| spec.traits.contains(Traits::DESTROYS_VARIABLE))
+        .then(|| args.clone())
 }
 
 // Public API
@@ -3737,7 +3754,11 @@ fn collect_procedure_upvars(
         alias_trace,
     );
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
-    info.raises_first = !info.is_empty() && upvar_info::leaves_before_effects(procedure, registry);
+    let classes = CfgCommandClasses::from_registry(registry);
+    info.raises_first = !info.is_empty()
+        && upvar_info::leaves_before_writing(procedure, registry, |statement| {
+            flow_facts_stmt_with_classes(statement, &classes).1 != Completion::Normal
+        });
     info
 }
 

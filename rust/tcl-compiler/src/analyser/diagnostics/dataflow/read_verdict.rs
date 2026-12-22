@@ -302,7 +302,7 @@ impl Analyser {
             _ => fact,
         };
         let start = defining.map_or(0, |(at, _)| at + 1);
-        let mut clobbers = (start..index).filter(|&at| {
+        let mut clobbers = (start..index).rev().filter(|&at| {
             crate::sccp::may_clobber_existence(
                 &body.statements[at].statement,
                 (&fu.ssa, &fu.cfg),
@@ -317,7 +317,8 @@ impl Analyser {
             let mut entered = projected;
             for at in clobbers {
                 match (earlier(at, name), fact) {
-                    (EarlierScript::Keeps, _) | (EarlierScript::Binds, Existence::MayBound) => {}
+                    (EarlierScript::Keeps, _) => {}
+                    (EarlierScript::Binds, Existence::MayBound) => break,
                     (EarlierScript::Unknown, Existence::MayBound) => entered = Existence::Pending,
                     _ => return fact,
                 }

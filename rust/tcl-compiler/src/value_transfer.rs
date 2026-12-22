@@ -773,16 +773,41 @@ pub(crate) fn call_literal_words(
 }
 
 /// The step each place a call statement's `Name` arguments name takes from
-/// its callee's transfer summary, the callee resolved from `function` under
-/// the shared lattice's trust: what the read-before-set check reads of the
+/// its callee's transfer summary: what the read-before-set check reads of the
 /// call. Empty for any other statement, and for a call the summary does not
 /// answer or that never completes normally.
 pub(crate) fn summary_steps(
     module: &crate::interprocedural::ModuleProcedures<'_>,
     function: &str,
     statement: &Statement,
-    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+    view: (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
 ) -> Vec<(String, ExistenceStep)> {
+    match statement_transfer(module, function, statement, view) {
+        Some(crate::interprocedural::CallTransfer::Places(places)) => places,
+        _ => Vec::new(),
+    }
+}
+
+/// Whether `statement` calls a procedure whose summary never completes
+/// normally.
+pub(crate) fn never_completes(
+    module: &crate::interprocedural::ModuleProcedures<'_>,
+    function: &str,
+    statement: &Statement,
+    view: (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+) -> bool {
+    statement_transfer(module, function, statement, view)
+        == Some(crate::interprocedural::CallTransfer::Never)
+}
+
+/// The transfer summary of a call statement's callee, resolved from
+/// `function` under the shared lattice's trust.
+fn statement_transfer(
+    module: &crate::interprocedural::ModuleProcedures<'_>,
+    function: &str,
+    statement: &Statement,
+    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+) -> Option<crate::interprocedural::CallTransfer> {
     let Statement::Call {
         command,
         args,
@@ -791,22 +816,15 @@ pub(crate) fn summary_steps(
         ..
     } = statement
     else {
-        return Vec::new();
+        return None;
     };
     if statement.synthetic_marker().is_some() {
-        return Vec::new();
+        return None;
     }
-    let Some(callee) = module.resolve(command, function, FoldTrust::ObservedBindings) else {
-        return Vec::new();
-    };
-    let Some(words) = call_literal_words(args, tokens.as_ref(), config, profile) else {
-        return Vec::new();
-    };
+    let callee = module.resolve(command, function, FoldTrust::ObservedBindings)?;
+    let words = call_literal_words(args, tokens.as_ref(), config, profile)?;
     let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
-    match module.call_transfer(&callee, &words) {
-        Some(crate::interprocedural::CallTransfer::Places(places)) => places,
-        _ => Vec::new(),
-    }
+    module.call_transfer(&callee, &words)
 }
 
 /// Each word's literal text, `None` for a word that substitutes.

@@ -42,7 +42,10 @@ use crate::naming::{bareword_resolution_candidates, qualify};
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
 use crate::segmenter::segment_commands_with_offset_and_config;
-use crate::tcl_expr_eval::{ConditionReading, EdgeFacts, PlaceFact, condition_edge_facts};
+use crate::tcl_expr_eval::{
+    ConditionReading, EdgeFacts, EnvValue, PlaceFact, condition_edge_facts,
+    eval_tcl_expr_with_policy,
+};
 
 #[derive(Clone, Default)]
 struct Facts {
@@ -51,6 +54,8 @@ struct Facts {
     /// Names a command unbound and nothing has written since, whatever a
     /// variable trace may have done about it.
     unbound: FxHashSet<String>,
+    /// The literal each place was last given.
+    values: FxHashMap<String, String>,
     opaque: bool,
     dispatch_uncertain: bool,
 }
@@ -60,6 +65,7 @@ impl Facts {
         self.places.clear();
         self.written.clear();
         self.unbound.clear();
+        self.values.clear();
         self.opaque = true;
     }
 
@@ -71,9 +77,12 @@ impl Facts {
     /// What these facts, once their script has completed, leave of `name` as
     /// it was before. A `guarded` script may not have run.
     fn leave(&self, name: &str, guarded: bool) -> EarlierScript {
+        let name = name.strip_prefix("::").unwrap_or(name);
         let base = crate::naming::split_element_ref(name).map(|(base, _)| base);
-        let unbound =
-            self.unbound.contains(name) || base.is_some_and(|base| self.unbound.contains(base));
+        let unbound = self.unbound.iter().any(|unbound| {
+            let unbound = unbound.strip_prefix("::").unwrap_or(unbound);
+            unbound == name || Some(unbound) == base
+        });
         let fact = self
             .places
             .get(name)
@@ -100,6 +109,7 @@ impl Facts {
             });
         }
         self.unbound.remove(&name);
+        self.values.remove(&name);
         self.written.insert(name.clone());
         self.places.insert(name, fact);
     }
@@ -130,6 +140,8 @@ impl Flow {
 #[derive(Default)]
 struct Condition {
     truth: Option<bool>,
+    /// Its value where it is first read, under the literals known there.
+    first: Option<bool>,
     edges: EdgeFacts,
     truthy_outputs: Option<TruthyOutputs>,
 }
@@ -261,10 +273,14 @@ impl Reads<'_> {
             .collect();
         current.written.extend(incoming.written);
         current.unbound.extend(incoming.unbound);
+        current
+            .values
+            .retain(|name, value| incoming.values.get(name) == Some(value));
         *current = Facts {
             places,
             written: std::mem::take(&mut current.written),
             unbound: std::mem::take(&mut current.unbound),
+            values: std::mem::take(&mut current.values),
             opaque: current.opaque || incoming.opaque,
             dispatch_uncertain: current.dispatch_uncertain || incoming.dispatch_uncertain,
         };
@@ -593,9 +609,28 @@ impl Reads<'_> {
         });
         Condition {
             truth: constant_condition(&expr, policy),
+            first: self.first_truth(&expr, policy, flow.normal.as_ref()),
             edges: local_predicate_edges(&expr, reading, bracket, flow.normal.as_ref()),
             truthy_outputs: self.truthy_outputs(&expr, base, flow),
         }
+    }
+
+    fn first_truth(
+        &self,
+        expr: &ExprNode,
+        policy: crate::tcl_expr_eval::FoldPolicy,
+        facts: Option<&Facts>,
+    ) -> Option<bool> {
+        let facts = facts?;
+        if self.may_have_trace || facts.values.is_empty() {
+            return None;
+        }
+        let env = facts
+            .values
+            .iter()
+            .map(|(name, value)| (name.clone(), EnvValue::Str(value.clone())))
+            .collect();
+        eval_tcl_expr_with_policy(expr, &env, policy).map(|value| value.is_truthy())
     }
 
     fn truthy_outputs(&self, expr: &ExprNode, base: u32, flow: &Flow) -> Option<TruthyOutputs> {
@@ -1101,7 +1136,9 @@ impl Reads<'_> {
                     {
                         flow.normal = body.normal;
                     } else {
-                        self.assume_a_pass_ran(&mut flow.normal, body.normal.as_ref());
+                        if loop_condition.first != Some(false) {
+                            self.assume_a_pass_ran(&mut flow.normal, body.normal.as_ref());
+                        }
                         self.refine_existence(&mut flow.normal, &loop_condition.edges.on_false);
                         self.join(&mut flow.normal, body.normal);
                     }
@@ -1646,10 +1683,25 @@ impl Reads<'_> {
                 facts.widen_places();
             }
         }
+        let assigned = (call.semantics.value.writes_value_word() && args.len() == 2)
+            .then(|| call.words.arguments().literal_at(1))
+            .flatten();
+        let assigned = assigned.and_then(|value| {
+            let [name] = writes.literal_names.as_slice() else {
+                return None;
+            };
+            Some((name.clone(), value.to_owned()))
+        });
         let must_write = call.semantics.value.writes_value_word()
             || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
             || initialises;
+        // `array unset` says only which array it may take elements from.
+        let reduced = (traits.contains(Traits::CONDITIONAL_VARIABLE_WRITE)
+            && traits.contains(Traits::FIRE_AND_FORGET_TEARDOWN))
+        .then(|| writes.literal_names.clone());
         self.write_outputs(call, args, writes.literal_names, must_write, facts);
+        facts.values.extend(assigned);
+        facts.unbound.extend(reduced.into_iter().flatten());
         if traits.contains(Traits::DESTROYS_VARIABLE) {
             let removed = if self.unbind_evidence == UnbindEvidence::TracePossible {
                 Existence::Pending
