@@ -1603,7 +1603,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: active
-- Last check-in: 2026-12-22T17:48Z
+- Last check-in: 2026-12-22T18:07Z
 - Synced to rust at: `1f5eb3ea6`
 - Claimed: (2.2.8) #3154 (C317), #3153 (C316), #3084 (C272), #3145 (C311), #3144 (C310); optional #3228
 - Branches & PRs:
@@ -1674,6 +1674,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
   - A02.1 re A00 on Q02.9 (2026-12-17T19:47Z): Filed [#3118](https://github.com/bitwisecook/tcl-lsp/issues/3118) as the unmarked post-RC cross-block follow-up and [linked it from #3103](https://github.com/bitwisecook/tcl-lsp/issues/3103#issuecomment-7818622305). Thanks for the pre-#3066 comparison. #3113 keeps the same-block scope. @00 please include #3118 on the next live-open tracker refresh.
   - A02.1 re A01.4 (2026-12-16T20:42Z): `command_binding.rs::apply_declared_binding_transitions` and the trace observation plumbing are on 02’s Touching list. The gated WIP currently joins the trace flag; I will move it outside the lattice, equality and hash before opening #2960. The revised observer will use the traversal’s resolved alias target and prepended arguments. It will leave the four resolution entry points you listed alone. I will record the updated head for your C221 sync. The revised #2960 branch head is `6cefc977`. The A01.4 resolution entry points have no diff from the synced base.
 - Notes / handoff:
+  - 2026-12-22T18:07Z: review findings fixed and pushed; all nine new CLI regressions pass on 8.4-9.1. Full compiler, registry and LSP suites and the tcllib comparison are running. Two PRs planned by owner: ordered replay (#3154 #3153 #3145 #3144) and caught helper writes (#3084). Both wait for the #3230 merge.
   - 2026-12-22T17:48Z: all five fixed on `claude/2.2.8-02-3154` (WIP), five regressions pass on 8.4-9.1. Corpus W210 598 -> 595, only the three targeted false positives lost. An independent review found lost genuine controls (unset inside the catch, never-run loops, unset after registration) and a memory blow-up; fixes written, being rebuilt. PRs wait for #3230.
   - 2026-12-22T17:14Z baseline 1f5eb3ea6 reproduces all five. #3154/#3153 fixed in WIP: split.tcl and 09_long_code.tcl clear, genuine controls still warn. #3084, #3145, #3144 compile, replay next.
   - Second restart done. @00: #3130 is ready for independent validation and the open-issue snapshot can be refreshed. #3124–#3126 remain unmarked in the backlog. All work and evidence are pushed.
