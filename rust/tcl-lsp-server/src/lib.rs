@@ -317,6 +317,10 @@ struct DocumentState {
     /// Facts before a cold-open index seed, retained until diagnostics
     /// can wake callers that ran while the provider's slot was missing.
     diagnostic_index_baseline: Option<Arc<IndexedDiagnosticFacts>>,
+    /// An edit has landed since the workspace-index slot was written. The slot
+    /// keeps the previous revision's facts until diagnostics republish, even
+    /// though [`Self::publication`] is `Indexed`.
+    index_behind: bool,
     /// A persisted diagnostic replay committed for this open revision.
     #[cfg(not(target_family = "wasm"))]
     diagnostic_replay: DiagnosticReplay,
@@ -356,6 +360,7 @@ impl DocumentState {
             view_only: false,
             publication: DocumentPublication::Indexed,
             diagnostic_index_baseline: None,
+            index_behind: false,
             #[cfg(not(target_family = "wasm"))]
             diagnostic_replay: DiagnosticReplay::None,
             dialect_resolution_generation: 0,
@@ -380,6 +385,7 @@ impl DocumentState {
             view_only: false,
             publication: DocumentPublication::Indexed,
             diagnostic_index_baseline: None,
+            index_behind: false,
             #[cfg(not(target_family = "wasm"))]
             diagnostic_replay: DiagnosticReplay::None,
             dialect_resolution_generation: 0,
@@ -432,6 +438,7 @@ impl DocumentState {
 
     fn bump_revision(&mut self, version: i32) {
         self.bump_analysis_generation();
+        self.index_behind = true;
         self.version = Some(version);
     }
 
@@ -1352,7 +1359,6 @@ impl<T> TrackedRwLock<T> {
         }
     }
 
-    #[cfg(test)]
     #[track_caller]
     fn try_read(&self) -> Result<TrackedReadGuard<'_, T>, tokio::sync::TryLockError> {
         let site = std::panic::Location::caller();
@@ -7645,9 +7651,10 @@ async fn publish_diagnostics_result(
         let (change, mut consumers) = {
             docs.retag("publish_diagnostics_result: index update");
             let previous = IndexedDiagnosticFacts::capture(&index, delivery.uri.as_str());
-            let baseline = docs
-                .get_mut(delivery.uri)
-                .and_then(|doc| doc.diagnostic_index_baseline.take());
+            let baseline = docs.get_mut(delivery.uri).and_then(|doc| {
+                doc.index_behind = false;
+                doc.diagnostic_index_baseline.take()
+            });
             if orphaned {
                 index.remove_document(delivery.uri.as_str());
             } else {
@@ -11079,6 +11086,7 @@ impl Backend {
                 .expect("the document cannot disappear while its map is locked");
             doc.publication = DocumentPublication::Indexed;
             doc.diagnostic_index_baseline = Some(Arc::new(baseline));
+            doc.index_behind = false;
             drop(documents);
             self.live_publication_advanced.notify_waiters();
             drop(class_factory_generation);
@@ -11163,6 +11171,7 @@ impl Backend {
                 .get_mut(uri)
                 .expect("the document cannot disappear while its map is locked");
             doc.publication = DocumentPublication::Indexed;
+            doc.index_behind = false;
             if filled_missing_slot && doc.diagnostic_index_baseline.is_none() {
                 doc.diagnostic_index_baseline = Some(Arc::default());
             }
@@ -17071,7 +17080,7 @@ impl Backend {
             None => format!("::{new_name}"),
         };
         let candidates: Vec<String> = {
-            let (_rehoming_guard, index) = self.settled_index().await;
+            let index = self.settled_index().await;
             // Collision gate: renaming onto a namespace that already exists
             // merges two namespaces into one, silently moving every name in
             // this one into a namespace that already has its own contents.
@@ -17280,7 +17289,7 @@ impl Backend {
             return Ok(changes);
         }
         let candidates: Vec<String> = {
-            let (_rehoming_guard, index) = self.settled_index().await;
+            let index = self.settled_index().await;
             let namespace = cell.rsplit_once("::").map_or("::", |(ns, _)| ns);
             let new_cell = format!("{namespace}::{new_name}");
             // Collision gate: the target cell already exists, so the rename
@@ -23809,22 +23818,18 @@ impl Backend {
         guard
     }
 
-    /// [`Self::rehomed_index_guard`] once the index holds the whole workspace:
-    /// the first folder scan is done and every open document's live revision is
-    /// published.
+    /// A private copy of the workspace index holding every document's current
+    /// facts, for a query that must not miss one.
     ///
-    /// `didOpen` empties a document's index slot until its analysis lands, so
-    /// an index read in that window silently omits the document. That is a
-    /// transient miss for navigation, but a rename would edit the rest of the
-    /// program and leave the declaration behind. The check and the returned
-    /// index read are taken under the document map, so a document opened
-    /// meanwhile cannot empty its slot in between.
-    async fn settled_index(
-        &self,
-    ) -> (
-        tokio::sync::MutexGuard<'_, ()>,
-        TrackedReadGuard<'_, core_workspace_index::WorkspaceIndex>,
-    ) {
+    /// The shared index lags in three ways that navigation tolerates and a
+    /// rename cannot, because it would edit the rest of the program and leave
+    /// the declaration behind: the first folder scan may still be running,
+    /// `didOpen` empties a slot until its analysis lands, and an edited
+    /// document keeps its previous facts until diagnostics republish. The first
+    /// two are waited for. The third is analysed into the copy only, since the
+    /// diagnostics publish compares against the facts it replaces, and may
+    /// never run when diagnostics are off.
+    async fn settled_index(&self) -> core_workspace_index::WorkspaceIndex {
         self.wait_for_workspace_scan().await;
         loop {
             let advanced = self.live_publication_advanced.notified();
@@ -23832,17 +23837,67 @@ impl Backend {
             advanced.as_mut().enable();
             let rehoming_guard = self.rehomed_index_guard().await;
             let docs = self.documents.lock("settled_index").await;
-            if docs
-                .values()
-                .all(|doc| doc.outside_index() || doc.publication.indexed())
-            {
-                let index = self.workspace_index.read().await;
-                return (rehoming_guard, index);
+            let in_index = || docs.iter().filter(|(_, doc)| !doc.outside_index());
+            if !in_index().all(|(_, doc)| doc.publication.indexed()) {
+                drop(docs);
+                // The pending publisher needs the re-homing gate.
+                drop(rehoming_guard);
+                crate::transport_liveness::await_outside_request_admission(advanced).await;
+                continue;
             }
+            // Only tried under the map: parking here would stall every edit.
+            let Ok(index) = self.workspace_index.try_read() else {
+                drop(docs);
+                drop(self.workspace_index.read().await);
+                continue;
+            };
+            let mut snapshot = (*index).clone();
+            drop(index);
+            let behind: Vec<(Uri, DocumentState)> = in_index()
+                .filter(|(_, doc)| doc.index_behind)
+                .map(|(uri, doc)| (uri.clone(), doc.clone().normalised_for_analysis()))
+                .collect();
             drop(docs);
-            // The pending publisher needs the re-homing gate.
-            drop(rehoming_guard);
-            crate::transport_liveness::await_outside_request_admission(advanced).await;
+            for (uri, doc) in behind {
+                self.overlay_live_facts(&mut snapshot, &uri, &doc).await;
+            }
+            return snapshot;
+        }
+    }
+
+    /// Replace `uri`'s records in a private index copy with those of its live
+    /// text, under the source-site views it is indexed with.
+    async fn overlay_live_facts(
+        &self,
+        index: &mut core_workspace_index::WorkspaceIndex,
+        uri: &Uri,
+        doc: &DocumentState,
+    ) {
+        let seeds = self
+            .rehomed_source_seeds
+            .lock()
+            .await
+            .get(uri.as_str())
+            .cloned()
+            .unwrap_or_else(|| vec![Self::STANDALONE_SEED.to_owned()]);
+        let resource = self.resource_analyser_inputs(Some(uri)).await;
+        let Some(views) = self
+            .collect_rehomed_seeds(
+                uri,
+                doc,
+                Some(doc.revision),
+                &seeds,
+                &resource,
+                #[cfg(not(target_family = "wasm"))]
+                None,
+            )
+            .await
+        else {
+            return;
+        };
+        index.remove_document(uri.as_str());
+        for view in views {
+            index.add_disk_seed(uri.as_str(), view);
         }
     }
 
@@ -23914,7 +23969,7 @@ impl Backend {
         analyses: Vec<core_workspace_index::DiskIndexSeed>,
     ) -> bool {
         loop {
-            let docs = self.documents.lock("refresh_source_rehoming_publish").await;
+            let mut docs = self.documents.lock("refresh_source_rehoming_publish").await;
             let current = match open_revision {
                 Some(revision) => docs.get(uri).is_some_and(|current| {
                     current.publication == DocumentPublication::Indexed
@@ -23935,6 +23990,9 @@ impl Backend {
             index.remove_document(uri.as_str());
             for analysis in analyses {
                 index.add_disk_seed(uri.as_str(), analysis);
+            }
+            if let Some(doc) = docs.get_mut(uri) {
+                doc.index_behind = false;
             }
             return true;
         }
@@ -49259,6 +49317,7 @@ proc p {} {
         register(&backend, &app, app_src).await;
         let analysis = Arc::new(Analyser::new().analyse(app_src, "tcl8.6").clone());
 
+        backend.workspace_scan_ready.mark_started();
         let scan_guard = backend.workspace_scan_gate.lock().await;
         let query_backend = Arc::clone(&backend);
         let query_app = app.clone();
@@ -49282,6 +49341,7 @@ proc p {} {
         .await
         .expect("the waiting query must not hold rehoming_gate");
         drop(rehoming_guard);
+        backend.workspace_scan_ready.mark_complete();
         drop(scan_guard);
 
         let symbols = crate::rt::timeout(std::time::Duration::from_secs(2), query)
@@ -49834,6 +49894,69 @@ proc p {} {
         }
     }
 
+    /// An edited document keeps its previous facts in the shared index until
+    /// diagnostics republish. A rename sent before then must see the edit, and
+    /// must leave the shared index for that publish to compare against.
+    #[tokio::test]
+    async fn namespace_level_renames_see_an_edit_the_index_does_not_3017() {
+        let backend = test_backend();
+        let declaring = Uri::from_str("file:///rename-3017/edited-a.tcl").unwrap();
+        let edited = Uri::from_str("file:///rename-3017/edited-b.tcl").unwrap();
+        let declaration = "namespace eval ::pkg { variable version 1 }\n";
+        register(&backend, &declaring, declaration).await;
+        register(&backend, &edited, "set unrelated 1\n").await;
+        let edit = async |version, text: &str| {
+            backend
+                .did_change(DidChangeTextDocumentParams {
+                    text_document: tower_lsp_server::ls_types::VersionedTextDocumentIdentifier {
+                        uri: edited.clone(),
+                        version,
+                    },
+                    content_changes: vec![
+                        tower_lsp_server::ls_types::TextDocumentContentChangeEvent {
+                            range: None,
+                            range_length: None,
+                            text: text.to_owned(),
+                        },
+                    ],
+                })
+                .await;
+        };
+        let rename = async |character| {
+            backend
+                .rename(RenameParams {
+                    text_document_position: TextDocumentPositionParams {
+                        text_document: TextDocumentIdentifier {
+                            uri: declaring.clone(),
+                        },
+                        position: Position { line: 0, character },
+                    },
+                    new_name: "fresh".to_owned(),
+                    work_done_progress_params: WorkDoneProgressParams::default(),
+                })
+                .await
+        };
+
+        edit(2, "puts $::pkg::version\n").await;
+        let changes = rename(32)
+            .await
+            .expect("the rename is allowed")
+            .and_then(|edit| edit.changes)
+            .unwrap_or_default();
+        assert!(
+            changes.contains_key(&declaring) && changes.contains_key(&edited),
+            "{changes:?}",
+        );
+
+        edit(3, "namespace eval ::pkg { variable fresh 2 }\n").await;
+        let refusal = rename(32).await.expect_err("the new name is taken");
+        assert!(refusal.message.contains("already declared"), "{refusal:?}");
+
+        edit(4, "namespace eval ::fresh {}\n").await;
+        let refusal = rename(18).await.expect_err("the namespace exists");
+        assert!(refusal.message.contains("already exists"), "{refusal:?}");
+    }
+
     /// A buffer kept out of the index never publishes, so it must not hold a
     /// rename up.
     #[tokio::test]
@@ -49852,11 +49975,9 @@ proc p {} {
         orphan.backing_file_deleted = true;
         backend.documents.lock("test").await.insert(deleted, orphan);
 
-        drop(
-            crate::rt::timeout(std::time::Duration::from_secs(5), backend.settled_index())
-                .await
-                .expect("an orphan must not block the settled index"),
-        );
+        crate::rt::timeout(std::time::Duration::from_secs(5), backend.settled_index())
+            .await
+            .expect("an orphan must not block the settled index");
     }
 
     /// A second publication boundary: a cold large file's Salsa source can be
