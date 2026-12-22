@@ -2098,16 +2098,17 @@ Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f8
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-22T16:43Z
+- Last check-in: 2026-12-22T16:54Z
 - Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
 - Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
   - #3019: `claude/eloquent-pasteur-rq0n2c` (from `1f5eb3ea6`), no PR yet
-- Touching: read-only triage of the completion, rename and settle paths in `tcl-lsp-core` and `tcl-lsp-server`. Exact functions follow before the first edit.
+- Touching: #3019: `tcl-compiler::analyser::scope` substitution capture (`EventSubstitutionCapture`, `collect_script_command_reads`, `collect_expr_reads`, `array_index_substitutions`), completion-owner threading in `analyser/handlers.rs` (`proc_completion_scope`, `handle_apply_command`) and the `Uplevel`/`Apply` hook arms in `analyser/commands.rs`, `tcl-lexer::ranges::ArrayIndexScan` (one new field), `tcl-lsp-db::accumulate_event_substitutions` / `completion_head_is_builtin`. No diagnostic, realm, SSA or `cfg_builder` change.
 - Merged & replayed:
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-22T16:54Z: #3019 baseline on a fresh `1f5eb3ea6` build. All four C93 residuals reproduce, and so do unfinished `$a([string le` indices and every braced `if`/`while`/`expr` condition. Native 8.4–9.1: `uplevel 1` resolves heads in the caller namespace, so the fix must abstain when any namespace shadows the head.
   - 2026-12-22T16:43Z: claimed. Reading the #2733 completion controls and the #3019 receipts first.
 <!-- end 08: add lines above this marker -->
 
