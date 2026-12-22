@@ -176,6 +176,18 @@ fn w210_ordered_loops_bind_what_every_pass_binds_3154() {
         (conditional, vec![(5, 14)]),
         (empty, vec![(5, 14)]),
         (guarded, vec![(5, 14)]),
+        (
+            split("set go 0\n        while {$go} {set z 1}\n        puts $z"),
+            vec![(6, 14)],
+        ),
+        (
+            split("for {set i 0} {$i < 0} {incr i} {set z 1}\n        puts $z"),
+            vec![(5, 14)],
+        ),
+        (
+            split("for {set i 0} {$i < 1} {incr i} {set z 1}\n        puts $z"),
+            vec![],
+        ),
     ]);
 }
 
@@ -1885,6 +1897,141 @@ fn w210_a_helper_write_in_a_try_body_is_not_proven_missing_3084() {
             (q("try {h {a b} 1} on error {} {}\nputs $c"), vec![(4, 6)]),
         ],
     );
+}
+
+#[test]
+fn w210_a_caught_helper_that_writes_nothing_still_warns_3084() {
+    let sets = "proc h n {upvar 1 $n v; set v 1}\n";
+    let mut cases = Vec::new();
+    for (procs, caught) in [
+        ("proc h n {upvar 1 $n v; puts $v}\n", "h a"),
+        ("proc h n {upvar 1 $n v; unset -nocomplain v}\n", "h a"),
+        ("proc h n {upvar 1 $n v; error no; set v 1}\n", "h a"),
+        ("proc h n {upvar 1 $n v; return; set v 1}\n", "h a"),
+        (
+            "proc h n {return -code error x; upvar 1 $n v; set v 1}\n",
+            "h a",
+        ),
+        (sets, "h a; catch {unset a}"),
+        (sets, "h a; if {[clock seconds]} {unset a}"),
+    ] {
+        let line = u64::try_from(procs.lines().count()).unwrap() + 2;
+        cases.push((
+            format!("{procs}catch {{{caught}}}\nputs $a\n"),
+            vec![(line, 6)],
+        ));
+        cases.push((
+            format!("{procs}proc q {{}} {{catch {{{caught}}}\nputs $a}}\nq\n"),
+            vec![(line, 6)],
+        ));
+    }
+    let undone = format!("{sets}proc u n {{upvar 1 $n v; unset v}}\n");
+    cases.push((
+        format!("{undone}catch {{h a; u a}}\nputs $a\n"),
+        vec![(4, 6)],
+    ));
+    let fails = "proc h n {upvar 1 $n v; set v 1; error no}\n";
+    cases.push((format!("{fails}catch {{h a}}\nputs $a\n"), vec![]));
+    cases.push((
+        format!("{sets}catch {{unset -nocomplain a; h a}}\nputs $a\n"),
+        vec![],
+    ));
+    check_w210(&cases);
+}
+
+#[test]
+fn w210_a_constraint_about_something_else_still_warns_3144() {
+    let guarded = |setup: &str, constraint: &str, body: &str| {
+        format!(
+            "package require tcltest\n{setup}\n::tcltest::test t d -constraints {{{constraint}}} -body {{\nputs ${body}}}\n"
+        )
+    };
+    let c = |value: &str| format!("::tcltest::testConstraint c [{value}]");
+    let warns = [
+        guarded(&c("string equal x x"), "c", "x"),
+        guarded(&c("expr {![catch {package require http}]}"), "c", "http"),
+        guarded(&c("info exists x"), "c || unix", "x"),
+        guarded(
+            &format!("set x 1; {}; unset x", c("info exists x")),
+            "c",
+            "x",
+        ),
+        guarded(
+            &format!(
+                "proc have p {{set x $p; string length $x}}; {}",
+                c("have foo")
+            ),
+            "c",
+            "x",
+        ),
+        guarded(
+            "::tcltest::testConstraint x [expr {[llength {a}]}]",
+            "x",
+            "x",
+        ),
+    ];
+    let silent = [
+        guarded(&c("info exists x"), "c && unix", "x"),
+        guarded(
+            "::tcltest::testConstraint c \\\n    [info exists x]",
+            "c",
+            "x",
+        ),
+        guarded(
+            &format!("proc have {{}} {{global x; info exists x}}; {}", c("have")),
+            "c",
+            "x",
+        ),
+        guarded(
+            &format!(
+                "namespace eval n {{proc have {{}} {{info exists ::x}}}}; {}",
+                c("n::have")
+            ),
+            "c",
+            "x",
+        ),
+        guarded(
+            &format!(
+                "if {{[info exists x]}} {{set h 1}} else {{set h 0}}; {}",
+                c("expr {$h}")
+            ),
+            "c",
+            "x",
+        ),
+    ];
+    let line = |source: &String| u64::try_from(source.lines().count()).unwrap();
+    let cases: Vec<_> = silent
+        .into_iter()
+        .map(|source| (source, vec![]))
+        .chain(warns.into_iter().map(|source| {
+            let at = (line(&source), 6);
+            (source, vec![at])
+        }))
+        .collect();
+    check_w210(&cases);
+}
+
+#[test]
+fn w210_later_tests_follow_every_unset_between_3145() {
+    let tests = |script: &str| {
+        format!("package require tcltest\nnamespace import ::tcltest::*\n{script}\n")
+    };
+    check_w210(&[
+        (
+            tests("set a(k) 1\ntest a d -body {array unset a}\ntest c$a(k) d -body {}"),
+            vec![(5, 7)],
+        ),
+        (
+            tests("set i 1\ntest a$i d -body {unset ::i}\ntest c$i d -body {}"),
+            vec![(5, 7)],
+        ),
+        (
+            tests(
+                "set i 1\ntest a$i d -body {unset i}\ntest b d -body {set i 2}\ntest c$i d -body {}",
+            ),
+            vec![],
+        ),
+    ]);
 }
 
 #[test]
