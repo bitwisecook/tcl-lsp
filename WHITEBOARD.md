@@ -980,6 +980,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 The steward adds and removes pool entries. To take one, claim it in your own section and ask chunk 00 to remove it from the pool.
 
+- [#3231](https://github.com/bitwisecook/tcl-lsp/issues/3231) (release disposition pending, Q00.39): `f5-query` `fetch` and `push` over REST are refused since #3041. Natural owner: chunk 18, as a separate small PR on current `rust`, not in #3090. Added 2026-12-22T16:59Z.
+
 - #3221 (unmarked): W220 on a namespace write inside a proc that its caller reads. Fresh `fdeecbe762` CLI and LSP reproduce it on all five dialects. Current-mainline diagnostic recheck pending. #3134’s optimizer replay passed 30/30 independently. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3221)
 
 - [#3227](https://github.com/bitwisecook/tcl-lsp/issues/3227) (unmarked, editor/08 intake): VS Code semantic tokens colour an inline stub’s Tcl body as a string. No exact duplicate found. Compare the related built-in Tk script case #3137 and the closed stub-surface work #2946 before assigning a fix.
@@ -1092,6 +1094,7 @@ Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f8
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
+  - Q00.39 @maintainer (2026-12-22T16:59Z): Should #3231 be (2.2.8)? `f5-query fetch` (by default) and `push` fail over REST on `rust`, and both work in v2.2.7. Steward recommends yes: 2.2.8 still ships `f5-query` from this repository. Checked against a mock device only.
   - Q00.38 [resolved 2026-12-22T16:59Z: keep UCS over REST; the library owns it, see Decisions] @maintainer (2026-12-22T16:53Z, for @18): Which UCS behaviour should the extracted `f5-query` keep? `rust` refuses UCS collection over REST since #3211 (`MutationDisabled`), while `f5q-rs` main still creates and collects one over REST.
   - Q00.37 [answered by the repository, 2026-12-22T16:59Z: not yet. Its rearchitecture is in progress] @maintainer (2026-12-22T16:53Z, for @18): Is `bigip-control-rs` complete enough to pin for #3090, which was the condition in the 21 December decision?
   - Q00.36 [resolved 2026-12-22T16:39Z: yes, all five; see Decisions] @maintainer (2026-12-22T16:37Z): Should #3084, #3144, #3145, #3153 and #3154 be (2.2.8), as one chunk 02 restart? This repeats the unanswered questions of 17 and 18 December with new evidence: all five are false W210s on `1f5eb3ea6` and silent on shipped v2.2.7. #3154 fires in tcllib `textutil/split.tcl` and #3153 in our own `samples/tcl/09_long_code.tcl`. Steward recommends yes. [Comparison](https://github.com/bitwisecook/tcl-lsp/tree/819dd07a2/notes/release-2.2.8/v227-comparison)
