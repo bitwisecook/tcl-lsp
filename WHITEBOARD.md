@@ -2375,8 +2375,8 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
-- State: active. #3216 follow-up in local gates
-- Last check-in: 2026-12-22T19:27Z
+- State: active. #3216 bb4f87215 in exact CI and review
+- Last check-in: 2026-12-22T19:49Z
 - Synced to rust at: `1f5eb3ea6` (current tip; base of published #3216 `71a302c8d`). #3218 `cc02bb57b` still needs its sync.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2492,6 +2492,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - 2026-12-22T19:15Z #3216 `49e131cf8` published (forwarded literal locations). Local gates pass; TclVM 1,879/0, standalone 1,060/0, no-libtommath 892/0; pinned replay counts unchanged, and the older `unknown`+`uplevel` row now matches. Thread 5022176025 answered and resolved, new review requested; remaining rows are on #3008. #3218 pre-merge candidate `78233ea21`: TclVM 2,103/0, both standalone suites and `rust-check` pass; it needs this commit merged and a rerun. `rust` is unchanged at `1f5eb3ea6`.
 - 2026-12-22T19:27Z Codex on `49e131cf8`: TclVM lost the location of words written inside a literal `{*}` list. Confirmed on 8.5 to 9.1 and fixed. The same check showed that both runtimes placed `oo::class create` bodies wrongly (C uses the line of the name word; the standalone runtime was wrong for the ordinary multi-line form) and that the standalone runtime gave a file to `oo::define C $body`. All fixed on my work branch with tests in both runtimes; gates running.
 - 2026-12-22T19:27Z For the lexer owner, not mine and not touched: in stdin mode both runtimes run `puts [list {*}{a` before reading its next line, so a multi-line literal expansion inside brackets fails with `missing close-bracket`. `info complete` answers 0 for that text, so the split in `tcl_lexer::stdin_chunk_ends` is where I would look.
+- 2026-12-22T19:49Z #3216 `bb4f87215` published (literal expansion and class body locations). Local gates pass; TclVM 1,881/0, standalone 1,062/0, no-libtommath 894/0; pinned replay counts unchanged. Thread 5022628183 answered and resolved, new review requested. #3218 candidate `e7c931b63` includes it; its suites and gates are starting. `rust` is unchanged at `1f5eb3ea6`.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
