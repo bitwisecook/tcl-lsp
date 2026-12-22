@@ -32,7 +32,8 @@
 //! [`Policy::Sound`], and answers per store. See
 //! `docs/design/compiler/precision-limitations.md`.
 
-use std::collections::{BTreeSet, HashSet};
+use std::cell::OnceCell;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use tcl_registry::CommandRegistry;
 
@@ -185,6 +186,56 @@ pub(crate) struct StoreObservers<'a> {
     fu: &'a FunctionUnit,
     names: ObservedNames<'a>,
     unseen: UnseenReach<'a>,
+    words: OnceCell<WordEffects<'a>>,
+}
+
+/// The names each statement's `[…]` substitutions, or its condition's, read
+/// and write, as the CFG recorded them under the command bindings in force
+/// there. A pass that walks the IR tree sees only the written spelling:
+/// after `rename incr plus`, the update in `if {[plus n]} …` is in these
+/// effects alone (#3230).
+#[derive(Default)]
+pub(crate) struct WordEffects<'a>(HashMap<tcl_lexer::Span, Vec<(&'a [String], &'a [String])>>);
+
+impl<'a> WordEffects<'a> {
+    fn of(cfg: &'a CfgFunction) -> Self {
+        let mut effects: HashMap<_, Vec<_>> = HashMap::new();
+        for stmt in cfg.blocks.values().flat_map(|block| &block.statements) {
+            if let Statement::Call {
+                span, defs, reads, ..
+            } = stmt
+                && !(defs.is_empty() && reads.is_empty())
+            {
+                effects
+                    .entry(*span)
+                    .or_default()
+                    .push((defs.as_slice(), reads.as_slice()));
+            }
+        }
+        Self(effects)
+    }
+
+    fn at(&self, stmt: &Statement) -> impl Iterator<Item = &(&'a [String], &'a [String])> {
+        let span = match stmt {
+            Statement::While { condition_span, .. } | Statement::For { condition_span, .. } => {
+                *condition_span
+            }
+            _ => stmt.span(),
+        };
+        self.0.get(&span).into_iter().flatten()
+    }
+
+    /// Whether the words of `stmt` read `var` by name.
+    pub(crate) fn read(&self, stmt: &Statement, var: &str) -> bool {
+        self.at(stmt)
+            .any(|(_, reads)| reads.iter().any(|name| name == var))
+    }
+
+    /// Whether the words of `stmt` write a name `names` accepts.
+    pub(crate) fn write(&self, stmt: &Statement, names: impl Fn(&str) -> bool) -> bool {
+        self.at(stmt)
+            .any(|(defs, _)| defs.iter().any(|name| names(name)))
+    }
 }
 
 impl<'a> StoreObservers<'a> {
@@ -205,6 +256,7 @@ impl<'a> StoreObservers<'a> {
                 .clearing(&fu.cfg, |site| {
                     quiet.marks_only_quiet_calls(fu, site.block, site.index, registry)
                 }),
+            words: OnceCell::new(),
         }
     }
 
@@ -212,6 +264,11 @@ impl<'a> StoreObservers<'a> {
     #[must_use]
     pub(crate) const fn names(&self) -> &ObservedNames<'a> {
         &self.names
+    }
+
+    /// What each statement's substitutions read and write.
+    pub(crate) fn words(&self) -> &WordEffects<'a> {
+        self.words.get_or_init(|| WordEffects::of(&self.fu.cfg))
     }
 
     /// Whether the store `chain` defines is one the name-level SSA cannot

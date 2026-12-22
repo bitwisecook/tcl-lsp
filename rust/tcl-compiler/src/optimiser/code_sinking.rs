@@ -61,6 +61,7 @@ use tcl_core_types::DiagCode;
 use super::helpers::expr_simplify::expr_has_command_subst;
 use super::helpers::spans::{full_rewrite_span, statement_delete_rewrite_range};
 use super::helpers::var_refs::bareword_occurrences;
+use super::store_observers::WordEffects;
 use super::{Optimisation, PassContext, StoreObservers};
 
 /// Run the code-sinking pass.
@@ -182,6 +183,7 @@ fn consider_sink_at(
     let names = VarNames {
         braced: ctx.braced_var(),
         bare: ctx.var_syntax(),
+        words: Some(observers.words()),
     };
     // A variable that carries state across `when <event>` boundaries
     // (iRules) is observable after this event handler returns, so its
@@ -206,7 +208,7 @@ fn consider_sink_at(
     if decision_condition_uses_var(decision, &var, names) {
         return;
     }
-    if decision_condition_substitution_touches_var(decision, &var, ctx.registry) {
+    if decision_condition_substitution_touches_var(decision, &var, names, ctx.registry) {
         return;
     }
     if !any_decision_body_uses_var(decision, &var, depth, names) {
@@ -338,7 +340,7 @@ fn emit_sink(
 fn decision_sink_targets<'a>(
     decision: &'a Statement,
     var: &str,
-    names: VarNames,
+    names: VarNames<'_>,
     registry: &tcl_registry::CommandRegistry,
 ) -> Option<Vec<&'a Statement>> {
     let mut targets = Vec::new();
@@ -399,7 +401,7 @@ fn find_deepest_targets<'a>(
     body: &'a Script,
     var: &str,
     depth: u32,
-    names: VarNames,
+    names: VarNames<'_>,
     registry: &tcl_registry::CommandRegistry,
 ) -> Option<Vec<&'a Statement>> {
     let using: Vec<usize> = body
@@ -414,7 +416,7 @@ fn find_deepest_targets<'a>(
     };
     if body.statements[..first]
         .iter()
-        .any(|s| statement_may_write_var(s, var, depth, registry))
+        .any(|s| statement_may_write_var(s, var, depth, names, registry))
     {
         return None;
     }
@@ -438,7 +440,7 @@ fn try_deeper_sink<'a>(
     stmt: &'a Statement,
     var: &str,
     depth: u32,
-    names: VarNames,
+    names: VarNames<'_>,
     registry: &tcl_registry::CommandRegistry,
 ) -> Option<Vec<&'a Statement>> {
     if decision_condition_uses_var(stmt, var, names) {
@@ -460,6 +462,7 @@ fn statement_may_write_var(
     stmt: &Statement,
     var: &str,
     depth: u32,
+    var_names: VarNames<'_>,
     registry: &tcl_registry::CommandRegistry,
 ) -> bool {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
@@ -484,7 +487,12 @@ fn statement_may_write_var(
             .any(|n| names(n)),
         _ => false,
     };
-    if own || stmt_defined_vars(stmt).into_iter().any(names) {
+    if own
+        || stmt_defined_vars(stmt).into_iter().any(names)
+        || var_names
+            .words
+            .is_some_and(|words| words.write(stmt, names))
+    {
         return true;
     }
     let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
@@ -498,7 +506,7 @@ fn statement_may_write_var(
         .any(|body| {
             body.statements
                 .iter()
-                .any(|s| statement_may_write_var(s, var, depth + 1, registry))
+                .any(|s| statement_may_write_var(s, var, depth + 1, var_names, registry))
         })
 }
 
@@ -537,7 +545,7 @@ fn stmt_defined_vars(stmt: &Statement) -> Vec<&str> {
 fn sink_rhs_clobbered_by_decision(
     sink: &Statement,
     decision: &Statement,
-    names: VarNames,
+    names: VarNames<'_>,
     grammar: tcl_dialect::LexerGrammar,
 ) -> bool {
     if assignment_reads_any_var(sink, grammar) && decision_condition_has_command_subst(decision) {
@@ -579,7 +587,7 @@ fn script_redefines_sink_read(
     script: &Script,
     sink: &Statement,
     depth: u32,
-    names: VarNames,
+    names: VarNames<'_>,
 ) -> bool {
     script
         .statements
@@ -598,7 +606,7 @@ fn stmt_redefines_sink_read(
     stmt: &Statement,
     sink: &Statement,
     depth: u32,
-    names: VarNames,
+    names: VarNames<'_>,
 ) -> bool {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return true;
@@ -723,6 +731,7 @@ fn is_decision(stmt: &Statement) -> bool {
 fn decision_condition_substitution_touches_var(
     stmt: &Statement,
     var: &str,
+    names: VarNames<'_>,
     registry: Option<&tcl_registry::CommandRegistry>,
 ) -> bool {
     let Some(registry) = registry else {
@@ -755,11 +764,14 @@ fn decision_condition_substitution_touches_var(
         || writes.names.iter().any(|name| name == var)
         || writes.read_names.iter().any(|name| name == var)
         || reads.names.iter().any(|name| name == var)
+        || names
+            .words
+            .is_some_and(|words| words.read(stmt, var) || words.write(stmt, |name| name == var))
 }
 
 /// Return `true` when the decision's *condition* (or switch
 /// subject) textually references `$var`.
-fn decision_condition_uses_var(stmt: &Statement, var: &str, names: VarNames) -> bool {
+fn decision_condition_uses_var(stmt: &Statement, var: &str, names: VarNames<'_>) -> bool {
     match stmt {
         Statement::If { clauses, .. } => clauses
             .iter()
@@ -769,7 +781,12 @@ fn decision_condition_uses_var(stmt: &Statement, var: &str, names: VarNames) -> 
     }
 }
 
-fn any_decision_body_uses_var(stmt: &Statement, var: &str, depth: u32, names: VarNames) -> bool {
+fn any_decision_body_uses_var(
+    stmt: &Statement,
+    var: &str,
+    depth: u32,
+    names: VarNames<'_>,
+) -> bool {
     match stmt {
         Statement::If {
             clauses, else_body, ..
@@ -804,7 +821,7 @@ fn any_decision_body_uses_var(stmt: &Statement, var: &str, depth: u32, names: Va
 /// resolved for this command; an argument holding a nested command
 /// substitution is not decomposed into statements, so the bareword scan covers
 /// its words instead.
-fn call_uses_var(stmt: &Statement, var: &str, names: VarNames) -> bool {
+fn call_uses_var(stmt: &Statement, var: &str, names: VarNames<'_>) -> bool {
     let Statement::Call {
         args,
         reads,
@@ -823,7 +840,7 @@ fn call_uses_var(stmt: &Statement, var: &str, names: VarNames) -> bool {
             .any(|a| a.contains('[') && bareword_occurrences(a, var) > 0)
 }
 
-fn script_uses_var(script: &Script, var: &str, depth: u32, names: VarNames) -> bool {
+fn script_uses_var(script: &Script, var: &str, depth: u32, names: VarNames<'_>) -> bool {
     script
         .statements
         .iter()
@@ -842,8 +859,10 @@ fn script_uses_var(script: &Script, var: &str, depth: u32, names: VarNames) -> b
 /// query uses a `true` answer to *decline* an optimisation (skip a sink, or
 /// treat a variable as still-needed), so an unresolved deep answer must
 /// lean toward "don't touch it", never toward "safe to rewrite".
-fn statement_uses_var(stmt: &Statement, var: &str, depth: u32, names: VarNames) -> bool {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+fn statement_uses_var(stmt: &Statement, var: &str, depth: u32, names: VarNames<'_>) -> bool {
+    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth)
+        || names.words.is_some_and(|words| words.read(stmt, var))
+    {
         return true;
     }
     match stmt {
@@ -945,11 +964,15 @@ fn statement_uses_var(stmt: &Statement, var: &str, depth: u32, names: VarNames) 
 }
 
 /// The document's reference rules every textual use scan reads a name by: the
-/// `${…}` close rule and the bare `$name` rule (#2996).
+/// `${…}` close rule and the bare `$name` rule (#2996), with the by-name uses
+/// no `$name` spells.
 #[derive(Clone, Copy)]
-struct VarNames {
+struct VarNames<'a> {
     braced: tcl_dialect::BracedVarStyle,
     bare: tcl_dialect::VarSyntax,
+    /// What each statement's substitutions read and write, where the
+    /// function's CFG is at hand.
+    words: Option<&'a WordEffects<'a>>,
 }
 
 /// Scan a raw Tcl-source word for `$name` / `${name}`
@@ -963,7 +986,7 @@ struct VarNames {
 /// `a{b` against the `a{b}c` the rest of the pipeline uses, so under the
 /// default (9.x) rule `set v 1; if {…} {puts ${a{b}c}$v}` sees no use of a
 /// variable the branch does read.
-fn text_references_var(text: &str, var: &str, names: VarNames) -> bool {
+fn text_references_var(text: &str, var: &str, names: VarNames<'_>) -> bool {
     let bytes = text.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
@@ -1313,6 +1336,7 @@ mod tests {
         let rule = |braced| VarNames {
             braced,
             bare: tcl_dialect::VarSyntax::Tcl,
+            words: None,
         };
         assert!(text_references_var(
             "puts ${a{b}c}",
@@ -1348,6 +1372,7 @@ mod tests {
         let rule = |bare| VarNames {
             braced: tcl_dialect::BracedVarStyle::Tcl9Nesting,
             bare,
+            words: None,
         };
         for bare in [VarSyntax::Tcl, VarSyntax::Tcl84, VarSyntax::Jim] {
             assert!(text_references_var("puts $a:::b", "a:::b", rule(bare)));
@@ -1395,6 +1420,7 @@ mod tests {
             VarNames {
                 braced: tcl_dialect::BracedVarStyle::default(),
                 bare: tcl_dialect::VarSyntax::default(),
+                words: None,
             }
         ));
     }

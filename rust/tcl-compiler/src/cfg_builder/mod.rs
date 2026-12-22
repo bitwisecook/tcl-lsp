@@ -783,10 +783,7 @@ impl<'a> CfgBuilder<'a> {
                 .resolved_embedded_head(head, &self.invocation_namespace)
         };
         let observe = |words: &[CommandWord], conditional: bool| {
-            if let Some(invocation) = self.resolved_embedded_update(&state.borrow(), words) {
-                rebound_updates.borrow_mut().push(invocation);
-            }
-            self.observe_in_source_order(&state, &unseen, words, conditional);
+            self.observe_in_source_order(&state, &unseen, &rebound_updates, words, conditional);
         };
         let _ = crate::ir_helpers::evaluated_command_substitutions_with_replay(
             stmt,
@@ -844,15 +841,20 @@ impl<'a> CfgBuilder<'a> {
 
     /// One step of a source-order replay over the commands a statement's
     /// substitutions run: whether `words` reaches code the module cannot see
-    /// under the bindings in `state`, then the binding transition the command
-    /// makes, which the next command is resolved after.
+    /// under the bindings in `state`, the renamed update it makes there, then
+    /// the binding transition the command makes, which the next command is
+    /// resolved after.
     fn observe_in_source_order(
         &self,
         state: &std::cell::RefCell<ModuleCommandBindings>,
         unseen: &std::cell::Cell<bool>,
-        words: &[crate::ir_helpers::CommandWord],
+        rebound_updates: &std::cell::RefCell<Vec<Vec<CommandWord>>>,
+        words: &[CommandWord],
         conditional: bool,
     ) {
+        if let Some(invocation) = self.resolved_embedded_update(&state.borrow(), words) {
+            rebound_updates.borrow_mut().push(invocation);
+        }
         if !unseen.get()
             && self.command_bindings.holds_a_command_table()
             && self.command_reaches_unseen(&state.borrow(), words, 0)
@@ -2065,13 +2067,14 @@ impl<'a> CfgBuilder<'a> {
             .unwrap_or_else(|| self.command_bindings.clone());
         let state = std::cell::RefCell::new(bindings);
         let unseen = std::cell::Cell::new(false);
+        let rebound_updates = std::cell::RefCell::new(Vec::new());
         let resolve = |head: &str| {
             state
                 .borrow()
                 .resolved_embedded_head(head, &self.invocation_namespace)
         };
-        let observe = |words: &[crate::ir_helpers::CommandWord], conditional: bool| {
-            self.observe_in_source_order(&state, &unseen, words, conditional);
+        let observe = |words: &[CommandWord], conditional: bool| {
+            self.observe_in_source_order(&state, &unseen, &rebound_updates, words, conditional);
         };
         let embedded = crate::ir_helpers::expression_command_substitutions_with_replay(
             condition,
@@ -2107,8 +2110,9 @@ impl<'a> CfgBuilder<'a> {
         let global = self.global_effects_from_commands(&embedded.commands);
         self.alias_observations.names.extend(global.observed);
         let mut opaque_global = global.opaque_global_frame || embedded.opaque || opaque_upvar;
+        let rebound_updates = rebound_updates.into_inner();
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
-            embedded.all_commands(),
+            embedded.all_commands().chain(&rebound_updates),
             self.registry,
         );
         opaque_global |= writes.opaque;

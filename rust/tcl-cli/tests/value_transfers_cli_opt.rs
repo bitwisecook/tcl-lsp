@@ -152,6 +152,49 @@ fn renamed_increment_in_a_condition_preserves_liveness() {
     }
 }
 
+/// #3230: O125 moves no store past a renamed update, whichever word or
+/// condition runs it, and still sinks a store none of them touches.
+#[test]
+fn a_store_does_not_sink_past_a_renamed_increment() {
+    let kept = [
+        ("if {[plus n]} {puts $n}", "42\n42\n"),
+        ("if {[plus n]} {if {$n > 0} {puts $n}}", "42\n42\n"),
+        ("switch [plus n] {42 {puts $n}}", "42\n42\n"),
+        (
+            "if {$x} {set y [plus n]; puts $n} else {puts $n}",
+            "41\n42\n",
+        ),
+        ("if {$x} {while {[plus n] < 50} {}; puts $n}", "50\n"),
+        ("if {$x} {puts $n}; set y [plus n]; puts $y", "42\n41\n42\n"),
+    ];
+    let sunk = ("if {$x} {puts $n} else {puts [plus m]}", "8\n41\n");
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (body, expected) in kept.into_iter().chain([sunk]) {
+            let source =
+                format!("rename incr plus\nproc p {{x}} {{set m 7; set n 41; {body}}}\np 0\np 1\n");
+            let original = run_tclsh_file(Path::new(&tclsh), &source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            assert_eq!(
+                original.stdout,
+                expected.as_bytes(),
+                "tclsh{series}: {source}"
+            );
+
+            let optimised = statements_of(&opt_under(&source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            assert_eq!(
+                optimised.contains("if {$x} {set n 41; puts $n}"),
+                body == sunk.0,
+                "tclsh{series}:\n{optimised}"
+            );
+        }
+    }
+}
+
 /// #2822: a read-modify-write inside a substitution observes an earlier
 /// store to the selected element, even when the key is computed.
 #[test]
