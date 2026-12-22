@@ -8908,9 +8908,14 @@ impl Interp {
         let keep = locations.len();
         let argv_end = argv.as_ptr_range().end;
         let target_end = target_argv.as_ptr_range().end;
-        for at in 0..keep {
+        // This call's entries are the newest, a run at the end of the table.
+        let run = locations
+            .iter()
+            .rposition(|loc| loc.argv_end != argv_end)
+            .map_or(0, |at| at + 1);
+        for at in run..keep {
             let loc = &locations[at];
-            if loc.argv_end == argv_end && argv[1..].contains(&loc.obj) {
+            if argv[1..].contains(&loc.obj) {
                 let forwarded = ArgLoc {
                     obj: loc.obj,
                     file: loc.file.clone(),
