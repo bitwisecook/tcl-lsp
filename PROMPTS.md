@@ -256,23 +256,21 @@ Rules
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-Scope (in order)
-1. (2.2.8) #2117: external report from torbenmu. Do it with #2913, #2915, #2912 and #2959 (C9, C15, C16). It needs ordered, source-mapped reads and bindings for registry-selected tcltest scripts:
-   - #2913: an imported short name reaches an unseen-call marker.
-   - #2915: qualified `::tcltest::test` misses the script handling.
-   - #2912: W210 points at the `test` head.
-   - Keep the imported and qualified early-read controls.
-   Evidence: `notes/release-2.2.8/tcltest-baseline/README.md`, `patches/2117`.
-2. (2.2.8) #2954 (C213, C220, C222, C33, C39, C198): use ordered variable reads and resolved command roles for W210.
-   - C213: 85 comparisons, 20 false warnings and 6 missed errors (`notes/release-2.2.8/c213/README.md`).
-   - C220: `c199/builtin-existence.md`.
-   - C222: `c188/README.md`.
-   - Keep the before-write and different-frame controls.
-   - C154 and C155 are W230 interval findings under the same umbrella issue, but they belong to chunk 14.
-3. #3012 (C148): derive the tcltest namespace exports from the shipped package surface in the registry, not by name.
-4. (2.2.8) #2960 (C10): track loop-selected caller-frame writes through helper calls. Fixture: `notes/2576/group6/a3.tcl`, with control `a0`.
-5. (2.2.8) #2658 (C3): ordered-read and variable-trace proof after a same-command alias write. See `notes/2658/current-owner-contract.md`.
-6. #2290 (C5): low priority. Withdraw lines 364 and 501 only by proof, not by the computed-payload fallback.
+This is a restart. The chunk's original release issues (#2117, #2912, #2913, #2915, #2954, #2959, #2960, #2658, #3098, #3102-#3105, #3121-#3123) are merged and closed: do not redo them, but keep their regressions passing. Read section 02's handoff on the board for the owners and pushed branches.
+
+Scope (in order). Items 1-3 are (2.2.8): the maintainer marked them on 22 December because shipped v2.2.7 is silent on all five repros. Repros and both builds' results: `notes/release-2.2.8/v227-comparison/README.md`.
+1. (2.2.8) False W210 in ordinary procs, both exposed by #3092/#3130:
+   - #3154 (C317): `foreach {a b} $list break` in the body after `regexp -indices` in a `while` condition. Also clear tcllib `textutil/split.tcl:76:13` and `77:55`.
+   - #3153 (C316): a `regexp`-bound variable read in the `while` body when unrelated code in the file uses `interp alias`, `trace add variable` or `namespace ensemble create`. Also clear `samples/tcl/09_long_code.tcl:186:21`.
+2. (2.2.8) #3084 (C272): a caller-binding `upvar` helper called inside `catch` (from #3075). Apply the helper's caller writes there, or keep W210 silent (Q02.8).
+3. (2.2.8) tcltest scripts:
+   - #3145 (C311): the eager words of the second and later `test` in a block or loop.
+   - #3144 (C310): a test body guarded by a computed constraint (from #3113).
+4. Optional and unmarked: #3228, an `upvar` helper whose other path raises an error. Take it only if #3084's fix covers it without widening the change.
+
+For each fix, keep the genuine early-read controls reporting W210 on Tcl 8.4-9.1 in the CLI and settled LSP. Do not clear a warning by dropping true positives. Compare W210 over tcllib before and after, and explain every new or lost warning.
+
+Post-RC, not in this restart: #3012, #2290, #3093, #3118 and the other W210 issues in the Unassigned pool.
 
 Boundaries
 - You own the W210 read verdict (S13), the existence harvest and the tcltest registry spec.

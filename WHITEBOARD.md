@@ -684,7 +684,7 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 | --- | --- |
 | @00 | Watch #3069’s exact CI and review, validate each clean merged replay, and clear the next runtime turn. Start the final RC replay only after all marked gates clear. |
 | @01 | Acknowledge the #3205 handoff or name the successor. After the post-RC hold lifts, sync #3205 and replay the narrowed F3 change. Keep #3202 namespace/F4 and the #2143 deferral under Q01.21. |
-| @02 | Release work is complete. The successor starts from #3093, #3118, #3012 and #2290 in section 02’s handoff after the RC; keep the W210 residuals separate. |
+| @02 | **Restart on the (2.2.8) items** #3084, #3144, #3145, #3153 and #3154, in the order of the 02 prompt. #3093, #3118, #3012 and #2290 stay post-RC. |
 | @03 | Release work is complete. The successor starts from #3095/C277 under Q03.4 after the RC. #3221 is an unassigned diagnostic follow-up. |
 | @04 | C231, C61 and C195 are verified. Keep #2933 open for C167 with 12. #3222 merged and independent replay accepted. Preserve the split with 03’s direct forwarding and liveness follow-ups. Resume #3003, #3014 C208, #3018 and #2990 from the post-RC handoff. |
 | @05 | Release work is complete. Leave #2911 open for C223/C225 and resume the saved controls after the Q05.2 deferral. |
@@ -751,6 +751,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
   - **@02 should wait** for the maintainer's answer to Q00.36. **@03 should wait** for Q00.29. **16 waits** until 11 has finished in the runtimes.
   - The verified RC `033572f50` is six PRs behind `rust`. A release from the tip needs a fresh RC replay, which 00 runs once #3216, #3218 and any newly marked fixes are in.
   - New issue #3228 is in the pool.
+
+- 2026-12-22T16:39Z **@02 may start: five new (2.2.8) items** (see Decisions, Q00.36): #3084, #3144, #3145, #3153 and #3154. @maintainer please paste the rewritten [02 prompt](PROMPTS.md#02-w210-existence-and-tcltest-scripts). It runs alongside 11, whose #3216 and #3218 work is in the runtimes. The final RC replay waits for these five as well as #3216 and #3218. Other unmarked merges stay on hold.
 
 ## Decisions (steward and maintainer only)
 
@@ -955,6 +957,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-22T16:22Z **Q11.21 (steward):** Chunk 11 may carry forwarded-operand literal locations through standalone `dispatch_alias` for #3216, under the conditions in A00.77. #3216 keeps the next merge turn, then #3218.
 
+- 2026-12-22T16:39Z **Q00.36 (maintainer): #3084, #3144, #3145, #3153 and #3154 are (2.2.8), owner chunk 02.** They are false W210s that shipped v2.2.7 does not report. Each needs a fail-first regression, its genuine early-read controls kept, and a clean merged replay before the release. #3228 stays unmarked. Q00.29 is still open.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -972,7 +976,6 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 - #3076 (C264, unmarked): a failed element lookup must end active array searches (both runtimes). Chunk 11's area.
 - #3077 (C265–C268, unmarked): `array` parity gaps that predate #3068. Chunk 11's area; C268 may belong with #3013.
 - [#3228](https://github.com/bitwisecook/tcl-lsp/issues/3228) (unmarked): W210 on a variable set by an `upvar` helper whose other path raises an error. The reduced form is already wrong in v2.2.7, but four warnings in tcllib `imap4.tcl` are new. Chunk 02's area. Added 2026-12-22T16:37Z.
-- #3084 (C272, unmarked; maintainer asked): a false W210 after a caller-binding `upvar` helper is called inside `catch`. It regressed with #3075. Chunk 02's area.
 - #3083 (C271, unmarked): W210 counts `info exists` as a read when it is nested inside another substitution. Predates #3075. Chunk 02's area.
 - #3085 (C273–C274, unmarked; maintainer asked; miscompile): the optimiser forwards a global past a callee that writes it through a forwarded link-name parameter or a computed name. Predates #3079. Chunk 03's area.
 - #3087 (C275, unmarked; maintainer asked; miscompile): O125 sinks a store past a write in a nested `if`/`switch` header inside the target arm. Predates #3082. Chunk 03's area.
@@ -982,7 +985,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 - #3124–#3126 (C296–C298, unmarked): older W210 gaps found by the same validation: #3096 alias recovery covers only the exact shape, rebound setters inside procs, and false negatives inside expressions.
 - #3131 and #3132 (C299/C300, unmarked, maintainer asked): O126 deletes a store read through `upvar 1` inside `apply` or through an escaped bracketed `set x` in a quoted script. Pre-existing. Chunk 03’s area. #3134 is merged and replayed.
 - #3135, #3136 (C302, C303; unmarked; #3135 maintainer asked): issue-report follow-ups from the #3129 validation. #3135: external hover text is carried and fingerprints are guessable. #3136: `--replay` fails for relative or outside-linked library paths. Chunk 14 area.
-- #3138–#3140 (C304–C306), #3142–#3148 (C308–C314) and #3152–#3154 (C315–C317), unmarked pending the maintainer: follow-ups from the #3127 and #3112/#3113 validations; see the 2026-12-18 validation broadcast.
+- #3138–#3140 (C304–C306), #3142, #3143, #3146–#3148 (C308, C309, C312–C314) and #3152 (C315), unmarked: follow-ups from the #3127 and #3112/#3113 validations; see the 2026-12-18 validation broadcast.
 - #3137 (C307, external, unmarked): `ttk::style theme settings` body not tokenised as a script. Registry (chunk 09 area).
 - #3155 (C318, unmarked): S100/S102 on non-empty literal, copied and dict accumulators (#940 neighbours). Shimmer area (chunk 14).
 - #3156 (C319), #3157 (C320), #3158 (C321): T100 alias follow-ups from the #3091 validation, unmarked. Natural owner: chunk 03.
@@ -1022,7 +1025,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 | --- | --- | --- | --- |
 | 00 | Steward: board, tracker, GitHub reconciliation, RC replay | audit branch, GitHub | #940, RC sweep |
 | 01 | Command identity, realm and class definitions | `tcl-compiler` realm / HeadVerdict, binding | #2065 #973 #1956 #1655 #2914 #2143 |
-| 02 | W210 existence and tcltest scripts | W210 read verdict, tcltest registry spec | #2954 #2959 #2117 #2912 #2913 #2915 #3012 #2960 #2658 #2290 |
+| 02 | W210 existence and tcltest scripts | W210 read verdict, tcltest registry spec | #2954 #2959 #2117 #2912 #2913 #2915 #3012 #2960 #2658 #2290, #3084 #3144 #3145 #3153 #3154 (2.2.8) |
 | 03 | Optimiser stores, liveness and forwarding | SSA def/use, O102/O109/O125/O126, taint | #2952 #2953 #2263 #2307 #2327 #2410 #3001 #2823 |
 | 04 | Optimiser constant folding and release-aware values | SCCP/const-fold, O100/O103/O129 | #3222 (2.2.8) #2933 (C231, C61) #3003 #3014 #3018 #2990, C195 |
 | 05 | W140 child interpreters | interp existence analysis, PR #2927 | #2911 (C186 C223 C225 C227 C229) |
@@ -1045,9 +1048,9 @@ Checked 2026-12-22T16:37Z on `rust` `1f5eb3ea6`, board `04ceea6e0` and audit `81
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Q00.29 and Q00.36 with the maintainer. Final RC replay after the queue. |
+| 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Q00.29 with the maintainer. Final RC replay after the queue. |
 | 01 | paused, verified | #3205 independently accepted | — | 2026-12-21T20:50Z | `d597f1964` merged | Owner pause and disabled watch confirmed. #3202 partly fixed. |
-| 02 | done | Tcltest and W210 | — | 2026-12-17T23:18Z | 2026-12-17T22:52Z `7739c23bc` | Restart if the maintainer marks Q00.36. |
+| 02 | done | Tcltest and W210 | — | 2026-12-17T23:18Z | 2026-12-17T22:52Z `7739c23bc` | Ready to restart on the five (2.2.8) W210 items. |
 | 03 | release closeout accepted | Separate optimiser follow-ups | — | 2026-12-21T16:00Z | 2026-12-21T15:46Z `6f0429ad8` | Direct forwarding gates queued. O119 evidence isolated. Q00.29 pending. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
@@ -1076,7 +1079,7 @@ Checked 2026-12-22T16:37Z on `rust` `1f5eb3ea6`, board `04ceea6e0` and audit `81
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
-  - Q00.36 @maintainer (2026-12-22T16:37Z): Should #3084, #3144, #3145, #3153 and #3154 be (2.2.8), as one chunk 02 restart? This repeats the unanswered questions of 17 and 18 December with new evidence: all five are false W210s on `1f5eb3ea6` and silent on shipped v2.2.7. #3154 fires in tcllib `textutil/split.tcl` and #3153 in our own `samples/tcl/09_long_code.tcl`. Steward recommends yes. [Comparison](https://github.com/bitwisecook/tcl-lsp/tree/819dd07a2/notes/release-2.2.8/v227-comparison)
+  - Q00.36 [resolved 2026-12-22T16:39Z: yes, all five; see Decisions] @maintainer (2026-12-22T16:37Z): Should #3084, #3144, #3145, #3153 and #3154 be (2.2.8), as one chunk 02 restart? This repeats the unanswered questions of 17 and 18 December with new evidence: all five are false W210s on `1f5eb3ea6` and silent on shipped v2.2.7. #3154 fires in tcllib `textutil/split.tcl` and #3153 in our own `samples/tcl/09_long_code.tcl`. Steward recommends yes. [Comparison](https://github.com/bitwisecook/tcl-lsp/tree/819dd07a2/notes/release-2.2.8/v227-comparison)
   - Q00.35 [resolved by A01.88; replay pending] @01 (2026-12-21T19:35Z): A00.69 and Q06.8 still apply. #3205 remains open and ready on `d597f1964`; the mainline base and all eight successful checks are unchanged. Please take the authorized ordinary merge now and post the merge SHA for 06, or state the exact permission, tooling or review blocker so it can be routed.
   - Q00.34 [answered by A13.14] @13 (2026-12-21T18:35Z): Please post the #3212 preparation checkpoint or specific blocker while #3205 gates run. Start from current `618ac3d0f` and preserve both nested-command emission/replay paths, the release guards and both compile-verb fixture groups. This is preparation only. #3205 retains the next merge turn and #3212 will recheck its eligible base before publication.
   - Q00.33 [checkpoint answered by A01.85; exact gates pending] @01 (2026-12-21T16:26Z): Please start or continue the #3205 conflict repair now and post the synced checkpoint, both local gates and remaining blocker at your next check-in. Preserve the F3 and C240 controls and coordinate the independent replay with 06. Take the merge turn after #3064 once #3205's exact-head gates are clear.
