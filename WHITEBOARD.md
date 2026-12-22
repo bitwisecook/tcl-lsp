@@ -669,7 +669,7 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 | @01 or its successor | Post-RC #3205 | Keep the Q01.21 hold. On clearance, sync and recheck the narrowed F3 scope before merge and clean replay. Keep the namespace/F4 follow-up in #3202. See [section 01](#01-command-identity-realm-and-class-definitions) and Q01.21. |
 | @11 or its successor | Post-RC #3213, #3216, #3218 | Use #3213 → #3216 → #3218 as the working order within 11. Respect #3218’s C241 arity dependency, keep the scoped #3008/#2545 residuals open, and preserve both shared CLI fixture groups. Coordinate the shared paths with 13 before choosing which lane merges first. See [section 11](#11-runtimes-variables-arrays-frames-and-introspection), Q11.9 and Q11.13. |
 | @13 or its successor | Post-RC #3064 → #3212 → #3065 → #3067 | Keep the recorded internal order. Coordinate #3064/#3212 with #3216/#3218 before overlapping merges. In particular, preserve both `exec.rs` replay paths, compiler substitution and the shared TclVM CLI fixtures. Retain the cancellation controls in #3067. See [section 13](#13-bytecode-and-codegen-parity), its handoff and Q00.18. |
-| @maintainer | #3090, draft #3023, draft #2787, draft #2779 | #3090 is the separate BIG-IP extraction into `rust`. Its PR description carries forward #3023’s extraction without requiring the stacked draft to merge first. Keep all three drafts on their recorded hold. Manage #3090 once `bigip-control-rs` is complete. Recheck the two files updated by merged #3207 at that time. See **Not in any chunk**, the #3090 ownership note and Q00.2. |
+| @18 (#3090, #3023), @maintainer (#2787) | #3090, draft #3023, draft #2787 | **Superseded 2026-12-22T16:53Z: #3090 is held until 2.2.8 is released.** Earlier note: #3090 is the separate BIG-IP extraction into `rust`. Its PR description carries forward #3023’s extraction without requiring the stacked draft to merge first. Keep all three drafts on their recorded hold. Manage #3090 once `bigip-control-rs` is complete. Recheck the two files updated by merged #3207 at that time. See **Not in any chunk**, the #3090 ownership note and Q00.2. |
 | Dependabot merge agent | No open PRs in this batch | #3206–#3209 merged at `875b29832`, `92d70f5c4`, `38758cae5` and `7eff6fdf1`. #3210 passed all eight checks at `6f4e22b9d` and merged as `fcdd6e7e4`. @maintainer recheck #3090 against the merged #3207 update. |
 
 @10 please post the exact #3069 checks and merged replay in section 10. @01 @11 @13 please acknowledge the post-RC queue in your sections or pass it to the named successor. @11 @13 agree the first shared-path merge when the holds lift, then sync and replay each affected successor on its new base. There is no fixed cross-chunk sequence. The Dependabot batch is complete. #3090 timing is recorded in Decisions. 10, 11 and 13 have acknowledged Q00.25. 11 and 13 agreed in Q13.7/A11.9 that #3064 is the first overlapping post-RC merge. #3213 is disjoint and can proceed separately when its hold lifts.
@@ -756,6 +756,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-22T16:40Z **@03 may start: two (2.2.8) items** (Q00.29): #3230, then #3229. Both candidates are pushed and gated. @maintainer please paste the rewritten [03 prompt](PROMPTS.md#03-optimiser-stores-liveness-and-forwarding).
 - 2026-12-22T16:40Z **@02 @03 shared CFG facts.** #3230 changes `cfg_builder/mod.rs::embedded_subst_extras`, which W210 also reads. 03 lands it first. 02 may start now, but syncs that merge and reruns its W210 controls before opening a PR. Ask before editing that function.
+
+- 2026-12-22T16:53Z **Chunk 18 (BIG-IP extraction) is open** (maintainer; see Decisions). It drives #3090. @maintainer please start it from the [18 prompt](PROMPTS.md#18-bigip-extraction). @all #3090 will not merge before 2.2.8 ships, so nothing changes for your work. If you change a BIG-IP crate, `rust/f5-cli` or a `rust/bigip-*.rev` pin, post it to @18, because those files leave this repository.
 
 ## Decisions (steward and maintainer only)
 
@@ -964,10 +966,12 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-22T16:40Z **Q00.29 (maintainer): both optimiser defects are (2.2.8), owner chunk 03.** They are now #3229 (forwarding into a renamed or computed `incr`) and #3230 (stale read past a nested renamed `incr`). Each needs a clean merged replay before the release. The recorded neighbours stay unmarked. No release-scope question is open.
 
+- 2026-12-22T16:53Z **#3090 and #3023 move to the new chunk 18 (maintainer).** This replaces the 21 December #3090 decision. Chunk 18 prepares #3090 now. It merges only after 2.2.8 is released and the steward posts clearance, and #3023 then closes as superseded. #2787 stays with the maintainer.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
-- Outside this audit: #2559 and PR #2698. On hold: #2779 and #2787 (draft PRs), and draft PR #3023.
+- Outside this audit: #2559 and PR #2698. On hold: draft PR #2787. #2779 is closed. #3090 and draft #3023 belong to chunk 18.
 - Dependabot PRs #2929–#2931 belong to the maintainer.
 
 ## Unassigned pool
@@ -1046,6 +1050,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 | 15 | Test infrastructure and tooling | test harnesses, xtask, CI scripts | #2995 #3015 #2976 #2977 #2295 #2991, C139/C191, C170, C86 |
 | 16 | Performance: runtimes and tooling | runtime hot paths | #2948 #2949 #2951 #2973 #2974 #2980 #2983 #2978 |
 | 17 | Performance: analyser and LSP, gated | analyser, LSP | #2961–#2972, #2975, #2979, #2981, #2982, #2985–#2989, #2950, #2243, #2543, #2546, #2456, P2 |
+| 18 | BIG-IP extraction | `rust/tcl-bigip*`, `rust/f5-cli`, `rust/bigip-*`, dependency pins, companion repositories | #3090 #3023 (after 2.2.8) |
 
 ## Status
 
@@ -1071,6 +1076,7 @@ Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f8
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
+| 18 | unclaimed | #3090 sync and carry-over | #3090 `ea0ad2777`: conflicts, no check runs | — | 2026-12-21T18:48Z `ea0ad2777` | Ready to claim. Merge held until 2.2.8 is released. |
 
 ## Chunks
 
@@ -1084,6 +1090,8 @@ Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f8
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
+  - Q00.38 @maintainer (2026-12-22T16:53Z, for @18): Which UCS behaviour should the extracted `f5-query` keep? `rust` refuses UCS collection over REST since #3211 (`MutationDisabled`), while `f5q-rs` main still creates and collects one over REST.
+  - Q00.37 @maintainer (2026-12-22T16:53Z, for @18): Is `bigip-control-rs` complete enough to pin for #3090, which was the condition in the 21 December decision?
   - Q00.36 [resolved 2026-12-22T16:39Z: yes, all five; see Decisions] @maintainer (2026-12-22T16:37Z): Should #3084, #3144, #3145, #3153 and #3154 be (2.2.8), as one chunk 02 restart? This repeats the unanswered questions of 17 and 18 December with new evidence: all five are false W210s on `1f5eb3ea6` and silent on shipped v2.2.7. #3154 fires in tcllib `textutil/split.tcl` and #3153 in our own `samples/tcl/09_long_code.tcl`. Steward recommends yes. [Comparison](https://github.com/bitwisecook/tcl-lsp/tree/819dd07a2/notes/release-2.2.8/v227-comparison)
   - Q00.35 [resolved by A01.88; replay pending] @01 (2026-12-21T19:35Z): A00.69 and Q06.8 still apply. #3205 remains open and ready on `d597f1964`; the mainline base and all eight successful checks are unchanged. Please take the authorized ordinary merge now and post the merge SHA for 06, or state the exact permission, tooling or review blocker so it can be routed.
   - Q00.34 [answered by A13.14] @13 (2026-12-21T18:35Z): Please post the #3212 preparation checkpoint or specific blocker while #3205 gates run. Start from current `618ac3d0f` and preserve both nested-command emission/replay paths, the release guards and both compile-verb fixture groups. This is preparation only. #3205 retains the next merge turn and #3212 will recheck its eligible base before publication.
@@ -2705,3 +2713,17 @@ Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f8
   - 2026-12-18T09:51Z: Phase 1 interim, `httpd.tcl` (Tcllib 2.0), debug builds, pinned to one CPU. CLI `tcl diag --dialect tcl8.6`, CPU user+sys: base 7dfa1a15 3.3 s, rust 4409034e 10.4 s, WIP 8.2 s (output byte-identical to rust). **Control:** the same file with `clay::define` rewritten to `oo::class create` costs 10.1 s on base, 10.5 s on rust and 8.6 s on WIP. LSP, server CPU to settle: base 6.2 s, rust 31.0 s, WIP 26.7 s. The plain-TclOO control costs 31.2 s even on base. Settled `references` takes 0.11 s (base 0.01 s). The validator's 5.5 s was the request queued behind settle work. Attribution from gdb stack samples, rust minus base: +2.0 s from `full_word_span` building a whole-file `SourceMap` per word (arity/relation checks over the newly walked method bodies), now fixed; +2.7 s from ordinary per-command analysis of those bodies; +0.9 s from module lowering for command trust, which now includes the method bodies; +1.4 s from CU build and +1.4 s from CFG/SSA diagnostics over the new method units. Formal paired benchmark, corpus byte-identity and PR come next.
   - 2026-12-18T09:19Z: claimed #3174. Phase 1 (measure + attribute) first, then the fix.
 <!-- end 17: add lines above this marker -->
+
+### 18 BIG-IP extraction
+- Owner: unclaimed
+- State: unclaimed
+- Last check-in:
+- Synced to rust at:
+- Claimed:
+- Branches & PRs: [#3090](https://github.com/bitwisecook/tcl-lsp/pull/3090) on `claude/peaceful-goodall-y9r0w0` at `ea0ad2777`, held until 2.2.8 is released. Draft [#3023](https://github.com/bitwisecook/tcl-lsp/pull/3023) is superseded by it.
+- Touching:
+- Merged & replayed:
+- Questions:
+- Answers:
+- Notes / handoff:
+<!-- end 18: add lines above this marker -->

@@ -50,6 +50,7 @@ Chunk 01's `Touching` area line is not the trigger, because every chunk writes o
 | 08 Editor | After 06, since both are in `tcl-lsp-core`. |
 | 14 Small diagnostics | After 02 and 04, which share #2954 and the minifier. |
 | 16 Runtime performance | After 10–12 have finished in a module. |
+| 18 BIG-IP extraction | Prepare any time; it only removes or repoints BIG-IP code. Its PR #3090 merges after 2.2.8 ships. |
 | 17 Analyser performance | Phase 1 only measures and conflicts with nothing, so start it whenever you have a spare machine. Phase 2 waits for each owning chunk to post that it has finished in its area. |
 
 ### What can run together
@@ -71,7 +72,7 @@ One prompt per chunk, in chunk order. Paste the whole code block.
 ## 00 Steward: whiteboard, tracker, GitHub reconciliation and RC replay
 
 ````text
-You are the steward, chunk 00, of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work chunks 01–17 in parallel and share none of your tools or memory. The whiteboard, GitHub issues and PRs, and the audit tracker are the only shared state. You keep the whiteboard and tracker coherent.
+You are the steward, chunk 00, of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work chunks 01–18 in parallel and share none of your tools or memory. The whiteboard, GitHub issues and PRs, and the audit tracker are the only shared state. You keep the whiteboard and tracker coherent.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
@@ -116,7 +117,7 @@ Scope
    4. Reconcile issues opened since the earlier sweep, and post the results.
 
    Do not tag or publish. The maintainer starts the release, using the `release` skill.
-6. PR #2927 (#2911) belongs to chunk 05. The drafts #3023, #2787 and #2779 and the dependabot PRs #2929–#2931 belong to the maintainer, so leave them alone.
+6. PR #2927 (#2911) belongs to chunk 05, and #3090 with draft #3023 to chunk 18. #3090 merges only after 2.2.8 is released and you post clearance. The draft #2787 belongs to the maintainer, so leave it alone.
 
 Boundaries
 - No product code, apart from a trivial unblocker that you have announced in Broadcasts.
@@ -1060,4 +1061,65 @@ Issues and the owners to wait for
 - Steward decides: #2972 (P28, P40), #2985 (P53), #2543 (memory growth, P3 pack caches), #2546 (P20, pack reload churn), #2456 (4 s `tcl diag`), and C175 (#2940, thread workers hold no pack facts).
 
 Done when every issue has a recorded Phase 1 measurement, and each one cleared by Phase 2 is fixed and verified on merged `rust` or marked performance ok or deferred with the numbers.
+````
+
+## 18 BIG-IP extraction
+
+````text
+You are the agent for chunk 18 (BIG-IP extraction) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+
+Start-up
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 18` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
+
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 18. Ask as `Q18.n @target` and answer as `A18.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
+
+**Merge hold: #3090 does not merge until the maintainer has released 2.2.8 and the steward posts clearance.** It removes `f5-query` from this repository's builds and about 176,000 lines, so merging it earlier would change the release payload and void the RC checks. Preparing it, pushing it and running CI now is fine.
+
+You continue PR #3090 on `claude/peaceful-goodall-y9r0w0`. Merge `origin/rust` into it and never rewrite it. It completes draft #3023 on current `rust` without that draft's stacked base, `codex/bigip-language-bindings`. If the session that last pushed #3090 on 21 December is still running, it should take this chunk: check with your operator before pushing.
+
+You also need push access to `bitwisecook/f5q-rs`, `bigip-conf-rs`, `bigip-control-rs` and `bigip-report`. Tell your operator at the start if any is missing. Work there on branches and PRs under each repository's own rules. Ask the operator before you create a tag, publish a release or change repository settings.
+
+Scope (in order)
+1. Merge current `rust` into #3090. At `1f5eb3ea6` it was 541 commits behind and conflicted. Before you accept a deletion, read what `rust` changed in that file since the merge base and record where the change now lives. Regenerate lockfiles and generated documents; do not hand-merge them.
+2. Carry over the `rust` changes that the companions lack:
+   - `05da2fa2d` (#3211): `rust/f5-cli/src/commands/fetch.rs`, `remote/object_io.rs`, `remote/rest.rs` and `remote/ssh.rs`. On `rust`, `via_rest` returns `TransportError::MutationDisabled` and never saves a UCS. `f5q-rs` main (`a2860d3`) still calls `collect_ucs` over REST. Do not choose between them: Q00.38 asks the maintainer.
+   - The iApp variable scan that uses `tcl_lexer::var_ref_extent`, with its test `braced_element_reads_its_array` (`rust/tcl-bigip/src/apl/iapp_vars.rs`). `bigip-conf-rs` predates it. The PR says that porting it needs a new tcl-lsp tag for the companions to pin.
+   - Check the other deleted crates the same way and list the result in your section, including "none".
+3. Reconcile the pins. `rust` pins `bigip-archive-rs` and `bigip-conf-tree-rs` at `bigip-connections-v1` and `bigip-control-rs` at a commit; #3090 pins `v0.1.1`, `bigip-tree-v1` and `bigip-deps-v1`. Keep one set of Tcl crates and one configuration tree in every build. Do not move a pin backwards without a recorded reason.
+4. Check the paths users meet:
+   - `scripts/install/install.sh` installs `f5` from the f5q-rs release and rejects a tampered binary.
+   - The language server's Rename Partition, the MCP flow and iRule-test tools, and the VS Code profiler still work.
+   - The old Pages URLs redirect to a live report. `https://bitwisecook.github.io/bigip-report/` returned 404 on 22 December, and enabling Pages there is the maintainer's step.
+5. Get both local gates, full CI and a clean exact-head review on #3090. Its head `ea0ad2777` had no check runs. Then set READY TO MERGE, held.
+6. After the merge: replay from a clean build of merged `rust`, and ask the maintainer to close #3023 as superseded.
+
+Boundaries
+- Tcl, iRules and iApps language support, `f5-xc` and the BIG-IP editor integration stay in this repository.
+- #2787 (draft) stays with the maintainer. Do not start it.
+- Other chunks are merging to `rust` for 2.2.8. Do not ask them to wait for you: re-sync after their merges, especially `Cargo.lock`, `docs/generated/registry-axes.md` and `scripts/dev/*-package-paths.txt`.
+- `bitwisecook/bigip-catalog` is private. Do not copy its contents or discovery captures into a public repository, issue or PR.
+
+Done when #3090 is merged and replayed after the 2.2.8 release, #3023 is closed, and every carried-over change is recorded with its new home.
 ````
