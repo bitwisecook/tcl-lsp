@@ -317,10 +317,10 @@ struct DocumentState {
     /// Facts before a cold-open index seed, retained until diagnostics
     /// can wake callers that ran while the provider's slot was missing.
     diagnostic_index_baseline: Option<Arc<IndexedDiagnosticFacts>>,
-    /// An edit has landed since the workspace-index slot was written. The slot
-    /// keeps the previous revision's facts until diagnostics republish, even
-    /// though [`Self::publication`] is `Indexed`.
-    index_behind: bool,
+    /// The [`Self::revision`] whose facts the workspace-index slot holds. The
+    /// slot can trail an edit until diagnostics republish, even though
+    /// [`Self::publication`] is `Indexed`.
+    indexed_revision: u64,
     /// A persisted diagnostic replay committed for this open revision.
     #[cfg(not(target_family = "wasm"))]
     diagnostic_replay: DiagnosticReplay,
@@ -360,7 +360,7 @@ impl DocumentState {
             view_only: false,
             publication: DocumentPublication::Indexed,
             diagnostic_index_baseline: None,
-            index_behind: false,
+            indexed_revision: 0,
             #[cfg(not(target_family = "wasm"))]
             diagnostic_replay: DiagnosticReplay::None,
             dialect_resolution_generation: 0,
@@ -385,7 +385,7 @@ impl DocumentState {
             view_only: false,
             publication: DocumentPublication::Indexed,
             diagnostic_index_baseline: None,
-            index_behind: false,
+            indexed_revision: 0,
             #[cfg(not(target_family = "wasm"))]
             diagnostic_replay: DiagnosticReplay::None,
             dialect_resolution_generation: 0,
@@ -438,7 +438,6 @@ impl DocumentState {
 
     fn bump_revision(&mut self, version: i32) {
         self.bump_analysis_generation();
-        self.index_behind = true;
         self.version = Some(version);
     }
 
@@ -7652,7 +7651,7 @@ async fn publish_diagnostics_result(
             docs.retag("publish_diagnostics_result: index update");
             let previous = IndexedDiagnosticFacts::capture(&index, delivery.uri.as_str());
             let baseline = docs.get_mut(delivery.uri).and_then(|doc| {
-                doc.index_behind = false;
+                doc.indexed_revision = doc.revision;
                 doc.diagnostic_index_baseline.take()
             });
             if orphaned {
@@ -11086,7 +11085,7 @@ impl Backend {
                 .expect("the document cannot disappear while its map is locked");
             doc.publication = DocumentPublication::Indexed;
             doc.diagnostic_index_baseline = Some(Arc::new(baseline));
-            doc.index_behind = false;
+            doc.indexed_revision = doc.revision;
             drop(documents);
             self.live_publication_advanced.notify_waiters();
             drop(class_factory_generation);
@@ -11171,7 +11170,7 @@ impl Backend {
                 .get_mut(uri)
                 .expect("the document cannot disappear while its map is locked");
             doc.publication = DocumentPublication::Indexed;
-            doc.index_behind = false;
+            doc.indexed_revision = doc.revision;
             if filled_missing_slot && doc.diagnostic_index_baseline.is_none() {
                 doc.diagnostic_index_baseline = Some(Arc::default());
             }
@@ -23854,7 +23853,7 @@ impl Backend {
             let mut snapshot = (*index).clone();
             drop(index);
             let behind: Vec<(Uri, DocumentState)> = in_index()
-                .filter(|(_, doc)| doc.index_behind)
+                .filter(|(_, doc)| doc.indexed_revision != doc.revision)
                 .map(|(uri, doc)| (uri.clone(), doc.clone().normalised_for_analysis()))
                 .collect();
             drop(docs);
@@ -23992,7 +23991,7 @@ impl Backend {
                 index.add_disk_seed(uri.as_str(), analysis);
             }
             if let Some(doc) = docs.get_mut(uri) {
-                doc.index_behind = false;
+                doc.indexed_revision = doc.revision;
             }
             return true;
         }
