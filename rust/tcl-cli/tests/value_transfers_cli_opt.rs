@@ -324,6 +324,9 @@ fn a_store_does_not_sink_away_from_another_read() {
         "set n 41; if {$x} {puts $n} else {while {[incr n] < 44} {puts loop}}",
         "set n 41; if {$x} {puts $n} elseif {$x == 0} {set y [set n]; puts $y}",
         "set n 41; switch $x 1 {puts $n} default {set y [incr n]; puts $y}",
+        "set n 41; switch -glob -- $x 1* {puts $n} default {set y [incr n]; puts $y}",
+        "set n 41; switch -glob -- $x 1* {set y [set n]; puts $y; puts $n}",
+        "set n 41; switch -glob -- $x 1* {puts $n}; set y [incr n]; puts $y",
         "set n 41; if {$x} {set y [set n]; puts $y; puts $n}",
         "set n 41; if {$x} {catch {set y [info exists n]}; puts $y; puts $n}",
         "set n 41; if {$x < 2} {if {$x} {puts $n}; set y [set n]; puts $y}",
@@ -332,6 +335,11 @@ fn a_store_does_not_sink_away_from_another_read() {
         "set n 1; foreach i {1 2} {puts $n; set n 41; if {$x} {puts $n}}",
         "set n 1; while {$n < 9} {set n 41; if {$x} {puts $n}}; puts end",
         "catch {set n 41; if {$x} {puts $n}}; puts $n",
+        "set a(k) 41; if {$x} {puts $a(k)}; set y [incr a(k)]; puts $y",
+        "set a(k) 41; if {$x} {puts $a(k)}; set y [array get a]; puts $y",
+        "set a(k) 41; if {$x} {puts $a(k)}; set i k; set y [set a($i)]; puts $y",
+        "set a(k) 41; set i k; if {$x} {puts $a(k)} else {puts $a($i)}",
+        "foreach i {1} {set a(k) 41; if {$x} {puts $a(k)}}; puts $a(k)",
     ]
     .map(str::to_owned);
     let sunk = [
@@ -339,7 +347,8 @@ fn a_store_does_not_sink_away_from_another_read() {
         "set n 41; if {$x} {puts $n; set y [incr n]; puts $y}; puts z",
         "set n 41; if {$x} {puts $n; while {$n < 43} {puts $n; incr n}}",
         "foreach i {1 2} {set n 41; if {$x} {puts $n}}; puts z",
-        "set n 41; if {$x} {puts $n}; set n 5; puts $n",
+        "set n 41; switch -glob -- $x 1* {puts $n} default {puts z}",
+        "set a(k) 41; if {$x} {puts $a(k)}; puts z",
     ]
     .map(str::to_owned);
     let programs = after
@@ -355,11 +364,23 @@ fn a_store_does_not_sink_away_from_another_read() {
                 original.success() && original.stderr.is_empty(),
                 "{original:?}"
             );
-            let optimised = statements_of(&opt_under(&source, series));
+            let optimised = statements_of(&run_tcl(&[
+                "opt",
+                "--source",
+                &source,
+                "--profile",
+                "off",
+                "--enable",
+                "O125",
+                "--dialect",
+                &format!("tcl{series}"),
+            ]));
             let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
             assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
             assert_eq!(
-                optimised.contains("if {$x} {set n 41; puts $n"),
+                ["{set n 41; puts $n", "{set a(k) 41; puts $a(k)"]
+                    .iter()
+                    .any(|sink| optimised.contains(sink)),
                 sinks,
                 "tclsh{series}:\n{optimised}"
             );

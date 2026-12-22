@@ -315,7 +315,11 @@ fn consider_sink_at(
     {
         return;
     }
-    if !every_read_follows_a_target(fu, stmt.span(), &var, &targets) {
+    if !every_read_follows_a_target(fu, stmt.span(), &var, decision, &targets)
+        || stmts[i + 1..]
+            .iter()
+            .any(|s| substitution_reads_outside_targets(s, &var, &targets, 0, registry))
+    {
         return;
     }
     // Nor one code the module cannot see may read before the moved store
@@ -334,6 +338,12 @@ struct SinkTarget<'a> {
     body_end: u32,
 }
 
+impl SinkTarget<'_> {
+    fn covers(&self, span: tcl_lexer::Span) -> bool {
+        (self.anchor.span().start()..=self.body_end).contains(&span.start())
+    }
+}
+
 /// Whether every read of the store at `store` sits in a target's body, at or
 /// after the statement the store would move to (#3235). The scans above read
 /// one script's text; the def-use chains also cover a by-name read in a
@@ -342,17 +352,18 @@ struct SinkTarget<'a> {
 ///
 /// A value reaches further reads through a phi, and through a definition that
 /// left the place as it was, which records no use of the version before it.
-/// An element store answers `false`: a later store to another element renews
-/// the array's version without reading it.
+/// A store to another element renews an array's version without reading it, so
+/// an element store counts every read of any part of the array.
+///
+/// A decision the CFG keeps whole (`switch -glob`) is one use, at its own
+/// span. [`substitution_reads_outside_targets`] looks inside it.
 fn every_read_follows_a_target(
     fu: &FunctionUnit,
     store: tcl_lexer::Span,
     var: &str,
+    decision: &Statement,
     targets: &[SinkTarget<'_>],
 ) -> bool {
-    if array_base(var) != var {
-        return false;
-    }
     let Some(definition) = fu
         .ssa
         .blocks
@@ -365,12 +376,20 @@ fn every_read_follows_a_target(
         return false;
     };
     let follows_a_target = |site: &UseSite| {
-        use_site_span(fu, site).is_some_and(|span| {
-            targets
-                .iter()
-                .any(|t| (t.anchor.span().start()..=t.body_end).contains(&span.start()))
+        use_site(fu, site).is_some_and(|(span, written)| {
+            targets.iter().any(|t| t.covers(span)) || (written && span == decision.span())
         })
     };
+    let base = array_base(var);
+    if base != var {
+        return fu
+            .def_use
+            .chains
+            .iter()
+            .filter(|((name, _), _)| array_base(name) == base)
+            .flat_map(|(_, chain)| &chain.uses)
+            .all(|site| site.kind == UseKind::PhiIncoming || follows_a_target(site));
+    }
     let mut pending: Vec<_> = definition.defs.iter().map(|(&s, &v)| (s, v)).collect();
     let mut seen = std::collections::HashSet::new();
     while let Some((symbol, version)) = pending.pop() {
@@ -403,14 +422,62 @@ fn every_read_follows_a_target(
     true
 }
 
-/// The source span of a statement or terminator use, where it has one.
-fn use_site_span(fu: &FunctionUnit, site: &UseSite) -> Option<tcl_lexer::Span> {
+/// The source span of a use, where it has one, and whether a written
+/// statement makes it rather than a terminator or a synthetic marker.
+fn use_site(fu: &FunctionUnit, site: &UseSite) -> Option<(tcl_lexer::Span, bool)> {
     let block = fu.cfg.blocks.get(&fu.cfg.block_id(&site.block)?)?;
-    let span = match usize::try_from(site.statement_index) {
-        Ok(index) => block.statements.get(index)?.span(),
-        Err(_) => block.terminator.as_ref()?.span()?,
+    let (span, written) = match usize::try_from(site.statement_index) {
+        Ok(index) => {
+            let stmt = block.statements.get(index)?;
+            (stmt.span(), stmt.synthetic_marker().is_none())
+        }
+        Err(_) => (block.terminator.as_ref()?.span()?, false),
     };
-    Some(fu.abs_span(span))
+    Some((fu.abs_span(span), written))
+}
+
+/// Whether a command substitution in `stmt`, outside every target, may read
+/// `var` by name. The def-use chains record no read inside a nested script
+/// (`[uplevel 0 {set n}]`) or inside a decision the CFG keeps whole. A word
+/// that could be such a script counts when it mentions the name.
+fn substitution_reads_outside_targets(
+    stmt: &Statement,
+    var: &str,
+    targets: &[SinkTarget<'_>],
+    depth: u32,
+    registry: &tcl_registry::CommandRegistry,
+) -> bool {
+    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return true;
+    }
+    if targets.iter().any(|t| t.covers(stmt.span())) {
+        return false;
+    }
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    let writes =
+        crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry);
+    let reads =
+        crate::ir_helpers::variable_read_effects_from_commands(embedded.all_commands(), registry);
+    embedded.opaque
+        || writes.opaque
+        || reads.opaque
+        || writes
+            .read_names
+            .iter()
+            .chain(&reads.names)
+            .any(|name| array_base(name) == array_base(var))
+        || embedded
+            .all_commands()
+            .flatten()
+            .filter_map(crate::ir_helpers::CommandWord::literal)
+            .any(|word| {
+                word.contains(char::is_whitespace)
+                    && bareword_occurrences(word, array_base(var)) > 0
+            })
+        || crate::ir_helpers::nested_bodies(stmt)
+            .into_iter()
+            .flat_map(|body| &body.statements)
+            .any(|s| substitution_reads_outside_targets(s, var, targets, depth + 1, registry))
 }
 
 /// Emit the O125 sink. The assignment is sunk into the **deepest** branch
@@ -1365,6 +1432,18 @@ mod tests {
             opts.iter().all(|o| o.code != DiagCode::O125),
             "later use must suppress O125, got {opts:?}",
         );
+    }
+
+    /// #3235: the def-use chains record no read in a nested script.
+    #[test]
+    fn a_later_nested_script_read_suppresses_sink() {
+        let source = |later: &str| {
+            format!("proc p {{x}} {{set n 41; if {{$x}} {{puts $n}}; set y {later}; puts $y}}")
+        };
+        for later in ["[eval {set n}]", "[uplevel 0 {set n}]", "[eval \"set n\"]"] {
+            assert!(run_pass(&source(later)).is_empty(), "{later}");
+        }
+        assert!(!run_pass(&source("[eval {set m 1}]")).is_empty());
     }
 
     #[test]

@@ -354,6 +354,21 @@ at `i + 1` is a decision, and requires all of:
    the written spelling, so after `rename incr plus` they cannot see that
    `[plus n]` reads and writes `n`.  `sink_in_function` drops every sink of
    such a function.
+10. **Nothing outside the targets reads the store**
+    (`every_read_follows_a_target`).  Conditions 5 to 7 read the text of one
+    script.  The def-use chains also know a by-name read inside a
+    substitution, a read in another arm or earlier in the target arm, one in
+    the script around the store, and one in the next iteration of a loop.
+    The pass follows the store's chain through phis, and through definitions
+    that left the place as it was, and drops the sink if any read lies
+    outside a target.  SSA renews the whole array's version at each element
+    store, so for an element the pass counts every read of any part of the
+    array.
+11. **No substitution outside the targets names the variable**
+    (`substitution_reads_outside_targets`).  The chains record no read inside
+    a nested script (`[uplevel 0 {set n}]`), and one use for a whole `switch
+    -glob` or `-regexp`.  This check asks the registry about each command in
+    those places, and counts a script-like word that mentions the variable.
 
 "Uses every variable" is the right answer for condition 7, which blocks, and
 the wrong one for condition 6, which enables.  A branch whose first using
