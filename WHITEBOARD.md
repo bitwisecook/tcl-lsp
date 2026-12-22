@@ -1049,7 +1049,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-22T16:37Z on `rust` `1f5eb3ea6`, board `04ceea6e0` and audit `819dd07a2`. All eight required checks pass on `rust`. Two stewarded PRs remain open.
+Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f86436167`. All eight required checks pass on `rust`. Two stewarded PRs remain open. The maintainer reports 02, 03, 08 and 11 started; none has claimed its section yet.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1077,7 +1077,7 @@ Checked 2026-12-22T16:37Z on `rust` `1f5eb3ea6`, board `04ceea6e0` and audit `81
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-22T16:40Z
+- Last check-in: 2026-12-22T16:42Z
 - Synced to rust at: `1f5eb3ea6` (cycle board `048d6b049`, audit `bca9ca4a3`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
