@@ -102,6 +102,56 @@ fn renamed_nested_increment_preserves_liveness() {
     }
 }
 
+/// #3230: the same holds where the substitution sits in a condition, a skipped
+/// operand's included: the cell keeps its value when the update never runs.
+#[test]
+fn renamed_increment_in_a_condition_preserves_liveness() {
+    let programs = [
+        (
+            "proc p {} {set unused 33; set n 41; if {[plus n] > 0} {puts yes}; puts $n}\np\n",
+            "yes\n42\n",
+        ),
+        (
+            "proc p {x} {set unused 33; set n 41; \
+             if {$x} {puts a} elseif {[plus n] > 0} {puts b}; puts $n}\np 0\np 1\n",
+            "b\n42\na\n41\n",
+        ),
+        (
+            "proc p {} {set unused 33; set n 0; while {[plus n] < 5} {}; puts $n}\np\n",
+            "5\n",
+        ),
+        (
+            "proc p {x} {set unused 33; set n 41; if {$x || [plus n]} {puts $n}}\np 0\np 1\n",
+            "42\n41\n",
+        ),
+        (
+            "interp alias {} bump {} plus n\n\
+             proc p {} {set unused 33; set n 41; if {[bump] > 0} {puts yes}; puts $n}\np\n",
+            "yes\n42\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (body, expected) in programs {
+            let source = format!("rename incr plus\n{body}");
+            let original = run_tclsh_file(Path::new(&tclsh), &source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            assert_eq!(
+                original.stdout,
+                expected.as_bytes(),
+                "tclsh{series}: {source}"
+            );
+
+            let optimised = statements_of(&opt_under(&source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            assert!(!optimised.contains("set unused 33"), "{optimised}");
+        }
+    }
+}
+
 /// #2822: a read-modify-write inside a substitution observes an earlier
 /// store to the selected element, even when the key is computed.
 #[test]
