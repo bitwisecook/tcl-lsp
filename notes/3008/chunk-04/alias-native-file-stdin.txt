@@ -1,0 +1,33 @@
+8.6.18
+original source 11 tcl-04-alias-provenance.tcl
+pref source 12 tcl-04-alias-provenance.tcl
+both source 13 tcl-04-alias-provenance.tcl
+dynamic source 15 tcl-04-alias-provenance.tcl
+directDynamic source 16 tcl-04-alias-provenance.tcl
+original proc 1
+pref proc 1
+both proc 1
+dynamic proc 1
+directDynamic proc 1
+9.0.5
+original source 11 tcl-04-alias-provenance.tcl
+pref source 12 tcl-04-alias-provenance.tcl
+both source 13 tcl-04-alias-provenance.tcl
+dynamic proc 1
+directDynamic proc 1
+original proc 1
+pref proc 1
+both proc 1
+dynamic proc 1
+directDynamic proc 1
+9.1.0
+original source 11 tcl-04-alias-provenance.tcl
+pref source 12 tcl-04-alias-provenance.tcl
+both source 13 tcl-04-alias-provenance.tcl
+dynamic proc 1
+directDynamic proc 1
+original proc 1
+pref proc 1
+both proc 1
+dynamic proc 1
+directDynamic proc 1
