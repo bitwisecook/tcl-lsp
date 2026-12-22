@@ -295,6 +295,78 @@ fn a_store_does_not_sink_past_a_renamed_increment() {
     }
 }
 
+/// #3235: O125 keeps a store that anything outside its target reads: a later
+/// statement, another arm, an enclosing script or the next loop iteration.
+#[test]
+fn a_store_does_not_sink_away_from_another_read() {
+    const READ: &str = "if {$x} {puts $n}";
+    let after = [
+        "while {[incr n] < 44} {puts loop}",
+        "set y [incr n]; puts $y",
+        "catch {set y [incr n]; error x}; puts $y",
+        "return [incr n]",
+        "foreach i [list [incr n] 2] {puts $i}",
+        "for {set i [incr n]} {$i < 44} {incr i} {puts $i}",
+        "if {[incr n] > 5} {puts big}",
+        "switch [incr n] 42 {puts yes} default {puts no}",
+        "expr {[incr n]}",
+        "set m 0; incr m [incr n]; puts $m",
+        "set y \"v=[set n]\"; puts $y",
+        "set y [format %s \"a[set n]\"]; puts $y",
+        "set y [catch {unset n}]; puts $y",
+        "set y [uplevel 0 {set n}]; puts $y",
+        "set y [eval {set n}]; puts $y",
+        "catch {set n 5; error x}; puts $n",
+        "catch {error x; set n 5}; puts $n",
+    ]
+    .map(|later| format!("set n 41; {READ}; {later}"));
+    let elsewhere = [
+        "set n 41; if {$x} {puts $n} else {while {[incr n] < 44} {puts loop}}",
+        "set n 41; if {$x} {puts $n} elseif {$x == 0} {set y [set n]; puts $y}",
+        "set n 41; switch $x 1 {puts $n} default {set y [incr n]; puts $y}",
+        "set n 41; if {$x} {set y [set n]; puts $y; puts $n}",
+        "set n 41; if {$x} {catch {set y [info exists n]}; puts $y; puts $n}",
+        "set n 41; if {$x < 2} {if {$x} {puts $n}; set y [set n]; puts $y}",
+        "foreach i {1} {set n 41; if {$x} {puts $n}}; puts $n",
+        "foreach i {1 2} {if {$i == 1} {set n 41; if {$x} {puts $n}} else {puts $n}}",
+        "set n 1; foreach i {1 2} {puts $n; set n 41; if {$x} {puts $n}}",
+        "set n 1; while {$n < 9} {set n 41; if {$x} {puts $n}}; puts end",
+        "catch {set n 41; if {$x} {puts $n}}; puts $n",
+    ]
+    .map(str::to_owned);
+    let sunk = [
+        "set n 41; if {$x} {puts $n}; puts z",
+        "set n 41; if {$x} {puts $n; set y [incr n]; puts $y}; puts z",
+        "set n 41; if {$x} {puts $n; while {$n < 43} {puts $n; incr n}}",
+        "foreach i {1 2} {set n 41; if {$x} {puts $n}}; puts z",
+        "set n 41; if {$x} {puts $n}; set n 5; puts $n",
+    ]
+    .map(str::to_owned);
+    let programs = after
+        .into_iter()
+        .chain(elsewhere)
+        .map(|body| (body, false))
+        .chain(sunk.into_iter().map(|body| (body, true)));
+    for (body, sinks) in programs {
+        let source = format!("proc p {{x}} {{{body}}}\nputs [p 0]\nputs [p 1]\n");
+        for (series, tclsh) in tclshs_from("8.4") {
+            let original = run_tclsh_file(Path::new(&tclsh), &source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            let optimised = statements_of(&opt_under(&source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            assert_eq!(
+                optimised.contains("if {$x} {set n 41; puts $n"),
+                sinks,
+                "tclsh{series}:\n{optimised}"
+            );
+        }
+    }
+}
+
 /// #2822: a read-modify-write inside a substitution observes an earlier
 /// store to the selected element, even when the key is computed.
 #[test]
