@@ -102,6 +102,20 @@ pub struct Word<'s> {
     pub start: usize,
 }
 
+impl Word<'_> {
+    /// Whether the word's value is known without substitution. A braced
+    /// literal with folded continuations owns its text but still has a source
+    /// location.
+    pub(crate) fn is_literal(&self) -> bool {
+        match &self.body {
+            WordBody::Literal(_) => true,
+            WordBody::Parts(parts) => {
+                self.kind == WordKind::Braced && matches!(parts.as_slice(), [WordPart::Text(_)])
+            }
+        }
+    }
+}
+
 /// One parsed command: its words and where to resume parsing the next command.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Command<'s> {
