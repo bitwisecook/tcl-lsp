@@ -920,8 +920,7 @@ fn caught_callee_writes(
         fu.cfg
             .blocks
             .get(block)
-            .map(crate::cfg::Block::successors)
-            .unwrap_or_default()
+            .map_or_default(crate::cfg::Block::successors)
     };
     for entry in &fu.cfg.region_entries {
         let handler = entry.handler;
@@ -973,7 +972,11 @@ fn caught_callee_writes(
             })
             .collect();
         for (block, index, statement, names) in writers {
-            let after = reach(successors(&block));
+            let after = if destroyed.is_empty() {
+                FxHashSet::default()
+            } else {
+                reach(successors(&block))
+            };
             for (&symbol, &version) in &statement.defs {
                 let name = fu.ssa.var_name(symbol);
                 let binds = steps
@@ -997,6 +1000,44 @@ fn caught_callee_writes(
     caught
 }
 
+/// `phi` without the operands of the blocks in `failures`.
+fn drop_failures(phi: &crate::ssa::Phi, failures: Option<&FxHashSet<BlockId>>) -> crate::ssa::Phi {
+    let mut phi = phi.clone();
+    if let Some(failures) = failures {
+        phi.incoming.retain(|pred, _| !failures.contains(pred));
+    }
+    phi
+}
+
+/// Record the may-definitions of `s`, which states what the arms or scripts
+/// of another statement may write.
+fn add_arm_may_defs(
+    fu: &crate::compilation_unit::FunctionUnit,
+    block: BlockId,
+    s: &crate::ssa::SsaStatement,
+    caught: &CaughtWrites<'_>,
+    may_defs: &mut MayDefMap,
+) {
+    // A base the statement refreshes only for an element it may write reads
+    // its prior version for liveness alone: it stays the definition it is here.
+    let refreshed = crate::ssa::refreshed_bases(&s.statement, caught.registry);
+    let mut held = HashSet::default();
+    if crate::ssa::is_effect_marker(&s.statement)
+        && let Some(steps) = fu.cfg.caught_steps.get(&s.statement.span())
+    {
+        caught.follow(steps, &mut held);
+    }
+    for symbol in &s.may_defs {
+        let name = fu.ssa.var_name(*symbol);
+        if refreshed.iter().any(|base| base == name) || held.contains(name) {
+            continue;
+        }
+        if let (Some(&version), Some(&prior)) = (s.defs.get(symbol), s.uses.get(symbol)) {
+            may_defs.insert((name.to_owned(), version), (block, prior));
+        }
+    }
+}
+
 /// Build the `(name, version) → Phi` index, the `(name, version) → block`
 /// index, and the set of `unset`-killed versions for [`phi_can_undef`],
 /// restricted to `considered` (executable) blocks.
@@ -1016,19 +1057,21 @@ pub(super) fn build_phi_undef_index(
     let mut killed: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
     let mut may_defs: MayDefMap = FxHashMap::default();
     let commands = registry.unwrap_or_else(|| tcl_registry::default_registry());
-    let caught_writes = caught_callee_writes(fu, considered, steps, commands);
+    let caught_failures = caught_callee_writes(fu, considered, steps, commands);
+    let caught_writes = CaughtWrites {
+        module,
+        function: &fu.name,
+        registry: commands,
+    };
     for &bn in considered {
         let Some(sblock) = ssa.blocks.get(&bn) else {
             continue;
         };
         for phi in &sblock.phis {
             let phi_name = ssa.var_name(phi.name).to_owned();
-            let mut phi = phi.clone();
-            if let Some(failures) = caught_writes.get(&(bn, phi.name)) {
-                phi.incoming.retain(|pred, _| !failures.contains(pred));
-            }
-            phi_def.insert((phi_name.clone(), phi.version), phi.clone());
-            phi_block.insert((phi_name, phi.version), bn);
+            let phi = drop_failures(phi, caught_failures.get(&(bn, phi.name)));
+            phi_block.insert((phi_name.clone(), phi.version), bn);
+            phi_def.insert((phi_name, phi.version), phi);
         }
         for (index, s) in sblock.statements.iter().enumerate() {
             // A definition the existence rung holds unbound where it is
@@ -1043,38 +1086,7 @@ pub(super) fn build_phi_undef_index(
                 }
             }
             if crate::ssa::has_arm_may_defs(&s.statement) {
-                // A base the statement refreshes only for an element it may
-                // write reads its prior version for liveness alone: it stays
-                // the definition it is here.
-                let refreshed = crate::ssa::refreshed_bases(
-                    &s.statement,
-                    registry.unwrap_or_else(|| tcl_registry::default_registry()),
-                );
-                let caught = crate::ssa::is_effect_marker(&s.statement)
-                    .then(|| fu.cfg.caught_steps.get(&s.statement.span()))
-                    .flatten()
-                    .map(|steps| {
-                        let mut held = HashSet::default();
-                        CaughtWrites {
-                            module,
-                            function: &fu.name,
-                            registry: commands,
-                        }
-                        .follow(steps, &mut held);
-                        held
-                    });
-                for symbol in &s.may_defs {
-                    let name = ssa.var_name(*symbol);
-                    if refreshed.iter().any(|base| base == name)
-                        || caught.as_ref().is_some_and(|names| names.contains(name))
-                    {
-                        continue;
-                    }
-                    if let (Some(&version), Some(&prior)) = (s.defs.get(symbol), s.uses.get(symbol))
-                    {
-                        may_defs.insert((ssa.var_name(*symbol).to_owned(), version), (bn, prior));
-                    }
-                }
+                add_arm_may_defs(fu, bn, s, &caught_writes, &mut may_defs);
             }
             // A version a nested `[unset x]` makes holds its prior one where
             // the unbind never runs, so it is undefined exactly when that one

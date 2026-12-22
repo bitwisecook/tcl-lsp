@@ -1330,7 +1330,7 @@ impl<'a> CfgBuilder<'a> {
             }
             if let Some(writes) = self.callee_writes.get(&stmt.span()) {
                 *reached = true;
-                steps.push(CaughtStep::Call(stmt.clone(), writes.clone()));
+                steps.push(CaughtStep::Call(Box::new(stmt.clone()), writes.clone()));
             }
             let exhaustive = match stmt {
                 Statement::If { else_body, .. } => Some(else_body.is_some()),
@@ -1349,7 +1349,7 @@ impl<'a> CfgBuilder<'a> {
                     steps.push(CaughtStep::Arms { arms, exhaustive });
                 } else {
                     for arm in &mut arms {
-                        arm.retain(|step| *step != CaughtStep::Leave);
+                        CaughtStep::stay(arm);
                     }
                     steps.extend(arms.into_iter().flatten());
                 }

@@ -356,7 +356,10 @@ pub(crate) enum DiagnosticCallFrame {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum CaughtStep {
     /// A call, with its [`Function::callee_writes`].
-    Call(crate::ir::Statement, std::collections::BTreeSet<String>),
+    Call(
+        Box<crate::ir::Statement>,
+        std::collections::BTreeSet<String>,
+    ),
     /// The script destroys these names.
     Destroy(Vec<String>),
     /// One of these scripts runs, or, unless `exhaustive`, none.
@@ -368,6 +371,19 @@ pub(crate) enum CaughtStep {
     },
     /// The script leaves here.
     Leave,
+}
+
+impl CaughtStep {
+    /// Make every way out of `steps` lead past them, as a loop or a nested
+    /// `catch` does.
+    pub(crate) fn stay(steps: &mut Vec<Self>) {
+        steps.retain(|step| *step != Self::Leave);
+        for step in steps {
+            if let Self::Arms { arms, .. } = step {
+                arms.iter_mut().for_each(Self::stay);
+            }
+        }
+    }
 }
 
 /// A complete control-flow graph for a single procedure or top-level script.

@@ -119,6 +119,7 @@ use crate::signature_scan::arity::is_variadic_formal_name;
 /// look up "which caller-frame name does my local `x` alias?" in a
 /// single hash hit.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+#[allow(clippy::struct_excessive_bools)] // independent facts, not a state machine
 pub struct UpvarInfo {
     /// `local_name -> caller_literal_name` for declarations whose
     /// source word is a plain string (no `$` / `[`).
@@ -654,42 +655,54 @@ pub(super) fn leaves_before_writing(
     registry: &CommandRegistry,
     leaves: impl Fn(&Statement) -> bool,
 ) -> bool {
+    use tcl_registry::Traits;
     let statements = &procedure.body.statements;
     let Some(at) = statements.iter().position(leaves) else {
         return false;
     };
-    let mut quiet = true;
+    let traits = |command: &str| registry.get(command).map(|spec| spec.traits);
+    let runs_no_script = |command: &str| {
+        traits(command).is_some_and(|traits| !traits.contains(Traits::CREATES_BARRIER))
+    };
+    let mut aliases: Vec<&String> = Vec::new();
+    let mut writers = Script::default();
     for statement in &statements[..at] {
-        let one = Script {
-            statements: vec![statement.clone()],
-            ..Script::default()
-        };
-        crate::ir::for_each_statement(&one, &mut |statement| {
-            quiet &= match statement {
-                Statement::Call { command, .. } | Statement::Barrier { command, .. } => {
-                    registry.get(command).is_some_and(|spec| {
-                        spec.traits
-                            .contains(tcl_registry::Traits::CREATES_SCOPE_ALIAS)
-                            || !spec.traits.contains(tcl_registry::Traits::CREATES_BARRIER)
-                    })
+        match statement {
+            Statement::Call { command, args, .. } | Statement::Barrier { command, args, .. } => {
+                if traits(command)
+                    .is_some_and(|traits| traits.contains(Traits::CREATES_SCOPE_ALIAS))
+                {
+                    aliases.extend(args);
+                } else if runs_no_script(command) {
+                    writers.statements.push(statement.clone());
+                } else {
+                    return false;
                 }
-                _ => false,
-            };
-            quiet &= crate::ir_helpers::evaluated_command_substitutions(statement, registry)
-                .all_commands()
-                .next()
-                .is_none();
-        });
-        // An alias names a caller's variable without writing it.
-        let aliases = matches!(statement, Statement::Call { command, .. } | Statement::Barrier { command, .. }
-            if registry.get(command).is_some_and(|spec| spec.traits.contains(tcl_registry::Traits::CREATES_SCOPE_ALIAS)));
-        if !aliases {
-            let mut written = BTreeSet::new();
-            crate::ssa::nested_writes(&one, registry, &mut written);
-            quiet &= written.is_empty();
+            }
+            Statement::AssignConst { .. }
+            | Statement::AssignExpr { .. }
+            | Statement::AssignValue { .. }
+            | Statement::Incr { .. } => writers.statements.push(statement.clone()),
+            _ => return false,
+        }
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
+        let known = |words: &Vec<_>| {
+            words
+                .first()
+                .is_some_and(|head: &crate::ir_helpers::CommandWord| {
+                    !head.substituted && !head.expanded && runs_no_script(&head.text)
+                })
+        };
+        if embedded.opaque || !embedded.all_commands().all(known) {
+            return false;
         }
     }
-    quiet
+    let mut written = BTreeSet::new();
+    crate::ssa::nested_writes(&writers, registry, &mut written);
+    written.iter().all(|name| {
+        let base = crate::naming::split_element_ref(name).map_or(name.as_str(), |(base, _)| base);
+        !base.contains(['$', '[', ':']) && !aliases.iter().any(|alias| *alias == base)
+    })
 }
 
 fn collect_upvar_targets_inner(

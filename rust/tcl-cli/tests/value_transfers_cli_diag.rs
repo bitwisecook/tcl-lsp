@@ -1913,6 +1913,10 @@ fn w210_a_caught_helper_that_writes_nothing_still_warns_3084() {
         ("proc h n {upvar 1 $n v; error no; set v 1}\n", "h a"),
         ("proc h n {upvar 1 $n v; return; set v 1}\n", "h a"),
         (
+            "proc h n {set m [string length $n]; upvar 1 $n v; error $m; set v 1}\n",
+            "h a",
+        ),
+        (
             "proc h n {return -code error x; upvar 1 $n v; set v 1}\n",
             "h a",
         ),
@@ -1944,6 +1948,12 @@ fn w210_a_caught_helper_that_writes_nothing_still_warns_3084() {
         format!("{sets}catch {{foreach x [list 1] {{h a}}}}\nputs $a\n"),
         vec![],
     ));
+    for caught in [
+        "foreach i {1 2} {if {$i} {continue} else {continue}}; h a",
+        "catch {if {[clock seconds]} {error a} else {error b}}; h a",
+    ] {
+        cases.push((format!("{sets}catch {{{caught}}}\nputs $a\n"), vec![]));
+    }
     let fails = "proc h n {upvar 1 $n v; set v 1; error no}\n";
     cases.push((format!("{fails}catch {{h a}}\nputs $a\n"), vec![]));
     cases.push((
@@ -1962,6 +1972,14 @@ fn w210_a_constraint_about_something_else_still_warns_3144() {
     };
     let c = |value: &str| format!("::tcltest::testConstraint c [{value}]");
     let warns = [
+        guarded(
+            &format!(
+                "array set x {{k 1}}; {}; array unset x",
+                c("info exists x(k)")
+            ),
+            "c",
+            "x(k)",
+        ),
         guarded(&c("string equal x x"), "c", "x"),
         guarded(&c("expr {![catch {package require http}]}"), "c", "http"),
         guarded(&c("info exists x"), "c || unix", "x"),
@@ -2043,6 +2061,16 @@ fn w210_later_tests_follow_every_unset_between_3145() {
         format!("package require tcltest\nnamespace import ::tcltest::*\n{script}\n")
     };
     check_w210(&[
+        (
+            tests(
+                "set i 1\ntest a$i d -body {unset i}\ntest b d -constraints none -body {set i 2}\ntest c$i d -body {}",
+            ),
+            vec![(6, 7)],
+        ),
+        (
+            tests("set i 1\ntest a$i d -body {unset ::i; set i 3}\ntest c$i d -body {}"),
+            vec![],
+        ),
         (tests(incremented), vec![]),
         (
             tests("set a(k) 1\ntest a d -body {array unset a}\ntest c$a(k) d -body {}"),
