@@ -4108,6 +4108,7 @@ async fn run_diagnostics_f5_dialect(
     {
         return None;
     }
+    let started = crate::rt::Instant::now();
     let encoding_abstains =
         tcl_lsp_core::source_decode::should_abstain(inputs.decode_report.as_ref());
     // A non-text byte signature makes every parser/model verdict untrustworthy.
@@ -4146,7 +4147,11 @@ async fn run_diagnostics_f5_dialect(
     // guard the analyser path applies before publishing), and keep the
     // pull-diagnostic cache in lock-step so `textDocument/diagnostic`
     // returns the same set.
-    delivery.deliver_if_current(diags).await;
+    let diag_count = diags.len();
+    if delivery.deliver_if_current(diags).await {
+        let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+        log_deep_diagnostics(delivery, elapsed_ms, diag_count).await;
+    }
     Some(true)
 }
 
@@ -7771,6 +7776,24 @@ async fn publish_diagnostics_result(
     true
 }
 
+/// Log that the full diagnostic pass for this document has been published.
+///
+/// Every route that publishes a complete set must reach this line. Tooling
+/// that waits for a document to settle (`tcl_probe.py --settle`, the VS Code
+/// harness' `waitForDeepDiagnostics`) keys on this exact text and `uri=`.
+async fn log_deep_diagnostics(delivery: &DeliveryCtx<'_>, elapsed_ms: f64, diag_count: usize) {
+    delivery
+        .client
+        .log_message(
+            MessageType::LOG,
+            format!(
+                "[timing] deep diagnostics {elapsed_ms:.0}ms (uri={uri}, diags={diag_count})",
+                uri = delivery.uri.as_str(),
+            ),
+        )
+        .await;
+}
+
 /// Emit the two compatibility timing markers after diagnostic publication.
 async fn log_publish_timing(
     delivery: &DeliveryCtx<'_>,
@@ -7778,23 +7801,7 @@ async fn log_publish_timing(
     diag_count: usize,
 ) {
     let elapsed_ms = timing.started.elapsed().as_secs_f64() * 1000.0;
-    // The analyser runs a single, full ("deep") pass per publish — there is
-    // no separate fast/deep split.  Emit the
-    // `[timing] deep diagnostics` marker anyway so tooling that waits for the
-    // deep pass to finish (the VS Code test harness' `waitForDeepDiagnostics`,
-    // which keys on this exact line + `uri=`) has a reliable signal that O1xx /
-    // analysis-level diagnostics for this URI have been published.
-    delivery
-        .client
-        .log_message(
-            MessageType::LOG,
-            format!(
-                "[timing] deep diagnostics {elapsed_ms:.0}ms \
-                 (uri={uri_str}, diags={diag_count})",
-                uri_str = timing.uri_str,
-            ),
-        )
-        .await;
+    log_deep_diagnostics(delivery, elapsed_ms, diag_count).await;
     delivery
         .client
         .log_message(
@@ -12272,7 +12279,9 @@ impl Backend {
             let config = self.resolved_db_config(uri).await;
             let snapshot = self.db.snapshot("event_substitution_completion").await;
             let read = crate::rt::spawn_blocking(move || {
-                salsa::Cancelled::catch(|| {
+                use salsa::Database as _;
+
+                let read = salsa::Cancelled::catch(|| {
                     let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
                     let sites = if config.spec_pack_key(&*snapshot) == overlay {
                         tcl_lsp_db::file_event_substitutions(&*snapshot, file, config, generation)
@@ -12280,7 +12289,20 @@ impl Backend {
                         Arc::default()
                     };
                     (analysis, sites)
-                })
+                });
+                // A peer query unwinding for a pending write can propagate a
+                // panic to its waiters. This snapshot keeps that write pending
+                // until it drops, so probe it before deciding to retry.
+                if matches!(&read, Err(salsa::Cancelled::PropagatedPanic))
+                    && matches!(
+                        salsa::Cancelled::catch(|| snapshot.unwind_if_revision_cancelled()),
+                        Err(salsa::Cancelled::PendingWrite)
+                    )
+                {
+                    Err(salsa::Cancelled::PendingWrite)
+                } else {
+                    read
+                }
             })
             .await
             .ok()?;
