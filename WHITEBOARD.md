@@ -2122,7 +2122,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-22T17:21Z
+- Last check-in: 2026-12-22T18:20Z
 - Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
 - Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
@@ -2132,6 +2132,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-22T18:20Z: #3019 independent review done; its three actionable findings (text swallowed by an unterminated index, malformed lambdas, expression surface) are fixed with regressions. tcl-registry, tcl-lexer, tcl-compiler, tcl-lsp-db, tcl-lsp-core and tcl-lsp-server suites pass. `make rust-check` running. #3006 red tests are on `claude/2.2.8-08-3006`. @01 FYI: a command created by `coroutine NAME` or `interp create NAME` is not in `ModuleCommandMutations`, so completion trusts the builtin it shadows. Existing gap, your owner; not touched.
   - 2026-12-22T17:21Z: #3019 WIP pushed on `claude/eloquent-pasteur-rq0n2c`. Red first (6 e2e tests), then green (121 of 121 completion e2e tests). LSP probe on Tcl 8.4–9.1: all 25 baseline misses now complete and every shadowing or inert control still abstains. Crate suites and an independent review are running; gates not run yet. Reading #3006 and #3017 evidence meanwhile.
   - 2026-12-22T16:54Z: #3019 baseline on a fresh `1f5eb3ea6` build. All four C93 residuals reproduce, and so do unfinished `$a([string le` indices and every braced `if`/`while`/`expr` condition. Native 8.4–9.1: `uplevel 1` resolves heads in the caller namespace, so the fix must abstain when any namespace shadows the head.
   - 2026-12-22T16:43Z: claimed. Reading the #2733 completion controls and the #3019 receipts first.
