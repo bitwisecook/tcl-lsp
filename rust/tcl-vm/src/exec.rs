@@ -1857,7 +1857,11 @@ impl Vm {
                 .location
                 .context(self.current_frame_id(), parent.map(Rc::as_ref))
         {
-            let frame = Rc::new(CommandFrame::new(Rc::clone(&top.asm), context));
+            let frame = Rc::new(CommandFrame::new(
+                Rc::clone(&top.asm),
+                context,
+                top.part_of_procedure,
+            ));
             frame.attach(parent);
             top.command_location = Some(frame);
         }
@@ -2297,34 +2301,10 @@ impl Vm {
     /// `invoked from within "…"` frame, whose line then drives the next-outer
     /// frame (an enclosing region, or this activation's proc frame).
     fn apply_error_regions(&mut self, act: &Frame) {
-        if act.asm.error_regions.is_empty() {
-            return;
-        }
-        // The failing instruction's source span — a region covers it when the
-        // span lies within the region's (the enclosing command's). Containment,
-        // not an index range, so an interleaved non-body instruction is excluded
-        // and layout reordering is irrelevant.
-        let Some(span) = act
-            .asm
-            .instructions
-            .get(act.pc.saturating_sub(1))
-            .and_then(|i| i.source_span)
-        else {
-            return;
-        };
-        let (s, e) = (span.start(), span.end());
-        let mut covering: Vec<&ErrorRegion> = act
-            .asm
-            .error_regions
-            .iter()
-            .filter(|r| r.start <= s && e <= r.end)
-            .filter(|r| !(r.compiled_in_procedure && act.part_of_procedure))
-            .collect();
-        // Innermost first: a deeper body has the larger start (ties broken by the
-        // smaller end). Each appends its body frame then its enclosing command's
-        // `invoked from within` frame, whose line drives the next-outer frame.
-        covering.sort_by(|a, b| b.start.cmp(&a.start).then(a.end.cmp(&b.end)));
-        for r in covering {
+        let failing = act.asm.instructions.get(act.pc.saturating_sub(1));
+        // Each appends its body frame then its enclosing command's `invoked from
+        // within` frame, whose line drives the next-outer frame.
+        for r in crate::cmd_frames::separate_evaluations(&act.asm, failing, act.part_of_procedure) {
             let body_line = self.error_line().saturating_sub(r.line_base).max(1);
             match &r.frame {
                 ErrorRegionFrame::Body(label) => self.append_body_frame_line(label, body_line),

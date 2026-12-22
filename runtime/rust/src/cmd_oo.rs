@@ -5867,6 +5867,7 @@ impl Interp {
                 err: ProcFrame::Method {
                     kind,
                     owner: &self.oo_name(prov),
+                    declarer: prov,
                     what,
                 },
                 identity: None,
