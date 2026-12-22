@@ -2384,7 +2384,10 @@ fn completed_script_writes(
     phases: OrderedCallerScripts,
 ) -> FxHashSet<String> {
     earlier.retain(|name| {
-        !facts.written.contains(name)
+        // `incr n` leaves an unproven place unproven.
+        let kept =
+            facts.places.get(name) == Some(&Existence::Pending) && !facts.unbound.contains(name);
+        (kept || !facts.written.contains(name))
             && crate::naming::split_element_ref(name)
                 .is_none_or(|(array, _)| !facts.written.contains(array))
     });

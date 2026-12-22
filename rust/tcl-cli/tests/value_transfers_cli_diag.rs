@@ -2037,10 +2037,13 @@ fn w210_a_constraint_about_something_else_still_warns_3144() {
 
 #[test]
 fn w210_later_tests_follow_every_unset_between_3145() {
+    // Before 8.5, `incr` reads its variable.
+    let incremented = "set n 1\ntest a d -body {set r 1}\ntest b d -body {incr r}\nincr n\ntest c$n d -body {incr r}";
     let tests = |script: &str| {
         format!("package require tcltest\nnamespace import ::tcltest::*\n{script}\n")
     };
     check_w210(&[
+        (tests(incremented), vec![]),
         (
             tests("set a(k) 1\ntest a d -body {array unset a}\ntest c$a(k) d -body {}"),
             vec![(5, 7)],
