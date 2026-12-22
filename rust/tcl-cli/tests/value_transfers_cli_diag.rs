@@ -119,6 +119,118 @@ fn w210_ordered_reads_keep_reaching_bindings_3122() {
     }
 }
 
+/// Assert the W210 positions of each `(source, expected)` pair on every
+/// release, one `tcl diag` over all of them at a time.
+fn check_w210<S: AsRef<str>>(cases: &[(S, Vec<(u64, u64)>)]) {
+    check_w210_on(&RELEASES, cases);
+}
+
+fn check_w210_on<S: AsRef<str>>(releases: &[&str], cases: &[(S, Vec<(u64, u64)>)]) {
+    for release in releases {
+        let dialect = format!("tcl{release}");
+        let mut args = vec!["diag", "--json", "--dialect", &dialect, "--enable", "W210"];
+        for (source, _) in cases {
+            args.extend(["--source", source.as_ref()]);
+        }
+        let output = tcl().args(&args).output().expect("failed to spawn tcl");
+        let reports: Vec<serde_json::Value> =
+            serde_json::from_slice(&output.stdout).expect("diag JSON");
+        assert_eq!(reports.len(), cases.len(), "{dialect}");
+        for ((source, expected), report) in cases.iter().zip(&reports) {
+            let found: Vec<_> = report["diagnostics"]
+                .as_array()
+                .expect("diagnostics")
+                .iter()
+                .filter(|diagnostic| diagnostic["code"] == "W210")
+                .map(|diagnostic| {
+                    (
+                        diagnostic["line"].as_u64().expect("a line"),
+                        diagnostic["column"].as_u64().expect("a column"),
+                    )
+                })
+                .collect();
+            assert_eq!(found, *expected, "{dialect}: {}", source.as_ref());
+        }
+    }
+}
+
+#[test]
+fn w210_ordered_loops_bind_what_every_pass_binds_3154() {
+    let split = |body: &str| {
+        format!(
+            "proc p {{str re}} {{\n    set start 0\n    while {{[regexp -start $start -indices -- $re $str match submatch]}} {{\n        {body}\n        set start [expr {{[lindex $match 1] + 1}}]\n    }}\n}}\np a-b {{(-)}}\n"
+        )
+    };
+    let bound = split("foreach {from to} $submatch break\n        puts [list $from $to]");
+    let body_bound = split("foreach from $submatch {set z $from}\n        puts [list $z]");
+    let early = split("puts [list $from]\n        foreach {from to} $submatch break");
+    let first_pass = split("foreach from $submatch {puts $z; set z $from}");
+    let conditional = split("foreach from $submatch {if {$from eq {}} {set z 1}}\n        puts $z");
+    let empty = split("foreach {from to} {} break\n        puts $from");
+    let guarded = split("while {[info exists z]} {set z 1}\n        puts $z");
+    check_w210(&[
+        (bound, vec![]),
+        (body_bound, vec![]),
+        (early, vec![(4, 20)]),
+        (first_pass, vec![(4, 38)]),
+        (conditional, vec![(5, 14)]),
+        (empty, vec![(5, 14)]),
+        (guarded, vec![(5, 14)]),
+        (
+            split("set go 0\n        while {$go} {set z 1}\n        puts $z"),
+            vec![(6, 14)],
+        ),
+        (
+            split("for {set i 0} {$i < 0} {incr i} {set z 1}\n        puts $z"),
+            vec![(5, 14)],
+        ),
+        (
+            split("for {set i 0} {$i < 1} {incr i} {set z 1}\n        puts $z"),
+            vec![],
+        ),
+        (
+            split("set l {}\n        foreach x $l {set z 1}\n        puts $z"),
+            vec![(6, 14)],
+        ),
+    ]);
+}
+
+#[test]
+fn w210_condition_outputs_survive_unrelated_command_changes_3153() {
+    let demo = |body: &str, rest: &str| {
+        format!(
+            "proc demo {{s}} {{\n    while {{[regexp {{(a)}} $s m g1]}} {{\n        {body}\n        break\n    }}\n}}\n{rest}\ndemo aaa\n"
+        )
+    };
+    let mut cases = Vec::new();
+    // A trace may bind a name again after its `unset`.
+    for (unrelated, unset) in [
+        (
+            "set i [interp create]\ninterp alias $i add {} ::demo",
+            vec![(3, 24)],
+        ),
+        (
+            "set calls 0\ntrace add variable calls write {apply {args {}}}",
+            vec![],
+        ),
+        (
+            "namespace eval m {namespace export add; namespace ensemble create}",
+            vec![(3, 24)],
+        ),
+    ] {
+        cases.push((demo("puts $g1", unrelated), vec![]));
+        cases.push((demo("puts $other", unrelated), vec![(3, 14)]));
+        cases.push((demo("unset g1; puts $g1", unrelated), unset));
+    }
+    // The alias replaces `regexp` itself, so nothing binds the output.
+    let rebound = demo(
+        "puts $g1",
+        "proc noout args {return 1}\nset target noout\ninterp alias {} regexp {} $target",
+    );
+    cases.push((rebound, vec![(3, 14)]));
+    check_w210(&cases);
+}
+
 #[test]
 fn w210_ordered_reads_keep_channel_binding_after_callback_3123() {
     let source = "proc p {} {\n    set s [socket -async 127.0.0.1 9]\n    chan event $s writable [info coroutine]\n    while {[chan configure $s -connecting]} {\n        update\n    }\n}\np\n";
@@ -1739,4 +1851,224 @@ fn w210_shapes_the_five_fixes_left_untested() {
             assert_eq!(w210(source, dialect), *expected, "{dialect}: {source}");
         }
     }
+}
+
+#[test]
+fn w210_a_constraint_about_something_else_still_warns_3144() {
+    let guarded = |setup: &str, constraint: &str, body: &str| {
+        format!(
+            "package require tcltest\n{setup}\n::tcltest::test t d -constraints {{{constraint}}} -body {{\nputs ${body}}}\n"
+        )
+    };
+    let c = |value: &str| format!("::tcltest::testConstraint c [{value}]");
+    let warns = [
+        guarded(&c("string equal x x"), "c", "x"),
+        guarded(&c("expr {![catch {package require http}]}"), "c", "http"),
+        guarded(&c("info exists x"), "c || unix", "x"),
+        guarded(
+            &format!("set x 1; {}; unset x", c("info exists x")),
+            "c",
+            "x",
+        ),
+        guarded(
+            &format!(
+                "proc have p {{set x $p; string length $x}}; {}",
+                c("have foo")
+            ),
+            "c",
+            "x",
+        ),
+        guarded(
+            "::tcltest::testConstraint x [expr {[llength {a}]}]",
+            "x",
+            "x",
+        ),
+    ];
+    let silent = [
+        guarded(&c("info exists x"), "c && unix", "x"),
+        guarded(&c("llength [info vars x]"), "c", "x"),
+        guarded(
+            "foreach v {x y} {::tcltest::testConstraint has$v [info exists $v]}",
+            "hasx",
+            "x",
+        ),
+        format!(
+            "package require tcltest\n{}\nset g c\n::tcltest::test t d -constraints $g -body {{puts $x}}\n",
+            c("info exists x")
+        ),
+        guarded(
+            "::tcltest::testConstraint c \\\n    [info exists x]",
+            "c",
+            "x",
+        ),
+        guarded(
+            &format!("proc have {{}} {{global x; info exists x}}; {}", c("have")),
+            "c",
+            "x",
+        ),
+        guarded(
+            &format!(
+                "namespace eval n {{proc have {{}} {{info exists ::x}}}}; {}",
+                c("n::have")
+            ),
+            "c",
+            "x",
+        ),
+        guarded(
+            &format!(
+                "if {{[info exists x]}} {{set h 1}} else {{set h 0}}; {}",
+                c("expr {$h}")
+            ),
+            "c",
+            "x",
+        ),
+    ];
+    let line = |source: &String| u64::try_from(source.lines().count()).unwrap();
+    let cases: Vec<_> = silent
+        .into_iter()
+        .map(|source| (source, vec![]))
+        .chain(warns.into_iter().map(|source| {
+            let at = (line(&source), 6);
+            (source, vec![at])
+        }))
+        .collect();
+    check_w210(&cases);
+}
+
+#[test]
+fn w210_later_tests_follow_every_unset_between_3145() {
+    // Before 8.5, `incr` reads its variable.
+    let incremented = "set n 1\ntest a d -body {set r 1}\ntest b d -body {incr r}\nincr n\ntest c$n d -body {incr r}";
+    let tests = |script: &str| {
+        format!("package require tcltest\nnamespace import ::tcltest::*\n{script}\n")
+    };
+    check_w210(&[
+        (tests(incremented), vec![]),
+        (
+            tests("set a(k) 1\ntest a d -body {array unset a}\ntest c$a(k) d -body {}"),
+            vec![(5, 7)],
+        ),
+        (
+            tests("set i 1\ntest a$i d -body {unset ::i}\ntest c$i d -body {}"),
+            vec![(5, 7)],
+        ),
+        (
+            tests(
+                "set i 1\ntest a$i d -body {unset i}\ntest b d -body {set i 2}\ntest c$i d -body {}",
+            ),
+            vec![],
+        ),
+    ]);
+}
+
+#[test]
+fn w210_later_tests_keep_the_places_earlier_ones_leave_3145() {
+    let tests = |body: &str| format!("package require tcltest\n{body}\n");
+    let t = "::tcltest::test";
+    let silent = [
+        format!("set i 1\n{t} a$i d -body {{}}\n{t} b$i d -body {{}}"),
+        format!(
+            "set n 5\nforeach i {{1 2}} {{\n{t} a$i.$n d -body {{}}\n{t} b$i.$n d -body {{}}\n}}\n{t} c$n d -body {{}}"
+        ),
+        format!("set i 1\nset j 1\n{t} a$i d -body {{unset j}}\n{t} b$i d -body {{}}"),
+        format!("set i 1\n{t} a$i d -constraints none -body {{unset i}}\n{t} b$i d -body {{}}"),
+        format!("set i 1\n{t} a$i d -body {{unset i; set i 2}}\n{t} b$i d -body {{}}"),
+        format!("set a(k) 1\n{t} a d -body {{}}\n{t} b$a(k) d -body {{}}"),
+    ];
+    let warns = [
+        (
+            format!("{t} a d -body {{}}\n{t} b$i d -body {{}}\nset i 1"),
+            (3, 18),
+        ),
+        (
+            format!("set i 1\n{t} a$i d -body {{unset i}}\n{t} b$i d -body {{}}"),
+            (4, 18),
+        ),
+        (
+            format!("set i 1\n{t} a$i d -body {{}} -cleanup {{unset i}}\n{t} b$i d -body {{}}"),
+            (4, 18),
+        ),
+        (
+            format!("set i 1\n{t} a$i d -body {{}}\nunset i\n{t} b$i d -body {{}}"),
+            (5, 18),
+        ),
+        (
+            format!("set i 1\n{t} a$i d -body {{if {{$i}} {{unset i}}}}\n{t} b$i d -body {{}}"),
+            (4, 18),
+        ),
+        (
+            format!("set a(k) 1\n{t} a d -body {{unset a(k)}}\n{t} b$a(k) d -body {{}}"),
+            (4, 18),
+        ),
+    ];
+    let cases: Vec<_> = silent
+        .iter()
+        .map(|source| (tests(source), vec![]))
+        .chain(warns.iter().map(|(source, at)| (tests(source), vec![*at])))
+        .collect();
+    check_w210(&cases);
+}
+
+#[test]
+fn w210_guarded_test_bodies_wait_on_their_constraint_3144() {
+    let c = "::tcltest::testConstraint";
+    let t = "::tcltest::test t d";
+    let source = |setup: &str, guard: &str| {
+        format!("package require tcltest\n{setup}\n{t} {guard} -body {{\nputs $x\n}}\n")
+    };
+    let silent = [
+        source(&format!("{c} hasx [info exists x]"), "-constraints hasx"),
+        source(
+            &format!("{c} hasx [info exists x]"),
+            "-constraints {unix hasx}",
+        ),
+        source(
+            &format!("{c} hasx [expr {{[info exists x] && 1}}]"),
+            "-constraints hasx",
+        ),
+        source(
+            &format!("{c} nox [expr {{![info exists x]}}]"),
+            "-constraints {!nox}",
+        ),
+        source(
+            &format!("if {{[info exists x]}} {{{c} hasx 1}}"),
+            "-constraints hasx",
+        ),
+        source(
+            &format!("set h [info exists x]\n{c} hasx $h\n"),
+            "-constraints hasx",
+        ),
+        source(
+            &format!("proc hx {{}} {{info exists ::x}}\n{c} hasx [hx]"),
+            "-constraints hasx",
+        ),
+        source(&format!("{c} never 0"), "-constraints never"),
+        source("", "-constraints {[info exists x]}"),
+        format!("package require tcltest\n{c} hasx [info exists x]\n{t} hasx {{puts $x}} {{}}\n"),
+    ];
+    let warns = [
+        source("", "-constraints unix"),
+        source(&format!("{c} always 1"), "-constraints always"),
+        source(
+            &format!("{c} nox [expr {{![info exists x]}}]"),
+            "-constraints nox",
+        ),
+        source(&format!("{c} hasx [info exists x]"), "-constraints {!hasx}"),
+        source(&format!("{c} hasy [info exists y]"), "-constraints hasy"),
+        source(
+            &format!("{c} u2 [string equal $tcl_platform(platform) unix]"),
+            "-constraints u2",
+        ),
+    ];
+    // The next test runs whatever the constraint found.
+    let later = format!(
+        "package require tcltest\n{c} hasx [info exists x]\n{t} -constraints hasx -body {{puts $x}}\n{t} -body {{puts $x}}\n"
+    );
+    let cases: Vec<_> = silent
+        .into_iter()
+        .map(|source| (source, vec![]))
+        .chain(warns.into_iter().map(|source| (source, vec![(4, 6)])))
+        .chain([(later, vec![(4, 33)])])
+        .collect();
+    check_w210(&cases);
 }
