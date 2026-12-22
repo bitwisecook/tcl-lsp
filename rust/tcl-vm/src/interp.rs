@@ -11333,18 +11333,52 @@ impl Vm {
         body: &Value,
     ) -> Option<crate::cmd_frames::FrameOrigin> {
         let frame = self.command_frame.as_ref()?;
+        self.evaluates_words_directly(frame)
+            .then(|| frame.literal_argument(self.lexer_config(), 0, body))
+            .flatten()
+    }
+
+    /// Whether the frame's current command is evaluated straight from a file.
+    /// Only such a command publishes the locations of its literal words.
+    fn evaluates_words_directly(&self, frame: &crate::cmd_frames::CommandFrame) -> bool {
         if !frame.context.direct_source {
-            return None;
+            return false;
         }
         let eval_runs_directly = tcl_registry::release_compilation::evaluates_script_directly(
             self.runtime_version,
             "eval",
             1,
         );
-        if !eval_runs_directly && frame.in_inlined_eval() {
-            return None;
-        }
-        frame.literal_argument(self.lexer_config(), 0, body)
+        eval_runs_directly || !frame.in_inlined_eval()
+    }
+
+    /// Locate a script an active call received as a literal argument, however
+    /// many variables have carried it since (C's `TclArgumentGet`). The value
+    /// must be the argument itself: equal text has no location.
+    pub(crate) fn forwarded_literal_location(
+        &self,
+        script: &Value,
+    ) -> Option<crate::cmd_frames::FrameOrigin> {
+        std::iter::successors(self.command_frame.clone(), |frame| frame.physical_caller())
+            .filter(|frame| frame.context.procedure_body)
+            .find_map(|body| {
+                let caller = body
+                    .physical_caller()
+                    .filter(|caller| self.evaluates_words_directly(caller))?;
+                let scope = body.context.scope?;
+                let argv = &self
+                    .frames
+                    .iter()
+                    .find(|frame| frame.id == scope)?
+                    .call_argv;
+                argv.iter()
+                    .rev()
+                    .enumerate()
+                    .filter(|(_, argument)| argument.is_same_object(script))
+                    .find_map(|(from_end, _)| {
+                        caller.literal_argument(self.lexer_config(), from_end, script)
+                    })
+            })
     }
 
     pub(crate) fn literal_argument_location(
