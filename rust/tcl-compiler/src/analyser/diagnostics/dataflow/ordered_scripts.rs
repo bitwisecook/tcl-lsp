@@ -47,6 +47,10 @@ use crate::tcl_expr_eval::{
     eval_tcl_expr_with_policy,
 };
 
+/// `array unset`: may take elements from the array it names, and binds nothing.
+pub(super) const ARRAY_REDUCTION: Traits =
+    Traits::CONDITIONAL_VARIABLE_WRITE.union(Traits::FIRE_AND_FORGET_TEARDOWN);
+
 #[derive(Clone, Default)]
 struct Facts {
     places: FxHashMap<String, Existence>,
@@ -69,27 +73,30 @@ impl Facts {
         self.opaque = true;
     }
 
-    fn unbind(&mut self, name: String, fact: Existence) {
-        self.write(name.clone(), fact);
-        self.unbound.insert(name);
+    fn unbind(&mut self, name: &str, fact: Existence) {
+        self.write(name.to_owned(), fact);
+        self.unbound.insert(globalless(name).to_owned());
     }
 
     /// What these facts, once their script has completed, leave of `name` as
     /// it was before. A `guarded` script may not have run.
     fn leave(&self, name: &str, guarded: bool) -> EarlierScript {
-        let name = name.strip_prefix("::").unwrap_or(name);
         let base = crate::naming::split_element_ref(name).map(|(base, _)| base);
-        let unbound = self.unbound.iter().any(|unbound| {
-            let unbound = unbound.strip_prefix("::").unwrap_or(unbound);
-            unbound == name || Some(unbound) == base
-        });
-        let fact = self
-            .places
-            .get(name)
-            .or_else(|| base.and_then(|base| self.places.get(base)));
+        let place = |name: &str| {
+            let mut places = self.places.iter();
+            places.find_map(|(place, fact)| (globalless(place) == globalless(name)).then_some(fact))
+        };
+        let exact = place(name);
+        let unbound = [Some(name), base.filter(|_| exact.is_none())]
+            .into_iter()
+            .flatten()
+            .any(|name| self.unbound.contains(globalless(name)));
+        let fact = exact.or_else(|| base.and_then(place));
         match fact {
             _ if unbound && !guarded => EarlierScript::Unbinds,
             Some(Existence::Unbound | Existence::MayBound) if !guarded => EarlierScript::Unbinds,
+            // A test its constraint may skip proves no binding.
+            Some(Existence::Bound(_)) if guarded => EarlierScript::Keeps,
             Some(Existence::Bound(_)) => EarlierScript::Binds,
             None if !self.opaque && !self.dispatch_uncertain => EarlierScript::Keeps,
             _ => EarlierScript::Unknown,
@@ -108,7 +115,7 @@ impl Facts {
                 split_element_ref(element).is_none_or(|(array, _)| array != name)
             });
         }
-        self.unbound.remove(&name);
+        self.unbound.remove(globalless(&name));
         self.values.remove(&name);
         self.written.insert(name.clone());
         self.places.insert(name, fact);
@@ -1514,7 +1521,7 @@ impl Reads<'_> {
         let mut failed = facts.clone();
         for store in outcome.ordered_stores.iter().take(written) {
             if let StoreOutcome::Unbind { target } = store {
-                failed.unbind((*texts.get(target.0.0)?).to_owned(), Existence::Unbound);
+                failed.unbind(texts.get(target.0.0)?, Existence::Unbound);
             }
         }
         Some(failed)
@@ -1730,12 +1737,14 @@ impl Reads<'_> {
             || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
             || initialises;
         // `array unset` says only which array it may take elements from.
-        let reduced = (traits.contains(Traits::CONDITIONAL_VARIABLE_WRITE)
-            && traits.contains(Traits::FIRE_AND_FORGET_TEARDOWN))
-        .then(|| writes.literal_names.clone());
+        let reduced = traits
+            .contains(ARRAY_REDUCTION)
+            .then(|| writes.literal_names.clone());
         self.write_outputs(call, args, writes.literal_names, must_write, facts);
         facts.values.extend(assigned);
-        facts.unbound.extend(reduced.into_iter().flatten());
+        for name in reduced.into_iter().flatten() {
+            facts.unbound.insert(globalless(&name).to_owned());
+        }
         if traits.contains(Traits::DESTROYS_VARIABLE) {
             let removed = if self.unbind_evidence == UnbindEvidence::TracePossible {
                 Existence::Pending
@@ -1747,7 +1756,7 @@ impl Reads<'_> {
                 .variable_read_projection(call.words)
                 .literal_names
             {
-                facts.unbind(name, removed);
+                facts.unbind(&name, removed);
             }
         }
         self.finish_invocation(call, flow, dispatch_uncertain);
@@ -2329,6 +2338,11 @@ pub(super) fn collect(
     projected
 }
 
+/// `name` without the marker of the global namespace, where test scripts run.
+fn globalless(name: &str) -> &str {
+    name.strip_prefix("::").unwrap_or(name)
+}
+
 fn keep_first(
     first: &mut std::collections::HashMap<String, Span>,
     found: std::collections::HashMap<String, Span>,
@@ -2385,8 +2399,8 @@ fn completed_script_writes(
 ) -> FxHashSet<String> {
     earlier.retain(|name| {
         // `incr n` leaves an unproven place unproven.
-        let kept =
-            facts.places.get(name) == Some(&Existence::Pending) && !facts.unbound.contains(name);
+        let kept = facts.places.get(name) == Some(&Existence::Pending)
+            && !facts.unbound.contains(globalless(name));
         (kept || !facts.written.contains(name))
             && crate::naming::split_element_ref(name)
                 .is_none_or(|(array, _)| !facts.written.contains(array))

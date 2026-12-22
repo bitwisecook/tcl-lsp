@@ -1862,6 +1862,14 @@ fn w210_a_constraint_about_something_else_still_warns_3144() {
     };
     let c = |value: &str| format!("::tcltest::testConstraint c [{value}]");
     let warns = [
+        guarded(
+            &format!(
+                "array set x {{k 1}}; {}; array unset x",
+                c("info exists x(k)")
+            ),
+            "c",
+            "x(k)",
+        ),
         guarded(&c("string equal x x"), "c", "x"),
         guarded(&c("expr {![catch {package require http}]}"), "c", "http"),
         guarded(&c("info exists x"), "c || unix", "x"),
@@ -1943,6 +1951,16 @@ fn w210_later_tests_follow_every_unset_between_3145() {
         format!("package require tcltest\nnamespace import ::tcltest::*\n{script}\n")
     };
     check_w210(&[
+        (
+            tests(
+                "set i 1\ntest a$i d -body {unset i}\ntest b d -constraints none -body {set i 2}\ntest c$i d -body {}",
+            ),
+            vec![(6, 7)],
+        ),
+        (
+            tests("set i 1\ntest a$i d -body {unset ::i; set i 3}\ntest c$i d -body {}"),
+            vec![],
+        ),
         (tests(incremented), vec![]),
         (
             tests("set a(k) 1\ntest a d -body {array unset a}\ntest c$a(k) d -body {}"),

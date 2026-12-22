@@ -84,7 +84,7 @@ struct Index {
 }
 
 /// The words of a command that are not evidence of what it uses.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Skip {
     /// The word it defines.
     Defined,
@@ -150,6 +150,8 @@ pub(super) struct Guards<'a> {
     index: OnceCell<Index>,
     /// The variables each definer rests on, by its place in the index.
     rests_on: RefCell<FxHashMap<usize, Rc<FxHashSet<String>>>>,
+    /// What each command uses, by its start and the word left out.
+    uses: RefCell<FxHashMap<(u32, Skip), Rc<Uses>>>,
 }
 
 impl<'a> Guards<'a> {
@@ -159,6 +161,7 @@ impl<'a> Guards<'a> {
             registry,
             index: OnceCell::new(),
             rests_on: RefCell::default(),
+            uses: RefCell::default(),
         }
     }
 
@@ -387,9 +390,7 @@ impl<'a> Guards<'a> {
         if let Some(names) = self.rests_on.borrow().get(&id) {
             return Rc::clone(names);
         }
-        let mut uses = Uses::default();
-        self.definer_uses(id, &mut uses);
-        let names = Rc::new(self.closure(uses, Some(id)));
+        let names = Rc::new(self.closure(Uses::default(), Some(id)));
         self.rests_on.borrow_mut().insert(id, Rc::clone(&names));
         names
     }
@@ -398,7 +399,11 @@ impl<'a> Guards<'a> {
     fn closure(&self, mut uses: Uses, from: Option<usize>) -> FxHashSet<String> {
         let index = self.index();
         let mut names = FxHashSet::default();
+        let mut scopes = FxHashSet::default();
         let mut seen: FxHashSet<usize> = from.into_iter().collect();
+        if let Some(id) = from {
+            self.definer_uses(id, &mut scopes, &mut uses);
+        }
         loop {
             let mut next = Vec::new();
             for command in uses.commands.drain() {
@@ -411,6 +416,9 @@ impl<'a> Guards<'a> {
                 );
             }
             for name in uses.names.drain() {
+                if names.contains(&name) {
+                    continue;
+                }
                 next.extend(
                     index
                         .by_word
@@ -430,47 +438,57 @@ impl<'a> Guards<'a> {
                 return names;
             }
             for id in next {
-                self.definer_uses(id, &mut uses);
+                self.definer_uses(id, &mut scopes, &mut uses);
             }
         }
     }
 
-    fn definer_uses(&self, id: usize, uses: &mut Uses) {
+    /// Add to `uses` what `definer` uses, and what decides whether it runs, in
+    /// the scripts around it that `scopes` does not already hold.
+    fn definer_uses(&self, id: usize, scopes: &mut FxHashSet<usize>, uses: &mut Uses) {
         let index = self.index();
         let definer = &index.definers[id];
         let local = |scope: Option<usize>| scope.is_some_and(|scope| index.scopes[scope].local);
-        self.span_uses(
+        let mut add = |found: &Uses| {
+            uses.names.extend(found.names.iter().cloned());
+            uses.commands.extend(found.commands.iter().cloned());
+        };
+        add(&self.span_uses(
             definer.command,
             Skip::Defined,
             definer.role == Role::Procedure || local(definer.scope),
-            uses,
-        );
+        ));
         let mut scope = definer.scope;
-        while let Some(at) = scope {
+        while let Some(at) = scope.filter(|&at| scopes.insert(at)) {
             let Scope {
                 command,
                 word,
                 parent,
                 ..
             } = index.scopes[at];
-            self.span_uses(command, Skip::Body(word), local(parent), uses);
+            add(&self.span_uses(command, Skip::Body(word), local(parent)));
             scope = parent;
         }
     }
 
     /// What the command at `command`, less its word `skip`, uses.
-    fn span_uses(&self, command: Span, skip: Skip, local: bool, uses: &mut Uses) {
+    fn span_uses(&self, command: Span, skip: Skip, local: bool) -> Rc<Uses> {
+        if let Some(uses) = self.uses.borrow().get(&(command.start(), skip)) {
+            return Rc::clone(uses);
+        }
         let config = self.analyser.lexer_config();
         let mut found = Uses::default();
         for words in segment_commands_with_offset_and_config(self.slice(command), 0, config) {
             self.command_uses(&words, Some(skip), command.start(), 0, &mut found);
         }
-        uses.names.extend(if local && !found.shifts_frame {
-            found.global
-        } else {
-            found.names
-        });
-        uses.commands.extend(found.commands);
+        if local && !found.shifts_frame {
+            found.names = std::mem::take(&mut found.global);
+        }
+        let found = Rc::new(found);
+        self.uses
+            .borrow_mut()
+            .insert((command.start(), skip), Rc::clone(&found));
+        found
     }
 
     fn command_uses(
@@ -606,6 +624,7 @@ impl<'a> Guards<'a> {
             if spec.is_some_and(|spec| spec.ordered_caller_scripts.is_some()) {
                 continue;
             }
+            let texts: Vec<&str> = command.args().iter().map(String::as_str).collect();
             let has = |bit| spec.is_some_and(|spec| spec.traits.contains(bit));
             let command_span = Span::new(head.start(), end);
             let constraint = spec
@@ -616,7 +635,12 @@ impl<'a> Guards<'a> {
                 Role::Constraint(value.and_then(|value| args.get(value)).copied())
             } else if has(Traits::DEFINES_PROCEDURE) {
                 Role::Procedure
-            } else if has(Traits::DESTROYS_VARIABLE) {
+            } else if has(Traits::DESTROYS_VARIABLE)
+                || self
+                    .registry
+                    .call_traits(spelled, &texts)
+                    .contains(super::ordered_scripts::ARRAY_REDUCTION)
+            {
                 Role::Destroyer
             } else {
                 Role::Other
@@ -640,7 +664,6 @@ impl<'a> Guards<'a> {
                     out.by_word.entry(word.to_owned()).or_default().push(id);
                 }
             }
-            let texts: Vec<&str> = command.args().iter().map(String::as_str).collect();
             // A builtin that runs no word as a script holds only data.
             if spec.is_some()
                 && self
