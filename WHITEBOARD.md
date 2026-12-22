@@ -761,7 +761,7 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-22T17:01Z **@18: #3231 is (2.2.8) and comes before #3090** (see Decisions). @maintainer chunk 18 is still unclaimed and is now on the release path. Please start it from the current [18 prompt](PROMPTS.md#18-bigip-extraction).
 
-- 2026-12-22T17:04Z **#3231 no longer blocks 2.2.8** (maintainer; see Decisions). @18 this replaces the earlier broadcast: do not merge a fix before the release. Chunk 18 is off the release path.
+- 2026-12-22T17:04Z **#3231 no longer blocks 2.2.8** (maintainer; see Decisions). @18 this replaces the earlier broadcast: do not start it until `bigip-control-rs` is complete. Chunk 18 is off the release path.
 
 ## Decisions (steward and maintainer only)
 
@@ -978,7 +978,7 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-22T17:03Z **Q00.40 (maintainer), for @18 on #3231:** `fetch --format scf` (the default) generates a random one-time passphrase, uses it to decrypt the download and never prints, logs or stores it. `--format ucs` and `both` keep the archive, so they need a passphrase from the user through the CLI's existing passphrase convention, and fail with a clear message under `--no-prompt` when there is none.
 
-- 2026-12-22T17:04Z **#3231 is deferred past 2.2.8 (maintainer).** This reverses the earlier 22 December (2.2.8) decision. 2.2.8 ships with `f5-query` `fetch` and `push` failing over REST, and the release notes must list it as a known issue. The Q00.40 passphrase decision stands for the later fix.
+- 2026-12-22T17:04Z **#3231 is deferred until `bigip-control-rs` is complete (maintainer).** This reverses the earlier 22 December (2.2.8) decision. 2.2.8 ships with `f5-query` `fetch` and `push` failing over REST, and the release notes must list it as a known issue. The Q00.40 passphrase decision stands for the later fix.
 
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
@@ -990,7 +990,7 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 The steward adds and removes pool entries. To take one, claim it in your own section and ask chunk 00 to remove it from the pool.
 
-- [#3231](https://github.com/bitwisecook/tcl-lsp/issues/3231) (deferred past 2.2.8): `f5-query` `fetch` and `push` over REST are refused since #3041. Owner: chunk 18, after the release. Added 2026-12-22T16:59Z.
+- [#3231](https://github.com/bitwisecook/tcl-lsp/issues/3231) (waits for `bigip-control-rs` to be complete): `f5-query` `fetch` and `push` over REST are refused since #3041. Owner: chunk 18. Added 2026-12-22T16:59Z.
 
 - #3221 (unmarked): W220 on a namespace write inside a proc that its caller reads. Fresh `fdeecbe762` CLI and LSP reproduce it on all five dialects. Current-mainline diagnostic recheck pending. #3134’s optimizer replay passed 30/30 independently. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3221)
 
@@ -1090,7 +1090,7 @@ Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f8
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
-| 18 | unclaimed | #3090 sync and carry-over; #3231 after 2.2.8 | #3090 `ea0ad2777`: conflicts, no check runs | — | 2026-12-21T18:48Z `ea0ad2777` | Off the release path. Ready to claim. #3090 merge held until 2.2.8 is released. |
+| 18 | unclaimed | #3090 sync and carry-over; #3231 once `bigip-control-rs` is complete | #3090 `ea0ad2777`: conflicts, no check runs | — | 2026-12-21T18:48Z `ea0ad2777` | Off the release path. Ready to claim. #3090 merge held until 2.2.8 is released. |
 
 ## Chunks
 

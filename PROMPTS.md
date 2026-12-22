@@ -1101,12 +1101,11 @@ You continue PR #3090 on `claude/peaceful-goodall-y9r0w0`. Merge `origin/rust` i
 
 You also need push access to `bitwisecook/f5q-rs`, `bigip-conf-rs`, `bigip-control-rs` and `bigip-report`. Tell your operator at the start if any is missing. Work there on branches and PRs under each repository's own rules. Ask the operator before you create a tag, publish a release or change repository settings.
 
-**#3231, deferred past 2.2.8 by the maintainer on 22 December.** Do not merge a fix for it before 2.2.8 is released. `f5-query fetch` and `push` over REST are refused on `rust` and worked in v2.2.7. 2.2.8 ships with this known defect. After the release, fix it where `f5-query` then lives: in `f5q-rs` as part of the #3090 carry-over, or as a separate PR on `rust` if #3090 is still not ready. The notes below hold for either.
-- On `rust`, keep the current pin (`6c41469f`), which has `Access::ReadWrite` and `Appliance::collect_ucs`. Use the library's interface; do not add transport code to the CLI.
+**#3231 waits for `bigip-control-rs` to be complete (maintainer, 22 December).** Do not start it before then. `f5-query fetch` and `push` over REST are refused on `rust` and worked in v2.2.7; 2.2.8 ships with that known defect. When the library is complete, fix it with the library's new API as part of the carry-over in item 2, wherever `f5-query` then lives.
 - `push` needs write access only. `pull` and other reads should stay read-only.
 - `fetch` needs a passphrase in that library (Q00.40, decided by the maintainer): `fetch --format scf` (the default) generates a random one-time passphrase, uses it to decrypt the download and never prints, logs or stores it. `--format ucs` and `both` keep the archive, so they need a passphrase from the user through the CLI's existing passphrase convention, and fail with a clear message under `--no-prompt` when there is none. Document that the archive stays on the device, as in v2.2.7, and that nobody can open the copy a generated passphrase leaves.
 - Write fail-first tests against a local mock HTTPS server for `fetch` (auto and `rest`), `push`, `push --create` and `pull`. No existing test covers them. State in the PR that no real device was used, unless one was.
-- After the merge, replay from a clean build and record it on #3231.
+- Replay from a clean build and record it on #3231.
 
 Scope for #3090 (in order)
 1. Merge current `rust` into #3090. At `1f5eb3ea6` it was 541 commits behind and conflicted. Before you accept a deletion, read what `rust` changed in that file since the merge base and record where the change now lives. Regenerate lockfiles and generated documents; do not hand-merge them.
