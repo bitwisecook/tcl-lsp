@@ -2023,6 +2023,46 @@ fn w210_constraints_follow_only_what_writes_their_value_3144() {
 }
 
 #[test]
+fn w210_constraints_follow_the_calls_and_writes_that_reach_them_3144() {
+    let c = "::tcltest::testConstraint c";
+    let source = |setup: &String| {
+        format!(
+            "package require tcltest\n{setup}\n::tcltest::test t d -constraints c -body {{\nputs $x}}\n"
+        )
+    };
+    let have = "proc have {} {global x; info exists x}";
+    let same = "proc same {a b} {string equal $a $b}";
+    let warns = [
+        format!("{have}; namespace eval n {{proc have {{}} {{return 1}}}}; {c} [n::have]"),
+        format!("{c} [string equal {{$x}} {{$x}}]"),
+        format!("{same}; {c} [same x x]"),
+        format!("{same}; {c} [same {{$x}} {{$x}}]"),
+        format!("{same}; set y 1; same y [info exists x]; {c} $y"),
+        format!("set y 1; {c} $y; set y [info exists x]"),
+        format!("set y [info exists x]; set y 1; {c} $y"),
+    ];
+    let silent = [
+        format!("{have}; namespace eval n {{proc go {{}} {{have}}}}; {c} [n::go]"),
+        format!(
+            "namespace eval n {{namespace export have; {have}}}; namespace import n::have; {c} [have]"
+        ),
+        format!(
+            "proc a n {{upvar 1 $n v; b v}}; proc b n {{upvar 1 $n w; info exists w}}; {c} [a x]"
+        ),
+        format!("proc run s {{uplevel 1 $s}}; run {{set y [info exists x]}}; {c} $y"),
+        format!("set y 0; if {{[info exists x]}} {{set y 1}}; {c} $y"),
+        format!("set y [info exists x]; if {{0}} {{set y 1}}; {c} $y"),
+        format!("set y [info exists x]; incr y 0; {c} $y"),
+        format!("set y [info exists x]; {c} $y; set y 0"),
+        format!("{c} [subst {{[info exists x]}}]"),
+    ];
+    let warns = warns.iter().map(|setup| (source(setup), vec![(4, 6)]));
+    let silent = silent.iter().map(|setup| (source(setup), vec![]));
+    let cases: Vec<_> = warns.chain(silent).collect();
+    check_w210(&cases);
+}
+
+#[test]
 fn w210_later_tests_follow_every_unset_between_3145() {
     // Before 8.5, `incr` reads its variable.
     let incremented = "set n 1\ntest a d -body {set r 1}\ntest b d -body {incr r}\nincr n\ntest c$n d -body {incr r}";
