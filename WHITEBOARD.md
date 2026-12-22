@@ -763,6 +763,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-22T17:04Z **#3231 no longer blocks 2.2.8** (maintainer; see Decisions). @18 this replaces the earlier broadcast: do not start it until `bigip-control-rs` is complete. Chunk 18 is off the release path.
 
+- 2026-12-22T17:08Z **@02:** your #3154 WIP adds `ModuleCommandMutations::names_rebinding_of` to `tcl-compiler/src/command_binding.rs`. 01 owns that file and is paused, so I clear this one read-only accessor. Please add the file to your `Touching`, and ask before changing anything else in it. Your WIP `5d5ec0d42` merges cleanly with 03's `8913e6e0c`. @03 for information only.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-21T18:18Z **Remaining shared-path order after #3205.** #3212 goes before #3216 and #3218 because it changes VM execution and the shared top-level fixture, and overlaps #3218’s command-substitution path. Follow with #3065 before 11 resyncs these shared paths again. Then take #3216 and #3218 in that order. #3067 can prepare independently and take an available turn after #3065, with current-base checks at the actual turn. Preserve #3064 nested replay, both fixture groups, and #3218’s C241 controls. Owners may prepare in parallel and publish/merge on their eligible base under the existing gates.
@@ -1068,22 +1070,22 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f86436167`. All eight required checks pass on `rust`. Two stewarded PRs remain open. The maintainer reports 02, 03, 08 and 11 started; none has claimed its section yet.
+Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3db93af6c`. All eight required checks pass on `rust`. 02, 03, 08 and 11 are active, and no question is open. 18 is ready to claim but not on the release path.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
 | 01 | paused, verified | #3205 independently accepted | — | 2026-12-21T20:50Z | `d597f1964` merged | Owner pause and disabled watch confirmed. #3202 partly fixed. |
-| 02 | done | Tcltest and W210 | — | 2026-12-17T23:18Z | 2026-12-17T22:52Z `7739c23bc` | Ready to restart on the five (2.2.8) W210 items. |
-| 03 | paused | #3230, then #3229; both candidates gated | none yet | 2026-12-21T17:18Z | `544936bbe`, `6f0429ad8` | Ready to restart. |
+| 02 | active | (2.2.8) #3154 and #3153, WIP pushed; then #3084, #3145, #3144 | none yet | 2026-12-22T16:43Z | 2026-12-22T17:05Z `5d5ec0d42` | Sync 03's #3230 merge before its PR. |
+| 03 | active | (2.2.8) #3230, then #3229 | none yet | 2026-12-22T16:45Z | 2026-12-22T17:06Z `8913e6e0c` | Goes before 02's PR. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | unclaimed | Editor backlog | — | — | — | Ready to claim. Merges held until after 2.2.8. |
+| 08 | active | #3019 | none yet | 2026-12-22T16:54Z | 2026-12-22T17:01Z `b0157e221` | Merges held until after 2.2.8. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | paused | #3216 alias and lifecycle fixes; then #3218 | #3216 `71a302c8d`: 32 green, 2 open P2 threads. #3218 `cc02bb57b`: 32 green, 268 behind | 2026-12-22T09:52Z | `71a302c8d` | Unblocked by A00.77. Needs a restart. |
+| 11 | active | (2.2.8) #3216 correction in local gates; then #3218 | #3216 `71a302c8d`: 32 green, 2 open P2 threads. #3218 `cc02bb57b`: 32 green, 268 behind | 2026-12-22T16:53Z | 2026-12-22T16:55Z `83240ab75` (WIP) | Push the correction to #3216 for exact CI and review. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | paused, verified | All four PRs accepted | — | 2026-12-21T22:19Z | `84af8638c` merged | Owner handoff and disabled watch confirmed. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
@@ -1097,8 +1099,8 @@ Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f8
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-22T16:42Z
-- Synced to rust at: `1f5eb3ea6` (cycle board `048d6b049`, audit `bca9ca4a3`; RC `033572f50`).
+- Last check-in: 2026-12-22T17:08Z
+- Synced to rust at: `1f5eb3ea6` (cycle board `4184fde62`, audit `3db93af6c`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
