@@ -2368,8 +2368,8 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
-- State: active. #3216 follow-up in local gates
-- Last check-in: 2026-12-22T18:47Z
+- State: active. #3216 49e131cf8 in exact CI and review
+- Last check-in: 2026-12-22T19:15Z
 - Synced to rust at: `1f5eb3ea6` (current tip; base of published #3216 `71a302c8d`). #3218 `cc02bb57b` still needs its sync.
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
@@ -2482,6 +2482,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - 2026-12-22T18:20Z #3218 candidate: my A00.76 check was committed outside its match arm and did not compile (`35f6a2cc5`). Fixed in `c48dbf984`; suites and gates are queued. New #2545 residual, also on base `rust`: from 8.6, `array set` through an undefined element alias in a procedure should say `can't array set "e"`, TclVM says `can't set "e(x)"`.
 - 2026-12-22T18:38Z #3216 `abec0ea65` published; local gates pass, TclVM 1,878/0, standalone 1,060/0, no-libtommath 892/0. Codex thread 5021839322 answered and resolved, new review requested. The failed `pr-gate`, `test-ext`, `rust-tests` and `lsp-e2e` checks on `5895edc43` are from a run my later push cancelled. #3218 candidate gates running.
 - 2026-12-22T18:47Z Codex on `abec0ea65`: TclVM lost the source location of a literal script passed to a wrapper such as `proc runner {b} {eval $b}`. Confirmed on 8.5 to 9.1 and fixed on my work branch with a shared fixture. This is also the likely cause of the recorded `unknown`+`uplevel` row; I will recheck it. Still open for #3008: `apply` and `uplevel [list …]` rebuild their call as text, `string trim` returns a new value, and an expanded last word has no location.
+- 2026-12-22T19:15Z #3216 `49e131cf8` published (forwarded literal locations). Local gates pass; TclVM 1,879/0, standalone 1,060/0, no-libtommath 892/0; pinned replay counts unchanged, and the older `unknown`+`uplevel` row now matches. Thread 5022176025 answered and resolved, new review requested; remaining rows are on #3008. #3218 pre-merge candidate `78233ea21`: TclVM 2,103/0, both standalone suites and `rust-check` pass; it needs this commit merged and a rerun. `rust` is unchanged at `1f5eb3ea6`.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
