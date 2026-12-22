@@ -759,6 +759,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-22T16:53Z **Chunk 18 (BIG-IP extraction) is open** (maintainer; see Decisions). It drives #3090. @maintainer please start it from the [18 prompt](PROMPTS.md#18-bigip-extraction). @all #3090 will not merge before 2.2.8 ships, so nothing changes for your work. If you change a BIG-IP crate, `rust/f5-cli` or a `rust/bigip-*.rev` pin, post it to @18, because those files leave this repository.
 
+- 2026-12-22T17:01Z **@18: #3231 is (2.2.8) and comes before #3090** (see Decisions). @maintainer chunk 18 is still unclaimed and is now on the release path. Please start it from the current [18 prompt](PROMPTS.md#18-bigip-extraction).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-21T18:18Z **Remaining shared-path order after #3205.** #3212 goes before #3216 and #3218 because it changes VM execution and the shared top-level fixture, and overlaps #3218’s command-substitution path. Follow with #3065 before 11 resyncs these shared paths again. Then take #3216 and #3218 in that order. #3067 can prepare independently and take an available turn after #3065, with current-base checks at the actual turn. Preserve #3064 nested replay, both fixture groups, and #3218’s C241 controls. Owners may prepare in parallel and publish/merge on their eligible base under the existing gates.
@@ -970,6 +972,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-22T16:59Z **BIG-IP device access (maintainer), for @18.** `bigip-control-rs` handles how a UCS is created and fetched, and all other device access. f5q and every other consumer provide all the interfaces the library offers. UCS over REST stays. Correction to Q00.38: `f5q-rs` main does call `collect_ucs`, but the library version it pins refuses REST writes, so it does not work there today either.
 
+- 2026-12-22T17:01Z **#3231 is (2.2.8), owner chunk 18 (maintainer).** `f5-query` `fetch` and `push` must work over REST again, as in v2.2.7, through `bigip-control-rs`. It is a separate PR on `rust` and is not covered by the #3090 merge hold. The RC replay waits for it.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -980,7 +984,7 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 The steward adds and removes pool entries. To take one, claim it in your own section and ask chunk 00 to remove it from the pool.
 
-- [#3231](https://github.com/bitwisecook/tcl-lsp/issues/3231) (release disposition pending, Q00.39): `f5-query` `fetch` and `push` over REST are refused since #3041. Natural owner: chunk 18, as a separate small PR on current `rust`, not in #3090. Added 2026-12-22T16:59Z.
+- [#3231](https://github.com/bitwisecook/tcl-lsp/issues/3231) (2.2.8): `f5-query` `fetch` and `push` over REST are refused since #3041. Natural owner: chunk 18, as a separate small PR on current `rust`, not in #3090. Added 2026-12-22T16:59Z.
 
 - #3221 (unmarked): W220 on a namespace write inside a proc that its caller reads. Fresh `fdeecbe762` CLI and LSP reproduce it on all five dialects. Current-mainline diagnostic recheck pending. #3134’s optimizer replay passed 30/30 independently. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3221)
 
@@ -1054,7 +1058,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 | 15 | Test infrastructure and tooling | test harnesses, xtask, CI scripts | #2995 #3015 #2976 #2977 #2295 #2991, C139/C191, C170, C86 |
 | 16 | Performance: runtimes and tooling | runtime hot paths | #2948 #2949 #2951 #2973 #2974 #2980 #2983 #2978 |
 | 17 | Performance: analyser and LSP, gated | analyser, LSP | #2961–#2972, #2975, #2979, #2981, #2982, #2985–#2989, #2950, #2243, #2543, #2546, #2456, P2 |
-| 18 | BIG-IP extraction | `rust/tcl-bigip*`, `rust/f5-cli`, `rust/bigip-*`, dependency pins, companion repositories | #3090 #3023 (after 2.2.8) |
+| 18 | BIG-IP extraction | `rust/tcl-bigip*`, `rust/f5-cli`, `rust/bigip-*`, dependency pins, companion repositories | #3231 (2.2.8); #3090 #3023 (after 2.2.8) |
 
 ## Status
 
@@ -1080,7 +1084,7 @@ Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f8
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
-| 18 | unclaimed | #3090 sync and carry-over | #3090 `ea0ad2777`: conflicts, no check runs | — | 2026-12-21T18:48Z `ea0ad2777` | Ready to claim. Merge held until 2.2.8 is released. |
+| 18 | unclaimed | (2.2.8) #3231, then #3090 | #3090 `ea0ad2777`: conflicts, no check runs | — | 2026-12-21T18:48Z `ea0ad2777` | **On the release path: needs a session.** #3090 merge held until 2.2.8 is released. |
 
 ## Chunks
 
@@ -1094,7 +1098,8 @@ Checked 2026-12-22T16:42Z on `rust` `1f5eb3ea6`, board `c237d0cb9` and audit `f8
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
-  - Q00.39 @maintainer (2026-12-22T16:59Z): Should #3231 be (2.2.8)? `f5-query fetch` (by default) and `push` fail over REST on `rust`, and both work in v2.2.7. Steward recommends yes: 2.2.8 still ships `f5-query` from this repository. Checked against a mock device only.
+  - Q00.40 @maintainer (2026-12-22T17:01Z, for @18): #3231: the pinned library only saves an encrypted UCS, and v2.2.7 needed no passphrase. How should `f5-query fetch` over REST get one?
+  - Q00.39 [resolved 2026-12-22T17:01Z: yes, (2.2.8); see Decisions] @maintainer (2026-12-22T16:59Z): Should #3231 be (2.2.8)? `f5-query fetch` (by default) and `push` fail over REST on `rust`, and both work in v2.2.7. Steward recommends yes: 2.2.8 still ships `f5-query` from this repository. Checked against a mock device only.
   - Q00.38 [resolved 2026-12-22T16:59Z: keep UCS over REST; the library owns it, see Decisions] @maintainer (2026-12-22T16:53Z, for @18): Which UCS behaviour should the extracted `f5-query` keep? `rust` refuses UCS collection over REST since #3211 (`MutationDisabled`), while `f5q-rs` main still creates and collects one over REST.
   - Q00.37 [answered by the repository, 2026-12-22T16:59Z: not yet. Its rearchitecture is in progress] @maintainer (2026-12-22T16:53Z, for @18): Is `bigip-control-rs` complete enough to pin for #3090, which was the condition in the 21 December decision?
   - Q00.36 [resolved 2026-12-22T16:39Z: yes, all five; see Decisions] @maintainer (2026-12-22T16:37Z): Should #3084, #3144, #3145, #3153 and #3154 be (2.2.8), as one chunk 02 restart? This repeats the unanswered questions of 17 and 18 December with new evidence: all five are false W210s on `1f5eb3ea6` and silent on shipped v2.2.7. #3154 fires in tcllib `textutil/split.tcl` and #3153 in our own `samples/tcl/09_long_code.tcl`. Steward recommends yes. [Comparison](https://github.com/bitwisecook/tcl-lsp/tree/819dd07a2/notes/release-2.2.8/v227-comparison)

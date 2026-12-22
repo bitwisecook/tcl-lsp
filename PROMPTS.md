@@ -1101,7 +1101,14 @@ You continue PR #3090 on `claude/peaceful-goodall-y9r0w0`. Merge `origin/rust` i
 
 You also need push access to `bitwisecook/f5q-rs`, `bigip-conf-rs`, `bigip-control-rs` and `bigip-report`. Tell your operator at the start if any is missing. Work there on branches and PRs under each repository's own rules. Ask the operator before you create a tag, publish a release or change repository settings.
 
-Scope (in order)
+**First, (2.2.8) #3231.** The maintainer marked it on 22 December. `f5-query fetch` and `push` over REST are refused on `rust` and worked in v2.2.7. This is a separate small PR from fresh `origin/rust`, never part of #3090, and the merge hold above does not apply to it.
+- Keep the current pin (`6c41469f`), which has `Access::ReadWrite` and `Appliance::collect_ucs`. Use the library's interface; do not add transport code to the CLI.
+- `push` needs write access only. `pull` and other reads should stay read-only.
+- `fetch` needs a passphrase in that library. Wait for the maintainer's answer to Q00.40 before you settle that part. Start with `push` and the tests.
+- Write fail-first tests against a local mock HTTPS server for `fetch` (auto and `rest`), `push`, `push --create` and `pull`. No existing test covers them. State in the PR that no real device was used, unless one was.
+- After the merge, replay from a clean build and record it on #3231.
+
+Scope for #3090 (in order)
 1. Merge current `rust` into #3090. At `1f5eb3ea6` it was 541 commits behind and conflicted. Before you accept a deletion, read what `rust` changed in that file since the merge base and record where the change now lives. Regenerate lockfiles and generated documents; do not hand-merge them.
 2. Carry over the `rust` changes that the companions lack:
    - `rust/f5-cli` device access (#3041 `a1e80d867`, #3211 `05da2fa2d`). The rule, from the maintainer: **`bigip-control-rs` owns how a device is read and changed, and every consumer (f5q and the others) offers every interface the library provides**, with no transport logic or restrictions of its own. UCS over REST is kept. Neither tree does this today: `rust` returns `MutationDisabled` from `via_rest`, and `f5q-rs` main (`a2860d3`) calls `collect_ucs` against the `bigip-deps-v1` library, whose REST client refuses every write. Shipped v2.2.7 could fetch a UCS and push objects over REST, so treat its behaviour as the floor.
@@ -1122,5 +1129,5 @@ Boundaries
 - Other chunks are merging to `rust` for 2.2.8. Do not ask them to wait for you: re-sync after their merges, especially `Cargo.lock`, `docs/generated/registry-axes.md` and `scripts/dev/*-package-paths.txt`.
 - `bitwisecook/bigip-catalog` is private. Do not copy its contents or discovery captures into a public repository, issue or PR.
 
-Done when #3090 is merged and replayed after the 2.2.8 release, #3023 is closed, and every carried-over change is recorded with its new home.
+Done when #3231 is merged and replayed, #3090 is merged and replayed after the 2.2.8 release, #3023 is closed, and every carried-over change is recorded with its new home.
 ````
