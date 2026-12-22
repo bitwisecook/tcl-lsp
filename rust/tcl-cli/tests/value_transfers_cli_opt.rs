@@ -72,6 +72,36 @@ fn opt_keeps_the_store_behind_a_nested_increment() {
     assert!(out.contains("set n 1"), "{out}");
 }
 
+/// A renamed read-modify-write still reads the incoming cell and changes the
+/// value observed by the next command, for both call and assignment hosts.
+#[test]
+fn renamed_nested_increment_preserves_liveness() {
+    let programs = [
+        "namespace eval ns {}\nrename incr ns::plus\n\
+         proc ::ns::p {} {set unused 33; set n 41; puts [plus n]; puts $n}\nns::p\n",
+        "namespace eval ns {}\nrename incr ns::plus\n\
+         proc ::ns::p {} {set n 41; set result [plus n]; puts $result; puts $n}\nns::p\n",
+        "interp alias {} plus {} incr n\nproc p {} {set n 41; puts [plus]; puts $n}\np\n",
+        "namespace eval ns {}\n\
+         proc ::ns::p {} {set n 41; puts [rename ::incr ::ns::plus][plus n]; puts $n}\nns::p\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in programs {
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            assert_eq!(original.stdout, b"42\n42\n", "tclsh{series}: {source}");
+
+            let optimised = statements_of(&opt_under(source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            assert!(!optimised.contains("set unused 33"), "{optimised}");
+        }
+    }
+}
+
 /// #2822: a read-modify-write inside a substitution observes an earlier
 /// store to the selected element, even when the key is computed.
 #[test]

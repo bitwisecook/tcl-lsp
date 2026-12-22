@@ -33,12 +33,15 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::{Span, TokenType};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::model::ingress::static_context_for;
-use tcl_registry::{CommandRegistry, EffectiveRegistrySemantics, Traits};
+use tcl_registry::{
+    CommandRegistry, EffectiveRegistrySemantics, InvocationWord, InvocationWords, Traits,
+};
 
 use crate::cfg::{AliasObservations, Block, BlockId, CfgModule, Function, LoopNode, Terminator};
 use crate::command_binding::ModuleCommandBindings;
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement};
+use crate::ir_helpers::CommandWord;
 use crate::naming::normalise_var_name;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
@@ -758,14 +761,12 @@ impl<'a> CfgBuilder<'a> {
             .unwrap_or(&self.command_bindings)
     }
 
-    /// Whether a command a `[…]` substitution of `stmt` runs is one the module
-    /// cannot see ([`Self::command_reaches_unseen`]). The substitutions run in
-    /// Tcl's evaluation order before the statement does, and each is asked
-    /// under the command bindings the ones before it leave: a `[rename …]`
-    /// earlier in the statement decides what a later head reaches.
-    fn embedded_reaches_unseen(&self, stmt: &Statement) -> bool {
+    /// Check unseen calls and recover renamed updates under the bindings in
+    /// force when each substitution dispatches. A preceding `[rename …]` can
+    /// change the command a later substitution reaches.
+    fn replay_embedded_bindings(&self, stmt: &Statement) -> (bool, Vec<Vec<CommandWord>>) {
         if !self.command_bindings.holds_a_command_table() {
-            return false;
+            return (false, Vec::new());
         }
         let bindings = self
             .source_binding_timeline
@@ -775,12 +776,16 @@ impl<'a> CfgBuilder<'a> {
             .unwrap_or_else(|| self.command_bindings.clone());
         let state = std::cell::RefCell::new(bindings);
         let unseen = std::cell::Cell::new(false);
+        let rebound_updates = std::cell::RefCell::new(Vec::new());
         let resolve = |head: &str| {
             state
                 .borrow()
                 .resolved_embedded_head(head, &self.invocation_namespace)
         };
-        let observe = |words: &[crate::ir_helpers::CommandWord], conditional: bool| {
+        let observe = |words: &[CommandWord], conditional: bool| {
+            if let Some(invocation) = self.resolved_embedded_update(&state.borrow(), words) {
+                rebound_updates.borrow_mut().push(invocation);
+            }
             self.observe_in_source_order(&state, &unseen, words, conditional);
         };
         let _ = crate::ir_helpers::evaluated_command_substitutions_with_replay(
@@ -789,7 +794,52 @@ impl<'a> CfgBuilder<'a> {
             Some(&resolve),
             Some(&observe),
         );
-        unseen.get()
+        (unseen.get(), rebound_updates.into_inner())
+    }
+
+    /// A renamed or aliased read-modify-write uses the terminal registry
+    /// invocation, including any arguments supplied by the alias. Keep the
+    /// original argument words so computed array keys retain their syntax.
+    fn resolved_embedded_update(
+        &self,
+        bindings: &ModuleCommandBindings,
+        words: &[CommandWord],
+    ) -> Option<Vec<CommandWord>> {
+        let (head, arguments) = words.split_first()?;
+        let written = head.literal()?;
+        let target = bindings.resolved_embedded_head(written, &self.invocation_namespace)?;
+        if target.command == written && target.prepended.is_empty() {
+            return None;
+        }
+        let effective: Vec<_> = target
+            .prepended
+            .iter()
+            .map(|word| InvocationWord::Literal(word))
+            .chain(arguments.iter().map(CommandWord::invocation_word))
+            .collect();
+        let invocation =
+            InvocationWords::structured(InvocationWord::Literal(&target.command), &effective);
+        let reads_before_write = self
+            .registry
+            .resolve_structured_invocation(invocation, self.registry.own_surface_query())
+            .resolved()
+            .is_some_and(|call| call.semantics.traits.contains(Traits::READS_BEFORE_WRITE));
+        if !reads_before_write {
+            return None;
+        }
+        Some(
+            std::iter::once(target.command)
+                .chain(target.prepended)
+                .map(|text| CommandWord {
+                    raw: text.clone(),
+                    text,
+                    substituted: false,
+                    expanded: false,
+                    braced_literal: true,
+                })
+                .chain(arguments.iter().cloned())
+                .collect(),
+        )
     }
 
     /// One step of a source-order replay over the commands a statement's
@@ -1820,8 +1870,9 @@ impl<'a> CfgBuilder<'a> {
         // `x` whatever word carried it.
         // The call-graph consumers above deliberately do not — see
         // `EvaluatedCommandSubstitutions::in_frame_commands`.
+        let (unseen, rebound_updates) = self.replay_embedded_bindings(stmt);
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
-            embedded.all_commands(),
+            embedded.all_commands().chain(&rebound_updates),
             self.registry,
         );
         embedded_opaque_global |= writes.opaque;
@@ -1864,7 +1915,7 @@ impl<'a> CfgBuilder<'a> {
             reads,
             computed_key_reads: writes.computed_key_reads,
             opaque_global: embedded_opaque_global,
-            unseen: self.embedded_reaches_unseen(stmt),
+            unseen,
         }
     }
 
