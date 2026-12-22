@@ -596,7 +596,7 @@ struct OpenDocumentTexts(HashMap<PathBuf, Arc<str>>);
 enum RehomingDocumentSnapshot {
     /// Published source bytes, plus the open revision to re-check before the
     /// index write (`None` means the source was closed and came from Salsa).
-    Ready(DocumentState, Option<u64>),
+    Ready(Box<DocumentState>, Option<u64>),
     /// An open revision is waiting to acquire the rehoming gate and publish.
     Pending,
     /// The URI has neither an open buffer nor a tracked Salsa source.
@@ -23933,7 +23933,7 @@ impl Backend {
         };
         drop(docs);
         if let Some((doc, revision)) = live {
-            return RehomingDocumentSnapshot::Ready(doc, Some(revision));
+            return RehomingDocumentSnapshot::Ready(Box::new(doc), Some(revision));
         }
 
         let snapshot = {
@@ -23952,7 +23952,7 @@ impl Backend {
         {
             RehomingDocumentSnapshot::Pending
         } else if let Some(snapshot) = snapshot {
-            RehomingDocumentSnapshot::Ready(snapshot, None)
+            RehomingDocumentSnapshot::Ready(Box::new(snapshot), None)
         } else {
             RehomingDocumentSnapshot::Missing
         }
