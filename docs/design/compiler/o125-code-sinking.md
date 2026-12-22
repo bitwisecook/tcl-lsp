@@ -260,6 +260,18 @@ when HTTP_RESPONSE {
 }
 ```
 
+**A renamed command in a substitution** — the scans read the written name, so
+they cannot tell what `[plus n]` does to `n`:
+
+```tcl
+rename incr plus
+proc p {x} {
+    set n 41
+    if {$x} {puts $n}
+    puts [plus n]        ;# reads n on both paths — no sinking
+}
+```
+
 **Variable not used in any branch** — nothing to sink:
 
 ```tcl
@@ -337,6 +349,11 @@ at `i + 1` is a decision, and requires all of:
    (`sink_rhs_clobbered_by_decision`) — no branch body at any nesting
    redefines a variable the RHS reads, and no `if` condition contains a
    command substitution (nor a `switch` subject a `[`) that could write one.
+9. **No substitution in the function runs a renamed or aliased command**
+   (`substitutes_a_rebound_command`).  The scans above ask the registry about
+   the written spelling, so after `rename incr plus` they cannot see that
+   `[plus n]` reads and writes `n`.  `sink_in_function` drops every sink of
+   such a function.
 
 "Uses every variable" is the right answer for condition 7, which blocks, and
 the wrong one for condition 6, which enables.  A branch whose first using

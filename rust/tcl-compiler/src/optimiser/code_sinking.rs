@@ -74,7 +74,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
     if !cu.top_level.dynamic_barrier_blocks_value_motion() {
         let observers = StoreObservers::of(&cu.top_level, registry, Some(&ctx.interproc));
-        walk_script(ctx, &cu.ir_module.top_level, &observers, 0);
+        sink_in_function(ctx, &cu.ir_module.top_level, &observers, registry);
     }
     for (qname, proc) in &cu.ir_module.procedures {
         let Some(fu) = cu
@@ -85,8 +85,57 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             continue;
         };
         let observers = StoreObservers::of(fu, registry, Some(&ctx.interproc));
-        walk_script(ctx, &proc.body, &observers, 0);
+        sink_in_function(ctx, &proc.body, &observers, registry);
     }
+}
+
+/// Sink the stores of one function body, unless a substitution in it runs a
+/// renamed or aliased command. The scans below ask the registry about the
+/// written spelling, so they cannot see that `[plus n]` updates `n` after
+/// `rename incr plus` (#3230).
+fn sink_in_function(
+    ctx: &mut PassContext<'_>,
+    body: &Script,
+    observers: &StoreObservers<'_>,
+    registry: &tcl_registry::CommandRegistry,
+) {
+    let before = ctx.optimisations.len();
+    walk_script(ctx, body, observers, 0);
+    if ctx.optimisations.len() > before
+        && substitutes_a_rebound_command(body, &ctx.command_mutations, registry, 0)
+    {
+        ctx.optimisations.truncate(before);
+    }
+}
+
+/// Whether a substitution anywhere in `script` runs a command the module
+/// renamed or aliased to the name it is written with.
+fn substitutes_a_rebound_command(
+    script: &Script,
+    mutations: &crate::command_binding::ModuleCommandMutations,
+    registry: &tcl_registry::CommandRegistry,
+    depth: u32,
+) -> bool {
+    use tcl_syntax::naming::{canonical_written_command, key_holder_and_tail};
+
+    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return true;
+    }
+    let rebound = |head: &str| {
+        let head = canonical_written_command(head);
+        !mutations.observed_proc_binding(&head)
+            || (!head.starts_with("::")
+                && mutations.rebinds_tail_outside_global(key_holder_and_tail(&head).1))
+    };
+    script.statements.iter().any(|stmt| {
+        crate::ir_helpers::evaluated_command_substitutions(stmt, registry)
+            .all_commands()
+            .filter_map(|words| words.first()?.literal())
+            .any(rebound)
+            || crate::ir_helpers::nested_bodies(stmt)
+                .into_iter()
+                .any(|body| substitutes_a_rebound_command(body, mutations, registry, depth + 1))
+    })
 }
 
 /// `depth` is the nesting level of `script` — see
