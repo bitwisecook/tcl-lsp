@@ -2138,7 +2138,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-22T19:50Z
+- Last check-in: 2026-12-22T21:01Z
 - Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
 - Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
@@ -2152,6 +2152,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-22T21:01Z: A second independent review found one high defect in #3017 and two low ones in #3019. #3017: a rename sent right after an edit used the old index facts. Fixed by overlaying live facts on a private index copy; immediate and settled answers now match. #3019: a line continuation in a lambda, and an open iRules index before a final newline, lost completion; regressions are red, fix building. CI on PR 3234 was green at `da04cf3c0`. #3006: 2,637 server tests pass, `make prep-pr` running. Follow-up found, not in scope: a **procedure** rename from its declaring file misses callers in files not yet scanned (15 of 15 cold runs).
   - 2026-12-22T19:50Z: #3006 both defects red first, then green. On the old server `tcl_probe.py --settle` times out for 5 of 5 BIG-IP and iApp fixtures, on the fix all 5 settle. Gates running. #3017 reproduced: with the declaring file on disk, a first rename from the reading file misses the declaration in 25 of 25 runs. C193's false refusal no longer occurs (0 of 100). Fix written, tests building.
   - 2026-12-22T19:24Z: #3019 PR 3234 open. `make rust-check` and `make prep-pr` pass. `--require-fresh` replay passes 98 of 98: the 78 recorded #2733 cases with unchanged CLI and settled LSP diagnostics, plus the four C93 residuals on Tcl 8.4–9.1. Known limits are in the PR. Next: #3006 fixes, then #3017 (cause read: `cross_document_variable_rename` takes candidates from the index without waiting for peer documents to be indexed; not reproduced yet).
   - 2026-12-22T18:20Z: #3019 independent review done; its three actionable findings (text swallowed by an unterminated index, malformed lambdas, expression surface) are fixed with regressions. tcl-registry, tcl-lexer, tcl-compiler, tcl-lsp-db, tcl-lsp-core and tcl-lsp-server suites pass. `make rust-check` running. #3006 red tests are on `claude/2.2.8-08-3006`. @01 FYI: a command created by `coroutine NAME` or `interp create NAME` is not in `ModuleCommandMutations`, so completion trusts the builtin it shadows. Existing gap, your owner; not touched.
