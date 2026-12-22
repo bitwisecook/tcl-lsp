@@ -142,6 +142,11 @@ pub struct UpvarInfo {
     /// [`Self::caller_side_defs`] under-approximates and the call site must
     /// widen to an opaque caller-frame clobber instead of trusting it.
     pub has_unresolvable_caller_target: bool,
+    /// The body leaves at a command that never completes, before any write:
+    /// `proc p n {upvar 1 $n v; error no; set v 1}`.
+    /// The effects are still summarised, since the command may be rebound;
+    /// only the read-before-set verdict asks.
+    pub raises_first: bool,
     /// Literal caller-frame names the proc may write with **no nameable
     /// local alias** to key on: an `uplevel` script that runs in the
     /// caller's frame (`uplevel 1 {set n 1}`, `uplevel 1 [list ::set n 1]`),
@@ -640,6 +645,51 @@ pub(super) fn collect_upvar_targets_with_bindings(
         substitutions,
         alias_trace,
     )
+}
+
+/// [`UpvarInfo::raises_first`] of `procedure`, whose statement `leaves` where
+/// it never completes normally.
+pub(super) fn leaves_before_writing(
+    procedure: &crate::ir::Procedure,
+    registry: &CommandRegistry,
+    leaves: impl Fn(&Statement) -> bool,
+) -> bool {
+    let statements = &procedure.body.statements;
+    let Some(at) = statements.iter().position(leaves) else {
+        return false;
+    };
+    let mut quiet = true;
+    for statement in &statements[..at] {
+        let one = Script {
+            statements: vec![statement.clone()],
+            ..Script::default()
+        };
+        crate::ir::for_each_statement(&one, &mut |statement| {
+            quiet &= match statement {
+                Statement::Call { command, .. } | Statement::Barrier { command, .. } => {
+                    registry.get(command).is_some_and(|spec| {
+                        spec.traits
+                            .contains(tcl_registry::Traits::CREATES_SCOPE_ALIAS)
+                            || !spec.traits.contains(tcl_registry::Traits::CREATES_BARRIER)
+                    })
+                }
+                _ => false,
+            };
+            quiet &= crate::ir_helpers::evaluated_command_substitutions(statement, registry)
+                .all_commands()
+                .next()
+                .is_none();
+        });
+        // An alias names a caller's variable without writing it.
+        let aliases = matches!(statement, Statement::Call { command, .. } | Statement::Barrier { command, .. }
+            if registry.get(command).is_some_and(|spec| spec.traits.contains(tcl_registry::Traits::CREATES_SCOPE_ALIAS)));
+        if !aliases {
+            let mut written = BTreeSet::new();
+            crate::ssa::nested_writes(&one, registry, &mut written);
+            quiet &= written.is_empty();
+        }
+    }
+    quiet
 }
 
 fn collect_upvar_targets_inner(

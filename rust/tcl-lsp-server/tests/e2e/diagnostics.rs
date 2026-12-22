@@ -2528,6 +2528,19 @@ fn w210_follows_ordered_loops_and_condition_outputs_3153_3154() {
 }
 
 #[test]
+fn w210_keeps_a_caught_helper_write_unproven_3084() {
+    let helper = "proc h {l x} {foreach n $l {upvar 1 $n v; set v $x}}\n";
+    assert_w210_reads(
+        &format!("{helper}proc q {{}} {{catch {{h {{a b}} 1}}; puts $a}}\nq\n"),
+        &[],
+    );
+    assert_w210_reads(
+        &format!("{helper}proc q {{}} {{catch {{h {{a b}} 1}}; puts $c}}\nq\n"),
+        &[("Variable 'c' is read before it is set", 1, 35)],
+    );
+}
+
+#[test]
 fn tcltest_w210_keeps_a_place_past_an_earlier_test_3145() {
     let source = |body: &str| {
         format!(
