@@ -388,6 +388,17 @@ p
     );
 }
 
+/// The pinned releases read freed memory here, so there is no reference run.
+/// `ObjectRenamedTrace` clears the object's command, which then has no name.
+#[test]
+fn info_frame_has_no_name_for_a_destroyed_declarer() {
+    let script = r"oo::object create o
+oo::objdefine o method m {} {rename ::o {}; dict get [info frame 0] object}
+puts <[o m]>
+";
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, ("<>\n", "", 0));
+}
+
 #[test]
 fn info_frame_locates_aliased_lifecycle_bodies() {
     let script = r"proc record {label frame} {

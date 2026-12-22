@@ -7153,7 +7153,7 @@ impl Vm {
                 return crate::command::upvar_link_error(error, storage, local);
             }
         }
-        let owner = frame.command_frame_owner(self);
+        let owner = frame.command_frame_owner();
         self.oo.call_stack.push(frame);
         let result = self.run_activation(Frame::new_procedure(proc, Some(owner)));
         self.oo.call_stack.pop();
