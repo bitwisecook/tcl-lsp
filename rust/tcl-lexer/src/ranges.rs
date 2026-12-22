@@ -99,6 +99,8 @@ pub struct ArrayIndexScan {
     /// otherwise the end of the source, or under `JimTcl` one past the last
     /// `)` seen, which is `JimParseVar`'s own recovery.
     pub resume: usize,
+    /// Offset of the outermost `[` still open where the input ran out.
+    pub open_command: Option<usize>,
 }
 
 /// Scan the `$name(index)` whose `(` is at `open_parenthesis`, reporting each
@@ -172,6 +174,7 @@ pub fn scan_array_index_substitutions(
         return ArrayIndexScan {
             end: ArrayIndexEnd::Unterminated,
             invalid: None,
+            open_command: None,
             resume: source.len(),
         };
     }
@@ -199,6 +202,7 @@ pub fn scan_array_index_substitutions(
     ArrayIndexScan {
         end,
         invalid: scan.invalid,
+        open_command: scan.outer_script,
         resume,
     }
 }
@@ -228,6 +232,7 @@ pub(crate) fn jim_paren_scan(source: &[u8], open_parenthesis: usize) -> ArrayInd
                     return ArrayIndexScan {
                         end: ArrayIndexEnd::Closed(pos + 1),
                         invalid: None,
+                        open_command: None,
                         resume: pos + 1,
                     };
                 }
@@ -239,6 +244,7 @@ pub(crate) fn jim_paren_scan(source: &[u8], open_parenthesis: usize) -> ArrayInd
     ArrayIndexScan {
         end: ArrayIndexEnd::Unterminated,
         invalid: None,
+        open_command: None,
         resume: last_close.map_or(source.len(), |close| close + 1),
     }
 }

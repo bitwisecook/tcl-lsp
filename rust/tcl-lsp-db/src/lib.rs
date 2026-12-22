@@ -4171,7 +4171,7 @@ pub fn file_analysis_incremental(
             db,
             &text,
             unit,
-            registry.generation(),
+            &registry,
             profile.is_irules(),
             &result,
             sites,
@@ -4184,7 +4184,7 @@ fn accumulate_event_substitutions(
     db: &dyn TclDb,
     text: &str,
     unit: &CompilationUnit,
-    registry_generation: u64,
+    registry: &CommandRegistry,
     is_irules: bool,
     analysis: &AnalysisResult,
     mut sites: Vec<tcl_compiler::analyser::EventSubstitutionCommand>,
@@ -4231,18 +4231,36 @@ fn accumulate_event_substitutions(
                 return false;
             }
             FoldTrust::ObservedBindings
+        } else if site
+            .control_body_owners
+            .iter()
+            .flat_map(|owners| owners.iter())
+            .filter_map(|owner| text.get(owner.as_range()))
+            .any(|head| runs_body_in_foreign_frame(registry, head))
+        {
+            // Such a command is itself an unbounded mutation of the module, so
+            // the whole-module stance would never admit its body.
+            FoldTrust::ObservedBindings
         } else {
             FoldTrust::WholeModule
         };
+        let mut named_frame = true;
         let owners_are_builtins = site.control_body_owners.as_deref().is_none_or(|owners| {
             owners.iter().all(|owner| {
-                *owner_trust
-                    .entry((*owner, method.is_some()))
+                let head = text.get(owner.as_range()).unwrap_or_default();
+                let trusted = *owner_trust
+                    .entry((*owner, trust == FoldTrust::ObservedBindings))
                     .or_insert_with(|| {
-                        text.get(owner.as_range()).is_some_and(|head| {
-                            completion_head_is_builtin(unit, analysis, head, owner.start(), trust)
-                        })
-                    })
+                        completion_head_is_builtin(
+                            unit,
+                            analysis,
+                            head,
+                            named_frame.then_some(owner.start()),
+                            trust,
+                        )
+                    });
+                named_frame &= !runs_body_in_foreign_frame(registry, head);
+                trusted
             })
         });
         owners_are_builtins
@@ -4252,30 +4270,51 @@ fn accumulate_event_substitutions(
                 } else if site.control_body_owners.is_none() {
                     unit.command_mutations.trusts(head)
                 } else {
-                    completion_head_is_builtin(unit, analysis, head, offset, trust)
+                    completion_head_is_builtin(
+                        unit,
+                        analysis,
+                        head,
+                        named_frame.then_some(offset),
+                        trust,
+                    )
                 }
             })
     });
     if !sites.is_empty() {
         use salsa::Accumulator as _;
         sites.sort_unstable_by_key(|site| site.head.start());
-        EventSubstitutionSites(registry_generation, sites.into()).accumulate(db);
+        EventSubstitutionSites(registry.generation(), sites.into()).accumulate(db);
     }
+}
+
+/// Whether the command evaluates its script in a namespace other than the one
+/// it is written in: a caller's frame, or the namespace a lambda names.
+fn runs_body_in_foreign_frame(registry: &CommandRegistry, head: &str) -> bool {
+    registry.get(head).is_some_and(|spec| {
+        spec.traits
+            .contains(tcl_registry::Traits::EVALUATES_IN_SHIFTED_FRAME)
+            || spec
+                .arg_roles
+                .iter()
+                .any(|(_, role)| *role == tcl_registry::ArgRole::LambdaLiteral)
+    })
 }
 
 /// A written head can use the global registry grammar only while closer
 /// command bindings in its scope or `TclOO` namespace path cannot shadow it.
+/// With no `offset` the namespace is not known, so a binding in any namespace
+/// can.
 fn completion_head_is_builtin(
     unit: &CompilationUnit,
     analysis: &AnalysisResult,
     head: &str,
-    offset: u32,
+    offset: Option<u32>,
     trust: tcl_compiler::sccp::FoldTrust,
 ) -> bool {
     use tcl_compiler::analyser::{
         command_resolution_namespace_at, implicit_command_namespace_path_at,
     };
-    use tcl_compiler::naming::qualify;
+    use tcl_compiler::naming::{key_tail, qualify};
 
     let unchanged = |namespace: &str| {
         let name = qualify(namespace, head);
@@ -4285,14 +4324,28 @@ fn completion_head_is_builtin(
             && !analysis.all_procs.contains_key(&name)
             && !analysis.destroyed_commands.contains_key(&name)
     };
-    unchanged("::")
-        && (head.starts_with("::")
-            || (unchanged(&command_resolution_namespace_at(
-                &analysis.global_scope,
-                offset,
-            )) && implicit_command_namespace_path_at(&analysis.global_scope, offset)
-                .iter()
-                .all(|namespace| unchanged(namespace))))
+    if !unchanged("::") {
+        return false;
+    }
+    if head.starts_with("::") {
+        return true;
+    }
+    let Some(offset) = offset else {
+        let global = qualify("::", head);
+        let tail = key_tail(&global);
+        return !unit.command_mutations.may_bind_in_some_namespace(tail)
+            && !analysis
+                .all_procs
+                .keys()
+                .chain(analysis.destroyed_commands.keys())
+                .any(|name| key_tail(name) == tail);
+    };
+    unchanged(&command_resolution_namespace_at(
+        &analysis.global_scope,
+        offset,
+    )) && implicit_command_namespace_path_at(&analysis.global_scope, offset)
+        .iter()
+        .all(|namespace| unchanged(namespace))
 }
 
 #[salsa::accumulator]

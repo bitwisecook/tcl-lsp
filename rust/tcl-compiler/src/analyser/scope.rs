@@ -920,16 +920,18 @@ impl Analyser {
             // Top-level command-substitution tokens, and — for capture only —
             // those written in an array index.
             let mut capture_revoked = false;
+            let mut capture = event_region_end.map(|region_end| EventSubstitutionCapture {
+                region_end,
+                remaining_depth: crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.0,
+                owners: control_body_owners.cloned(),
+                sites: &mut self.result.event_substitution_commands,
+                revoked: &mut capture_revoked,
+            });
             for tok in &cmd.all_tokens {
-                let event_sites = event_region_end
+                let event_sites = capture
+                    .as_mut()
                     .filter(|_| matches!(tok.kind, TokenType::Cmd | TokenType::Var))
-                    .map(|region_end| EventSubstitutionCapture {
-                        region_end,
-                        remaining_depth: crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.0,
-                        owners: control_body_owners.cloned(),
-                        sites: &mut self.result.event_substitution_commands,
-                        revoked: &mut capture_revoked,
-                    });
+                    .map(EventSubstitutionCapture::reborrow);
                 if tok.kind == TokenType::Cmd {
                     collect_cmd_subst_reads(
                         &self.source,
@@ -962,6 +964,17 @@ impl Analyser {
                         &mut extra,
                         &mut runtime_eval,
                     );
+                    if let Some(capture) = capture.as_mut() {
+                        capture_expr_substitutions(
+                            &self.source,
+                            *arg,
+                            written_control_head(&self.source, cmd),
+                            registry,
+                            lexer_config,
+                            capture.reborrow(),
+                            runtime_eval,
+                        );
+                    }
                 }
             }
             // Registry `VarRead`-role name words of this command itself
@@ -2367,17 +2380,21 @@ impl EventSubstitutionCapture<'_> {
     }
 }
 
-/// The complete command substitutions written in a `$name(index)` token, as
-/// `Cmd` tokens whose `end` is the closing bracket (the #527 convention).
+/// The command substitutions written in a `$name(index)` token, as `Cmd`
+/// tokens whose `end` is the closing bracket (the #527 convention), or the
+/// region's end for one still being written.
 ///
-/// The structural scan is the lexer's own; a scan that is unterminated,
-/// rejects an index byte, or ends anywhere but the token's end yields none.
+/// The structural scan is the lexer's own; a scan that rejects an index byte
+/// or ends anywhere but the token's end yields none.
 fn array_index_substitutions(
     source: &str,
+    region_end: usize,
     var: Token,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<Token> {
-    let bytes = source.as_bytes();
+    let Some(bytes) = source.as_bytes().get(..region_end) else {
+        return Vec::new();
+    };
     let dollar = var.span.start() as usize;
     if var.content_offset != 1 || bytes.get(dollar) != Some(&b'$') {
         return Vec::new();
@@ -2403,29 +2420,38 @@ fn array_index_substitutions(
             }
         },
     );
-    if scan.invalid.is_some()
-        || scan.end != tcl_lexer::ArrayIndexEnd::Closed(var.span.end() as usize)
-    {
+    let token_end = var.span.end() as usize;
+    let reaches_token_end = match scan.end {
+        tcl_lexer::ArrayIndexEnd::Closed(end) => end == token_end,
+        tcl_lexer::ArrayIndexEnd::Unterminated => region_end == token_end,
+    };
+    if scan.invalid.is_some() || !reaches_token_end {
         return Vec::new();
+    }
+    if let Some(open) = scan.open_command.and_then(|open| u32::try_from(open).ok()) {
+        substitutions.push(Token::with_content_offset(
+            TokenType::Cmd,
+            Span::new(open, var.span.end()),
+            1,
+        ));
     }
     substitutions
 }
 
-/// Capture the substitutions written in an array index. The capture walk is
-/// the only one that looks there, so the variable reads it finds are
-/// discarded (an analysis that captures records the same facts as one that
-/// does not) and an iRules runtime eval it finds withdraws the capture
-/// instead of changing the analysis.
-fn capture_array_index_substitutions(
+/// Capture substitutions the ordinary walk does not reach in this position.
+/// The variable reads found here are discarded (an analysis that captures
+/// records the same facts as one that does not) and an iRules runtime eval
+/// withdraws the capture instead of changing the analysis.
+fn capture_substitutions(
     source: &str,
-    var: Token,
+    substitutions: Vec<Token>,
     registry: &tcl_registry::CommandRegistry,
     lexer_config: tcl_lexer::LexerConfig,
     mut capture: EventSubstitutionCapture<'_>,
     runtime_eval: Option<bool>,
 ) {
-    let mut index_eval = runtime_eval.map(|_| false);
-    for substitution in array_index_substitutions(source, var, lexer_config) {
+    let mut capture_eval = runtime_eval.map(|_| false);
+    for substitution in substitutions {
         collect_cmd_subst_reads(
             source,
             substitution,
@@ -2433,12 +2459,199 @@ fn capture_array_index_substitutions(
             lexer_config,
             &mut Vec::new(),
             Some(capture.reborrow()),
-            &mut index_eval,
+            &mut capture_eval,
         );
     }
-    if index_eval == Some(true) {
+    if capture_eval == Some(true) {
         *capture.revoked = true;
     }
+}
+
+fn capture_array_index_substitutions(
+    source: &str,
+    var: Token,
+    registry: &tcl_registry::CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+    capture: EventSubstitutionCapture<'_>,
+    runtime_eval: Option<bool>,
+) {
+    let substitutions = array_index_substitutions(source, capture.region_end, var, lexer_config);
+    capture_substitutions(
+        source,
+        substitutions,
+        registry,
+        lexer_config,
+        capture,
+        runtime_eval,
+    );
+}
+
+/// Capture the substitutions a braced expression operand evaluates, including
+/// those in its array indices and quoted strings. `owner` is the written head
+/// of the command that evaluates it.
+fn capture_expr_substitutions(
+    source: &str,
+    expr_tok: Token,
+    owner: Option<Span>,
+    registry: &tcl_registry::CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+    mut capture: EventSubstitutionCapture<'_>,
+    runtime_eval: Option<bool>,
+) {
+    let Some(owner) = owner.filter(|_| is_closed_braced_word(source, expr_tok)) else {
+        return;
+    };
+    let Some((inner, base)) = inner_of(source, expr_tok) else {
+        return;
+    };
+    let Some(capture) = capture.for_body(expr_tok.span.end() as usize, owner) else {
+        return;
+    };
+    let profile = registry
+        .profile()
+        .unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
+    let substitutions =
+        tcl_syntax::expr::command_substitution_spans(inner, profile, lexer_config, |_| true)
+            .into_iter()
+            .map(|span| {
+                Token::with_content_offset(
+                    TokenType::Cmd,
+                    Span::new(span.start() + base, span.end() + base - 1),
+                    1,
+                )
+            })
+            .collect();
+    capture_substitutions(
+        source,
+        substitutions,
+        registry,
+        lexer_config,
+        capture,
+        runtime_eval,
+    );
+}
+
+/// Capture the substitutions of a bracketed command's script that runs in
+/// another frame (an `uplevel` body or an `apply` lambda body).
+fn capture_foreign_frame_body(
+    source: &str,
+    command: &crate::segmenter::SegmentedCommand,
+    args: &[&str],
+    registry: &tcl_registry::CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+    mut capture: EventSubstitutionCapture<'_>,
+    runtime_eval: Option<bool>,
+) {
+    let Some(owner) = written_control_head(source, command) else {
+        return;
+    };
+    let word = |index: usize| {
+        (command.single_token_word.get(index + 1) == Some(&true))
+            .then(|| command.argv.get(index + 1).copied())
+            .flatten()
+            .filter(|token| is_closed_braced_word(source, *token))
+    };
+    let body = shifted_frame_script(registry, command.name(), args)
+        .and_then(word)
+        .or_else(|| {
+            let index = lambda_word(registry, command.name(), args)?;
+            let elements = lambda_elements(args.get(index)?, word(index)?, lexer_config);
+            written_lambda_body(source, &elements)
+        });
+    let Some((body, (inner, base))) = body.and_then(|body| Some((body, inner_of(source, body)?)))
+    else {
+        return;
+    };
+    let Some(mut capture) = capture.for_body(body.span.end() as usize, owner) else {
+        return;
+    };
+    let mut capture_eval = runtime_eval.map(|_| false);
+    for nested in
+        crate::segmenter::segment_commands_with_offset_and_config(inner, base, lexer_config)
+    {
+        collect_script_command_reads(
+            source,
+            &nested,
+            registry,
+            lexer_config,
+            &mut Vec::new(),
+            Some(capture.reborrow()),
+            &mut capture_eval,
+        );
+    }
+    if capture_eval == Some(true) {
+        *capture.revoked = true;
+    }
+}
+
+/// The argument index of the one script word a shifted-frame command
+/// evaluates; `None` when it concatenates several.
+pub(super) fn shifted_frame_script(
+    registry: &tcl_registry::CommandRegistry,
+    name: &str,
+    args: &[&str],
+) -> Option<usize> {
+    let shifted = tcl_registry::Traits::EVALUATES_IN_SHIFTED_FRAME;
+    registry
+        .get(name)
+        .filter(|spec| spec.traits.contains(shifted))?;
+    let [index] = registry.arg_indices_for_role(name, args, tcl_registry::ArgRole::Body)[..] else {
+        return None;
+    };
+    (index + 1 == args.len()).then_some(index)
+}
+
+fn lambda_word(
+    registry: &tcl_registry::CommandRegistry,
+    name: &str,
+    args: &[&str],
+) -> Option<usize> {
+    registry
+        .arg_indices_for_role(name, args, tcl_registry::ArgRole::LambdaLiteral)
+        .first()
+        .copied()
+}
+
+/// Split a braced lambda literal into its list elements. Re-segmenting the
+/// content at its absolute offset yields words carrying absolute-span tokens;
+/// flattening across commands keeps params and body paired when a multi-line
+/// lambda puts them on separate lines (a newline splits *commands*, not
+/// *list elements*).
+pub(super) fn lambda_elements(
+    text: &str,
+    lambda: Token,
+    lexer_config: tcl_lexer::LexerConfig,
+) -> Vec<(Token, String)> {
+    let base = lambda.span.start() + u32::from(lambda.content_offset);
+    crate::segmenter::segment_commands_with_offset_and_config(text, base, lexer_config)
+        .iter()
+        .flat_map(|command| {
+            command
+                .argv
+                .iter()
+                .copied()
+                .zip(command.texts.iter().cloned())
+        })
+        .collect()
+}
+
+/// The body word of a well-formed lambda, when its text is written source.
+pub(super) fn written_lambda_body(source: &str, elements: &[(Token, String)]) -> Option<Token> {
+    let (body, text) = match elements {
+        [_, body] => body,
+        [_, body, (_, namespace)] if !crate::naming::is_dynamic_word(namespace) => body,
+        _ => return None,
+    };
+    (is_closed_braced_word(source, *body)
+        && inner_of(source, *body).is_some_and(|(inner, _)| inner == text))
+    .then_some(*body)
+}
+
+pub(super) fn is_closed_braced_word(source: &str, word: Token) -> bool {
+    word.kind == TokenType::Str
+        && word.content_offset == 1
+        && source.as_bytes().get(word.span.start() as usize) == Some(&b'{')
+        && tcl_lexer::word_closer_offset_at(source, word.span).is_some()
 }
 
 fn bracket_control_body_owner(
@@ -2670,6 +2883,17 @@ fn collect_script_command_reads(
     let structural = registry
         .get(cmd_name)
         .is_some_and(|s| s.body_kind == tcl_registry::BodyKind::Structural);
+    if let Some(capture) = event_sites.as_mut() {
+        capture_foreign_frame_body(
+            source,
+            cmd,
+            &post,
+            registry,
+            lexer_config,
+            capture.reborrow(),
+            *runtime_eval,
+        );
+    }
     for (i, arg) in cmd.argv.iter().enumerate().skip(1) {
         if arg.kind != tcl_lexer::TokenType::Str {
             continue;
@@ -2677,6 +2901,17 @@ fn collect_script_command_reads(
         let pidx = i - 1;
         if expr_idx.contains(&pidx) {
             collect_expr_reads(source, *arg, registry, lexer_config, out, runtime_eval);
+            if let Some(capture) = event_sites.as_mut() {
+                capture_expr_substitutions(
+                    source,
+                    *arg,
+                    written_control_head(source, cmd),
+                    registry,
+                    lexer_config,
+                    capture.reborrow(),
+                    *runtime_eval,
+                );
+            }
         } else if body_idx.contains(&pidx) && !structural {
             // Plain body inside a substitution — same scope, and the
             // main walk never reached it.

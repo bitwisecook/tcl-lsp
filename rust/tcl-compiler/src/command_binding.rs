@@ -5425,6 +5425,19 @@ impl ModuleCommandMutations {
         })
     }
 
+    /// Whether a command named `tail` may be bound in a namespace other than
+    /// the global one: the question for a body whose namespace the caller
+    /// cannot name.
+    #[must_use]
+    pub fn may_bind_in_some_namespace(&self, tail: &str) -> bool {
+        !self.opaque_namespaces.is_empty()
+            || self
+                .names
+                .iter()
+                .chain(&self.rebound)
+                .any(|name| crate::naming::key_tail(&nqn(name)) == tail)
+    }
+
     /// The named rebindings touch only math functions. With any other
     /// rebinding, a prior typed statement might itself dispatch different code.
     pub(crate) fn rebindings_confined_to_math_functions(&self) -> bool {

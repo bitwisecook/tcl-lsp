@@ -1347,7 +1347,7 @@ impl Analyser {
             Some(tcl_registry::hooks::AnalyserHookId::Apply)
         ) {
             let rest_tokens = seg.argv.get(2..).unwrap_or(&[]);
-            self.handle_apply_command(rest_args, rest_tokens, scope_path);
+            self.handle_apply_command(rest_args, rest_tokens, scope_path, None);
         }
         false
     }
@@ -2375,7 +2375,16 @@ impl Analyser {
             // the body's locals don't leak into the enclosing proc's
             // variable set.  Only the `#0` form is consumed; other
             // levels fall through to the generic body recursion.
-            Hook::Uplevel => self.handle_uplevel_command(args, arg_tokens, scope_path),
+            Hook::Uplevel => {
+                let owner = self.written_completion_head(cmd_tok, cmd_name);
+                let body = self.shifted_frame_body(owner, cmd_name, args, arg_tokens, arg_single);
+                let enclosing = body.map(|body| self.set_event_control_body(owner, body));
+                let handled = self.handle_uplevel_command(args, arg_tokens, scope_path);
+                if let Some(enclosing) = enclosing {
+                    self.event_control_body = enclosing;
+                }
+                handled
+            }
             // The handler walks its own body, so it opens the same capture
             // scope the generic body walk would.
             Hook::Foreach | Hook::Catch => {
@@ -2402,7 +2411,12 @@ impl Analyser {
             // apply {{params} body} — owns its body walk (binds params,
             // analyses element 1) so the generic `ArgRole::Body`
             // recursion never mis-reads the parameter list as a command.
-            Hook::Apply => self.handle_apply_command(args, arg_tokens, scope_path),
+            Hook::Apply => self.handle_apply_command(
+                args,
+                arg_tokens,
+                scope_path,
+                self.written_completion_head(cmd_tok, cmd_name),
+            ),
 
             // Void families: run the handler(s), then fall through to
             // the shared tail.
@@ -3658,6 +3672,24 @@ impl Analyser {
         ))
     }
 
+    fn shifted_frame_body(
+        &self,
+        owner: Option<Span>,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
+    ) -> Option<Token> {
+        owner?;
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let index =
+            super::scope::shifted_frame_script(self.registry.as_deref()?, cmd_name, &words)?;
+        arg_tokens
+            .get(index)
+            .copied()
+            .filter(|_| arg_single.get(index) == Some(&true))
+    }
+
     pub(super) fn set_event_control_body(
         &mut self,
         owner: Option<tcl_lexer::Span>,
@@ -3684,10 +3716,7 @@ impl Analyser {
     }
 
     pub(super) fn is_written_braced_body(&self, body: Token) -> bool {
-        body.kind == TokenType::Str
-            && body.content_offset == 1
-            && self.source.as_bytes().get(body.span.start() as usize) == Some(&b'{')
-            && tcl_lexer::word_closer_offset_at(&self.source, body.span).is_some()
+        super::scope::is_closed_braced_word(&self.source, body)
     }
 
     /// The scoped command environment `body_cmd`'s spec declares for its
@@ -5503,7 +5532,7 @@ impl Analyser {
                 // not of the enclosing proc, and a bareword call inside it
                 // resolves in the lambda's namespace.
                 Some(Hook::Apply) => {
-                    self.handle_apply_command(args, arg_tokens, scope_path);
+                    self.handle_apply_command(args, arg_tokens, scope_path, None);
                 }
                 None => {
                     self.note_pack_definer(&cmd_name);
@@ -9357,6 +9386,61 @@ mod event_substitution_capture_tests {
                 ("string", Some("le"), vec!["proc", "if"]),
                 ("clock", Some("s"), vec!["foreach"]),
             ]
+        );
+    }
+
+    #[test]
+    fn nested_frame_expression_and_open_index_rows_are_walk_independent() {
+        let source = "proc a {} {proc b {} {set c [string le]}}\n\
+            apply {{x} {set c [clock s]} n} 1\n\
+            proc q {} {puts [apply {{} {set c [string eq]}}]}\n\
+            proc r {} {uplevel 1 {set c [string fi]}; puts [uplevel #0 {set c [string la]}]}\n\
+            proc s {} {while {$i([string ra]) > {[string no]}} {}}\n\
+            proc t {} {uplevel 1 set c {[string no]}; set c $i([string to}\n\
+            set c $i([string is])\n";
+        let mut plain = [
+            Analyser::new().analyse(source, "tcl8.6"),
+            Analyser::new().analyse_per_item(source, "tcl8.6"),
+        ];
+        let capturing = || Analyser::new().with_event_substitution_commands();
+        let mut captured = [
+            capturing().analyse(source, "tcl8.6"),
+            capturing().analyse_per_item(source, "tcl8.6"),
+        ];
+        let rows = sorted_rows(&mut captured[0]);
+        assert_eq!(sorted_rows(&mut captured[1]), rows);
+        for (captured, plain) in captured.iter().zip(&mut plain) {
+            assert_eq!(captured, plain);
+        }
+        let written = |span: tcl_lexer::Span| &source[span.as_range()];
+        let summary: Vec<_> = rows
+            .iter()
+            .filter_map(|row| {
+                let owners: Vec<_> = row
+                    .control_body_owners
+                    .as_deref()
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|owner| written(*owner))
+                    .collect();
+                (!matches!(written(row.head), "apply" | "uplevel"))
+                    .then(|| Some((written(row.first_argument?), owners.join(" "))))
+                    .flatten()
+            })
+            .collect::<Vec<(&str, String)>>();
+        let expected = [
+            ("le", "proc proc"),
+            ("s", "apply"),
+            ("eq", "proc apply"),
+            ("fi", "proc uplevel"),
+            ("la", "proc uplevel"),
+            ("ra", "proc while"),
+            ("to", "proc"),
+            ("is", ""),
+        ];
+        assert_eq!(
+            summary,
+            expected.map(|(argument, owners)| (argument, owners.to_owned()))
         );
     }
 

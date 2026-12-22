@@ -2311,14 +2311,26 @@ impl Analyser {
         true
     }
 
-    /// Root definitions and definitions in a captured namespace script have
-    /// a source-mapped command frame for completion.
+    /// Root definitions, and definitions in a captured namespace script or
+    /// procedure body, have a source-mapped command frame for completion. A
+    /// procedure defined under a method has the receiver's namespace, which
+    /// the source does not name.
     fn proc_completion_scope(&self, path: &[usize], qualified: &str, namespace: &str) -> bool {
         if path.is_empty() {
             namespace == "::" && crate::naming::key_segments(qualified).len() == 1
         } else {
-            super::scope::scope_at(&self.result.global_scope, path)
-                .is_some_and(|scope| scope.kind == super::types::ScopeKind::Namespace)
+            use super::types::ScopeKind;
+            let kind_at = |depth: usize| {
+                super::scope::scope_at(&self.result.global_scope, &path[..depth])
+                    .map(|scope| scope.kind)
+            };
+            match kind_at(path.len()) {
+                Some(ScopeKind::Namespace) => true,
+                Some(ScopeKind::Proc) => (1..path.len()).all(|depth| {
+                    matches!(kind_at(depth), Some(ScopeKind::Namespace | ScopeKind::Proc))
+                }),
+                _ => false,
+            }
         }
     }
 
@@ -2957,24 +2969,11 @@ impl Analyser {
             return None;
         }
 
-        // Split the lambda literal into its list elements. Re-segmenting the
-        // brace-stripped content (`args[0]`) at the lambda's absolute content
-        // offset yields the elements as command words carrying absolute-span
-        // tokens; flattening across commands keeps params / body paired even
-        // when a multi-line lambda puts them on separate lines (a newline
-        // splits *commands*, not *list elements*).
-        let base = lambda_tok.span.start() + u32::from(lambda_tok.content_offset);
-        let segmented = crate::segmenter::segment_commands_with_offset_and_config(
+        Some(super::scope::lambda_elements(
             &args[0],
-            base,
+            lambda_tok,
             self.lexer_config(),
-        );
-        Some(
-            segmented
-                .iter()
-                .flat_map(|c| c.argv.iter().copied().zip(c.texts.iter().cloned()))
-                .collect(),
-        )
+        ))
     }
 
     /// Handle an `apply {{params} body ?ns?} ?arg ...?` invocation.
@@ -3008,13 +3007,18 @@ impl Analyser {
         args: &[String],
         arg_tokens: &[Token],
         scope_path: &[usize],
+        completion_owner: Option<Span>,
     ) -> bool {
         // A literal braced lambda parses directly; a dynamic one (`apply
         // $lambda`, `apply [list {params} $body ns]`) gets one hop through
         // the constant-value lattice before giving up
         // — same downstream shape either way, so nothing past this point
         // needs to know which path supplied `elements`.
+        let mut completion_owners = None;
         let elements = if let Some(elements) = self.parse_apply_lambda_elements(args, arg_tokens) {
+            completion_owners = super::scope::written_lambda_body(&self.source, &elements)
+                .filter(|_| super::scope::is_closed_braced_word(&self.source, arg_tokens[0]))
+                .and_then(|body| self.written_body_completion_owners(completion_owner, body));
             elements
         } else {
             let Some(&arg_tok) = arg_tokens.first() else {
@@ -3144,7 +3148,7 @@ impl Analyser {
                 namespace: body_ns,
                 scope_name,
                 params,
-                completion_owner: None,
+                completion_owner: completion_owners,
                 seeded_variables: Vec::new(),
                 // Attached later by `fill_deferred_bodies` for bodies with a
                 // fold candidate.
@@ -3155,7 +3159,9 @@ impl Analyser {
                 safe_interp_ctx,
             });
         } else {
+            let enclosing = self.replace_event_control_body(body_tok, completion_owners);
             self.analyse_body(&body_text, body_tok, &child_path);
+            self.event_control_body = enclosing;
         }
         self.last_comment = saved_comment;
         true
