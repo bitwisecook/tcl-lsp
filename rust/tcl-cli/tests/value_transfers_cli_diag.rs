@@ -1972,6 +1972,57 @@ fn w210_constraints_follow_qualified_names_3144() {
 }
 
 #[test]
+fn w210_constraints_follow_only_what_writes_their_value_3144() {
+    let c = "::tcltest::testConstraint c";
+    let source = |setup: &str, body: &str| {
+        format!(
+            "package require tcltest\n{setup}\n::tcltest::test t d -constraints c -body {{\nputs {body}}}\n"
+        )
+    };
+    let warns = [
+        (format!("set a(k) 1; {c} [info exists a(k)]"), "$a(j)"),
+        (
+            format!("set h(j) [info exists x]; set h(k) 1; {c} $h(k)"),
+            "$x",
+        ),
+        (
+            format!("set y 1; list y [info exists x]; {c} [info exists y]"),
+            "$x",
+        ),
+        (
+            format!("set stdout 1; puts stdout [info exists x]; {c} $stdout"),
+            "$x",
+        ),
+    ];
+    let silent = [
+        (format!("{c} [info exists a(j)]"), "$a(j)"),
+        (format!("{c} [array exists a]"), "$a(j)"),
+        (format!("set k j; {c} [info exists a($k)]"), "$a(j)"),
+        (
+            format!("set k j; set h($k) [info exists x]; {c} $h(j)"),
+            "$x",
+        ),
+        (
+            format!("array set h [list k [info exists x]]; {c} $h(k)"),
+            "$x",
+        ),
+        (format!("regexp {{.}} [info exists x] h; {c} $h"), "$x"),
+        (
+            format!("proc put {{v n}} {{upvar 1 $n o; set o $v}}; put [info exists x] h; {c} $h"),
+            "$x",
+        ),
+    ];
+    let warns = warns
+        .iter()
+        .map(|(setup, body)| (source(setup, body), vec![(4, 6)]));
+    let silent = silent
+        .iter()
+        .map(|(setup, body)| (source(setup, body), vec![]));
+    let cases: Vec<_> = warns.chain(silent).collect();
+    check_w210(&cases);
+}
+
+#[test]
 fn w210_later_tests_follow_every_unset_between_3145() {
     // Before 8.5, `incr` reads its variable.
     let incremented = "set n 1\ntest a d -body {set r 1}\ntest b d -body {incr r}\nincr n\ntest c$n d -body {incr r}";
