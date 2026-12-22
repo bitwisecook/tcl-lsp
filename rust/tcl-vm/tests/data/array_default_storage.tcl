@@ -56,6 +56,13 @@ row missing-array-element-set {array default set newArray(k) value}
 row rejected-element-storage {list [array exists newArray] [array size newArray]}
 row missing-parent {array default set noSuchNamespace::a value}
 
+upvar #0 unpromoted(k) unpromotedAlias
+row unpromoted-alias-write {set unpromotedAlias(child) premature}
+upvar #0 promoted(k) promotedAlias
+row promoted-alias-default {array default set promotedAlias fallback}
+row promoted-alias-indexed-write {set promotedAlias(child) written}
+row promoted-alias-indexed-read {set promotedAlias(child)}
+
 unset a
 array set a {}
 row recreated-no-default {array default exists a}

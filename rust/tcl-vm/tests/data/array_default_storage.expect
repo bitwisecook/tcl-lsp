@@ -27,6 +27,10 @@ element-set 1 {can't array default set "a(k)": variable isn't array} {TCL LOOKUP
 missing-array-element-set 1 {can't array default set "newArray(k)": variable isn't array} {TCL LOOKUP VARNAME newArray(k)}
 rejected-element-storage 0 {1 0} {}
 missing-parent 1 {can't array default set "noSuchNamespace::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME noSuchNamespace::a}
+unpromoted-alias-write 1 {can't set "unpromotedAlias(child)": variable isn't array} {TCL LOOKUP VARNAME unpromotedAlias}
+promoted-alias-default 0 {} {}
+promoted-alias-indexed-write 0 written {}
+promoted-alias-indexed-read 0 written {}
 recreated-no-default 0 0 {}
 retained-get 0 one {}
 next-get 0 two {}
