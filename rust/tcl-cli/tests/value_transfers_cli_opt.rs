@@ -72,6 +72,139 @@ fn opt_keeps_the_store_behind_a_nested_increment() {
     assert!(out.contains("set n 1"), "{out}");
 }
 
+/// A renamed read-modify-write still reads the incoming cell and changes the
+/// value observed by the next command, for both call and assignment hosts.
+#[test]
+fn renamed_nested_increment_preserves_liveness() {
+    let programs = [
+        "namespace eval ns {}\nrename incr ns::plus\n\
+         proc ::ns::p {} {set unused 33; set n 41; puts [plus n]; puts $n}\nns::p\n",
+        "namespace eval ns {}\nrename incr ns::plus\n\
+         proc ::ns::p {} {set n 41; set result [plus n]; puts $result; puts $n}\nns::p\n",
+        "interp alias {} plus {} incr n\nproc p {} {set n 41; puts [plus]; puts $n}\np\n",
+        "namespace eval ns {}\n\
+         proc ::ns::p {} {set n 41; puts [rename ::incr ::ns::plus][plus n]; puts $n}\nns::p\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in programs {
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            assert_eq!(original.stdout, b"42\n42\n", "tclsh{series}: {source}");
+
+            let optimised = statements_of(&opt_under(source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            assert!(!optimised.contains("set unused 33"), "{optimised}");
+        }
+    }
+}
+
+/// #3230: the same holds where the substitution sits in a condition, a skipped
+/// operand's included: the cell keeps its value when the update never runs.
+#[test]
+fn renamed_increment_in_a_condition_preserves_liveness() {
+    let programs = [
+        (
+            "proc p {} {set unused 33; set n 41; if {[plus n] > 0} {puts yes}; puts $n}\np\n",
+            "yes\n42\n",
+        ),
+        (
+            "proc p {x} {set unused 33; set n 41; \
+             if {$x} {puts a} elseif {[plus n] > 0} {puts b}; puts $n}\np 0\np 1\n",
+            "b\n42\na\n41\n",
+        ),
+        (
+            "proc p {} {set unused 33; set n 0; while {[plus n] < 5} {}; puts $n}\np\n",
+            "5\n",
+        ),
+        (
+            "proc p {x} {set unused 33; set n 41; if {$x || [plus n]} {puts $n}}\np 0\np 1\n",
+            "42\n41\n",
+        ),
+        (
+            "interp alias {} bump {} plus n\n\
+             proc p {} {set unused 33; set n 41; if {[bump] > 0} {puts yes}; puts $n}\np\n",
+            "yes\n42\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (body, expected) in programs {
+            let source = format!("rename incr plus\n{body}");
+            let original = run_tclsh_file(Path::new(&tclsh), &source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            assert_eq!(
+                original.stdout,
+                expected.as_bytes(),
+                "tclsh{series}: {source}"
+            );
+
+            let optimised = statements_of(&opt_under(&source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            assert!(!optimised.contains("set unused 33"), "{optimised}");
+        }
+    }
+}
+
+/// #3230: O125 moves no store past a renamed update, whichever word or
+/// condition runs it, and still sinks a store where no substitution runs one.
+#[test]
+fn a_store_does_not_sink_past_a_renamed_increment() {
+    let kept = [
+        ("if {[plus n]} {puts $n}", "42\n42\n"),
+        ("if {[plus n]} {if {$n > 0} {puts $n}}", "42\n42\n"),
+        ("switch [plus n] {42 {puts $n}}", "42\n42\n"),
+        (
+            "if {$x} {set y [plus n]; puts $n} else {puts $n}",
+            "41\n42\n",
+        ),
+        ("if {$x} {while {[plus n] < 50} {}; puts $n}", "50\n"),
+        ("if {$x} {puts $n}; set y [plus n]; puts $y", "42\n41\n42\n"),
+        (
+            "if {$x} {set y [plus n]; puts $y}; catch {if {[info exists n]} {puts e}}",
+            "e\n42\ne\n",
+        ),
+        ("set k -3; if {$x} {while {[plus k]} {}; puts $k}", "0\n"),
+        ("catch {set k 1; if {[plus k]} {puts $k}}", "2\n2\n"),
+        (
+            "switch -glob -- $x {* {set k 1; if {[plus k]} {puts $k}}}",
+            "2\n2\n",
+        ),
+    ];
+    let sunk = ("if {$x} {puts $n} else {plus m; puts $m}", "8\n41\n");
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (body, expected) in kept.into_iter().chain([sunk]) {
+            let source =
+                format!("rename incr plus\nproc p {{x}} {{set m 7; set n 41; {body}}}\np 0\np 1\n");
+            let original = run_tclsh_file(Path::new(&tclsh), &source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            assert_eq!(
+                original.stdout,
+                expected.as_bytes(),
+                "tclsh{series}: {source}"
+            );
+
+            let optimised = statements_of(&opt_under(&source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            assert_eq!(
+                optimised.contains("if {$x} {set n 41; puts $n}"),
+                body == sunk.0,
+                "tclsh{series}:\n{optimised}"
+            );
+        }
+    }
+}
+
 /// #2822: a read-modify-write inside a substitution observes an earlier
 /// store to the selected element, even when the key is computed.
 #[test]
