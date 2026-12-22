@@ -1,0 +1,215 @@
+{
+  "product": "c9e1e0db91dddc65ece7fb8e277042c3ca1c4dcb",
+  "comparisons": [
+    {
+      "fixture": "unknown_level0.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\n",
+        "stderr": "wrong # args: should be \"catch command ?varName?\"\n    while executing\n\"catch {nosuch 4} m o\"\n    (file \"/home/user/audit/notes/2292/group12/witness/w/unknown_level0.tcl\" line 7)\n",
+        "status": 1
+      },
+      "tclvm": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\n",
+        "stderr": "wrong # args: should be \"catch command ?varName?\"\n    while executing\n\"catch {nosuch 4} m o\"\n    (file \"/home/user/audit/notes/2292/group12/witness/w/unknown_level0.tcl\" line 7)\n",
+        "status": 1
+      },
+      "standalone": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\n",
+        "stderr": "error: wrong # args: should be \"catch command ?varName?\"\n",
+        "status": 1
+      },
+      "match": false
+    },
+    {
+      "fixture": "unknown_level0.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\n",
+        "stderr": "wrong # args: should be \"catch command ?varName?\"\ncan't read \"o\": no such variable\n",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\n",
+        "stderr": "wrong # args: should be \"catch command ?varName?\"\ncan't read \"o\": no such variable\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\n",
+        "stderr": "wrong # args: should be \"catch command ?varName?\"\ncan't read \"o\": no such variable\n",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "unknown_level0.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "unknown_level0.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "unknown_level0.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "unknown_level0.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "unknown_level0.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "unknown_level0.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "unknown_level0.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "unknown_level0.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "::unknown nosuch 1\n::unknown nosuch 2\n::unknown nosuch 3\nboom\n    while executing\n\"error boom \"\n    (procedure \"::unknown\" line 1)\n    invoked from within\n\"nosuch 4\"\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    }
+  ]
+}

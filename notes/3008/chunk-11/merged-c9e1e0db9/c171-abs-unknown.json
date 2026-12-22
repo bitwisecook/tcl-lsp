@@ -1,0 +1,215 @@
+{
+  "product": "c9e1e0db91dddc65ece7fb8e277042c3ca1c4dcb",
+  "comparisons": [
+    {
+      "fixture": "abs_unknown.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n",
+        "stderr": "bad option \"unknown\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n    while executing\n\"namespace unknown\"\n    (in namespace eval \"::ns\" script line 1)\n    invoked from within\n\"namespace eval ns {namespace unknown}\"\n    invoked from within\n\"puts [namespace eval ns {namespace unknown}]\"\n    (file \"/home/user/audit/notes/2292/group12/witness/w/abs_unknown.tcl\" line 10)\n",
+        "status": 1
+      },
+      "tclvm": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n",
+        "stderr": "unknown or ambiguous subcommand \"unknown\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n    while executing\n\"namespace unknown\"\n    (in namespace eval \"::ns\" script line 1)\n    invoked from within\n\"namespace eval ns {namespace unknown}\"\n    invoked from within\n\"puts [namespace eval ns {namespace unknown}]\"\n    (file \"/home/user/audit/notes/2292/group12/witness/w/abs_unknown.tcl\" line 10)\n",
+        "status": 1
+      },
+      "standalone": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n",
+        "stderr": "error: bad option \"unknown\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n",
+        "status": 1
+      },
+      "match": false
+    },
+    {
+      "fixture": "abs_unknown.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n",
+        "stderr": "bad option \"unknown\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n",
+        "stderr": "unknown or ambiguous subcommand \"unknown\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n",
+        "stderr": "bad option \"unknown\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "abs_unknown.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "abs_unknown.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "abs_unknown.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "abs_unknown.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "abs_unknown.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "abs_unknown.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "abs_unknown.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "abs_unknown.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "global:nosuch 1\nglobal:nosuch 2\n\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    }
+  ]
+}

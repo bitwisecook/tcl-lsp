@@ -1,0 +1,215 @@
+{
+  "product": "c9e1e0db91dddc65ece7fb8e277042c3ca1c4dcb",
+  "comparisons": [
+    {
+      "fixture": "info-script-override.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info-script-override.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info-script-override.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info-script-override.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info-script-override.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info-script-override.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info-script-override.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info-script-override.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info-script-override.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before /home/user/audit/notes/C97/info-script-override.tcl\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info-script-override.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before {}\noverride virtual.tcl\nafter virtual.tcl\narity 1 {wrong # args: should be \"info script ?filename?\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    }
+  ]
+}

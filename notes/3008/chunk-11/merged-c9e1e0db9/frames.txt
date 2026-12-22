@@ -1,0 +1,4 @@
+8.6.18 file C107 standalone
+9.0.5 file C107 standalone
+9.1.0 file C107 standalone
+142/145 comparisons match C Tcl

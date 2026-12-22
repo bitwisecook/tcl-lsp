@@ -1,0 +1,215 @@
+{
+  "product": "c9e1e0db91dddc65ece7fb8e277042c3ca1c4dcb",
+  "comparisons": [
+    {
+      "fixture": "stream.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "stream.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "stream.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "stream.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "stream.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "stream.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "stream.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "stream.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "stream.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "initial /home/user/audit/notes/C97/stream.tcl\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "stream.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "initial {}\nset contextual contextual\nagain contextual\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "product": "c9e1e0db91dddc65ece7fb8e277042c3ca1c4dcb",
+  "comparisons": [
+    {
+      "fixture": "tailcall-callers.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "",
+        "stderr": "invalid command name \"tailcall\"\n    while executing\n\"tailcall info frame 0\"\n    (procedure \"direct\" line 1)\n    invoked from within\n\"direct\"\n    invoked from within\n\"summary [direct]\"\n    invoked from within\n\"list direct [summary [direct]]\"\n    invoked from within\n\"puts [list direct [summary [direct]]]\"\n    (file \"/home/user/audit/notes/3008/chunk-11/review-74280f363/tailcall-callers.tcl\" line 13)\n",
+        "status": 1
+      },
+      "tclvm": {
+        "stdout": "",
+        "stderr": "invalid command name \"tailcall\"\n    while executing\n\"tailcall info frame 0\"\n    (procedure \"direct\" line 1)\n    invoked from within\n\"direct\"\n    invoked from within\n\"summary [direct]\"\n    invoked from within\n\"list direct [summary [direct]]\"\n    invoked from within\n\"puts [list direct [summary [direct]]]\"\n    (file \"/home/user/audit/notes/3008/chunk-11/review-74280f363/tailcall-callers.tcl\" line 13)\n",
+        "status": 1
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "error: invalid command name \"tailcall\"\n",
+        "status": 1
+      },
+      "match": false
+    },
+    {
+      "fixture": "tailcall-callers.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "",
+        "stderr": "invalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"coroutine\"\n",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "",
+        "stderr": "invalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"coroutine\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "invalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"coroutine\"\n",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "tailcall-callers.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "",
+        "stderr": "invalid command name \"tailcall\"\n    while executing\n\"tailcall info frame 0\"\n    (procedure \"direct\" line 1)\n    invoked from within\n\"direct\"\n    invoked from within\n\"summary [direct]\"\n    invoked from within\n\"list direct [summary [direct]]\"\n    invoked from within\n\"puts [list direct [summary [direct]]]\"\n    (file \"/home/user/audit/notes/3008/chunk-11/review-74280f363/tailcall-callers.tcl\" line 13)\n",
+        "status": 1
+      },
+      "tclvm": {
+        "stdout": "",
+        "stderr": "invalid command name \"tailcall\"\n    while executing\n\"tailcall info frame 0\"\n    (procedure \"direct\" line 1)\n    invoked from within\n\"direct\"\n    invoked from within\n\"summary [direct]\"\n    invoked from within\n\"list direct [summary [direct]]\"\n    invoked from within\n\"puts [list direct [summary [direct]]]\"\n    (file \"/home/user/audit/notes/3008/chunk-11/review-74280f363/tailcall-callers.tcl\" line 13)\n",
+        "status": 1
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "error: invalid command name \"tailcall\"\n",
+        "status": 1
+      },
+      "match": false
+    },
+    {
+      "fixture": "tailcall-callers.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "",
+        "stderr": "invalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"coroutine\"\n",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "",
+        "stderr": "invalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"coroutine\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "invalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"tailcall\"\ninvalid command name \"coroutine\"\n",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "tailcall-callers.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "direct {{tailcall info frame 0} ::direct}\ndynamic {{$dispatch info frame 0} ::dynamic}\nnested {{tailcall info frame 0} ::direct}\naliased {{tailcall info frame 0} ::direct}\ncoroutine {{tailcall info frame 0} ::direct}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "tailcall-callers.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "direct {{tailcall info frame 0} ::direct}\ndynamic {{$dispatch info frame 0} ::dynamic}\nnested {{tailcall info frame 0} ::direct}\naliased {{tailcall info frame 0} ::direct}\ncoroutine {{tailcall info frame 0} ::direct}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "tailcall-callers.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "direct {{tailcall info frame 0} ::direct}\ndynamic {{$dispatch info frame 0} ::dynamic}\nnested {{tailcall info frame 0} ::direct}\naliased {{tailcall info frame 0} ::direct}\ncoroutine {{tailcall info frame 0} ::direct}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "tailcall-callers.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "direct {{tailcall info frame 0} ::direct}\ndynamic {{$dispatch info frame 0} ::dynamic}\nnested {{tailcall info frame 0} ::direct}\naliased {{tailcall info frame 0} ::direct}\ncoroutine {{tailcall info frame 0} ::direct}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "tailcall-callers.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "direct {{tailcall info frame 0} ::direct}\ndynamic {{$dispatch info frame 0} ::dynamic}\nnested {{tailcall info frame 0} ::direct}\naliased {{tailcall info frame 0} ::direct}\ncoroutine {{tailcall info frame 0} ::direct}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "tailcall-callers.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "direct {direct {}}\ndynamic {dynamic {}}\nnested {direct ::nested}\naliased {aliased {}}\ncoroutine {{coroutine c direct} {}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "direct {{tailcall info frame 0} ::direct}\ndynamic {{$dispatch info frame 0} ::dynamic}\nnested {{tailcall info frame 0} ::direct}\naliased {{tailcall info frame 0} ::direct}\ncoroutine {{tailcall info frame 0} ::direct}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    }
+  ]
+}

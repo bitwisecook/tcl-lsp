@@ -1,0 +1,21 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-22T21:00:14Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/optimiser/code_sinking.rs",
+    "newest_source_mtime": "2026-12-22T20:31:30Z"
+  },
+  "warnings": [],
+  "server_dir": "/home/user/audit/notes/3008/chunk-11",
+  "file": "lsp-script-context.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 0,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": []
+  }
+}

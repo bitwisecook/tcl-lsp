@@ -1,0 +1,6 @@
+8.4.20 file bad.tcl standalone
+8.5.19 file bad.tcl standalone
+8.6.18 file bad.tcl standalone
+9.0.5 file bad.tcl standalone
+9.1.0 file bad.tcl standalone
+5/10 reference rows match the selected runtimes
