@@ -77,6 +77,11 @@ value-identical to the original read, in every one of these senses:
   a `[…]` substitution in one of its own words. In `foo $x [incr x] $x` the
   first `$x` is read before the increment and the last after it, so no word of
   that statement is forwarded the earlier value.
+- The edit does not change how Tcl **dispatches `incr`**. In `plus n $d`
+  (after `rename incr plus`) or `$cmd n $d`, writing the literal can let Tcl
+  compile the call as a native increment, which overflows differently on
+  Tcl 8.4 and 9.x. The head, name or amount is then left as written. An
+  ordinary `incr n $d` is treated the same way.
 - No statement between the definition and the read (within the same
   block) is a **barrier** (`eval`/`uplevel`/`interp eval`/…) or a call
 
