@@ -911,7 +911,9 @@ fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let mut call_argv = vec![Value::string("namespace"), Value::string("eval")];
     call_argv.extend(rest.iter().cloned());
     let location = match body_parts {
-        [body] => vm.literal_body_location(body),
+        [body] => vm
+            .literal_body_location(body)
+            .or_else(|| vm.forwarded_literal_location(body)),
         _ => None,
     };
     eval_in_ns(

@@ -415,9 +415,10 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     fatal_tail: prepared.fatal_tail,
                     level: None,
                     location: match args {
-                        [body] => vm.literal_body_location(body).map_or(
-                            crate::cmd_frames::ScriptFrame::Eval,
-                            |origin| {
+                        [body] => vm
+                            .literal_body_location(body)
+                            .or_else(|| vm.forwarded_literal_location(body))
+                            .map_or(crate::cmd_frames::ScriptFrame::Eval, |origin| {
                                 if evaluation == CommandEvaluation::Direct
                                     && vm.direct_source_frame_active()
                                 {
@@ -425,8 +426,7 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                                 } else {
                                     crate::cmd_frames::ScriptFrame::Source(origin)
                                 }
-                            },
-                        ),
+                            }),
                         _ => crate::cmd_frames::ScriptFrame::Eval,
                     },
                 });
@@ -2778,7 +2778,9 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     fatal_tail: prepared.fatal_tail,
                     level: (target != cur).then_some(target),
                     location: crate::cmd_frames::ScriptFrame::Uplevel(match rest {
-                        [body] => vm.direct_literal_body_location(body),
+                        [body] => vm
+                            .direct_literal_body_location(body)
+                            .or_else(|| vm.forwarded_literal_location(body)),
                         _ => None,
                     }),
                 });

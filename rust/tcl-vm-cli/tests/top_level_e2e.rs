@@ -388,6 +388,41 @@ p
     );
 }
 
+#[test]
+fn info_frame_locates_only_literals_forwarded_by_direct_commands() {
+    let script = r#"proc runner {b} {eval $b}
+proc place {tag frame} {puts "$tag [dict get $frame type] [dict get $frame line]"}
+proc second {a b} {eval $b}
+place expanded [second {*}{x} {info frame 0}]
+place quoted [runner "info frame 0"]
+place escaped [runner info\ frame\ 0]
+oo::object create o
+oo::objdefine o method m {b} {eval $b}
+place method [o m {info frame 0}]
+proc body {b} {yield [eval $b]}
+place coroutine [coroutine c body {info frame 0}]
+proc compiled {} {
+    runner {info frame 0}
+}
+place compiled [compiled]
+place inlined [eval {runner {info frame 0}}]
+proc resumed {b} {yield; yield [eval $b]}
+coroutine d resumed {info frame 0}
+place resumed [d]
+"#;
+    let expected = concat!(
+        "expanded source 4\n",
+        "quoted source 5\n",
+        "escaped source 6\n",
+        "method source 9\n",
+        "coroutine source 11\n",
+        "compiled eval 1\n",
+        "inlined eval 1\n",
+        "resumed eval 1\n",
+    );
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, (expected, "", 0));
+}
+
 /// The pinned releases read freed memory here, so there is no reference run.
 /// `ObjectRenamedTrace` clears the object's command, which then has no name.
 #[test]
