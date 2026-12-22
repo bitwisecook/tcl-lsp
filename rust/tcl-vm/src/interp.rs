@@ -3655,9 +3655,7 @@ impl Vm {
     /// The unrooted name of the command that now holds a procedure definition,
     /// or `None` once it is deleted.
     pub(crate) fn procedure_command_name(&self, identity: &Rc<()>) -> Option<String> {
-        let holds = |command: &Command| {
-            matches!(command, Command::Proc(def) if Rc::ptr_eq(&def.identity, identity))
-        };
+        let holds = |command: &Command| matches!(command, Command::Proc(def) if Rc::ptr_eq(&def.identity, identity));
         let retained = self
             .ns_deferral
             .retained
