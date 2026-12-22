@@ -15,3 +15,7 @@ python3 notes/3230/chunk03/replay.py "$TCL_BIN" "$PWD/notes/3230/chunk03/repros"
 - [Corpus](candidate-1e4b2cc69/corpus.txt), 916 files on `tcl8.6`: every diagnostic is identical. One rewrite differs. `math/special.tcl` imports commands, so O125 no longer sinks `m`; that sink had also been blocking two O119 packings.
 - `tcl_probe.py diag --require-fresh --oracle` on all five dialects: the W210 controls are unchanged.
 - tcl-compiler and tcl-lsp-core: 14,632 passed, 0 failed, 6 ignored. `value_transfers_cli_opt`: 71 passed. `make rust-check` and `make prep-pr` passed.
+
+## Merged `8d48f5296`
+
+[PR #3233](https://github.com/bitwisecook/tcl-lsp/pull/3233) merged after every CI job passed and exact review was clean, with no threads. A clean `cargo build --locked --profile ci -p tcl-cli` in a new worktree of the merge gave the [same 1,240 replay rows](merged-8d48f5296/replay.tsv) as the candidate. The fresh probes on all five dialects are beside it (`fresh-w-*` is the W210 control). [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3230#issuecomment-7967034724).

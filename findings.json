@@ -2906,5 +2906,61 @@
     "status": "reproduced",
     "title": "Rename onto a namespaced or init.tcl stock command still retires the source",
     "evidence": "notes/release-2.2.8/validation/chunk-01-3199/REPORT.md; hand-verified on fdeecbe7 against tclsh 8.6 (tclLog, ::tcl::mathop::+, ::oo::define)"
+  },
+  {
+    "key": "C354",
+    "github_issue": 3230,
+    "status": "verified complete",
+    "title": "O102 forwards a stale value past a renamed incr nested in a command substitution",
+    "evidence": "PR #3233 merged at `rust` `8d48f5296bf6332ea08fcc286d14612c51859183`. Clean merge build: the repro matches on all five pinned Tcl releases and 1,132 of 1,240 replay rows match (656 before), none worse; W210 controls unchanged under `tcl_probe.py --require-fresh`. The remaining rows are #3229 and #3235 to #3239. [Receipts](notes/3230/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3230#issuecomment-7967034724). Issue closed."
+  },
+  {
+    "key": "C355",
+    "github_issue": 3229,
+    "status": "investigating",
+    "title": "O102 forwarding into a renamed or computed incr changes overflow behaviour",
+    "evidence": "Candidate PR #3241. [Earlier triage](notes/3222/chunk-03-direct-triage)"
+  },
+  {
+    "key": "C356",
+    "github_issue": 3235,
+    "status": "reproduced",
+    "title": "O125 sinks a store past a later [incr n] in a while condition, a set value or a catch body",
+    "evidence": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3235)"
+  },
+  {
+    "key": "C357",
+    "github_issue": 3236,
+    "status": "reproduced",
+    "title": "A renamed set, scan or regexp in a command substitution is not seen as writing its variable",
+    "evidence": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3236)"
+  },
+  {
+    "key": "C358",
+    "github_issue": 3237,
+    "status": "reproduced",
+    "title": "O109 deletes the store before a direct call that reaches incr through two renames or a later alias",
+    "evidence": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3237)"
+  },
+  {
+    "key": "C359",
+    "github_issue": 3238,
+    "status": "reproduced",
+    "title": "O126 deletes the store read by a renamed incr whose variable name is computed",
+    "evidence": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3238)"
+  },
+  {
+    "key": "C360",
+    "github_issue": 3239,
+    "status": "reproduced",
+    "title": "rename incr onto another builtin name keeps that builtin variable roles",
+    "evidence": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3239)"
+  },
+  {
+    "key": "C361",
+    "github_issue": 3240,
+    "status": "reproduced",
+    "title": "O119 foreach packing changes incr overflow on Tcl 8.4",
+    "evidence": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3240)"
   }
 ]

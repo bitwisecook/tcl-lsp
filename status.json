@@ -2743,5 +2743,45 @@
     "status": "verified complete",
     "owner": "2.2.8 chunk 04",
     "note": "PR #3226 merged normally at `3d8c5262f64b0b881567f9fb5ac74984c02467fb`. Clean build matched 40/40 matching-release and generic comparisons, 14/14 focused controls and 20/20 fresh CLI/settled LSP pairs on Tcl 8.4.20–9.1.0. Chunk 06 independently matched 200/200 on the same merge. Issue closed after replay. [Clean merge receipts](notes/3222/chunk-04/merged-3d8c5262f/README.md) [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3222#issuecomment-7911151128)"
+  },
+  "3230": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 03",
+    "note": "PR #3233 merged at `rust` `8d48f5296bf6332ea08fcc286d14612c51859183`. Clean merge build: the repro matches on all five pinned Tcl releases and 1,132 of 1,240 replay rows match (656 before), none worse; W210 controls unchanged under `tcl_probe.py --require-fresh`. The remaining rows are #3229 and #3235 to #3239. [Receipts](notes/3230/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3230#issuecomment-7967034724). Issue closed."
+  },
+  "3229": {
+    "status": "investigating",
+    "owner": "2.2.8 chunk 03",
+    "note": "Candidate PR #3241. [Earlier triage](notes/3222/chunk-03-direct-triage)"
+  },
+  "3235": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 03",
+    "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3235)"
+  },
+  "3236": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 03",
+    "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3236)"
+  },
+  "3237": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 03",
+    "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3237)"
+  },
+  "3238": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 03",
+    "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3238)"
+  },
+  "3239": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 03",
+    "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3239)"
+  },
+  "3240": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 03",
+    "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3240)"
   }
 }
