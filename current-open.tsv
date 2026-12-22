@@ -177,3 +177,4 @@
 3228	W210 false positive: a variable set by an `upvar` helper whose other path raises an error
 3229	Miscompile: O102 forwarding into a renamed or computed `incr` changes overflow behaviour
 3230	Miscompile: O102 forwards a stale value past a renamed `incr` nested in a command substitution
+3231	f5-query: fetch and push over iControl REST fail with "mutation is disabled" (worked in v2.2.7)
