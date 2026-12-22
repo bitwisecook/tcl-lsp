@@ -77,7 +77,11 @@ holds, so a read there of a variable the constraint may rest on is unproven
 (`ordered_guards`): the registration's value, or a variable or procedure
 that value uses, uses the variable. Code behind a condition constant in
 itself gives no such evidence; code behind an existence test does, since
-that is what is in question. A constraint that holds only where the
+that is what is in question. The walk is a dependency search, not an
+evaluation. Where it cannot tell which value is in force it stays silent: a
+value only one branch replaces, one element of a list or dictionary, or a
+negation other than `![info exists x]`. It does not look through command
+aliases, renames, traces or sourced files. A constraint that holds only where the
 variable is unset, or that says nothing of it, leaves the read alone, as does
 an `||` with such a side or an `unset` of the variable after the
 registration. The walk uses the registry's ordered output stores

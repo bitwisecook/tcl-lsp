@@ -2106,6 +2106,71 @@ fn w210_constraints_follow_only_what_runs_and_which_variable_it_writes_3144() {
     check_w210(&cases);
 }
 
+/// `test` guarded by constraint `c`, after `setup`, with `TC` spelling the
+/// registering command: a line with a W210 at its body's `$x`, or none.
+fn guarded_after(setup: &str, warns: bool) -> (String, Vec<(u64, u64)>) {
+    let setup = setup.replace("TC ", "::tcltest::testConstraint ");
+    let source = format!(
+        "package require tcltest\n{setup}\n::tcltest::test t d -constraints c -body {{\nputs $x}}\n"
+    );
+    (source, if warns { vec![(4, 6)] } else { vec![] })
+}
+
+#[test]
+fn w210_constraints_ignore_words_and_values_they_do_not_rest_on_3144() {
+    let warns = [
+        // A word of the command around it is not a variable.
+        "foreach v {x y} {TC c 1}",
+        "switch x {x {TC c 1}}",
+        "namespace eval x {TC c 1}",
+        "if {[string equal x x]} {TC c 1}",
+        "foreach item {TC c [info exists x]} {}; TC c 1",
+        // A later value replaces it.
+        "namespace eval n {TC c [info exists ::x]; TC c 1}",
+        "namespace eval n {variable y; set y [info exists ::x]; set y 1; TC c $y}",
+        "namespace eval n {variable y 1; TC c $y; set y [info exists ::x]}",
+        "TC c [info exists x]; catch {TC c 1}",
+        "set y [info exists x]; lassign {1 2} y z; TC c $y",
+        "set msg [info exists x]; TC c [expr {![catch {expr 1} msg]}]",
+        "foreach n {x y} {if {[info exists $n]} {puts $n}}; foreach n {1} {TC c $n}",
+        "set x 1; TC c [info exists x]; catch {unset x}",
+        // A computed name is another constraint's.
+        "TC c 1; foreach v {x y} {TC has$v [info exists $v]}",
+        "TC c 1; foreach v {x y} {TC $v [info exists $v]}",
+        // A list is not a script.
+        "set y 1; foreach i {{set y [info exists x]}} {puts $i}; TC c $y",
+    ];
+    check_w210(&warns.map(|setup| guarded_after(setup, true)));
+}
+
+#[test]
+fn w210_constraints_follow_other_constraints_wrappers_and_held_names_3144() {
+    let silent = [
+        // Another constraint's value.
+        "TC a [info exists x]; TC c [::tcltest::testConstraint a]",
+        "TC a [info exists x]; TC c [expr {[::tcltest::testConstraint a] && 1}]",
+        "TC c 0; TC a [info exists x]; if {[::tcltest::testConstraint a]} {TC c 1}",
+        // A procedure that registers what it is given, or runs later.
+        "proc reg {n v} {TC $n $v}; reg c [info exists x]",
+        "proc reg {} {TC c [info exists ::x]}; TC c 0; reg",
+        // A write or registration in a substitution.
+        "set r [catch {set y [info exists x]}]; TC c $y",
+        "set r [catch {TC c [info exists x]}]",
+        // A variable that holds the name.
+        "set v x; TC c [info exists $v]",
+        "set names {c x}; foreach n $names {TC $n [info exists x]}",
+        "set ok 1; foreach v {x y} {if {![info exists $v]} {set ok 0}}; TC c $ok",
+        "proc has n {info exists ::$n}; TC c [has x]",
+        "foreach {n v} {c x} {TC $n [info exists $v]}",
+        // An arm named like a command.
+        "proc have op {switch -- $op {set {info exists ::x} default {return 0}}}; TC c [have set]",
+        "set y 0; switch -- set {set {set y [info exists x]}}; TC c $y",
+        // A name with a space in it is one name.
+        "set {my y} [info exists x]; TC c ${my y}",
+    ];
+    check_w210(&silent.map(|setup| guarded_after(setup, false)));
+}
+
 #[test]
 fn w210_later_tests_follow_every_unset_between_3145() {
     // Before 8.5, `incr` reads its variable.

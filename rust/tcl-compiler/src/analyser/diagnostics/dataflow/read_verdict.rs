@@ -65,6 +65,8 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     /// Namespace used by bare command names in this frame.
     pub execution_namespace: &'a str,
     pub trace_evidence: TraceEvidence,
+    /// The document's test guards, shared by its functions.
+    pub guards: &'a super::GuardCache,
     /// Locals the registry says alias the global namespace (`global name`).
     pub global_aliases: &'a HashSet<String>,
     /// Every name the function assigns, for the "did you mean" suffix.

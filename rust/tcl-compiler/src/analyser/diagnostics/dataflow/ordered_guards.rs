@@ -29,9 +29,9 @@ use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_lexer::{Span, TokenType};
+use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::clause_grammar::{ClauseTiming, LoopPhase};
-use tcl_registry::spec::CommandSpec;
+use tcl_registry::spec::{CaseListSpec, CommandSpec};
 use tcl_registry::symbol_def::DefinedSymbolKind;
 use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
@@ -44,7 +44,9 @@ use tcl_syntax::word_rules::WordValueRules;
 use crate::analyser::Analyser;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::realm::HeadVerdict;
-use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
+use crate::segmenter::{
+    SegmentedCommand, flatten_case_list_clauses, segment_commands_with_offset_and_config,
+};
 use crate::tcl_expr_eval::{
     ConditionReading, FoldPolicy, PlaceFact, condition_edge_facts, constant_condition,
 };
@@ -64,10 +66,15 @@ struct Definer {
     role: Role,
     /// The namespace it runs in: for a procedure, the one its body does.
     namespace: Rc<str>,
-    /// Where the document's own command that holds it starts.
+    /// Where the command that decides whether it runs starts: its own, if it
+    /// is certain to.
     outer: u32,
-    /// Whether it is certain to run and to replace the value.
+    /// Whether it is certain to run.
+    certain: bool,
+    /// Whether it is, and leaves nothing of the value.
     replaces: bool,
+    /// Whether it is a loop that gives the value to each pass.
+    loops: bool,
     /// The command of the document's own that may write what it is given.
     caller: Option<Call>,
 }
@@ -84,6 +91,16 @@ enum Role {
     Other,
 }
 
+/// How much of a script is certain to run.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Certain {
+    /// All of it: a namespace's.
+    All,
+    /// Its first command: a `catch` script's.
+    First,
+    Nothing,
+}
+
 /// A script that is word `word` of `command`.
 struct Scope {
     command: Span,
@@ -93,8 +110,7 @@ struct Scope {
     local: bool,
     /// In a procedure's body, in whatever frame.
     deferred: bool,
-    /// Whether it is certain to run: the document's own, or a namespace's.
-    certain: bool,
+    certain: Certain,
     /// The namespace its command runs in.
     namespace: Rc<str>,
     outer: u32,
@@ -115,8 +131,8 @@ struct Index {
     by_element: FxHashMap<String, Vec<usize>>,
     /// The variables a namespace has as its own, and from where.
     declared: FxHashMap<String, u32>,
-    /// The registrations of a computed name, which may be any.
-    dynamic: Vec<usize>,
+    /// The registrations of a computed name, with its spelling.
+    dynamic: Vec<(String, usize)>,
 }
 
 /// The words of a command that are not evidence of what it uses.
@@ -136,6 +152,10 @@ struct Uses {
     /// Those of `names` that a procedure's body can only mean globally.
     global: FxHashSet<String>,
     commands: FxHashSet<Call>,
+    /// Constraints whose value it reads.
+    constraints: FxHashSet<String>,
+    /// Variables that hold the name of a variable it uses.
+    named_by: FxHashSet<String>,
     /// What a command of the document's own is given, which it uses if it
     /// reaches its caller's frame.
     passed: Vec<(Call, Rc<Uses>)>,
@@ -152,9 +172,17 @@ impl Uses {
         self.names.insert(name);
     }
 
+    /// Record what `call` is given.
+    fn pass(&mut self, call: Call, given: Self) {
+        self.shifts_frame |= given.shifts_frame;
+        self.reaches_frame |= given.reaches_frame;
+        self.passed.push((call, Rc::new(given)));
+    }
+
     /// Drop what a procedure's body means locally.
     fn keep_global(&mut self) {
         self.names = std::mem::take(&mut self.global);
+        self.named_by.clear();
         for (_, passed) in &mut self.passed {
             if let Some(passed) = Rc::get_mut(passed) {
                 passed.keep_global();
@@ -224,10 +252,9 @@ impl Says {
     }
 }
 
-/// The guards of one document's scripts, indexed on first use.
-pub(super) struct Guards<'a> {
-    analyser: &'a Analyser,
-    registry: &'a CommandRegistry,
+/// What is known of one document's guards, whichever of its functions asks.
+#[derive(Default)]
+pub(in crate::analyser::diagnostics) struct GuardCache {
     index: OnceCell<Index>,
     /// The variables each definer rests on, by its place in the index.
     rests_on: RefCell<FxHashMap<usize, Rc<Names>>>,
@@ -237,18 +264,31 @@ pub(super) struct Guards<'a> {
     reaching: RefCell<FxHashMap<Call, bool>>,
     /// The namespace at each offset asked about.
     namespaces: RefCell<FxHashMap<u32, Rc<str>>>,
+    /// Whether each offset asked about is in a procedure.
+    deferred: RefCell<FxHashMap<u32, bool>>,
 }
 
+/// The guards of one document's scripts, indexed on first use.
+pub(super) struct Guards<'a> {
+    analyser: &'a Analyser,
+    registry: &'a CommandRegistry,
+    cache: &'a GuardCache,
+}
+
+/// A registration that may be in force, and the word that is its value where
+/// it spells one.
+type Registration<'a> = (usize, Option<&'a str>);
+
 impl<'a> Guards<'a> {
-    pub(super) fn new(analyser: &'a Analyser, registry: &'a CommandRegistry) -> Self {
+    pub(super) fn new(
+        analyser: &'a Analyser,
+        registry: &'a CommandRegistry,
+        cache: &'a GuardCache,
+    ) -> Self {
         Self {
             analyser,
             registry,
-            index: OnceCell::new(),
-            rests_on: RefCell::default(),
-            uses: RefCell::default(),
-            reaching: RefCell::default(),
-            namespaces: RefCell::default(),
+            cache,
         }
     }
 
@@ -269,7 +309,7 @@ impl<'a> Guards<'a> {
     }
 
     fn namespace_at(&self, at: u32) -> Rc<str> {
-        let mut namespaces = self.namespaces.borrow_mut();
+        let mut namespaces = self.cache.namespaces.borrow_mut();
         Rc::clone(namespaces.entry(at).or_insert_with(|| {
             let root = &self.analyser.result.global_scope;
             crate::analyser::scope::command_resolution_namespace_at(root, at).into()
@@ -279,7 +319,12 @@ impl<'a> Guards<'a> {
     /// Record a use of the variable `spelled` in `namespace`.
     fn use_name(&self, spelled: &str, namespace: &str, at: u32, uses: &mut Uses) {
         let (own, fallback) = identities(spelled, namespace);
-        if base(spelled).is_empty() || is_dynamic_word(&own) {
+        if base(spelled).is_empty() {
+            return;
+        }
+        if is_dynamic_word(base(spelled)) {
+            uses.reaches_frame = true;
+            self.named_by(spelled, namespace, uses);
             return;
         }
         let global = is_qualified(base(spelled).as_bytes());
@@ -287,6 +332,14 @@ impl<'a> Guards<'a> {
             uses.add(fallback, global);
         }
         uses.add(own, global);
+    }
+
+    /// Record that the variables `text` substitutes hold a variable's name.
+    fn named_by(&self, text: &str, namespace: &str, uses: &mut Uses) {
+        for form in scan_var_ref_forms_with_config(text, self.analyser.lexer_config()) {
+            let (own, fallback) = identities(&form, namespace);
+            uses.named_by.extend(std::iter::once(own).chain(fallback));
+        }
     }
 
     fn slice(&self, span: Span) -> &'a str {
@@ -347,7 +400,7 @@ impl<'a> Guards<'a> {
         // `-constraints $c` is guarded by whatever constraints `c` may name.
         for variable in &uses.names.clone() {
             for word in self.constraints_in(variable) {
-                if self.constraint(word, holds, name, at) == Says::MayBeSet {
+                if self.constraint(&word, holds, name, at) == Says::MayBeSet {
                     return Says::MayBeSet;
                 }
             }
@@ -364,34 +417,8 @@ impl<'a> Guards<'a> {
     /// from the registrations that may be in force at `at`.
     fn constraint(&self, constraint: &str, holds: bool, name: &[String], at: u32) -> Says {
         let index = self.index();
-        // A procedure runs its tests after what the document says anywhere.
-        let deferred = index.definers.iter().any(|definer| {
-            definer.role == Role::Procedure && definer.command.as_range().contains(&(at as usize))
-        });
-        let mut registrations: Vec<_> = index
-            .constraints
-            .get(constraint)
-            .into_iter()
-            .flatten()
-            .chain(&index.dynamic)
-            .filter_map(|&id| {
-                let definer = &index.definers[id];
-                match definer.role {
-                    Role::Constraint(Some(value)) if deferred || definer.start() < at => {
-                        Some((id, definer, self.slice(value)))
-                    }
-                    _ => None,
-                }
-            })
-            .collect();
-        registrations.sort_unstable_by_key(|(_, definer, _)| definer.start());
-        if !deferred
-            && let Some(last) = registrations
-                .iter()
-                .rposition(|(_, definer, _)| definer.scope.is_none())
-        {
-            registrations.drain(..last);
-        }
+        let deferred = self.is_deferred(at);
+        let registrations = self.registrations(constraint, at, deferred);
         let destroyed = |after: u32| {
             !deferred
                 && containers(&name[0])
@@ -400,31 +427,35 @@ impl<'a> Guards<'a> {
                     .any(|&id| {
                         let definer = &index.definers[id];
                         definer.role == Role::Destroyer
-                            && definer.scope.is_none()
+                            && definer.certain
                             && (after..at).contains(&definer.start())
                     })
         };
         let policy = FoldPolicy::from_registry(self.registry);
         let says: Vec<_> = registrations
             .iter()
-            .map(|&(id, definer, value)| {
+            .map(|&(id, value)| {
+                let definer = &index.definers[id];
                 if destroyed(definer.start()) {
                     return Says::Nothing;
                 }
-                let expr = crate::parse_expr_for_profile(unbraced(value), self.registry.profile());
-                match constant_condition(&expr, policy) {
-                    // A constraint that never holds admits no script.
-                    Some(value) if definer.scope.is_none() => {
-                        return if value == holds || registrations.len() > 1 {
-                            Says::Nothing
-                        } else {
-                            Says::MayBeSet
-                        };
+                if let Some(value) = value {
+                    let expr =
+                        crate::parse_expr_for_profile(unbraced(value), self.registry.profile());
+                    match constant_condition(&expr, policy) {
+                        // A constraint that never holds admits no script.
+                        Some(value) if definer.certain => {
+                            return if value == holds || registrations.len() > 1 {
+                                Says::Nothing
+                            } else {
+                                Says::MayBeSet
+                            };
+                        }
+                        _ => {}
                     }
-                    _ => {}
-                }
-                if self.proves_unset(value, holds, name, at, &definer.namespace) == Some(true) {
-                    return Says::Unset;
+                    if self.proves_unset(value, holds, name, at, &definer.namespace) == Some(true) {
+                        return Says::Unset;
+                    }
                 }
                 let rests_on = self.definer_rests_on(id);
                 if rests_on.concern(name) {
@@ -494,27 +525,188 @@ impl<'a> Guards<'a> {
         })
     }
 
-    /// The constraints a command that sets `variable` spells.
-    fn constraints_in(&self, variable: &str) -> impl Iterator<Item = &'a str> {
+    /// Whether `at` is in a procedure, which runs after what the document says
+    /// anywhere.
+    fn is_deferred(&self, at: u32) -> bool {
+        let mut deferred = self.cache.deferred.borrow_mut();
+        *deferred.entry(at).or_insert_with(|| {
+            self.index().definers.iter().any(|definer| {
+                definer.role == Role::Procedure
+                    && definer.command.as_range().contains(&(at as usize))
+            })
+        })
+    }
+
+    /// The registrations of `constraint` that may be in force at `at`, or,
+    /// `deferred`, at any time.
+    fn registrations(&self, constraint: &str, at: u32, deferred: bool) -> Vec<Registration<'a>> {
         let index = self.index();
-        let mut words = Vec::new();
-        for id in index.writers(variable) {
-            words.extend(
-                self.slice(index.definers[id].command)
-                    .split(|c: char| c.is_whitespace() || matches!(c, '{' | '}' | '"'))
-                    .filter(|word| index.constraints.contains_key(*word)),
-            );
+        let computed = index
+            .dynamic
+            .iter()
+            .filter(|(word, id)| self.may_spell(word, *id, constraint))
+            .map(|(_, id)| *id);
+        let named = index.constraints.get(constraint).into_iter().flatten();
+        let direct = named.copied().chain(computed).filter_map(|id| {
+            let Role::Constraint(Some(value)) = index.definers[id].role else {
+                return None;
+            };
+            Some((id, Some(self.slice(value))))
+        });
+        // A procedure given the name may be the one that registers it.
+        let through = index
+            .by_variable
+            .get(&qualify("::", constraint))
+            .into_iter()
+            .flatten()
+            .filter(|&&id| {
+                let caller = index.definers[id].caller.as_ref();
+                caller.is_some_and(|call| index.registers(call))
+            })
+            .map(|&id| (id, None));
+        let mut found: Vec<_> = direct
+            .chain(through)
+            .filter(|&(id, _)| deferred || index.definers[id].start() < at)
+            .collect();
+        found.sort_unstable_by_key(|&(id, _)| index.definers[id].start());
+        if !deferred
+            && let Some(last) = found
+                .iter()
+                .rposition(|&(id, value)| index.definers[id].certain && value.is_some())
+        {
+            let mut place = 0..;
+            found.retain(|&(id, _)| {
+                place.next() >= Some(last) || index.is_deferred(index.definers[id].scope)
+            });
         }
-        words.into_iter()
+        found
+    }
+
+    /// Whether the computed name `word` of registration `id` may be
+    /// `constraint`.
+    fn may_spell(&self, word: &str, id: usize, constraint: &str) -> bool {
+        let index = self.index();
+        let definer = &index.definers[id];
+        let literal = word.find(['$', '[', '\\']).unwrap_or(word.len());
+        let (prefix, computed) = word.split_at(literal);
+        let Some(rest) = constraint.strip_prefix(prefix) else {
+            return false;
+        };
+        let forms = scan_var_ref_forms_with_config(computed, self.analyser.lexer_config());
+        let [form] = forms.as_slice() else {
+            return true;
+        };
+        let bare = computed
+            .trim_start_matches(['$', '{'])
+            .trim_end_matches('}');
+        if bare != form || index.is_deferred(definer.scope) {
+            return true;
+        }
+        let (own, fallback) = identities(form, &definer.namespace);
+        let mut values = FxHashSet::default();
+        for name in std::iter::once(own).chain(fallback) {
+            for id in self.writers_before(&name, definer.outer) {
+                if !self.is_literal(id) {
+                    return true;
+                }
+                values.extend(self.words_of(id));
+            }
+        }
+        values.is_empty() || values.contains(rest)
+    }
+
+    /// The arguments of `definer` other than its scripts and what it writes,
+    /// and the command itself.
+    fn operands(&self, id: usize) -> Option<(SegmentedCommand, Vec<usize>)> {
+        let definer = &self.index().definers[id];
+        let config = self.analyser.lexer_config();
+        let command =
+            segment_commands_with_offset_and_config(self.slice(definer.command), 0, config)
+                .into_iter()
+                .next()?;
+        let head = command.texts.first()?;
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let mut others = self
+            .registry
+            .arg_indices_for_role(head, &args, ArgRole::Body);
+        if definer.caller.is_none() {
+            others.extend(self.written(head, &args));
+        }
+        let operands = (0..args.len())
+            .filter(|index| !others.contains(index))
+            .collect();
+        Some((command, operands))
+    }
+
+    /// The words of the lists `definer` spells.
+    fn words_of(&self, id: usize) -> Vec<String> {
+        let rules = WordValueRules::of_profile(self.registry.profile());
+        let Some((command, operands)) = self.operands(id) else {
+            return Vec::new();
+        };
+        operands
+            .into_iter()
+            .flat_map(|index| rules.split_list_tolerant(&command.args()[index]))
+            .map(|word| word.trim_matches(['[', ']', '"']).to_owned())
+            .collect()
+    }
+
+    /// Whether what `definer` writes is in the words it spells.
+    fn is_literal(&self, id: usize) -> bool {
+        let Some((command, operands)) = self.operands(id) else {
+            return false;
+        };
+        let head = &command.texts[0];
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let copies = self
+            .builtin(head, self.index().definers[id].start())
+            .is_some_and(|spec| {
+                spec.assigns_variable_at.is_some()
+                    && !spec.traits.contains(Traits::READS_BEFORE_WRITE)
+            });
+        let loops = !self
+            .registry
+            .arg_indices_for_role(head, &args, ArgRole::LoopVarList)
+            .is_empty();
+        (copies || loops) && operands.iter().all(|&index| !is_dynamic_word(args[index]))
+    }
+
+    /// The variables whose names the variable `holder` may hold at `at`.
+    fn named_in(&self, holder: &str, at: u32) -> Uses {
+        let index = self.index();
+        let mut uses = Uses::default();
+        for id in self.writers_before(holder, at) {
+            let definer = &index.definers[id];
+            for word in self.words_of(id) {
+                if is_dynamic_word(&word) {
+                    self.named_by(&word, &definer.namespace, &mut uses);
+                } else if is_constraint_name(&word) {
+                    self.use_name(&word, &definer.namespace, definer.start(), &mut uses);
+                }
+            }
+        }
+        uses
+    }
+
+    /// The constraints a command that sets `variable` spells.
+    fn constraints_in(&self, variable: &str) -> Vec<String> {
+        let index = self.index();
+        let words = index.writers(variable).flat_map(|id| self.words_of(id));
+        words
+            .filter(|word| index.constraints.contains_key(word))
+            .collect()
     }
 
     /// The variables `definer`, and whatever decides whether it runs, use.
     fn definer_rests_on(&self, id: usize) -> Rc<Names> {
-        if let Some(names) = self.rests_on.borrow().get(&id) {
+        if let Some(names) = self.cache.rests_on.borrow().get(&id) {
             return Rc::clone(names);
         }
         let names = Rc::new(self.closure(Vec::new(), Some(id)));
-        self.rests_on.borrow_mut().insert(id, Rc::clone(&names));
+        self.cache
+            .rests_on
+            .borrow_mut()
+            .insert(id, Rc::clone(&names));
         names
     }
 
@@ -525,6 +717,7 @@ impl<'a> Guards<'a> {
         let mut names = Names::default();
         let mut scopes = FxHashSet::default();
         let mut seen = FxHashSet::default();
+        let mut held = FxHashSet::default();
         // The latest use of each name.
         let mut latest: FxHashMap<String, u32> = FxHashMap::default();
         if let Some(id) = from {
@@ -543,6 +736,18 @@ impl<'a> Guards<'a> {
                     if seen.insert((id, at)) {
                         self.definer_uses(id, at, &mut scopes, &mut work);
                     }
+                }
+            }
+            for constraint in &uses.constraints {
+                for (id, _) in self.registrations(constraint, at, at == u32::MAX) {
+                    if seen.insert((id, at)) {
+                        self.definer_uses(id, at, &mut scopes, &mut work);
+                    }
+                }
+            }
+            for holder in &uses.named_by {
+                if held.insert((holder.clone(), at)) {
+                    work.push((Rc::new(self.named_in(holder, at)), at));
                 }
             }
             for name in &uses.names {
@@ -576,7 +781,11 @@ impl<'a> Guards<'a> {
             .into_iter()
             .flatten()
             .map(|&id| &index.definers[id])
-            .filter(|definer| at != u32::MAX && definer.replaces && definer.outer < at)
+            .filter(|definer| {
+                at != u32::MAX
+                    && ((definer.replaces && definer.outer < at)
+                        || (definer.loops && definer.start() == at))
+            })
             .map(Definer::start)
             .max();
         index
@@ -597,7 +806,7 @@ impl<'a> Guards<'a> {
     /// Whether `call` may use a variable its caller has. One the document does
     /// not define may.
     fn reaches_caller(&self, call: &Call) -> bool {
-        if let Some(&reaches) = self.reaching.borrow().get(call) {
+        if let Some(&reaches) = self.cache.reaching.borrow().get(call) {
             return reaches;
         }
         let index = self.index();
@@ -618,7 +827,10 @@ impl<'a> Guards<'a> {
                 }
             }
         }
-        self.reaching.borrow_mut().insert(call.clone(), reaches);
+        self.cache
+            .reaching
+            .borrow_mut()
+            .insert(call.clone(), reaches);
         reaches
     }
 
@@ -656,7 +868,7 @@ impl<'a> Guards<'a> {
 
     /// What the command at `command`, less its word `skip`, uses.
     fn span_uses(&self, command: Span, skip: Skip, local: bool, namespace: &Rc<str>) -> Rc<Uses> {
-        if let Some(uses) = self.uses.borrow().get(&(command.start(), skip)) {
+        if let Some(uses) = self.cache.uses.borrow().get(&(command.start(), skip)) {
             return Rc::clone(uses);
         }
         let config = self.analyser.lexer_config();
@@ -675,7 +887,8 @@ impl<'a> Guards<'a> {
             found.keep_global();
         }
         let found = Rc::new(found);
-        self.uses
+        self.cache
+            .uses
             .borrow_mut()
             .insert((command.start(), skip), Rc::clone(&found));
         found
@@ -703,6 +916,9 @@ impl<'a> Guards<'a> {
             self.text_uses(head, namespace, at, depth, uses);
             uses.commands.insert((Rc::clone(namespace), head.clone()));
         }
+        if let Some(constraint) = spec.and_then(|spec| constraint_read(spec, command.args())) {
+            uses.constraints.insert(constraint.to_owned());
+        }
         uses.shifts_frame |= has(Traits::EVALUATES_IN_SHIFTED_FRAME);
         uses.reaches_frame |= has(Traits::EVALUATES_IN_SHIFTED_FRAME);
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
@@ -712,13 +928,8 @@ impl<'a> Guards<'a> {
         let written = self.written(head, &args);
         // What a definer writes, or a loop binds, is not what it rests on.
         let bound = |index: usize| skip.is_some() && written.contains(&(index - 1));
-        for role in ArgRole::ALL.iter().filter(|role| role.names_variable()) {
-            for index in self.registry.arg_indices_for_role(head, &args, *role) {
-                if let Some(word) = args.get(index).filter(|_| !bound(index + 1)) {
-                    self.use_name(word, namespace, at, uses);
-                }
-            }
-        }
+        let left_out: &[usize] = if skip.is_some() { &written } else { &[] };
+        self.named_uses(spec, head, &args, left_out, (namespace, at), uses);
         // `global x`, `info vars x`.
         let links = is_scope_alias_call(self.registry, head, command.args());
         let own_only = links
@@ -739,6 +950,8 @@ impl<'a> Guards<'a> {
             .registry
             .arg_indices_for_role(head, &args, ArgRole::LambdaLiteral);
         let never = self.never_run(spec, head, &args);
+        let list = spec.and_then(|_| self.case_list(head, &args));
+        let rules = WordValueRules::of_profile(self.registry.profile());
         let mut passed = Uses::default();
         for (index, text) in command.texts.iter().enumerate().skip(1) {
             // Of an enclosing command, only the words beside its scripts decide
@@ -750,17 +963,11 @@ impl<'a> Guards<'a> {
                     continue;
                 }
                 Some(Skip::Body(word)) if index == word || body => continue,
-                Some(Skip::Body(_)) => {
-                    for word in text
-                        .split_whitespace()
-                        .filter(|word| is_constraint_name(word))
-                    {
-                        let uses = if spec.is_some() {
-                            &mut *uses
-                        } else {
-                            &mut passed
-                        };
-                        self.use_name(word, namespace, at, uses);
+                Some(Skip::Body(_)) if spec.is_none() => {
+                    for word in rules.split_list_tolerant(text) {
+                        if is_constraint_name(&word) {
+                            self.use_name(&word, namespace, at, &mut passed);
+                        }
                     }
                 }
                 _ => {}
@@ -770,6 +977,14 @@ impl<'a> Guards<'a> {
             uses.reaches_frame |= body && is_dynamic_word(text) && !braced;
             if spec.is_none() && is_constraint_name(text) {
                 self.use_name(text, namespace, at, &mut passed);
+            } else if !braced && is_dynamic_word(text) && (spec.is_none() || takes_names) {
+                let uses = if spec.is_none() {
+                    &mut passed
+                } else {
+                    &mut *uses
+                };
+                uses.reaches_frame |= takes_names;
+                self.named_by(text, namespace, uses);
             } else if takes_names && is_constraint_name(text) {
                 let global = globals.contains(&(index - 1));
                 Self::link_uses(text, namespace, global, own_only, uses);
@@ -778,7 +993,9 @@ impl<'a> Guards<'a> {
                 self.script_uses(text, namespace, at, depth + 1, &mut passed);
             } else if body {
                 if !never.contains(&(index - 1)) {
-                    self.script_uses(text, &inner, at, depth + 1, uses);
+                    let case = list.as_ref().filter(|(list, _)| *list == index - 1);
+                    let case = case.map(|(_, case)| case);
+                    self.body_uses(text, case, &inner, at, depth + 1, uses);
                 }
             } else if spec.is_some() && braced && lambdas.contains(&(index - 1)) {
                 self.lambda_uses(text, at, depth + 1, uses);
@@ -787,10 +1004,31 @@ impl<'a> Guards<'a> {
             }
         }
         if spec.is_none() {
-            uses.shifts_frame |= passed.shifts_frame;
-            uses.reaches_frame |= passed.reaches_frame;
-            let call = (Rc::clone(namespace), head.clone());
-            uses.passed.push((call, Rc::new(passed)));
+            uses.pass((Rc::clone(namespace), head.clone()), passed);
+        }
+    }
+
+    /// Record the variables `head args` names, but for the words `left_out` and
+    /// those it only overwrites.
+    fn named_uses(
+        &self,
+        spec: Option<&CommandSpec>,
+        head: &str,
+        args: &[&str],
+        left_out: &[usize],
+        (namespace, at): (&str, u32),
+        uses: &mut Uses,
+    ) {
+        let overwrites = self.overwrites(spec, head, args);
+        let naming = ArgRole::ALL
+            .iter()
+            .filter(|role| role.names_variable() && !(**role == ArgRole::VarWrite && overwrites));
+        for role in naming {
+            for index in self.registry.arg_indices_for_role(head, args, *role) {
+                if let Some(word) = args.get(index).filter(|_| !left_out.contains(&index)) {
+                    self.use_name(word, namespace, at, uses);
+                }
+            }
         }
     }
 
@@ -869,26 +1107,23 @@ impl<'a> Guards<'a> {
     }
 
     /// The variables `head args` destroys or may write.
-    fn defined_variables<'t>(
-        &self,
-        role: Role,
-        known: bool,
-        head: &str,
-        args: &[&'t str],
-    ) -> Vec<&'t str> {
+    fn defined_variables(&self, role: Role, known: bool, head: &str, args: &[&str]) -> Vec<String> {
+        let named = |role| {
+            let indices = self.registry.arg_indices_for_role(head, args, role);
+            indices.into_iter().map(|index| args[index].to_owned())
+        };
         if role == Role::Destroyer {
-            args.to_vec()
+            args.iter().map(ToString::to_string).collect()
         } else if known {
-            self.written(head, args)
-                .into_iter()
-                .flat_map(|index| args[index].split_whitespace())
+            let rules = WordValueRules::of_profile(self.registry.profile());
+            named(ArgRole::LoopVarList)
+                .flat_map(|names| rules.split_word_names(&names).unwrap_or_default())
+                .chain(named(ArgRole::VarWrite))
                 .collect()
         } else {
             // A command of the document's own may write any it is given.
-            args.iter()
-                .copied()
-                .filter(|word| is_constraint_name(word))
-                .collect()
+            let words = args.iter().filter(|word| is_constraint_name(word));
+            words.map(ToString::to_string).collect()
         }
     }
 
@@ -964,7 +1199,7 @@ impl<'a> Guards<'a> {
     }
 
     fn index(&self) -> &Index {
-        self.index.get_or_init(|| {
+        self.cache.index.get_or_init(|| {
             let mut index = Index::default();
             let end = u32::try_from(self.analyser.source.len()).unwrap_or(0);
             self.index_script(Span::new(0, end), None, &Rc::from("::"), 0, &mut index);
@@ -994,15 +1229,24 @@ impl<'a> Guards<'a> {
         }
     }
 
-    /// Whether `head args` leaves nothing of what its variable held.
-    fn replaces(&self, spec: Option<&CommandSpec>, head: &str, args: &[String]) -> bool {
-        args.len() > 1
-            && spec.is_some_and(|spec| {
-                spec.assigns_variable_at.is_some()
-                    && spec.subcommands.is_empty()
-                    && !spec.traits.contains(Traits::READS_BEFORE_WRITE)
-            })
-            && global_scope_alias_local_indices(self.registry, head, args).is_empty()
+    /// Whether `head args` is certain to write what it names, and reads none of
+    /// what that held.
+    fn overwrites(&self, spec: Option<&CommandSpec>, head: &str, args: &[&str]) -> bool {
+        let Some(spec) = spec else {
+            return false;
+        };
+        let traits = self.registry.call_traits(head, args);
+        !traits.contains(Traits::READS_BEFORE_WRITE)
+            && args.len() > 1
+            && (traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
+                || (spec.assigns_variable_at.is_some() && spec.subcommands.is_empty()))
+    }
+
+    fn loops(&self, head: &str, args: &[&str]) -> bool {
+        let names = self
+            .registry
+            .arg_indices_for_role(head, args, ArgRole::LoopVarList);
+        !names.is_empty()
     }
 
     /// Record the variables `head args`, at `at`, makes `namespace`'s own.
@@ -1032,7 +1276,8 @@ impl<'a> Guards<'a> {
             return;
         };
         let config = self.analyser.lexer_config();
-        for command in segment_commands_with_offset_and_config(text, script.start(), config) {
+        let commands = segment_commands_with_offset_and_config(text, script.start(), config);
+        for (place, command) in commands.into_iter().enumerate() {
             let end = command.span.end().min(script.end());
             let words = word_spans(&command, end);
             let [head, args @ ..] = words.as_slice() else {
@@ -1051,11 +1296,19 @@ impl<'a> Guards<'a> {
                 .registry
                 .call_traits(spelled, &texts)
                 .contains(Traits::DECLARES_NAMESPACE);
-            let certain = scope.is_none_or(|scope| out.scopes[scope].certain);
+            let certain = scope.is_none_or(|scope| {
+                let scope = &out.scopes[scope];
+                scope.certain == Certain::All
+                    || (scope.certain == Certain::First
+                        && place == 0
+                        && !texts.iter().any(|text| is_dynamic_word(text)))
+            });
             if spec.is_some() && certain {
                 self.declare(spelled, command.args(), namespace, head.start(), out);
             }
-            let outer = scope.map_or(head.start(), |scope| out.scopes[scope].outer);
+            let outer = scope
+                .filter(|_| !certain)
+                .map_or(head.start(), |scope| out.scopes[scope].outer);
             let runs_in = if role == Role::Procedure {
                 &inner_namespace
             } else {
@@ -1067,59 +1320,200 @@ impl<'a> Guards<'a> {
                 role,
                 namespace: Rc::clone(runs_in),
                 outer,
-                replaces: scope.is_none() && self.replaces(spec, spelled, command.args()),
+                certain,
+                replaces: certain
+                    && self.overwrites(spec, spelled, &texts)
+                    && global_scope_alias_local_indices(self.registry, spelled, command.args())
+                        .is_empty(),
+                loops: spec.is_some() && self.loops(spelled, &texts),
                 caller: spec
                     .is_none()
                     .then(|| (Rc::clone(namespace), spelled.to_owned())),
             };
-            if !matches!(role, Role::Procedure | Role::Constraint(_)) {
-                for word in self.defined_variables(role, spec.is_some(), spelled, &texts) {
-                    out.define_variable(word, definer.clone());
-                }
-            } else if let Some(&word) = args.first() {
-                out.define(unbraced(self.slice(word)), definer);
-            }
-            // A builtin that runs no word as a script holds only data.
-            if spec.is_some()
-                && self
-                    .registry
-                    .arg_indices_for_role(spelled, &texts, ArgRole::Body)
-                    .is_empty()
-            {
-                continue;
-            }
+            let named = args.first().map(|&word| unbraced(self.slice(word)));
+            self.define(spec, spelled, &texts, named, definer, out);
             let shifts_frame =
                 spec.is_some_and(|spec| spec.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME));
-            let never = self.never_run(spec, spelled, &texts);
-            for (index, &word) in words.iter().enumerate().skip(1) {
-                let spelled = self.slice(word);
-                if never.contains(&(index - 1)) {
-                    continue;
-                }
-                if !spelled.starts_with('{') || !spelled.ends_with('}') || spelled.len() < 2 {
-                    continue;
-                }
-                let start = word.start() + 1;
-                let length = u32::try_from(spelled.len() - 2).unwrap_or(0);
+            let protected = self.protected(spec, spelled, &texts);
+            let scripts = self.scripts(spec, &command, &words).into_iter();
+            let substituted = self.substitutions(spec, &command, &words).into_iter();
+            let scripts = scripts
+                .map(|script| (script, true))
+                .chain(substituted.map(|script| (script, false)));
+            for ((word, script), evaluated) in scripts {
                 let inner = out.scopes.len();
+                let procedure = evaluated && role == Role::Procedure;
+                let runs = match spec {
+                    Some(_) if certain && evaluated && declares_namespace => Certain::All,
+                    Some(_) if certain && evaluated && protected.contains(&(word - 1)) => {
+                        Certain::First
+                    }
+                    _ => Certain::Nothing,
+                };
                 out.scopes.push(Scope {
                     command: command_span,
-                    word: index,
+                    word,
                     parent: scope,
-                    local: role == Role::Procedure || (out.is_local(scope) && !shifts_frame),
-                    deferred: role == Role::Procedure || out.is_deferred(scope),
-                    certain: certain && spec.is_some() && declares_namespace,
+                    local: procedure || (out.is_local(scope) && !(evaluated && shifts_frame)),
+                    deferred: procedure || out.is_deferred(scope),
+                    certain: runs,
                     namespace: Rc::clone(namespace),
                     outer,
                 });
-                self.index_script(
-                    Span::new(start, start + length),
-                    Some(inner),
-                    &inner_namespace,
-                    depth + 1,
-                    out,
-                );
+                let within = if evaluated {
+                    &inner_namespace
+                } else {
+                    namespace
+                };
+                self.index_script(script, Some(inner), within, depth + 1, out);
             }
+        }
+    }
+
+    /// Index `definer`, `head args`, under what it defines: `named`, for a
+    /// procedure or a constraint.
+    fn define(
+        &self,
+        spec: Option<&CommandSpec>,
+        head: &str,
+        args: &[&str],
+        named: Option<&str>,
+        definer: Definer,
+        out: &mut Index,
+    ) {
+        if matches!(definer.role, Role::Procedure | Role::Constraint(_)) {
+            if let Some(word) = named {
+                out.define(word, definer);
+            }
+            return;
+        }
+        for word in self.defined_variables(definer.role, spec.is_some(), head, args) {
+            out.define_variable(&word, definer.clone());
+        }
+    }
+
+    /// The scripts of `head args` that run whatever becomes of them.
+    fn protected(&self, spec: Option<&CommandSpec>, head: &str, args: &[&str]) -> Vec<usize> {
+        let plan = spec.and_then(|_| self.registry.clause_plan(head, args));
+        let clauses = plan.map_or_default(|plan| plan.clauses);
+        let protected = clauses
+            .iter()
+            .filter(|clause| clause.timing == ClauseTiming::Protected);
+        protected
+            .filter_map(|clause| clause.operand(ArgRole::Body))
+            .collect()
+    }
+
+    /// The bracketed scripts `command` substitutes, each with the word it is in.
+    fn substitutions(
+        &self,
+        spec: Option<&CommandSpec>,
+        command: &SegmentedCommand,
+        words: &[Span],
+    ) -> Vec<(usize, Span)> {
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let expressions = spec.map_or_default(|_| {
+            self.registry
+                .arg_indices_for_role(&command.texts[0], &args, ArgRole::Expr)
+        });
+        let mut scripts = Vec::new();
+        for (index, &word) in words.iter().enumerate().skip(1) {
+            let spelled = self.slice(word);
+            if !spelled.contains('[')
+                || (spelled.starts_with('{') && !expressions.contains(&(index - 1)))
+            {
+                continue;
+            }
+            let mut from = 0;
+            let text = unbraced(spelled);
+            for script in command_subst_texts_with_config(text, self.analyser.lexer_config()) {
+                let Some(at) = spelled[from..].find(&format!("[{script}]")) else {
+                    continue;
+                };
+                let start = from + at + 1;
+                from = start + script.len();
+                if let (Ok(start), Ok(end)) = (u32::try_from(start), u32::try_from(from)) {
+                    scripts.push((index, Span::new(word.start() + start, word.start() + end)));
+                }
+            }
+        }
+        scripts
+    }
+
+    /// The braced scripts of `command`, each with the word it is in: any
+    /// braced word, for a command of the document's own.
+    fn scripts(
+        &self,
+        spec: Option<&CommandSpec>,
+        command: &SegmentedCommand,
+        words: &[Span],
+    ) -> Vec<(usize, Span)> {
+        let head = &command.texts[0];
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let list = spec.and_then(|_| self.case_list(head, &args));
+        let bodies = self
+            .registry
+            .arg_indices_for_role(head, &args, ArgRole::Body);
+        let never = self.never_run(spec, head, &args);
+        let mut scripts = Vec::new();
+        for (index, &word) in words.iter().enumerate().skip(1) {
+            let spelled = self.slice(word);
+            if never.contains(&(index - 1))
+                || (spec.is_some() && !bodies.contains(&(index - 1)))
+                || !spelled.starts_with('{')
+                || !spelled.ends_with('}')
+                || spelled.len() < 2
+            {
+                continue;
+            }
+            if let Some((_, case)) = list.filter(|&(list, _)| list == index - 1) {
+                let clauses = flatten_case_list_clauses(
+                    &self.analyser.source,
+                    &command.texts[index],
+                    command.argv[index],
+                    &case,
+                    self.analyser.lexer_config(),
+                );
+                scripts.extend(clauses.iter().filter_map(|(_, (text, token))| {
+                    let start = token.span.start() + u32::from(token.content_offset);
+                    let script = Span::new(start, start + u32::try_from(text.len()).ok()?);
+                    let verbatim = self.analyser.source.get(script.as_range()) == Some(text);
+                    verbatim.then_some((index, script))
+                }));
+                continue;
+            }
+            let start = word.start() + 1;
+            let length = u32::try_from(spelled.len() - 2).unwrap_or(0);
+            scripts.push((index, Span::new(start, start + length)));
+        }
+        scripts
+    }
+
+    /// The argument of `head args` that lists patterns and their scripts.
+    fn case_list(&self, head: &str, args: &[&str]) -> Option<(usize, CaseListSpec)> {
+        let (case, invocation) = self.registry.case_invocation(head, args, None)?;
+        Some((invocation.clause_list_index?, case))
+    }
+
+    /// What the script `text`, or the scripts it lists for `case`, uses.
+    fn body_uses(
+        &self,
+        text: &str,
+        case: Option<&CaseListSpec>,
+        namespace: &Rc<str>,
+        at: u32,
+        depth: u32,
+        uses: &mut Uses,
+    ) {
+        let Some(case) = case else {
+            self.script_uses(text, namespace, at, depth, uses);
+            return;
+        };
+        let end = u32::try_from(text.len()).unwrap_or(0);
+        let token = Token::with_content_offset(TokenType::Str, Span::new(0, end), 0);
+        let config = self.analyser.lexer_config();
+        for (_, (script, _)) in flatten_case_list_clauses(text, text, token, case, config) {
+            self.script_uses(&script, namespace, at, depth, uses);
         }
     }
 }
@@ -1136,7 +1530,7 @@ impl Index {
             let name = qualify(holder, tail);
             self.procedures.entry(name).or_default().push(id);
         } else if word.contains(['$', '[']) {
-            self.dynamic.push(id);
+            self.dynamic.push((word.to_owned(), id));
         } else {
             let constraints = self.constraints.entry(word.to_owned()).or_default();
             constraints.push(id);
@@ -1144,17 +1538,19 @@ impl Index {
         self.definers.push(definer);
     }
 
-    fn define_variable(&mut self, word: &str, definer: Definer) {
+    fn define_variable(&mut self, word: &str, mut definer: Definer) {
         let id = self.definers.len();
         let (own, fallback) = identities(word, &definer.namespace);
-        if is_dynamic_word(&own) {
+        if is_dynamic_word(base(word)) {
             return;
         }
         if definer.replaces && is_qualified(word.as_bytes()) {
             let declared = self.declared.entry(base(&own).to_owned());
             declared.or_insert(definer.start());
         }
-        let fallback = fallback.filter(|_| !self.declares(base(&own), definer.start()));
+        let fallback = fallback.filter(|_| !self.declares(base(&own), definer.start() + 1));
+        // It writes one of the two, not both.
+        definer.replaces &= fallback.is_none();
         for name in std::iter::once(own).chain(fallback) {
             let array = base(&name);
             if array != name {
@@ -1212,6 +1608,15 @@ impl Index {
             .unwrap_or_default()
     }
 
+    /// Whether `call` runs a procedure that registers a computed name.
+    fn registers(&self, call: &Call) -> bool {
+        self.called(call).into_iter().any(|id| {
+            let body = self.definers[id].command.as_range();
+            let mut computed = self.dynamic.iter();
+            computed.any(|&(_, id)| body.contains(&(self.definers[id].start() as usize)))
+        })
+    }
+
     /// The definers whose value `name` may hold.
     fn writers(&self, name: &str) -> impl Iterator<Item = usize> {
         containers(name)
@@ -1227,6 +1632,16 @@ impl Definer {
     fn start(&self) -> u32 {
         self.command.start()
     }
+}
+
+/// The constraint whose value `args` of `spec` asks for.
+fn constraint_read<'t>(spec: &CommandSpec, args: &'t [String]) -> Option<&'t str> {
+    let symbol = spec
+        .defines_symbol
+        .filter(|symbol| symbol.kind == DefinedSymbolKind::Constraint)?;
+    let value = symbol.requires_arg.map(usize::from)?;
+    let name = args.get(usize::from(symbol.name_arg))?;
+    (args.len() <= value).then_some(name.as_str())
 }
 
 /// The words of `command`, each up to the next, the last to `end`.
