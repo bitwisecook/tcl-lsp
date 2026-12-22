@@ -53,17 +53,17 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3137](https://github.com/bitwisecook/tcl-lsp/issues/3137) | C307 | ttk theme settings scripts are not highlighted properly (external, georgtree) |
 | [#3142](https://github.com/bitwisecook/tcl-lsp/issues/3142) | C308 | W210 false negative: read after a computed-head or eval-args setter call (new with #3112) |
 | [#3143](https://github.com/bitwisecook/tcl-lsp/issues/3143) | C309 | W210 false negative: regexp array-element write hides another element read in a test body (new with #3113) |
-| [#3144](https://github.com/bitwisecook/tcl-lsp/issues/3144) | C310 | W210 false positive: test body guarded by a computed constraint (new with #3113) |
-| [#3145](https://github.com/bitwisecook/tcl-lsp/issues/3145) | C311 | W210 false positive on eager words of the second and later test in a block (#3102 partial) |
+| [#3144](https://github.com/bitwisecook/tcl-lsp/issues/3144) | C310 | (2.2.8) W210 false positive: test body guarded by a computed constraint (new with #3113) |
+| [#3145](https://github.com/bitwisecook/tcl-lsp/issues/3145) | C311 | (2.2.8) W210 false positive on eager words of the second and later test in a block (#3102 partial) |
 | [#3146](https://github.com/bitwisecook/tcl-lsp/issues/3146) | C312 | W210: settled LSP reports cross-test reads inside a proc that the CLI clears |
 | [#3147](https://github.com/bitwisecook/tcl-lsp/issues/3147) | C313 | W210 false negative: glob-imported tcltest helpers silence later reads in tests (older) |
 | [#3148](https://github.com/bitwisecook/tcl-lsp/issues/3148) | C314 | W210 false positive: #3098 setters called inside catch/if/foreach/switch or via apply (older) |
 | [#3152](https://github.com/bitwisecook/tcl-lsp/issues/3152) | C315 | W210 false negative: reads next to an array-element by-name writer (lost since #3092/#3130) |
-| [#3153](https://github.com/bitwisecook/tcl-lsp/issues/3153) | C316 | W210 false positive: regexp-bound while variable when the file has interp alias, trace or ensemble create (#3092/#3130) |
-| [#3154](https://github.com/bitwisecook/tcl-lsp/issues/3154) | C317 | W210 false positive: foreach ... break binders after regexp -indices in a while condition (new with #3092) |
+| [#3153](https://github.com/bitwisecook/tcl-lsp/issues/3153) | C316 | (2.2.8) W210 false positive: regexp-bound while variable when the file has interp alias, trace or ensemble create (#3092/#3130) |
+| [#3154](https://github.com/bitwisecook/tcl-lsp/issues/3154) | C317 | (2.2.8) W210 false positive: foreach ... break binders after regexp -indices in a while condition (new with #3092) |
 | [#3155](https://github.com/bitwisecook/tcl-lsp/issues/3155) | C318 | S100/S102 still fire for non-empty literal, copied and dict accumulators (#940 neighbours) (older) |
 | [#3083](https://github.com/bitwisecook/tcl-lsp/issues/3083) | C271 | W210 counts `info exists` as a read when it is nested inside another substitution |
-| [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) | C272 | False W210 after a caller-binding `upvar` helper called inside `catch` (#3075 regression) |
+| [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) | C272 | (2.2.8) False W210 after a caller-binding `upvar` helper called inside `catch` (#3075 regression) |
 | [#3085](https://github.com/bitwisecook/tcl-lsp/issues/3085) | C273, C274 | The optimiser forwards a global past a callee that writes it through a forwarded or computed link name |
 | [#3087](https://github.com/bitwisecook/tcl-lsp/issues/3087) | C275 | O125 sinks a store past a write in a nested `if`/`switch` header inside the target arm |
 | [#2327](https://github.com/bitwisecook/tcl-lsp/issues/2327) | — | Verified complete and closed: fix-forward #3082 at `c2241595` (825/825). Validation PARTIAL; follow-up [#3087](https://github.com/bitwisecook/tcl-lsp/issues/3087) |
