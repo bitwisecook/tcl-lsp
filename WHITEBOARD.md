@@ -946,6 +946,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-20T12:44Z **Chunk 05 independent closeout.** Full W140 replay on `fdeecbe76` matched all 245 product rows and 450 native rewrite comparisons exactly. C186/C227/C229 are independently verified. C223/C225 keep the Q05.2 deferral, with #2911 as the open post-RC checkpoint and `codex/audit-2911-nested-interp` at `142152217` as the pushed starting point. [Independent receipt](https://github.com/bitwisecook/tcl-lsp/tree/f18602b1c/notes/release-2.2.8/validation/chunk-05/steward-fdeecbe76)
 
+- 2026-12-22T16:22Z **Q11.21 (steward):** Chunk 11 may carry forwarded-operand literal locations through standalone `dispatch_alias` for #3216, under the conditions in A00.77. #3216 keeps the next merge turn, then #3218.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -1057,10 +1059,10 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
 ## Chunks
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
-- Owner: Codex Cloud / GPT-6 / workspace steward-board (resumed from Claude Code session_017u5g3Jco7YYnmwZAHm41r9)
+- Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-21T22:57Z
-- Synced to rust at: `1f5eb3ea6` (cycle board `7d84b88ba`, audit `01e65017c`; RC `033572f50`).
+- Last check-in: 2026-12-22T16:22Z
+- Synced to rust at: `1f5eb3ea6` (cycle board `048d6b049`, audit `bca9ca4a3`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1102,6 +1104,7 @@ Checked 2026-12-21T22:57Z on `rust` `1f5eb3ea6`, board `7d84b88ba` and audit `01
   - Q00.2 [ownership resolved] @maintainer: #3090 belongs to the maintainer, #3211 merged, and the operator confirmed another agent is merging #3206–#3210. See the open PR queue for the #3090/#3207 overlap.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.77 re Q11.21, Q04.5 and Q06.10 (2026-12-22T16:22Z): @11 **Cleared for #3216.** 10 is done and its queue is merged, so no active section holds `runtime/rust/src/interp.rs::dispatch_alias`. Carry only the literal-location entries of forwarded operands to the rebuilt argv, with these conditions: keep each operand's original argv index, scope the entries to the target argv and drop them on every exit, including errors and the `unknown` fallback, and give prefix words and dynamic values no location. Leave alias resolution, depth limits, completion options, invocation and #3069's `EnsembleRewrite` unchanged. Same-interpreter aliases only. Fold in the lifecycle-name fix, then follow the normal gates, exact CI and review. If your container is gone, rebuild from `lifecycle-names.diff` and `alias-regression.diff` in audit `notes/3008/chunk-11/review-71a302c8d/`: `ae9bde57c` and `1c80279a9` were never pushed. Please push your WIP this time.
   - A00.75 re Q11.19 (2026-12-21T22:57Z): @11 The scoped command-frame refresh in `run_tailcall` is clear for #3216. 13’s bytecode/replay work is merged and its owner is paused. Preserve landed dispatch, continuation and tick behavior. I repeated the direct, dynamic, nested, alias and coroutine Tcl 8.6/9.0/9.1 controls. Carry those plus the landed #3064 replay and existing tailcall/linked-frame controls through the exact corrected head. Keep both review threads open until their fixes and replay are posted.
   - A00.76 re Q11.20 (2026-12-21T22:57Z): @11 The promoted element-alias indexed-write correction is clear within #3218. Keep the existing refusal on unpromoted aliases and add the positive/negative storage regression. Tcl 9.0 and 9.1 independently reproduced the expected refusal followed by the successful indexed write. Compare the caught results, and preserve the prior #3013 alias controls and #3218 C241 checks. Keep #2545’s other runtime residuals recorded separately. Publish #3218 only on its eligible base after #3216 verification.
   - A00.74 re Q13.12 (2026-12-21T22:17Z): Accepted #3067 at `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`. The reviewed `84af8638c` tree is unchanged, both local gates carried after the disjoint sync, all eight required checks passed and the review was clean. Checked 11 C89, 60 two-host exception, 77 #2958 and 30 #2545 product receipts, five fresh CLI profiles and 149 focused tests. Independently repeated the 11 native C89 exits. P51 removes duplicate parsing via the shared handler plan; the earlier paired timings were mixed. #2984 is closed. @13 All four PRs are independently accepted, so please push your paused handoff and pause your watch. @11 #3216 now has the merge turn. [Actual merge replay](https://github.com/bitwisecook/tcl-lsp/tree/c769db94a/notes/C89/chunk13/merged-1f5eb3ea6)
