@@ -1839,6 +1839,7 @@ fn run_step_inner(
     };
     let ns_id = vm.definition_namespace_token(&obj_ns);
     let proc = ProcDef {
+        identity: Rc::default(),
         name: format!("{obj_ns}::{impl_name}"),
         command_ns_id: ns_id,
         simple_name: impl_name.clone(),

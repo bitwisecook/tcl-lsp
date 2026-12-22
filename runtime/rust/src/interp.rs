@@ -189,8 +189,9 @@ pub(crate) enum MethodFrameWhat<'a> {
 pub(crate) struct CallMeta<'a> {
     /// The errorInfo `(procedure/lambda ...)` frame.
     pub err: ProcFrame<'a>,
-    /// The proc's FQN — the `info frame` `proc` key (`None` for a lambda).
-    pub fqn: Option<&'a [u8]>,
+    /// The proc's [`ProcDef::identity`] — resolves the `info frame` `proc` key
+    /// (`None` for a lambda or method).
+    pub identity: Option<&'a Rc<()>>,
     /// The file the body was defined in (`source`d) — makes its `info frame`
     /// `type source` with this `file`.
     pub source: Option<Rc<[u8]>>,
@@ -249,9 +250,10 @@ struct CmdFrame {
     /// The file this script came from (`source`d / a proc defined in one) — the
     /// `file` key (present for `source` frames).
     file: Option<Rc<[u8]>>,
-    /// The proc FQN this frame runs in (a proc call; `eval`/`uplevel` bodies
-    /// inherit the enclosing proc) — the `proc` key. `None` at the global level.
-    proc: Option<Vec<u8>>,
+    /// The definition this frame runs in (a proc call; `eval`/`uplevel` bodies
+    /// inherit the enclosing proc) — the `proc` key names the command that now
+    /// holds it. `None` at the global level.
+    proc: Option<Rc<()>>,
     /// The proc (call) level this frame runs in; the `level` key is the distance
     /// from the current level (`current_level - this`).
     level: usize,
@@ -831,9 +833,9 @@ pub struct ProcDef {
     pub params: Vec<Param>,
     pub body: Vec<u8>,
     pub ns: NsId,
-    /// The proc's fully-qualified name (`::ns::name`) — the `info frame` `proc`
-    /// key, fixed at definition time.
-    pub fqn: Vec<u8>,
+    /// Shared by every relocated copy of one definition, so a running body can
+    /// be matched to the command that now holds it.
+    pub identity: Rc<()>,
     /// The file the proc was defined in (`source`d), if any — makes its body
     /// frame `type source` with this `file` (`info frame`).
     pub source: Option<Rc<[u8]>>,
@@ -2953,7 +2955,7 @@ impl Interp {
             params,
             body,
             ns,
-            fqn: fqn.clone(),
+            identity: Rc::default(),
             source,
             body_line_base,
             native,
@@ -3227,6 +3229,19 @@ impl Interp {
             let mut fqn = b"::".to_vec();
             fqn.extend_from_slice(name);
             Some((fqn, binding.command.clone()))
+        })
+    }
+
+    /// The name of the command that now holds a procedure definition, or `None`
+    /// once it is deleted.
+    fn procedure_name(&self, identity: &Rc<()>) -> Option<Vec<u8>> {
+        let visible = self.namespaces.borrow().procedure_fqn(identity);
+        if let Some(fqn) = visible {
+            return Some(self.renamed_cmd_key(&fqn).unwrap_or(fqn));
+        }
+        self.hidden.borrow().iter().find_map(|(name, binding)| {
+            matches!(&binding.command, Command::Proc(def) if Rc::ptr_eq(&def.identity, identity))
+                .then(|| [b"::".as_slice(), name].concat())
         })
     }
 
@@ -7761,8 +7776,8 @@ impl Interp {
             pairs.push((kind.clone(), owner.clone()));
         } else if let Some(l) = &f.lambda {
             pairs.push((b"lambda".to_vec(), l.clone()));
-        } else if let Some(p) = &f.proc {
-            pairs.push((b"proc".to_vec(), p.clone()));
+        } else if let Some(name) = f.proc.as_ref().and_then(|p| self.procedure_name(p)) {
+            pairs.push((b"proc".to_vec(), name));
         }
         // `level` is the distance from the current call level — but C only adds
         // it when the frame's CallFrame is *reachable* from the current var frame
@@ -11093,7 +11108,7 @@ impl Interp {
             &name,
             CallMeta {
                 err: ProcFrame::Proc(&name),
-                fqn: Some(&def.fqn),
+                identity: Some(&def.identity),
                 source: def.source.clone(),
                 body_line_base: def.body_line_base,
                 link_vars: &[],
@@ -11269,7 +11284,7 @@ impl Interp {
                 FrameKind::Proc
             },
             file: meta.source,
-            proc: meta.fqn.map(<[u8]>::to_vec),
+            proc: meta.identity.cloned(),
             level: proc_lvl,
             omit_level: false,
             frame_index: proc_idx,

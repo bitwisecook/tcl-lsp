@@ -70,6 +70,9 @@ pub struct Param {
 /// A user procedure: parameters plus the pre-compiled body.
 #[derive(Clone)]
 pub struct ProcDef {
+    /// Shared by every relocated or recompiled copy of one definition, so a
+    /// running body can be matched to the command that now holds it.
+    pub(crate) identity: Rc<()>,
     /// Canonical (namespace-qualified, no leading `::`) proc name.
     pub name: String,
     /// Stable namespace-table token and simple tail that bind the command.
@@ -512,6 +515,7 @@ pub(crate) fn build_lambda_proc(
         .and_then(|from_end| vm.literal_argument_location(from_end, lambda))
         .and_then(|origin| origin.list_body(&lambda.to_str()));
     vm.define_proc(ProcDef {
+        identity: Rc::default(),
         name: name.clone(),
         command_ns_id,
         simple_name: String::from_utf8_lossy(tcl_syntax::naming::written_command_tail(
@@ -1499,6 +1503,7 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         tcl_runtime_api::Namespaces::current(vm)
     };
     vm.define_proc(ProcDef {
+        identity: Rc::default(),
         name: reg_name,
         command_ns_id: ns_id,
         simple_name: String::from_utf8_lossy(tcl_syntax::naming::written_command_tail(

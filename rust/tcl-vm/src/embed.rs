@@ -150,6 +150,7 @@ impl Vm {
             })?;
         let ns_id = self.definition_namespace_token(&namespace);
         self.define_proc(crate::command::ProcDef {
+            identity: std::rc::Rc::default(),
             name: registered,
             command_ns_id: ns_id,
             simple_name: String::from_utf8_lossy(tcl_syntax::naming::written_command_tail(

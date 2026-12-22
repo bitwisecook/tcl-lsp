@@ -130,7 +130,7 @@ impl ScriptFrame {
 
 #[derive(Clone)]
 pub(crate) enum FrameOwner {
-    Proc(String),
+    Proc(Rc<()>),
     Lambda(Value),
     Method {
         name: String,
@@ -402,8 +402,10 @@ impl CommandFrame {
         }
         words.extend([Value::string("cmd"), Value::string(command)]);
         match &self.context.owner {
-            Some(FrameOwner::Proc(name)) => {
-                words.extend([Value::string("proc"), Value::string(format!("::{name}"))]);
+            Some(FrameOwner::Proc(identity)) => {
+                if let Some(name) = vm.procedure_command_name(identity) {
+                    words.extend([Value::string("proc"), Value::string(format!("::{name}"))]);
+                }
             }
             Some(FrameOwner::Lambda(lambda)) => {
                 words.extend([Value::string("lambda"), lambda.clone()]);
