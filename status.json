@@ -2750,9 +2750,9 @@
     "note": "PR #3233 merged at `rust` `8d48f5296bf6332ea08fcc286d14612c51859183`. Clean merge build: the repro matches on all five pinned Tcl releases and 1,132 of 1,240 replay rows match (656 before), none worse; W210 controls unchanged under `tcl_probe.py --require-fresh`. The remaining rows are #3229 and #3235 to #3239. [Receipts](notes/3230/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3230#issuecomment-7967034724). Issue closed."
   },
   "3229": {
-    "status": "investigating",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Candidate PR #3241. [Earlier triage](notes/3222/chunk-03-direct-triage)"
+    "note": "PR #3241 merged at `rust` `96d9e27293503f7c01ac3785a37a49cd3b3d7d9e`. Clean merge build: 1,520 of 1,630 replay rows match on five pinned Tcl releases (974 before #3230 and #3229), none worse; the rest are #3235 to #3240, including the recorded Tcl 8.4 O119 rows (#3240). W210 controls unchanged under `tcl_probe.py --require-fresh`. [Receipts](notes/3229/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3229#issuecomment-7968486748). Issue closed."
   },
   "3235": {
     "status": "reproduced",
