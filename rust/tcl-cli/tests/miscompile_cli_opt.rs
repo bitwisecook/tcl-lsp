@@ -527,3 +527,244 @@ fn an_operand_that_is_nan_keeps_its_error() {
         ],
     );
 }
+
+/// Each `body` is that of a procedure `p` that prints `expected`.
+fn assert_bodies(since: &str, bodies: &[(&str, &str, &str)]) {
+    let cases: Vec<(String, String)> = bodies
+        .iter()
+        .map(|(body, expected, set_up)| {
+            let source = format!("{set_up}\nproc p {{}} {{\n{body}\n}}\np\n");
+            (source, format!("{expected}\n"))
+        })
+        .collect();
+    let cases: Vec<(&str, &str, &str)> = cases
+        .iter()
+        .map(|(source, expected)| (source.as_str(), expected.as_str(), ""))
+        .collect();
+    assert_rewrites(since, &cases);
+}
+
+/// A `break` or `continue` a substitution runs ends the pass of the loop, so
+/// what the body does after it is not sure to happen (#3371).
+#[test]
+fn a_jump_in_a_word_leaves_the_loop() {
+    let looped = |jump: &str| format!("foreach i {{1 2 3}} {{set n $i; {jump}; set n 9}}; puts $n");
+    let jumps = [
+        "set r [break]",
+        "set r [if 1 {break}]",
+        "set r x[list [break]]",
+        "set a([break]) 1",
+        "incr n [break]",
+        "expr {[break] + 1}",
+        "if {[break]} {}",
+        "if {$i == 1 && [break]} {}",
+        "while {[break]} {}",
+        "switch [break] {a {}}",
+        "foreach j [break] {}",
+        "eval break",
+        "eval {if 1 {break}}",
+        "uplevel 0 break",
+        "return [break]",
+        "set r [switch a {a break}]",
+    ]
+    .map(looped);
+    let bodies: Vec<(&str, &str, &str)> =
+        jumps.iter().map(|body| (body.as_str(), "1", "")).collect();
+    assert_bodies("8.4", &bodies);
+    assert_bodies(
+        "8.4",
+        &[
+            (
+                "foreach i {1 2 3} {set n $i; set r [continue]; set n 9}; puts $n",
+                "3",
+                "",
+            ),
+            (
+                "set n 1; while 1 {set n 2; set r [break]; set n 3}; if {$n == 3} {puts three}; puts $n",
+                "2",
+                "",
+            ),
+            (
+                "for {set i 0} {$i < 3} {set n 5; set q [break]; set n 9} {set n $i; incr i}; puts $n",
+                "5",
+                "",
+            ),
+            (
+                "foreach i {1 2 3} {set n $i; set r [catch {break}]; set n 9}; puts $n",
+                "9",
+                "",
+            ),
+        ],
+    );
+}
+
+/// A procedure or method that does `return -code break` leaves its caller's
+/// loop too.
+#[test]
+fn a_call_that_breaks_leaves_the_loop() {
+    let body = |call: &str| format!("foreach i {{1 2 3}} {{set n $i; {call}; set n 9}}; puts $n");
+    let direct = body("stop");
+    let nested = body("switch -- $i {1 stop}");
+    let worded = body("set r [stop]");
+    let coded = body("stop 3");
+    let passed = body("up {return -code break}");
+    let stop = "proc stop {} {return -code break}";
+    assert_bodies(
+        "8.4",
+        &[
+            (&direct, "1", stop),
+            (&nested, "1", stop),
+            (&worded, "1", stop),
+            (&coded, "1", "proc stop {c} {return -code $c}"),
+            (
+                &direct,
+                "1",
+                "proc stop {} {uplevel 1 {return -code break}}",
+            ),
+            (&passed, "1", "proc up {s} {uplevel 1 $s}"),
+            (
+                "set n 0; while 1 {incr n; stop $n}; puts after$n",
+                "after4",
+                "proc stop {n} {if {$n > 3} {return -code break}}",
+            ),
+        ],
+    );
+    assert_bodies(
+        "8.6",
+        &[(
+            &direct,
+            "1",
+            "proc end {} {return -code break}\nproc stop {} {tailcall end}",
+        )],
+    );
+    assert_rewrites(
+        "8.6",
+        &[(
+            "oo::class create C {\n    method stop {} {return -code break}\n    \
+             method m {} {foreach i {1 2 3} {set n $i; my stop; set n 9}; return $n}\n}\n\
+             puts [[C new] m]\n",
+            "1\n",
+            "",
+        )],
+    );
+}
+
+/// `eval $script` in an endless loop may be its only way out.
+#[test]
+fn code_after_an_endless_loop_stays_where_unread_code_may_leave_it() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc p {b} {set n 0; while 1 {incr n; if {$n > 3} {eval $b}}; puts after$n}\np break\n",
+                "after4\n",
+                "",
+            ),
+            (
+                "proc p {b} {set n 0; while 1 {incr n; if {$n > 3} $b}; puts after$n}\np break\n",
+                "after4\n",
+                "",
+            ),
+            (
+                "proc p {} {set n 0; while 1 {incr n; ext $n}; puts after$n}\n\
+                 eval [list proc e[string trim xt] {n} {if {$n > 3} {return -code break}}]\np\n",
+                "after4\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// A renamed or aliased `break`, `continue`, `upvar`, `variable` or `global`
+/// does what the command does (#3283).
+#[test]
+fn a_renamed_jump_or_link_is_the_command_it_runs() {
+    let break_loop = "set n 0; foreach x {1 2} {set n 5; br; set n 1}; puts $n";
+    assert_bodies(
+        "8.4",
+        &[
+            (break_loop, "5", "rename break br"),
+            (break_loop, "5", "rename continue br"),
+            (break_loop, "5", "interp alias {} br {} break"),
+            (
+                "set n 0; foreach x {1 2} {set n $x; break; set n 9}; puts $n",
+                "2",
+                "rename break br\nrename continue break",
+            ),
+            (
+                "set n 0; foreach x {1 2} {set n 5; break; incr n}; puts $n",
+                "6",
+                "rename break {}\nproc break {} {}",
+            ),
+            (
+                "uv 0 z w; set z 1; set w 2; puts $z",
+                "2",
+                "rename upvar uv",
+            ),
+            (
+                "uv z w; set z 1; set w 2; puts $z",
+                "2",
+                "interp alias {} uv {} upvar 0",
+            ),
+            (
+                "gl g; set g 1; q; puts $g",
+                "5",
+                "rename global gl\nproc q {} {set ::g 5}",
+            ),
+        ],
+    );
+    assert_rewrites(
+        "8.4",
+        &[(
+            "rename variable va\nnamespace eval N {\n    va g 3\n    \
+             proc p {} {va g; set g 1; q; puts $g}\n    proc q {} {set ::N::g 5}\n}\nN::p\n",
+            "5\n",
+            "",
+        )],
+    );
+}
+
+/// A link made in a script a substitution runs is a link of the frame (#3346).
+#[test]
+fn a_link_in_a_word_links_the_frame() {
+    let global = |word: &str| {
+        format!("set g 1\nproc p {{}} {{set r {word}; set g 7; return}}\np\nputs $g\n")
+    };
+    let globals = [
+        "[if 1 {global g}]",
+        "[eval {global g}]",
+        "[global g]",
+        "[catch {global g}]",
+        "[switch a {a {global g}}]",
+        "[if {[global g] eq {}} {}]",
+    ];
+    for word in globals {
+        assert_rewrites("8.4", &[(&global(word), "7\n", "")]);
+    }
+    assert_bodies(
+        "8.4",
+        &[
+            (
+                "set m 1; set r [if 1 {upvar 0 m k}]; set k 8; puts $m",
+                "8",
+                "",
+            ),
+            ("set m 1; set r [upvar 0 m k]; set k 8; puts $m", "8", ""),
+            (
+                "set z 1; q; puts $z",
+                "2",
+                "proc q {} {set r [if 1 {upvar 1 z w}]; set w 2}",
+            ),
+        ],
+    );
+    assert_rewrites(
+        "8.4",
+        &[(
+            "namespace eval N {\n    variable g 3\n    \
+             proc p {} {set r [if 1 {variable g}]; set g 1; q; puts $g}\n    \
+             proc q {} {set ::N::g 5}\n}\nN::p\n",
+            "5\n",
+            "",
+        )],
+    );
+}

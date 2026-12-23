@@ -67,7 +67,7 @@ use crate::var_observability::{State, stmt_gen};
 // One cache per immutable body. Statement addresses distinguish statements
 // that share a span. Namespace and alias resolution remain in each pass.
 pub(super) struct BodySubstitutions<'a> {
-    registry: &'a tcl_registry::CommandRegistry,
+    pub(super) registry: &'a tcl_registry::CommandRegistry,
     entries: FxHashMap<*const Statement, EvaluatedCommandSubstitutions>,
     links: Option<CallerLinks<'a>>,
 }
@@ -819,7 +819,7 @@ fn accumulate_state(
             );
         }
         let embedded = substitutions.get(stmt);
-        for words in &embedded.commands {
+        for words in embedded.all_commands() {
             let Some(head) = words
                 .first()
                 .and_then(crate::ir_helpers::CommandWord::literal)

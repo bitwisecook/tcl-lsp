@@ -1430,6 +1430,10 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// own command may bind a name no command here shows (`dict with`), so
     /// what one of these reads by name is live and never a read before set.
     in_body: BTreeSet<usize>,
+    /// The positions in that order of the commands whose `break` or
+    /// `continue` a command around them takes: a loop body, the script of a
+    /// `catch`.
+    jump_held: BTreeSet<usize>,
     /// A malformed fragment, a recursion-limit hit, or a script whose text is
     /// not known (`[catch $script]`) prevented complete recovery.
     pub opaque: bool,
@@ -1441,9 +1445,17 @@ pub(crate) struct EvaluatedCommandSubstitutions {
 impl EvaluatedCommandSubstitutions {
     /// Record `words`, reached as `reach` says, after every command the walk
     /// met before it.
-    fn record(&mut self, reach: Reach, in_body: bool, words: Vec<CommandWord>) {
-        if in_body {
+    fn record(
+        &mut self,
+        reach: Reach,
+        context: &SubstitutionWalkContext<'_>,
+        words: Vec<CommandWord>,
+    ) {
+        if context.in_body {
             self.in_body.insert(self.evaluation_order.len());
+        }
+        if context.holds_jumps {
+            self.jump_held.insert(self.evaluation_order.len());
         }
         if reach == Reach::Statement {
             self.evaluation_order
@@ -1476,6 +1488,15 @@ impl EvaluatedCommandSubstitutions {
     /// body.
     pub(crate) fn is_in_body(&self, position: usize) -> bool {
         self.in_body.contains(&position)
+    }
+
+    /// The commands of [`Self::all_commands`] whose `break` or `continue`
+    /// leaves the statement.
+    pub(crate) fn jumping_commands(&self) -> impl Iterator<Item = &Vec<CommandWord>> {
+        self.all_commands()
+            .enumerate()
+            .filter(|(position, _)| !self.jump_held.contains(position))
+            .map(|(_, words)| words)
     }
 
     /// [`Self::all_commands`], each flagged when it is reached only through a
@@ -1578,9 +1599,31 @@ struct SubstitutionWalkContext<'a> {
     conditional: bool,
     /// Inside a script other than a protected one.
     in_body: bool,
+    /// Inside a script whose `break` and `continue` its command takes.
+    holds_jumps: bool,
 }
 
-impl SubstitutionWalkContext<'_> {
+impl<'a> SubstitutionWalkContext<'a> {
+    fn at_statement(
+        registry: &'a CommandRegistry,
+        heads: Option<EmbeddedHeadResolver<'a>>,
+    ) -> Self {
+        Self {
+            config: registry
+                .profile()
+                .map_or_else(LexerConfig::default, |profile| {
+                    LexerConfig::from_grammar(profile.grammar)
+                }),
+            registry,
+            heads,
+            observe: None,
+            observe_source: None,
+            conditional: false,
+            in_body: false,
+            holds_jumps: false,
+        }
+    }
+
     fn reach(&self) -> CommandReach {
         CommandReach {
             may_skip: self.conditional,
@@ -1657,6 +1700,7 @@ pub fn observe_written_substitution(
         observe_source: Some(&observe),
         conditional: false,
         in_body: false,
+        holds_jumps: false,
     };
     let mut out = EvaluatedCommandSubstitutions::default();
     walk_text(word, &context, 0, Reach::Statement, Some(base), &mut out);
@@ -1804,7 +1848,7 @@ fn walk_recovered_command(
     if let Some(observe) = context.observe {
         observe(&words, context.reach());
     }
-    out.record(reach, context.in_body, words);
+    out.record(reach, context, words);
 }
 
 /// The argument indices `lookup` evaluates **as an expression in this frame**,
@@ -2106,6 +2150,14 @@ fn walk_frame_scripts(
         }
         return;
     }
+    let takes_jumps = registry.get(lookup).is_some_and(|spec| {
+        spec.traits.contains(tcl_registry::Traits::HAS_LOOP_BODY)
+            || spec.lowering_hook == Some(tcl_registry::hooks::LoweringHookId::Catch)
+    });
+    let context = &SubstitutionWalkContext {
+        holds_jumps: context.holds_jumps || takes_jumps,
+        ..*context
+    };
     let mut bodies = if unresolved {
         Vec::new()
     } else {
@@ -2262,7 +2314,7 @@ fn walk_frame_script(
         if let Some(observe) = context.observe {
             observe(&inner, context.reach());
         }
-        out.record(reach, in_body, inner);
+        out.record(reach, &context, inner);
     }
 }
 
@@ -2392,6 +2444,31 @@ pub(crate) fn command_substitutions_in_surfaces_with_replay(
     )
 }
 
+/// The commands the scripts and expressions among the words of one command
+/// run in this frame: `break` for `eval break`.
+pub(crate) fn commands_of_scripts(
+    words: &[CommandWord],
+    registry: &CommandRegistry,
+    heads: Option<EmbeddedHeadResolver<'_>>,
+) -> EvaluatedCommandSubstitutions {
+    let mut out = EvaluatedCommandSubstitutions::default();
+    let context = SubstitutionWalkContext::at_statement(registry, heads);
+    walk_in_frame_words(words, &context, (0, false), &mut out);
+    out
+}
+
+/// The commands `script` runs, wherever it is run.
+pub(crate) fn commands_of_script(
+    script: &str,
+    registry: &CommandRegistry,
+    heads: Option<EmbeddedHeadResolver<'_>>,
+) -> EvaluatedCommandSubstitutions {
+    let mut out = EvaluatedCommandSubstitutions::default();
+    let context = SubstitutionWalkContext::at_statement(registry, heads);
+    walk_frame_script(script, ScriptRun::Body, &context, 0, &mut out);
+    out
+}
+
 /// Recover the commands every one of `surfaces` runs, in order, counting
 /// those an assignment's target word runs.
 fn walk_surfaces(
@@ -2400,23 +2477,14 @@ fn walk_surfaces(
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
-    let config = registry
-        .profile()
-        .map_or_else(LexerConfig::default, |profile| {
-            LexerConfig::from_grammar(profile.grammar)
-        });
     let mut out = EvaluatedCommandSubstitutions {
         opaque: surfaces.opaque,
         ..EvaluatedCommandSubstitutions::default()
     };
     let context = SubstitutionWalkContext {
-        config,
-        registry,
-        heads,
         observe,
-        observe_source: None,
         conditional: surfaces.conditional,
-        in_body: false,
+        ..SubstitutionWalkContext::at_statement(registry, heads)
     };
     for (at, surface) in surfaces.surfaces.iter().enumerate() {
         walk_surface(surface, &context, 0, Reach::Statement, &mut out);
@@ -2468,7 +2536,7 @@ fn walk_surface(
             if let Some(observe) = context.observe {
                 observe(&words, context.reach());
             }
-            out.record(reach, context.in_body, words);
+            out.record(reach, context, words);
         }
     }
 }

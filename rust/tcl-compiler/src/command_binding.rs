@@ -47,6 +47,7 @@ mod source_proof;
 use crate::alias::is_current_interpreter;
 use crate::cfg::BlockId;
 use crate::cfg::Function as CfgFunction;
+use crate::cfg_builder::jumps::LoopJumps;
 use crate::ir::{Module, Procedure, Script, Statement};
 use crate::ir_helpers::{evaluated_command_substitutions_with_replay, nested_bodies};
 use crate::naming::is_dynamic_word;
@@ -338,6 +339,9 @@ pub struct ModuleCommandBindings {
     /// per-script analysis, so allocation sharing is the natural ownership
     /// model.
     root_boundary_bindings: Arc<HashMap<String, BTreeSet<MayBinding>>>,
+    /// The jumps of the loop around it a method of the module may make when
+    /// it is called (`return -code break`).
+    method_jumps: LoopJumps,
     /// Immutable registry facts. Kept separate from `bindings` so the sparse
     /// may-state only publishes names that a module transition actually
     /// affects.
@@ -433,6 +437,7 @@ impl PartialEq for ModuleCommandBindings {
             && self.has_redefined_procedures == other.has_redefined_procedures
             && self.source_order_user_call_effects == other.source_order_user_call_effects
             && self.existing_namespaces == other.existing_namespaces
+            && self.method_jumps == other.method_jumps
     }
 }
 
@@ -804,6 +809,7 @@ impl std::hash::Hash for ModuleCommandBindings {
         self.has_redefined_procedures.hash(state);
         self.source_order_user_call_effects.hash(state);
         self.existing_namespaces.hash(state);
+        self.method_jumps.hash(state);
     }
 }
 
@@ -1630,6 +1636,15 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) fn declared_frame_effects(&self) -> Arc<crate::ir::DeclaredFrameEffects> {
         Arc::clone(&self.baseline.declared)
+    }
+
+    /// The jumps a call that dispatches some method of the module may make.
+    pub(crate) fn method_jumps(&self) -> LoopJumps {
+        self.method_jumps
+    }
+
+    pub(crate) fn set_method_jumps(&mut self, jumps: LoopJumps) {
+        self.method_jumps = jumps;
     }
 
     /// Whether this state holds a command table to resolve against: the

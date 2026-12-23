@@ -494,7 +494,17 @@ impl CfgBuilder<'_> {
         // exits remain sound); `loop_nodes` + the init exit versions are
         // unchanged, so the solver enumerates the loop from the same state.
         let rotate = self.faithful_exceptions && self.for_runs_at_least_once(stmt);
+        // A `break` in the step ends this loop; a `continue` is for the loop
+        // around it.
+        if self.faithful_exceptions {
+            let outer = self.loop_stack.last().map(|(_, next)| next.clone());
+            let continue_target = outer.unwrap_or_else(|| end_block.clone());
+            self.loop_stack.push((end_block.clone(), continue_target));
+        }
         let step_tail = self.lower_body(owner.as_ref(), next, &step_block);
+        if self.faithful_exceptions {
+            self.loop_stack.pop();
+        }
         let rotated = rotate && step_tail.is_some();
         self.condition_owners.insert(
             *condition_span,
@@ -896,7 +906,12 @@ impl CfgBuilder<'_> {
     /// One target → a `Goto`; more → a chain of opaque `Branch`es through
     /// synthetic dispatch blocks (the choice is non-deterministic — an opaque
     /// switch hides which arm runs).
-    fn branch_to_any(&mut self, block_name: &str, targets: &[String], span: Option<Span>) {
+    pub(super) fn branch_to_any(
+        &mut self,
+        block_name: &str,
+        targets: &[String],
+        span: Option<Span>,
+    ) {
         if targets.is_empty() {
             return;
         }

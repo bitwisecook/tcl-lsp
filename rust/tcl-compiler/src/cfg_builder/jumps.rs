@@ -25,14 +25,16 @@
 //! break`. An analysis build gives such a statement an edge to the loop's
 //! target from the state before it and from the state after it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use tcl_registry::completion::CompletionCode;
+use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::completion::ReturnDecoding;
-use tcl_registry::{InvocationArguments, Traits};
+use tcl_registry::{CommandRegistry, InvocationArguments, Traits};
 
 use super::global_write_info::BodySubstitutions;
+use super::upvar_info::UpvarInfo;
 use super::{CfgBuilder, CfgCommandClasses, ModuleCommandBindings, Script, Span, Statement};
 use crate::ir_helpers::CommandWord;
 
@@ -110,16 +112,16 @@ impl CfgCommandClasses {
     }
 }
 
-/// The jumps a call to `procedure` may make.
-pub(super) fn procedure_jumps(
-    procedure: &crate::ir::Procedure,
+/// The jumps a call may make to a procedure or method of `body`.
+pub(super) fn body_jumps(
+    body: &Script,
+    namespace: &str,
     classes: &CfgCommandClasses,
     bindings: &ModuleCommandBindings,
     substitutions: &mut BodySubstitutions<'_>,
 ) -> ProcedureJumps {
-    let namespace = procedure.execution_namespace.as_str();
     let mut jumps = ProcedureJumps::default();
-    crate::ir::for_each_statement(&procedure.body, &mut |stmt| {
+    crate::ir::for_each_statement(body, &mut |stmt| {
         let mut run = |target: &crate::command_binding::ResolvedCommandTarget,
                        args: InvocationArguments<'_>| {
             if !target.registry_backed {
@@ -146,13 +148,93 @@ pub(super) fn procedure_jumps(
         bindings.for_each_resolved_invocation(stmt, namespace, |target, words| {
             run(target, words.arguments());
         });
-        for words in substitutions.get(stmt).all_commands() {
-            bindings.for_each_resolved_command_words(words, namespace, |target, words| {
+        let registry = substitutions.registry;
+        let direct = crate::ir_helpers::statement_command_words(stmt);
+        let direct = direct.map(|words| body_commands(&words, registry));
+        let embedded = substitutions.get(stmt).all_commands().flat_map(|words| {
+            std::iter::once(words.clone()).chain(selected_frame_commands(words, registry))
+        });
+        for words in direct.into_iter().flatten().chain(embedded) {
+            bindings.for_each_resolved_command_words(&words, namespace, |target, words| {
                 run(target, words.arguments());
             });
         }
     });
     jumps
+}
+
+/// The jumps a call may make to one of the methods of `module`.
+pub(super) fn method_jumps(
+    module: &crate::ir::Module,
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+    procedures: &HashMap<String, UpvarInfo>,
+) -> LoopJumps {
+    let mut jumps = LoopJumps::default();
+    let methods = module
+        .methods
+        .values()
+        .chain(module.redefined_methods.values().flatten());
+    let mut substitutions = BodySubstitutions::new(registry);
+    let classes = CfgCommandClasses::from_registry(registry);
+    for method in methods {
+        let namespace = method.execution_namespace.for_head("").unwrap_or("::");
+        let own = body_jumps(
+            &method.body,
+            namespace,
+            &classes,
+            bindings,
+            &mut substitutions,
+        );
+        jumps.add(own.own);
+        for callee in &own.tail_calls {
+            jumps.add(
+                procedures
+                    .get(callee)
+                    .map_or_default(|info| info.loop_jumps),
+            );
+        }
+    }
+    jumps
+}
+
+/// The commands the scripts among `words`, one command, run in this frame or
+/// in one `uplevel` selects. A `return` in either completes the call of the
+/// procedure around the command.
+fn body_commands(words: &[CommandWord], registry: &CommandRegistry) -> Vec<Vec<CommandWord>> {
+    let own = crate::ir_helpers::commands_of_scripts(words, registry, None);
+    let selected = selected_frame_commands(words, registry);
+    own.all_commands().cloned().chain(selected).collect()
+}
+
+/// The commands of the script `words`, one command, runs in another frame
+/// (`uplevel 1 {return -code break}`), where its text is known.
+fn selected_frame_commands(
+    words: &[CommandWord],
+    registry: &CommandRegistry,
+) -> Vec<Vec<CommandWord>> {
+    let Some((head, args)) = words.split_first() else {
+        return Vec::new();
+    };
+    let Some(effect) = head
+        .literal()
+        .and_then(|head| registry.frame_effect(head))
+        .filter(|effect| effect.layout == FrameArgLayout::ScriptInSelectedFrame)
+    else {
+        return Vec::new();
+    };
+    let Some(args) = args
+        .iter()
+        .map(CommandWord::literal)
+        .collect::<Option<Vec<_>>>()
+    else {
+        return Vec::new();
+    };
+    let script = effect.resolve_in(&args, registry).1.join(" ");
+    crate::ir_helpers::commands_of_script(&script, registry, None)
+        .all_commands()
+        .cloned()
+        .collect()
 }
 
 impl CfgBuilder<'_> {
@@ -171,7 +253,71 @@ impl CfgBuilder<'_> {
         } else {
             self.upvar_procs
                 .get(&target.command)
-                .map_or_default(|info| info.loop_jumps)
+                .map_or_default(|info| {
+                    let mut jumps = info.loop_jumps;
+                    if info.caller_frame_opaque_writes {
+                        jumps.add(self.passed_script_jumps(args));
+                    }
+                    jumps
+                })
+        }
+    }
+
+    /// The jumps a `return -code break` in one of `args` makes when the
+    /// procedure called runs that argument as a script (`uplevel 1 $body`):
+    /// it returns from the procedure.
+    fn passed_script_jumps(&self, args: InvocationArguments<'_>) -> LoopJumps {
+        let mut jumps = LoopJumps::default();
+        let resolve = self.embedded_head_resolver();
+        for script in (0..args.len()).filter_map(|index| args.literal_at(index)) {
+            let commands =
+                crate::ir_helpers::commands_of_script(script, self.registry, Some(&resolve));
+            for words in commands.all_commands() {
+                self.for_each_target(words, |target, args| {
+                    if target.registry_backed {
+                        jumps.add(
+                            self.command_classes
+                                .completion_jumps(&target.command, args, 1),
+                        );
+                    }
+                });
+            }
+        }
+        jumps
+    }
+
+    fn for_each_target(
+        &self,
+        words: &[CommandWord],
+        mut visit: impl FnMut(&crate::command_binding::ResolvedCommandTarget, InvocationArguments<'_>),
+    ) {
+        if let Some(head) = words.first().and_then(CommandWord::literal)
+            && let Some(namespace) = self.invocation_namespace.for_head(head)
+        {
+            self.command_bindings.for_each_resolved_command_words(
+                words,
+                namespace,
+                |target, words| visit(target, words.arguments()),
+            );
+        }
+    }
+
+    /// Whether `words` may dispatch a method, in a module where a method
+    /// makes a jump: which one it runs is not known.
+    fn method_jumps(&self, words: &[CommandWord]) -> LoopJumps {
+        let jumps = self.command_bindings.method_jumps();
+        let dispatches = jumps.any()
+            && words
+                .first()
+                .and_then(CommandWord::literal)
+                .is_none_or(|head| {
+                    self.registry.method_dispatch_keyword(head).is_some()
+                        || self.head_is_unseen(&self.command_bindings, head, &[])
+                });
+        if dispatches {
+            jumps
+        } else {
+            LoopJumps::default()
         }
     }
 
@@ -241,34 +387,26 @@ impl CfgBuilder<'_> {
         let mut jumps = LoopJumps::default();
         for words in commands {
             jumps.breaks |= self.may_end_an_endless_loop(words);
-            let Some(head) = words.first().and_then(CommandWord::literal) else {
-                continue;
-            };
-            let Some(namespace) = self.invocation_namespace.for_head(head) else {
-                continue;
-            };
-            self.command_bindings.for_each_resolved_command_words(
-                words,
-                namespace,
-                |target, words| jumps.add(self.target_jumps(target, words.arguments())),
-            );
+            jumps.add(self.method_jumps(words));
+            self.for_each_target(words, |target, args| {
+                jumps.add(self.target_jumps(target, args));
+            });
         }
         jumps
     }
 
     /// The jumps the command `stmt` calls, and those its words run, may make.
     fn statement_jumps(&self, stmt: &Statement) -> LoopJumps {
-        let mut jumps = self.command_jumps(self.substitutions_of(stmt).all_commands());
-        if let Statement::Call { command, .. } | Statement::Barrier { command, .. } = stmt
-            && !stmt.is_return_barrier()
-            && let Some(namespace) = self.invocation_namespace.for_head(command)
-        {
-            jumps.breaks |= crate::ir_helpers::statement_command_words(stmt)
-                .is_some_and(|words| self.may_end_an_endless_loop(&words));
-            self.command_bindings
-                .for_each_resolved_invocation(stmt, namespace, |target, words| {
-                    jumps.add(self.target_jumps(target, words.arguments()));
-                });
+        let mut jumps = self.command_jumps(self.substitutions_of(stmt).jumping_commands());
+        if stmt.is_return_barrier() {
+            return jumps;
+        }
+        if let Some(words) = crate::ir_helpers::statement_command_words(stmt) {
+            jumps.add(self.command_jumps([&words]));
+            let resolve = self.embedded_head_resolver();
+            let scripts =
+                crate::ir_helpers::commands_of_scripts(&words, self.registry, Some(&resolve));
+            jumps.add(self.command_jumps(scripts.jumping_commands()));
         }
         jumps
     }
@@ -320,7 +458,7 @@ impl CfgBuilder<'_> {
         if !crate::ir_helpers::expr_has_command(condition) {
             return LoopJumps::default();
         }
-        self.command_jumps(self.condition_commands(condition).all_commands())
+        self.command_jumps(self.condition_commands(condition).jumping_commands())
     }
 
     /// The commands the substitutions of `condition` run.

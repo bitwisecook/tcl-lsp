@@ -4143,7 +4143,13 @@ fn collect_procedure_upvars(
     );
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
     let classes = CfgCommandClasses::from_registry(registry);
-    let jumps = jumps::procedure_jumps(procedure, &classes, bindings, substitutions);
+    let jumps = jumps::body_jumps(
+        &procedure.body,
+        procedure.execution_namespace.as_str(),
+        &classes,
+        bindings,
+        substitutions,
+    );
     info.loop_jumps = jumps.own;
     info.tail_calls = jumps.tail_calls;
     if !info.is_empty()
@@ -4366,7 +4372,7 @@ pub(crate) fn prepare_cfg_context_bundle(
     module: &Module,
     registry: &CommandRegistry,
 ) -> PreparedCfgContext {
-    let (command_bindings, alias_trace) =
+    let (mut command_bindings, alias_trace) =
         ModuleCommandBindings::analyse_with_alias_trace(module, registry);
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
     let mut own_upvars = Vec::new();
@@ -4421,6 +4427,8 @@ pub(crate) fn prepare_cfg_context_bundle(
             |_, _, _| {},
         )
     };
+    let method_jumps = jumps::method_jumps(module, registry, &command_bindings, &upvar_procs);
+    command_bindings.set_method_jumps(method_jumps);
     PreparedCfgContext {
         context: (
             upvar_procs,
