@@ -17,7 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! `tcl opt` does not evaluate a call as the builtin or procedure its name
-//! had before `coroutine NAME` or `interp create NAME` took it (#3262).
+//! had before `coroutine NAME` or `interp create NAME` took it (#3262), nor as
+//! the last of the commands an alias has named (#3282).
 
 mod common;
 
@@ -111,5 +112,42 @@ fn a_name_no_builtin_has_leaves_the_builtins_alone() {
     ] {
         let report = opt_under(source, "8.6");
         assert!(!report.contains("[llength"), "{source}\n{report}");
+    }
+}
+
+#[test]
+fn an_alias_of_several_commands_is_none_of_them_3282() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.4",
+            "if {[clock seconds] > 0} {interp alias {} add {} incr} else {interp alias {} add {} append}\nproc p {} {set n 1; add n; puts $n}\np\n",
+        ),
+        (
+            "8.4",
+            "interp alias {} add {} incr\nproc p {} {set n 1; add n; puts $n}\np\ninterp alias {} add {} append\np\n",
+        ),
+        (
+            "8.4",
+            "interp alias {} add {} incr\nproc p {} {set n 1; add n; puts $n}\nproc q {} {interp alias {} add {} append}\np\nq\np\n",
+        ),
+        (
+            "8.4",
+            "interp alias {} add {} incr\nproc p {} {set n 1; add n; puts $n}\np\nproc add {v} {upvar 1 $v x; set x z}\np\n",
+        ),
+        (
+            "8.4",
+            "namespace eval w {interp alias {} ::w::add {} incr; proc p {} {set n 1; add n; puts $n}}\nw::p\ninterp alias {} ::w::add {} append\nw::p\n",
+        ),
+    ]);
+}
+
+#[test]
+fn an_alias_of_one_command_is_still_evaluated() {
+    for source in [
+        "interp alias {} add {} incr\nproc p {} {set n 1; add n; puts $n}\np\n",
+        "interp alias {} add {} incr\ninterp alias {} add {} incr\nproc p {} {set n 1; add n; puts $n}\np\n",
+    ] {
+        let report = opt_under(source, "8.6");
+        assert!(!report.contains("puts $n"), "{source}\n{report}");
     }
 }

@@ -1674,6 +1674,18 @@ impl ModuleCommandBindings {
         }
         ModuleCommandMutations {
             names,
+            several_targets: self
+                .bindings
+                .iter()
+                .filter(|(_, observed)| {
+                    observed
+                        .iter()
+                        .filter(|binding| !matches!(binding, MayBinding::Missing))
+                        .nth(1)
+                        .is_some()
+                })
+                .map(|(name, _)| name.clone())
+                .collect(),
             rebound: self
                 .rebound_names
                 .iter()
@@ -5225,6 +5237,11 @@ pub struct ModuleCommandMutations {
     /// trustworthy binding) — only `rename` / `interp alias` touching the
     /// name is recorded. Feeds [`Self::trusts_proc_binding`].
     rebound: std::collections::HashSet<String>,
+    /// Canonical names that denote more than one command over the module's
+    /// life: an alias declared twice, or one a `proc` later replaces. A call
+    /// lowered to one of those commands may run another
+    /// ([`Self::may_reach_another_command`]).
+    several_targets: std::collections::HashSet<String>,
     /// A body performs a dynamic `rename`/alias/proc (target not
     /// statically known) → resolution of *any* name is opaque.
     dynamic: bool,
@@ -5400,6 +5417,18 @@ impl ModuleCommandMutations {
         self.dynamic && self.dynamic_scope != DynamicMutationScope::ComputedHeadsOnly
     }
 
+    /// Whether a call spelled `written`, lowered to the target of an alias or
+    /// a rename, may run some other command: the name denotes several over the
+    /// module's life. The namespace a relative name resolves in is not asked,
+    /// so a namespaced name of the same spelling counts.
+    #[must_use]
+    pub(crate) fn may_reach_another_command(&self, written: &str) -> bool {
+        let written = nqn(written);
+        self.several_targets
+            .iter()
+            .any(|name| name.ends_with(&written))
+    }
+
     /// Whether a `rename` / `interp alias` / `proc` / delete ran whose
     /// subject this scan could not name — see [`Self::rebinding_subjects`].
     /// Unlike [`Self::has_dynamic_mutation`] it does not rise for an
@@ -5572,6 +5601,7 @@ impl ModuleCommandMutations {
         Self {
             names: std::collections::HashSet::new(),
             rebound: std::collections::HashSet::new(),
+            several_targets: std::collections::HashSet::new(),
             dynamic: true,
             dynamic_scope: DynamicMutationScope::Full,
             rebinding_subjects: RebindingSubjects::SomeUnnameable,
@@ -5592,9 +5622,12 @@ impl ModuleCommandMutations {
         untrusted_builtins.sort_unstable();
         let mut rebound: Vec<String> = self.rebound.iter().cloned().collect();
         rebound.sort_unstable();
+        let mut several_targets: Vec<String> = self.several_targets.iter().cloned().collect();
+        several_targets.sort_unstable();
         CommandTrustSnapshot {
             untrusted_builtins,
             rebound,
+            several_targets,
             dynamic: self.dynamic,
             dynamic_scope: self.dynamic_scope,
             runtime_selected_frames: self.runtime_selected_frames,
@@ -5708,6 +5741,7 @@ impl ModuleCommandMutations {
 pub struct CommandTrustSnapshot {
     untrusted_builtins: Vec<String>,
     rebound: Vec<String>,
+    several_targets: Vec<String>,
     dynamic: bool,
     dynamic_scope: DynamicMutationScope,
     /// Part of the key: a memo taken while every rebinding subject was
@@ -5749,6 +5783,7 @@ impl CommandTrustSnapshot {
         ModuleCommandMutations {
             names: self.untrusted_builtins.iter().cloned().collect(),
             rebound: self.rebound.iter().cloned().collect(),
+            several_targets: self.several_targets.iter().cloned().collect(),
             dynamic: self.dynamic,
             dynamic_scope: self.dynamic_scope,
             rebinding_subjects: self.rebinding_subjects,
@@ -6282,6 +6317,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     let beyond_computed_heads = dynamic || projected.has_dynamic_mutation_except_computed_heads();
     names.extend(projected.names);
     rebound.extend(projected.rebound);
+    let several_targets = projected.several_targets;
     dynamic |= projected.dynamic;
     // Joined like every other axis: the source-recursive walk never sees a
     // body installed through an alias prefix, so for those the projection is
@@ -6294,6 +6330,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     ModuleCommandMutations {
         names,
         rebound,
+        several_targets,
         dynamic,
         dynamic_scope: DynamicMutationScope::of(dynamic, beyond_computed_heads),
         rebinding_subjects,
@@ -6684,6 +6721,7 @@ mod tests {
         let every = ModuleCommandMutations {
             names: std::iter::once("llength".to_owned()).collect(),
             rebound: std::iter::once("p".to_owned()).collect(),
+            several_targets: std::iter::once("::add".to_owned()).collect(),
             dynamic: true,
             dynamic_scope: DynamicMutationScope::Full,
             rebinding_subjects: RebindingSubjects::SomeUnnameable,
@@ -6703,6 +6741,7 @@ mod tests {
             },
             ModuleCommandMutations {
                 rebound: every.rebound.clone(),
+                several_targets: every.several_targets.clone(),
                 ..base.clone()
             },
             ModuleCommandMutations {
