@@ -671,6 +671,7 @@ fn emit_block_terminator(
             }
         }
 
+        let begin = ctx.instructions.len();
         // Try switch-dispatch jump-table emission first.
         if ctx.try_emit_jump_table(cfg, blk, next_block, &mut state.skip_blocks) {
             // Switch dispatch counts as a command so the first arm
@@ -679,7 +680,6 @@ fn emit_block_terminator(
         } else if ctx.is_proc && matches!(term, Terminator::Return { .. }) {
             ctx.emit_proc_return(term, bname, next_block, block_order, i, cfg);
         } else {
-            let begin = ctx.instructions.len();
             ctx.emit_term(cfg, term, next_block);
             if switch_dispatch && begin < ctx.instructions.len() {
                 ctx.mark_completion_option_scope(
@@ -687,6 +687,13 @@ fn emit_block_terminator(
                     tcl_runtime_api::completion_options::ControlOptionPolicy::FRESH_FORWARDED,
                 );
             }
+        }
+        if switch_dispatch
+            && let Some(site) = cfg
+                .block_id(bname)
+                .and_then(|id| cfg.command_boundary_sites.get(&id))
+        {
+            ctx.name_condition_command(begin, site.span);
         }
     } else if next_block.is_some() {
         // Terminal block not last in layout — emit done to prevent

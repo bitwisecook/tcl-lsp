@@ -2183,3 +2183,113 @@ puts [list [info locals]]
         );
     }
 }
+
+#[test]
+fn a_math_function_operand_is_evaluated_only_when_reached() {
+    let script = r#"proc q {{r 1}} {puts called; return $r}
+proc lazy {x} {
+    puts [list [expr {int($x || [q])}] [expr {int(!$x && [q])}] [expr {int($x ? 5 : [q])}]]
+    puts [list [expr {round(1.5 + ($x || [q]))}] [expr {hypot(int($x || [q]), 0)}]]
+    if {int($x || [q])} {puts taken}
+    puts [expr {int([q 3]) + int("[q 4]")}]
+}
+proc depth {n} {return [expr {int($n == 0 ? 1 : [depth [expr {$n-1}]] + 1)}]}
+lazy 1
+puts [depth 3]
+set x 1
+puts [expr {int($x || [q])}]
+puts [list [catch {expr {int($x || [error no])}} m] $m [catch {expr {int(0 || [error no])}} m] $m]
+"#;
+    let expected = concat!(
+        "1 0 5\n",
+        "3 1.0\n",
+        "taken\n",
+        "called\n",
+        "called\n",
+        "7\n",
+        "4\n",
+        "1\n",
+        "0 1 1 no\n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_switch_keeps_its_result_when_an_arm_substitutes_a_catch() {
+    let script = r#"proc empty {} {foreach i {} {}; if {1} {}; switch -- 1 {a {puts [catch {} e]} default {set x 1}}}
+proc loop {} {foreach i {1 2} {set y $i}; if {1} {}; switch -- a {a {set z [string length [catch {} e]]} default {set x 1}}}
+proc late {} {foreach i {} {}; switch -- b {a {set x [catch {error no} e]} default {set x 2}}}
+puts <[empty]>[loop][late]
+"#;
+    let expected = concat!("<1>12\n",);
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn an_unset_switch_subject_logs_the_switch() {
+    let script = r#"proc jump {} {
+    foreach n 7 {switch -- $q {a {puts a} default {puts b}}}
+}
+proc table {} {
+    puts -nonewline {}
+    switch -- $q {a {puts a} b {puts b} c {puts c}}
+}
+proc element {} {switch -- $a(k) {a {puts a} default {puts b}}}
+proc body {} {
+    switch -- a {a {
+        puts $q
+    } default {puts b}}
+}
+foreach p {jump table element body} {catch $p; puts $errorInfo}
+"#;
+    let expected = concat!(
+        "can't read \"q\": no such variable\n",
+        "    while executing\n",
+        "\"switch -- $q {a {puts a} default {puts b}}\"\n",
+        "    (procedure \"jump\" line 2)\n",
+        "    invoked from within\n",
+        "\"jump\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+        "can't read \"q\": no such variable\n",
+        "    while executing\n",
+        "\"switch -- $q {a {puts a} b {puts b} c {puts c}}\"\n",
+        "    (procedure \"table\" line 3)\n",
+        "    invoked from within\n",
+        "\"table\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+        "can't read \"a(k)\": no such variable\n",
+        "    while executing\n",
+        "\"switch -- $a(k) {a {puts a} default {puts b}}\"\n",
+        "    (procedure \"element\" line 1)\n",
+        "    invoked from within\n",
+        "\"element\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+        "can't read \"q\": no such variable\n",
+        "    while executing\n",
+        "\"puts $q\"\n",
+        "    (procedure \"body\" line 3)\n",
+        "    invoked from within\n",
+        "\"body\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
