@@ -65,6 +65,8 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     /// Namespace used by bare command names in this frame.
     pub execution_namespace: &'a str,
     pub trace_evidence: TraceEvidence,
+    /// The document's test guards, shared by its functions.
+    pub guards: &'a super::GuardCache,
     /// Locals the registry says alias the global namespace (`global name`).
     pub global_aliases: &'a HashSet<String>,
     /// Every name the function assigns, for the "did you mean" suffix.
@@ -181,6 +183,23 @@ pub(super) enum OrderedEntry {
     SelectedScript,
 }
 
+/// What an earlier selected script in the block leaves of a place.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum EarlierScript {
+    /// The place is as it was.
+    Keeps,
+    /// The place is bound, if the script ran.
+    Binds,
+    /// The script may have unbound it.
+    Unbinds,
+    /// No replay of the statement says.
+    Unknown,
+}
+
+/// The [`EarlierScript`] a statement of the block, by its index, leaves of a
+/// place.
+pub(super) type EarlierScripts<'a> = &'a dyn Fn(usize, &str) -> EarlierScript;
+
 impl Analyser {
     /// The caller's place fact before one invocation's eager words run.
     /// A name used only by a projected script may have no SSA symbol.
@@ -224,7 +243,7 @@ impl Analyser {
         block: BlockId,
         index: i32,
         name: &str,
-        entry: OrderedEntry,
+        (entry, earlier): (OrderedEntry, EarlierScripts<'_>),
     ) -> Existence {
         let fact = self.script_entry_existence(fu, frame, block, index, name);
         if entry == OrderedEntry::Invocation && fact != Existence::MayBound {
@@ -289,18 +308,31 @@ impl Analyser {
             _ => fact,
         };
         let start = defining.map_or(0, |(at, _)| at + 1);
-        if projected != fact
-            && body.statements[start..index].iter().all(|statement| {
-                !crate::sccp::may_clobber_existence(
-                    &statement.statement,
-                    (&fu.ssa, &fu.cfg),
-                    registry,
-                    self.lexer_config(),
-                    (name, projected),
-                )
-            })
-        {
-            if entry != OrderedEntry::SelectedScript && fact == Existence::MayBound {
+        let mut clobbers = (start..index).rev().filter(|&at| {
+            crate::sccp::may_clobber_existence(
+                &body.statements[at].statement,
+                (&fu.ssa, &fu.cfg),
+                registry,
+                self.lexer_config(),
+                (name, projected),
+            )
+        });
+        if projected != fact && entry == OrderedEntry::SelectedScript {
+            // No statement since the place's last binding names it, so only
+            // what an earlier script's replay shows of it is evidence.
+            let mut entered = projected;
+            for at in clobbers {
+                match (earlier(at, name), fact) {
+                    (EarlierScript::Keeps, _) => {}
+                    (EarlierScript::Binds, Existence::MayBound) => break,
+                    (EarlierScript::Unknown, Existence::MayBound) => entered = Existence::Pending,
+                    _ => return fact,
+                }
+            }
+            return entered;
+        }
+        if projected != fact && clobbers.next().is_none() {
+            if fact == Existence::MayBound {
                 Existence::Pending
             } else {
                 projected
