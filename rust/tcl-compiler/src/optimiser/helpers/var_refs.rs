@@ -59,10 +59,12 @@ pub fn count_var_refs(text: &str, var: &str) -> usize {
 
 /// Count occurrences of `var` as a standalone bareword in `text` — word
 /// boundaries on both sides, **not** a `$var` / `${var}` substitution, and
-/// **not** inside a `"…"` quoted string or `{…}` braced literal. Used to
-/// detect by-name reads the `$var` scan misses (`info exists x`, a `[set x]`
-/// command substitution); occurrences of the name as literal text inside a
-/// string (`"x=$x"`) or braces are not reads and must not count.
+/// **not** inside a `"…"` quoted string or `{…}` braced literal, unless a
+/// `[…]` there encloses it. Used to detect by-name reads the `$var` scan
+/// misses (`info exists x`, a `[set x]` command substitution); occurrences of
+/// the name as literal text inside a string (`"x=$x"`) or braces are not
+/// reads and must not count. A braced body's script runs its substitutions,
+/// so `if {$c} {puts [set x]}` counts, and so does `"v=[set x]"` (#3244).
 #[must_use]
 pub fn bareword_occurrences(text: &str, var: &str) -> usize {
     // The empty name is only ever spelled as a word (`set {} 5`, `[set ""]`),
@@ -93,7 +95,7 @@ pub fn bareword_occurrences(text: &str, var: &str) -> usize {
         // Skip occurrences inside a `"…"` string or `{…}` braces — there the
         // name is literal text, not a variable read. (Command substitutions
         // `[…]` are *not* skipped: `[set x]` / `[info exists x]` read by name.)
-        if in_string_or_braces(bytes, pos) {
+        if in_string_or_braces(bytes, pos) && !in_command_substitution(bytes, pos) {
             continue;
         }
         n += 1;
@@ -126,6 +128,39 @@ fn in_string_or_braces(bytes: &[u8], pos: usize) -> bool {
     in_quote || brace_depth > 0
 }
 
+/// Whether byte offset `pos` in `text` lies inside a `[…]`, however the
+/// quotes and braces around the `[` read. A `]` closes one only where no quote
+/// or brace opened inside it is still open, so `[string trim $s {]}]` ends at
+/// the last `]`. Unbalanced literal text leaves a `[` open, which over-counts.
+fn in_command_substitution(bytes: &[u8], pos: usize) -> bool {
+    let mut open: Vec<u8> = Vec::new();
+    let mut i = 0;
+    while i < pos {
+        let top = open.last().copied();
+        let starts_word = i == 0
+            || matches!(bytes[i - 1], b'[' | b'{' | b';')
+            || bytes[i - 1].is_ascii_whitespace();
+        match bytes[i] {
+            b'\\' => i += 1,
+            b'[' => open.push(b'['),
+            b'{' if top != Some(b'"') => open.push(b'{'),
+            b'"' if top == Some(b'"') => {
+                open.pop();
+            }
+            b'"' if starts_word => open.push(b'"'),
+            b']' if top == Some(b'[') => {
+                open.pop();
+            }
+            b'}' if top == Some(b'{') => {
+                open.pop();
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    open.contains(&b'[')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,6 +174,27 @@ mod tests {
         assert_eq!(bareword_occurrences("puts {x marks}", "x"), 0);
         // A `[set x]` command substitution still counts (reads by name).
         assert_eq!(bareword_occurrences("puts [set x]", "x"), 1);
+    }
+
+    #[test]
+    fn bareword_occurrences_counts_substitutions_in_nested_words() {
+        for text in [
+            r#"puts "v=[set x]""#,
+            "if {$c} {puts [set x]}",
+            "puts [eval {set x}]",
+            "if {$c} {puts [string trim $s {]} [set x]]}",
+            r#"if {$c} {puts [string trim "]" [set x]]}"#,
+            r#"if {$c} {puts [list "a ] b" x]}"#,
+        ] {
+            assert_eq!(bareword_occurrences(text, "x"), 1, "{text}");
+        }
+        for text in [
+            r#"puts "[clock] x""#,
+            "if {$c} {puts [clock]; puts {x marks}}",
+            "puts [list a {b c}]; puts {x}",
+        ] {
+            assert_eq!(bareword_occurrences(text, "x"), 0, "{text}");
+        }
     }
 
     #[test]

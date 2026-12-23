@@ -279,6 +279,9 @@ fn consider_sink_at(
     {
         return;
     }
+    let registry = ctx
+        .registry
+        .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
     // Sinking relocates `stmt` past the decision's condition and past the
     // statements that precede its use inside the target branch. If any of
     // those redefine a variable the assignment's RHS *reads*, the moved
@@ -291,12 +294,10 @@ fn consider_sink_at(
         names,
         ctx.dialect
             .map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar),
+        registry,
     ) {
         return;
     }
-    let registry = ctx
-        .registry
-        .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
     let Some(targets) = decision_sink_targets(decision, &var, names, registry) else {
         return;
     };
@@ -654,8 +655,9 @@ fn find_deepest_targets<'a>(
 }
 
 /// Descend into a decision's branches for a deeper sink — but only when
-/// the var's value is not read by any condition (which would make sinking
-/// past it unsound). `None` when a branch writes the var before reading it;
+/// no condition reads the var's value or writes the var in a substitution
+/// (`if {[set x 9] > 5} …`, #3087), either of which would make sinking
+/// past it unsound. `None` when a branch writes the var before reading it;
 /// the caller then anchors at the decision itself.
 fn try_deeper_sink<'a>(
     stmt: &'a Statement,
@@ -664,7 +666,9 @@ fn try_deeper_sink<'a>(
     names: VarNames,
     registry: &tcl_registry::CommandRegistry,
 ) -> Option<Vec<SinkTarget<'a>>> {
-    if decision_condition_uses_var(stmt, var, names) {
+    if decision_condition_uses_var(stmt, var, names)
+        || decision_condition_substitution_touches_var(stmt, var, Some(registry))
+    {
         return Some(Vec::new());
     }
     let mut targets = Vec::new();
@@ -762,13 +766,14 @@ fn sink_rhs_clobbered_by_decision(
     decision: &Statement,
     names: VarNames,
     grammar: tcl_dialect::LexerGrammar,
+    registry: &tcl_registry::CommandRegistry,
 ) -> bool {
     if assignment_reads_any_var(sink, grammar) && decision_condition_has_command_subst(decision) {
         return true;
     }
     decision_branch_bodies(decision)
         .iter()
-        .any(|body| script_redefines_sink_read(body, sink, 0, names))
+        .any(|body| script_redefines_sink_read(body, sink, 0, names, registry))
 }
 
 /// Whether the assignment `sink` reads at least one variable in its RHS.
@@ -803,11 +808,12 @@ fn script_redefines_sink_read(
     sink: &Statement,
     depth: u32,
     names: VarNames,
+    registry: &tcl_registry::CommandRegistry,
 ) -> bool {
     script
         .statements
         .iter()
-        .any(|s| stmt_redefines_sink_read(s, sink, depth, names))
+        .any(|s| stmt_redefines_sink_read(s, sink, depth, names, registry))
 }
 
 /// `depth` is this recursion's own nesting level (independent of
@@ -822,6 +828,7 @@ fn stmt_redefines_sink_read(
     sink: &Statement,
     depth: u32,
     names: VarNames,
+    registry: &tcl_registry::CommandRegistry,
 ) -> bool {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return true;
@@ -829,6 +836,21 @@ fn stmt_redefines_sink_read(
     if stmt_defined_vars(stmt)
         .iter()
         .any(|d| statement_uses_var(sink, d, 0, names))
+    {
+        return true;
+    }
+    // A substitution writes too: `set y [incr c]`, or a nested header's
+    // `[set c 9]` (#3087).
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    let writes =
+        crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry);
+    let reads_a_variable =
+        !matches!(sink, Statement::AssignConst { name, .. } if !name.contains('$'));
+    if (reads_a_variable && (embedded.opaque || writes.opaque))
+        || writes
+            .names
+            .iter()
+            .any(|d| statement_uses_var(sink, d, 0, names))
     {
         return true;
     }
@@ -840,47 +862,49 @@ fn stmt_redefines_sink_read(
         } => {
             clauses
                 .iter()
-                .any(|c| script_redefines_sink_read(&c.body, sink, depth + 1, names))
-                || else_body
-                    .as_ref()
-                    .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, names))
+                .any(|c| script_redefines_sink_read(&c.body, sink, depth + 1, names, registry))
+                || else_body.as_ref().is_some_and(|b| {
+                    script_redefines_sink_read(b, sink, depth + 1, names, registry)
+                })
         }
         Statement::For {
             init, next, body, ..
         } => {
-            script_redefines_sink_read(init, sink, depth + 1, names)
-                || script_redefines_sink_read(next, sink, depth + 1, names)
-                || script_redefines_sink_read(body, sink, depth + 1, names)
+            script_redefines_sink_read(init, sink, depth + 1, names, registry)
+                || script_redefines_sink_read(next, sink, depth + 1, names, registry)
+                || script_redefines_sink_read(body, sink, depth + 1, names, registry)
         }
         Statement::While { body, .. }
         | Statement::Foreach { body, .. }
         | Statement::Catch { body, .. }
         | Statement::UpFrame { body, .. }
-        | Statement::Block { body, .. } => script_redefines_sink_read(body, sink, depth + 1, names),
+        | Statement::Block { body, .. } => {
+            script_redefines_sink_read(body, sink, depth + 1, names, registry)
+        }
         Statement::Try {
             body,
             handlers,
             finally_body,
             ..
         } => {
-            script_redefines_sink_read(body, sink, depth + 1, names)
+            script_redefines_sink_read(body, sink, depth + 1, names, registry)
                 || handlers
                     .iter()
-                    .any(|h| script_redefines_sink_read(&h.body, sink, depth + 1, names))
-                || finally_body
-                    .as_ref()
-                    .is_some_and(|fb| script_redefines_sink_read(fb, sink, depth + 1, names))
+                    .any(|h| script_redefines_sink_read(&h.body, sink, depth + 1, names, registry))
+                || finally_body.as_ref().is_some_and(|fb| {
+                    script_redefines_sink_read(fb, sink, depth + 1, names, registry)
+                })
         }
         Statement::Switch {
             arms, default_body, ..
         } => {
             arms.iter().any(|a| {
-                a.body
-                    .as_ref()
-                    .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, names))
+                a.body.as_ref().is_some_and(|b| {
+                    script_redefines_sink_read(b, sink, depth + 1, names, registry)
+                })
             }) || default_body
                 .as_ref()
-                .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, names))
+                .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, names, registry))
         }
         _ => false,
     }
