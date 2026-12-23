@@ -236,7 +236,19 @@ pub fn finalise_optimisations(
     // body) can keep that `$b` reference in the emitted output, so the def is not
     // actually dead. Drop any def-elimination whose target variable still appears
     // in another surviving optimisation's replacement text.
-    drop_def_elims_resurrected_by_replacements(&cu.source, registry, &mut selected);
+    let scopes: Vec<tcl_lexer::Span> = cu
+        .ir_module
+        .procedures
+        .values()
+        .map(|procedure| procedure.span)
+        .chain(
+            cu.ir_module
+                .methods
+                .values()
+                .filter_map(|method| method.span),
+        )
+        .collect();
+    drop_def_elims_resurrected_by_replacements(&cu.source, registry, &scopes, &mut selected);
     // Re-canonicalise: `couple_propagated_const_dead_stores` appends its O109
     // removals in `cu.procedures` / `cu.methods` HashMap-iteration order, which
     // differs run-to-run and — critically — between the offset-0 per-procedure
@@ -265,10 +277,15 @@ fn elim_target_var(span_text: &str, registry: &CommandRegistry) -> Option<String
     (!base.is_empty() && !base.contains('$') && !base.contains('[')).then(|| base.to_string())
 }
 
-/// Drop a def-elimination (empty replacement) when its target variable still
-/// appears as `$var` / `${var}` in another *surviving* optimisation's
-/// replacement — the SSA judged the def dead, but a surviving textual rewrite
-/// resurrected a reference to it (FP-OPT-08).
+/// Drop a def-elimination (empty replacement) when text that stays in the
+/// program still reads its target variable — the SSA judged the def dead, but
+/// a surviving textual rewrite resurrected a reference to it (FP-OPT-08).
+///
+/// The text that stays is every surviving replacement and, as deletions are
+/// dropped, the source of each dropped one: `set b $a` kept for the sake of
+/// `$b` reads `a`, so `set a 1` stays with it (#3310). The search therefore
+/// repeats until it drops nothing. `scopes` holds the span of each procedure
+/// and method: a rewrite reads the variables of its own scope only.
 ///
 /// A **group-mate** never resurrects. One group is a single atomic rewrite, so
 /// a code-sinking (O125) insertion carrying the sunk `set x …` *and* the `$x`
@@ -281,49 +298,119 @@ fn elim_target_var(span_text: &str, registry: &CommandRegistry) -> Option<String
 fn drop_def_elims_resurrected_by_replacements(
     source: &str,
     registry: &CommandRegistry,
+    scopes: &[tcl_lexer::Span],
     selected: &mut Vec<Optimisation>,
 ) {
+    let written = |o: &Optimisation| {
+        let end = (o.span.end() as usize).min(source.len());
+        source.get(o.span.start() as usize..end)
+    };
+    let contains = |outer: tcl_lexer::Span, inner: tcl_lexer::Span| {
+        outer.start() <= inner.start() && inner.end() <= outer.end()
+    };
+    let scope_of = |span: tcl_lexer::Span| {
+        scopes
+            .iter()
+            .copied()
+            .filter(|scope| contains(*scope, span))
+            .min_by_key(|scope| scope.end() - scope.start())
+    };
+    // A rewrite of a whole procedure stands outside its span but holds its
+    // variables.
+    let shares_scope = |elim: tcl_lexer::Span, other: tcl_lexer::Span| {
+        let scope = scope_of(elim);
+        scope == scope_of(other) || scope.is_some_and(|scope| contains(other, scope))
+    };
     let elims: Vec<(usize, String)> = selected
         .iter()
         .enumerate()
         .filter(|(_, o)| o.replacement.trim().is_empty())
-        .filter_map(|(i, o)| {
-            let s = o.span.start() as usize;
-            let e = (o.span.end() as usize).min(source.len());
-            let var = elim_target_var(source.get(s..e)?, registry)?;
-            Some((i, var))
-        })
+        .filter_map(|(i, o)| Some((i, elim_target_var(written(o)?, registry)?)))
         .collect();
-    if elims.is_empty() {
-        return;
-    }
-    let mut drop: Vec<usize> = elims
-        .iter()
-        .filter(|(i, var)| {
-            let group = selected[*i].group;
-            selected.iter().enumerate().any(|(j, o)| {
-                j != *i
-                    && !(group.is_some() && o.group == group)
-                    && count_var_refs(&o.replacement, var) > 0
+    let mut reads = TextReads::new(registry);
+    let mut dropped = vec![false; selected.len()];
+    loop {
+        let resurrected: Vec<usize> = elims
+            .iter()
+            .filter(|(i, var)| {
+                let elim = &selected[*i];
+                !dropped[*i]
+                    && selected.iter().enumerate().any(|(j, o)| {
+                        let group_mate = elim.group.is_some() && o.group == elim.group;
+                        let text = if dropped[j] {
+                            written(o)
+                        } else {
+                            Some(o.replacement.as_str())
+                        };
+                        j != *i
+                            && !group_mate
+                            && shares_scope(elim.span, o.span)
+                            && text.is_some_and(|text| reads.of(text, var))
+                    })
             })
-        })
-        .map(|(i, _)| *i)
-        .collect();
-    let dropped_groups: std::collections::HashSet<u32> =
-        drop.iter().filter_map(|i| selected[*i].group).collect();
-    if !dropped_groups.is_empty() {
-        drop.extend(
-            selected
-                .iter()
-                .enumerate()
-                .filter(|(_, o)| o.group.is_some_and(|g| dropped_groups.contains(&g)))
-                .map(|(i, _)| i),
-        );
+            .map(|(i, _)| *i)
+            .collect();
+        if resurrected.is_empty() {
+            break;
+        }
+        for i in resurrected {
+            let group = selected[i].group;
+            for (j, o) in selected.iter().enumerate() {
+                dropped[j] |= j == i || (group.is_some() && o.group == group);
+            }
+        }
     }
-    drop.sort_unstable();
-    drop.dedup();
-    for idx in drop.into_iter().rev() {
-        selected.remove(idx);
+    let mut index = 0;
+    selected.retain(|_| {
+        index += 1;
+        !dropped[index - 1]
+    });
+}
+
+/// The variables a piece of script text reads, by `$name` and by name
+/// (`incr a`, `info exists a`), in its nested braced words too: any of those
+/// may be a body. Over-reports, which keeps a store.
+struct TextReads<'a> {
+    registry: &'a CommandRegistry,
+    scanner: crate::var_refs::VarReferenceScanner,
+}
+
+impl<'a> TextReads<'a> {
+    fn new(registry: &'a CommandRegistry) -> Self {
+        let options = crate::var_refs::VarScanOptions {
+            include_var_read_roles: true,
+            recurse_cmd_substitutions: true,
+            include_reads_before_write: true,
+            element_qualified: false,
+        };
+        Self {
+            registry,
+            scanner: crate::var_refs::VarReferenceScanner::for_registry(options, registry),
+        }
+    }
+
+    fn of(&mut self, text: &str, var: &str) -> bool {
+        // A name read by name is spelled in the text too.
+        text.contains(var) && (count_var_refs(text, var) > 0 || self.by_name(text, var, 0))
+    }
+
+    fn by_name(&mut self, script: &str, var: &str, depth: u32) -> bool {
+        if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+            return true;
+        }
+        if self
+            .scanner
+            .scan_script(script, self.registry)
+            .contains(var)
+        {
+            return true;
+        }
+        let config = self.scanner.lexer_config();
+        crate::segmenter::segment_commands_with_offset_and_config(script, 0, config)
+            .iter()
+            .flat_map(|command| command.argv.iter().zip(&command.texts))
+            .filter(|(token, text)| token.kind == tcl_lexer::TokenType::Str && text.contains(var))
+            .any(|(_, body)| self.by_name(body, var, depth + 1))
     }
 }
 
@@ -381,12 +468,9 @@ fn couple_propagated_const_dead_stores(
         return;
     }
     let source = &cu.source;
-    let mut functions: Vec<&crate::compilation_unit::FunctionUnit> = vec![&cu.top_level];
-    functions.extend(cu.procedures.values());
-    functions.extend(cu.methods.values());
-
+    let functions = super::elimination::functions_with_result_spans(cu);
     let mut removals: Vec<Optimisation> = Vec::new();
-    for fu in functions {
+    for (fu, result_span) in functions {
         // Skip a function the complexity guard excluded from deep analysis:
         // its lattices are trivial, so const/dead-store coupling has nothing
         // sound to act on.
@@ -400,6 +484,7 @@ fn couple_propagated_const_dead_stores(
             selected,
             &cu.ir_module,
             cu.interproc.as_ref(),
+            result_span,
             &mut removals,
         );
     }
@@ -440,6 +525,8 @@ struct CoupleCtx<'a> {
     observers: super::StoreObservers<'a>,
     rmw_hidden: std::collections::HashSet<String>,
     module: &'a crate::ir::Module,
+    /// The final command, whose result is the function's.
+    result_span: Option<tcl_lexer::Span>,
 }
 
 fn couple_const_dead_stores_in_function(
@@ -449,6 +536,7 @@ fn couple_const_dead_stores_in_function(
     selected: &[Optimisation],
     module: &crate::ir::Module,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
+    result_span: Option<tcl_lexer::Span>,
     removals: &mut Vec<Optimisation>,
 ) {
     use crate::def_use::DefKind;
@@ -470,6 +558,7 @@ fn couple_const_dead_stores_in_function(
         observers: super::StoreObservers::of(fu, registry, interproc),
         rmw_hidden: super::elimination::collect_rmw_hidden_reads(fu, registry),
         module,
+        result_span,
     };
 
     for chain in fu.def_use.chains.values() {
@@ -499,6 +588,7 @@ fn couple_const_dead_store_chain(
         observers,
         rmw_hidden,
         module,
+        result_span,
     } = ctx;
     let empty: HashSet<String> = HashSet::new();
 
@@ -550,6 +640,9 @@ fn couple_const_dead_store_chain(
     let def_block = fu.cfg.blocks.get(&def_block_id)?;
     let def_idx = usize::try_from(chain.definition.statement_index).ok()?;
     let def_stmt = def_block.statements.get(def_idx)?;
+    if super::elimination::contributes_to_result(fu, def_stmt, *result_span) {
+        return None;
+    }
     // A statement the solver proved raises keeps its raise, and a definition
     // a raise preserved holds the value before it, not one the statement
     // computed: neither is a constant store to remove.
@@ -1550,7 +1643,7 @@ mod tests {
         // are exempt. Both members must survive, or the assignment lands twice.
         let source = "set msg \"error\"\nif {$ok} { return } else { log $msg }";
         let mut selected = sink_group(source);
-        drop_def_elims_resurrected_by_replacements(source, &registry(), &mut selected);
+        drop_def_elims_resurrected_by_replacements(source, &registry(), &[], &mut selected);
         assert_eq!(
             selected.len(),
             2,
@@ -1574,7 +1667,7 @@ mod tests {
             ),
             "puts $msg",
         ));
-        drop_def_elims_resurrected_by_replacements(source, &registry(), &mut selected);
+        drop_def_elims_resurrected_by_replacements(source, &registry(), &[], &mut selected);
         assert_eq!(
             selected.len(),
             1,

@@ -920,9 +920,32 @@ fn procedure_result_span(cu: &CompilationUnit, qname: &str) -> Option<tcl_lexer:
         .and_then(|procedure| final_command_span(&procedure.body))
 }
 
+/// Every function of `cu` with the span of the final command whose result it
+/// returns.
+pub(super) fn functions_with_result_spans(
+    cu: &CompilationUnit,
+) -> Vec<(&FunctionUnit, Option<tcl_lexer::Span>)> {
+    let top_level = (&cu.top_level, final_command_span(&cu.ir_module.top_level));
+    let procedures = cu
+        .procedures
+        .iter()
+        .map(|(qname, fu)| (fu, procedure_result_span(cu, qname)));
+    let methods = cu.methods.iter().map(|(name, fu)| {
+        let method = cu.ir_module.methods.get(name);
+        (
+            fu,
+            method.and_then(|method| final_command_span(&method.body)),
+        )
+    });
+    std::iter::once(top_level)
+        .chain(procedures)
+        .chain(methods)
+        .collect()
+}
+
 /// Whether `statement` lies within the final command `result_span`, so that
 /// removing it may change the script's result (#2307).
-fn contributes_to_result(
+pub(super) fn contributes_to_result(
     fu: &FunctionUnit,
     statement: &crate::ir::Statement,
     result_span: Option<tcl_lexer::Span>,
@@ -1003,10 +1026,30 @@ fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
                 DiagCode::O107,
                 "Eliminate unreachable dead code",
                 full_rewrite_span(ctx.source, span),
-                "",
+                if starts_a_command(ctx.source, span.start() as usize) {
+                    ""
+                } else {
+                    "{}"
+                },
             ));
         }
     }
+}
+
+/// Whether the text at `offset` begins a command of a script. A body that is a
+/// bare word (`if {$c} break`) begins none: it is an argument, and the command
+/// it belongs to still needs a word there (#3312).
+fn starts_a_command(source: &str, offset: usize) -> bool {
+    let mut before = source.get(..offset).unwrap_or_default();
+    loop {
+        before = before.trim_end_matches([' ', '\t', '\r']);
+        // A backslash-newline separates words as a space does.
+        match before.strip_suffix("\\\n") {
+            Some(rest) => before = rest,
+            None => break,
+        }
+    }
+    before.is_empty() || before.ends_with(['\n', ';', '{', '[', '"'])
 }
 
 /// The spans of what the reachable blocks run — their statements and their
