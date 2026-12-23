@@ -2050,10 +2050,11 @@ fn projection(
     let mut needs_ordered_reads = false;
     for (position, words) in embedded.all_commands().enumerate() {
         // The replay reads a body itself, and places the body's writes among
-        // the statement's own reads.
+        // the statement's own reads. It does not credit a conditional writer
+        // such as `scan`, whose own read-before-write rule stands.
         if embedded.is_in_body(position) {
-            needs_ordered_reads |=
-                !crate::ir_helpers::variable_write_effects_from_commands([words], registry)
+            needs_ordered_reads |= !crate::ir_helpers::conditionally_writes(words, registry)
+                && !crate::ir_helpers::variable_write_effects_from_commands([words], registry)
                     .names
                     .is_empty();
             continue;

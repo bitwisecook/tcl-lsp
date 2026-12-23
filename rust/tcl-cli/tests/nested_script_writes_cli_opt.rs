@@ -66,6 +66,10 @@ fn a_nested_script_write_is_seen() {
         ("while {[incr w] < 3} {@}", 2),
         ("eval {@}", 1),
         ("eval @", 1),
+        ("eval {@} {}", 1),
+        ("eval {# x\n} {@}", 0),
+        ("foreach i {1 2} {eval break {; @}}", 0),
+        ("namespace code {@}", 0),
         ("uplevel 0 {@}", 1),
         ("time {@} 2", 2),
         ("switch a {b - a {@} default {}}", 1),
@@ -180,15 +184,29 @@ fn a_nested_script_adds_no_read_before_set() {
         "puts [switch -regexp -matchvar m -- $l {k {set m} default {}}]",
     ];
     for series in RELEASES {
-        for (body, expected) in quiet
-            .map(|body| (body, 0))
-            .into_iter()
-            .chain([("puts [if 1 {string length a}]$missing", 1)])
-        {
+        for (body, expected) in quiet.map(|body| (body, 0)).into_iter().chain([
+            ("puts [if 1 {string length a}]$missing", 1),
+            ("puts $q[if 1 {set q 1}]", 1),
+        ]) {
             let source = format!("proc p {{l}} {{\n{body}\n}}\np {{k 1}}\n");
             let mut found = diagnostics_at(&source, &format!("tcl{series}"), &[]);
             found.retain(|(_, _, code)| code == "W210");
             assert_eq!(found.len(), expected, "tcl{series}: {source}{found:?}");
         }
+    }
+}
+
+/// A nested write keeps the binding a file-level variable already has.
+#[test]
+fn a_nested_script_unbinds_no_file_level_name() {
+    let source = "set n 41\ncatch {set r [time {set n 6}]}\n\
+                  if {$argc == 5} {puts five} else {puts other}\n\
+                  puts [list $n [eval {string length a}]]\n";
+    for series in RELEASES {
+        let found = diagnostics_at(source, &format!("tcl{series}"), &[]);
+        assert!(
+            found.iter().all(|(_, _, code)| code != "W210"),
+            "tcl{series}: {found:?}"
+        );
     }
 }

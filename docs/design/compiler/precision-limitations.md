@@ -188,7 +188,9 @@ Inside a substitution these writes are still missed, and a rewrite can be wrong:
 - the text an unbraced `expr $c` or `while $c` evaluates (#3345);
 - a variable a nested `global` or `upvar` links (#3346);
 - what a procedure, a lambda or a script in another frame writes when it is
-  called from a nested script (#3347).
+  called from a nested script (#3347);
+- a target spelled with a backslash escape, `[set \x6e 5]` (#3372);
+- the path a nested `break` or `continue` leaves a loop by (#3371).
 
 A `foreach` or `lmap` list word's own substitution is placed like a
 `switch` or `catch` header's (`<word-effects>` ahead of the loop, #2262).

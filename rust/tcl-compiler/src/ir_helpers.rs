@@ -26,6 +26,7 @@
 
 use std::collections::BTreeSet;
 
+use tcl_cmd_core::list::concat_strings;
 use tcl_lexer::{LexerConfig, SourceMap, Span, TokenType};
 use tcl_registry::{ArgRole, CommandRegistry, InvocationWord, InvocationWords, Traits};
 
@@ -1323,7 +1324,7 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
 /// Whether the recovered command `words` names a conditional writer: the
 /// registry's `CONDITIONAL_VARIABLE_WRITE` trait on the invocation (a
 /// subcommand's included, `binary scan`'s), resolved over its literal words.
-fn conditionally_writes(words: &[CommandWord], registry: &CommandRegistry) -> bool {
+pub(crate) fn conditionally_writes(words: &[CommandWord], registry: &CommandRegistry) -> bool {
     let Some(head) = words.first().and_then(CommandWord::literal) else {
         return false;
     };
@@ -2091,7 +2092,8 @@ fn walk_frame_scripts(
         match script {
             Some(script) => {
                 let run = ScriptRun::Joined(reach);
-                walk_frame_script(&script.join(" "), run, context, depth, out);
+                let script = concat_strings(script.iter().map(String::as_str));
+                walk_frame_script(&script, run, context, depth, out);
             }
             None => out.opaque = true,
         }
