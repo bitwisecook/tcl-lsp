@@ -22,11 +22,15 @@
 
 mod common;
 
+#[path = "common/reports.rs"]
+mod reports;
+
 #[path = "common/program_four.rs"]
 mod program_four;
 
-use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, tcl, tclshs_from};
+use common::{RELEASES, run_tcl, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
+use reports::{diagnostics_at, run_tclsh};
 
 #[test]
 fn same_frame_alias_reads_follow_word_evaluation_2658() {

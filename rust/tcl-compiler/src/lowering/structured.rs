@@ -310,7 +310,7 @@ fn inline_switch_pairs(
         // (`seg.argv` includes the command word, so the body word
         // `args[i + 1]` is index `i + 2`.)
         if case.fallthrough_body != Some(args[body_tok_idx].as_str())
-            && !super::seg_word_is_static_literal(seg, i + 2)
+            && !super::seg_word_is_simple(seg, i + 2)
         {
             return Err("switch with non-literal arm body");
         }
@@ -677,7 +677,7 @@ impl Lowerer<'_> {
         // `TCL_TOKEN_SIMPLE_WORD` check on the body). A single-token but
         // dynamic body (`$body`, `[cmd]`) must barrier rather than be lowered
         // as if it were the literal text.
-        if body_tok.is_none() || !super::seg_word_is_static_literal(seg, body_idx + 1) {
+        if body_tok.is_none() || !super::seg_word_is_simple(seg, body_idx + 1) {
             return self.barrier(seg, "foreach with dynamic body");
         }
 
@@ -1272,6 +1272,11 @@ impl Lowerer<'_> {
             while j + 1 < elements.len() {
                 let pat = &elements[j];
                 let body = &elements[j + 1];
+                // The script is the element's value; where backslashes make it
+                // differ from the source text, only the runtime reads it.
+                if body.raw != body.value {
+                    return self.barrier(seg, "switch with non-literal arm body");
+                }
                 pairs.push(SwitchPair {
                     // The pattern is the element's decoded list VALUE
                     // (`a\ b` matches the subject `a b`); the body keeps
