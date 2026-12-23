@@ -71,6 +71,7 @@ struct Method {
     has_args: bool,
     compiled_body: Option<(String, crate::compiled::CompiledUnit)>,
     body_src: Value,
+    body_location: Option<crate::cmd_frames::FrameOrigin>,
     /// `None` for an ordinary method; `Some(prefix)` for a `forward` (invoking
     /// the method evaluates `prefix args…`).
     forward: Option<Vec<Value>>,
@@ -212,6 +213,23 @@ pub(crate) struct OoFrame {
     usage_prefix: String,
 }
 
+impl OoFrame {
+    pub(crate) fn command_frame_owner(&self) -> crate::cmd_frames::FrameOwner {
+        let step = &self.chain[self.index];
+        let name = step.method_name(&self.method);
+        let name = if name.is_empty() {
+            "<constructor>"
+        } else {
+            name
+        };
+        crate::cmd_frames::FrameOwner::Method {
+            name: name.to_owned(),
+            declaring_key: if step.is_object { "object" } else { "class" },
+            declaring: step.provider,
+        }
+    }
+}
+
 /// The current `oo::define`/`oo::objdefine` target and the call-frame level it
 /// is active at (so a `method`/`variable` in a proc called from a body is not
 /// mistaken for a definition directive).
@@ -241,7 +259,7 @@ pub(crate) struct OoState {
     /// so `variable` and `method` inside it declare privately (TIP 500).
     pub(crate) private_depth: usize,
     /// Active definition targets (innermost last), each tagged with its level.
-    def_stack: Vec<(DefTarget, usize)>,
+    def_stack: Vec<DefScope>,
 }
 
 /// The per-flow OO execution stacks — the subset of [`OoState`] that a coroutine
@@ -250,8 +268,14 @@ pub(crate) struct OoState {
 #[derive(Default)]
 pub(crate) struct OoExec {
     call_stack: Vec<OoFrame>,
-    def_stack: Vec<(DefTarget, usize)>,
+    def_stack: Vec<DefScope>,
     private_depth: usize,
+}
+
+struct DefScope {
+    target: DefTarget,
+    level: usize,
+    inline_command: Option<(Rc<crate::cmd_frames::CommandFrame>, usize)>,
 }
 
 impl OoState {
@@ -300,6 +324,11 @@ fn resolve_class(vm: &Vm, name: &str) -> Option<OoId> {
 
 fn display_oo(vm: &Vm, id: OoId) -> String {
     display(vm.oo.name(id))
+}
+
+/// The current name of an object, empty once it is destroyed.
+pub(crate) fn live_display_name(vm: &Vm, id: OoId) -> String {
+    vm.oo.names.get(&id).map_or_default(|name| display(name))
 }
 
 /// A method is exported by default iff its name begins with an ASCII lowercase
@@ -1815,6 +1844,7 @@ fn run_step_inner(
     };
     let ns_id = vm.definition_namespace_token(&obj_ns);
     let proc = ProcDef {
+        identity: Rc::default(),
         name: format!("{obj_ns}::{impl_name}"),
         command_ns_id: ns_id,
         simple_name: impl_name.clone(),
@@ -1824,6 +1854,7 @@ fn run_step_inner(
         has_args: m.has_args,
         body,
         body_src: m.body_src.clone(),
+        body_location: m.body_location.clone(),
         usage_name: Some(usage_prefix.clone()),
         call_identity: Some(call_identity),
         lambda_term: None,
@@ -1967,6 +1998,10 @@ fn builtin_method(
             let evaluation = vm.script_evaluation_for("eval", args);
             let mut call_argv = vec![Value::string("my"), Value::string("eval")];
             call_argv.extend_from_slice(args);
+            let location = match args {
+                [body] => vm.literal_body_location(body),
+                _ => None,
+            };
             crate::cmd_namespace::eval_in_ns(
                 vm,
                 crate::cmd_namespace::ScriptLabel::Fixed("in \"my eval\" script"),
@@ -1974,6 +2009,7 @@ fn builtin_method(
                 &body,
                 evaluation,
                 call_argv,
+                location,
             )
         }
         _ => unreachable!("builtin_method called with {method}"),
@@ -2333,11 +2369,20 @@ fn run_define(vm: &mut Vm, args: &[Value], is_class: bool) -> Completion<Value> 
         DefTarget::Object(target)
     };
     let level = vm.current_level();
-    vm.oo.def_stack.push((dt, level));
+    let inline_command = vm
+        .command_frame
+        .as_ref()
+        .filter(|_| args.len() > 2)
+        .map(|frame| (Rc::clone(frame), args.len() + 1));
+    vm.oo.def_stack.push(DefScope {
+        target: dt,
+        level,
+        inline_command,
+    });
     let result = if args.len() == 2 {
         // Script form: evaluate the body with the def target active. An error
         // unwinding out of it gains the `(in definition script for …)` frame.
-        match vm.eval_source(&args[1].to_str()) {
+        match vm.eval_located_body(&args[1]) {
             Ok(c) if c.code == Code::Return => ok(c.result),
             Ok(c) if c.code == Code::Error => {
                 append_define_frame(vm, is_class, target, &c.result.to_str());
@@ -2375,13 +2420,13 @@ fn append_define_frame(vm: &mut Vm, is_class: bool, target: OoId, msg: &str) {
 
 /// The active definition target, iff evaluation is directly at its level.
 fn active_target(vm: &Vm) -> Option<(bool, OoId)> {
-    let (dt, level) = vm.oo.def_stack.last()?;
-    if *level != vm.current_level() {
+    let scope = vm.oo.def_stack.last()?;
+    if scope.level != vm.current_level() {
         return None;
     }
-    Some(match dt {
-        DefTarget::Class(c) => (true, *c),
-        DefTarget::Object(o) => (false, *o),
+    Some(match scope.target {
+        DefTarget::Class(c) => (true, c),
+        DefTarget::Object(o) => (false, o),
     })
 }
 
@@ -2517,9 +2562,26 @@ fn build_method(
         has_args,
         compiled_body: None,
         body_src: body.clone(),
+        body_location: None,
         forward: None,
         exported,
     })
+}
+
+fn method_location(vm: &Vm, body: &Value, argc: usize) -> Option<crate::cmd_frames::FrameOrigin> {
+    if vm.runtime_version() == tcl_dialect::TclVersion::V8_6 {
+        // Tcl 8.6 reads word 3 of the original definition command.
+        let frame = vm.command_frame.as_ref()?;
+        let argc = vm
+            .oo
+            .def_stack
+            .last()
+            .and_then(|scope| scope.inline_command.as_ref())
+            .filter(|(original, _)| Rc::ptr_eq(original, frame))
+            .map_or(argc, |(_, argc)| *argc);
+        return frame.literal_argument_at_index(vm.lexer_config(), 3, argc);
+    }
+    vm.literal_body_location(body)
 }
 
 fn def_method(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
@@ -2541,10 +2603,11 @@ fn def_method(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Comp
     };
     let name = name.to_str().to_string();
     let exported = vis.unwrap_or_else(|| exported_by_default(&name));
-    let method = match build_method(&params.to_str(), body, exported) {
+    let mut method = match build_method(&params.to_str(), body, exported) {
         Ok(m) => m,
         Err(e) => return e,
     };
+    method.body_location = method_location(vm, body, args.len() + 1);
     if is_class {
         if let Some(c) = vm.oo.classes.get_mut(&target) {
             c.methods.insert(name, method);
@@ -2570,10 +2633,11 @@ fn def_constructor(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) ->
         }
         return ok(Value::empty());
     }
-    let method = match build_method(&params.to_str(), body, true) {
+    let mut method = match build_method(&params.to_str(), body, true) {
         Ok(m) => m,
         Err(e) => return e,
     };
+    method.body_location = method_location(vm, body, args.len() + 1);
     if let Some(c) = vm.oo.classes.get_mut(&target) {
         c.constructor = Some(method);
     }
@@ -2593,10 +2657,11 @@ fn def_destructor(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> 
         }
         return ok(Value::empty());
     }
-    let method = match build_method("", body, true) {
+    let mut method = match build_method("", body, true) {
         Ok(m) => m,
         Err(e) => return e,
     };
+    method.body_location = method_location(vm, body, args.len() + 1);
     if let Some(c) = vm.oo.classes.get_mut(&target) {
         c.destructor = Some(method);
     }
@@ -2718,6 +2783,7 @@ fn def_forward(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Com
         has_args: true,
         compiled_body: None,
         body_src: Value::empty(),
+        body_location: None,
         forward: Some(prefix.to_vec()),
         exported,
     };
@@ -3261,8 +3327,22 @@ pub(crate) fn make_class(
         .insert(class_id, CommandSidecarKey::visible(command_key));
     if let Some(body) = body {
         let level = vm.current_level();
-        vm.oo.def_stack.push((DefTarget::Class(class_id), level));
-        let res = match vm.eval_source(&body.to_str()) {
+        vm.oo.def_stack.push(DefScope {
+            target: DefTarget::Class(class_id),
+            level,
+            inline_command: None,
+        });
+        // C hands the body to `oo::define`, which reads the line of word 2 of
+        // the command that was written: usually the class name.
+        let location = vm
+            .command_frame
+            .as_ref()
+            .and_then(|frame| frame.literal_argument_at_index(vm.lexer_config(), 2, 4));
+        let res = match vm.eval_source_with_location(
+            &body.to_str(),
+            tcl_runtime_api::CommandEvaluation::Compiled,
+            location,
+        ) {
             Ok(c) if c.code == Code::Return => ok(c.result),
             Ok(c) if c.code == Code::Error => {
                 append_define_frame(vm, true, class_id, &c.result.to_str());

@@ -147,15 +147,23 @@ Where C commits the operation around the trace, the runtime must too:
   direct binding shell, so unset-and-recreate refills the same cell. That target
   is passed to the shared `array` core: `exists`/`size`/`names`, `get` key
   enumeration, and patterned `unset` retain it when a callback retargets an alias. Tcl
-  deliberately re-resolves `get` values, `array set`, and whole-array `unset`;
+  deliberately re-resolves `get` values, `array set`, and whole-array `unset`.
+  `array default get`, `exists`, and `unset` use the retained array. Its
+  `set` option resolves the live name and creates an array if needed. Both
+  runtimes share the TIP 508 option table. The VM keeps the default on the
+  array cell and supplies it when a read reaches an undefined element,
+  including through a live element alias. Existence and enumeration still
+  require a defined element.
   `array for` rejects a changed identity or active-search revision as `array
   changed during iteration` even when key deletion/recreation leaves the same
   final set. Its search snapshots physical element-table keys, including
   undefined trace/link shells, then skips or reads each candidate live; defining
   an existing shell does not invalidate the search and can make a later row
   visible.
-  Tcl 9's `array default` is not in the VM adapter surface. Stable operation
-  identity in the standalone tree walker is tracked separately.
+  The private array member commands are available from Tcl 8.6. The registry
+  also applies each member's own release gate, so `default` and `for` start
+  at Tcl 9. Stable operation identity in the standalone tree walker is tracked
+  separately.
 * `array startsearch`, `anymore`, `nextelement`, `donesearch`, and
   `statistics` use the resolved array cell in both runtimes. Search cursors
   walk physical entries in Tcl hash-table order and check definedness without

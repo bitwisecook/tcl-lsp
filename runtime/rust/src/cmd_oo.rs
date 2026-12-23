@@ -118,7 +118,7 @@ struct Class {
     supers: Vec<OoId>,
     methods: BTreeMap<Vec<u8>, Method>,
     constructor: Option<Method>,
-    destructor: Option<Vec<u8>>,
+    destructor: Option<Method>,
     /// Declared instance-variable names (auto-linked into every method frame).
     variables: Vec<Vec<u8>>,
     /// TIP 500 private instance variables (`private variable`): listed by
@@ -2007,9 +2007,7 @@ fn def_method(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Err(e) => return err(interp, &e),
     };
     let vis = flag_vis.unwrap_or_else(|| default_vis(interp, &name));
-    // Source provenance for `info frame` (TIP 280): the body word is the last
-    // argument; its file-absolute line (minus one) is the body's line base.
-    let src = method_body_src(interp, argv.len() - 1);
+    let src = definition_body_src(interp, argv);
     install_method_vis(
         interp,
         name,
@@ -2022,13 +2020,16 @@ fn def_method(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     )
 }
 
-/// The source provenance `(file, body_line_base)` for a method/constructor body
-/// at argument index `body_idx`, when defined while sourcing a file; `None`
-/// otherwise (an eval-defined body keeps body-relative lines).
-fn method_body_src(interp: &Interp, body_idx: usize) -> Option<(Rc<[u8]>, u32)> {
+/// The source provenance `(file, body_line_base)` of the body a `method`,
+/// `constructor` or `destructor` definition supplies, or `None` for a body
+/// with no literal location. Tcl 8.6 reads word 3 of the original call even
+/// when `oo::define` has dispatched a shorter argv. Tcl 9 reads the last word,
+/// the body.
+fn definition_body_src(interp: &Interp, argv: &[*mut TclObj]) -> Option<(Rc<[u8]>, u32)> {
+    let word = (interp.runtime_version() < tcl_dialect::TclVersion::V9_0).then_some(3);
     interp
-        .current_source_file()
-        .map(|f| (f, interp.arg_line(body_idx).saturating_sub(1)))
+        .original_arg_location(argv, word)
+        .map(|(file, line)| (file, line.saturating_sub(1)))
 }
 
 /// A method/forward is exported by default only when its name begins with an
@@ -2059,7 +2060,7 @@ fn def_constructor(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(p) => p,
         Err(e) => return err(interp, &e),
     };
-    let src = method_body_src(interp, 2);
+    let src = definition_body_src(interp, argv);
     interp
         .oo
         .borrow_mut()
@@ -2084,13 +2085,18 @@ fn def_destructor(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(DefTarget::Object(_)) => return err(interp, b"destructors are only for classes"),
         Err(code) => return code,
     };
+    let src = definition_body_src(interp, argv);
     interp
         .oo
         .borrow_mut()
         .classes
         .get_mut(&class)
         .unwrap()
-        .destructor = Some(obj_bytes(argv[1]));
+        .destructor = Some(Method::Body {
+        params: Vec::new(),
+        body: obj_bytes(argv[1]),
+        src,
+    });
     interp.set_result_bytes(b"");
     Code::Ok
 }
@@ -4055,10 +4061,10 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Code::Ok
         }
         b"destructor" => {
-            let body = interp.oo.borrow().classes[&cls]
-                .destructor
-                .clone()
-                .unwrap_or_default();
+            let body = match &interp.oo.borrow().classes[&cls].destructor {
+                Some(Method::Body { body, .. }) => body.clone(),
+                _ => Vec::new(),
+            };
             interp.set_result(obj::new_string_bytes(&body));
             Code::Ok
         }
@@ -4215,8 +4221,17 @@ impl Interp {
         oo.objects.is_empty() && oo.classes.is_empty()
     }
 
-    /// Create class `fqn` (running its optional definition script).
-    fn oo_make_class(&mut self, fqn: &[u8], display: &[u8], script: Option<&[u8]>) -> Code {
+    /// Where a class constructor's definition script begins. C hands it to
+    /// `oo::define`, which reads the line of word 2 of the command that was
+    /// written: usually the class name.
+    fn class_body_src(&self, args: &[*mut TclObj]) -> Option<(Rc<[u8]>, u32)> {
+        self.original_arg_location(args, Some(2))
+            .map(|(file, line)| (file, line.saturating_sub(1)))
+    }
+
+    /// Create class `fqn`, running the optional definition script that follows
+    /// its name in `args`.
+    fn oo_make_class(&mut self, fqn: &[u8], display: &[u8], args: &[*mut TclObj]) -> Code {
         self.retire_gate_hidden_object_root(fqn);
         let existing = self.oo_resolve_object(fqn);
         let taken = self.oo.borrow().classes.contains_key(&existing)
@@ -4259,8 +4274,9 @@ impl Interp {
         );
         self.ns_register(fqn, Command::OoObject(object));
         self.oo_register_my(object);
-        if let Some(script) = script {
-            let code = self.oo_define_body(DefTarget::Class(object), script, None);
+        if let Some(&script) = args.get(1) {
+            let body_src = self.class_body_src(args);
+            let code = self.oo_define_body(DefTarget::Class(object), &obj_bytes(script), body_src);
             if code != Code::Ok {
                 // Roll back a failed definition so the name frees up (C destroys
                 // a partially-created class whose definition script errors).
@@ -4281,7 +4297,9 @@ impl Interp {
             let body = obj_bytes(argv[2]);
             // The body word is argv[2]; capture its source provenance (TIP 280)
             // now, while the argument lines are still those of this command.
-            let body_src = method_body_src(self, 2);
+            let body_src = self
+                .original_arg_location(argv, Some(2))
+                .map(|(file, line)| (file, line.saturating_sub(1)));
             return self.oo_define_body(target, &body, body_src);
         }
         // Single-command form: a subcommand's `wrong # args` names the whole
@@ -4297,15 +4315,7 @@ impl Interp {
         };
         let cid = self.oo.borrow().objects.get(&tfqn).map(|o| o.creation_id);
         self.oo.borrow_mut().def_stack.push((target, lvl, cid));
-        // Re-base the TIP 280 argument lines onto the dispatched subcommand
-        // (drop the `oo::define <target>` prefix) so a defined body word's line
-        // is found at the subcommand's own index, then restore.
-        let saved_lines = self.arg_lines_snapshot();
-        if saved_lines.len() >= 2 {
-            self.set_arg_lines(saved_lines[2..].to_vec());
-        }
         let code = self.dispatch(&argv[2..]);
-        self.set_arg_lines(saved_lines);
         self.oo.borrow_mut().def_stack.pop();
         self.oo.borrow_mut().def_rewrite = saved;
         code
@@ -4485,7 +4495,7 @@ impl Interp {
                 }
                 let name = self.fqn_for(&raw);
                 Some(if is_meta {
-                    self.oo_make_class(&name, &raw, args.get(1).map(|&a| obj_bytes(a)).as_deref())
+                    self.oo_make_class(&name, &raw, args)
                 } else {
                     self.oo_new(class, Some(name), &raw, &args[1..])
                 })
@@ -5185,15 +5195,6 @@ impl Interp {
             .iter()
             .map(|n| n.to_vec())
             .collect();
-        // The destination namespace's FQN, for re-pointing copied procs.
-        let dst_qual = {
-            let q = self.namespaces().qualified_name(dst_ns);
-            if q == b"::" {
-                Vec::new()
-            } else {
-                q
-            }
-        };
         for n in &names {
             // Bind the resolved command before borrowing mutably (the `Ref` from
             // `namespaces()` must be dropped first).
@@ -5203,12 +5204,7 @@ impl Interp {
                 // `variable`/unqualified names resolve there, not in the source.
                 let mut new_def = (*def).clone();
                 new_def.ns = dst_ns;
-                new_def.fqn = {
-                    let mut f = dst_qual.clone();
-                    f.extend_from_slice(b"::");
-                    f.extend_from_slice(n);
-                    f
-                };
+                new_def.identity = std::rc::Rc::default();
                 self.namespaces_mut(NamespaceEvent::ContentsCopied).bind(
                     dst_ns,
                     n,
@@ -5624,7 +5620,8 @@ impl Interp {
                 self.set_result_bytes(b"");
                 return Code::Ok;
             }
-            return self.oo_define_body(DefTarget::Class(obj), &body, None);
+            let body_src = self.class_body_src(args);
+            return self.oo_define_body(DefTarget::Class(obj), &body, body_src);
         }
         let m = if method.is_empty() {
             self.oo
@@ -5639,11 +5636,6 @@ impl Interp {
                 .classes
                 .get(&prov)
                 .and_then(|c| c.destructor.clone())
-                .map(|body| Method::Body {
-                    params: Vec::new(),
-                    body,
-                    src: None,
-                })
         } else if is_object {
             self.oo
                 .borrow()
@@ -5886,9 +5878,10 @@ impl Interp {
                 err: ProcFrame::Method {
                     kind,
                     owner: &self.oo_name(prov),
+                    declarer: prov,
                     what,
                 },
-                fqn: None,
+                identity: None,
                 source,
                 body_line_base,
                 link_vars: &vars,

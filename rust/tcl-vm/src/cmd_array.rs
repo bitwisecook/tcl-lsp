@@ -23,7 +23,7 @@
 //! `array unset a` (no pattern) that iterates and unsets elements would leave
 //! an empty array instead of removing the whole array.
 
-use tcl_cmd_core::array::search;
+use tcl_cmd_core::{CmdError, VarMiss, array::search};
 use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 use tcl_runtime_api::completion_options::{
     self as shared_options, ControlOptionPolicy, OptionValue,
@@ -44,6 +44,7 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register("::tcl::array::size", |vm, a| array_op(vm, "size", a));
     vm.register("::tcl::array::unset", |vm, a| array_op(vm, "unset", a));
     vm.register("::tcl::array::for", |vm, a| array_op(vm, "for", a));
+    vm.register("::tcl::array::default", |vm, a| array_op(vm, "default", a));
     vm.register("::tcl::array::anymore", |vm, a| array_op(vm, "anymore", a));
     vm.register("::tcl::array::donesearch", |vm, a| {
         array_op(vm, "donesearch", a)
@@ -62,6 +63,7 @@ pub(crate) fn register(vm: &mut Vm) {
 /// `array`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
 const ARRAY_SUBS: &[&str] = &[
     "anymore",
+    "default",
     "donesearch",
     "exists",
     "for",
@@ -83,8 +85,7 @@ fn cmd_array(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let word = sub.to_str();
     // `array` is a `TclMakeEnsemble` command: exact match, else a unique
     // prefix, so `array e a` is `array exists a`.
-    // `for` is Tcl 9 (as is `default`, which this engine does not dispatch),
-    // so under an earlier pin it must neither run nor claim the prefix `f`.
+    // `for` and `default` only take part in prefix matching from Tcl 9.
     let subs = crate::environment::release_subcommands(
         vm.command_surface_profile(),
         vm.runtime_version(),
@@ -110,6 +111,9 @@ fn cmd_array(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 fn array_op(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
+    if sub == "default" {
+        return array_default(vm, rest);
+    }
     // `LocateArray` is the one semantic entry for every array subcommand,
     // including the compiler-lowered `::tcl::array::*` commands above. Derive
     // the target from the dialect-selected registry member: it is the unique
@@ -128,6 +132,65 @@ fn array_op(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
         });
     }
     array_op_after_trace(vm, sub, rest, None)
+}
+
+/// TIP 508 validates the outer arity and option before `LocateArray`, then
+/// checks the option's own arity after any array trace has run.
+fn array_default(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let (word, name, value) = match args {
+        [word, name] => (word, name, None),
+        [word, name, value] => (word, name, Some(value)),
+        _ => {
+            return vm.cmd_error(CmdError::wrong_args(
+                "array default option arrayName ?value?",
+            ));
+        }
+    };
+    let word = word.to_str();
+    let option = match tcl_cmd_core::array::default_option(word.as_bytes()) {
+        Ok(option) => option,
+        Err(error) => return vm.cmd_error(error),
+    };
+    let name = name.to_str();
+    vm.with_array_trace_target(&name, |vm, target| {
+        let not_array =
+            || crate::command::lookup_error(format!("\"{name}\" isn't an array"), "ARRAY", &name);
+        match (option, value) {
+            ("set", Some(value)) => vm
+                .set_array_default(&name, value.clone())
+                .map_or_else(|error| error, |()| ok(Value::empty())),
+            ("set", None) => {
+                vm.cmd_error(CmdError::wrong_args("array default set arrayName value"))
+            }
+            (_, Some(_)) => vm.cmd_error(CmdError::wrong_args(&format!(
+                "array default {option} arrayName"
+            ))),
+            ("get", None) => match vm.array_default_at(target) {
+                Ok(Some(value)) => ok(value),
+                Ok(None) => vm.cmd_error(CmdError::with_error_code(
+                    "array has no default value",
+                    "TCL READ ARRAY DEFAULT",
+                )),
+                Err(_) => not_array(),
+            },
+            ("exists", None) => match vm.array_default_at(target) {
+                Ok(value) => ok(Value::bool(value.is_some())),
+                Err(VarMiss::NotArray) => not_array(),
+                Err(_) => ok(Value::bool(false)),
+            },
+            ("unset", None) => {
+                if let Err(error) = vm.confine_store(&name, vm.current_level()) {
+                    return error;
+                }
+                if matches!(vm.array_default_at(target), Err(VarMiss::NotArray)) {
+                    return not_array();
+                }
+                vm.unset_array_default_at(target);
+                ok(Value::empty())
+            }
+            _ => unreachable!("closed array default option table"),
+        }
+    })
 }
 
 fn array_op_after_trace(

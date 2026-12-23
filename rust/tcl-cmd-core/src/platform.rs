@@ -250,15 +250,23 @@ fn signal_text(name: Option<&str>) -> (&str, &'static str) {
 fn couldnt_execute(name: &str, error: &HostError) -> CmdError {
     let reason = error.reason();
     let message = format!("couldn't execute \"{name}\": {reason}");
+    if let Some(code) = host_posix_error_code(error, &reason) {
+        CmdError::with_error_code(message, code)
+    } else {
+        CmdError::new(message)
+    }
+}
+
+/// Return the structured POSIX code when the host provides a known identity.
+/// The caller supplies the reason already used in its error message.
+#[must_use]
+pub fn host_posix_error_code(error: &HostError, reason: &str) -> Option<String> {
     let errno = match error {
         HostError::NotFound => "ENOENT",
         HostError::Permission => "EACCES",
-        _ => return CmdError::new(message),
+        _ => return None,
     };
-    CmdError::with_error_code(
-        message,
-        tcl_syntax::list::join_list(["POSIX", errno, &reason]),
-    )
+    Some(tcl_syntax::list::join_list(["POSIX", errno, reason]))
 }
 
 /// `pwd` — the current working directory. The working directory is a *mandatory*

@@ -2715,6 +2715,11 @@ impl CodegenCtx<'_> {
     }
 
     fn emit_inline_array(&mut self, args: &[(String, bool)]) {
+        if !self.vm_release().has_array_ensemble() {
+            self.used_inline_cmd_subst = false;
+            self.emit_generic_cmd_subst("array", args);
+            return;
+        }
         let sub = &args[0].0;
         let rest = &args[1..];
         if sub == "exists" && rest.len() == 1 && self.compiles_locals() && !is_qualified(&rest[0].0)
