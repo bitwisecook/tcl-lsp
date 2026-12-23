@@ -5805,6 +5805,42 @@ fn irules_opt_keeps_a_proc_called_in_an_argument_substitution_3010() {
     assert!(out.contains("O124"), "uncalled control: {out}");
 }
 
+/// `tcl opt` must not comment out a proc called from any word or expression
+/// operand an event evaluates (#3167). A braced word runs nothing.
+#[test]
+fn irules_opt_keeps_a_proc_called_from_any_evaluated_word_3167() {
+    let opt = |source: &str| {
+        let args = ["opt", "--dialect", "f5-irules", "--source", source];
+        String::from_utf8(run_tcl(&args)).expect("utf-8 output")
+    };
+    let source =
+        |body: &str| format!("proc p {{}} {{ return 1 }}\nwhen HTTP_REQUEST {{\n    {body}\n}}\n");
+    for body in [
+        "switch [call p] { 1 { log local0. a } default { log local0. b } }",
+        "switch \"[call p]\" { 1 { log local0. a } }",
+        "foreach x [call p] { log local0. $x }",
+        "foreach {x y} \"[call p] 2\" { log local0. $x$y }",
+        "log local0. $a([call p])",
+        "log local0. \"{[call p]}\"",
+        "set x \"{[call p]}\"; log local0. $x",
+        "set a([call p]) 1",
+        "set x [expr {[call p] + 1}]; log local0. $x",
+        "set x [expr {$a([call p])}]; log local0. $x",
+        "return [expr {$a([call p])}]",
+        "if {$a([call p])} { log local0. one }",
+        "if {\"[call p]\" eq \"1\"} { log local0. one }",
+    ] {
+        let source = source(body);
+        let out = opt(&source);
+        assert!(!out.contains("O124"), "{source}: {out}");
+    }
+    for body in ["log local0. {[call p]}", "log local0. \"call p\""] {
+        let source = source(body);
+        let out = opt(&source);
+        assert!(out.contains("O124"), "{source}: {out}");
+    }
+}
+
 /// #2996: `tcl opt` must keep a store that a quoted `if` script reads, under
 /// each release's bare-name rule. tclsh 8.4.20-9.1.0 print `3` for the
 /// colon-run program, and 8.4.20 prints `3تغير` for the Arabic one (its name
