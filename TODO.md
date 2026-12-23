@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**440 of 519 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 447 findings.
+**440 of 519 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 451 findings.
 
 0 issues have no individual review yet. 76 issues assigned here were open at the latest GitHub check.
 
@@ -485,6 +485,10 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] C383 Miscompile: a store is deleted when its only reader is a command that also writes the variable. [Issue #3281](https://github.com/bitwisecook/tcl-lsp/issues/3281). PR #3300 merged at `rust` `d359562a54b4cf66cd9e559d74f684b4546d2a7f`. Clean merge build: 960 of 960 replay rows of 96 programs match on five pinned Tcl releases, and no row of the #3244, #3087, #3235, #3230 and #3229 programs is worse. W210 checked under `tcl_probe.py --require-fresh`. [Receipts](notes/3281/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3281#issuecomment-8005519895). Issue closed.
 - [reproduced] C384 Miscompile: O119 loses the value of a script that ends in packed `set` statements. [Issue #3328](https://github.com/bitwisecook/tcl-lsp/issues/3328). Filed by chunk 03. Also on `rust` `c70ddb11b`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3328)
 - [reproduced] C385 Miscompile: O115 unwraps an unbraced `[expr $c]`, so the text in `c` is no longer evaluated. [Issue #3367](https://github.com/bitwisecook/tcl-lsp/issues/3367). Filed by chunk 03. Also on `rust` `c70ddb11b`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3367)
+- [reproduced] C386 Miscompile: a computed variable name in a nested script (`[catch {set $n} v]`) is not seen as a read. [Issue #3381](https://github.com/bitwisecook/tcl-lsp/issues/3381). Also in v2.2.7. Milestone and owner asked in Q02.18. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3381)
+- [reproduced] C387 Miscompile: O109 deletes a store that is read only in `return [proc [expr {…}]]`. [Issue #3368](https://github.com/bitwisecook/tcl-lsp/issues/3368). (2.2.8), A00.113. One PR with #3337, branch `claude/2.2.8-02-3337`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3368)
+- [reproduced] C388 Miscompile: an iRules variable read in a later event inside `[catch {…}]` in a condition, or in `after`, is deleted. [Issue #3358](https://github.com/bitwisecook/tcl-lsp/issues/3358). (2.2.8), A00.108. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3358)
+- [reproduced] C389 Miscompile: `set \x6e 5` is not seen as writing `n`. [Issue #3372](https://github.com/bitwisecook/tcl-lsp/issues/3372). (2.2.8), A00.113. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3372)
 
 ## Added since the initial inventory (148)
 

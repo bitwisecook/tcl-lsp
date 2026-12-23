@@ -3130,5 +3130,33 @@
     "status": "reproduced",
     "title": "Miscompile: O115 unwraps an unbraced `[expr $c]`, so the text in `c` is no longer evaluated",
     "evidence": "Filed by chunk 03. Also on `rust` `c70ddb11b`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3367)"
+  },
+  {
+    "key": "C386",
+    "github_issue": 3381,
+    "status": "reproduced",
+    "title": "Miscompile: a computed variable name in a nested script (`[catch {set $n} v]`) is not seen as a read",
+    "evidence": "Also in v2.2.7. Milestone and owner asked in Q02.18. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3381)"
+  },
+  {
+    "key": "C387",
+    "github_issue": 3368,
+    "status": "reproduced",
+    "title": "Miscompile: O109 deletes a store that is read only in `return [proc [expr {…}]]`",
+    "evidence": "(2.2.8), A00.113. One PR with #3337, branch `claude/2.2.8-02-3337`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3368)"
+  },
+  {
+    "key": "C388",
+    "github_issue": 3358,
+    "status": "reproduced",
+    "title": "Miscompile: an iRules variable read in a later event inside `[catch {…}]` in a condition, or in `after`, is deleted",
+    "evidence": "(2.2.8), A00.108. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3358)"
+  },
+  {
+    "key": "C389",
+    "github_issue": 3372,
+    "status": "reproduced",
+    "title": "Miscompile: `set \\x6e 5` is not seen as writing `n`",
+    "evidence": "(2.2.8), A00.113. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3372)"
   }
 ]
