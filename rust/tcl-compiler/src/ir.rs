@@ -459,6 +459,11 @@ pub enum SyntheticMarker {
     /// The names are *may*-definitions of the statement, as the writes the arms
     /// of a `switch` make themselves are ([`crate::ssa::switch_may_defs`]).
     ArmWrites,
+    /// A link (`global`, `variable`, `upvar`) or a variable trace a statement
+    /// makes in this frame through a substitution or under another name,
+    /// stated as the command that makes it, with that command's words. What
+    /// the statement writes is stated beside it.
+    FrameLink,
 }
 
 /// Where the statement whose words a [`SyntheticMarker::WordEffects`]

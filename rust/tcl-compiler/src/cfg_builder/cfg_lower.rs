@@ -323,7 +323,7 @@ impl CfgBuilder<'_> {
                 // the guarded body is not flagged read-before-set (W210), and
                 // its reads so the store feeding an `[incr n]` there is not
                 // taken for a dead one.
-                self.push_condition_effects(&clause.condition, *span, &dispatch);
+                dispatch = self.push_condition_effects(&clause.condition, *span, &dispatch);
             }
             let then_block = self.new_block("if_then");
             let next_dispatch = self.new_block("if_next");
@@ -452,13 +452,14 @@ impl CfgBuilder<'_> {
         // had `set k 0` deleted as dead and the literal `0` forwarded into the
         // body: tclsh 9.0.4 prints `1` then `2`, the optimised program printed
         // `0` then `0` (#2132).
+        let mut test = header.clone();
         if expr_has_command(condition) {
-            self.push_condition_effects(condition, *condition_span, &header);
+            test = self.push_condition_effects(condition, *condition_span, &header);
         }
 
         let body_id = self.bid(&body_block);
         let end_id = self.bid(&end_block);
-        self.block_mut(&header).terminator = Some(Terminator::Branch {
+        self.block_mut(&test).terminator = Some(Terminator::Branch {
             condition: condition.clone(),
             true_target: body_id,
             false_target: end_id,
@@ -467,6 +468,7 @@ impl CfgBuilder<'_> {
         });
 
         // `break` exits to `end_block`; `continue` runs the step at `step_block`.
+        self.record_endless_loop(condition, body, &end_block);
         self.loop_stack
             .push((end_block.clone(), step_block.clone()));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
@@ -581,11 +583,12 @@ impl CfgBuilder<'_> {
         // result variables each iteration; record
         // them as defs in the header so a read in the body is not flagged
         // read-before-set (W210).
+        let mut test = header.clone();
         if expr_has_command(condition) {
             // As `lower_if`: the loop condition's substitutions write result
             // variables each iteration, and read the ones they
             // read-modify-write.
-            self.push_condition_effects(condition, *condition_span, &header);
+            test = self.push_condition_effects(condition, *condition_span, &header);
         }
         let body_id = self.bid(&body_block);
         let end_id = self.bid(&end_block);
@@ -597,7 +600,7 @@ impl CfgBuilder<'_> {
                 true_at_entry: false,
             },
         );
-        self.block_mut(&header).terminator = Some(Terminator::Branch {
+        self.block_mut(&test).terminator = Some(Terminator::Branch {
             condition: condition.clone(),
             true_target: body_id,
             false_target: end_id,
@@ -606,6 +609,7 @@ impl CfgBuilder<'_> {
         });
 
         // `break` exits to `end_block`; `continue` re-tests at `header`.
+        self.record_endless_loop(condition, body, &end_block);
         self.loop_stack.push((end_block.clone(), header.clone()));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
@@ -838,6 +842,9 @@ impl CfgBuilder<'_> {
                 0,
                 &self.command_classes,
             );
+            let nested = self.nested_script_jumps(stmt, 0);
+            let (can_break, can_continue) =
+                (can_break || nested.breaks, can_continue || nested.continues);
             if can_break || can_continue {
                 let escape = SwitchEscape {
                     can_break,
@@ -938,7 +945,7 @@ impl CfgBuilder<'_> {
         // All unbraced subject and pattern words substitute before `switch`
         // dispatches. Preserve those writes and opaque effects even when the
         // switch itself is flattened into branch terminators.
-        self.push_embedded_control_effects(
+        let block_name = &self.push_embedded_control_effects(
             stmt,
             block_name,
             "switch word invokes an opaque embedded command",

@@ -242,6 +242,12 @@ pub struct UpvarInfo {
     /// default, or `None` where the parameter list cannot be read. A
     /// parameter with no default has no entry: a call omitting it raises.
     pub param_defaults: BTreeMap<String, Option<String>>,
+    /// The jumps of the loop around a call the call may make (`return -code
+    /// break`).
+    pub loop_jumps: super::jumps::LoopJumps,
+    /// The procedures this one leaves for by `tailcall`. Structural
+    /// bookkeeping, as [`Self::plain_calls`] is.
+    pub tail_calls: BTreeSet<String>,
 }
 
 /// Whether a procedure runs, in its caller's frame, a script whose spelled
@@ -353,6 +359,7 @@ impl UpvarInfo {
             && !self.caller_frame_opaque_writes
             && self.caller_frame_spelled_writes == SpelledCallerWrites::None
             && !self.caller_frame_opaque_reads
+            && !self.loop_jumps.any()
     }
 
     /// The caller-frame barrier a call to this proc imposes on the calling
