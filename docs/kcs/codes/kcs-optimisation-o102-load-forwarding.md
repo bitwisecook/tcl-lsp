@@ -56,6 +56,8 @@ value-identical to the original read, in every one of these senses:
   `a` provably `2`, and inlining that constant is
   [O100](kcs-optimisation-o100-constant-propagation.md)'s per-value
   form.
+- The definition runs the builtin **`set`**. After `rename append set`, or
+  beside a procedure called `set`, `set n 5` need not store `5`.
 - The variable carries **no active variable trace**
   (`trace add variable`/`trace variable`, or the `remove`/`vdelete`
   spellings) anywhere in the module, and no dynamic
