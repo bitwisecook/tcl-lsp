@@ -120,8 +120,14 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
     use std::collections::HashMap;
     // symbol → (all-versions-numeric, all-versions-integer).
     let mut acc: HashMap<crate::ssa::Symbol, (bool, bool)> = HashMap::new();
+    // NaN is typed as a double, and a copy of it is too.
+    let holds_nan = fu.sccp.values.values().any(|value| {
+        matches!(value, crate::analyses::LatticeValue::Const(constant)
+            if super::literals::format_constant(constant)
+                .is_some_and(|text| is_nan_string_in_any_release(&text)))
+    });
     for ((sym, _ver), lattice) in fu.types.iter() {
-        let is_num = lattice_is_numeric(lattice);
+        let is_num = lattice_is_numeric(lattice) && (!holds_nan || lattice_is_integer(lattice));
         let is_int = lattice_is_integer(lattice);
         acc.entry(*sym)
             .and_modify(|v| {
@@ -220,17 +226,18 @@ fn lattice_is_integer(t: &TypeLattice) -> bool {
 }
 
 /// Whether `node` is provably numeric for `expr` arithmetic — so dropping it
-/// from an identity rewrite cannot hide Tcl's numeric-coercion error.
+/// from an identity rewrite cannot hide Tcl's numeric-coercion error. NaN is
+/// not: arithmetic on it, or a boolean test of it, raises.
 /// With no type context (`None`) every node is assumed numeric.
 fn node_provably_numeric(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
     let Some(ctx) = numeric else {
         return true;
     };
     match node {
-        ExprNode::Literal { .. } => true,
-        ExprNode::String { text, .. } => {
-            fixed_operand_text(text).is_some_and(is_numeric_string_in_every_release)
-        }
+        ExprNode::Literal { text, .. } => !is_nan_string_in_any_release(text),
+        ExprNode::String { text, .. } => fixed_operand_text(text).is_some_and(|value| {
+            is_numeric_string_in_every_release(value) && !is_nan_string_in_any_release(value)
+        }),
         ExprNode::Var { name, .. } => ctx.numeric.contains(name.as_str()),
         _ => false,
     }
