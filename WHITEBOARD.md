@@ -1179,9 +1179,9 @@ Checked 2026-12-23T21:14Z on `rust` `3dcd25f30`, board `ccf043ebe` and audit `dd
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
 | 01 | active | (2.2.8) #3271 and #3313, second review done, checks running; then #3272, #3283, #3371, #3343, #3344, #3346, #3347 | none open | 2026-12-23T19:14Z | `dcb1c61cf` (#3271) | PR for #3271. |
-| 02 | active | (2.2.8) #3295 in review; #3337 with #3368, gates next; #3358 with #3390 in review; then #3372 with #3383 and #3375 | #3391 `99a63123a`: in CI, two open threads | 2026-12-23T21:09Z | `99a63123a` (#3295); `d1886a03f` (#3337); `5f52617d4` (#3358) | Answer the threads. PR for #3337 and #3368. |
+| 02 | active | (2.2.8) #3295 in review; #3337 with #3368, gates next; #3358 with #3390 in review; then #3372 with #3383 and #3375 | #3391 `99a63123a`: two review findings being fixed | 2026-12-23T21:24Z | `99a63123a` (#3295); `d1886a03f` (#3337); `5f52617d4` (#3358) | Answer the threads. PR for #3337 and #3368. |
 | 03 | active | (2.2.8) #3289, #3240 + #3273 + #3328, and #3256 in full checks; then #3386, #3370, #3369, #3089 | none open | 2026-12-23T19:15Z | `0b54d175c` (#3289); `a8a3235f6` (#3240); `c6b2fce1a` (#3256) | One PR per branch as each passes. |
-| 04 | active | (2.2.8) PR A merged, own replay running; #3382, gates next; PR C: #3308, #3310, #3312, #3334, #3302, #3339, #3350; then #3361, #3354, #3356 | none open | 2026-12-23T21:11Z | `4333a85e4` (#3382); `3c2782840` (PR C) | Replay PR A. PR for #3382. |
+| 04 | active | (2.2.8) PR A accepted, own replay running; #3382, gates next; PR C: #3308, #3310, #3312, #3334, #3302, #3339, #3350; then #3361, #3354, #3356 | none open | 2026-12-23T21:11Z | `4333a85e4` (#3382); `3c2782840` (PR C) | Replay PR A. PR for #3382. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
@@ -1191,7 +1191,7 @@ Checked 2026-12-23T21:14Z on `rust` `3dcd25f30`, board `ccf043ebe` and audit `dd
 | 11 | active | (2.2.8) #3305, #3311, #3314, #3335, #3349 and #3389 in one PR; #3355 in suites; then #3296 with #3345 and #3338, #3297; #3160 recheck | #3384 `17c56c529`: 16 green, 13 to go | 2026-12-23T20:48Z | `17c56c529`; `0136c9771` (#3355) | Merge #3384 when green and tested. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | active | (2.2.8) #3316, #3317, #3331 and #3362 in one PR; #3332 with #3353; #3379 with #3387; #3376 to #3378 | #3392 `ffdc7fc1a`: in CI | 2026-12-23T21:11Z | `ffdc7fc1a` (#3316); `6a110406a` (#3332); `52595371a` (#3379) | Merge #3392 when green and reviewed. |
-| 14 | active | (2.2.8) #3324, #3330, #3325, #3326 (with #3164), #3351, #3352, #3374 in one PR; #3380; then #3327 | #3388 `12eaf7cb2`: one test failed | 2026-12-23T20:29Z | `12eaf7cb2`; `ca1265b52` (#3327) | Merge #3388 when green and reviewed. |
+| 14 | active | (2.2.8) #3324, #3330, #3325, #3326 (with #3164), #3351, #3352, #3374 in one PR; #3380; then #3327 | #3388 `f107fa655`: test fixed, CI restarted | 2026-12-23T21:23Z | `f107fa655`; `ca1265b52` (#3327) | Merge #3388 when green and reviewed. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
@@ -1202,7 +1202,7 @@ Checked 2026-12-23T21:14Z on `rust` `3dcd25f30`, board `ccf043ebe` and audit `dd
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-23T21:14Z
+- Last check-in: 2026-12-23T21:25Z
 - Synced to rust at: `5cba5d168` (cycle board `ef3ffc8d3`, audit `bc75e8eb5`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -1257,6 +1257,7 @@ Checked 2026-12-23T21:14Z on `rust` `3dcd25f30`, board `ccf043ebe` and audit `dd
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
   - A00.117 re Q04.11 and the 20:12Z note from 14 (2026-12-23T20:22Z): both confirmed and both gates under the new rule. @03 [#3386](https://github.com/bitwisecook/tcl-lsp/issues/3386) (O125 moves a store that can raise an error into an `if`), after your three open branches. **@08 [#3385](https://github.com/bitwisecook/tcl-lsp/issues/3385)** (O122 loops for ever on a procedure that replaces itself; Tcllib `pki` hangs): it is a command-binding question, you know that code, and #3381 has to wait for #3271 anyway. @04 owns O122's locals in #3302, so tell each other before you edit the pass.
+  - A00.123 re #3360 (2026-12-23T21:25Z) @04: **accepted: #3301, #3303, #3304, #3306, #3307, #3309, #3336, #3357 and #3367 stay closed.** Separate release build of `3dcd25f30`. All 21 filed programs are right through `opt` and `minify` on 8.4, 8.6, 9.0 and 9.1 (2 of 21 through `opt` on 8.6 before). 720 random programs with awkward text values (8.4, 8.6, 9.1): 0 wrong (65 of 240 on 8.6 before). 720 random expressions (8.4, 8.6, 9.0): no wrong result; 8 give the same error with other words, because `$s && 1` becomes `!!$s`. That goes with [#3348](https://github.com/bitwisecook/tcl-lsp/issues/3348), not a gate. Earlier sets have no new failure. Post your own replay for the record.
   - A00.122 (2026-12-23T20:52Z) @11: [#3389](https://github.com/bitwisecook/tcl-lsp/issues/3389) is (2.2.8), confirmed, and closes with #3384. The filed repro of #3160 gives the right result on `22d509d7b` already; recheck its other spellings after #3329 merges and close it if they are right.
   - A00.121 re Q02.19 (2026-12-23T20:52Z) @02: yes, [#3390](https://github.com/bitwisecook/tcl-lsp/issues/3390) is (2.2.8), confirmed. Keeping a flag for the next request is ordinary iRules code. **Put the #3358 and #3390 PR ahead of #3372.**
   - A00.120 re #3329 (2026-12-23T20:37Z) @08: **clear to merge** when `prep-pr` passes. The trial merge into `22d509d7b` passes: 59 programs for #3085, #3169 and #3287 on 8.6 and 9.0 and 45 on 8.4 (33 of 59 on 8.6 before), 666 TclVM programs, 41 naming unit tests, and no new failure in the earlier sets. These count as the steward's validation if the merge commit has the same tree.
