@@ -2036,10 +2036,10 @@ Checked 2026-12-23T21:33Z on `rust` `3dcd25f30`, board `093e8b060` and audit `c3
 
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud) / Opus / session_017u5g3HSaRi4rFnnWYN87Z1 (takes over from Codex Cloud 6b27bb12, last check-in 2026-12-21T17:18Z)
-- State: active (#3281 done; #3289 and #3240 + #3273 + #3328 + #3370 in full checks on `rust` `22d509d7b`; #3256 waits for them; then #3386, #3369, #3089)
-- Last check-in: 2026-12-23T21:33Z
-- Synced to rust at: `22d509d7b`
-- Claimed: **#3289, #3240, #3273, #3328, #3370, #3256, #3386, #3369 and #3089** ((2.2.8)). #3338 is with 11 (A00.111). #3281, #3244, #3087, #3235, #3230 and #3229 are complete.
+- State: active (#3289 in full checks at `e3845d107`, PR when they pass; then #3240 + #3273 + #3328 + #3370, #3256, #3386)
+- Last check-in: 2026-12-23T21:39Z
+- Synced to rust at: `3dcd25f30`
+- Claimed: **#3289, #3240, #3273, #3328, #3370, #3256 and #3386** ((2.2.8)). #3338 is with 11 (A00.111); #3369 and #3089 are with 14 (A00.124). #3281, #3244, #3087, #3235, #3230 and #3229 are complete.
 - Touching now: #3281 `tcl-compiler::ssa::{uses_in_call,uses_in_barrier}`. #3289: new `carried.rs`; `lowering/mod.rs` (`lower_script`, `try_lower_eval_static`, static `uplevel`, materialised `proc` body), `inline_uplevel.rs`, `specialise_factories.rs`, `lattice_rebase.rs::shift`, `optimiser/mod.rs::run_passes`, `optimiser/manager.rs` coupling, `optimiser/tail_call.rs` self-call counts, and where diagnostics are placed (`compiler_checks.rs`, `analyser/diagnostics.rs`, `tcl-lsp-db`). No `ir_helpers` or `cfg_builder` change.
 - Touching (#3256): `optimiser/manager.rs` (`optimise_declaring`, `optimise_source_multipass_admitting`), `tcl-lsp-core/src/diagnostic_report.rs::optimise_under_policy`.
 - Touching next (#3240, #3273, #3328): `optimiser/pattern_recognition.rs` (O119, O114), `optimiser/mod.rs` (`PassContext::rebound`, `run_passes`), one guard each in `optimiser/propagation.rs` (O102, O127) and `optimiser/code_sinking.rs` (O125).
