@@ -497,6 +497,24 @@ fn a_propagated_store_stays_for_a_by_name_read_in_a_nested_word() {
     }
 }
 
+/// #3244: the one bareword a propagated store may leave is its own target, so
+/// a quoted or braced target does not hide a by-name read.
+#[test]
+fn a_store_with_a_quoted_target_stays_for_a_by_name_read() {
+    let source = r#"proc quoted {} {set "q" 41; puts a; puts "v=[set q]"; puts $q}
+proc braced {} {set {b} 41; puts a; puts "v=[set b]"; puts $b}
+proc nested {x} {set "n" 41; puts a; if {$x} {puts [set n]; puts $n}}
+quoted
+braced
+nested 1
+"#;
+    for (series, optimised) in rewrites_that_behave_alike(source, &["--profile", "full"]) {
+        for store in [r#"set "q" 41"#, "set {b} 41", r#"set "n" 41"#] {
+            assert!(optimised.contains(store), "tclsh{series}: {optimised}");
+        }
+    }
+}
+
 /// #3087: O125 moves no store past a write in a substitution, to the store's
 /// variable in a nested decision's header or to a variable its value reads.
 #[test]

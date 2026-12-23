@@ -67,15 +67,22 @@ pub fn count_var_refs(text: &str, var: &str) -> usize {
 /// so `if {$c} {puts [set x]}` counts, and so does `"v=[set x]"` (#3244).
 #[must_use]
 pub fn bareword_occurrences(text: &str, var: &str) -> usize {
+    bareword_positions(text, var).len()
+}
+
+/// The byte offsets in `text` that [`bareword_occurrences`] counts.
+#[must_use]
+pub fn bareword_positions(text: &str, var: &str) -> Vec<usize> {
     // The empty name is only ever spelled as a word (`set {} 5`, `[set ""]`),
     // never bare. Counting none makes the caller's exactly-one guard keep the
     // store; its by-name reads belong to the SSA's name roles (#2260).
     let Some(first_char) = var.chars().next() else {
-        return 0;
+        return Vec::new();
     };
     let bytes = text.as_bytes();
     let is_word = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
-    let mut n = 0;
+    let mut substitutions = None;
+    let mut found = Vec::new();
     let mut from = 0;
     while let Some(rel) = text[from..].find(var) {
         let pos = from + rel;
@@ -95,12 +102,17 @@ pub fn bareword_occurrences(text: &str, var: &str) -> usize {
         // Skip occurrences inside a `"…"` string or `{…}` braces — there the
         // name is literal text, not a variable read. (Command substitutions
         // `[…]` are *not* skipped: `[set x]` / `[info exists x]` read by name.)
-        if in_string_or_braces(bytes, pos) && !in_command_substitution(bytes, pos) {
+        if in_string_or_braces(bytes, pos)
+            && !substitutions
+                .get_or_insert_with(|| command_substitutions(text))
+                .iter()
+                .any(|range| range.contains(&pos))
+        {
             continue;
         }
-        n += 1;
+        found.push(pos);
     }
-    n
+    found
 }
 
 /// Whether byte offset `pos` in `text` lies inside a `"…"` quoted string or
@@ -128,37 +140,23 @@ fn in_string_or_braces(bytes: &[u8], pos: usize) -> bool {
     in_quote || brace_depth > 0
 }
 
-/// Whether byte offset `pos` in `text` lies inside a `[…]`, however the
-/// quotes and braces around the `[` read. A `]` closes one only where no quote
-/// or brace opened inside it is still open, so `[string trim $s {]}]` ends at
-/// the last `]`. Unbalanced literal text leaves a `[` open, which over-counts.
-fn in_command_substitution(bytes: &[u8], pos: usize) -> bool {
-    let mut open: Vec<u8> = Vec::new();
+/// The `[…]` ranges in `text`, however the quotes and braces around each `[`
+/// read. One that never closes runs to the end of `text`, which over-counts.
+fn command_substitutions(text: &str) -> Vec<std::ops::Range<usize>> {
+    let bytes = text.as_bytes();
+    let mut ranges = Vec::new();
     let mut i = 0;
-    while i < pos {
-        let top = open.last().copied();
-        let starts_word = i == 0
-            || matches!(bytes[i - 1], b'[' | b'{' | b';')
-            || bytes[i - 1].is_ascii_whitespace();
+    while i < bytes.len() {
         match bytes[i] {
             b'\\' => i += 1,
-            b'[' => open.push(b'['),
-            b'{' if top != Some(b'"') => open.push(b'{'),
-            b'"' if top == Some(b'"') => {
-                open.pop();
-            }
-            b'"' if starts_word => open.push(b'"'),
-            b']' if top == Some(b'[') => {
-                open.pop();
-            }
-            b'}' if top == Some(b'{') => {
-                open.pop();
+            b'[' => {
+                ranges.push(i..tcl_lexer::command_substitution_end(text, i).unwrap_or(text.len()));
             }
             _ => {}
         }
         i += 1;
     }
-    open.contains(&b'[')
+    ranges
 }
 
 #[cfg(test)]
