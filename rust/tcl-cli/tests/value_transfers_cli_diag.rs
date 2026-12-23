@@ -2442,6 +2442,17 @@ fn w210_guards_stop_where_their_script_does_3144() {
             "switch -- a a {set z 1} default {set z 0}; TC c [info exists x]",
             false,
         ),
+        // An error ends a template and its command, a `break` the template.
+        (
+            "TC c 1; catch {subst {[error e][TC c [info exists ::x]]}}",
+            true,
+        ),
+        ("TC c 1; subst {[break][TC c [info exists ::x]]}", true),
+        (
+            "TC c 0; catch {subst {[break]}; TC c [info exists ::x]}",
+            false,
+        ),
+        ("TC c [catch {subst {[error e][info exists ::x]}}]", true),
     ];
     check_w210(&cases.map(|(setup, warns)| guarded_after(setup, warns)));
 }

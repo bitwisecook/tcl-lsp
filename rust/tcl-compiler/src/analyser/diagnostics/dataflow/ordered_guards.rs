@@ -1684,7 +1684,7 @@ impl<'a> Guards<'a> {
                 break;
             }
             self.command_uses(&command, None, namespace, at, depth, uses);
-            if self.stops(&command, at, depth) {
+            if self.leaves(&command, at, depth).is_some() {
                 break;
             }
         }
@@ -1734,60 +1734,113 @@ impl<'a> Guards<'a> {
 
     /// The first of `brackets` that is certain to run and never completes.
     fn stopping(&self, brackets: &[(String, bool)], at: u32, depth: u32) -> Option<usize> {
-        brackets
-            .iter()
-            .position(|(script, certain)| *certain && self.script_stops(script, at, depth + 1))
+        brackets.iter().position(|(script, certain)| {
+            *certain && self.script_leaves(script, at, depth + 1).is_some()
+        })
     }
 
-    /// Whether nothing after `command` in its script runs: it, or a script it
-    /// is certain to run and does not catch, never completes normally.
-    fn stops(&self, command: &SegmentedCommand, at: u32, depth: u32) -> bool {
-        let Some(head) = command.texts.first() else {
-            return false;
-        };
+    /// How `command` completes if that is certain not to be normally: as a
+    /// script does that it is certain to run and does not catch.
+    fn leaves(
+        &self,
+        command: &SegmentedCommand,
+        at: u32,
+        depth: u32,
+    ) -> Option<ExactInvocationCompletion> {
+        let head = command.texts.first()?;
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
-            return false;
+            return None;
         }
         let brackets = self.brackets(command, at);
-        if self.stopping(&brackets, at, depth).is_some() {
-            return true;
+        if let Some(index) = self.stopping(&brackets, at, depth) {
+            return self.script_leaves(&brackets[index].0, at, depth + 1);
         }
-        let spec = self.builtin(head, at);
-        if spec.is_none() {
-            return false;
-        }
+        let spec = self.builtin(head, at)?;
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-        let words = segmented_command_arguments(command);
-        let words = InvocationArguments::structured(&words);
-        let completion = self
-            .registry
-            .exact_invocation_completion_words(head, words, None);
+        if self.is_template(Some(spec), command)
+            && (1..command.texts.len()).all(|index| self.name_word(command, index).1)
+        {
+            let ended = command
+                .texts
+                .last()
+                .and_then(|text| self.template_end(text, at, depth));
+            // One before it might `break`.
+            return ended.filter(|end| end.0 == 0).and_then(|end| end.1);
+        }
         let traits = self.registry.call_traits(head, &args);
+        if traits.contains(Traits::REPLACES_FRAME) {
+            return Some(ExactInvocationCompletion::Tcl(CompletionCode::Return));
+        }
         let bodies = self
             .registry
             .arg_indices_for_role(head, &args, ArgRole::Body);
         // A command that runs scripts completes as they do.
-        let leaves = completion.is_some_and(|completion| {
-            completion != ExactInvocationCompletion::Tcl(CompletionCode::Ok)
-        });
-        if traits.contains(Traits::REPLACES_FRAME) || leaves && bodies.is_empty() {
-            return true;
+        if bodies.is_empty() {
+            let words = segmented_command_arguments(command);
+            let words = InvocationArguments::structured(&words);
+            return self
+                .registry
+                .exact_invocation_completion_words(head, words, None)
+                .filter(|leaves| *leaves != ExactInvocationCompletion::Tcl(CompletionCode::Ok));
         }
         let runs = if traits.contains(Traits::DECLARES_NAMESPACE) {
             bodies.clone()
         } else {
-            self.settled(spec, head, &args).1
+            self.settled(Some(spec), head, &args).1
         };
         bodies
             .iter()
             .filter(|&index| runs.contains(index) && is_braced(command, index + 1))
-            .any(|&index| self.script_stops(args[index], at, depth + 1))
+            .find_map(|&index| self.script_leaves(args[index], at, depth + 1))
     }
 
-    fn script_stops(&self, script: &str, at: u32, depth: u32) -> bool {
+    fn script_leaves(
+        &self,
+        script: &str,
+        at: u32,
+        depth: u32,
+    ) -> Option<ExactInvocationCompletion> {
         self.commands(script, 0)
             .iter()
-            .any(|command| self.stops(command, at, depth))
+            .find_map(|command| self.leaves(command, at, depth))
+    }
+
+    /// Whether `command` substitutes the brackets in a braced word.
+    fn is_template(&self, spec: Option<&CommandSpec>, command: &SegmentedCommand) -> bool {
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        spec.and_then(|_| {
+            self.registry
+                .substitutions_performed(&command.texts[0], &args)
+        })
+        .is_some_and(|kinds| kinds.commands)
+            && command
+                .texts
+                .len()
+                .checked_sub(1)
+                .is_some_and(|last| is_braced(command, last))
+    }
+
+    /// The bracket that ends the template `text`, and how the command given it
+    /// then completes: not normally only after an error. A `break` ends it, and
+    /// any other completion only gives the bracket its value.
+    fn template_end(
+        &self,
+        text: &str,
+        at: u32,
+        depth: u32,
+    ) -> Option<(usize, Option<ExactInvocationCompletion>)> {
+        let scripts = command_subst_texts_with_config(text, self.analyser.lexer_config());
+        let leaves = scripts
+            .iter()
+            .map(|script| self.script_leaves(script, at, depth + 1));
+        leaves
+            .enumerate()
+            .find_map(|(index, leaves)| match leaves? {
+                ExactInvocationCompletion::Tcl(CompletionCode::Break) => Some((index, None)),
+                leaves @ (ExactInvocationCompletion::Tcl(CompletionCode::Error)
+                | ExactInvocationCompletion::ProcessExit) => Some((index, Some(leaves))),
+                ExactInvocationCompletion::Tcl(_) => None,
+            })
     }
 
     /// What the anonymous procedure `text` uses.
@@ -1824,7 +1877,23 @@ impl<'a> Guards<'a> {
         uses: &mut Uses,
     ) {
         let config = self.analyser.lexer_config();
-        let scripts = command_subst_texts_with_config(text, config);
+        let mut scripts = command_subst_texts_with_config(text, config);
+        let end = self
+            .template_end(text, at, depth)
+            .filter(|_| kinds.commands);
+        let text = if let Some((end, _)) = end {
+            scripts.truncate(end + 1);
+            let mut length = 0;
+            for script in &scripts {
+                let bracket = format!("[{script}]");
+                length += text[length..]
+                    .find(&bracket)
+                    .map_or(0, |at| at + bracket.len());
+            }
+            &text[..length]
+        } else {
+            text
+        };
         if kinds.variables {
             // Without command substitution, a bracket is only text.
             let text = if kinds.commands {
@@ -2027,7 +2096,7 @@ impl<'a> Guards<'a> {
                 };
                 self.index_script(script, Some(inner), within, depth + 1, out);
             }
-            if stopped || self.stops(&command, head.start(), depth) {
+            if stopped || self.leaves(&command, head.start(), depth).is_some() {
                 break;
             }
         }
@@ -2095,17 +2164,19 @@ impl<'a> Guards<'a> {
     ) -> (Vec<(usize, Span, Option<Certain>)>, bool) {
         let at = words[0].start();
         let mut substituted = self.substitutions(spec, command, words);
-        // In a template, `return` or `continue` ends only its own bracket.
-        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-        let template = spec.is_some_and(|_| {
-            let kinds = self
-                .registry
-                .substitutions_performed(&command.texts[0], &args);
-            kinds.is_some()
-        });
+        let template = self.is_template(spec, command);
+        if template {
+            let last = words.len() - 1;
+            let end = self.template_end(&command.texts[last], at, depth);
+            let before = substituted.iter().filter(|part| part.0 < last).count();
+            if let Some((end, _)) = end {
+                substituted.truncate(before + end + 1);
+            }
+        }
         let stop = substituted.iter().position(|&(word, script, runs)| {
-            let ends = !(template && is_braced(command, word));
-            ends && runs == Certain::Eager && self.script_stops(self.slice(script), at, depth)
+            runs == Certain::Eager
+                && !(template && is_braced(command, word))
+                && self.script_leaves(self.slice(script), at, depth).is_some()
         });
         let mut parts = Vec::new();
         if let Some(stop) = stop {
