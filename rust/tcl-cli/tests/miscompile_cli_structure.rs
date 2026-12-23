@@ -385,6 +385,11 @@ fn a_return_level_or_a_linked_name_keeps_the_frames() {
                 "2\n",
                 "",
             ),
+            (
+                "namespace eval N {variable a 1}\nproc f {n} {if {$n == 1} {namespace upvar N a v}; set v $n; if {$n == 0} {return $v}; return [f [expr {$n-1}]]}\nputs [f 1]$N::a\n",
+                "01\n",
+                "",
+            ),
         ],
     );
 }

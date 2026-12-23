@@ -513,7 +513,7 @@ fn couple_propagated_const_dead_stores(
         if fu.complexity_guarded {
             continue;
         }
-        couple_const_dead_stores_in_function(
+        removals.extend(couple_const_dead_stores_in_function(
             fu,
             registry,
             source,
@@ -521,8 +521,7 @@ fn couple_propagated_const_dead_stores(
             &cu.ir_module,
             cu.interproc.as_ref(),
             &result_spans,
-            &mut removals,
-        );
+        ));
     }
 
     // Append each removal, reconciling it against the already-selected
@@ -573,8 +572,7 @@ fn couple_const_dead_stores_in_function(
     module: &crate::ir::Module,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     result_spans: &[tcl_lexer::Span],
-    removals: &mut Vec<Optimisation>,
-) {
+) -> Vec<Optimisation> {
     use crate::def_use::DefKind;
 
     // Per-variable def count — only single-def scalars qualify.
@@ -597,11 +595,37 @@ fn couple_const_dead_stores_in_function(
         result_spans,
     };
 
-    for chain in fu.def_use.chains.values() {
-        if let Some(removal) = couple_const_dead_store_chain(&ctx, chain) {
-            removals.push(removal);
+    fu.def_use
+        .chains
+        .values()
+        .filter_map(|chain| couple_const_dead_store_chain(&ctx, chain))
+        .collect()
+}
+
+/// What inlining writes for the constant that `statement` stores in `key`, or
+/// `None` where that text could substitute differently once it is inlined.
+///
+/// `set x <literal>` inlines its literal verbatim. For `set x [expr {1+1}]`,
+/// which SCCP proved constant, O100 writes the rendered constant (`2`).
+fn inlined_constant(
+    fu: &crate::compilation_unit::FunctionUnit,
+    key: &crate::def_use::SsaValueKey,
+    statement: &crate::ir::Statement,
+) -> Option<String> {
+    let value = match statement {
+        crate::ir::Statement::AssignConst { value, .. } => value.clone(),
+        crate::ir::Statement::AssignExpr { .. } | crate::ir::Statement::AssignValue { .. } => {
+            let symbol = fu.ssa.var_symbol(&key.0)?;
+            let Some(crate::analyses::LatticeValue::Const(constant)) =
+                fu.sccp.values.get(&(symbol, key.1))
+            else {
+                return None;
+            };
+            super::helpers::literals::format_constant(constant)?
         }
-    }
+        _ => return None,
+    };
+    (!value.contains(['$', '[', ']', '\\'])).then_some(value)
 }
 
 /// Decide whether one def-use `chain` is a const dead store fully consumed by
@@ -689,34 +713,7 @@ fn couple_const_dead_store_chain(
     if preserved || fu.sccp.raised.contains(&(def_block_id, def_idx)) {
         return None;
     }
-    // The def must be a const-foldable scalar assignment whose inlined
-    // value carries no substitution metacharacters. Two shapes qualify:
-    //
-    //   * `set x <literal>` (`AssignConst`) inlines its literal verbatim.
-    //   * `set x [expr {1+1}]` (`AssignExpr` / `AssignValue`) was proven
-    //     `Const` by SCCP above, so O100 substituted the *rendered
-    //     constant* (`2`), not the original expression text. These are
-    //     removed too once the fold and propagation are applied.
-    //
-    // Either way reject a value bearing `$ [ ] \`: it could re-substitute
-    // differently once inlined, so those are left to the conservative path.
-    let inlined_value = match def_stmt {
-        crate::ir::Statement::AssignConst { value, .. } => value.clone(),
-        crate::ir::Statement::AssignExpr { .. } | crate::ir::Statement::AssignValue { .. } => {
-            let Some(LatticeValue::Const(c)) = fu
-                .ssa
-                .var_symbol(&chain.key.0)
-                .and_then(|s| fu.sccp.values.get(&(s, chain.key.1)))
-            else {
-                return None;
-            };
-            super::helpers::literals::format_constant(c)?
-        }
-        _ => return None,
-    };
-    if inlined_value.contains(['$', '[', ']', '\\']) {
-        return None;
-    }
+    inlined_constant(fu, &chain.key, def_stmt)?;
     // Pure constant assignment — removing it loses no observable effect.
     let purity = super::elimination::PurityCtx {
         registry: Some(registry),
@@ -735,8 +732,6 @@ fn couple_const_dead_store_chain(
     }
 
     // Approach B: `def_stmt` is from `fu.cfg` (relative to `base_offset`).
-    // Widen past the inner-end convention before deleting: a value word that
-    // is quoted, braced, or bracketed leaves its closer outside the statement
     // Widen past the inner-end convention before taking the line: a quoted
     // value word leaves its closer outside the statement span, and a deletion
     // that stops short of it strands the closer on a line of its own.

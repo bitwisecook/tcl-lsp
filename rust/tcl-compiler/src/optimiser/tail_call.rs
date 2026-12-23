@@ -308,13 +308,15 @@ fn one_frame_serves_every_call(ctx: &PassContext<'_>, fu: &FunctionUnit, proc: &
             body.contains("\\$")
                 || runs_a_command(body, registry, &|command| {
                     let traits = registry.invocation_traits(command.head, command.words, None);
+                    let links = || {
+                        let words: Vec<String> =
+                            command.words.iter().map(|&word| word.to_owned()).collect();
+                        crate::var_scoping::is_scope_alias_call(registry, command.head, &words)
+                    };
                     traits.contains(Traits::PERFORMS_SUBSTITUTION)
                         || (command.substituted
-                            && traits.intersects(
-                                Traits::BREAKS_LOOP
-                                    | Traits::CONTINUES_LOOP
-                                    | Traits::CREATES_SCOPE_ALIAS,
-                            ))
+                            && (traits.intersects(Traits::BREAKS_LOOP | Traits::CONTINUES_LOOP)
+                                || links()))
                 })
         })
         && !links_a_variable_on_some_path(proc, registry)
@@ -329,12 +331,11 @@ fn links_a_variable_on_some_path(
     registry: &tcl_registry::CommandRegistry,
 ) -> bool {
     let links = |statement: &Statement| {
-        matches!(
-            statement,
-            Statement::Call { .. } | Statement::Barrier { .. }
-        ) && registry
-            .get(statement.canonical_command_or_source())
-            .is_some_and(|spec| spec.traits.contains(Traits::CREATES_SCOPE_ALIAS))
+        let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = statement else {
+            return false;
+        };
+        let command = statement.canonical_command_or_source();
+        crate::var_scoping::is_scope_alias_call(registry, command, args)
     };
     let mut everywhere = 0_usize;
     crate::ir::for_each_statement(&proc.body, &mut |statement| {

@@ -880,6 +880,25 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     }
     ctx.cross_event_vars = saved_proc_cross;
 
+    run_methods(
+        ctx,
+        cu,
+        &interproc_pure,
+        &pure_methods,
+        &proc_index,
+        &bare_bodies,
+    );
+}
+
+/// [`run`] over the `TclOO` method bodies.
+fn run_methods(
+    ctx: &mut PassContext<'_>,
+    cu: &CompilationUnit,
+    interproc_pure: &HashSet<String>,
+    pure_methods: &HashSet<String>,
+    proc_index: &crate::interprocedural::ProcIndex,
+    bare_bodies: &HashSet<u32>,
+) {
     // Optimise TclOO method bodies as functions too, passing both the owning
     // class qname and the command execution namespace. The O126 `my <method>`
     // purity gate may resolve a same-class method only after namespace
@@ -897,11 +916,11 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         let enclosing_class = ir_method.map(|m| m.class_name.as_str());
         let execution_namespace = ir_method.map(|m| &m.execution_namespace);
         ctx.cross_event_vars = ir_method.map_or_default(|m| m.instance_vars.clone());
-        emit_unreachable(ctx, fu, &bare_bodies);
+        emit_unreachable(ctx, fu, bare_bodies);
         let purity = PurityCtx {
             registry: ctx.registry,
-            interproc_pure: &interproc_pure,
-            pure_methods: &pure_methods,
+            interproc_pure,
+            pure_methods,
             enclosing_class,
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
@@ -913,7 +932,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             identity,
             purity,
             execution_namespace,
-            &proc_index,
+            proc_index,
             &result_spans,
         );
         emit_adce(
