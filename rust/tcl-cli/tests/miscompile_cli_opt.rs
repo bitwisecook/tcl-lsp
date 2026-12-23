@@ -507,3 +507,45 @@ fn a_dropped_operand_or_command_is_the_one_written() {
         ],
     );
 }
+
+/// #2990: a constant folded into a word leaves the text around it as it was.
+#[test]
+fn a_folded_substitution_stays_inside_its_word() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "set \"x\\[string length abc\\]\" v\nputs \"a${x[string length abc]}b\"\n",
+                "avb\n",
+                "${x[string length abc]}",
+            ),
+            ("puts a\"x[string length abc]y\n", "a\"x3y\n", ""),
+            (
+                "puts [string length abc][string length xyz]\nputs x[string length abc]\n",
+                "33\nx3\n",
+                "puts x3",
+            ),
+            (
+                "set ::BAR 9\nputs \"$[string length abc] $[string range :::BAR 1 6]\"\n",
+                "$3 $::BAR\n",
+                "",
+            ),
+            (
+                "puts \"\\x[string range abc 2 1]3 \\1[string length a]\"\n",
+                "x3 \x011\n",
+                "",
+            ),
+            (
+                "set a 5; set a5 7\nputs \"$a[string length abcde] a[string length abc]\"\n",
+                "55 a3\n",
+                " a3\"",
+            ),
+            (
+                "proc p {} {puts \"a[string range x\\{y 1 1]\"}\np\n",
+                "a{\n",
+                "puts \"a\\{\"",
+            ),
+            ("puts a[string length abc]\\", "a3\\\n", ""),
+        ],
+    );
+}
