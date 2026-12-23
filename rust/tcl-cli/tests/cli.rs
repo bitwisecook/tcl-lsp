@@ -5785,9 +5785,24 @@ fn irules_a_store_a_later_handler_reads_is_kept_3390() {
             "{source}: {codes:?}"
         );
     }
-    let closed = when("CLIENT_CLOSED", "set v 1") + &when("CLIENT_ACCEPTED", "log local0. $v");
-    assert!(irules_opt(&closed).contains("# O126"));
-    assert!(irules_diag_codes(&closed).iter().any(|code| code == "W210"));
+    // The reader runs first: by event, by priority, or by place in the file.
+    for (writer, reader) in [
+        ("CLIENT_CLOSED", "CLIENT_ACCEPTED"),
+        (
+            "CLIENT_ACCEPTED priority 200",
+            "CLIENT_ACCEPTED priority 100",
+        ),
+        ("CLIENT_ACCEPTED priority 501", "CLIENT_ACCEPTED"),
+        ("CLIENT_ACCEPTED", "CLIENT_ACCEPTED"),
+    ] {
+        let source = when(reader, "log local0. $v") + &when(writer, "set v 1");
+        assert!(irules_opt(&source).contains("# O126"), "{source}");
+        let codes = irules_diag_codes(&source);
+        assert!(
+            codes.iter().any(|code| code == "W210"),
+            "{source}: {codes:?}"
+        );
+    }
 }
 
 /// A script inside a command (`[catch {…}]`), or one `after` leaves to a timer,

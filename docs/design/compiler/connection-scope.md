@@ -46,7 +46,8 @@ and another reads as it begins is kept when the reader may run after it:
   `CLIENT_ACCEPTED`
 - Intersection: `{conn_start, count}` — these flow across events
 
-Two handlers of one event are such a pair, since they run in turn. A store is
+Two handlers of one event are such a pair when the writer runs first: by
+priority, then by place in the file. A store is
 also kept, without the consumer-side W210 suppression, when:
 - its reader may run again, for the next request on the connection or after a TLS
   renegotiation (`EventRegistry::may_run_again`), whether the store is in the
