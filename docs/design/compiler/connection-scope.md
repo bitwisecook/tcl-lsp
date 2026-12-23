@@ -81,7 +81,7 @@ one `::when::*` procedure exists). Three consumers read it:
 ## Decision rule
 
 - A new iRules event needs no change to `connection_scope.rs`. The firing order
-  and `EventRegistry::once_per_connection` decide whether a store can reach a
+  and `EventRegistry::may_run_again` decide whether a store can reach a
   reader; an event they do not list is taken to run again, which keeps stores.
   `EventRegistry::variable_scope_note` decides only what IRULE4005 reports.
 - An `unset` is recorded in the handler's summary; it does not remove the
