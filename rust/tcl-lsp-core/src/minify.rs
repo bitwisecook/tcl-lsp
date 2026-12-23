@@ -4290,46 +4290,6 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
         {
             i += line_end.len();
             out.push(ExprTok::Space);
-        } else if c == b'"' {
-            let start = i;
-            i += 1;
-            while i < n {
-                if bytes[i] == b'\\' && i + 1 < n {
-                    i += 2;
-                    continue;
-                }
-                if bytes[i] == b'"' {
-                    i += 1;
-                    break;
-                }
-                i += 1;
-            }
-            out.push(ExprTok::Other(text[start..i].to_owned()));
-        } else if c == b'[' {
-            let start = i;
-            i += 1;
-            let mut depth = 1;
-            while i < n && depth > 0 {
-                match bytes[i] {
-                    b'[' => depth += 1,
-                    b']' => depth -= 1,
-                    _ => {}
-                }
-                i += 1;
-            }
-            // Clamp the inner slice to a char boundary: on an unbalanced
-            // `[` the scan runs to EOF and `i - 1` can land mid-codepoint
-            // (`expr {[é}`), which would panic the slice in debug *and*
-            // release (a char-boundary violation, not an overflow) (F2a).
-            let mut end = i.saturating_sub(1).max(start + 1);
-            while end > start + 1 && !text.is_char_boundary(end) {
-                end -= 1;
-            }
-            let inner = &text[start + 1..end];
-            out.push(ExprTok::Cmd(format!(
-                "[{}]",
-                minify_body(inner, env, nest_depth + 1)
-            )));
         } else if c == b'$' {
             // The lexer read no reference here, so the `$` is text: keep the
             // word it was written against attached, so no space separates
