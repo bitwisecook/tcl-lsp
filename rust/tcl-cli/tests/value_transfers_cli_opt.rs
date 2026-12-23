@@ -508,6 +508,9 @@ fn a_store_does_not_sink_past_a_write_in_a_nested_substitution() {
         "set N $c; if {$c} {while {[incr c] < 5} {}; puts $N}",
         "set N $c; if {$c} {switch -- [incr c] 2 {puts $N} default {puts -$N}}",
         "set N $c; if {$c} {catch {set y [incr c]}; puts $N}",
+        "set N $c; if {$c} {puts [eval {set c 9}]; puts $N}",
+        "set a(k) $c; set N $a(k); if {$c} {puts [array set a {k 9}]; puts $N}",
+        "set a(k) $c; set N [expr {$a(k)}]; if {$c} {array set a {k 9}; puts $N}",
     ];
     // Moved, but no further than the decision whose header writes.
     let above = [

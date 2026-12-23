@@ -776,6 +776,39 @@ fn sink_rhs_clobbered_by_decision(
         .any(|body| script_redefines_sink_read(body, sink, 0, names, registry))
 }
 
+/// Whether `sink` reads `name`, or an element of it: `[array set a …]` writes
+/// `a` whole, and `set x $a(k)` reads one element.
+fn sink_reads_variable(
+    sink: &Statement,
+    name: &str,
+    names: VarNames,
+    grammar: tcl_dialect::LexerGrammar,
+) -> bool {
+    let element = |text: &str| {
+        !name.contains('(')
+            && (text.contains(&format!("${name}(")) || text.contains(&format!("${{{name}(")))
+    };
+    statement_uses_var(sink, name, 0, names)
+        || match sink {
+            Statement::AssignConst { name: target, .. } => element(target),
+            Statement::AssignValue {
+                name: target,
+                value,
+                ..
+            } => element(target) || element(value),
+            Statement::AssignExpr {
+                name: target, expr, ..
+            } => {
+                element(target)
+                    || expr
+                        .vars_with_grammar(grammar)
+                        .iter()
+                        .any(|read| array_base(read) == name)
+            }
+            _ => false,
+        }
+}
+
 /// Whether the assignment `sink` reads at least one variable in its RHS.
 fn assignment_reads_any_var(sink: &Statement, grammar: tcl_dialect::LexerGrammar) -> bool {
     match sink {
@@ -833,24 +866,30 @@ fn stmt_redefines_sink_read(
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return true;
     }
-    if stmt_defined_vars(stmt)
-        .iter()
-        .any(|d| statement_uses_var(sink, d, 0, names))
-    {
+    let grammar = registry
+        .profile()
+        .map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar);
+    let read = |name: &str| sink_reads_variable(sink, name, names, grammar);
+    if stmt_defined_vars(stmt).into_iter().any(read) {
         return true;
     }
     // A substitution writes too: `set y [incr c]`, or a nested header's
-    // `[set c 9]` (#3087).
+    // `[set c 9]` (#3087). A word that could be a script it runs
+    // (`[eval {set c 9}]`) counts when it mentions a variable `sink` reads.
     let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
     let writes =
         crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry);
     let reads_a_variable =
         !matches!(sink, Statement::AssignConst { name, .. } if !name.contains('$'));
     if (reads_a_variable && (embedded.opaque || writes.opaque))
-        || writes
-            .names
-            .iter()
-            .any(|d| statement_uses_var(sink, d, 0, names))
+        || writes.names.iter().any(|name| read(name))
+        || embedded
+            .all_commands()
+            .flatten()
+            .filter_map(crate::ir_helpers::CommandWord::literal)
+            .filter(|word| word.contains(char::is_whitespace))
+            .flat_map(|word| word.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == ':')))
+            .any(|name| !name.is_empty() && read(name))
     {
         return true;
     }
