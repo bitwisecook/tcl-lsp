@@ -1373,11 +1373,15 @@ impl<'a> CfgBuilder<'a> {
         }
     }
 
+    /// What an opaque `try` does: its body, then a handler that can catch the
+    /// code the body leaves with, then its `finally` script.
     fn caught_try_steps(
         &self,
         stmt: &Statement,
         reached: &mut bool,
     ) -> Vec<crate::cfg::CaughtStep> {
+        use crate::cfg::CaughtStep;
+        use tcl_registry::completion::CompletionCode;
         let Statement::Try {
             body,
             handlers,
@@ -1388,28 +1392,91 @@ impl<'a> CfgBuilder<'a> {
             return Vec::new();
         };
         let mut steps = self.caught_steps_of(body, reached);
-        if !handlers.is_empty() {
-            let handles_ok = handlers.iter().any(|handler| {
-                crate::executable_ir::try_handler_code(handler)
-                    == Some(tcl_registry::completion::CompletionCode::Ok)
-            });
+        let leaves = steps.last() == Some(&CaughtStep::Leave);
+        let code = if leaves {
+            self.leaving_code(body)
+        } else {
+            Some(CompletionCode::Ok)
+        };
+        CaughtStep::stay(&mut steps);
+        let chain = self.handler_chain(handlers);
+        let runs = |index: usize| {
             // A `-` handler runs the next one's script.
-            let handlers = handlers.iter().filter(|handler| !handler.fallthrough);
-            steps = vec![crate::cfg::CaughtStep::Handled {
-                body: steps,
-                handlers: handlers
-                    .map(|handler| self.caught_steps_of(&handler.body, reached))
+            let mut from = handlers[index..].iter();
+            from.find(|handler| !handler.fallthrough)
+                .map(|handler| &handler.body)
+        };
+        let certain = code.and_then(|code| chain.first_taking(code));
+        let possible: Vec<usize> = (0..handlers.len())
+            .filter(|&index| match code {
+                // A completed body may as well have failed on the way.
+                Some(code) if leaves => {
+                    !chain.misses(index, code) && certain.is_none_or(|certain| index <= certain)
+                }
+                _ => true,
+            })
+            .collect();
+        let handled = !possible.is_empty();
+        if handled {
+            steps.push(CaughtStep::Arms {
+                arms: possible
+                    .into_iter()
+                    .filter_map(runs)
+                    .map(|script| self.caught_steps_of(script, reached))
                     .collect(),
-                handles_ok,
-                stays: false,
-            }];
+                exhaustive: certain.is_some(),
+            });
         }
         if let Some(finally) = finally_body {
             steps.extend(self.caught_steps_of(finally, reached));
         }
+        if leaves && !handled {
+            steps.push(CaughtStep::Leave);
+        }
         steps
     }
 
+    /// The completion code `script`, which certainly leaves, leaves with, when
+    /// the registry can say.
+    fn leaving_code(&self, script: &Script) -> Option<tcl_registry::completion::CompletionCode> {
+        let leaves = |stmt: &&Statement| {
+            flow_facts_stmt_with_classes(stmt, &self.command_classes).1 != Completion::Normal
+        };
+        let stmt = script.statements.iter().find(leaves)?;
+        let (command, tokens) = match stmt {
+            Statement::Return { .. } => {
+                return Some(tcl_registry::completion::CompletionCode::Return);
+            }
+            Statement::Call {
+                command, tokens, ..
+            }
+            | Statement::Barrier {
+                command, tokens, ..
+            } => (command, tokens.as_ref()?),
+            _ => return None,
+        };
+        let target = self
+            .command_bindings
+            .resolved_embedded_head(command, &self.invocation_namespace)
+            .filter(|target| target.prepended.is_empty())?;
+        let words: Vec<_> = tokens
+            .word_exprs
+            .iter()
+            .skip(1)
+            .map(crate::registry_invocation::invocation_word)
+            .collect();
+        let words = tcl_registry::InvocationArguments::structured(&words);
+        match self
+            .registry
+            .exact_invocation_completion_words(&target.command, words, None)?
+        {
+            tcl_registry::registry::ExactInvocationCompletion::Tcl(code) => Some(code),
+            tcl_registry::registry::ExactInvocationCompletion::ProcessExit => None,
+        }
+    }
+
+    /// What `script` does to the names the procedures it reaches write here,
+    /// in the order it runs.
     fn caught_steps_of(&self, script: &Script, reached: &mut bool) -> Vec<crate::cfg::CaughtStep> {
         use crate::cfg::CaughtStep;
         let mut steps = Vec::new();
@@ -1421,36 +1488,59 @@ impl<'a> CfgBuilder<'a> {
                 *reached = true;
                 steps.push(CaughtStep::Call(Box::new(stmt.clone()), writes.clone()));
             }
-            let exhaustive = match stmt {
-                Statement::If { else_body, .. } => Some(else_body.is_some()),
-                Statement::Switch { default_body, .. } => Some(default_body.is_some()),
-                _ => None,
-            };
-            if matches!(stmt, Statement::Try { .. }) {
-                steps.extend(self.caught_try_steps(stmt, reached));
-            } else if !matches!(stmt, Statement::UpFrame { .. }) {
-                let bodies = crate::ir_helpers::nested_bodies(stmt);
-                let mut arms: Vec<_> = bodies
-                    .into_iter()
-                    .map(|body| self.caught_steps_of(body, reached))
-                    .collect();
-                // A loop that may run is taken to, and a nested `catch` ends
-                // only its own script.
-                if let Some(exhaustive) = exhaustive {
-                    steps.push(CaughtStep::Arms { arms, exhaustive });
-                } else {
-                    for arm in &mut arms {
-                        CaughtStep::stay(arm);
-                    }
-                    steps.extend(arms.into_iter().flatten());
-                }
-            }
+            steps.extend(self.caught_nested_steps(stmt, reached));
             if flow_facts_stmt_with_classes(stmt, &self.command_classes).1 != Completion::Normal {
                 steps.push(CaughtStep::Leave);
                 break;
             }
         }
         steps
+    }
+
+    /// [`Self::caught_steps_of`] the scripts `stmt` holds. A loop that may run
+    /// is taken to, and a nested `catch` ends only its own script.
+    fn caught_nested_steps(
+        &self,
+        stmt: &Statement,
+        reached: &mut bool,
+    ) -> Vec<crate::cfg::CaughtStep> {
+        use crate::cfg::CaughtStep;
+        let mut of = |script: &Script| self.caught_steps_of(script, reached);
+        let exhaustive = match stmt {
+            Statement::Try { .. } => return self.caught_try_steps(stmt, reached),
+            Statement::UpFrame { .. } => return Vec::new(),
+            Statement::For {
+                init, next, body, ..
+            } => {
+                let mut steps = of(init);
+                CaughtStep::stay(&mut steps);
+                let mut ran = of(body);
+                let leaves = ran.last() == Some(&CaughtStep::Leave);
+                CaughtStep::stay(&mut ran);
+                steps.extend(ran);
+                let continues = tcl_registry::completion::CompletionCode::Continue;
+                let mut next = of(next);
+                CaughtStep::stay(&mut next);
+                if leaves && self.leaving_code(body) != Some(continues) {
+                    next = vec![CaughtStep::Arms {
+                        arms: vec![next],
+                        exhaustive: false,
+                    }];
+                }
+                steps.extend(next);
+                return steps;
+            }
+            Statement::If { else_body, .. } => Some(else_body.is_some()),
+            Statement::Switch { default_body, .. } => Some(default_body.is_some()),
+            _ => None,
+        };
+        let bodies = crate::ir_helpers::nested_bodies(stmt);
+        let mut arms: Vec<_> = bodies.into_iter().map(of).collect();
+        if let Some(exhaustive) = exhaustive {
+            return vec![CaughtStep::Arms { arms, exhaustive }];
+        }
+        arms.iter_mut().for_each(CaughtStep::stay);
+        arms.into_iter().flatten().collect()
     }
 
     /// The statement that states the names a statement keeps its scripts in

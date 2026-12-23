@@ -3450,7 +3450,7 @@ fn structured_region_projection(
 /// completion code (`on`) names a code directly. The registry's handler chain
 /// decodes the selector ([`HandlerChain::selected`]), never a local keyword
 /// match.
-pub(crate) fn try_handler_code(handler: &crate::ir::TryHandler) -> Option<CompletionCode> {
+fn try_handler_code(handler: &crate::ir::TryHandler) -> Option<CompletionCode> {
     HandlerChain::selected(
         handler.kind,
         &handler.match_arg,

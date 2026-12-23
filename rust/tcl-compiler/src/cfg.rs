@@ -369,17 +369,6 @@ pub(crate) enum CaughtStep {
         /// Whether one is certain to run.
         exhaustive: bool,
     },
-    /// The body runs, and then one of the handlers if it left early.
-    Handled {
-        /// What the body does.
-        body: Vec<CaughtStep>,
-        /// What each handler does.
-        handlers: Vec<Vec<CaughtStep>>,
-        /// Whether a handler also runs when the body completes.
-        handles_ok: bool,
-        /// Whether every way out leads past this step.
-        stays: bool,
-    },
     /// The script leaves here.
     Leave,
 }
@@ -390,15 +379,8 @@ impl CaughtStep {
     pub(crate) fn stay(steps: &mut Vec<Self>) {
         steps.retain(|step| *step != Self::Leave);
         for step in steps {
-            match step {
-                Self::Arms { arms, .. } => arms.iter_mut().for_each(Self::stay),
-                Self::Handled {
-                    handlers, stays, ..
-                } => {
-                    handlers.iter_mut().for_each(Self::stay);
-                    *stays = true;
-                }
-                Self::Call(..) | Self::Destroy(_) | Self::Leave => {}
+            if let Self::Arms { arms, .. } = step {
+                arms.iter_mut().for_each(Self::stay);
             }
         }
     }

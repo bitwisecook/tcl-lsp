@@ -1922,6 +1922,34 @@ fn w210_a_helper_write_in_a_try_body_is_not_proven_missing_3084() {
                 q("try {} on error {} {} finally {h {a b} 1}\nputs $a"),
                 vec![],
             ),
+            (
+                q("catch {try {error x} on error {} {h {a b} 1}}\nputs $a"),
+                vec![],
+            ),
+            (
+                q("catch {try {error x} on return {} {h {a b} 1}}\nputs $a"),
+                vec![(4, 6)],
+            ),
+            (
+                q("catch {try {error x} trap X {} {h {a b} 1}}\nputs $a"),
+                vec![(4, 6)],
+            ),
+            (
+                q("catch {try {return} on error {} {h {a b} 1}}\nputs $a"),
+                vec![(4, 6)],
+            ),
+            (
+                q("catch {try {error x} on return {} {} on error {} {h {a b} 1}}\nputs $a"),
+                vec![],
+            ),
+            (
+                q("catch {try {error x} on return {} {}; h {a b} 1}\nputs $a"),
+                vec![(4, 6)],
+            ),
+            (
+                q("catch {try {error x} on return {} {} finally {h {a b} 1}}\nputs $a"),
+                vec![],
+            ),
         ],
     );
 }
@@ -1947,6 +1975,8 @@ fn w210_a_caught_helper_that_writes_nothing_still_warns_3084() {
         (sets, "h a; if {[clock seconds]} {unset a}"),
         (sets, "if {[clock seconds]} {h a}"),
         (sets, "switch [clock seconds] 1 {h a}"),
+        (sets, "for {set i 0} {$i < 1} {unset a; incr i} {h a}"),
+        (sets, "for {} {1} {h a} {break}"),
     ] {
         let line = u64::try_from(procs.lines().count()).unwrap() + 2;
         cases.push((
@@ -1973,6 +2003,7 @@ fn w210_a_caught_helper_that_writes_nothing_still_warns_3084() {
     ));
     for caught in [
         "foreach i {1 2} {if {$i} {continue} else {continue}}; h a",
+        "for {set i 0} {$i < 1} {h a; incr i} {continue}",
         "catch {if {[clock seconds]} {error a} else {error b}}; h a",
     ] {
         cases.push((format!("{sets}catch {{{caught}}}\nputs $a\n"), vec![]));

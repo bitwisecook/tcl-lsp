@@ -144,8 +144,8 @@ scripts. Another test host or a cleanup phase leaves trace presence unknown.
    callee that certainly binds the name where its summary says anything of it.
    A command of the body that never completes ends what it reaches, and a
    later `unset` there takes the name back. A handler of a nested `try` counts
-   only where the body certainly leaves, or a handler takes its normal
-   completion too.
+   for certain only where it takes the completion code its body is known to
+   leave with.
 6. **Links and elements.** A link-only read reports only where the link
    fact is `Unbound`; a literal-element read only where the rung holds the
    element `Unbound` and no whole-array or computed write may define it; a
