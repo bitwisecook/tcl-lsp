@@ -121,6 +121,18 @@ foreach {label list} {full {k v} empty {} odd k open "\{"} {
     row namespace-proc-$label missing
 }
 
+# Only the array part of an element name has a namespace.
+foreach {label name} {
+    index a(no::x) index-root a(::x) rooted ::a(no::x)
+    both nosuch::a(k) both-index nosuch::a(::k) open no::x(
+} {
+    foreach {kind list} {full {k v} empty {} odd k} {
+        row element-$label-$kind [list array set $name $list]
+        proc element {} [list array set $name $list]
+        row element-proc-$label-$kind element
+    }
+}
+
 # 8.4 and 8.5 run the array trace before they count arguments.
 proc traced {name element op} {
     puts [list trace $name $element $op [uplevel 1 [list array exists $name]]]

@@ -525,14 +525,13 @@ fn make_array(interp: &mut Interp, name: &[u8], key: Option<&[u8]>) -> Result<()
 /// `array set arrayName {key value …}` — store each pair as an element.
 fn array_set(interp: &mut Interp, argv: &[*mut TclObj], compiled: bool) -> Code {
     let name = obj_bytes(argv[2]);
-    if !interp.parent_namespace_exists(&name) {
-        let linked = compiled && !obj_bytes(argv[3]).is_empty();
-        let name = String::from_utf8_lossy(&name);
-        return interp.report_cmd_error(array::set_namespace_error(&name, linked));
-    }
-    // An array-element name (`foo(bar)`) can't be the target of `array set`.
-    if crate::frame::split_array_ref(&name).1.is_some() {
-        return interp.report_variable_miss(VarOp::Set, &name, None, VarMiss::NotArray);
+    let linked = compiled && !obj_bytes(argv[3]).is_empty();
+    if let Some((message, code)) =
+        array::set_target_error_bytes(&name, linked, interp.runtime_version(), |base| {
+            interp.parent_namespace_exists(base)
+        })
+    {
+        return interp.error_with_code(&message, &code);
     }
     if compiled {
         if let Err(code) = make_array(interp, &name, None) {
