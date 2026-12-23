@@ -590,6 +590,11 @@ fn a_jump_in_a_word_leaves_the_loop() {
                 "",
             ),
             (
+                "foreach x {1 2} {set n 5; for {set i 0} {$i < 2} {break} {set n 6}; set m $n; set n 1}; puts $n$m",
+                "16",
+                "",
+            ),
+            (
                 "foreach i {1 2 3} {set n $i; set r [catch {break}]; set n 9}; puts $n",
                 "9",
                 "",
@@ -696,6 +701,8 @@ fn a_renamed_jump_or_link_is_the_command_it_runs() {
                 "6",
                 "rename break {}\nproc break {} {}",
             ),
+            ("eval upvar 0 z w; set z 1; set w 2; puts $z", "2", ""),
+            ("uplevel 0 upvar 0 z w; set z 1; set w 2; puts $z", "2", ""),
             (
                 "uv 0 z w; set z 1; set w 2; puts $z",
                 "2",
@@ -733,6 +740,7 @@ fn a_link_in_a_word_links_the_frame() {
     let globals = [
         "[if 1 {global g}]",
         "[eval {global g}]",
+        "[eval global g]",
         "[global g]",
         "[catch {global g}]",
         "[switch a {a {global g}}]",

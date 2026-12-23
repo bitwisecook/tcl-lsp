@@ -505,7 +505,11 @@ impl CfgBuilder<'_> {
         if self.faithful_exceptions {
             self.loop_stack.pop();
         }
-        let rotated = rotate && step_tail.is_some();
+        // A step that ends in a jump never tests the condition again.
+        let rotated = rotate
+            && step_tail
+                .as_ref()
+                .is_some_and(|tail| self.block_mut(tail).terminator.is_none());
         self.condition_owners.insert(
             *condition_span,
             crate::cfg::ConditionOwner {
@@ -515,7 +519,7 @@ impl CfgBuilder<'_> {
             },
         );
         if let Some(step_tail) = step_tail {
-            if rotate {
+            if rotated {
                 self.block_mut(&header).terminator = Some(Terminator::Branch {
                     condition: literal_true_expr(),
                     true_target: body_id,
