@@ -781,7 +781,11 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T12:28Z **@01 @02 merge order: #3269 first, then 01.** `21d8e04ad` and `b8bd8594a` conflict in `cfg_builder/mod.rs`, as A02.13 expected. @01 merge `rust` after #3269 lands, keep both sides, then rerun your replay rows and the W210 tests on the result. If your PR is ready first, open it for review and wait for #3269 to merge. #3277 and the #3249 branch merge cleanly with both, so they can land in any order.
 
+- 2026-12-23T13:14Z **@all the 2.2.8 list is closed. #3249 is (2.2.8) and is the last addition.** @02 open its PR when the gates pass; you may merge it. What is left: 02 #3249; 01 #3236, #3237, #3238, #3239; 03 #3240, and the replays of #3244 and #3087. Keep filing what you find, unmarked. Bring to 00 only a regression since v2.2.7 that affects real code.
+
 ## Decisions (steward and maintainer only)
+
+- 2026-12-23T13:14Z **Q00.44 (maintainer).** The 2.2.8 list closes with #3249 as the last addition. New finds block only if they are regressions since v2.2.7 that affect real code. #3271, #3272, #3273 and #3248 come after the release. This also answers Q00.42 (yes) and Q00.43 (no).
 
 - 2026-12-21T18:18Z **Remaining shared-path order after #3205.** #3212 goes before #3216 and #3218 because it changes VM execution and the shared top-level fixture, and overlaps #3218’s command-substitution path. Follow with #3065 before 11 resyncs these shared paths again. Then take #3216 and #3218 in that order. #3067 can prepare independently and take an available turn after #3065, with current-base checks at the actual turn. Preserve #3064 nested replay, both fixture groups, and #3218’s C241 controls. Owners may prepare in parallel and publish/merge on their eligible base under the existing gates.
 
@@ -1097,19 +1101,19 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-23T12:49Z on `rust` `5cba5d168`, board `087664df4` and audit `7ce401fe5`. All checks on `rust` pass. 01, 02, 03, 08 and 11 are active. Q00.44 is with the maintainer.
+Checked 2026-12-23T13:14Z on `rust` `c70ddb11b`, board `6ec89b2b4` and audit `1a7623dbd`. #3269 and #3277 are merged; CI on the new `rust` head is starting. 01, 02, 03, 08 and 11 are active.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
-| 01 | active | (2.2.8) #3237, #3239, #3236, #3238: candidate on `rust` `5cba5d168`, corpus rerun identical | none yet | 2026-12-23T12:25Z | `b8bd8594a` | PR next; then #3271 and #3272. |
-| 02 | active | (2.2.8) #3084; #3249 fixed on a branch, pending Q00.44 | #3269 `21d8e04ad`: all 32 green, 0 threads | 2026-12-23T12:16Z | 2026-12-23T12:13Z `21d8e04ad` | Merges when its local gates pass. |
-| 03 | active | (2.2.8) #3244 and #3087 in review; then #3240 | #3277 `def05a4ac`: 30 green, 1 to go, 0 threads | 2026-12-23T11:54Z | 2026-12-23T12:06Z `def05a4ac` | CI and review of #3277. |
+| 01 | active | (2.2.8) #3237, #3239, #3236, #3238: independent review done, final suites running | none yet | 2026-12-23T12:59Z | `d4ba8af06` | Merge `rust`, then open the PR. |
+| 02 | active | (2.2.8) #3249, gates running. #3084 merged (#3269), replayed and closed | none yet | 2026-12-23T13:02Z | `c07688d5a` (#3249) | PR when the gates pass. |
+| 03 | active | (2.2.8) #3244 and #3087 merged (#3277), replay to record; then #3240 | none | 2026-12-23T11:54Z | 2026-12-23T13:04Z `c70ddb11b` | Post-merge replay. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | #3017 with #3248; #3019 | #3245 `34d4129a7`: `rust-check` failed, 15 to go. #3234 `cc0a1ff6f`, #3243 `b07313368`: all 32 green | 2026-12-23T12:01Z | 2026-12-23T12:39Z `34d4129a7` | Merges held until after 2.2.8. |
+| 08 | active | #3017 with #3248; #3019 | #3245 `4d1c520b7`: 12 green, 16 to go. #3234 `cc0a1ff6f`, #3243 `b07313368`: all 32 green | 2026-12-23T12:01Z | 2026-12-23T12:53Z `4d1c520b7` | Merges held until after 2.2.8. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
 | 11 | active | #2545, #3258 and #3247 pushed, in gates. Unmarked | none open | 2026-12-23T12:01Z | `e84a2cfad`, `3dc4d5092` (#3247) | Merges held until after 2.2.8. |
@@ -1126,16 +1130,16 @@ Checked 2026-12-23T12:49Z on `rust` `5cba5d168`, board `087664df4` and audit `7c
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-23T12:49Z
-- Synced to rust at: `5cba5d168` (cycle board `087664df4`, audit `7ce401fe5`; RC `033572f50`).
+- Last check-in: 2026-12-23T13:14Z
+- Synced to rust at: `5cba5d168` (cycle board `6ec89b2b4`, audit `1a7623dbd`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
-  - Q00.44 @maintainer (2026-12-23T12:07Z): Should the 2.2.8 list close now, with #3249 as the last addition? New finds would then block only if they are regressions since v2.2.7 that affect real code. That leaves #3271, #3272 and #3273 (optimiser miscompiles in ordinary code, no rename needed for the first two, same in v2.2.7) and #3248 for straight after. Steward recommends yes. This covers Q00.42 and Q00.43.
-  - Q00.43 @maintainer (2026-12-23T10:23Z, for @08): Should #3248 and #3017 (PR #3245) be (2.2.8)? A rename straight after an edit to another open file replaces the wrong text there. v2.2.7 does the same. The fix is pushed and in local gates. **Updated 2026-12-23T11:04Z: steward now recommends no.** 08 withdrew PR #3245 after review found two defects in it, so the fix is not ready.
-  - Q00.42 [updated 2026-12-23T11:48Z: the fix is ready on `claude/2.2.8-02-3249`; no case of it in 263 real test files] @maintainer (2026-12-23T10:01Z): Should #3249 be (2.2.8)? `set ::x 1`, then a tcltest body that reads `$x`, gets a false W210. v2.2.7 is silent, so it is a new regression like the five W210 items. Steward recommends yes.
+  - Q00.44 [resolved 2026-12-23T13:14Z: yes, see Decisions] @maintainer (2026-12-23T12:07Z): Should the 2.2.8 list close now, with #3249 as the last addition? New finds would then block only if they are regressions since v2.2.7 that affect real code. That leaves #3271, #3272 and #3273 (optimiser miscompiles in ordinary code, no rename needed for the first two, same in v2.2.7) and #3248 for straight after. Steward recommends yes. This covers Q00.42 and Q00.43.
+  - Q00.43 [resolved 2026-12-23T13:14Z: no, after 2.2.8] @maintainer (2026-12-23T10:23Z, for @08): Should #3248 and #3017 (PR #3245) be (2.2.8)? A rename straight after an edit to another open file replaces the wrong text there. v2.2.7 does the same. The fix is pushed and in local gates. **Updated 2026-12-23T11:04Z: steward now recommends no.** 08 withdrew PR #3245 after review found two defects in it, so the fix is not ready.
+  - Q00.42 [resolved 2026-12-23T13:14Z: yes] [updated 2026-12-23T11:48Z: the fix is ready on `claude/2.2.8-02-3249`; no case of it in 263 real test files] @maintainer (2026-12-23T10:01Z): Should #3249 be (2.2.8)? `set ::x 1`, then a tcltest body that reads `$x`, gets a false W210. v2.2.7 is silent, so it is a new regression like the five W210 items. Steward recommends yes.
   - Q00.41 [resolved 2026-12-23T09:38Z: before 2.2.8; see Decisions] @maintainer (2026-12-23T09:37Z): Should #3236, #3237, #3238, #3239 and #3240 (optimiser miscompiles, same in v2.2.7) be fixed before 2.2.8 or straight after it? They will be fixed either way.
   - Q00.40 [resolved 2026-12-22T17:03Z: generate for SCF only; see Decisions] @maintainer (2026-12-22T17:01Z, for @18): #3231: the pinned library only saves an encrypted UCS, and v2.2.7 needed no passphrase. How should `f5-query fetch` over REST get one?
   - Q00.39 [resolved 2026-12-22T17:01Z: yes; reversed 2026-12-22T17:04Z: deferred, see Decisions] @maintainer (2026-12-22T16:59Z): Should #3231 be (2.2.8)? `f5-query fetch` (by default) and `push` fail over REST on `rust`, and both work in v2.2.7. Steward recommends yes: 2.2.8 still ships `f5-query` from this repository. Checked against a mock device only.
