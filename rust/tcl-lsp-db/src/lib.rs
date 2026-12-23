@@ -4190,7 +4190,6 @@ fn accumulate_event_substitutions(
     mut sites: Vec<tcl_compiler::analyser::EventSubstitutionCommand>,
 ) {
     use tcl_compiler::analyser::oo_method_frame_at;
-    use tcl_compiler::sccp::FoldTrust;
 
     if sites.is_empty() {
         return;
@@ -4207,7 +4206,7 @@ fn accumulate_event_substitutions(
         let method = (!is_irules && site.control_body_owners.is_some())
             .then(|| oo_method_frame_at(&analysis.global_scope, offset))
             .flatten();
-        let trust = if let Some(method) = method {
+        if let Some(method) = method {
             // The method analysis has already checked whether relative heads
             // can resolve through a receiver-selected namespace.
             let guarded = unit
@@ -4235,21 +4234,7 @@ fn accumulate_event_substitutions(
             {
                 return false;
             }
-            FoldTrust::ObservedBindings
-        } else if site
-            .control_body_owners
-            .iter()
-            .flat_map(|owners| owners.iter())
-            .filter_map(|owner| text.get(owner.as_range()))
-            .any(&runs_in_foreign_frame)
-        {
-            // Such a command is itself an unbounded mutation of the module, so
-            // the whole-module stance would never admit its body. As in a
-            // method, a rebinding behind a computed head is not seen here.
-            FoldTrust::ObservedBindings
-        } else {
-            FoldTrust::WholeModule
-        };
+        }
         // The commands before an owner in its chain are fixed by where it is
         // written, so the cached answer does not depend on the site.
         let mut named_frame = true;
@@ -4259,30 +4244,20 @@ fn accumulate_event_substitutions(
             .flat_map(|owners| owners.iter())
         {
             let head = text.get(owner.as_range()).unwrap_or_default();
-            let trusted = *owner_trust
-                .entry((*owner, trust == FoldTrust::ObservedBindings))
-                .or_insert_with(|| {
-                    let offset = named_frame.then_some(owner.start());
-                    completion_head_is_builtin(unit, analysis, head, offset, trust)
-                });
+            let trusted = *owner_trust.entry(*owner).or_insert_with(|| {
+                let offset = named_frame.then_some(owner.start());
+                completion_head_is_builtin(unit, analysis, head, offset)
+            });
             if !trusted {
                 return false;
             }
             named_frame &= !runs_in_foreign_frame(head);
         }
         text.get(site.head.as_range()).is_some_and(|head| {
-            if is_irules {
+            if is_irules || site.control_body_owners.is_none() {
                 unit.command_mutations.observed_binding_is_the_builtin(head)
-            } else if site.control_body_owners.is_none() {
-                unit.command_mutations.trusts(head)
             } else {
-                completion_head_is_builtin(
-                    unit,
-                    analysis,
-                    head,
-                    named_frame.then_some(offset),
-                    trust,
-                )
+                completion_head_is_builtin(unit, analysis, head, named_frame.then_some(offset))
             }
         })
     });
@@ -4297,12 +4272,14 @@ fn accumulate_event_substitutions(
 /// command bindings in its scope or `TclOO` namespace path cannot shadow it.
 /// With no `offset` the namespace is not known, so a binding in any namespace
 /// can.
+///
+/// Offering a name is not a source rewrite, so only bindings the module is seen
+/// to change withhold it; one computed command does not.
 fn completion_head_is_builtin(
     unit: &CompilationUnit,
     analysis: &AnalysisResult,
     head: &str,
     offset: Option<u32>,
-    trust: tcl_compiler::sccp::FoldTrust,
 ) -> bool {
     use tcl_compiler::analyser::{
         command_resolution_namespace_at, implicit_command_namespace_path_at,
@@ -4312,8 +4289,7 @@ fn completion_head_is_builtin(
     let unchanged = |namespace: &str| {
         let name = qualify(namespace, head);
         unit.command_mutations
-            .builtin_verdict(&name, trust)
-            .trusted()
+            .observed_binding_is_the_builtin(&name)
             && !analysis.all_procs.contains_key(&name)
             && !analysis.destroyed_commands.contains_key(&name)
     };

@@ -3382,6 +3382,19 @@ impl CommandSpec {
                 .any(|role| *role == ArgRole::LambdaLiteral)
     }
 
+    /// Whether this command concatenates its words into a script it runs at
+    /// once in the calling frame, as `eval` does. One braced word is then a
+    /// script whose text is known.
+    #[must_use]
+    pub fn runs_script_in_calling_frame(&self) -> bool {
+        self.traits
+            .contains(Traits::EVALUATES_CODE | Traits::SCRIPT_CONCATENATES_ARGS)
+            && !self.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME)
+            && self.body_kind == BodyKind::Plain
+            && self.body_scope.is_none()
+            && self.body_interpreter == BodyInterpreter::Current
+    }
+
     /// Whether any of this command's subcommands performs an irreversible
     /// operation.
     ///

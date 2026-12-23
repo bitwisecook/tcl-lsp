@@ -1204,6 +1204,78 @@ fn completion_3019_inside_unfinished_array_indices() {
 }
 
 #[test]
+fn completion_3019_inside_unfinished_expression_indices() {
+    assert_string_length_offered(
+        true,
+        &[
+            "if {$a([string le) > 1} {}\n",
+            "if {$a([string le} {}\n",
+            "puts [expr {1 + $a([string le}]\n",
+            "if {$x && ($y || $a([string le} {}\n",
+            "puts [expr {max(1, $a([string le}]\n",
+            "puts [expr {$x ? $a([string le}]\n",
+            "puts [expr {\"$a([string le}]\n",
+            "proc p {} {while {$a([string le} {}}\n",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "puts [expr {1 == {$a([string le}}]\n",
+            "puts [expr {$a(\\[string le}]\n",
+            "puts [expr {1 1 $a([string le}]\n",
+            "if {$a(x\n# old: [string le abc]\n} {}\n",
+        ],
+    );
+}
+
+#[test]
+fn completion_3019_inside_eval_bodies() {
+    assert_string_length_offered(
+        true,
+        &[
+            "eval {set c [string le abc]}\n",
+            "proc p {} {eval {set c [string le abc]}}\n",
+            "puts [eval {set c [string le abc]}]\n",
+            "if {1} {eval {if {1} {set c [string le abc]}}}\n",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "proc eval {args} {}\neval {set c [string le abc]}\n",
+            "eval {set c [string le abc]} {}\n",
+            "eval set c {[string le abc]}\n",
+            "namespace eval n {proc string {a b} {}\neval {set c [string le abc]}}\n",
+            "proc string {a b} {}\neval {set c [string le abc]}\n",
+        ],
+    );
+}
+
+/// One command whose script or target is computed does not withhold
+/// completion from the rest of the file.
+#[test]
+fn completion_3019_beside_a_dynamic_command() {
+    assert_string_length_offered(
+        true,
+        &[
+            "proc p {x} {uplevel 1 $x}\nset c [string le abc]\n",
+            "puts [apply {{} {set x 1}}]\nset c $a([string le])\n",
+            "proc p {} {uplevel {set x 1}}\nproc q {} {return [string le abc]}\n",
+            "proc p {x} {eval $x}\nif {1} {set c [string le abc]}\n",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "proc p {x} {uplevel 1 $x}\nrename string {}\nset c [string le abc]\n",
+            "eval {rename string {}}\nset c [string le abc]\n",
+            "uplevel #0 {proc string {a b} {}}\nset c [string le abc]\n",
+        ],
+    );
+}
+
+#[test]
 fn irule_clock_completes_inside_expression_3019() {
     assert_irule_clock_subcommands("when CLIENT_DATA {\n    if {[clock s] > 1} {}\n}\n", 1, 16);
     assert_irule_clock_subcommands(

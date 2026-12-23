@@ -2524,6 +2524,32 @@ fn capture_array_index_substitutions(
     );
 }
 
+/// The `$name(index` still being written at the end of an expression.
+///
+/// The text before it must read as an expression once an operand and any
+/// closers replace it, so a braced operand or a stray word yields nothing.
+fn open_expression_index(
+    inner: &str,
+    base: u32,
+    lexer_config: tcl_lexer::LexerConfig,
+    accepts: impl Fn(&str) -> bool,
+) -> Option<Token> {
+    let var = tcl_lexer::Lexer::with_config(inner, lexer_config)
+        .tokenise_all()
+        .ok()?
+        .into_iter()
+        .rfind(|token| !matches!(token.kind, TokenType::Eol | TokenType::Eof))
+        .filter(|token| token.kind == TokenType::Var && token.span.end() as usize == inner.len())?;
+    let before = inner.get(..var.span.start() as usize)?;
+    ["0", "0)", "0))", "0)))", "0:0", "\"", "\")"]
+        .iter()
+        .any(|rest| accepts(&format!("{before}{rest}")))
+        .then(|| Token {
+            span: Span::new(var.span.start() + base, var.span.end() + base),
+            ..var
+        })
+}
+
 /// Capture the substitutions a braced expression operand evaluates, including
 /// those in its array indices and quoted strings.
 fn capture_expr_substitutions(
@@ -2540,12 +2566,34 @@ fn capture_expr_substitutions(
     let profile = registry
         .profile()
         .unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
-    let substitutions =
-        tcl_syntax::expr::command_substitution_spans(inner, profile, lexer_config, |parsed| {
-            tcl_registry::expr_surface::RuntimeExprSurface::for_profile(profile)
-                .validate(parsed)
-                .is_ok()
-        })
+    let surface = tcl_registry::expr_surface::RuntimeExprSurface::for_profile(profile);
+    let accepted = |text: &str| {
+        let mut accepted = false;
+        let spans =
+            tcl_syntax::expr::command_substitution_spans(text, profile, lexer_config, |parsed| {
+                accepted = surface.validate(parsed).is_ok();
+                accepted
+            });
+        accepted.then_some(spans)
+    };
+    let Some(spans) = accepted(inner) else {
+        if let Some(var) =
+            open_expression_index(inner, base, lexer_config, |text| accepted(text).is_some())
+        {
+            let mut capture = capture;
+            capture.region_end = capture.region_end.min(base as usize + inner.len());
+            capture_array_index_substitutions(
+                source,
+                var,
+                registry,
+                lexer_config,
+                capture,
+                runtime_eval,
+            );
+        }
+        return;
+    };
+    let substitutions = spans
         .into_iter()
         .map(|span| {
             Token::with_content_offset(
@@ -2719,6 +2767,9 @@ fn bracket_control_body_owner(
         .map(tcl_dialect::DialectProfile::surface_query);
     let call = registry.resolve_call(command.name(), args, dialect)?;
     let spec = call.spec;
+    if call.sub.is_none() && args.len() == 1 && spec.runs_script_in_calling_frame() {
+        return Some(head);
+    }
     if call.sub.is_some()
         || spec.body_kind != BodyKind::Plain
         || spec.body_interpreter != BodyInterpreter::Current
