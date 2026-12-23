@@ -315,7 +315,7 @@ Rules
 
 This is a restart. The chunk's original release issues are merged and closed: do not redo them, but keep their regressions passing. Read section 03's handoff on the board first.
 
-Scope (in order). Both are (2.2.8), marked by the maintainer on 22 December (Q00.29). Each has a finished, gated candidate that needs a sync with `rust`, a PR, CI, review and a merged replay. Both merged cleanly with `rust` `1f5eb3ea6`. Continue the pushed branches and never rewrite them. Compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl.
+Scope (in order). All are (2.2.8), marked by the maintainer on 23 December. Section 03 lists any branch already started: continue it and never rewrite it. Compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl.
 1. (2.2.8) #3244: O109 deletes a store that a `switch` arm reads by name, and the rest of #3087 (O125 past a write in a nested decision header).
 2. (2.2.8) #3240: O119 packs `set` statements into `foreach` and changes `incr` overflow on Tcl 8.4.
 3. (2.2.8) #3236, #3237, #3238 and #3239: renamed or aliased builtins whose variable reads and writes are missed. Look for a shared cause first.
