@@ -136,6 +136,32 @@ pub fn render_static_string_word(value: &str) -> Option<String> {
     Some(format!("{{{value}}}"))
 }
 
+/// `value` as text for the inside of a `"…"` word, or of a `"…"` operand of an
+/// expression, that reads back as `value`.
+///
+/// The word may sit in a braced body, and Tcl counts that body's braces
+/// without looking at its quotes, so braces that do not balance are escaped
+/// too (#3307).
+#[must_use]
+pub fn quoted_text(value: &str) -> String {
+    let escape = |special: &[char]| {
+        let mut out = String::with_capacity(value.len());
+        for c in value.chars() {
+            if special.contains(&c) {
+                out.push('\\');
+            }
+            out.push(c);
+        }
+        out
+    };
+    let text = escape(&['\\', '"', '$', '[']);
+    if tcl_syntax::word_rules::whole_braced_word(&format!("{{{text}}}")).is_some() {
+        text
+    } else {
+        escape(&['\\', '"', '$', '[', '{', '}'])
+    }
+}
+
 /// Render a [`ConstValue`] (from the SCCP lattice) as Tcl source
 /// text. The float case delegates to [`format_tcl_value`] so the
 /// rendered value round-trips.
@@ -204,6 +230,21 @@ mod tests {
         assert!(!is_static_var_word("1abc"));
         assert!(!is_static_var_word("ab-cd"));
         assert!(!is_static_var_word("has space"));
+    }
+
+    #[test]
+    fn quoted_text_escapes_what_a_quoted_word_reads() {
+        for (value, want) in [
+            ("a b", "a b"),
+            ("a $b [c]", r"a \$b \[c]"),
+            (r#"a\b"c"#, r#"a\\b\"c"#),
+            ("{a} b", "{a} b"),
+            ("{", r"\{"),
+            ("}{", r"\}\{"),
+            (r"\{", r"\\\{"),
+        ] {
+            assert_eq!(quoted_text(value), want, "{value}");
+        }
     }
 
     #[test]

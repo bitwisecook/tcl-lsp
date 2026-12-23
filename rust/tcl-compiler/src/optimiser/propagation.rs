@@ -71,7 +71,7 @@ use tcl_registry::CommandRegistry;
 use super::helpers::expr_simplify::{
     NumericCtx, operand_types, sole_expr_body, try_unwrap_expr_in_expr,
 };
-use super::helpers::literals::{is_safe_word, is_static_var_word};
+use super::helpers::literals::{is_safe_word, is_static_var_word, quoted_text};
 use super::helpers::spans::{full_quoted_string_span, full_rewrite_span, line_delete_span};
 use super::{Optimisation, PassContext};
 
@@ -1564,10 +1564,7 @@ fn walk_statement(
         Statement::If {
             clauses, else_body, ..
         } => {
-            for c in clauses {
-                walk_script(ctx, cu, &c.body, constants, numeric, scope, depth + 1);
-            }
-            if let Some(b) = else_body {
+            for b in clauses.iter().map(|c| &c.body).chain(else_body) {
                 walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
             }
         }
@@ -1578,9 +1575,16 @@ fn walk_statement(
             walk_script(ctx, cu, next, constants, numeric, scope, depth + 1);
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
-        Statement::While { body, .. }
-        | Statement::Catch { body, .. }
-        | Statement::Foreach { body, .. } => {
+        // The list words are ordinary arguments of the loop command (#3306).
+        Statement::Foreach {
+            body, raw_tokens, ..
+        } => {
+            if let Some(tokens) = raw_tokens {
+                visit_call_tokens(ctx, tokens, constants);
+            }
+            walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
+        }
+        Statement::While { body, .. } | Statement::Catch { body, .. } => {
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
         Statement::Try {
@@ -1590,11 +1594,8 @@ fn walk_statement(
             ..
         } => {
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
-            for h in handlers {
-                walk_script(ctx, cu, &h.body, constants, numeric, scope, depth + 1);
-            }
-            if let Some(fb) = finally_body {
-                walk_script(ctx, cu, fb, constants, numeric, scope, depth + 1);
+            for b in handlers.iter().map(|h| &h.body).chain(finally_body) {
+                walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
             }
         }
         Statement::Switch {
@@ -2685,7 +2686,7 @@ fn visit_string_interpolation_cmd_subs(
             continue;
         }
         out.push_str(prefix);
-        out.push_str(&result);
+        out.push_str(&quoted_text(&result));
         last = range.end;
     }
     if last == 0 {
@@ -2915,9 +2916,17 @@ fn visit_string_interpolation(
     }
     let span = word.source().span;
     let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
-    let Some(rewritten) = substitute_dollar_refs(inside, constants, config, &|before, after| {
-        preserves_increment_dispatch(ctx, config, before, after)
-    }) else {
+    // An unquoted word's own `"` is literal, and would end the quoted word
+    // this writes.
+    let quoted = ctx.source.as_bytes().get(span.start() as usize) == Some(&b'"');
+    if !quoted && inside.contains('"') {
+        return;
+    }
+    let Some(rewritten) =
+        substitute_dollar_refs(inside, constants, config, ctx.dialect, &|before, after| {
+            preserves_increment_dispatch(ctx, config, before, after)
+        })
+    else {
         return;
     };
     if rewritten == inside {
@@ -2927,7 +2936,7 @@ fn visit_string_interpolation(
     // the opening-quote token (e.g. `"$` at 5..7). Extend to the
     // matching close quote so the rewrite target covers the full
     // string — otherwise we leave trailing `$b $c"` garbage.
-    let rewrite_span = if ctx.source.as_bytes().get(span.start() as usize) == Some(&b'"') {
+    let rewrite_span = if quoted {
         full_quoted_string_span(ctx.source, span)
     } else {
         let written = tcl_lexer::word_span_at(ctx.source, span);
@@ -2966,17 +2975,21 @@ fn substitute_dollar_refs(
     text: &str,
     constants: &std::collections::HashMap<String, String>,
     config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
     preserves_dispatch: &impl Fn(&str, &str) -> bool,
 ) -> Option<String> {
     let word = format!("\"{text}\"");
-    let rewritten = rewrite_var_refs(&word, constants, config, 0, preserves_dispatch)?;
+    let rewritten = rewrite_var_refs(&word, constants, (config, dialect), 0, preserves_dispatch)?;
     Some(rewritten.strip_prefix('"')?.strip_suffix('"')?.to_owned())
 }
 
 fn rewrite_var_refs(
     src: &str,
     constants: &std::collections::HashMap<String, String>,
-    config: tcl_lexer::LexerConfig,
+    (config, dialect): (
+        tcl_lexer::LexerConfig,
+        Option<&'static tcl_dialect::DialectProfile>,
+    ),
     cmd_depth: u32,
     preserves_dispatch: &impl Fn(&str, &str) -> bool,
 ) -> Option<String> {
@@ -3013,14 +3026,31 @@ fn rewrite_var_refs(
                 let close =
                     usize::from(tok.content_offset == 2 && src.get(start..end) != Some("${}"));
                 out.push_str(src.get(copied..start)?);
-                out.push_str(value);
+                // The variable's `$` ends a literal `$`, `$:` or escape before
+                // it (`$$name`, `\x4$digit`); its value could join one.
+                if out.ends_with('$')
+                    || out.ends_with("$:")
+                    || escape_would_absorb(&out, value, config, dialect)
+                {
+                    return None;
+                }
+                if cmd_depth == 0 {
+                    out.push_str(&quoted_text(value));
+                } else {
+                    out.push_str(value);
+                }
                 copied = end + close;
             }
             TokenType::Cmd => {
                 let inner = start + usize::from(tok.content_offset);
                 let script = sm.token_text(tok);
-                let rewritten =
-                    rewrite_var_refs(script, constants, config, cmd_depth + 1, preserves_dispatch)?;
+                let rewritten = rewrite_var_refs(
+                    script,
+                    constants,
+                    (config, dialect),
+                    cmd_depth + 1,
+                    preserves_dispatch,
+                )?;
                 if rewritten != script && preserves_dispatch(script, &rewritten) {
                     out.push_str(src.get(copied..inner)?);
                     out.push_str(&rewritten);
@@ -3292,7 +3322,7 @@ fn may_dispatch_native_increment(ctx: &PassContext<'_>, written: &str) -> bool {
 
 /// Return the variable name inside a `$var` or `${var}` word, or
 /// `None` if the text is not a simple var reference.
-fn simple_var_ref(text: &str) -> Option<&str> {
+pub(super) fn simple_var_ref(text: &str) -> Option<&str> {
     if let Some(rest) = text.strip_prefix("${") {
         return rest.strip_suffix('}').filter(|n| is_static_var_word(n));
     }
@@ -3327,7 +3357,7 @@ fn is_value_safe_bare_word(value: &str) -> bool {
 /// `return {Hello World}` instead of bailing. The quoter never fails —
 /// it always yields a word that re-evaluates to the literal `value` —
 /// so this is total.
-fn render_propagation_word(value: &str) -> String {
+pub(super) fn render_propagation_word(value: &str) -> String {
     if is_value_safe_bare_word(value) {
         value.to_owned()
     } else {
@@ -3654,7 +3684,7 @@ mod tests {
         constants: &std::collections::HashMap<String, String>,
         config: tcl_lexer::LexerConfig,
     ) -> Option<String> {
-        super::substitute_dollar_refs(text, constants, config, &|_, _| true)
+        super::substitute_dollar_refs(text, constants, config, None, &|_, _| true)
     }
 
     /// The `${…}` closer comes from the shared owner, so the constant this
