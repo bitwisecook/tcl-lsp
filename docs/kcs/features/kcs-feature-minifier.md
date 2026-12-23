@@ -54,6 +54,7 @@ In addition to basic minification:
 - **Scopes containing a dynamic-barrier command** (`global`, `upvar`, `uplevel`, `eval`, `variable`, `trace`, `vwait`, `tkwait`, …) or a variable-name introspection (`info locals`, `info vars`, `info exists`, …) are never renamed.
 - **Code or a name that is not written in place blocks its scope.**  `if 1 $body`, `if 1 "puts \$x"`, `expr $a+$b`, `subst`, `set $name 1` and `foreach {*}$words` can use any local by its old name, so nothing in that scope is renamed. With `--isolated` they also keep global and procedure names. Brace expressions and bodies to let their scope compact.
 - **A variable is renamed only when every word that spells it changes.**  A new name is never one the scope already reads, defined or not.
+- **A procedure is renamed only when no other word spells its name.**  A callback (`after 0 name 1`, `lsort -command "name"`), a list word or a qualified definition (`proc ns::name`) keeps it.
 - **`upvar` / `uplevel` block every scope**: they reach a caller frame chosen at runtime, so any proc's locals may be observed by name while one exists.
 - **Code the analyser cannot see blocks every scope too**: a command defined in another file, a computed `$cmd`, a sourced file, or a stubbed command that does not state `-frame own` or `-frame none` ([stubs](../kcs-howto-annotate-commands-with-stubs.md)) may run `uplevel 1 {set v …}` itself, or add an execution trace that does. With `foo` defined elsewhere as `uplevel 1 {set longname 2}`, `proc p {} {set longname 1; foo; return $longname}` returns 2 on Tcl 8.4 to 9.1, and returned 1 once `longname` was renamed, so no variable is renamed while such a command appears anywhere in the script.
 - A variable whose name is the bare target of a read-modify-write (`incr`/`append`/`lappend`/`lset`) or destroy (`unset`) command keeps its name everywhere.
@@ -199,6 +200,8 @@ proc unsafe {} {global myvar;set myvar 42}
 
 - The compact tier's observability analysis is static and conservative: any command the registry marks as reflecting names, evaluating dynamic code, or crossing frames disables renaming for the affected scopes.  Scripts that use such commands heavily compress less; they never break.
 - Aggressive mode's alias variables cannot be proven absent from the *hosting* interpreter's frames — only from the script itself.  That is why the tier is documented as behaviour-changing.
+- Tcl's own usage message for a renamed procedure shows the short parameter names (`should be "f a"`).
+- An iRule gets no alias variables: its top level cannot run `set`.
 - `isolated` is a user assertion, not something the tool verifies: only pass it for scripts with no external callers (e.g. a self-contained iRule event body or a standalone script).
 
 ## Operational context

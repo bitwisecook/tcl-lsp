@@ -20,7 +20,7 @@
 //! pinned `tclsh` release it runs on.
 
 use tcl_dialect::{DialectProfile, TclVersion};
-use tcl_lsp_core::minify::{minify_tcl_aggressive, minify_tcl_compact};
+use tcl_lsp_core::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
 use tcl_registry::model::ingress::static_context_for;
 use tcl_test_support::{run_script_utf8, witness_tclsh};
 
@@ -37,11 +37,18 @@ type Program = (TclVersion, &'static str);
 
 #[derive(Clone, Copy)]
 enum Tier {
+    Default,
     Compact,
     Isolated,
     Aggressive,
 }
 
+const EVERY: &[Tier] = &[
+    Tier::Default,
+    Tier::Compact,
+    Tier::Isolated,
+    Tier::Aggressive,
+];
 const RENAMES: &[Tier] = &[Tier::Compact, Tier::Isolated];
 const AGGRESSIVE: &[Tier] = &[Tier::Aggressive];
 
@@ -60,6 +67,7 @@ fn assert_same_behaviour(tiers: &[Tier], programs: &[Program]) {
             let original = run(source);
             for tier in tiers {
                 let minified = match tier {
+                    Tier::Default => minify_tcl(source, dialect, registry),
                     Tier::Compact => minify_tcl_compact(source, dialect, false, registry).0,
                     Tier::Isolated => minify_tcl_compact(source, dialect, true, registry).0,
                     Tier::Aggressive => {
@@ -255,12 +263,12 @@ fn options_tested_by_spelling_are_kept() {
         &[
             (
                 V8_5,
-                r#"puts [clock scan 03/02/2001 -format %d/%m/%Y -gmt 1]
-puts [clock add 0 1 day -gmt 1][clock format 0 -format %Y -gmt 1 -locale C]"#,
+                r"puts [clock scan 03/02/2001 -format %d/%m/%Y -gmt 1]
+puts [clock add 0 1 day -gmt 1][clock format 0 -format %Y -gmt 1 -locale C]",
             ),
             (
                 V8_6,
-                r#"puts [zlib gunzip [zlib gzip hello] -headerVar h]; puts [info exists h]"#,
+                r"puts [zlib gunzip [zlib gzip hello] -headerVar h]; puts [info exists h]",
             ),
         ],
     );
@@ -275,19 +283,19 @@ fn words_of_a_rebound_command_are_kept() {
         &[
             (
                 V8_4,
-                r#"proc t {} {lsort -integer -unique x}
+                r"proc t {} {lsort -integer -unique x}
 proc lsort args {puts $args}
-t"#,
+t",
             ),
             (
                 V8_4,
-                r#"namespace eval qq {proc t {} {string length x}; proc string args {puts $args}; t}"#,
+                r"namespace eval qq {proc t {} {string length x}; proc string args {puts $args}; t}",
             ),
             (
                 V8_4,
-                r#"proc lsearch args {puts $args}
+                r"proc lsearch args {puts $args}
 puts [info args lsearch];puts [info args lsearch];puts [info args lsearch];puts [info args lsearch]
-lsearch -exact -sorted"#,
+lsearch -exact -sorted",
             ),
             (
                 V8_4,
@@ -297,23 +305,23 @@ lsort -integer -unique x"#,
             ),
             (
                 V8_4,
-                r#"interp alias {} lsort {} mine
+                r"interp alias {} lsort {} mine
 proc mine args {puts $args}
-lsort -integer -unique x"#,
+lsort -integer -unique x",
             ),
             (
                 V8_4,
-                r#"namespace eval qq {}
+                r"namespace eval qq {}
 set ns ::qq
 proc ${ns}::lsort args {puts $args}
-namespace eval qq {lsort -integer -unique x}"#,
+namespace eval qq {lsort -integer -unique x}",
             ),
             (
                 V8_5,
-                r#"set m [namespace ensemble configure dict -map]
+                r"set m [namespace ensemble configure dict -map]
 dict set m replaceall ::tcl::dict::replace
 namespace ensemble configure dict -map $m
-puts [dict replace {a 1} a 2]"#,
+puts [dict replace {a 1} a 2]",
             ),
         ],
     );
@@ -328,25 +336,25 @@ fn aliases_resolve_in_every_frame() {
         &[
             (
                 V8_6,
-                r#"oo::class create C
+                r"oo::class create C
 oo::define C method m {} {puts longvalue; puts longvalue; puts longvalue; puts longvalue; puts longvalue}
-[C new] m"#,
+[C new] m",
             ),
             (
                 V8_6,
-                r#"oo::class create C {constructor {} {puts longvalue; puts longvalue; puts longvalue; puts longvalue}; destructor {puts longvalue;puts longvalue}}
-[C new] destroy"#,
+                r"oo::class create C {constructor {} {puts longvalue; puts longvalue; puts longvalue; puts longvalue}; destructor {puts longvalue;puts longvalue}}
+[C new] destroy",
             ),
             (
                 V8_6,
-                r#"oo::class create C {self method mm {} {puts longvalue; puts longvalue; puts longvalue; puts longvalue}}
-C mm"#,
+                r"oo::class create C {self method mm {} {puts longvalue; puts longvalue; puts longvalue; puts longvalue}}
+C mm",
             ),
             (
                 V8_6,
-                r#"oo::class create C {method alphabet {} {puts 1}}
+                r"oo::class create C {method alphabet {} {puts 1}}
 oo::define C {export alphabet; unexport alphabet; export alphabet; unexport alphabet; export alphabet}
-[C new] alphabet"#,
+[C new] alphabet",
             ),
             (
                 V8_4,
@@ -355,8 +363,8 @@ puts "hello world abc"; puts "hello world abc"; puts "hello world abc"; puts $a"
             ),
             (
                 V8_5,
-                r#"proc p {} {after 1 {puts longvalue; puts longvalue; puts longvalue; puts longvalue; set ::d 1}; vwait ::d; uplevel #0 {puts longvalue}}
-p"#,
+                r"proc p {} {after 1 {puts longvalue; puts longvalue; puts longvalue; puts longvalue; set ::d 1}; vwait ::d; uplevel #0 {puts longvalue}}
+p",
             ),
         ],
     );
@@ -382,8 +390,8 @@ p"#,
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 3; puts [subst {a$long}]}
-p"#,
+                r"proc p {} {set long 3; puts [subst {a$long}]}
+p",
             ),
             (
                 V8_4,
@@ -397,43 +405,43 @@ p"#,
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 3; set body {puts $long}; if 1 $body}
-p"#,
+                r"proc p {} {set long 3; set body {puts $long}; if 1 $body}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 7; set body {puts $long$item}; foreach item {1 2} $body}
-p"#,
+                r"proc p {} {set long 7; set body {puts $long$item}; foreach item {1 2} $body}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 7; set cond {$long==7}; if $cond {puts yes}}
-p"#,
+                r"proc p {} {set long 7; set cond {$long==7}; if $cond {puts yes}}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 7; set cond {$long+1}; puts [expr $cond]}
-p"#,
+                r"proc p {} {set long 7; set cond {$long+1}; puts [expr $cond]}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {body} {set long 7; if 1 $body}
-p {puts $long}"#,
+                r"proc p {body} {set long 7; if 1 $body}
+p {puts $long}",
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 7; set body {puts $long}; catch $body}
-p"#,
+                r"proc p {} {set long 7; set body {puts $long}; catch $body}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 0; set arms {a {puts $long}}; switch a $arms}
-p"#,
+                r"proc p {} {set long 0; set arms {a {puts $long}}; switch a $arms}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 0; set body {puts $long}; switch a a $body}
-p"#,
+                r"proc p {} {set long 0; set body {puts $long}; switch a a $body}
+p",
             ),
             (
                 V8_4,
@@ -442,19 +450,19 @@ p"#,
             ),
             (
                 V8_6,
-                r#"proc p {} {set long 0; set body {puts $long}; try $body}
-p"#,
+                r"proc p {} {set long 0; set body {puts $long}; try $body}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 3; if 1 puts\ \$long}
-p"#,
+                r"proc p {} {set long 3; if 1 puts\ \$long}
+p",
             ),
             (
                 V8_4,
-                r#"set long 3
+                r"set long 3
 set body {puts $long}
-if 1 $body"#,
+if 1 $body",
             ),
         ],
     );
@@ -469,64 +477,64 @@ fn computed_variable_names_find_their_variable() {
         &[
             (
                 V8_4,
-                r#"proc p {} {set long 7; set name long; puts [set $name]}
-p"#,
+                r"proc p {} {set long 7; set name long; puts [set $name]}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 7; set name long; set $name 8; puts $long}
-p"#,
+                r"proc p {} {set long 7; set name long; set $name 8; puts $long}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 7; set name long; incr $name; puts $long}
-p"#,
+                r"proc p {} {set long 7; set name long; incr $name; puts $long}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 7; set name long; foreach $name {1 2} {}; puts $long}
-p"#,
+                r"proc p {} {set long 7; set name long; foreach $name {1 2} {}; puts $long}
+p",
             ),
             (
                 V8_5,
-                r#"proc p {} {set long 7; set name long; lassign {1} $name; puts $long}
-p"#,
+                r"proc p {} {set long 7; set name long; lassign {1} $name; puts $long}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set result 7; set name result; catch {expr 1} $name; puts $result}
-p"#,
+                r"proc p {} {set result 7; set name result; catch {expr 1} $name; puts $result}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set found x; set name found; regexp a(b) ab -> $name; puts $found}
-p"#,
+                r"proc p {} {set found x; set name found; regexp a(b) ab -> $name; puts $found}
+p",
             ),
             (
                 V8_5,
-                r#"proc p {} {set long x; set nm long; switch -regexp -matchvar $nm -- abc {a(b) {puts $long}}; puts $long}
-p"#,
+                r"proc p {} {set long x; set nm long; switch -regexp -matchvar $nm -- abc {a(b) {puts $long}}; puts $long}
+p",
             ),
             (
                 V8_6,
-                r#"proc p {} {set msg 1; set opts 2; set names {msg opts}; try {error a} on error $names {puts $msg}}
-p"#,
+                r"proc p {} {set msg 1; set opts 2; set names {msg opts}; try {error a} on error $names {puts $msg}}
+p",
             ),
             (
                 V9_0,
-                r#"proc p {} {set long x; set nm long; encoding convertto -failindex $nm ascii abc; puts $long}
-p"#,
+                r"proc p {} {set long x; set nm long; encoding convertto -failindex $nm ascii abc; puts $long}
+p",
             ),
             (
                 V8_5,
-                r#"proc p {} {set long 1; set a {long 5}; set {*}$a; puts $long}
-p"#,
+                r"proc p {} {set long 1; set a {long 5}; set {*}$a; puts $long}
+p",
             ),
             (
                 V8_4,
-                r#"set long 3
+                r"set long 3
 set name long
-puts [set $name]"#,
+puts [set $name]",
             ),
         ],
     );
@@ -542,18 +550,18 @@ fn a_rename_reaches_every_spelling() {
         &[
             (
                 V8_5,
-                r#"proc p {} {set long x; switch -regexp -matchvar long -indexvar other -- abc {a(b) {puts $long$other}}; puts $long}
-p"#,
+                r"proc p {} {set long x; switch -regexp -matchvar long -indexvar other -- abc {a(b) {puts $long$other}}; puts $long}
+p",
             ),
             (
                 V9_0,
-                r#"proc p {} {set long x; encoding convertto -failindex long ascii abc; puts $long}
-p"#,
+                r"proc p {} {set long x; encoding convertto -failindex long ascii abc; puts $long}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set a: 5; set x [catch {puts $a:} m]; puts $x$m${a:}}
-p"#,
+                r"proc p {} {set a: 5; set x [catch {puts $a:} m]; puts $x$m${a:}}
+p",
             ),
             (
                 V8_4,
@@ -562,28 +570,28 @@ p"#,
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 5; puts [catch {puts $a} m]; puts $long; puts [catch {set b} m]; puts [catch {set c} m]}
-p"#,
+                r"proc p {} {set long 5; puts [catch {puts $a} m]; puts $long; puts [catch {set b} m]; puts [catch {set c} m]}
+p",
             ),
             (
                 V8_4,
-                r#"proc p {} {set long 5; puts [info loc]; puts [info ex long]}
-p"#,
+                r"proc p {} {set long 5; puts [info loc]; puts [info ex long]}
+p",
             ),
             (
                 V8_5,
-                r#"proc p {} {set d [dict create alpha 1]; dict with d {incr alpha}; return $d}
-puts [p]"#,
+                r"proc p {} {set d [dict create alpha 1]; dict with d {incr alpha}; return $d}
+puts [p]",
             ),
             (
                 V8_5,
-                r#"proc p {d} {set second 4; dict with d {set alpha $second; puts $alpha}; return $d}
-puts [p {alpha 1 beta 2}]"#,
+                r"proc p {d} {set second 4; dict with d {set alpha $second; puts $alpha}; return $d}
+puts [p {alpha 1 beta 2}]",
             ),
             (
                 V8_5,
-                r#"proc p {d} {dict update d alpha second {set second 9}; return $d}
-puts [p {alpha 1 beta 2}]"#,
+                r"proc p {d} {dict update d alpha second {set second 9}; return $d}
+puts [p {alpha 1 beta 2}]",
             ),
         ],
     );
@@ -604,16 +612,16 @@ if 1 longname"#,
             ),
             (
                 V8_4,
-                r#"proc mycompare {x y} {string compare $x $y}
+                r"proc mycompare {x y} {string compare $x $y}
 puts [lsort -command mycompare {b a}]
 set cc mycompare
-puts [lsort -command $cc {b a}]"#,
+puts [lsort -command $cc {b a}]",
             ),
             (
                 V8_4,
-                r#"proc longname {} {error zz}
+                r"proc longname {} {error zz}
 puts [catch longname]
-puts [catch longname m]$m"#,
+puts [catch longname m]$m",
             ),
             (
                 V8_4,
@@ -624,21 +632,21 @@ if 1 ${n}name"#,
             ),
             (
                 V8_4,
-                r#"proc longname {} {return 1}
+                r"proc longname {} {return 1}
 set c {[longname]}
 if $c {puts yes}
-puts [expr $c+1]"#,
+puts [expr $c+1]",
             ),
             (
                 V8_4,
-                r#"proc longname {} {return 1}
-puts [subst {[longname]}]"#,
+                r"proc longname {} {return 1}
+puts [subst {[longname]}]",
             ),
             (
                 V8_4,
-                r#"proc longname {} {puts hi}
+                r"proc longname {} {puts hi}
 puts [catch a m]$m; puts [catch {b} m]$m
-longname"#,
+longname",
             ),
         ],
     );
@@ -677,5 +685,155 @@ fn code_written_in_place_is_still_renamed() {
     assert!(
         minified.contains("set a 4;if {$a>3} {puts \"other $a\"}"),
         "{minified}"
+    );
+}
+
+/// Code that runs in another frame leaves this one free to compact.
+#[test]
+fn code_computed_for_another_frame_bars_no_local() {
+    let dialect = DialectProfile::find("tcl9.0").expect("release dialect");
+    let registry = static_context_for("tcl9.0").commands();
+    for body in [
+        "after 0 [list g $item]",
+        "fileevent stdin readable [list g $item]",
+        "proc $item {} $item",
+        "apply $item 1",
+    ] {
+        let source = format!("proc p {{}} {{set item 1; {body}}}\n");
+        let (minified, _) = minify_tcl_compact(&source, dialect, false, registry);
+        assert!(minified.contains("{set a 1;"), "{minified}");
+    }
+}
+
+/// #3351: a backslash-newline separates the words of an expression.
+#[test]
+fn an_expression_can_continue_on_the_next_line() {
+    use TclVersion::{V8_4, V8_5};
+    assert_same_behaviour(
+        EVERY,
+        &[
+            (
+                V8_4,
+                "proc p {a b} {\n    if {$a \\\n        && $b} {return yes}\n    return no\n}\nputs [p 1 1][p 1 0]\n",
+            ),
+            (
+                V8_4,
+                "proc p {a b} {\n    while {$a\\\n<\\\n  $b} {incr a}\n    return [expr {$a +\\\n -1}]\n}\nputs [p 1 4]\n",
+            ),
+            (
+                V8_4,
+                "proc p {a} {expr {$a eq \"x\\\n   y\" ? {b\\\n c} : [string length \\\n $a]}}\nputs [p {x y}][p abc]\n",
+            ),
+            (
+                V8_5,
+                "proc p {a} {expr {$a \\\n in \\\n {1 2}}}\nputs [p 1][p 3]\n",
+            ),
+        ],
+    );
+}
+
+/// #3352: an iRule's top level only declares, so it cannot set an alias.
+#[test]
+fn an_irule_gets_no_alias_variables() {
+    let dialect = DialectProfile::find("f5-irules").expect("iRules dialect");
+    let registry = static_context_for("f5-irules").commands();
+    let call = " log local0. [HTTP::uri]\n log local0. {a long repeated string}\n";
+    let source = format!("when HTTP_REQUEST {{\n{}}}\n", call.repeat(8));
+    let minified = minify_tcl_aggressive(&source, dialect, false, registry).source;
+    assert!(minified.starts_with("when HTTP_REQUEST"), "{minified}");
+    assert!(!minified.contains("$::"), "{minified}");
+}
+
+/// #3325: a script that runs in another frame shares no variable with the
+/// procedure that schedules it.
+#[test]
+fn a_script_for_another_frame_keeps_the_names_it_uses() {
+    use TclVersion::{V8_4, V8_6, V9_1};
+    assert_same_behaviour(
+        RENAMES,
+        &[
+            (
+                V8_4,
+                "proc f {} {set status 1; after 1 {set status 0; set ::done 1}; puts $status}\nf\nvwait done\nputs $::status\n",
+            ),
+            (
+                V8_4,
+                "set value 1\nnamespace eval q {set value 4}\nputs $value\n",
+            ),
+            (
+                V8_4,
+                "set longglobal 5\nnamespace eval q {lappend a 7}\nputs $longglobal\n",
+            ),
+            (V8_4, "set tcl_precision 3\nputs [expr {1.0/3}]\n"),
+            (
+                V8_4,
+                "set errorInfo zz\ncatch {error boo}\nputs [string range $errorInfo 0 2]\n",
+            ),
+            (
+                V8_6,
+                "proc f {} {set value 0; try {error x} {*}{on error {m o} {set value 1}}; puts $value}\nf\n",
+            ),
+            (
+                V9_1,
+                "proc gen {} {set count 7; yield; yield}\ncoroutine nxt gen\nproc p {} {set count 1; puts [coroprobe nxt set count]; puts $count}\np\n",
+            ),
+        ],
+    );
+}
+
+/// #3325: a parameter is renamed where the list spells it, or not at all.
+#[test]
+fn parameters_and_locals_with_unusual_spellings_survive() {
+    use TclVersion::V8_4;
+    assert_same_behaviour(
+        RENAMES,
+        &[
+            (V8_4, "proc f {\"alpha\" beta} {puts $alpha$beta}\nf 1 2\n"),
+            (V8_4, "proc f {al\\x70ha beta} {puts $alpha$beta}\nf 1 2\n"),
+            (
+                V8_4,
+                "proc f {{{my par} 3} beta} {puts ${my par}$beta}\nf 1 2\n",
+            ),
+            (
+                V8_4,
+                "proc f {} {catch {error x} {my var}; unset {my var}; puts [info exists {my var}]}\nf\n",
+            ),
+        ],
+    );
+}
+
+/// #3325: a procedure keeps its name when a word that is not a call spells it.
+#[test]
+fn procedure_names_in_callbacks_are_kept() {
+    use TclVersion::{V8_4, V8_5, V8_6};
+    assert_same_behaviour(
+        &[Tier::Isolated],
+        &[
+            (
+                V8_4,
+                "namespace eval qq {}\nproc qq::value x {puts $x}\nqq::value 3\n",
+            ),
+            (
+                V8_4,
+                "proc cmpfn {x y} {expr {$x-$y}}\nputs [lsort -command \"cmpfn\" {3 1 2}]\n",
+            ),
+            (
+                V8_4,
+                "proc value {x y} {puts $x$y}\nafter 0 value 3 4\nafter 200 {set done 1}\nvwait done\n",
+            ),
+            (
+                V8_4,
+                "namespace eval qq {proc gamma {} {alpha}}\nproc alpha {} {puts 1}\nqq::gamma\nnamespace eval qq {proc alpha {} {puts 2}}\nqq::gamma\n",
+            ),
+            (
+                V8_5,
+                "proc tcl::mathfunc::sum3 {a b c} {expr {$a+$b+$c}}\nputs [expr {sum3(1,2,3)}]\n",
+            ),
+            (
+                V8_5,
+                "proc cmpfn {x y} {expr {$x-$y}}\nputs [lsort {*}{-command cmpfn} {3 1 2}]\n",
+            ),
+            (V8_6, "proc gen {x} {puts $x}\ncoroutine {*}{zz gen 1}\n"),
+        ],
     );
 }
