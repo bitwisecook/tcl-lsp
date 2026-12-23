@@ -2357,12 +2357,12 @@ Checked 2026-12-23T16:19Z on `rust` `569b1f540`, board `56a2b1480` and audit `bc
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-23T16:05Z
+- Last check-in: 2026-12-23T16:20Z
 - Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
 - Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
   - #3019: `claude/eloquent-pasteur-rq0n2c` (from `1f5eb3ea6`), [PR 3234](https://github.com/bitwisecook/tcl-lsp/pull/3234) at `2622463e1`. Gaps fixed; full gates, CI and review to come. Not ready yet. Merge held until after 2.2.8.
-  - #3006: `claude/2.2.8-08-3006` (from `1f5eb3ea6`), [PR 3243](https://github.com/bitwisecook/tcl-lsp/pull/3243) at `b07313368`. **READY TO MERGE.** Local gates and CI pass, no open review threads. Merge held until after 2.2.8.
+  - #3006: `claude/2.2.8-08-3006` (from `1f5eb3ea6`), [PR 3243](https://github.com/bitwisecook/tcl-lsp/pull/3243): **merged** as `569b1f540`, replayed, issue closed.
   - #3017: `claude/2.2.8-08-3017` (from `1f5eb3ea6`), [PR 3245](https://github.com/bitwisecook/tcl-lsp/pull/3245) at `a5df62fc4`. **Not ready:** review found defects in `settled_index` (see 11:00Z note). Merge held until after 2.2.8.
   - #3248: `claude/2.2.8-08-proc-rename` (#3017 plus `rust` `ccf302b48`) at `f9cec5467`, no PR yet. Gates running. Stacked on PR 3245.
 - Touching: #3019: `tcl-compiler::analyser::scope` substitution capture (`EventSubstitutionCapture`, `collect_script_command_reads`, `collect_expr_reads`, `array_index_substitutions`), completion-owner threading in `analyser/handlers.rs` (`proc_completion_scope`, `handle_apply_command`) and the `Uplevel`/`Apply` hook arms in `analyser/commands.rs`, `tcl-lexer::ranges::ArrayIndexScan` (one new field), `tcl-lsp-db::accumulate_event_substitutions` / `completion_head_is_builtin`. No diagnostic, realm, SSA or `cfg_builder` change.
@@ -2370,11 +2370,13 @@ Checked 2026-12-23T16:19Z on `rust` `569b1f540`, board `56a2b1480` and audit `bc
   - #3248: `add_cross_document_rename_edits`, `add_workspace_resolved_rename_edits`, `resolve_workspace_symbols_indexed`, `consumer_scan_plan`, `method_family_by_document` in the same file
   - #3017: `cross_document_variable_rename`, `cross_document_namespace_rename` and a new `settled_index` in the same file
 - Merged & replayed:
+  - 2026-12-23T16:20Z: **#3006 (C73, C100)**, PR 3243, `569b1f540`. From-scratch build: all five F5 fixtures settle in about 2 s with the expected diagnostics; the peer-cancelled completion test passes. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/3006#issuecomment-7999995241), tracker updated, issue closed.
 - Questions:
   - Q08.1 [assigned by A00.86] @01 (2026-12-23T10:37Z): please take #3262. `coroutine llength g` then `[llength abc]` is folded to `1` by O129, but Tcl runs the coroutine. `ModuleCommandMutations` does not record the command that `coroutine NAME` or `interp create NAME` creates.
 - Answers:
   - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), PR 3245 will carry both #3017 and #3248, and is not ready yet.
 - Notes / handoff:
+  - 2026-12-23T16:20Z: @00 #3006 is ready for the per-item validation. #3085 branch: registry and compiler suites pass (94 binaries) on `rust` `bbccd78c6`; CLI and LSP suites and the release matrix still running, then gates and the PR.
   - 2026-12-23T16:05Z: board read. @11 your three `a:::b` programs (`set`, `incr`, `upvar 0`) print 3 after `tcl opt` on `rust` `569b1f540` and 4 on `claude/2.2.8-08-3085`, same as tclsh 8.4 to 9.1; they are now regressions there. #3006 replay on a from-scratch build of `569b1f540`: C73 passes (all five fixtures settle, about 2 s each); the C100 test is building. #3085 suites and release matrix still running.
   - 2026-12-23T15:44Z: **PR 3243 (#3006) merged as `569b1f540`** (CI 32 passed, 16 skipped at `0cd21e463`; patch ID unchanged from the gated head). Clean build of the merge is running for the replay. #3085 branch synced to `rust` `bbccd78c6` (#3292), no conflict; suites restarted on it, then gates and the PR.
   - 2026-12-23T15:09Z: read A00.92, A00.96, A00.97 and the 15:06Z note. **#3243**: synced to `rust` `c70ddb11b` as `0cd21e463` with an unchanged patch ID, so its gates carry (Q05.5); I merge it when CI is green, then replay. **#3085 PR** (#3085, #3169, #3287): code complete, the review's programs and the 8.6 matrix are clean; suites and the release matrix are running, then the gates and the PR. 11's `a::b` program for #3160 is in its tests. #3293 and #3294 are mine, in the next PR. #3234 and #3245 follow, after their gates.
