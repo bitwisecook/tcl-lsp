@@ -30,7 +30,7 @@ use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_lexer::{Span, Token, TokenType};
+use tcl_lexer::{LexerConfig, Span, Token, TokenType};
 use tcl_registry::clause_grammar::{ClauseTiming, LoopPhase};
 use tcl_registry::spec::{CaseListSpec, CommandSpec};
 use tcl_registry::substitution::SubstitutionKinds;
@@ -46,7 +46,7 @@ use tcl_syntax::word_rules::WordValueRules;
 use super::read_verdict::ReadFrame;
 use crate::analyser::Analyser;
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
-use crate::expr_ast::{BinOp, ExprNode, UnaryOp, expr_text};
+use crate::expr_ast::{BinOp, ExprNode, UnaryOp, expr_text, quoted_string_body};
 use crate::realm::HeadVerdict;
 use crate::segmenter::{
     SegmentedCommand, flatten_case_list_clauses, segment_commands_with_offset_and_config,
@@ -1661,15 +1661,16 @@ impl<'a> Guards<'a> {
             let scripts = self.scripts(spec, &command, &words).into_iter();
             let substituted = self.substitutions(spec, &command, &words).into_iter();
             let scripts = scripts
-                .map(|script| (script, true))
-                .chain(substituted.map(|script| (script, false)));
-            for ((word, script), evaluated) in scripts {
+                .map(|(word, script)| (word, script, None))
+                .chain(substituted.map(|(word, script, runs)| (word, script, Some(runs))));
+            for (word, script, substituted) in scripts {
+                let evaluated = substituted.is_none();
                 let inner = out.scopes.len();
                 let procedure = evaluated && role == Role::Procedure;
                 let runs = if !certain {
                     Certain::Nothing
-                } else if !evaluated {
-                    self.substituted_certainty(words[word])
+                } else if let Some(runs) = substituted {
+                    runs
                 } else if spec.is_some() && declares_namespace {
                     Certain::All
                 } else {
@@ -1712,16 +1713,6 @@ impl<'a> Guards<'a> {
         }
     }
 
-    /// How much of a bracketed script of `word`, of a command certain to run,
-    /// is. A braced word is an expression, which may not reach it.
-    fn substituted_certainty(&self, word: Span) -> Certain {
-        if self.slice(word).starts_with('{') {
-            Certain::Nothing
-        } else {
-            Certain::Eager
-        }
-    }
-
     /// Index `definer`, `command`, under what it defines.
     fn define(
         &self,
@@ -1754,36 +1745,64 @@ impl<'a> Guards<'a> {
             .collect()
     }
 
-    /// The bracketed scripts `command` substitutes, each with the word it is in.
+    /// The bracketed scripts `command` substitutes, each with the word it is in
+    /// and how much of it is certain to run where `command` is.
     fn substitutions(
         &self,
         spec: Option<&CommandSpec>,
         command: &SegmentedCommand,
         words: &[Span],
-    ) -> Vec<(usize, Span)> {
+    ) -> Vec<(usize, Span, Certain)> {
+        let head = &command.texts[0];
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
         let expressions = spec.map_or_default(|_| {
             self.registry
-                .arg_indices_for_role(&command.texts[0], &args, ArgRole::Expr)
+                .arg_indices_for_role(head, &args, ArgRole::Expr)
         });
+        let template = spec
+            .and_then(|_| self.registry.substitutions_performed(head, &args))
+            .is_some_and(|kinds| kinds.commands);
+        let config = self.analyser.lexer_config();
         let mut scripts = Vec::new();
         for (index, &word) in words.iter().enumerate().skip(1) {
             let spelled = self.slice(word);
-            if !spelled.contains('[')
-                || (spelled.starts_with('{') && !expressions.contains(&(index - 1)))
-            {
+            let braced = spelled.starts_with('{');
+            let expression = expressions.contains(&(index - 1));
+            if !spelled.contains('[') || (braced && !expression && !template) {
                 continue;
             }
-            let mut from = 0;
             let text = unbraced(spelled);
-            for script in command_subst_texts_with_config(text, self.analyser.lexer_config()) {
+            let texts = command_subst_texts_with_config(text, config);
+            let reached: Vec<String> = if !braced {
+                texts.clone()
+            } else if !expression {
+                // One may end a template early, and a computed option may keep
+                // it from running any.
+                let known = (1..index).all(|index| self.name_word(command, index).1);
+                texts.iter().take(usize::from(known)).cloned().collect()
+            } else if expressions.first() == Some(&(index - 1)) {
+                let expr = crate::parse_expr_for_profile(text, self.registry.profile());
+                let mut reached = Vec::new();
+                always_substituted(&expr, config, 0, &mut reached);
+                reached
+            } else {
+                Vec::new()
+            };
+            let mut from = 0;
+            for script in texts {
                 let Some(at) = spelled[from..].find(&format!("[{script}]")) else {
                     continue;
                 };
                 let start = from + at + 1;
                 from = start + script.len();
+                let runs = if reached.contains(&script) {
+                    Certain::Eager
+                } else {
+                    Certain::Nothing
+                };
                 if let (Ok(start), Ok(end)) = (u32::try_from(start), u32::try_from(from)) {
-                    scripts.push((index, Span::new(word.start() + start, word.start() + end)));
+                    let span = Span::new(word.start() + start, word.start() + end);
+                    scripts.push((index, span, runs));
                 }
             }
         }
@@ -2040,6 +2059,34 @@ fn constraint_read<'t>(spec: &CommandSpec, args: &'t [String]) -> Option<&'t str
     let value = symbol.requires_arg.map(usize::from)?;
     let name = args.get(usize::from(symbol.name_arg))?;
     (args.len() <= value).then_some(name.as_str())
+}
+
+/// The bracketed scripts that evaluating `expr` always runs.
+fn always_substituted(expr: &ExprNode, config: LexerConfig, depth: u32, scripts: &mut Vec<String>) {
+    if MAX_EXPR_NODE_DEPTH.exceeded(depth) {
+        return;
+    }
+    let mut operand = |expr: &ExprNode| always_substituted(expr, config, depth + 1, scripts);
+    match expr {
+        ExprNode::Binary { op, left, right } => {
+            operand(left);
+            if !matches!(op, BinOp::And | BinOp::WordAnd | BinOp::Or | BinOp::WordOr) {
+                operand(right);
+            }
+        }
+        ExprNode::Unary { operand: inner, .. } => operand(inner),
+        ExprNode::Ternary { condition, .. } => operand(condition),
+        ExprNode::Call { args, .. } => args.iter().for_each(operand),
+        ExprNode::Command { text, .. } => {
+            scripts.extend(command_subst_texts_with_config(text, config));
+        }
+        ExprNode::String { text, .. } => {
+            if let Some(body) = quoted_string_body(text) {
+                scripts.extend(command_subst_texts_with_config(body, config));
+            }
+        }
+        _ => {}
+    }
 }
 
 /// Whether word `index` of `command` is all in braces.

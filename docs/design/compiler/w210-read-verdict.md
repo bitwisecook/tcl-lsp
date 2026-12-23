@@ -79,7 +79,8 @@ that value uses, uses the variable. Code behind a condition constant in
 itself gives no such evidence; code behind an existence test does, since
 that is what is in question. The walk is a dependency search, not an
 evaluation. Where it cannot tell which value is in force it stays silent: a
-value only one branch replaces, one element of a list or dictionary, or a
+value only one branch replaces, a write an earlier command in the same `catch`
+or template may prevent, one element of a list or dictionary, or a
 negation other than `![info exists x]`. It does not look through command
 aliases, renames, traces or sourced files. A constraint that holds only where the
 variable is unset, or that says nothing of it, leaves the read alone, as does

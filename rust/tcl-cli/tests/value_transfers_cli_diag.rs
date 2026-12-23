@@ -2285,6 +2285,11 @@ fn w210_a_bracketed_script_runs_with_its_command_3144() {
             "set y [info exists ::x]; ::tcltest::test a d -body {} -result [set y 1]; TC c $y",
             true,
         ),
+        ("TC c [info exists x]; subst {[TC c 1]}", true),
+        ("TC c [info exists x]; subst -nocommands {[TC c 1]}", false),
+        ("TC c [info exists x]; expr {1 + [TC c 1]}", true),
+        ("TC c [info exists x]; if {[TC c 1]} {}", true),
+        ("TC c [info exists x]; expr {0 && [TC c 1]}", false),
         ("TC c [info exists x]; set i {[unset x]}", false),
         (
             "TC c [info exists x]; expr {[info exists q] ? [unset x] : 1}",
