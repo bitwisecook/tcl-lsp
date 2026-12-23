@@ -2952,6 +2952,10 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
             body("set :::x 1; puts $x", vec![]),
             body("puts $x; set ::x 1", vec![(3, 6)]),
             body("set ::x 1; unset ::x; puts $x", vec![(3, 28)]),
+            body("set ::x 1; if {$argc} {unset ::x}; puts $::x", vec![(3, 41)]),
+            body("set x 1; if {$argc} {unset x}; puts $::x", vec![(3, 37)]),
+            body("set ::x 1; if {$argc} {unset ::x; set ::x 2}; puts $::x", vec![]),
+            body("if {$argc} {set ::x 1}; puts $::x", vec![]),
             // A loop condition reads either spelling's value.
             body("set ::go 0; while {$::go} {set z 1}; puts $z", vec![(3, 43)]),
             body("set go 0; while {$::go} {set z 1}; puts $z", vec![(3, 41)]),

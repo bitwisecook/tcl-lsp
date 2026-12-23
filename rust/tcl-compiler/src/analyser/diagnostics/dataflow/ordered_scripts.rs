@@ -375,8 +375,10 @@ impl Reads<'_> {
             return;
         };
         let fact = self.at(facts, name);
-        // Code the module cannot see is taken to set a global by its full name.
-        let shared = tcl_syntax::naming::is_qualified(name.as_bytes());
+        // Code the module cannot see is taken to set a global by its full name,
+        // unless the script itself unset it on some path.
+        let shared = tcl_syntax::naming::is_qualified(name.as_bytes())
+            && !facts.unbound.contains(globalless(name));
         if fact == Existence::Unbound || (fact == Existence::MayBound && !shared) {
             self.first
                 .entry(name.to_owned())
