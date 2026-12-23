@@ -245,6 +245,7 @@
 4	tcl-cli::cli	test	tcl-cli	cli
 4	tcl-cli::irules_regexp_about	test	tcl-cli	irules_regexp_about
 4	tcl-cli::regex_correctness	test	tcl-cli	regex_correctness
+1	tcl-cli::global_readers_cli_opt	test	tcl-cli	global_readers_cli_opt
 1	tcl-cli::loop_headers_cli_opt	test	tcl-cli	loop_headers_cli_opt
 4	tcl-cli::script_reads_cli_opt	test	tcl-cli	script_reads_cli_opt
 4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli
