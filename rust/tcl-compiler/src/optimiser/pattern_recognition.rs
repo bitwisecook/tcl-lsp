@@ -163,7 +163,8 @@ fn detect_multi_set_packing(ctx: &mut PassContext<'_>, script: &Script, last: La
         .is_some_and(|profile| matches!(profile.name, "tcl8.5" | "tcl8.6"));
     let splits_integers = ctx
         .dialect
-        .is_none_or(|profile| profile.vm_runtime_version == tcl_dialect::TclVersion::V8_4);
+        .and_then(|profile| profile.runtime_base)
+        .is_none_or(|release| release == tcl_dialect::TclVersion::V8_4);
     let stmts = match (script.statements.as_slice(), last) {
         ([rest @ .., _], LastValue::Used) => rest,
         (all, _) => all,
@@ -697,6 +698,7 @@ mod tests {
         for value in ["1", "-1", "0x1f", "010", "9223372036854775807"] {
             let source = format!("set a {value}; set b y; set c z; puts $c");
             assert!(!packs(&source, "tcl8.4"), "{source}");
+            assert!(!packs(&source, "tcl"), "{source}");
             assert!(packs(&source, "tcl8.6"), "{source}");
         }
         assert!(packs("set a 1.5; set b y; set c z; puts $c", "tcl8.4"));
