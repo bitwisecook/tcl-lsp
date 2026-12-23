@@ -130,10 +130,47 @@ pub fn render_static_string_word(value: &str) -> Option<String> {
     if is_safe_word(value) {
         return Some(value.to_owned());
     }
-    if value.contains(['{', '}', '\\', '\n', '\r']) {
+    if value.contains(['{', '}', '\\', '\n']) || value.contains(REREAD_BY_SOURCE) {
         return None;
     }
     Some(format!("{{{value}}}"))
+}
+
+/// The characters `source` does not hand on as they stand in the file: it
+/// reads a carriage return as a newline and stops at a Ctrl-Z.
+pub(crate) const REREAD_BY_SOURCE: [char; 2] = ['\r', '\x1a'];
+
+/// `value` as text for the inside of a `"…"` word, or of a `"…"` operand of an
+/// expression, that reads back as `value`.
+///
+/// The word may sit in a braced body, and Tcl counts that body's braces
+/// without looking at its quotes, so braces that do not balance are escaped
+/// too (#3307).
+#[must_use]
+pub fn quoted_text(value: &str) -> String {
+    let escape = |special: &[char]| {
+        let mut out = String::with_capacity(value.len());
+        for c in value.chars() {
+            match c {
+                '\r' => out.push_str("\\r"),
+                // Three octal digits, which end the escape in every release.
+                '\x1a' => out.push_str("\\032"),
+                _ => {
+                    if special.contains(&c) {
+                        out.push('\\');
+                    }
+                    out.push(c);
+                }
+            }
+        }
+        out
+    };
+    let text = escape(&['\\', '"', '$', '[']);
+    if tcl_syntax::word_rules::whole_braced_word(&format!("{{{text}}}")).is_some() {
+        text
+    } else {
+        escape(&['\\', '"', '$', '[', '{', '}'])
+    }
 }
 
 /// Render a [`ConstValue`] (from the SCCP lattice) as Tcl source
@@ -204,6 +241,21 @@ mod tests {
         assert!(!is_static_var_word("1abc"));
         assert!(!is_static_var_word("ab-cd"));
         assert!(!is_static_var_word("has space"));
+    }
+
+    #[test]
+    fn quoted_text_escapes_what_a_quoted_word_reads() {
+        for (value, want) in [
+            ("a b", "a b"),
+            ("a $b [c]", r"a \$b \[c]"),
+            (r#"a\b"c"#, r#"a\\b\"c"#),
+            ("{a} b", "{a} b"),
+            ("{", r"\{"),
+            ("}{", r"\}\{"),
+            (r"\{", r"\\\{"),
+        ] {
+            assert_eq!(quoted_text(value), want, "{value}");
+        }
     }
 
     #[test]
