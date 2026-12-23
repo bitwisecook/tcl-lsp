@@ -2219,7 +2219,24 @@ impl<'a> CfgBuilder<'a> {
         // guard stop folding. A dynamic read's effect on dead-store
         // elimination is already owned by `dynamic_names.reads`, which
         // abstains for the whole function.
-        for r in role_reads.names {
+        let bodies = &replayed.as_ref().unwrap_or(embedded).body_commands;
+        let certain = (!bodies.is_empty()).then(|| {
+            crate::ir_helpers::variable_read_effects_from_commands(
+                written
+                    .iter()
+                    .copied()
+                    .filter(|words| !bodies.contains(words)),
+                self.registry,
+            )
+            .names
+        });
+        let (role_reads, body_reads): (Vec<_>, Vec<_>) =
+            role_reads.names.into_iter().partition(|name| {
+                certain
+                    .as_ref()
+                    .is_none_or(|certain| certain.contains(name))
+            });
+        for r in role_reads {
             if !reads.contains(&r) {
                 reads.push(r);
             }
@@ -2227,7 +2244,9 @@ impl<'a> CfgBuilder<'a> {
         let beside = self.read_beside_writes(&embedded_extras, |scanner| {
             crate::ir_helpers::statement_substituted_reads(stmt, embedded, scanner, self.registry)
         });
-        for name in beside.into_iter().chain(self.protected_writes(embedded)) {
+        let mut protected = self.protected_writes(embedded);
+        protected.retain(|name| embedded_extras.contains(name));
+        for name in beside.into_iter().chain(protected) {
             if !reads.contains(&name) {
                 reads.push(name);
             }
@@ -2239,6 +2258,7 @@ impl<'a> CfgBuilder<'a> {
                 .computed_key_reads
                 .into_iter()
                 .chain(observed)
+                .chain(body_reads)
                 .collect(),
             opaque_global: embedded_opaque_global,
             unseen: unseen || rebound.runs_script,
