@@ -322,7 +322,7 @@ Scope (in order). Both are (2.2.8), marked by the maintainer on 22 December (Q00
 
 #3230, #3229 and #3235 are merged, replayed and closed.
 
-Do not widen either PR to the recorded neighbours: the O119 `foreach` packing rows on Tcl 8.4, computed whole-variable names, and renames onto an occupied builtin name. File those as unmarked issues after a duplicate search.
+Fix problems you find, following the 23 December decision: a defect outside the PR gets its own issue (after a duplicate search), an owner and its own PR.
 
 Post-RC, not in this restart: #3095, #3221 and the open miscompiles in the Unassigned pool.
 
