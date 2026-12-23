@@ -23879,6 +23879,13 @@ impl Backend {
             .get(uri.as_str())
             .cloned()
             .unwrap_or_else(|| vec![Self::STANDALONE_SEED.to_owned()]);
+        // The analysis the diagnostics publish will index.
+        if Self::is_standalone_view(&seeds)
+            && let Some(analysis) = self.db_file_analysis(uri).await
+        {
+            index.replace_document(uri.as_str(), &analysis);
+            return;
+        }
         let resource = self.resource_analyser_inputs(Some(uri)).await;
         let Some(views) = self
             .collect_rehomed_seeds(
@@ -24136,8 +24143,12 @@ impl Backend {
             let resource = resource.clone();
             let dialect = doc.dialect.clone();
             let path = uri.as_str().to_owned();
+            let pack_key = self.spec_packs().await.key;
             move |text: &str, seed: &str| {
-                let mut analyser = resource.clone().apply(Analyser::new());
+                let mut analyser = resource
+                    .clone()
+                    .apply(Analyser::new())
+                    .with_pack_overlay(pack_key);
                 let analysis = if seed == Self::STANDALONE_SEED {
                     analyser.analyse(text, &dialect)
                 } else {
@@ -49954,6 +49965,106 @@ proc p {} {
         edit(4, "namespace eval ::fresh {}\n").await;
         let refusal = rename(18).await.expect_err("the namespace exists");
         assert!(refusal.message.contains("already exists"), "{refusal:?}");
+    }
+
+    /// A private view is read under the workspace's packs, like the slot it
+    /// stands in for: a reference inside a class that a pack command defines must
+    /// survive both an edit and a `source`-site view.
+    #[tokio::test]
+    async fn namespace_variable_rename_reads_live_views_under_the_packs_3017() {
+        let packs = tcl_spectcl::pack::load_in_memory(vec![(
+            tcl_spectcl::PackFile::new(
+                tcl_spectcl::Tier::Workspace,
+                std::path::PathBuf::from("/rename-3017/.tcl-lsp/mylib.tclspec"),
+                tcl_spectcl::discovery::Origin::DotDir,
+                None,
+            ),
+            "speclib mylib 1.0 {\n    command mytype {\n        arity 2\n        \
+             arg 1 -role Body\n        definition_body snit\n    }\n}\n"
+                .to_owned(),
+        )]);
+        assert!(packs.notices.is_empty(), "{:#?}", packs.notices);
+        let _registry = tcl_spectcl::install::registry_for_dialect_with_packs("tcl8.6", &packs);
+        let packs = Arc::new(packs);
+        let declaration = "namespace eval ::pkg { variable version 1 }\n";
+        let reference = "mytype w {\n    method m {} {puts $::pkg::version}\n}\n";
+
+        let mut missed = Vec::new();
+        for sourced in [false, true] {
+            let backend = test_backend();
+            *backend.spec_packs.lock().await = PublishedPackSet {
+                seq: 1,
+                packs: Arc::clone(&packs),
+            };
+            // Diagnostics would republish the edited slot behind the test.
+            backend
+                .feature_toggles
+                .lock()
+                .await
+                .set
+                .insert("diagnostics".to_owned(), false);
+            backend.sync_db_config().await;
+            let declaring = Uri::from_str("file:///rename-3017/pack-a.tcl").unwrap();
+            let peer = Uri::from_str("file:///rename-3017/pack-b.tcl").unwrap();
+            register(&backend, &declaring, declaration).await;
+            if sourced {
+                let main = Uri::from_str("file:///rename-3017/pack-main.tcl").unwrap();
+                register(
+                    &backend,
+                    &main,
+                    "namespace eval ::app { source pack-b.tcl }\n",
+                )
+                .await;
+                register(&backend, &peer, reference).await;
+            } else {
+                register(&backend, &peer, "set unrelated 1\n").await;
+                backend
+                    .did_change(DidChangeTextDocumentParams {
+                        text_document:
+                            tower_lsp_server::ls_types::VersionedTextDocumentIdentifier {
+                                uri: peer.clone(),
+                                version: 2,
+                            },
+                        content_changes: vec![
+                            tower_lsp_server::ls_types::TextDocumentContentChangeEvent {
+                                range: None,
+                                range_length: None,
+                                text: reference.to_owned(),
+                            },
+                        ],
+                    })
+                    .await;
+            }
+            backend
+                .db_set_source(&peer, reference, "tcl8.6".to_owned())
+                .await;
+            let indexed = backend.db_file_analysis(&peer).await.expect("analysed");
+            let mut index = core_workspace_index::WorkspaceIndex::new();
+            index.add_document(peer.as_str(), &indexed);
+            assert_eq!(index.variable_refs_of("::pkg::version", "").len(), 1);
+            let changes = backend
+                .rename(RenameParams {
+                    text_document_position: TextDocumentPositionParams {
+                        text_document: TextDocumentIdentifier {
+                            uri: declaring.clone(),
+                        },
+                        position: Position {
+                            line: 0,
+                            character: 32,
+                        },
+                    },
+                    new_name: "fresh".to_owned(),
+                    work_done_progress_params: WorkDoneProgressParams::default(),
+                })
+                .await
+                .expect("the rename is allowed")
+                .and_then(|edit| edit.changes)
+                .unwrap_or_default();
+            if !changes.contains_key(&declaring) || !changes.contains_key(&peer) {
+                missed.push((sourced, changes));
+            }
+        }
+        assert!(missed.is_empty(), "(sourced, edits): {missed:?}");
     }
 
     /// A buffer kept out of the index never publishes, so it must not hold a
