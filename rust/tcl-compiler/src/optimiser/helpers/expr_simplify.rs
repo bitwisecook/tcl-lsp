@@ -582,6 +582,7 @@ pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
 /// substituting a constant into `expr` text. Delegates to
 /// [`is_numeric_string`] — the same Tcl-number grammar, not a locally
 /// re-implemented Rust-`str::parse` approximation.
+#[must_use]
 pub fn is_numeric_literal(text: &str) -> bool {
     is_numeric_string_in_every_release(text)
 }

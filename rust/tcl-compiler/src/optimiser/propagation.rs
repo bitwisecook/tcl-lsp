@@ -1564,10 +1564,7 @@ fn walk_statement(
         Statement::If {
             clauses, else_body, ..
         } => {
-            for c in clauses {
-                walk_script(ctx, cu, &c.body, constants, numeric, scope, depth + 1);
-            }
-            if let Some(b) = else_body {
+            for b in clauses.iter().map(|c| &c.body).chain(else_body) {
                 walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
             }
         }
@@ -1597,11 +1594,8 @@ fn walk_statement(
             ..
         } => {
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
-            for h in handlers {
-                walk_script(ctx, cu, &h.body, constants, numeric, scope, depth + 1);
-            }
-            if let Some(fb) = finally_body {
-                walk_script(ctx, cu, fb, constants, numeric, scope, depth + 1);
+            for b in handlers.iter().map(|h| &h.body).chain(finally_body) {
+                walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
             }
         }
         Statement::Switch {
