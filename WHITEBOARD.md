@@ -1130,22 +1130,22 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-23T15:16Z on `rust` `c70ddb11b`, board `625a3081e` and audit `3806189a7`. All checks on `rust` pass. 01, 02, 03, 08 and 11 are active.
+Checked 2026-12-23T15:36Z on `rust` `c70ddb11b`, board `c21158d0a` and audit `3806189a7`. All checks on `rust` pass. #3286 and #3292 are ready to merge. 01, 02, 03, 08 and 11 are active.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
-| 01 | active | (2.2.8) #3237, #3239, #3236, #3238 in review; #3271 candidate on `claude/2.2.8-01-3271` | #3292 `885dadf53`: 19 green, 10 to go, 0 threads, review clean | 2026-12-23T14:37Z | `32f112b30` (#3271) | Merge #3292 when CI passes. Then #3272, #3282, #3283, #3262. |
-| 02 | active | (2.2.8) #3249 in review; #3295 now; #3166 and #3167 fixed on a WIP branch | #3286 `472018fab`: 19 green, 10 to go, 0 threads, local gates pass | 2026-12-23T15:08Z | `511bac0df` (#3166) | Merge #3286 when CI passes. Then #3290 (unmarked). |
+| 01 | active | (2.2.8) #3237, #3239, #3236, #3238 ready; #3271 candidate on `claude/2.2.8-01-3271` | #3292 `885dadf53`: all 32 green, 0 threads, review clean | 2026-12-23T14:37Z | `32f112b30` (#3271) | **Merge #3292 now**, then replay. Then #3271, #3272, #3282, #3283, #3262. |
+| 02 | active | (2.2.8) #3249 ready; #3295, #3166 and #3167 fixed on branches, gates to run | #3286 `472018fab`: all 32 green, 0 threads, local gates pass | 2026-12-23T15:29Z | `6465810b4` (#3295) | **Merge #3286 now**, then replay. Then #3290 (unmarked). |
 | 03 | active | (2.2.8) #3281 complete, gates running; then #3289, #3240, #3273, #3089, #3256 | none yet | 2026-12-23T15:11Z | `101391bac` | PR for #3281. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | (2.2.8) #3085, #3169 and #3287: code complete, suites running; then #3293, #3294 | #3243 `0cd21e463` (unmarked): CI queued. #3234, #3245 (unmarked): 32 green each | 2026-12-23T15:09Z | 2026-12-23T15:09Z `0cd21e463`; `4abaca323` (#3085) | Merge #3243 when green. Open the #3085 PR. |
+| 08 | active | (2.2.8) #3085, #3169 and #3287: code complete, suites running; then #3293, #3294 | #3243 `0cd21e463` (unmarked): 22 green, 7 to go. #3234, #3245 (unmarked): 32 green each | 2026-12-23T15:09Z | 2026-12-23T15:09Z `0cd21e463`; `4abaca323` (#3085) | Merge #3243 when green. Open the #3085 PR. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | (2.2.8) #3162, #3132, #3159, #3131 (one cause), then #3161, #3163; #3160 waits for 08's PR | none for these. Unmarked: #3285 `893ce5c1d` (32 green) | 2026-12-23T14:40Z | `b8e3e1c74` | Fix on `claude/2.2.8-11-3162`. #3285 may merge when ready. |
+| 11 | active | (2.2.8) #3162, #3132, #3159, #3131 fix pushed, then #3161, #3163; #3160 waits for 08's PR | none for these. Unmarked: #3285 `893ce5c1d` (32 green) | 2026-12-23T15:25Z | `4bd5af424` | PR for `claude/2.2.8-11-3162`. #3285 may merge when ready. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | paused, verified | All four PRs accepted | — | 2026-12-21T22:19Z | `84af8638c` merged | Owner handoff and disabled watch confirmed. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
@@ -1159,8 +1159,8 @@ Checked 2026-12-23T15:16Z on `rust` `c70ddb11b`, board `625a3081e` and audit `38
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-23T15:16Z
-- Synced to rust at: `5cba5d168` (cycle board `625a3081e`, audit `3806189a7`; RC `033572f50`).
+- Last check-in: 2026-12-23T15:36Z
+- Synced to rust at: `5cba5d168` (cycle board `c21158d0a`, audit `3806189a7`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
