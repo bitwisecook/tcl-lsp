@@ -4556,7 +4556,7 @@ fn apply_may_binding_transition(
                     bindings.replace(key, BTreeSet::from([binding]));
                 }
             } else {
-                bindings.mark_opaque_binding_mutation();
+                bindings.mark_unnameable_rebinding_subject();
             }
         }
         CommandBindingTransition::Unknown { .. } => bindings.mark_unnameable_rebinding_subject(),
@@ -5724,7 +5724,9 @@ impl ModuleCommandMutations {
     /// name; a `package require` or a computed head is not one.
     #[must_use]
     pub(crate) fn keeps_proc_binding(&self, proc_name: &str) -> bool {
-        self.observed_proc_binding(proc_name) && !self.has_unnameable_rebinding_subject()
+        self.observed_proc_binding(proc_name)
+            && !self.several_targets.contains(&nqn(proc_name))
+            && !self.has_unnameable_rebinding_subject()
     }
 
     /// Whether a `rename` or `interp alias` in the module names a command
