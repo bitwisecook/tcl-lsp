@@ -39,6 +39,7 @@ use super::upvar_info::lower_frame_body;
 use crate::command_binding::{ModuleCommandBindings, ResolvedCommandTarget};
 use crate::ir::{Procedure, Script, Statement};
 use crate::ir_helpers::{ExecutionNamespace, nested_execution_bodies};
+use crate::registry_invocation::{EffectiveInvocationWord, effective_command_arguments};
 
 /// Stands for a script that is computed: a call of a computed command.
 const COMPUTED_SCRIPT: &str = "{*}$_";
@@ -149,7 +150,22 @@ impl<'r> Frame<'r> {
         for stmt in &script.statements {
             if let Some(command_namespace) = statement_command_namespace(stmt, namespace) {
                 let aliases = self.aliases;
+                let values = written_values(stmt, self.registry);
                 aliases.for_each_resolved_invocation(stmt, command_namespace, |target, words| {
+                    let arguments = words.arguments();
+                    let prepended = arguments.len().saturating_sub(values.len());
+                    let arguments: Vec<_> = (0..arguments.len())
+                        .filter_map(|index| {
+                            let written = index
+                                .checked_sub(prepended)
+                                .and_then(|index| values.get(index)?.as_deref());
+                            written.map_or_else(
+                                || arguments.get(index),
+                                |value| Some(InvocationWord::Literal(value)),
+                            )
+                        })
+                        .collect();
+                    let words = InvocationWords::structured(words.head(), &arguments);
                     self.invocation(target, words, command_namespace);
                 });
                 let embedded: Vec<_> = self
@@ -281,6 +297,28 @@ impl<'r> Frame<'r> {
             });
         }
     }
+}
+
+/// The value of each argument of `stmt` that substitutes nothing. A quoted
+/// script with an escape in it (`if 1 "puts \$b"`) is as known as a braced one.
+fn written_values(stmt: &Statement, registry: &CommandRegistry) -> Vec<Option<String>> {
+    let (Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. }) = stmt else {
+        return Vec::new();
+    };
+    let Some(tokens) = tokens else {
+        return Vec::new();
+    };
+    effective_command_arguments(
+        tokens,
+        &crate::dynamic_names::lexer_config_for(registry),
+        WordValueRules::of_profile(registry.profile()),
+    )
+    .into_iter()
+    .map(|word| match word {
+        EffectiveInvocationWord::Literal(value) => Some(value),
+        _ => None,
+    })
+    .collect()
 }
 
 /// Each argument as the registry reads it, a computed one as an empty word.
