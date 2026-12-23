@@ -130,11 +130,15 @@ pub fn render_static_string_word(value: &str) -> Option<String> {
     if is_safe_word(value) {
         return Some(value.to_owned());
     }
-    if value.contains(['{', '}', '\\', '\n', '\r']) {
+    if value.contains(['{', '}', '\\', '\n']) || value.contains(REREAD_BY_SOURCE) {
         return None;
     }
     Some(format!("{{{value}}}"))
 }
+
+/// The characters `source` does not hand on as they stand in the file: it
+/// reads a carriage return as a newline and stops at a Ctrl-Z.
+pub(crate) const REREAD_BY_SOURCE: [char; 2] = ['\r', '\x1a'];
 
 /// `value` as text for the inside of a `"…"` word, or of a `"…"` operand of an
 /// expression, that reads back as `value`.
@@ -147,10 +151,17 @@ pub fn quoted_text(value: &str) -> String {
     let escape = |special: &[char]| {
         let mut out = String::with_capacity(value.len());
         for c in value.chars() {
-            if special.contains(&c) {
-                out.push('\\');
+            match c {
+                '\r' => out.push_str("\\r"),
+                // Three octal digits, which end the escape in every release.
+                '\x1a' => out.push_str("\\032"),
+                _ => {
+                    if special.contains(&c) {
+                        out.push('\\');
+                    }
+                    out.push(c);
+                }
             }
-            out.push(c);
         }
         out
     };

@@ -462,8 +462,11 @@ fn report_load_forward(
     literal: &str,
 ) {
     let mut emitted_applicable = false;
+    // A `foreach` header is synthetic: each of its words has the whole
+    // command's span, which the literal must not replace (#3306).
     if let Statement::Call {
         tokens: Some(tokens),
+        foreach_groups: None,
         ..
     } = use_stmt
     {
@@ -3360,6 +3363,8 @@ fn is_value_safe_bare_word(value: &str) -> bool {
 pub(super) fn render_propagation_word(value: &str) -> String {
     if is_value_safe_bare_word(value) {
         value.to_owned()
+    } else if value.contains(super::helpers::literals::REREAD_BY_SOURCE) {
+        format!("\"{}\"", super::helpers::literals::quoted_text(value))
     } else {
         crate::codegen::helpers::tcl_list_element(value)
     }

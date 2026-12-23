@@ -218,7 +218,7 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         }
 
         let Some((code, message, final_text)) =
-            branch_cascade(&working, sub.changed, &sub.text, &numeric, ctx.dialect)
+            branch_cascade(ctx, &working, sub.changed, &sub.text, &numeric)
         else {
             continue;
         };
@@ -270,18 +270,19 @@ fn propagate_into_condition_word(
 /// applies. `sub_changed`/`sub_text` carry the constant-substitution result
 /// so a pure substitution (no further simplification) still emits O100.
 fn branch_cascade(
+    ctx: &PassContext<'_>,
     working: &str,
     sub_changed: bool,
     sub_text: &str,
     numeric: &OperandTypes,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Option<(DiagCode, &'static str, String)> {
+    let dialect = ctx.dialect;
     let (sred, sred_changed) = try_strength_reduce_expr_typed(working, Some(numeric), dialect);
     if sred_changed {
         return Some((DiagCode::O113, "Strength-reduce expression", sred));
     }
     let (slen, slen_changed) = try_strlen_simplify_expr(working, dialect);
-    if slen_changed {
+    if slen_changed && ctx.command_mutations.trusts("string") {
         return Some((DiagCode::O117, "Simplify string length zero-check", slen));
     }
     let (streq, streq_changed) = try_eq_ne_string_compare_simplify_expr(working, dialect);

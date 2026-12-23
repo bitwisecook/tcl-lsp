@@ -112,7 +112,9 @@ pub type NumericCtx<'a> = Option<&'a OperandTypes>;
 /// **every** SSA version of it is a known numeric (resp. integer) type. A name
 /// absent from a set is treated as not provably that type, so the corresponding
 /// identity is kept. Using the function-level join (all versions must agree) is
-/// a sound over-approximation of the proper per-use check.
+/// a sound over-approximation of the proper per-use check. A name some read may
+/// find without a value (`unset a`, or a branch that never set it) is in
+/// neither set: that read raises.
 #[must_use]
 pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
     use std::collections::HashMap;
@@ -129,6 +131,12 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
             .or_insert((is_num, is_int));
     }
     let mut out = OperandTypes::default();
+    if fu.dynamic_names.destroys {
+        return out;
+    }
+    for symbol in read_without_a_value(fu) {
+        acc.remove(&symbol);
+    }
     for (sym, (is_num, is_int)) in acc {
         let name = fu.ssa.var_name(sym).to_owned();
         if is_num {
@@ -139,6 +147,57 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
         }
     }
     out
+}
+
+/// The variables an executed read may find with no typed value: what `unset`
+/// leaves, or the version at entry, directly or through a phi.
+fn read_without_a_value(fu: &FunctionUnit) -> HashSet<crate::ssa::Symbol> {
+    use crate::def_use::UseKind;
+
+    let phis: std::collections::HashMap<_, _> = fu
+        .ssa
+        .blocks
+        .iter()
+        .flat_map(|(&block, ssa)| {
+            ssa.phis
+                .iter()
+                .map(move |phi| ((phi.name, phi.version), (block, phi)))
+        })
+        .collect();
+    let mut pending: Vec<_> = fu
+        .def_use
+        .chains
+        .values()
+        .filter(|chain| {
+            chain
+                .uses
+                .iter()
+                .any(|site| matches!(site.kind, UseKind::Operand | UseKind::Terminator))
+        })
+        .filter_map(|chain| Some((fu.ssa.var_symbol(&chain.key.0)?, chain.key.1)))
+        .collect();
+    let mut seen = HashSet::new();
+    let mut missing = HashSet::new();
+    while let Some(key) = pending.pop() {
+        if !seen.insert(key) {
+            continue;
+        }
+        if let Some((block, phi)) = phis.get(&key) {
+            pending.extend(
+                phi.incoming
+                    .iter()
+                    .filter(|(from, _)| fu.sccp.executable_edges.contains(&(**from, *block)))
+                    .map(|(_, &version)| (phi.name, version)),
+            );
+        } else if fu
+            .types
+            .get(&key)
+            .is_none_or(|t| t.kind() == TypeKind::Unknown)
+        {
+            missing.insert(key.0);
+        }
+    }
+    missing
 }
 
 /// Whether a type-lattice element is a known numeric Tcl type.
@@ -426,6 +485,31 @@ pub fn try_fold_expr_with_constants<S: std::hash::BuildHasher>(
 
 // Landed: try_unwrap_expr_in_expr (O115 — redundant nested expr)
 
+/// The script of the command substitution `word` and its command, when that
+/// is all `word` is and all it runs.
+fn sole_command<'w>(
+    word: &'w str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Option<(&'w str, crate::segmenter::SegmentedCommand)> {
+    use tcl_lexer::TokenType;
+
+    let config = tcl_lexer::LexerConfig::for_profile(dialect);
+    let tokens = tcl_lexer::Lexer::with_config(word, config)
+        .tokenise_all()
+        .ok()?;
+    let mut words = tokens
+        .iter()
+        .filter(|token| !matches!(token.kind, TokenType::Sep | TokenType::Eol | TokenType::Eof));
+    if words.next()?.kind != TokenType::Cmd || words.next().is_some() {
+        return None;
+    }
+    let script = word.strip_prefix('[')?.strip_suffix(']')?;
+    let mut commands = crate::segmenter::segment_commands_with_offset_and_config(script, 0, config);
+    let command = commands.pop()?;
+    (commands.is_empty() && !command.is_partial && command.expand_word.is_none())
+        .then_some((script, command))
+}
+
 /// The expression the command substitution `word` evaluates when it is one
 /// `[expr …]` whose words are all literal, so the text is parsed as written.
 ///
@@ -441,29 +525,9 @@ pub fn sole_expr_body(
 ) -> Option<String> {
     use tcl_lexer::TokenType;
 
-    let config = tcl_lexer::LexerConfig::for_profile(dialect);
-    let source = tcl_lexer::SourceMap::new(word);
-    let tokens = tcl_lexer::Lexer::with_config(word, config)
-        .tokenise_all()
-        .ok()?;
-    let mut words = tokens
-        .iter()
-        .filter(|token| !matches!(token.kind, TokenType::Sep | TokenType::Eol | TokenType::Eof));
-    let command = *words.next()?;
-    if words.next().is_some()
-        || command.kind != TokenType::Cmd
-        || word.as_bytes().first() != Some(&b'[')
-    {
-        return None;
-    }
-    let script = source.token_text(command);
-    let mut commands = crate::segmenter::segment_commands_with_offset_and_config(script, 0, config);
-    let command = commands.pop()?;
-    if !commands.is_empty()
-        || command.is_partial
-        || command.expand_word.is_some()
-        || command.name() != "expr"
-    {
+    let (_, command) = sole_command(word, dialect)?;
+    // registry-axis-ok: irreducible — O115 unwraps `expr`'s own argument, whose text is the expression around it; until never
+    if command.name() != "expr" {
         return None;
     }
     let literal = command
@@ -520,8 +584,8 @@ pub struct SubstitutionResult {
 /// keep the resulting text valid as an `expr` body. Returns the
 /// new text plus book-keeping.
 ///
-/// Numeric literals (parseable as integer or float) are
-/// substituted verbatim; anything else is a `"…"` operand
+/// A number is substituted verbatim where an expression reads it back as the
+/// same text ([`is_operand_as_written`]); anything else is a `"…"` operand
 /// ([`quoted_text`](super::literals::quoted_text)).
 #[must_use]
 pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
@@ -550,7 +614,7 @@ pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
         if tok.kind == ExprTokenType::Variable {
             let name = normalise_var_name(&tok.text).to_owned();
             if let Some(value) = constants.get(&name) {
-                if is_numeric_literal(value) {
+                if is_operand_as_written(value) {
                     pieces.push(value.clone());
                 } else {
                     pieces.push(format!("\"{}\"", super::literals::quoted_text(value)));
@@ -585,6 +649,16 @@ pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
 #[must_use]
 pub fn is_numeric_literal(text: &str) -> bool {
     is_numeric_string_in_every_release(text)
+}
+
+/// Whether `value` written bare in an expression is the operand `value`.
+/// Spaces around a number are lost there, and a sign is an operator: `-0x10`
+/// is the number -16, which no longer `eq`s `-0x10`.
+fn is_operand_as_written(value: &str) -> bool {
+    if value.starts_with(['-', '+']) {
+        return value.parse::<i64>().is_ok_and(|n| n.to_string() == value);
+    }
+    is_numeric_literal(value) && value.trim() == value
 }
 
 // instcombine / strength-reduce / strlen / streq
@@ -666,9 +740,11 @@ fn simplify_node_once(
     let lowered = match node {
         ExprNode::Binary { op, left, right } => {
             let child_bool = matches!(op, BinOp::And | BinOp::Or | BinOp::WordAnd | BinOp::WordOr);
-            let child = |operand: &ExprNode| {
+            let child = |operand: &ExprNode, other: &ExprNode| {
                 let simplified = simplify_node_once(operand, child_bool, numeric, depth + 1);
-                if op_reads_spelling(*op) && drops_the_computation(operand, &simplified) {
+                if op_reads_spelling(*op, other, numeric)
+                    && drops_the_computation(operand, &simplified)
+                {
                     operand.clone()
                 } else {
                     simplified
@@ -676,8 +752,8 @@ fn simplify_node_once(
             };
             ExprNode::Binary {
                 op: *op,
-                left: Box::new(child(left)),
-                right: Box::new(child(right)),
+                left: Box::new(child(left, right)),
+                right: Box::new(child(right, left)),
             }
         }
         ExprNode::Unary { op, operand } => {
@@ -723,9 +799,13 @@ fn simplify_node_once(
     lowered
 }
 
-/// Whether `op` compares its operands as strings, so an operand's spelling
-/// matters and not only its number.
-fn op_reads_spelling(op: BinOp) -> bool {
+/// Whether `op` may compare an operand with `other` as strings, so the
+/// operand's spelling matters and not only its number. An ordered comparison
+/// does so unless both sides are numbers.
+fn op_reads_spelling(op: BinOp, other: &ExprNode, numeric: NumericCtx<'_>) -> bool {
+    if matches!(op, BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge) {
+        return !yields_a_number(other, numeric);
+    }
     matches!(
         op,
         BinOp::StrEq
@@ -739,20 +819,43 @@ fn op_reads_spelling(op: BinOp) -> bool {
     )
 }
 
-/// Whether a rewrite left a bare operand where `node` computed a value.
-/// `$x + 0` spells its number canonically and `$x` keeps the spelling it was
-/// given: with `x` holding `0x10`, only the first is `eq "16"`.
+/// Whether `node` is a number whenever it has a value.
+fn yields_a_number(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
+    matches!(node, ExprNode::Unary { .. } | ExprNode::Binary { .. })
+        || node_provably_numeric(node, numeric)
+}
+
+/// Whether a rewrite left a bare operand where `node` computed a value, in the
+/// expression itself or in a branch of a ternary. `$x + 0` spells its number
+/// canonically and `$x` keeps the spelling it was given: with `x` holding
+/// `0x10`, only the first is `eq "16"`.
 fn drops_the_computation(node: &ExprNode, rewritten: &ExprNode) -> bool {
-    let computes = |node: &ExprNode| {
-        matches!(
-            node,
-            ExprNode::Unary { .. } | ExprNode::Binary { .. } | ExprNode::Ternary { .. }
-        )
-    };
-    computes(node)
-        && !computes(rewritten)
-        && int_literal_value(rewritten)
-            .is_none_or(|value| render_expr(rewritten) != value.to_string())
+    let mut before = Vec::new();
+    bare_results(node, &mut before, 0);
+    let mut after = Vec::new();
+    bare_results(rewritten, &mut after, 0);
+    after.iter().any(|text| {
+        !before.contains(text)
+            && text
+                .parse::<i64>()
+                .map_or(true, |value| value.to_string() != *text)
+    })
+}
+
+/// The operands `node` may return as they are written.
+fn bare_results(node: &ExprNode, out: &mut Vec<String>, depth: u32) {
+    match node {
+        ExprNode::Unary { .. } | ExprNode::Binary { .. } => {}
+        ExprNode::Ternary {
+            true_branch,
+            false_branch,
+            ..
+        } if !MAX_EXPR_NODE_DEPTH.exceeded(depth) => {
+            bare_results(true_branch, out, depth + 1);
+            bare_results(false_branch, out, depth + 1);
+        }
+        _ => out.push(render_expr(node)),
+    }
 }
 
 /// **O110 constant reassociation.** Combine the integer-literal constants
@@ -1092,21 +1195,12 @@ fn string_length_operand(
     command: &str,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Option<String> {
-    let script = command.strip_prefix('[')?.strip_suffix(']')?;
-    let config = tcl_lexer::LexerConfig::for_profile(dialect);
-    let mut commands = crate::segmenter::segment_commands_with_offset_and_config(script, 0, config);
-    let command = commands.pop()?;
-    if !commands.is_empty()
-        || command.is_partial
-        || command.expand_word.is_some()
-        || command.texts.len() != 3
-        || command.texts[0] != "string"
-        || command.texts[1] != "length"
-    {
+    let (script, command) = sole_command(command, dialect)?;
+    // registry-axis-ok: irreducible — O117 rewrites `string length` itself into the `eq ""` it stands for; until never
+    if command.texts.len() != 3 || command.texts[0] != "string" || command.texts[1] != "length" {
         return None;
     }
-    let start = command.argv[2].span.start() as usize;
-    let word = script.get(start..)?.trim_end();
+    let word = script.get(tcl_lexer::word_span_at(script, command.argv[2].span).as_range())?;
     let operand = match word.as_bytes().first()? {
         b'"' => true,
         b'$' | b'[' | b'{' => command.single_token_word[2],

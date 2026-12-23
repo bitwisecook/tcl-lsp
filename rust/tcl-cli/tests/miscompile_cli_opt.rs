@@ -378,3 +378,132 @@ fn a_dropped_operand_still_raises_and_still_reads_the_same() {
         )],
     );
 }
+
+/// #3306: a one-word list is that word, not the whole command.
+#[test]
+fn a_one_word_foreach_list_replaces_only_its_word() {
+    assert_rewrites(
+        "8.4",
+        &[(
+            "proc p {} {set l abc; foreach q $l {puts <$q>}}\np\nproc p2 {} {set n 2; incr n; foreach x $n {puts <$x>}}\np2\n",
+            "<abc>\n<3>\n",
+            "",
+        )],
+    );
+}
+
+/// The operand O117 compares is the word alone, not what follows it.
+#[test]
+fn a_measured_word_ends_where_it_ends() {
+    assert_rewrites(
+        "8.4",
+        &[(
+            "proc p {a} {if {[string length $a;] == 0} {return e}; return f}\nputs [p {}][p b]\n",
+            "ef\n",
+            "",
+        )],
+    );
+}
+
+/// A number spelled its own way is compared as it is spelled.
+#[test]
+fn a_signed_or_padded_number_keeps_its_spelling() {
+    assert_rewrites(
+        "8.4",
+        &[(
+            "proc p {a} {set x -1.50; if {$a ne $x} {puts yes} else {puts no}}\np -1.50; p -1.5\nproc q {a} {set x -0x10; puts [expr {$a eq $x}]}\nq -0x10; q -16\nproc s {a} {set x \" 5 \"; puts [expr {$a eq $x}]}\ns 5; s { 5 }\nproc t {a} {set x +5; puts [expr {$a < $x}]}\nt ,a; t 4\n",
+            "no\nyes\n1\n0\n0\n1\n0\n1\n",
+            "",
+        )],
+    );
+}
+
+/// A variable the procedure unsets may not be there to read.
+#[test]
+fn an_unset_operand_still_raises() {
+    assert_rewrites(
+        "8.4",
+        &[(
+            "proc p {} {set a 5; unset a; if {$a && 0} {return a}; return b}\nputs [catch p m]:$m\nproc q {} {set a 5; unset a; set r [expr {$a * 0}]; return $r}\nputs [catch q m]:$m\nproc s {c} {set a 5; if {$c} {unset a}; set r [expr {$a == $a}]; return $r}\nputs [catch {s 1} m]:$m\n",
+            "1:can't read \"a\": no such variable\n1:can't read \"a\": no such variable\n1:can't read \"a\": no such variable\n",
+            "",
+        )],
+    );
+}
+
+/// `source` reads a carriage return as a newline and ends at a Ctrl-Z.
+#[test]
+fn a_control_character_is_written_as_an_escape() {
+    assert_rewrites(
+        "8.4",
+        &[(
+            "proc e {x} {puts [string length $x][string match *\\r* $x]}\nproc p {} {set l \"a\\rb\"; e \"x$l\"; e $l}\np\n",
+            "41\n31\n",
+            "",
+        )],
+    );
+}
+
+/// A ternary returns its branch as it is spelled.
+#[test]
+fn a_ternary_branch_keeps_its_computation() {
+    assert_rewrites(
+        "8.5",
+        &[(
+            "proc p {c y} {if {$c} {set x 0x10} else {set x 010}; set r [expr {($y ? $x + 0 : 3) eq \"16\"}]; puts $r}\np 1 1; p 0 1\n",
+            "1\n0\n",
+            "",
+        )],
+    );
+}
+
+/// `in` raises on a malformed list.
+#[test]
+fn a_malformed_list_still_raises() {
+    assert_rewrites(
+        "8.5",
+        &[(
+            "proc p {} {set k \"a \\{ b\"; if {1 in $k} {return y}; return n}\nputs [catch p m]:$m\n",
+            "1:unmatched open brace in list\n",
+            "",
+        )],
+    );
+}
+
+/// An ordered comparison with a string reads the spelling too. Octal `010` is
+/// 8 before Tcl 9.
+#[test]
+fn an_ordered_comparison_keeps_the_computation() {
+    assert_rewrites(
+        "8.4",
+        &[(
+            "proc p {c} {if {$c} {set x 0x10} else {set x 0x3}; puts [expr {($x + 0) < \"0z\"}]}\np 1; p 0\n",
+            "0\n0\n",
+            "",
+        )],
+    );
+}
+
+/// A variable one branch leaves unset may not be there to read either, and a
+/// script's own `string` measures as it likes.
+#[test]
+fn a_dropped_operand_or_command_is_the_one_written() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc p {c} {if {$c} {set a 5}; set r [expr {$a * 0}]; return $r}\n\
+                 puts [p 1][catch {p 0}]\n",
+                "01\n",
+                "",
+            ),
+            (
+                "proc string {op s} {return 0}\n\
+                 proc p {a} {if {[string length $a] == 0} {return e}; return f}\n\
+                 puts [p x]\n",
+                "e\n",
+                "",
+            ),
+        ],
+    );
+}
