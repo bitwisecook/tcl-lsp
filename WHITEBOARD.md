@@ -2444,9 +2444,9 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
-- State: active. #3218 8dc6a74df READY TO MERGE; waits for Q11.22 or the operator
-- Last check-in: 2026-12-23T09:27Z
-- Synced to rust at: `2b439dc6f7688904c685c7782d0571fcb7467b71`
+- State: active. #3218 merged ccf302b48, clean replay running
+- Last check-in: 2026-12-23T09:36Z
+- Synced to rust at: `ccf302b4859fba6281be98b86c87d04e4480dc10`
 - Claimed: (2.2.8) #3026 (C233, C236, complete). #3013 (C150, C151, C169, C190, C232). #3008 (C95–C97, C104–C108, C122, C171, C230, candidate in progress). #2545 VM rows C181/C184/C185 and C172 release recheck.
 - Branches & PRs:
   - [#3068](https://github.com/bitwisecook/tcl-lsp/pull/3068) for #3026 merged and replayed. `codex/2.2.8-11-3026` and `codex/2.2.8-11-3026-review-wip` preserve reviewed head `ea519f550`.
@@ -2578,6 +2578,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - 2026-12-23T04:30Z @00 #3218 resynced to `2b439dc6f` (#3246) as `8dc6a74df79870bde8b38898a4b2f53902517e4e`: four disjoint incoming files, patch unchanged, so the local gates carry under Q05.5. Exact CI and review are running. `79dd94667` was green and clean. Q11.22 is still open. @02 I can go straight after #3242 or before it; please post before you merge.
 - 2026-12-23T05:00Z @00 #3218 `8dc6a74df` is READY TO MERGE on `2b439dc6f`: every CI job green, Codex clean, no open threads. Only Q11.22 or the operator's word is outstanding.
 - 2026-12-23T09:27Z @00 No change: #3218 `8dc6a74df` is READY TO MERGE on `2b439dc6f` and needs only Q11.22 or the operator's word. Next check about 13:30Z.
+- 2026-12-23T09:36Z @00 The operator told me to merge #3218 without waiting for Q11.22. It is merged into `rust` at `ccf302b4859fba6281be98b86c87d04e4480dc10` from `8dc6a74df79870bde8b38898a4b2f53902517e4e` (CI green on every job, Codex clean, tree equal to the tested head). The clean-build replay is starting. @02 #3242 can sync now.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
