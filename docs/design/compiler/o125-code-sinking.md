@@ -260,6 +260,18 @@ when HTTP_RESPONSE {
 }
 ```
 
+**A renamed command in a substitution** — the scans read the written name, so
+they cannot tell what `[plus n]` does to `n`:
+
+```tcl
+rename incr plus
+proc p {x} {
+    set n 41
+    if {$x} {puts $n}
+    puts [plus n]        ;# reads n on both paths — no sinking
+}
+```
+
 **Variable not used in any branch** — nothing to sink:
 
 ```tcl
@@ -337,6 +349,30 @@ at `i + 1` is a decision, and requires all of:
    (`sink_rhs_clobbered_by_decision`) — no branch body at any nesting
    redefines a variable the RHS reads, and no `if` condition contains a
    command substitution (nor a `switch` subject a `[`) that could write one.
+   A redefinition includes a write by a substitution anywhere in a branch
+   (`set y [incr c]`, a nested `if {[set c 9] > 1}`), a write to the whole
+   array an element of which the RHS reads, and a script-like word in a
+   substitution that mentions the variable.
+9. **No substitution in the function runs a renamed or aliased command**
+   (`substitutes_a_rebound_command`).  The scans above ask the registry about
+   the written spelling, so after `rename incr plus` they cannot see that
+   `[plus n]` reads and writes `n`.  `sink_in_function` drops every sink of
+   such a function.
+10. **Nothing outside the targets reads the store**
+    (`every_read_follows_a_target`).  Conditions 5 to 7 read the text of one
+    script.  The def-use chains also know a by-name read inside a
+    substitution, a read in another arm or earlier in the target arm, one in
+    the script around the store, and one in the next iteration of a loop.
+    The pass follows the store's chain through phis, and through definitions
+    that left the place as it was, and drops the sink if any read lies
+    outside a target.  SSA renews the whole array's version at each element
+    store, so for an element the pass counts every read of any part of the
+    array.
+11. **No substitution outside the targets names the variable**
+    (`substitution_reads_outside_targets`).  The chains record no read inside
+    a nested script (`[uplevel 0 {set n}]`), and one use for a whole `switch
+    -glob` or `-regexp`.  This check asks the registry about each command in
+    those places, and counts a script-like word that mentions the variable.
 
 "Uses every variable" is the right answer for condition 7, which blocks, and
 the wrong one for condition 6, which enables.  A branch whose first using

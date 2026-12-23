@@ -131,8 +131,9 @@ Shared in `tcl-cmd-core`:
   `VarStore::array_keys` — the **enumeration** surface the otherwise-listing-free
   state traits expose, returning an array's element keys (or `None` for a
   scalar/unset, the existence signal). `ArrayTarget` is the operation-scoped
-  LocateArray result. Both adapters select the array-operation trace operand
-  through `InvocationFacts::sole_argument_index_for_roles`; the helper applies
+  LocateArray result. Both adapters use
+  `InvocationFacts::sole_argument_index_for_roles` to select the array-operation trace operand
+  for generic member dispatch. The helper applies
   the dialect-selected member arity and resolver-first argument roles before
   returning an argv index. A stable-cell runtime retains the cell and its direct
   binding shell across the command, and routes `exists`/`size`/`names`, the
@@ -144,10 +145,11 @@ Shared in `tcl-cmd-core`:
   `TCL UNSET CONST` refusal in either adapter. The trace-aware
   value read required by `array get` remains tracked in #1932. `array set`'s per-element write-trace store
   stays per-adapter (`VarStore::set_elem` is storage-only, like `incr`/`append`);
-  `array default`/`array for` stay per-adapter (TIP 508 state / Family-B
-  iteration), with shared storage rungs for physical search keys, live candidate
-  existence, and active-search revision. `array unset a` with no pattern removes
-  the **whole array**.
+  `array default` stores its value in each runtime's array cell and shares its
+  TIP 508 option parser through `array::default_option`. `array for` keeps the
+  Family-B iteration per adapter, with shared storage rungs for physical
+  search keys, live candidate existence, and active-search revision.
+  `array unset a` with no pattern removes the **whole array**.
 - `prefix::{OptionTable, scan}` — the `Tcl_GetIndexFromObjStruct` port: one
   unique-prefix matcher and one `bad <noun> "X": must be …` formatter for every
   option and subcommand table, static or runtime-built.

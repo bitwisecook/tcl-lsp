@@ -59,21 +59,30 @@ pub fn count_var_refs(text: &str, var: &str) -> usize {
 
 /// Count occurrences of `var` as a standalone bareword in `text` — word
 /// boundaries on both sides, **not** a `$var` / `${var}` substitution, and
-/// **not** inside a `"…"` quoted string or `{…}` braced literal. Used to
-/// detect by-name reads the `$var` scan misses (`info exists x`, a `[set x]`
-/// command substitution); occurrences of the name as literal text inside a
-/// string (`"x=$x"`) or braces are not reads and must not count.
+/// **not** inside a `"…"` quoted string or `{…}` braced literal, unless a
+/// `[…]` there encloses it. Used to detect by-name reads the `$var` scan
+/// misses (`info exists x`, a `[set x]` command substitution); occurrences of
+/// the name as literal text inside a string (`"x=$x"`) or braces are not
+/// reads and must not count. A braced body's script runs its substitutions,
+/// so `if {$c} {puts [set x]}` counts, and so does `"v=[set x]"` (#3244).
 #[must_use]
 pub fn bareword_occurrences(text: &str, var: &str) -> usize {
+    bareword_positions(text, var).len()
+}
+
+/// The byte offsets in `text` that [`bareword_occurrences`] counts.
+#[must_use]
+pub fn bareword_positions(text: &str, var: &str) -> Vec<usize> {
     // The empty name is only ever spelled as a word (`set {} 5`, `[set ""]`),
     // never bare. Counting none makes the caller's exactly-one guard keep the
     // store; its by-name reads belong to the SSA's name roles (#2260).
     let Some(first_char) = var.chars().next() else {
-        return 0;
+        return Vec::new();
     };
     let bytes = text.as_bytes();
     let is_word = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
-    let mut n = 0;
+    let mut substitutions = None;
+    let mut found = Vec::new();
     let mut from = 0;
     while let Some(rel) = text[from..].find(var) {
         let pos = from + rel;
@@ -93,12 +102,17 @@ pub fn bareword_occurrences(text: &str, var: &str) -> usize {
         // Skip occurrences inside a `"…"` string or `{…}` braces — there the
         // name is literal text, not a variable read. (Command substitutions
         // `[…]` are *not* skipped: `[set x]` / `[info exists x]` read by name.)
-        if in_string_or_braces(bytes, pos) {
+        if in_string_or_braces(bytes, pos)
+            && !substitutions
+                .get_or_insert_with(|| command_substitutions(text))
+                .iter()
+                .any(|range| range.contains(&pos))
+        {
             continue;
         }
-        n += 1;
+        found.push(pos);
     }
-    n
+    found
 }
 
 /// Whether byte offset `pos` in `text` lies inside a `"…"` quoted string or
@@ -126,6 +140,25 @@ fn in_string_or_braces(bytes: &[u8], pos: usize) -> bool {
     in_quote || brace_depth > 0
 }
 
+/// The `[…]` ranges in `text`, however the quotes and braces around each `[`
+/// read. One that never closes runs to the end of `text`, which over-counts.
+fn command_substitutions(text: &str) -> Vec<std::ops::Range<usize>> {
+    let bytes = text.as_bytes();
+    let mut ranges = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' => i += 1,
+            b'[' => {
+                ranges.push(i..tcl_lexer::command_substitution_end(text, i).unwrap_or(text.len()));
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    ranges
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,6 +172,27 @@ mod tests {
         assert_eq!(bareword_occurrences("puts {x marks}", "x"), 0);
         // A `[set x]` command substitution still counts (reads by name).
         assert_eq!(bareword_occurrences("puts [set x]", "x"), 1);
+    }
+
+    #[test]
+    fn bareword_occurrences_counts_substitutions_in_nested_words() {
+        for text in [
+            r#"puts "v=[set x]""#,
+            "if {$c} {puts [set x]}",
+            "puts [eval {set x}]",
+            "if {$c} {puts [string trim $s {]} [set x]]}",
+            r#"if {$c} {puts [string trim "]" [set x]]}"#,
+            r#"if {$c} {puts [list "a ] b" x]}"#,
+        ] {
+            assert_eq!(bareword_occurrences(text, "x"), 1, "{text}");
+        }
+        for text in [
+            r#"puts "[clock] x""#,
+            "if {$c} {puts [clock]; puts {x marks}}",
+            "puts [list a {b c}]; puts {x}",
+        ] {
+            assert_eq!(bareword_occurrences(text, "x"), 0, "{text}");
+        }
     }
 
     #[test]
