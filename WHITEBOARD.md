@@ -43,7 +43,7 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 | B | W2xx reads and unused values, tcltest scripts | C for `diag --format` in some tests | [Fix W210 and unused-value warnings](https://claude.ai/code/session_017u5g3KvWVuzWJGZx8Zwe5Z), claimed 2026-12-23 22:31 | `claude/project-thread-ytc1fr` | active |
 | C | `diag --format sarif`, regex checks W316 to W320, iRules checks (IRULE2102, 2201, 4006), URI and hostname advice, taint | | [Port SARIF, regex and iRules checks](https://claude.ai/code/session_017u5g3LCo2yhXUYPAhyTFWS), claimed 2026-12-23 22:28 UTC | `claude/project-thread-r7atqk` | active |
 | D | TclVM and the standalone runtime | G for the 9.0.5 pin | [Fix TclVM and runtime issues](https://claude.ai/code/session_017u5g3LncXK9StmM9ox7V1P), claimed 2026-12-23 22:27 | `claude/project-thread-azlo84` | active |
-| E | Editor: navigation, rename, completion, settling | | | | open |
+| E | Editor: navigation, rename, completion, settling | | [Fix editor navigation, rename and completion](https://claude.ai/code/session_017u5g3LUJCSHz3vn951kfEG), claimed 2026-12-23 22:31 | `claude/project-thread-v5wx4v` | active |
 | F | Minifier, reports, other CLI, registry, the rest | | lane F thread, since 2026-12-23 22:35 UTC | `claude/project-thread-6qfoof` | active |
 | G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | active |
 | H | F5 code out to the external repositories | four iRules analyses, below | catch-up thread | `claude/project-thread-v02vn0` | active |
