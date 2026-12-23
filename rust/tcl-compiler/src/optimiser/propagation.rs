@@ -344,6 +344,12 @@ fn run_load_forwarding(
             if use_site.kind != UseKind::Operand {
                 continue;
             }
+            // A loop header that keeps the value names no word to rewrite.
+            if use_site.class == crate::ssa::UseClass::Quoted
+                && use_site_statement(fu, use_site).is_some_and(crate::ssa::is_foreach_header)
+            {
+                continue;
+            }
             let Ok(use_idx) = usize::try_from(use_site.statement_index) else {
                 continue;
             };
@@ -375,6 +381,16 @@ fn run_load_forwarding(
             report_load_forward(ctx, fu, use_stmt, code, var_name, &message, &literal);
         }
     }
+}
+
+fn use_site_statement<'a>(
+    fu: &'a crate::compilation_unit::FunctionUnit,
+    site: &crate::def_use::UseSite,
+) -> Option<&'a Statement> {
+    fu.cfg
+        .block_by_name(&site.block)?
+        .statements
+        .get(usize::try_from(site.statement_index).ok()?)
 }
 
 /// True when an opaque effect — a `Statement::Barrier` or `Statement::UpFrame`
@@ -1576,9 +1592,24 @@ fn walk_statement(
             walk_script(ctx, cu, next, constants, numeric, scope, depth + 1);
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
-        Statement::While { body, .. }
-        | Statement::Catch { body, .. }
-        | Statement::Foreach { body, .. } => {
+        Statement::While { body, .. } | Statement::Catch { body, .. } => {
+            walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
+        }
+        Statement::Foreach {
+            iterators,
+            body,
+            raw_tokens,
+            ..
+        } => {
+            if let Some(tokens) = raw_tokens {
+                for group in 0..iterators.len() {
+                    if let Some(word) =
+                        crate::ir::foreach_list_word(tokens.argv.len(), iterators.len(), group)
+                    {
+                        visit_call_word(ctx, tokens, word, constants);
+                    }
+                }
+            }
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
         Statement::Try {
@@ -2559,41 +2590,53 @@ fn visit_call_tokens(
     tokens: &CommandTokens,
     constants: &std::collections::HashMap<String, String>,
 ) {
-    for (i, span) in tokens.argv.iter().enumerate() {
-        let single = tokens.single_token_word.get(i).copied().unwrap_or(false);
-        let Some(text) = tokens.argv_texts.get(i) else {
-            continue;
-        };
-        // A braced `{…}` word (kind `Str`) is a literal / script body: Tcl
-        // performs NO substitution inside braces, so neither the simple-`$var`
-        // fold nor the `"…"` / `[cmd]` interpolation folds may touch it (else
-        // `puts {$x}` is wrongly rewritten to `puts 42`, or a proc body like
-        // `{ set d [dict create a 1] }` is spliced into a quoted string).
-        if tokens.argv_kinds.get(i).copied() == Some(tcl_lexer::TokenType::Str) {
-            continue;
-        }
-        // A word the lexer reads as one `[…]` is a command substitution, not
-        // interpolation text: `visit_call_cmd_subst_folds` folds it through
-        // its route, whose decline is final, so neither rewriter below
-        // may take it apart — a `]` inside a braced argument
-        // (`[string match -nocase {a]€} {€a}]`) is no close of it.
-        if single && tokens.argv_kinds.get(i).copied() == Some(tcl_lexer::TokenType::Cmd) {
-            continue;
-        }
-        if single {
-            visit_simple_var_word(ctx, *span, text, constants, (tokens, i));
-        }
-        // `"..."` interpolation substitution — works on both
-        // single-token (quoted strings) and composite (mixed
-        // text + var) words.
-        let Some(word) = tokens.word_exprs.get(i) else {
-            continue;
-        };
-        visit_string_interpolation(ctx, word, text, constants, (tokens, i));
-        // Fold a pure-builtin `[cmd …]` substitution
-        // embedded *inside* an interpolation string.
-        visit_string_interpolation_cmd_subs(ctx, word, text, constants);
+    for i in 0..tokens.argv.len() {
+        visit_call_word(ctx, tokens, i, constants);
     }
+}
+
+fn visit_call_word(
+    ctx: &mut PassContext<'_>,
+    tokens: &CommandTokens,
+    i: usize,
+    constants: &std::collections::HashMap<String, String>,
+) {
+    let Some(span) = tokens.argv.get(i) else {
+        return;
+    };
+    let single = tokens.single_token_word.get(i).copied().unwrap_or(false);
+    let Some(text) = tokens.argv_texts.get(i) else {
+        return;
+    };
+    // A braced `{…}` word (kind `Str`) is a literal / script body: Tcl
+    // performs NO substitution inside braces, so neither the simple-`$var`
+    // fold nor the `"…"` / `[cmd]` interpolation folds may touch it (else
+    // `puts {$x}` is wrongly rewritten to `puts 42`, or a proc body like
+    // `{ set d [dict create a 1] }` is spliced into a quoted string).
+    if tokens.argv_kinds.get(i).copied() == Some(tcl_lexer::TokenType::Str) {
+        return;
+    }
+    // A word the lexer reads as one `[…]` is a command substitution, not
+    // interpolation text: `visit_call_cmd_subst_folds` folds it through
+    // its route, whose decline is final, so neither rewriter below
+    // may take it apart — a `]` inside a braced argument
+    // (`[string match -nocase {a]€} {€a}]`) is no close of it.
+    if single && tokens.argv_kinds.get(i).copied() == Some(tcl_lexer::TokenType::Cmd) {
+        return;
+    }
+    if single {
+        visit_simple_var_word(ctx, *span, text, constants, (tokens, i));
+    }
+    // `"..."` interpolation substitution — works on both
+    // single-token (quoted strings) and composite (mixed
+    // text + var) words.
+    let Some(word) = tokens.word_exprs.get(i) else {
+        return;
+    };
+    visit_string_interpolation(ctx, word, text, constants, (tokens, i));
+    // Fold a pure-builtin `[cmd …]` substitution
+    // embedded *inside* an interpolation string.
+    visit_string_interpolation_cmd_subs(ctx, word, text, constants);
 }
 
 /// Whether the lexer reads `word` as one command substitution, quoted or

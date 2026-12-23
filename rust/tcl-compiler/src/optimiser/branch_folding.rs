@@ -130,7 +130,9 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         else {
             continue;
         };
-        if is_switch_dispatch_cond(condition) {
+        // A `foreach` header's branch spans the whole command, which is no
+        // expression.
+        if is_switch_dispatch_cond(condition) || is_foreach_header_cond(condition) {
             continue;
         }
         // Terminator span is relative to the unit's `base_offset`; absolutise
@@ -267,6 +269,10 @@ fn branch_cascade(
         ));
     }
     None
+}
+
+fn is_foreach_header_cond(cond: &ExprNode) -> bool {
+    matches!(cond, ExprNode::Raw { text } if text == crate::cfg::FOREACH_HAS_NEXT)
 }
 
 fn is_switch_dispatch_cond(cond: &ExprNode) -> bool {

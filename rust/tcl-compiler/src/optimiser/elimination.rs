@@ -1279,7 +1279,41 @@ fn emit_dead_stores_and_unused(
 fn has_running_use(fu: &FunctionUnit, chain: &crate::def_use::DefUseChain) -> bool {
     preserved_and_read(fu, chain)
         || chain.uses.iter().any(|site| {
-            site.kind != crate::def_use::UseKind::PhiIncoming || !over_a_closed_entry(fu, site)
+            if site.kind == crate::def_use::UseKind::PhiIncoming {
+                !over_a_closed_entry(fu, site)
+            } else {
+                !replaced_by_a_loop(fu, chain, site)
+            }
+        })
+}
+
+/// Whether `site` is a loop header that keeps `chain`'s value only when its
+/// list is empty, and the solver knows an element the loop binds instead.
+fn replaced_by_a_loop(
+    fu: &FunctionUnit,
+    chain: &crate::def_use::DefUseChain,
+    site: &crate::def_use::UseSite,
+) -> bool {
+    if site.class != crate::ssa::UseClass::Quoted {
+        return false;
+    }
+    let header = fu
+        .cfg
+        .block_id(&site.block)
+        .and_then(|block| fu.ssa.blocks.get(&block))
+        .zip(usize::try_from(site.statement_index).ok())
+        .and_then(|(block, index)| block.statements.get(index))
+        .filter(|header| crate::ssa::is_foreach_header(&header.statement));
+    header
+        .zip(fu.ssa.var_symbol(&chain.key.0))
+        .and_then(|(header, symbol)| Some((symbol, *header.defs.get(&symbol)?)))
+        .and_then(|bound| fu.sccp.values.get(&bound))
+        .is_some_and(|value| {
+            matches!(
+                value,
+                crate::analyses::LatticeValue::Const(_)
+                    | crate::analyses::LatticeValue::ConstSet(_)
+            )
         })
 }
 

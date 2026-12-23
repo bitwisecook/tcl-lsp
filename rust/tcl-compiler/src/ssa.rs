@@ -2008,6 +2008,7 @@ fn uses_in_call(
         reads,
         reads_own_defs,
         tokens,
+        foreach_groups,
         ..
     } = stmt
     else {
@@ -2068,8 +2069,15 @@ fn uses_in_call(
         }
     }
     if *reads_own_defs {
+        // A loop header over a list that may be empty keeps each variable's
+        // value without reading it.
+        let kept = if foreach_groups.is_some() {
+            &mut found.quoted
+        } else {
+            &mut found.by_name
+        };
         for name in defs {
-            found.by_name.insert(name.clone());
+            kept.insert(name.clone());
             reads_own_def.insert(name.clone());
         }
     }
@@ -3382,6 +3390,11 @@ impl RenameWalk {
                 class_of.get(base).copied()
             });
             match class {
+                // No store feeds a loop variable's first version, so a header
+                // that may bind nothing keeps none.
+                Some(UseClass::Quoted) if v == 0 && is_foreach_header(stmt) => {
+                    uses_map.remove(&sym);
+                }
                 Some(UseClass::Quoted) => {
                     quoted_uses.insert(sym);
                 }
@@ -3948,6 +3961,17 @@ pub(crate) fn is_effect_marker(stmt: &Statement) -> bool {
 /// returns: an opaque `switch`, or a marker.
 pub(crate) fn has_arm_may_defs(stmt: &Statement) -> bool {
     matches!(stmt, Statement::Switch { .. }) || is_effect_marker(stmt)
+}
+
+/// Whether `stmt` is the header the CFG builder gives a `foreach`-like loop.
+pub(crate) fn is_foreach_header(stmt: &Statement) -> bool {
+    matches!(
+        stmt,
+        Statement::Call {
+            foreach_groups: Some(_),
+            ..
+        }
+    )
 }
 
 /// Whether `stmt` is a statement the CFG builder synthesised to carry an
