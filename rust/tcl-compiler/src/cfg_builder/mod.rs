@@ -259,9 +259,6 @@ struct ResolvedUpvarEffects {
     /// callee's caller-frame script that spells the names it writes
     /// ([`UpvarInfo::caller_frame_unspelled_writes`]).
     write_names: WriteNames,
-    /// A callee runs a command whose name is computed
-    /// ([`UpvarInfo::runs_computed_command`]).
-    callee_runs_computed_command: bool,
 }
 
 /// Whether a call's caller-frame writes name only variables a script spells
@@ -981,7 +978,6 @@ impl<'a> CfgBuilder<'a> {
         combined.opaque_except_computed_heads |= effects.opaque;
         combined.has_unresolvable_target |= info.has_unresolvable_caller_target;
         combined.frame_barrier = combined.frame_barrier.union(info.caller_frame_barrier());
-        combined.callee_runs_computed_command |= info.runs_computed_command;
         if info.caller_frame_unspelled_writes() {
             combined.write_names = WriteNames::Unspelled;
         }
@@ -1679,8 +1675,10 @@ impl<'a> CfgBuilder<'a> {
     /// alias moved a name the timeline cannot name; and a registry command the
     /// head reaches through another binding — an alias, a rename, the
     /// unresolved-command handler — that declares it runs code
-    /// ([`CODE_RUNNING_TRAITS`]), which the graph never lowers. A head whose
-    /// namespace the builder does not know is taken to.
+    /// ([`CODE_RUNNING_TRAITS`]), which the graph never lowers. So is a
+    /// procedure of the module that runs a computed command
+    /// ([`UpvarInfo::runs_computed_command`]). A head whose namespace the
+    /// builder does not know is taken to.
     fn head_is_unseen(&self, bindings: &ModuleCommandBindings, head: &str, args: &[&str]) -> bool {
         let verdict = bindings.resolve_head(
             crate::realm::HeadSpelling::Literal(head),
@@ -1695,9 +1693,14 @@ impl<'a> CfgBuilder<'a> {
         };
         let own = tcl_syntax::naming::normalise_qualified_name(head);
         bindings.targets(head, namespace).iter().any(|target| {
-            if !target.registry_backed
-                || (target.prepended.is_empty()
-                    && tcl_syntax::naming::normalise_qualified_name(&target.command) == own)
+            if !target.registry_backed {
+                return self
+                    .upvar_procs
+                    .get(&target.command)
+                    .is_some_and(|info| info.runs_computed_command);
+            }
+            if target.prepended.is_empty()
+                && tcl_syntax::naming::normalise_qualified_name(&target.command) == own
             {
                 return false;
             }
@@ -1829,10 +1832,7 @@ impl<'a> CfgBuilder<'a> {
         embedded: &ResolvedUpvarEffects,
         embedded_opaque: bool,
     ) {
-        if embedded_opaque
-            || direct.callee_runs_computed_command
-            || embedded.callee_runs_computed_command
-        {
+        if embedded_opaque {
             self.caller_frame_barrier = self
                 .caller_frame_barrier
                 .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
@@ -2415,7 +2415,6 @@ impl<'a> CfgBuilder<'a> {
         let summarised = ResolvedUpvarEffects {
             frame_barrier: upvar.frame_barrier,
             write_names: upvar.write_names,
-            callee_runs_computed_command: upvar.callee_runs_computed_command,
             ..ResolvedUpvarEffects::default()
         };
         self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &summarised, false);
