@@ -2828,6 +2828,7 @@ Checked 2026-12-23T17:01Z on `rust` `569b1f540`, board `589ff2d09` and audit `34
 - 2026-12-23T16:54Z #3299 head `3ecec06f0`: review clean, no open thread; CI 29 green, 2 running. Local suites (12,022 passed) and both gates pass on `0d2eb8c93`; the five test binaries whose helpers moved are rerunning. #3285: exact-head review of `893ce5c1d` clean; both gates running.
 - 2026-12-23T17:12Z **#3299 merged** as `733e64dd4` (#3162, #3132, #3159, #3131, #3161, #3163). Head `3ecec06f0`: 32 green, exact-head review clean, suites and both gates pass. Replaying from a clean build of the merge now.
 - 2026-12-23T17:19Z **#3285 merged** as `69c12becb` (#2545 `array` messages, A00.101). Head `893ce5c1d`: 32 green, exact-head review clean, both gates pass, no file overlap with `rust` `733e64dd4`. Replay follows the #3299 replay, which is running.
+- 2026-12-23T17:19Z Started #3305, #3311 and #3314 on `claude/2.2.8-11-3311` from `rust` `69c12becb`. Tracing first; I post the functions before I edit.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
