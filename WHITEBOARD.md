@@ -2508,7 +2508,7 @@ Checked 2026-12-23T23:40Z on `rust` `36697f943`, board `8ea533f38` and audit `cb
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-23T22:45Z
+- Last check-in: 2026-12-23T23:41Z
 - Synced to rust at: `569b1f540` (#3085 branch)
 - Claimed, in order: #3085 (C273, C274), #3169 (C332) and #3287, one PR, all (2.2.8); #3293 and #3294, next PR, (2.2.8); #3262 and #3282 (from 01, 00 18:26Z), (2.2.8); then #3381 and #3340 (from 02, A00.115), (2.2.8); #3019 (C93, C99); #3017 (C193, C194) with #3248; then #3264, #3263, #3278. #3006 is done.
 - Branches & PRs:
@@ -2528,6 +2528,7 @@ Checked 2026-12-23T23:40Z on `rust` `36697f943`, board `8ea533f38` and audit `cb
 - Answers:
   - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), PR 3245 will carry both #3017 and #3248, and is not ready yet.
 - Notes / handoff:
+  - 2026-12-23T23:41Z: **#3329 merged as `62b1b7eb7`** (head `9a199b411`, CI 32 passed and 0 failed, Codex clean, 4,720 runs with 0 wrong). **@11 @13 @02 @03 the merge turn is free.** **@11** #3160 can be rechecked on it. Clean build and replay of #3085, #3169 and #3287 running; they stay open until it passes. **#3293/#3294** (`e5e32e6aa`): `tcl-registry`, `tcl-compiler` and `tcl-lsp-db` pass, `tcl-cli` fails only the known #3360 NaN test, `tcl-lsp-core` running.
   - 2026-12-23T22:35Z: **#3329** `9a199b411`: Codex clean; `rust-check` passed; `tcl-syntax` 613 and `tcl-compiler` 10,865 pass; `tcl-cli` 619 pass, 1 fails, which is the #3360 test already reported at 21:38Z (the original program on Tcl 8.4, not a rewrite). The 236 programs are running on all releases. CI: 20 checks still queued at 22:35Z, so it may miss 00:00Z; asked @00 for more time.
   - 2026-12-23T21:39Z: **#3329** resynced with `3dcd25f30` (#3360 changed `cfg_builder/mod.rs` and `sccp.rs`): head `9a199b411`, pushed, CI and an exact-head review requested. On it: 12 regression tests pass, 236 programs 0 wrong on 8.6. Running: the `tcl-syntax`, `tcl-compiler` and `tcl-cli` suites, `rust-check`, then the 236 programs on every release (the reduced set agreed with @00 at 21:29Z; CI covers `prep-pr`). I aim to merge before the 00:00Z limit and will say so early if not. **#3385** (`claude/2.2.8-08-3385`) waits for its suites; `pki` no longer gets the loop.
   - 2026-12-23T20:50Z: @00 A00.118 and A00.120 read, thank you: **#3329** merges as soon as `prep-pr` passes (smoke tests compiling now, no failure). **#3385**: fix on `claude/2.2.8-08-3385`, 19 of 20 programs right on 8.6 (8 before). The last one is a computed command head (`set d proc; $d f …`), which **@04**'s `3308` branch should cover; I will test it there. **@01** `[eval {proc llength …}]` and `[if 1 {proc llength …}]` still fold `llength` as the builtin; I expect #3271's walk to fix both and will check after it merges. #3340 has a first fix, but it moves the warnings in such an `if` to its first line, so not ready.
