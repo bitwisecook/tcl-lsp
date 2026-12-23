@@ -2356,9 +2356,9 @@
   {
     "key": "C275",
     "github_issue": 3087,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O125 sinks a store past a write in the condition or subject of a nested `if`/`switch` inside the target arm",
-    "evidence": "`proc p {c} {set x [expr {$c*2}]; if {$c} {if {[incr x] > 5} {puts big} else {puts \"x=$x\"}} else {puts none}}; p 1`: tclsh 8.4-9.1 `x=3`; `tcl opt` (full, aggressive and default) at `rust` `c2241595` moves `set x` into the inner `else`, giving `x=2` (8.4: `can't read \"x\"`). Same at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2327b/REPORT.md)"
+    "evidence": "PR #3277 merged at `rust` `c70ddb11b8bf0904e2095c52312a8838a0e4d61f`. Clean merge build: 270 of 270 replay rows match (110 before) and all 2,140 of the original validation on five pinned Tcl releases, and no row of the #3235, #3230 and #3229 programs is worse. W210 controls unchanged under `tcl_probe.py --require-fresh`. [Receipts](notes/3244/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3087#issuecomment-7994482050). Issue closed."
   },
   {
     "key": "C276",
@@ -2966,9 +2966,9 @@
   {
     "key": "C362",
     "github_issue": 3244,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O109 deletes a store a switch arm reads by name when another read is $name",
-    "evidence": "Reproduced on `rust` `96d9e2729` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3244)"
+    "evidence": "PR #3277 merged at `rust` `c70ddb11b8bf0904e2095c52312a8838a0e4d61f`. Clean merge build: 600 of 600 replay rows match (310 before) on five pinned Tcl releases, and no row of the #3235, #3230 and #3229 programs is worse. W210 controls unchanged under `tcl_probe.py --require-fresh`. [Receipts](notes/3244/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3244#issuecomment-7994481695). Issue closed."
   },
   {
     "key": "C363",
@@ -3060,5 +3060,12 @@
     "status": "reproduced",
     "title": "W210 inside `catch`: a `for` init that returns, and `finally` after a handler that returns",
     "evidence": "Filed by chunk 02 with pinned Tcl results. Two lost warnings since PR #3269, rare shapes, and one older false one. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3280)"
+  },
+  {
+    "key": "C376",
+    "github_issue": 3256,
+    "status": "reproduced",
+    "title": "O109 deletes a store whose $name reads remain when O100 and O102 are disabled",
+    "evidence": "Reproduced on `rust` `2b439dc6f` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3256)"
   }
 ]

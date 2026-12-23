@@ -1,0 +1,54 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/home/user/merged-3277/target/ci/tcl",
+    "mtime": "2026-12-23T13:18:53Z",
+    "stale": false,
+    "newest_source": "specs/sdc_base.tclspec",
+    "newest_source_mtime": "2026-12-23T13:04:32Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.6",
+      "command": "/home/user/merged-3277/target/ci/tcl diag --json --dialect tcl8.6 /tmp/claude-0/s/054335200927/scratchpad/w/w.tcl",
+      "exit_code": 1,
+      "files": [
+        "/tmp/claude-0/s/054335200927/scratchpad/w/w.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/tmp/claude-0/s/054335200927/scratchpad/w/w.tcl",
+      "dialect": "tcl8.6",
+      "line1": 2,
+      "col1": 17,
+      "line0": 1,
+      "col0": 16,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'never' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    }
+  ],
+  "summary": [
+    {
+      "file": "/tmp/claude-0/s/054335200927/scratchpad/w/w.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 0,
+      "shown_after_filter": 1
+    }
+  ],
+  "oracle": []
+}

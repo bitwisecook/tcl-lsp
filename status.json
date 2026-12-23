@@ -2325,9 +2325,9 @@
     "note": "Filed by the steward from the independent #3079 (#2410) validation; predates #3079 (`d457b2d0`). Miscompile. C273, C274. [Report](notes/release-2.2.8/validation/chunk-03-2410/REPORT.md)"
   },
   "3087": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed by the steward from the independent #3082 (#2327) validation; predates #3082 (`d457b2d0`). Miscompile. C275. [Report](notes/release-2.2.8/validation/chunk-03-2327b/REPORT.md)"
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 03",
+    "note": "PR #3277 merged at `rust` `c70ddb11b8bf0904e2095c52312a8838a0e4d61f`. Clean merge build: 270 of 270 replay rows match (110 before) and all 2,140 of the original validation on five pinned Tcl releases, and no row of the #3235, #3230 and #3229 programs is worse. W210 controls unchanged under `tcl_probe.py --require-fresh`. [Receipts](notes/3244/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3087#issuecomment-7994482050). Issue closed."
   },
   "3089": {
     "status": "reproduced",
@@ -2785,9 +2785,9 @@
     "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3240)"
   },
   "3244": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Reproduced on `rust` `96d9e2729` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3244)"
+    "note": "PR #3277 merged at `rust` `c70ddb11b8bf0904e2095c52312a8838a0e4d61f`. Clean merge build: 600 of 600 replay rows match (310 before) on five pinned Tcl releases, and no row of the #3235, #3230 and #3229 programs is worse. W210 controls unchanged under `tcl_probe.py --require-fresh`. [Receipts](notes/3244/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3244#issuecomment-7994481695). Issue closed."
   },
   "3249": {
     "status": "reproduced",
@@ -2853,5 +2853,10 @@
     "status": "reproduced",
     "owner": "2.2.8 chunk 02",
     "note": "Filed by chunk 02 with pinned Tcl results. Two lost warnings since PR #3269, rare shapes, and one older false one. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3280)"
+  },
+  "3256": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 03",
+    "note": "Reproduced on `rust` `2b439dc6f` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3256)"
   }
 }
