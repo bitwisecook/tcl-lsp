@@ -2598,8 +2598,8 @@ fn option_position(synopsis: &str, skip: usize) -> Option<(usize, usize)> {
     let mut words: Vec<&str> = Vec::new();
     let mut rest = synopsis.trim_start();
     while !rest.is_empty() {
-        let end = if rest.starts_with('?') {
-            rest[1..].find("? ").map_or(rest.len(), |at| at + 2)
+        let end = if let Some(group) = rest.strip_prefix('?') {
+            group.find("? ").map_or(rest.len(), |at| at + 2)
         } else {
             rest.find(' ').unwrap_or(rest.len())
         };
@@ -2612,8 +2612,8 @@ fn option_position(synopsis: &str, skip: usize) -> Option<(usize, usize)> {
             .iter()
             .any(|prefix| word.starts_with(prefix))
     };
-    let first = words.iter().position(|word| is_option(&word))?;
-    let last = words.iter().rposition(|word| is_option(&word))?;
+    let first = words.iter().position(&is_option)?;
+    let last = words.iter().rposition(is_option)?;
     let mandatory = |word: &&&str| !word.starts_with('?');
     (words[..first].iter().filter(mandatory).count() == first)
         .then(|| (first, words[last + 1..].iter().filter(mandatory).count()))

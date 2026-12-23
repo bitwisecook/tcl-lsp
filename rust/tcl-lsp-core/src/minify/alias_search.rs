@@ -27,7 +27,7 @@
 //! as in grammar compression. The most used phrases then get the shortest
 //! names (the Huffman step).
 
-use std::collections::{BinaryHeap, HashMap, HashSet};
+use std::collections::{BTreeSet, BinaryHeap, HashMap, HashSet};
 use std::fmt::Write as _;
 
 use tcl_dialect::TclVersion;
@@ -36,7 +36,7 @@ use tcl_lexer::{SourceMap, TokenType};
 use tcl_registry::CommandRegistry;
 
 use super::{
-    Arg, Edit, MinifyEnv, Reach, SymbolMap, WordRoles, apply_edits, braces_nested,
+    Arg, Edit, MinifyEnv, Reach, ScriptPlace, SymbolMap, WordRoles, apply_edits, braces_nested,
     can_strip_quotes, core_family, extends_dollar_ref, for_each_command, inner_range,
     is_clause_keyword,
 };
@@ -137,9 +137,9 @@ fn without_spare_quotes(
         source,
         env,
         Reach::SameInterpreter,
-        &mut |_, command, base, _| {
+        &mut |_, command, place| {
             for arg in command.iter().filter(|arg| arg.is_quoted) {
-                let start = (base + arg.tokens[0].span.start()) as usize;
+                let start = (place.base + arg.tokens[0].span.start()) as usize;
                 let word = source[start..].strip_prefix('"').and_then(|rest| {
                     let text = &rest[..rest.find('"')?];
                     // `\"` is not the closing quote, and an unquoted literal `]`
@@ -169,6 +169,15 @@ fn alias_names() -> impl Iterator<Item = String> {
     single.chain(double)
 }
 
+/// Gathers the text of a script that references may replace.
+struct Collector<'a> {
+    source: &'a str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    segments: Vec<Segment>,
+    /// Whole braced words.
+    braced: Vec<Segment>,
+}
+
 /// The text of `source` that references may replace.
 fn segments(
     source: &str,
@@ -177,113 +186,120 @@ fn segments(
 ) -> Vec<Segment> {
     let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
     let env = MinifyEnv::new(dialect, registry, &identities);
-    // Reading a condition or body from a variable is checked on Tcl alone.
-    let core = core_family(dialect) == Some(Family::Tcl);
-    let mut out: Vec<Segment> = Vec::new();
-    let mut braced: Vec<Segment> = Vec::new();
-    let syntax = dialect.grammar.var_syntax;
-    let push =
-        |out: &mut Vec<Segment>, start: usize, text: &str, place, outer, whole_only, namespace| {
-            let end = start + text.len();
-            if text.len() < MIN_PHRASE || source.get(start..end) != Some(text) {
-                return;
-            }
-            out.push(Segment {
-                text: text.to_owned(),
-                outer,
-                start,
-                whole_only,
-                namespace,
-                extends: extends_dollar_ref(&source.as_bytes()[end..], syntax),
-                place,
-            });
-        };
+    let mut collector = Collector {
+        source,
+        dialect,
+        segments: Vec::new(),
+        braced: Vec::new(),
+    };
     for_each_command(
         source,
         env,
         Reach::SameInterpreter,
-        &mut |sm: &SourceMap, command: &[Arg], base, outermost| {
-            let namespace = if outermost { "" } else { "::" };
+        &mut |sm: &SourceMap, command: &[Arg], place| {
             let names = WordRoles::of(sm, command, env).variable_names;
             for (i, arg) in command.iter().enumerate() {
                 // A variable name stays literal: a procedure links the local
                 // its compiler saw spelled.
-                if names.contains(&i) {
-                    continue;
-                }
-                let single = arg.tokens.len() == 1;
-                for &tok in &arg.tokens {
-                    let inner = inner_range(sm, tok);
-                    let start = base as usize + inner.start;
-                    let text = sm.token_text(tok);
-                    let end = start + text.len();
-                    match tok.kind {
-                        TokenType::Str if single && core => {
-                            push(
-                                &mut braced,
-                                start,
-                                text,
-                                Place::Argument,
-                                start - 1..end + 1,
-                                true,
-                                namespace,
-                            );
-                        }
-                        TokenType::Esc if arg.is_quoted => {
-                            let quoted = single
-                                && start > 0
-                                && source.as_bytes()[start - 1] == b'"'
-                                && source.as_bytes().get(end) == Some(&b'"');
-                            for run in
-                                tcl_lexer::split_backslash_escapes_in(text, dialect.grammar.escapes)
-                            {
-                                if run.is_escape {
-                                    continue;
-                                }
-                                let (from, to) = (start + run.start, start + run.end);
-                                let outer = if quoted && run.end - run.start == text.len() {
-                                    from - 1..to + 1
-                                } else {
-                                    from..to
-                                };
-                                let text = &text[run.start..run.end];
-                                push(&mut out, from, text, Place::Quoted, outer, false, namespace);
-                            }
-                        }
-                        TokenType::Esc
-                            if !is_clause_keyword(text)
-                                && !text.contains(|c: char| {
-                                    c.is_whitespace() || "\"{}[]$\\;#".contains(c)
-                                }) =>
-                        {
-                            let place = if i == 0 { Place::Head } else { Place::Argument };
-                            push(&mut out, start, text, place, start..end, false, namespace);
-                        }
-                        _ => {}
-                    }
+                if !names.contains(&i) {
+                    let kind = if i == 0 { Place::Head } else { Place::Argument };
+                    collector.word(sm, arg, place, kind);
                 }
             }
         },
     );
-    // A braced word that holds code is worth more taken apart.
-    let mut starts: Vec<usize> = out.iter().map(|segment| segment.start).collect();
-    starts.sort_unstable();
-    braced.retain(|word| {
-        let next = starts.partition_point(|&start| start < word.outer.start);
-        starts
-            .get(next)
-            .is_none_or(|&start| start >= word.outer.end)
-    });
-    braced.sort_by_key(|word| (word.outer.start, std::cmp::Reverse(word.outer.end)));
-    let mut covered = 0;
-    for word in braced {
-        if word.outer.start >= covered {
-            covered = word.outer.end;
-            out.push(word);
+    collector.finish()
+}
+
+impl Collector<'_> {
+    fn word(&mut self, sm: &SourceMap, arg: &Arg, script: ScriptPlace, place: Place) {
+        // Reading a condition or body from a variable is checked on Tcl alone.
+        let core = core_family(self.dialect) == Some(Family::Tcl);
+        let namespace = if script.global_frame { "" } else { "::" };
+        let single = arg.tokens.len() == 1;
+        for &tok in &arg.tokens {
+            let start = script.base as usize + inner_range(sm, tok).start;
+            let text = sm.token_text(tok);
+            let end = start + text.len();
+            match tok.kind {
+                TokenType::Str if single && core => {
+                    if let Some(mut word) = self.segment(start, text, place, namespace) {
+                        word.outer = start - 1..end + 1;
+                        word.whole_only = true;
+                        self.braced.push(word);
+                    }
+                }
+                TokenType::Esc if arg.is_quoted => {
+                    let bytes = self.source.as_bytes();
+                    let quoted = single
+                        && start > 0
+                        && bytes[start - 1] == b'"'
+                        && bytes.get(end) == Some(&b'"');
+                    let escapes = self.dialect.grammar.escapes;
+                    for run in tcl_lexer::split_backslash_escapes_in(text, escapes) {
+                        let part = &text[run.start..run.end];
+                        if run.is_escape {
+                            continue;
+                        }
+                        if let Some(mut segment) =
+                            self.segment(start + run.start, part, Place::Quoted, namespace)
+                        {
+                            if quoted && part.len() == text.len() {
+                                segment.outer = start - 1..end + 1;
+                            }
+                            self.segments.push(segment);
+                        }
+                    }
+                }
+                TokenType::Esc if !is_clause_keyword(text) && is_bare(text) => {
+                    let segment = self.segment(start, text, place, namespace);
+                    self.segments.extend(segment);
+                }
+                _ => {}
+            }
         }
     }
-    out.sort_by_key(|segment| segment.start);
-    out
+
+    /// `None` for text too short to alias, or decoded rather than written so.
+    fn segment(
+        &self,
+        start: usize,
+        text: &str,
+        place: Place,
+        namespace: &'static str,
+    ) -> Option<Segment> {
+        let end = start + text.len();
+        (text.len() >= MIN_PHRASE && self.source.get(start..end) == Some(text)).then(|| Segment {
+            text: text.to_owned(),
+            outer: start..end,
+            start,
+            whole_only: false,
+            namespace,
+            extends: extends_dollar_ref(
+                &self.source.as_bytes()[end..],
+                self.dialect.grammar.var_syntax,
+            ),
+            place,
+        })
+    }
+
+    fn finish(mut self) -> Vec<Segment> {
+        // A braced word that holds code is worth more taken apart.
+        let starts: BTreeSet<usize> = self.segments.iter().map(|segment| segment.start).collect();
+        self.braced
+            .retain(|word| starts.range(word.outer.clone()).next().is_none());
+        self.braced
+            .sort_by_key(|word| (word.outer.start, std::cmp::Reverse(word.outer.end)));
+        let mut covered = 0;
+        for word in self.braced {
+            if word.outer.start >= covered {
+                covered = word.outer.end;
+                self.segments.push(word);
+            }
+        }
+        self.segments.sort_by_key(|segment| segment.start);
+        self.segments
+    }
 }
 
 /// The repeats worth trying, best first.
@@ -492,9 +508,9 @@ impl Search {
         let mut after = 0;
         let own_size = self.sizes[own];
         if was_active {
-            before += own_size
+            before += own_size;
         } else {
-            after += own_size
+            after += own_size;
         }
         let affected = std::mem::take(&mut self.phrases[phrase].segments);
         self.active[phrase] = !was_active;
@@ -578,7 +594,7 @@ impl Search {
                 uses.next();
                 let end = at + self.phrases[found.phrase].text.len();
                 let plain = 1 + segment.namespace.len() + name_length(found.phrase);
-                let braces = if self.extends_at(segment, bytes, end) {
+                let braces = if extends_at(segment, bytes, end) {
                     2
                 } else {
                     0
@@ -602,7 +618,7 @@ impl Search {
             if follows {
                 let found = reference[at].1.expect("a reference starts here");
                 let end = at + self.phrases[found.phrase].text.len();
-                let braces = if self.extends_at(segment, bytes, end) {
+                let braces = if extends_at(segment, bytes, end) {
                     2
                 } else {
                     0
@@ -621,17 +637,6 @@ impl Search {
                 && matches!(chosen[..], [found] if self.phrases[found.phrase].text.len() == len),
             size,
             uses: chosen,
-        }
-    }
-
-    fn extends_at(&self, segment: &Segment, bytes: &[u8], end: usize) -> bool {
-        if end == bytes.len() {
-            segment.extends
-        } else {
-            // One byte settles it, or a colon that may start a `::`.
-            matches!(bytes[end], b'(' | b':' | b'_')
-                || bytes[end].is_ascii_alphanumeric()
-                || !bytes[end].is_ascii()
         }
     }
 
@@ -731,7 +736,7 @@ impl Search {
             at = found.start + self.phrases[found.phrase].text.len();
             let name = names[&found.phrase];
             let adjoins = uses.get(i + 1).is_some_and(|next| next.start == at);
-            let _ = if !adjoins && self.extends_at(segment, bytes, at) {
+            let _ = if !adjoins && extends_at(segment, bytes, at) {
                 write!(out, "${{{}{name}}}", segment.namespace)
             } else {
                 write!(out, "${}{name}", segment.namespace)
@@ -749,16 +754,31 @@ struct Spelled {
     drops_delimiters: bool,
 }
 
+/// Whether the byte after a reference that ends at `end` would extend it.
+fn extends_at(segment: &Segment, bytes: &[u8], end: usize) -> bool {
+    if end == bytes.len() {
+        segment.extends
+    } else {
+        // One byte settles it, or a colon that may start a `::`.
+        matches!(bytes[end], b'(' | b':' | b'_')
+            || bytes[end].is_ascii_alphanumeric()
+            || !bytes[end].is_ascii()
+    }
+}
+
 /// Whether `text` means itself between double quotes.
 fn quotable(text: &str) -> bool {
     !text.contains(['"', '\\', '$', '[', ']'])
 }
 
+/// Whether `text` is a word of its own as it stands.
+fn is_bare(text: &str) -> bool {
+    !text.is_empty() && !text.contains(|c: char| c.is_whitespace() || "\"{}[]$\\;#".contains(c))
+}
+
 /// `text` as one literal word or list element.
 fn braced(text: &str) -> String {
-    let bare = !text.is_empty()
-        && !text.contains(|c: char| c.is_whitespace() || "\"{}[]$\\;#".contains(c));
-    if bare {
+    if is_bare(text) {
         text.to_owned()
     } else {
         format!("{{{text}}}")

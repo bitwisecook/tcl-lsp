@@ -101,6 +101,29 @@ impl BranchWords {
     }
 }
 
+/// Merge neighbouring arms with one body, and drop final arms that do
+/// what happens without them. Matching a constant has no effect to lose.
+fn trimmed(mut switch: Switch) -> Switch {
+    let mut arms: Vec<SwitchArm> = Vec::new();
+    for arm in switch.arms {
+        match arms.last_mut() {
+            Some(previous) if previous.body == arm.body => {
+                previous.patterns.extend(arm.patterns);
+            }
+            _ => arms.push(arm),
+        }
+    }
+    while arms.len() > 1
+        && arms
+            .last()
+            .is_some_and(|arm| non_empty(&arm.body) == switch.otherwise)
+    {
+        arms.pop();
+    }
+    switch.arms = arms;
+    switch
+}
+
 /// Ordered tests with their bodies. Bodies carry no braces.
 #[derive(Clone)]
 struct Decision {
@@ -289,8 +312,8 @@ impl Search<'_> {
             otherwise: None,
         };
         let mut waiting: Vec<String> = Vec::new();
-        let last = elements.len() / 2 - 1;
-        for index in 0..=last {
+        let final_arm = elements.len() / 2 - 1;
+        for index in 0..=final_arm {
             let pattern = values[2 * index].as_ref();
             match call.mode {
                 CaseMatchMode::Exact => {}
@@ -306,7 +329,7 @@ impl Search<'_> {
             if !body.braced {
                 return None;
             }
-            if index == last && pattern == self.names.switch_default {
+            if index == final_arm && pattern == self.names.switch_default {
                 // Patterns falling through to the default need no arm.
                 switch.otherwise = non_empty(text);
                 waiting.clear();
@@ -321,30 +344,7 @@ impl Search<'_> {
         if !waiting.is_empty() {
             return None;
         }
-        Some(self.trimmed(switch))
-    }
-
-    /// Merge neighbouring arms with one body, and drop final arms that do
-    /// what happens without them. Matching a constant has no effect to lose.
-    fn trimmed(&self, mut switch: Switch) -> Switch {
-        let mut arms: Vec<SwitchArm> = Vec::new();
-        for arm in switch.arms {
-            match arms.last_mut() {
-                Some(previous) if previous.body == arm.body => {
-                    previous.patterns.extend(arm.patterns);
-                }
-                _ => arms.push(arm),
-            }
-        }
-        while arms.len() > 1
-            && arms
-                .last()
-                .is_some_and(|arm| non_empty(&arm.body) == switch.otherwise)
-        {
-            arms.pop();
-        }
-        switch.arms = arms;
-        switch
+        Some(trimmed(switch))
     }
 
     /// `None` when the clause list would be empty, which Tcl rejects, or its
@@ -639,7 +639,7 @@ impl Search<'_> {
         if otherwise.as_deref() == Some(self.names.fallthrough) {
             return None;
         }
-        let switch = self.trimmed(Switch {
+        let switch = trimmed(Switch {
             subject: subject.clone(),
             arms,
             otherwise,
@@ -682,7 +682,7 @@ impl Search<'_> {
                 BinOp::Eq if is_never_a_number(value) => found.values.push(value.to_owned()),
                 BinOp::In => {
                     let members = split_list(value).ok()?;
-                    found.values.extend(members.iter().map(|m| m.to_string()));
+                    found.values.extend(members.iter().map(ToString::to_string));
                 }
                 _ => return None,
             }
