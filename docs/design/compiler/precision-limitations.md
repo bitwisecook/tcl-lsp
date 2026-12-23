@@ -172,10 +172,10 @@ each comparison describes the original and optimised program's output:
   its store and prints `2`. Any of the script's commands may be skipped, so
   each place it writes may keep what it held, and the statement reads that
   as well: `set c old` stays ahead of `set r [catch {lassign {x y z} a b c}
-  m]` where `b` may be an array. A `catch` or `try` script that is run-time
-  data (`[catch $script]`, `[catch "incr $name"]`) may write any name, so it
-  puts a barrier ahead of the statement, as the statement form does; the
-  dynamic-name scan answers for any other (`[eval $script]`).
+  m]` where `b` may be an array. A script that is run-time data
+  (`[catch $script]`, `[if 1 "incr $name"]`), or a quoted one with a
+  backslash in it, may write any name, so it puts a barrier ahead of the
+  statement, as the statement form does.
   A name read in a script other than a protected one is live and never read
   before set, because the script's own command may bind it (`dict with`).
 - **An `uplevel 0 {…}` body** (#2261) — that is the *current* frame, not a

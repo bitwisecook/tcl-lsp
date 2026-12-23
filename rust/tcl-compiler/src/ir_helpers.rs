@@ -1025,7 +1025,7 @@ fn tokenise_to_words(source: &str, registry: &CommandRegistry) -> Vec<CommandWor
 /// distinction that decides whether a word *is* a name: `set {$x} 1` names a
 /// variable literally called `$x`.  Carrying the written spelling plus the two
 /// quoting facts lets every consumer ask its own question of one tokenisation.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub(crate) struct CommandWord {
     /// The segmenter's reconstructed word text — `$x` → `${x}`, `{s}` → `s`.
     /// The same spelling [`crate::ir::Statement`] arguments carry, so a
@@ -1393,17 +1393,11 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// two are separate, and this split says which is which.
     pub in_frame_commands: Vec<Vec<CommandWord>>,
     /// The commands of [`Self::in_frame_commands`] reached inside a protected
-    /// script — the body of a `catch` or a `try` — with the substitutions and
-    /// expression words in it. Each runs only where every command before it
-    /// in the script completed normally, and the error that stops the rest
-    /// is absorbed, not raised: a write among them may not happen, and the
-    /// place keeps what it held where the script stopped first.
+    /// script (the body of a `catch` or a `try`) or a body (an `if` arm, a
+    /// loop body, a `subst` region), with the substitutions and expression
+    /// words in it. An earlier error, or a clause not taken, may skip each: a
+    /// write among them may not happen, and the place keeps what it held.
     pub protected_commands: Vec<Vec<CommandWord>>,
-    /// The subset of [`Self::protected_commands`] inside a script other than a
-    /// protected one: an `if` arm, a loop body, a `subst` region. The script's
-    /// own command may bind a name this list cannot show (`dict with`), so
-    /// what one of these reads by name is live and never a read before set.
-    pub body_commands: Vec<Vec<CommandWord>>,
     /// The brace-quoted words themselves — the text of each `{$x + [incr x]}`
     /// or `{incr x; puts $y}` a recovered command evaluates in this frame,
     /// which is where the variable reads of that word sit: no command word of
@@ -1413,8 +1407,12 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// them. Keeping the classifications separate must not move an earlier
     /// expression's nested invocation after a later sibling substitution.
     evaluation_order: Vec<CommandSubstitutionIndex>,
-    /// A malformed fragment, a recursion-limit hit, or a protected script that
-    /// is run-time data (`[catch $script]`) prevented complete recovery.
+    /// The positions in that order of the commands inside a body. The body's
+    /// own command may bind a name no command here shows (`dict with`), so
+    /// what one of these reads by name is live and never a read before set.
+    in_body: BTreeSet<usize>,
+    /// A malformed fragment, a recursion-limit hit, or a script whose text is
+    /// not known (`[catch $script]`) prevented complete recovery.
     pub opaque: bool,
     /// How many of the commands, first in [`Self::all_commands`], an
     /// assignment's target word runs, ahead of its value word.
@@ -1424,7 +1422,10 @@ pub(crate) struct EvaluatedCommandSubstitutions {
 impl EvaluatedCommandSubstitutions {
     /// Record `words`, reached as `reach` says, after every command the walk
     /// met before it.
-    fn record(&mut self, reach: Reach, words: Vec<CommandWord>) {
+    fn record(&mut self, reach: Reach, in_body: bool, words: Vec<CommandWord>) {
+        if in_body {
+            self.in_body.insert(self.evaluation_order.len());
+        }
         if reach == Reach::Statement {
             self.evaluation_order
                 .push(CommandSubstitutionIndex::Ordinary(self.commands.len()));
@@ -1450,6 +1451,12 @@ impl EvaluatedCommandSubstitutions {
             CommandSubstitutionIndex::Ordinary(index) => &self.commands[index],
             CommandSubstitutionIndex::InFrame(index) => &self.in_frame_commands[index],
         })
+    }
+
+    /// Whether the command at `position` in [`Self::all_commands`] is inside a
+    /// body.
+    pub(crate) fn is_in_body(&self, position: usize) -> bool {
+        self.in_body.contains(&position)
     }
 
     /// [`Self::all_commands`], each flagged when it is reached only through a
@@ -1530,8 +1537,18 @@ pub(crate) struct ResolvedEmbeddedHead {
 /// single statically known registry-backed target — the raw spelling is then
 /// used, exactly as when no resolver is supplied.
 pub(crate) type EmbeddedHeadResolver<'a> = &'a dyn Fn(&str) -> Option<ResolvedEmbeddedHead>;
-/// Observes a completed command and whether expression control may skip it.
-pub(crate) type EmbeddedCommandObserver<'a> = &'a dyn Fn(&[CommandWord], bool);
+/// Observes a completed command and how the statement reaches it.
+pub(crate) type EmbeddedCommandObserver<'a> = &'a dyn Fn(&[CommandWord], CommandReach);
+
+/// How a statement reaches a command one of its substitutions runs.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct CommandReach {
+    /// Control flow inside the statement may skip the command.
+    pub(crate) may_skip: bool,
+    /// The command is inside a body
+    /// ([`EvaluatedCommandSubstitutions::is_in_body`]).
+    pub(crate) in_body: bool,
+}
 
 struct SubstitutionWalkContext<'a> {
     config: LexerConfig,
@@ -1542,6 +1559,15 @@ struct SubstitutionWalkContext<'a> {
     conditional: bool,
     /// Inside a script other than a protected one.
     in_body: bool,
+}
+
+impl SubstitutionWalkContext<'_> {
+    fn reach(&self) -> CommandReach {
+        CommandReach {
+            may_skip: self.conditional,
+            in_body: self.in_body,
+        }
+    }
 }
 
 /// Ordered source observations during ordinary bracket recovery.
@@ -1757,12 +1783,9 @@ fn walk_recovered_command(
         });
     }
     if let Some(observe) = context.observe {
-        observe(&words, context.conditional);
+        observe(&words, context.reach());
     }
-    if context.in_body {
-        out.body_commands.push(words.clone());
-    }
-    out.record(reach, words);
+    out.record(reach, context.in_body, words);
 }
 
 /// The argument indices `lookup` evaluates **as an expression in this frame**,
@@ -2014,10 +2037,9 @@ impl FrameExpressionWalk<'_> {
 /// script, any other plain body (`if`, `foreach`, `time`), the words `eval`
 /// and `uplevel 0` join, and the command regions of a `subst` template. Any
 /// of their commands may be skipped, so each is
-/// [`EvaluatedCommandSubstitutions::protected_commands`]. A protected script
-/// that is run-time data leaves the walk
-/// [`EvaluatedCommandSubstitutions::opaque`]; any other such script is the
-/// dynamic-name scan's ([`crate::dynamic_names`]). Where the bindings give an
+/// [`EvaluatedCommandSubstitutions::protected_commands`]. A script whose text
+/// is not known here leaves the walk
+/// [`EvaluatedCommandSubstitutions::opaque`]. Where the bindings give an
 /// `unresolved` head no single builtin, only a protected script is read: a
 /// procedure of that name takes the words as data.
 fn walk_frame_scripts(
@@ -2055,8 +2077,9 @@ fn walk_frame_scripts(
         let script: Option<Vec<String>> = (start..args.len())
             .map(|index| written(index).and_then(script_text))
             .collect();
-        if let Some(script) = script {
-            walk_frame_script(&script.join(" "), false, context, depth, out);
+        match script {
+            Some(script) => walk_frame_script(&script.join(" "), false, context, depth, out),
+            None => out.opaque = true,
         }
         return;
     }
@@ -2091,7 +2114,7 @@ fn walk_frame_scripts(
             Some(script) => {
                 walk_frame_script(&script, protected.contains(&index), context, depth, out);
             }
-            None => out.opaque |= protected.contains(&index),
+            None => out.opaque = true,
         }
     }
     let source = |index: usize| {
@@ -2153,12 +2176,9 @@ fn walk_frame_script(
         }
         walk_in_frame_words(&inner, &context, (depth + 1, true), out);
         if let Some(observe) = context.observe {
-            observe(&inner, context.conditional);
+            observe(&inner, context.reach());
         }
-        if context.in_body {
-            out.body_commands.push(inner.clone());
-        }
-        out.record(Reach::Protected, inner);
+        out.record(Reach::Protected, context.in_body, inner);
     }
 }
 
@@ -2362,9 +2382,9 @@ fn walk_surface(
                 braced_literal: false,
             }));
             if let Some(observe) = context.observe {
-                observe(&words, context.conditional);
+                observe(&words, context.reach());
             }
-            out.record(reach, words);
+            out.record(reach, context.in_body, words);
         }
     }
 }

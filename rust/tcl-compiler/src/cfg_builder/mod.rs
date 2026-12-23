@@ -324,17 +324,18 @@ struct EmbeddedReplay {
 
 impl EmbeddedReplay {
     /// The commands of `embedded`, which this replay observed, that run under
-    /// the name they are written with, and the effects of the others.
+    /// the name they are written with, each with whether it is inside a body,
+    /// and the effects of the others.
     fn into_effects(
         self,
         embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
-    ) -> (Vec<&Vec<CommandWord>>, Option<ReboundEffects>) {
+    ) -> (Vec<(&Vec<CommandWord>, bool)>, Option<ReboundEffects>) {
         let superseded = self.superseded.into_inner();
         let written = embedded
             .all_commands()
             .enumerate()
             .filter(|(index, _)| superseded.get(*index) != Some(&true))
-            .map(|(_, words)| words)
+            .map(|(index, words)| (words, embedded.is_in_body(index)))
             .collect();
         let rebound = superseded
             .contains(&true)
@@ -840,8 +841,8 @@ impl<'a> CfgBuilder<'a> {
                     .borrow()
                     .resolved_embedded_head(head, &self.invocation_namespace)
             },
-            &|words: &[CommandWord], conditional: bool| {
-                self.observe_in_source_order(&state, &replay, words, conditional);
+            &|words: &[CommandWord], reach: crate::ir_helpers::CommandReach| {
+                self.observe_in_source_order(&state, &replay, words, reach);
             },
         );
         (embedded, replay)
@@ -888,19 +889,25 @@ impl<'a> CfgBuilder<'a> {
         state: &std::cell::RefCell<ModuleCommandBindings>,
         replay: &EmbeddedReplay,
         words: &[CommandWord],
-        conditional: bool,
+        reach: crate::ir_helpers::CommandReach,
     ) {
-        let rebound = words
-            .first()
-            .and_then(CommandWord::literal)
-            .and_then(|head| {
-                rebound_command(&state.borrow(), &self.invocation_namespace, words, head)
-            });
-        replay.superseded.borrow_mut().push(rebound.is_some());
-        if let Some(command) = rebound {
+        let head = words.first().and_then(CommandWord::literal);
+        let unsettled =
+            reach.in_body && head.is_some_and(|head| self.head_is_unsettled(&state.borrow(), head));
+        let rebound = head.and_then(|head| {
+            rebound_command(&state.borrow(), &self.invocation_namespace, words, head)
+        });
+        replay
+            .superseded
+            .borrow_mut()
+            .push(unsettled || rebound.is_some());
+        if unsettled {
+            // A write that is only possible would hide a read before set.
+            replay.unseen.set(true);
+        } else if let Some(command) = rebound {
             replay.rebound.borrow_mut().add(
                 &command,
-                conditional,
+                reach.may_skip,
                 self.registry,
                 &self.command_bindings.declared_frame_effects(),
                 self.config,
@@ -914,10 +921,23 @@ impl<'a> CfgBuilder<'a> {
         }
         state.borrow_mut().advance_source_order_for_command(
             words,
-            conditional,
+            reach.may_skip,
             self.registry,
             &self.invocation_namespace,
         );
+    }
+
+    /// Whether `head` may run a builtin under `bindings`, and may run another
+    /// command too.
+    fn head_is_unsettled(&self, bindings: &ModuleCommandBindings, head: &str) -> bool {
+        let namespace = &self.invocation_namespace;
+        bindings.resolved_embedded_head(head, namespace).is_none()
+            && namespace.for_head(head).is_none_or(|namespace| {
+                bindings
+                    .targets(head, namespace)
+                    .iter()
+                    .any(|target| target.registry_backed)
+            })
     }
 
     /// Fold one binding-resolved terminal user procedure into a caller-frame
@@ -2186,7 +2206,7 @@ impl<'a> CfgBuilder<'a> {
         let (written, rebound) = replay.into_effects(replayed.as_ref().unwrap_or(embedded));
         let rebound = rebound.unwrap_or_default();
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
-            written.iter().copied(),
+            written.iter().map(|(words, _)| *words),
             self.registry,
         );
         embedded_opaque_global |= rebound.opaque;
@@ -2208,7 +2228,7 @@ impl<'a> CfgBuilder<'a> {
         let mut reads = writes.read_names;
         reads.extend(updated.into_iter().chain(rebound.required_reads));
         let role_reads = crate::ir_helpers::variable_read_effects_from_commands(
-            written.iter().copied(),
+            written.iter().map(|(words, _)| *words),
             self.registry,
         );
         // As above, deliberately *not* folded into `opaque`: an unnameable **read**
@@ -2219,13 +2239,12 @@ impl<'a> CfgBuilder<'a> {
         // guard stop folding. A dynamic read's effect on dead-store
         // elimination is already owned by `dynamic_names.reads`, which
         // abstains for the whole function.
-        let bodies = &replayed.as_ref().unwrap_or(embedded).body_commands;
-        let certain = (!bodies.is_empty()).then(|| {
+        let certain = written.iter().any(|(_, in_body)| *in_body).then(|| {
             crate::ir_helpers::variable_read_effects_from_commands(
                 written
                     .iter()
-                    .copied()
-                    .filter(|words| !bodies.contains(words)),
+                    .filter(|(_, in_body)| !in_body)
+                    .map(|(words, _)| *words),
                 self.registry,
             )
             .names
@@ -2266,11 +2285,11 @@ impl<'a> CfgBuilder<'a> {
         }
     }
 
-    /// The places a protected script among `embedded` writes — a `catch` or
-    /// `try` body inside a substitution — each of which the statement reads
-    /// as well as defines. The script stops at its first error and the
-    /// `catch` or `try` absorbs it, so a place written only after a command
-    /// that may fail keeps what it held, and the store before the statement
+    /// The places a script among `embedded` writes — a `catch` or `try` body,
+    /// an `if` arm or a loop body inside a substitution — each of which the
+    /// statement reads as well as defines. An arm may not be taken, and a
+    /// protected script stops at its first error, which the `catch` or `try`
+    /// absorbs, so a place keeps what it held, and the store before the statement
     /// is what a later read sees there: `set c old; set r [catch {lassign {x
     /// y z} a b c} m]` leaves `c` old where `b` is an array (tclsh 8.5 to
     /// 9.1). Read by name, like a read beside a write, of the version before
@@ -2448,7 +2467,7 @@ impl<'a> CfgBuilder<'a> {
         self.alias_observations.names.extend(global.observed);
         let mut opaque_global = global.opaque_global_frame || embedded.opaque || opaque_upvar;
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
-            written.iter().copied(),
+            written.iter().map(|(words, _)| *words),
             self.registry,
         );
         opaque_global |= writes.opaque || rebound.opaque;
@@ -2485,7 +2504,7 @@ impl<'a> CfgBuilder<'a> {
         // `dynamic_names.reads`, which abstains for the whole function.
         let mut reads = writes.read_names;
         let role_reads = crate::ir_helpers::variable_read_effects_from_commands(
-            written.iter().copied(),
+            written.iter().map(|(words, _)| *words),
             self.registry,
         );
         for name in role_reads

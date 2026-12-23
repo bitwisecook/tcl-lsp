@@ -16,7 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! A builtin reached through a rename, an alias or another builtin's name
 //! What a script inside a command substitution writes (#3271): `tcl opt`
 //! rewrites around `[if 1 {set n 5}]` or `[subst {[incr n]}]` behave alike
 //! under each release's tclsh.
@@ -27,7 +26,7 @@ mod common;
 mod rewrite;
 
 use common::{RELEASES, diagnostics_at, run_tclsh_file, tclshs_from};
-use rewrite::{rewrite_behaves_alike, rewrite_behaves_alike_under};
+use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under};
 use std::path::Path;
 
 /// Run each program and its full rewrite under every release from `since`
@@ -73,6 +72,7 @@ fn a_nested_script_write_is_seen() {
         ("if 1 {foreach i 1 {if 1 {@}}}", 1),
         ("string length [if 1 {@}]", 1),
         ("foreach i {1 2} {break; @}", 0),
+        ("if 1 \"@; string length \\\"x\\\"\"", 1),
     ];
     let mut programs = Vec::new();
     for (script, times) in scripts {
@@ -131,7 +131,8 @@ fn a_script_that_does_not_run_here_writes_nothing() {
     assert_rewrites_keep("8.4", &programs);
     let plain = procedure("set r [string length [if 1 {expr {1 + 1}}]]");
     for (series, tclsh) in tclshs_from("8.4") {
-        let optimised = rewrite_behaves_alike_under(&plain, series, &tclsh, "full");
+        rewrite_behaves_alike_under(&plain, series, &tclsh, "full");
+        let optimised = opt_under(&plain, series);
         assert!(optimised.contains("puts 41"), "{optimised}");
     }
 }
@@ -146,6 +147,10 @@ fn a_nested_script_adds_no_read_before_set() {
         "puts [foreach x $l {switch $x {1 {set z 1} default {set z 3}}; set z}]",
         "puts [if 1 {set q 1}]$q",
         "puts [lindex [time {set q 1}] 0]\nputs $q",
+        "set n 0\nset r [catch {incr n}]\nputs [if {$n} {incr n}]",
+        "set n 0\nset r [if 1 {incr n}]\nputs \"$n[if 1 {append n 3}]\"",
+        "puts [if 1 {scan $l %s m; set m}]",
+        "puts [switch -regexp -matchvar m -- $l {k {set m} default {}}]",
     ];
     for series in RELEASES {
         for (body, expected) in quiet
@@ -154,7 +159,8 @@ fn a_nested_script_adds_no_read_before_set() {
             .chain([("puts [if 1 {string length a}]$missing", 1)])
         {
             let source = format!("proc p {{l}} {{\n{body}\n}}\np {{k 1}}\n");
-            let found = diagnostics_at(&source, &format!("tcl{series}"), &["W210"]);
+            let mut found = diagnostics_at(&source, &format!("tcl{series}"), &[]);
+            found.retain(|(_, _, code)| code == "W210");
             assert_eq!(found.len(), expected, "tcl{series}: {source}{found:?}");
         }
     }

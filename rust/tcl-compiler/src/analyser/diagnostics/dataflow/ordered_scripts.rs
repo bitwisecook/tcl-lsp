@@ -2048,7 +2048,11 @@ fn projection(
         return None;
     }
     let mut needs_ordered_reads = false;
-    for words in embedded.all_commands() {
+    for (position, words) in embedded.all_commands().enumerate() {
+        // The replay reads a body itself.
+        if embedded.is_in_body(position) {
+            continue;
+        }
         let (head, args) = words.split_first()?;
         let head = head.literal()?;
         let lookup = analyser
