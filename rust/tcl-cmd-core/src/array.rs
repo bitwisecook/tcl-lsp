@@ -96,10 +96,9 @@ pub fn set_namespace_error(name: &str, linked: bool) -> CmdError {
 #[must_use]
 pub fn arity_error(member: &str, count: usize, release: TclVersion) -> Option<&'static str> {
     let (least, most) = match member {
-        "exists" | "size" | "startsearch" => (1, 1),
         // Tcl 8.4 and 8.5 ignore surplus arguments.
         "statistics" if release < TclVersion::V8_6 => (1, usize::MAX),
-        "statistics" => (1, 1),
+        "exists" | "size" | "startsearch" | "statistics" => (1, 1),
         "names" => (1, 3),
         "get" | "unset" => (1, 2),
         "set" | "anymore" | "donesearch" | "nextelement" => (2, 2),
