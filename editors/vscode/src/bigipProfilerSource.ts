@@ -68,3 +68,7 @@ export function selectedProgramCounters(
   }
   return pcs;
 }
+
+export function canMatchProfilerSource(languageId: string): boolean {
+  return languageId === "tcl-irule" || languageId === "tcl";
+}

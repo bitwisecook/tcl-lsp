@@ -17,9 +17,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as assert from "assert";
-import { rebaseSourceRange, selectedProgramCounters } from "../bigipProfilerSource";
+import {
+  canMatchProfilerSource,
+  rebaseSourceRange,
+  selectedProgramCounters,
+} from "../bigipProfilerSource";
+import { tclLanguageIdForPath } from "../languageIds";
 
 suite("BIG-IP profiler source navigation", () => {
+  test("matches source for files VS Code opens as iRules or Tcl", () => {
+    for (const path of ["a.irul", "a.irule", "a.irules", "a.tcl"]) {
+      assert.ok(canMatchProfilerSource(tclLanguageIdForPath(path) ?? ""), path);
+    }
+    assert.ok(!canMatchProfilerSource(tclLanguageIdForPath("bigip.conf") ?? ""));
+  });
+
   test("tracks UTF-16 edits in descending prior-document order", () => {
     const range = { start: 10, end: 20 };
     const edits = [

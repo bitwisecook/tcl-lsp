@@ -22,6 +22,7 @@ import { createInterface } from "node:readline";
 import * as vscode from "vscode";
 import { profilerHtml, type CapturedSourceRange } from "./bigipProfilerHtml";
 import {
+  canMatchProfilerSource,
   rebaseSourceRange,
   selectedProgramCounters,
   type SourceOffsets,
@@ -513,7 +514,7 @@ export function openBigipProfiler(): void {
       document &&
       !document.isDirty &&
       document.uri.scheme === "file" &&
-      ["f5-irules", "tcl"].includes(document.languageId);
+      canMatchProfilerSource(document.languageId);
     if (canVerifySource) {
       args.push("--source", document.uri.fsPath);
     }
