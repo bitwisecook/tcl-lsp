@@ -50364,7 +50364,7 @@ proc p {} {
                 let link = format!("namespace eval n{n} {{source f{}.tcl}}\n", n + 1);
                 register(&backend, &uri(n), if edited && n == 0 { "" } else { &link }).await;
             }
-            let namespace: String = (0..LINKS).map(|n| format!("::n{n}")).collect();
+            let namespace = ["", "n0", "n1", "n2", "n3", "n4", "n5", "n6"].join("::");
             let library = "proc helper {} {return 1}\n";
             register(&backend, &uri(LINKS), library).await;
             let main = format!("namespace eval n0 {{source f1.tcl}}\nputs [{namespace}::helper]\n");
