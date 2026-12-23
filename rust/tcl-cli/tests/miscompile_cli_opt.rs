@@ -549,3 +549,17 @@ fn a_folded_substitution_stays_inside_its_word() {
         ],
     );
 }
+
+/// A read before the variable is set raises, whatever it is set to later.
+#[test]
+fn an_early_read_does_not_see_a_later_constant() {
+    assert_rewrites(
+        "8.4",
+        &[(
+            "proc f {p} {if {$p <= 0} {return $b}; set b 5; puts x$b}\n\
+             puts [catch {f 0} m]:$m; f 1\n",
+            "1:can't read \"b\": no such variable\nx5\n",
+            "return $b",
+        )],
+    );
+}

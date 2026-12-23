@@ -134,7 +134,7 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
     if fu.dynamic_names.destroys {
         return out;
     }
-    for symbol in read_without_a_value(fu) {
+    for (symbol, _) in read_without_a_value(fu) {
         acc.remove(&symbol);
     }
     for (sym, (is_num, is_int)) in acc {
@@ -149,9 +149,11 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
     out
 }
 
-/// The variables an executed read may find with no typed value: what `unset`
-/// leaves, or the version at entry, directly or through a phi.
-fn read_without_a_value(fu: &FunctionUnit) -> HashSet<crate::ssa::Symbol> {
+/// The versions an executed read may find with no typed value: what `unset`
+/// leaves, or version 0, the one at entry, directly or through a phi.
+pub(in crate::optimiser) fn read_without_a_value(
+    fu: &FunctionUnit,
+) -> HashSet<crate::ssa::ValueKey> {
     use crate::def_use::UseKind;
 
     let phis: std::collections::HashMap<_, _> = fu
@@ -194,7 +196,7 @@ fn read_without_a_value(fu: &FunctionUnit) -> HashSet<crate::ssa::Symbol> {
             .get(&key)
             .is_none_or(|t| t.kind() == TypeKind::Unknown)
         {
-            missing.insert(key.0);
+            missing.insert(key);
         }
     }
     missing

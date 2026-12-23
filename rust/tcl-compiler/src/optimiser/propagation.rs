@@ -3395,8 +3395,16 @@ fn sccp_value_literal(
     }
 }
 
+/// The variables of `fu` that are one constant wherever they are read. One
+/// that a read may find before it is set is not: that read raises.
 pub(super) fn sccp_constants_for(fu: &FunctionUnit) -> std::collections::HashMap<String, String> {
-    sccp_constants_from(&fu.sccp, &fu.ssa)
+    let mut constants = sccp_constants_from(&fu.sccp, &fu.ssa);
+    for (symbol, version) in super::helpers::expr_simplify::read_without_a_value(fu) {
+        if version == 0 {
+            constants.remove(fu.ssa.var_name(symbol));
+        }
+    }
+    constants
 }
 
 /// [`sccp_constants_for`]'s projection, over an explicitly-supplied lattice.
