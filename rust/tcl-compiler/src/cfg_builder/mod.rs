@@ -2595,7 +2595,7 @@ impl<'a> CfgBuilder<'a> {
     fn push_condition_effects(&mut self, condition: &ExprNode, span: Span, block: &str) -> String {
         let embedded = self.condition_commands(condition);
         let jumps = if self.tracks_jumps() {
-            self.command_jumps(embedded.all_commands())
+            self.command_jumps(embedded.jumping_commands())
         } else {
             jumps::LoopJumps::default()
         };
@@ -3368,7 +3368,7 @@ impl<'a> CfgBuilder<'a> {
     ) -> String {
         let embedded = self.substitutions_of(stmt);
         let jumps = if self.tracks_jumps() {
-            self.command_jumps(embedded.all_commands())
+            self.command_jumps(embedded.jumping_commands())
         } else {
             jumps::LoopJumps::default()
         };

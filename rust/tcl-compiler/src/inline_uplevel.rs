@@ -28,7 +28,8 @@ use std::collections::HashMap;
 use crate::ir::{Module, Procedure, Script, Statement};
 use crate::lowering::Lowerer;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
-use tcl_registry::{CommandRegistry, FRAME_REACH_TRAITS};
+use tcl_registry::hooks::LoweringHookId;
+use tcl_registry::{CommandRegistry, FRAME_REACH_TRAITS, Traits};
 
 /// Recognised passthrough proc shape used by the rewriter.
 #[derive(Debug, Clone)]
@@ -118,7 +119,7 @@ fn static_passthrough_body(proc: &Procedure, registry: &CommandRegistry) -> Opti
             body,
             ..
         } if !*absolute && *frame_shift == 1 => {
-            if body_has_frame_reach(body, registry) || body_has_completion_escape(body) {
+            if body_has_frame_reach(body, registry) || body_has_completion_escape(body, registry) {
                 None
             } else {
                 Some(body.clone())
@@ -306,11 +307,25 @@ fn invocation_reaches_frame(stmt: &Statement, registry: &CommandRegistry) -> boo
 /// `break`/`continue`; `catch` absorbs every non-`OK` code, so its body
 /// can never contribute an escape.
 #[must_use]
-pub fn body_has_completion_escape(script: &Script) -> bool {
-    script
-        .statements
-        .iter()
-        .any(|s| statement_has_completion_escape(s, false))
+pub fn body_has_completion_escape(script: &Script, registry: &CommandRegistry) -> bool {
+    let mut escapes = body_iter_escape(script, false);
+    crate::ir::for_each_statement(script, &mut |stmt| {
+        escapes = escapes || substitution_escapes(stmt, registry);
+    });
+    escapes
+}
+
+/// Whether a substitution of `stmt` runs a `return`, `break` or `continue`.
+fn substitution_escapes(stmt: &Statement, registry: &CommandRegistry) -> bool {
+    crate::ir_helpers::evaluated_command_substitutions(stmt, registry)
+        .all_commands()
+        .filter_map(|words| registry.get(words.first()?.literal()?))
+        .any(|spec| {
+            spec.lowering_hook == Some(LoweringHookId::Return)
+                || spec
+                    .traits
+                    .intersects(Traits::BREAKS_LOOP | Traits::CONTINUES_LOOP)
+        })
 }
 
 fn statement_has_completion_escape(stmt: &Statement, in_loop: bool) -> bool {
@@ -318,6 +333,7 @@ fn statement_has_completion_escape(stmt: &Statement, in_loop: bool) -> bool {
         // `return` propagates to the proc boundary regardless of any
         // enclosing loop, so it always escapes the body.
         Statement::Return { .. } => true,
+        Statement::Barrier { .. } if stmt.is_return_barrier() => true,
         // A bare `break`/`continue` escapes unless a loop *inside the
         // body* absorbs it.
         Statement::Call { command, .. } | Statement::Barrier { command, .. }
@@ -541,7 +557,9 @@ fn try_inline_callsite(
             }
             let literal = &args[0];
             let inlined = lower_literal_script(literal, namespace, registry);
-            if body_has_frame_reach(&inlined, registry) || body_has_completion_escape(&inlined) {
+            if body_has_frame_reach(&inlined, registry)
+                || body_has_completion_escape(&inlined, registry)
+            {
                 return None;
             }
             Some(Statement::Block {
