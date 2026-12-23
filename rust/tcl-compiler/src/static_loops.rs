@@ -77,13 +77,13 @@ pub struct LoopSemantics<'a> {
 
 /// Extract a simple variable reference. `$name` / `${name}` with
 /// no surrounding text → `Some(normalised_name)`; anything else
-/// → `None`. The reference is [`tcl_lexer::whole_var_ref`]'s under the
+/// → `None`, `"$name "` included, whose value ends in a space (#3309).
+/// The reference is [`tcl_lexer::whole_var_ref`]'s under the
 /// caller's `config`.
 #[must_use]
 pub fn simple_var_ref_with_config(text: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
-    let stripped = text.trim();
-    let extent = tcl_lexer::whole_var_ref(stripped, config)?;
-    let name = extent.name_in(stripped);
+    let extent = tcl_lexer::whole_var_ref(text, config)?;
+    let name = extent.name_in(text);
     (extent.index.is_none() && is_static_var_word(name))
         .then(|| normalise_var_name(name).to_owned())
 }
@@ -1072,6 +1072,13 @@ mod tests {
             simple_var_ref_with_config("$x extra", tcl_lexer::LexerConfig::default()),
             None
         );
+        for spaced in ["$x ", " $x", "$x\n", "\t${x}"] {
+            assert_eq!(
+                simple_var_ref_with_config(spaced, tcl_lexer::LexerConfig::default()),
+                None,
+                "{spaced:?}"
+            );
+        }
         assert_eq!(
             simple_var_ref_with_config("$1bad", tcl_lexer::LexerConfig::default()),
             None
