@@ -2729,3 +2729,67 @@ fn w210_guarded_test_bodies_wait_on_their_constraint_3144() {
         .collect();
     check_w210(&cases);
 }
+
+#[test]
+fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
+    let tests = |setup: &str| {
+        format!("package require tcltest\n{setup}\n::tcltest::test t d -body {{\nputs $x\n}}\n")
+    };
+    let earlier = |body: &str| tests(&format!("::tcltest::test s d -body {{{body}}}"));
+    let silent = [
+        tests("set ::x 1"),
+        tests("if {$argc} {set ::x 1}"),
+        tests("incr ::x"),
+        tests("if {![info exists ::x]} return"),
+        tests("::tcltest::test s d -setup {set ::x 1} -body {}"),
+        tests("namespace import ::tcltest::*\ntest s d {set ::x 1} 1"),
+        earlier("set ::x 1"),
+        earlier("set ::x 0; incr ::x"),
+        earlier("if {1} {set ::x 1}"),
+        earlier("catch {set ::x 1}"),
+        earlier("set ::x 1; unset x; set ::x 2"),
+    ];
+    let warns = [
+        tests(""),
+        tests("set ::y 1"),
+        tests("set ::q::x 1"),
+        tests("set ::x 1; unset ::x"),
+        earlier("set ::y 1"),
+        earlier("set ::x 1; unset ::x"),
+        earlier("set ::x 1; unset x"),
+        earlier("set x 1; unset ::x"),
+        tests("::tcltest::test s d -body {set ::x 1}\nunset ::x").replacen(
+            "package require tcltest\n",
+            "package require tcltest;",
+            1,
+        ),
+    ];
+    let body = |body: &str, at: Vec<(u64, u64)>| {
+        (
+            format!("package require tcltest\n::tcltest::test t d -body {{\n{body}\n}}\n"),
+            at,
+        )
+    };
+    let cases: Vec<_> = silent
+        .into_iter()
+        .map(|source| (source, vec![]))
+        .chain(warns.into_iter().map(|source| (source, vec![(4, 6)])))
+        .chain([
+            body("set ::x 1; puts $x", vec![]),
+            body("set ::x(a) 1; puts $x(a)", vec![]),
+            body("set x 1; puts $::x", vec![]),
+            body("if {[info exists ::x]} {puts $x}", vec![]),
+            body("if {![info exists ::x]} {puts $x}", vec![(3, 31)]),
+            body("set :::x 1; puts $x", vec![]),
+            body("puts $x; set ::x 1", vec![(3, 6)]),
+            body("set ::x 1; unset ::x; puts $x", vec![(3, 28)]),
+            // A procedure's `x` is its own.
+            (
+                "package require tcltest\nproc p {} {\nset ::x 1\n::tcltest::test t d -body {puts $x}\n}\np\n"
+                    .to_owned(),
+                vec![(4, 33)],
+            ),
+        ])
+        .collect();
+    check_w210(&cases);
+}
