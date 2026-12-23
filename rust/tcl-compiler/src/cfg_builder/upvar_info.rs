@@ -110,6 +110,16 @@ use crate::command_binding::{
 use crate::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
 use crate::signature_scan::arity::is_variadic_formal_name;
 
+/// Where a procedure first certainly leaves.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum FirstExit {
+    /// Past a command that may write to the caller, or at its end.
+    #[default]
+    AfterWrites,
+    /// Before any: `proc p n {upvar 1 $n v; error no; set v 1}`.
+    BeforeWrites,
+}
+
 /// Per-proc summary of every `upvar` declaration in the body.
 ///
 /// `literal_targets` /
@@ -119,7 +129,6 @@ use crate::signature_scan::arity::is_variadic_formal_name;
 /// look up "which caller-frame name does my local `x` alias?" in a
 /// single hash hit.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
-#[allow(clippy::struct_excessive_bools)] // independent facts, not a state machine
 pub struct UpvarInfo {
     /// `local_name -> caller_literal_name` for declarations whose
     /// source word is a plain string (no `$` / `[`).
@@ -143,11 +152,10 @@ pub struct UpvarInfo {
     /// [`Self::caller_side_defs`] under-approximates and the call site must
     /// widen to an opaque caller-frame clobber instead of trusting it.
     pub has_unresolvable_caller_target: bool,
-    /// The body leaves at a command that never completes, before any write:
-    /// `proc p n {upvar 1 $n v; error no; set v 1}`.
+    /// Where the body first leaves at a command that never completes.
     /// The effects are still summarised, since the command may be rebound;
     /// only the read-before-set verdict asks.
-    pub raises_first: bool,
+    pub first_exit: FirstExit,
     /// Literal caller-frame names the proc may write with **no nameable
     /// local alias** to key on: an `uplevel` script that runs in the
     /// caller's frame (`uplevel 1 {set n 1}`, `uplevel 1 [list ::set n 1]`),
@@ -648,7 +656,7 @@ pub(super) fn collect_upvar_targets_with_bindings(
     )
 }
 
-/// [`UpvarInfo::raises_first`] of `procedure`, whose statement `leaves` where
+/// Whether `procedure` is [`FirstExit::BeforeWrites`], whose statement `leaves` where
 /// it never completes normally.
 pub(super) fn leaves_before_writing(
     procedure: &crate::ir::Procedure,

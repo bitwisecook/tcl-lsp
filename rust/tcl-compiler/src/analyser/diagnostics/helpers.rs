@@ -856,24 +856,46 @@ impl CaughtWrites<'_> {
                 CaughtStep::Destroy(names) => held.retain(|name| !names.contains(name)),
                 CaughtStep::Call(call, writes) => self.call(call, writes, held),
                 CaughtStep::Arms { arms, exhaustive } => {
-                    let mut left: Option<HashSet<String>> = (!exhaustive).then(|| held.clone());
-                    for arm in arms {
-                        let mut after = held.clone();
-                        if self.follow(arm, &mut after) {
-                            left = Some(match left {
-                                Some(left) => left.intersection(&after).cloned().collect(),
-                                None => after,
-                            });
-                        }
-                    }
-                    let Some(left) = left else {
+                    if !self.follow_one(arms, *exhaustive, held) {
                         return false;
-                    };
-                    *held = left;
+                    }
+                }
+                CaughtStep::Handled {
+                    body,
+                    handlers,
+                    handles_ok,
+                    stays,
+                } => {
+                    let handled = !self.follow(body, held) || *handles_ok;
+                    if !self.follow_one(handlers, handled, held) && !stays {
+                        return false;
+                    }
                 }
             }
         }
         true
+    }
+
+    /// [`Self::follow`] one of `arms`, or, unless `exhaustive`, none.
+    fn follow_one(
+        &self,
+        arms: &[Vec<crate::cfg::CaughtStep>],
+        exhaustive: bool,
+        held: &mut HashSet<String>,
+    ) -> bool {
+        let mut left: Option<HashSet<String>> = (!exhaustive).then(|| held.clone());
+        for arm in arms {
+            let mut after = held.clone();
+            if self.follow(arm, &mut after) {
+                left = Some(match left {
+                    Some(left) => left.intersection(&after).cloned().collect(),
+                    None => after,
+                });
+            }
+        }
+        let leaves = left.is_none();
+        *held = left.unwrap_or_else(|| std::mem::take(held));
+        !leaves
     }
 
     fn call(

@@ -1899,6 +1899,29 @@ fn w210_a_helper_write_in_a_try_body_is_not_proven_missing_3084() {
             (q("try {h {a b} 1} finally {}\nputs $a"), vec![]),
             (q("try {h {a b} 1} on error {} {}\nputs $a"), vec![]),
             (q("try {h {a b} 1} on error {} {}\nputs $c"), vec![(4, 6)]),
+            // A handler runs only when the body leaves with its code.
+            (q("try {} on error {} {h {a b} 1}\nputs $a"), vec![(4, 6)]),
+            (
+                q("catch {try {} on error {} {h {a b} 1}}\nputs $a"),
+                vec![(4, 6)],
+            ),
+            (
+                q("try {h {a b} 1} on error {} {} on ok {} {unset a}\nputs $a"),
+                vec![(4, 6)],
+            ),
+            (q("try {error x} on error {} {h {a b} 1}\nputs $a"), vec![]),
+            (
+                q("catch {try {puts x} on ok {} {h {a b} 1}}\nputs $a"),
+                vec![],
+            ),
+            (
+                q("try {error x} on ok {} - on error {} {h {a b} 1}\nputs $a"),
+                vec![],
+            ),
+            (
+                q("try {} on error {} {} finally {h {a b} 1}\nputs $a"),
+                vec![],
+            ),
         ],
     );
 }

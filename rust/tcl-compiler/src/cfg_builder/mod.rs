@@ -936,7 +936,7 @@ impl<'a> CfgBuilder<'a> {
         if info.caller_frame_unspelled_writes() {
             combined.write_names = WriteNames::Unspelled;
         }
-        if !info.raises_first {
+        if info.first_exit != upvar_info::FirstExit::BeforeWrites {
             combined.reached_defs.extend(effects.defs.iter().cloned());
         }
         for name in effects.defs {
@@ -1360,17 +1360,54 @@ impl<'a> CfgBuilder<'a> {
         effects
     }
 
-    /// Record against `span`, a `catch` or `try` kept opaque, what its
-    /// `scripts` do to the names the procedures they reach write here.
-    fn record_caught_steps(&mut self, span: Span, scripts: &[&Script]) {
-        let mut steps = Vec::new();
+    /// Record against `stmt`, a `catch` or `try` kept opaque, what its
+    /// scripts do to the names the procedures they reach write here.
+    fn record_caught_steps(&mut self, stmt: &Statement) {
         let mut reached = false;
-        for script in scripts {
-            steps.extend(self.caught_steps_of(script, &mut reached));
-        }
+        let steps = match stmt {
+            Statement::Catch { body, .. } => self.caught_steps_of(body, &mut reached),
+            _ => self.caught_try_steps(stmt, &mut reached),
+        };
         if reached {
-            self.caught_steps.insert(span, steps);
+            self.caught_steps.insert(stmt.span(), steps);
         }
+    }
+
+    fn caught_try_steps(
+        &self,
+        stmt: &Statement,
+        reached: &mut bool,
+    ) -> Vec<crate::cfg::CaughtStep> {
+        let Statement::Try {
+            body,
+            handlers,
+            finally_body,
+            ..
+        } = stmt
+        else {
+            return Vec::new();
+        };
+        let mut steps = self.caught_steps_of(body, reached);
+        if !handlers.is_empty() {
+            let handles_ok = handlers.iter().any(|handler| {
+                crate::executable_ir::try_handler_code(handler)
+                    == Some(tcl_registry::completion::CompletionCode::Ok)
+            });
+            // A `-` handler runs the next one's script.
+            let handlers = handlers.iter().filter(|handler| !handler.fallthrough);
+            steps = vec![crate::cfg::CaughtStep::Handled {
+                body: steps,
+                handlers: handlers
+                    .map(|handler| self.caught_steps_of(&handler.body, reached))
+                    .collect(),
+                handles_ok,
+                stays: false,
+            }];
+        }
+        if let Some(finally) = finally_body {
+            steps.extend(self.caught_steps_of(finally, reached));
+        }
+        steps
     }
 
     fn caught_steps_of(&self, script: &Script, reached: &mut bool) -> Vec<crate::cfg::CaughtStep> {
@@ -1389,7 +1426,9 @@ impl<'a> CfgBuilder<'a> {
                 Statement::Switch { default_body, .. } => Some(default_body.is_some()),
                 _ => None,
             };
-            if !matches!(stmt, Statement::UpFrame { .. }) {
+            if matches!(stmt, Statement::Try { .. }) {
+                steps.extend(self.caught_try_steps(stmt, reached));
+            } else if !matches!(stmt, Statement::UpFrame { .. }) {
                 let bodies = crate::ir_helpers::nested_bodies(stmt);
                 let mut arms: Vec<_> = bodies
                     .into_iter()
@@ -3593,7 +3632,7 @@ impl<'a> CfgBuilder<'a> {
         ) {
             self.block_mut(current).statements.push(effect);
         }
-        self.record_caught_steps(*span, &[body]);
+        self.record_caught_steps(stmt);
         let mut catch_defs: Vec<String> = result_var.iter().chain(options_var).cloned().collect();
         dedup_preserve_order(&mut catch_defs);
         // Preserve ``tokens`` on the synthetic ``Statement::Call``
@@ -3668,7 +3707,7 @@ impl<'a> CfgBuilder<'a> {
             ) {
                 self.block_mut(current).statements.push(effect);
             }
-            self.record_caught_steps(*span, &scripts);
+            self.record_caught_steps(stmt);
             self.block_mut(current).statements.push(Statement::Call {
                 span: *span,
                 command: "try".into(),
@@ -3812,10 +3851,13 @@ fn collect_procedure_upvars(
     );
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
     let classes = CfgCommandClasses::from_registry(registry);
-    info.raises_first = !info.is_empty()
+    if !info.is_empty()
         && upvar_info::leaves_before_writing(procedure, registry, |statement| {
             flow_facts_stmt_with_classes(statement, &classes).1 != Completion::Normal
-        });
+        })
+    {
+        info.first_exit = upvar_info::FirstExit::BeforeWrites;
+    }
     info
 }
 
