@@ -209,14 +209,15 @@ fn setup_foreach(
     let mut complex_body_owners = HashMap::new();
     for (hdr, ci) in &complex {
         for bb in &ci.body_blocks {
-            if let Some((cont, _brk)) = loop_ctx.get(bb)
+            if let Some((cont, brk)) = loop_ctx.get_mut(bb)
                 && cont.as_deref() == Some(hdr.as_str())
             {
-                loop_ctx.insert(
-                    bb.clone(),
-                    (Some(ci.step_label.clone()), ci.break_label.clone()),
-                );
-                complex_body_owners.insert(bb.clone(), hdr.clone());
+                *cont = Some(ci.step_label.clone());
+                // The step of a `for` in this body keeps its own break target.
+                if *brk == ci.end {
+                    brk.clone_from(&ci.break_label);
+                    complex_body_owners.insert(bb.clone(), hdr.clone());
+                }
             }
         }
     }

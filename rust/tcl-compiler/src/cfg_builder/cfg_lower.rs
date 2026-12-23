@@ -43,9 +43,8 @@ use super::CfgBuilder;
 /// within the argument limit.
 struct SwitchEscape<'a> {
     can_break: bool,
-    can_continue: bool,
     break_target: &'a str,
-    continue_target: &'a str,
+    continue_target: Option<&'a str>,
 }
 
 /// Per-word token metadata for the synthetic loop-header call
@@ -468,7 +467,7 @@ impl CfgBuilder<'_> {
 
         // `break` exits to `end_block`; `continue` runs the step at `step_block`.
         self.loop_stack
-            .push((end_block.clone(), step_block.clone()));
+            .push((end_block.clone(), Some(step_block.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
         if let Some(tail) = body_tail {
@@ -492,7 +491,17 @@ impl CfgBuilder<'_> {
         // exits remain sound); `loop_nodes` + the init exit versions are
         // unchanged, so the solver enumerates the loop from the same state.
         let rotate = self.faithful_exceptions && self.for_runs_at_least_once(stmt);
+        // A `break` of the step ends this loop; a `continue` belongs to the
+        // loop around it. The code generator resolves that one itself, so its
+        // loop keeps to its own blocks.
+        let outer_continue = self
+            .loop_stack
+            .last()
+            .filter(|_| self.faithful_exceptions)
+            .and_then(|(_, continue_target)| continue_target.clone());
+        self.loop_stack.push((end_block.clone(), outer_continue));
         let step_tail = self.lower_body(owner.as_ref(), next, &step_block);
+        self.loop_stack.pop();
         let rotated = rotate && step_tail.is_some();
         self.condition_owners.insert(
             *condition_span,
@@ -525,11 +534,13 @@ impl CfgBuilder<'_> {
 
         let entry_block = self.bid(block_name);
         let start = self.bid(&init_tail);
+        let step = Some(self.bid(&step_block));
         self.loop_nodes.insert(
             end_block.clone(),
             LoopNode {
                 entry_block,
                 start,
+                step,
                 span: *span,
                 statement: stmt.clone(),
             },
@@ -547,6 +558,7 @@ impl CfgBuilder<'_> {
             LoopNode {
                 entry_block,
                 start: entry_block,
+                step: None,
                 span: stmt.span(),
                 statement: stmt.clone(),
             },
@@ -606,7 +618,8 @@ impl CfgBuilder<'_> {
         });
 
         // `break` exits to `end_block`; `continue` re-tests at `header`.
-        self.loop_stack.push((end_block.clone(), header.clone()));
+        self.loop_stack
+            .push((end_block.clone(), Some(header.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
         if let Some(tail) = body_tail {
@@ -713,7 +726,7 @@ impl CfgBuilder<'_> {
             self.block_mut(&body_block).statements.push(var_def);
             // `continue` re-checks via the latch; `break` exits the loop.
             self.loop_stack
-                .push((end_block.clone(), latch_block.clone()));
+                .push((end_block.clone(), Some(latch_block.clone())));
             let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
             self.loop_stack.pop();
             if let Some(tail) = body_tail {
@@ -747,7 +760,8 @@ impl CfgBuilder<'_> {
         });
 
         // `break` exits to `end_block`; `continue` advances at `header`.
-        self.loop_stack.push((end_block.clone(), header.clone()));
+        self.loop_stack
+            .push((end_block.clone(), Some(header.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
         if let Some(tail) = body_tail {
@@ -841,9 +855,8 @@ impl CfgBuilder<'_> {
             if can_break || can_continue {
                 let escape = SwitchEscape {
                     can_break,
-                    can_continue,
+                    continue_target: continue_target.as_deref().filter(|_| can_continue),
                     break_target: &break_target,
-                    continue_target: &continue_target,
                 };
                 return self.wire_opaque_switch_jumps(stmt, block_name, completion, &escape);
             }
@@ -877,8 +890,8 @@ impl CfgBuilder<'_> {
         if escape.can_break {
             targets.push(escape.break_target.to_owned());
         }
-        if escape.can_continue {
-            targets.push(escape.continue_target.to_owned());
+        if let Some(target) = escape.continue_target {
+            targets.push(target.to_owned());
         }
         self.branch_to_any(block_name, &targets, Some(stmt.span()));
         continuation.unwrap_or_else(|| self.new_block("switch_jump_dead"))

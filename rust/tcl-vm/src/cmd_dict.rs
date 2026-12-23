@@ -416,15 +416,6 @@ fn mutation_wrong_args(vm: &Vm, invoked: &str, operands: &str) -> Completion<Val
     dict_wrong_args(invoked, &usage)
 }
 
-/// `dict for {keyVar valueVar} dictionary body`.
-/// `dict with dictVarName ?key ...? body` — map the keys of the dict (at the
-/// `key` path) to like-named local variables, run `body`, then reflect the
-/// variables back into the dictionary and store it: an originally-mapped key
-/// whose variable still exists is updated, one whose variable was unset is
-/// removed, and variables the body merely created are not added. The write-back
-/// happens even when the body raises (matching C), after which the body's
-/// completion (its result on success, else the error/break/continue/return) is
-/// returned.
 /// Store each `(key, variable)` of `bindings` in the dictionary at `path` of
 /// the variable `name`, however the body of a `dict with` or `dict update`
 /// ended: a key whose variable is unset is removed. A dictionary variable the
@@ -475,6 +466,14 @@ pub(crate) fn write_back(
     vm.set_var(name, updated)
 }
 
+/// `dict with dictVarName ?key ...? body` — map the keys of the dict (at the
+/// `key` path) to like-named local variables, run `body`, then reflect the
+/// variables back into the dictionary and store it: an originally-mapped key
+/// whose variable still exists is updated, one whose variable was unset is
+/// removed, and variables the body merely created are not added. The write-back
+/// happens even when the body raises (matching C), after which the body's
+/// completion (its result on success, else the error/break/continue/return) is
+/// returned.
 fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
     let Some((dictvar, tail)) = rest.split_first() else {
         return dict_wrong_args(invoked, "dictVarName ?key ...? script");
@@ -655,7 +654,9 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
         return dict_wrong_args(invoked, ARGUMENTS);
     }
     let dname = dictvar.to_str().to_string();
-    let cur = vm.get_var(&dname).unwrap_or_else(Value::empty);
+    let Some(cur) = vm.get_var(&dname) else {
+        return vm.read_miss(&dname);
+    };
     let ps = match pairs(vm, &cur) {
         Ok(p) => p,
         Err(c) => return c,

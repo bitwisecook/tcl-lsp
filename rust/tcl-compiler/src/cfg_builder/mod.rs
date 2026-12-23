@@ -435,10 +435,10 @@ pub(crate) struct CfgBuilder<'a> {
     /// owns this decision; user-procedure summaries stay identity-pure.
     widen_oo_dispatch: bool,
     /// Stack of `(break_target, continue_target)` block names for the
-    /// enclosing loops, so `break` / `continue` in a body lower to a CFG
+    /// enclosing loops (no continue target in the step of a `for` outside every loop), so `break` / `continue` in a body lower to a CFG
     /// edge.  Without this a `while 1 { … break }` exit block is
     /// unreachable and O107 false-fires on the code after the loop.
-    loop_stack: Vec<(String, String)>,
+    loop_stack: Vec<(String, Option<String>)>,
     /// `try` body→handler exception edges (analysis builds only).
     exception_edges: Vec<(String, String)>,
     /// The exception edges that run from the block before a flattened body,
@@ -2608,7 +2608,9 @@ impl<'a> CfgBuilder<'a> {
         let Some((brk, cont)) = self.loop_stack.last().cloned() else {
             return false;
         };
-        let target_name = if is_break { brk } else { cont };
+        let Some(target_name) = (if is_break { Some(brk) } else { cont }) else {
+            return false;
+        };
         let target = self.bid(&target_name);
         self.block_mut(current).statements.push(stmt.clone());
         self.block_mut(current).terminator = Some(Terminator::Goto {

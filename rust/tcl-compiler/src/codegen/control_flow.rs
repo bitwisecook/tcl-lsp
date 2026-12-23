@@ -36,7 +36,7 @@ use crate::expr_ast::{BinOp, ExprNode};
 use crate::ir::Statement;
 
 use super::cmd_subst::{is_pure_cmd_subst, parse_cmd_parts, parse_cmd_parts_expand};
-use super::values::is_qualified;
+use super::values::{is_qualified, needs_stk_var_ref};
 use super::{CodegenCtx, InlineLoop, Op, Operand, bytecode_imm};
 
 // Constant expression error detection
@@ -1996,12 +1996,12 @@ impl CodegenCtx<'_> {
         self.emit(Op::END_CATCH, vec![]);
 
         if let Some(ov) = options_var {
-            self.store_var(ov);
+            self.store_catch_var(ov);
             self.emit(Op::POP, vec![]);
         }
         self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
         if let Some(rv) = result_var {
-            self.store_var(rv);
+            self.store_catch_var(rv);
         }
         self.emit(Op::POP, vec![]);
 
@@ -2010,6 +2010,17 @@ impl CodegenCtx<'_> {
         // `remove_trailing_pop` takes this one back off again, which is how C
         // ends `proc p {x} {catch {…}}` with the code still on the stack.
         self.emit(Op::POP, vec![]);
+    }
+
+    /// Store the top of the stack in the scalar `name`. A same-frame `eval`
+    /// body has no compiled locals, so its store takes the name from below the
+    /// value.
+    fn store_catch_var(&mut self, name: &str) {
+        if needs_stk_var_ref(name, self.compiles_locals()) {
+            self.push_lit_exact(name);
+            self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
+        }
+        self.store_var(name);
     }
 
     /// Emit a whole `catch` region: open the range, compile the body, close it.
