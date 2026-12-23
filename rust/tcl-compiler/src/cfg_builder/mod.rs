@@ -1698,6 +1698,7 @@ impl<'a> CfgBuilder<'a> {
             ..
         } = extras;
         liveness_reads.extend(direct_rebound.reads);
+        liveness_reads.extend(direct_rebound.required_reads);
 
         if direct_extras.is_empty()
             && embedded_extras.is_empty()
@@ -1972,7 +1973,7 @@ impl<'a> CfgBuilder<'a> {
             .into_iter()
             .partition(|name| embedded_extras.contains(name));
         let mut reads = writes.read_names;
-        reads.extend(updated);
+        reads.extend(updated.into_iter().chain(rebound.required_reads));
         let role_reads = crate::ir_helpers::variable_read_effects_from_commands(
             written.iter().copied(),
             self.registry,
@@ -2239,6 +2240,7 @@ impl<'a> CfgBuilder<'a> {
             .into_iter()
             .chain(writes.computed_key_reads)
             .chain(rebound.reads)
+            .chain(rebound.required_reads)
         {
             if !reads.contains(&name) {
                 reads.push(name);

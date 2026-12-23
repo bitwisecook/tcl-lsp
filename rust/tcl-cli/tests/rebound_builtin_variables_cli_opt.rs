@@ -159,7 +159,7 @@ fn a_nested_rebound_write_is_seen() {
         (
             "if {[clock seconds] > 0} {rename expr add} else {rename list add}",
             "puts [add {[incr n] + 1}]; puts $n",
-            "43\\n42\\n",
+            "43\n42\n",
         ),
         (
             "if {[clock seconds] > 0} {rename regexp add} else {rename string add}",
@@ -248,6 +248,7 @@ fn a_rebound_builtin_reads_before_set_as_the_plain_one_does() {
         ("set", "puts [C x 1]\nputs $x", false),
         ("scan", "puts [C 7 %d x]\nputs $x", false),
         ("catch", "puts [C {error x} m]\nputs $m", false),
+        ("set", "puts [C x]", true),
         ("append", "C s y\nputs $s$x", true),
         ("append", "puts [C s $x]", true),
     ];

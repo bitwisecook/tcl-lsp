@@ -25,8 +25,7 @@
 //! words an alias supplies ahead of the written ones.
 
 use tcl_lexer::LexerConfig;
-use tcl_registry::ArgRole;
-use tcl_registry::CommandRegistry;
+use tcl_registry::{ArgRole, CommandRegistry, InvocationWords, Traits};
 
 use crate::command_binding::ModuleCommandBindings;
 use crate::dynamic_names::DynamicNameBarrier;
@@ -53,6 +52,9 @@ pub(super) struct ReboundEffects {
     /// may not happen all accept an unset place, so none is a read before
     /// set.
     pub(super) reads: Vec<String>,
+    /// Places a certain one of them reads and raises on when unset, as `set
+    /// n` does.
+    pub(super) required_reads: Vec<String>,
     /// Names one of them computes.
     pub(super) barrier: DynamicNameBarrier,
     /// One of them writes a place that cannot be named.
@@ -118,8 +120,15 @@ impl ReboundEffects {
     ) {
         let writes =
             crate::ir_helpers::variable_write_effects_from_commands(&command.invocations, registry);
-        let reads =
-            crate::ir_helpers::variable_read_effects_from_commands(&command.invocations, registry);
+        let (tolerant, required): (Vec<_>, Vec<_>) = command
+            .invocations
+            .iter()
+            .partition(|words| command.uncertain || tolerates_absent_read(words, registry));
+        let reads = crate::ir_helpers::variable_read_effects_from_commands(tolerant, registry);
+        extend_unique(
+            &mut self.required_reads,
+            crate::ir_helpers::variable_read_effects_from_commands(required, registry).names,
+        );
         self.opaque |= writes.opaque;
         if may_skip || command.uncertain {
             extend_unique(&mut self.reads, writes.names.iter().cloned());
@@ -171,6 +180,26 @@ impl ReboundEffects {
             );
         }
     }
+}
+
+/// Whether what the invocation `words` reads by name may be unset.
+fn tolerates_absent_read(words: &[CommandWord], registry: &CommandRegistry) -> bool {
+    let Some((head, arguments)) = words.split_first() else {
+        return false;
+    };
+    let arguments: Vec<_> = arguments.iter().map(CommandWord::invocation_word).collect();
+    registry
+        .resolve_structured_invocation(
+            InvocationWords::structured(head.invocation_word(), &arguments),
+            registry.own_surface_query(),
+        )
+        .resolved()
+        .is_none_or(|call| {
+            call.semantics
+                .traits
+                .intersects(Traits::TOLERATES_ABSENT_VAR_READ | Traits::DESTROYS_VARIABLE)
+                || crate::existence_query::kind_of(call.semantics.operation).is_some()
+        })
 }
 
 /// Whether the invocation `words` runs one of its words as code in the frame

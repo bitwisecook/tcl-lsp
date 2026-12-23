@@ -221,14 +221,20 @@ rename the file makes after it.
   so when the call may reach more than one command, when the builtin writes
   only on a match (`regexp`, `scan`), and in a skippable operand or a
   protected script.
-- The reads are by name, so they reach the chains as `VariableName`. They
-  keep a store live and are never a read before set: `info exists`, `append`
-  and `unset -nocomplain` accept an unset place under any name.
+- The reads are by name, so they reach the chains as `VariableName`. A
+  nested getter (`[get n]` after `rename set get`) raises on an unset place,
+  so its read may be a read before set. Any other keeps a store live and is
+  never one: `info exists`, `append` and `unset -nocomplain` accept an unset
+  place, and a write that may not happen says nothing about it.
 - A name the builtin computes (`[add $v]`) joins the caller-frame barrier
   below, because the dynamic-name scan reads the written command.
 - A builtin that runs a script lowering did not read (`loop i {1 2} {…}`
   where `loop` is `foreach` two renames away) is code the graph cannot see
   ([unseen-effects.md](unseen-effects.md)).
+
+Only variable reads and writes follow the binding here. A frame link
+(`upvar`, `variable`) and a jump (`break`, `continue`) are still read from the
+written name or from lowering's own resolution of it.
 
 ### Memory-SSA for aliases
 
