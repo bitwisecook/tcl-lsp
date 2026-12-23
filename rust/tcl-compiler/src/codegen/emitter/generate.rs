@@ -451,13 +451,6 @@ fn emit_foreach_body(
     }
     let collects = fe.collect_bodies.contains(bname);
     for stmt in &blk.statements {
-        // An opaque caller-frame marker widens analysis after its call. Its
-        // command boundary would hide the call's result POP from the collector.
-        if collects
-            && stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::CallerFrameOpaque)
-        {
-            continue;
-        }
         ctx.emit_pending_proc_defs(&mut state.pending_proc_defs, stmt.span().start());
         ctx.emit_stmt_with_start_cmd(stmt, None, None);
     }

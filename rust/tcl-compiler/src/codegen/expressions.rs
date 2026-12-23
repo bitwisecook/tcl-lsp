@@ -284,8 +284,7 @@ impl CodegenCtx<'_> {
                     self.emit_expr_at(right, depth + 1);
                     self.emit(bc, vec![]);
                 } else {
-                    self.push_lit(&render_expr(node));
-                    self.emit(Op::EXPR_STK, vec![]);
+                    self.defer_expr(node);
                 }
             }
         }
@@ -338,14 +337,22 @@ impl CodegenCtx<'_> {
             .expr_surface()
             .is_some_and(|surface| surface.validate(node).is_err())
         {
-            self.push_lit(&render_expr(node));
-            self.emit(Op::EXPR_STK, vec![]);
+            self.defer_expr(node);
             return false;
         }
         self.expr_depth += 1;
         let emitted = self.emit_expr_at(node, 0);
         self.expr_depth -= 1;
         emitted
+    }
+
+    /// Leave `node` to `exprStk`, which substitutes an operand only when it
+    /// evaluates it. The text is pushed as it stands: a substituting push
+    /// would run every `[…]` in it first, those of an operand `||`, `&&` or
+    /// `?:` skips included.
+    fn defer_expr(&mut self, node: &ExprNode) {
+        self.push_lit_exact(&render_expr(node));
+        self.emit(Op::EXPR_STK, vec![]);
     }
 
     /// Emit an `expr` math-function call, or defer the whole call to
@@ -381,8 +388,7 @@ impl CodegenCtx<'_> {
                 MathFunctionCallTarget::CommandTable
             )
         }) {
-            self.push_lit(&render_expr(node));
-            self.emit(Op::EXPR_STK, vec![]);
+            self.defer_expr(node);
             return false;
         }
         self.push_lit(&format!("tcl::mathfunc::{function}"));
@@ -503,8 +509,7 @@ impl CodegenCtx<'_> {
                     self.emit_expr_at(operand, depth + 1);
                     self.emit(bc, vec![]);
                 } else {
-                    self.push_lit(&render_expr(node));
-                    self.emit(Op::EXPR_STK, vec![]);
+                    self.defer_expr(node);
                 }
                 true
             }

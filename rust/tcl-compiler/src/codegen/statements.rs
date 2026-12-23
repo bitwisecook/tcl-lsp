@@ -115,6 +115,15 @@ impl CodegenCtx<'_> {
         if !stmt.is_executable_invocation() {
             return;
         }
+        // A definition point for analysis is no command: a boundary for it
+        // would part the command before it from its result `pop`.
+        if deferred_end_label.is_none()
+            && stmt
+                .synthetic_marker()
+                .is_some_and(|marker| marker != crate::ir::SyntheticMarker::EmptyClause)
+        {
+            return;
+        }
         // An empty `for` clause is blanked `nop`s inside the `for` command, not
         // a command of its own: Tcl gives it no startCommand. As the init
         // clause it still opens the `for`'s startCommand, which then starts
