@@ -15,6 +15,7 @@ tsconfig.json
 **/.DS_Store
 
 # Dev tooling config
+scripts/bundle-bigip-flame.mjs
 .prettierignore
 
 # Test artifacts
@@ -28,6 +29,9 @@ out/screenshotDemo.js
 # (the `main` entry) and out/extension.browser.js (the `browser` entry). Note
 # out/extensionBrowser.js is tsc's per-file output for src/extensionBrowser.ts
 # and is NOT the browser bundle.
+out/bigipProfiler.js
+out/bigipProfilerHtml.js
+out/bigipProfilerSource.js
 out/chat/**
 out/clientCore.js
 out/compilerExplorer.js

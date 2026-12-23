@@ -38,7 +38,7 @@ required aggregate must still succeed after checking every upstream result.
 
 The native VS Code suite remains one unpartitioned extension-host run for
 local `npm test`. In CI, three isolated `test-ext-partition` producers run the
-107 single-root test files as whole-file assignments from
+108 single-root test files as whole-file assignments from
 `editors/vscode/test-partitions.json`; the 14-test multi-folder host remains a
 separate mandatory producer. Each producer uploads its file inventory,
 per-file duration, discovered identities, completed identities, and outcome
