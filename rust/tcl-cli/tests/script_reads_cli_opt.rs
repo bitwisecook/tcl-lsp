@@ -20,6 +20,8 @@
 //! store whose command raises: each program prints the same, under each
 //! release's tclsh, before and after the rewrite.
 
+// Each suite uses part of it.
+#[allow(dead_code)]
 mod common;
 
 use common::{run_tcl, run_tclsh_file, tclshs_from};
@@ -148,7 +150,7 @@ fn a_quoted_arm_is_substituted_before_it_runs() {
             r#"switch 1 1 "puts \$x""#,
             r#"switch 1 {1 "puts \$x"}"#,
             r#"switch 1 {1 - 2 "puts \$x"}"#,
-            r#"switch 1 {1 puts\ \$x}"#,
+            r"switch 1 {1 puts\ \$x}",
             r#"switch 1 1 "puts \"a\tb\$x\"""#,
             r#"switch -glob ab {a* "puts \$x"}"#,
         ]),
