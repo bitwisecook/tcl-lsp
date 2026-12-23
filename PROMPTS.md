@@ -374,6 +374,8 @@ Rules
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** Do these before the scope below, most of which is done: the open (2.2.8) issues that name chunk 04 on the board. They are `tcl opt` rewrites that change results: `(a ? b : c) ? d : e` loses its parentheses (`tcl minify` shares the renderer), O115 on nested `expr`, O101 on a string result with spaces, O100 on a list or brace value, O112 on a procedure's last command, O104 with a trailing space, and O122 when a local or `info level` is read. #3003 and #3014 are unmarked.
+
 Scope (in order)
 1. (2.2.8) #2933 C231: O100 and O103 forward an increment result from a different dispatch path. It reproduces on Tcl 8.4, 9.0 and 9.1, and the registry candidate declines when the possible stores disagree. Evidence: `notes/2933/README.md`.
    - Also close out C61 (partly fixed): Tcl 8.4 standalone arithmetic promotes classic wrapping integer results.
@@ -730,7 +732,7 @@ Rules
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`). Compare against all pinned C Tcl releases, and keep `cargo xtask command-backing --check` honest.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** Do these before the scope below: #3162, #3132, #3159, #3131, #3161, #3163, then recheck #3160.
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** Do these before the scope below: #3162, #3132, #3159, #3131, #3161, #3163, then recheck #3160. After those: #3296, #3297, and the open (2.2.8) store and loop issues that name chunk 11 on the board.
 
 Scope (in order)
 1. (2.2.8) #3026 (C233, C236): implement `array startsearch` and its relatives, and `array statistics`, in both runtimes. All eight references finish the search, reject the retired handle and report 2 entries in 4 buckets. Controls: `notes/2936/controls/array-search-members.tcl` and `array-statistics.tcl`.
@@ -838,6 +840,8 @@ Rules
 
 Use the `bytecode-compare` skill against the pinned tclsh disassembly for 8.4–9.1.
 
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** The scope below is done. Do the open (2.2.8) issues that name chunk 13 on the board: TclVM compiles these wrongly on 8.4 to 9.1: `catch {break}` and `catch {continue}` leave the loop, `catch {return $x} e` stores the text `$x`, a braced word given to `append`, `lappend`, `lset` or `dict set` is substituted, and `append` keeps `\n` as two characters. Agree shared runtime files with chunk 11.
+
 Scope (in order)
 1. #3009 (C26, C126, C127, C129, C130, C131, C133, C166): recheck bytecode layout, command markers and replay against C Tcl:
    - narrow operands in the 9.1 CLI disassembly
@@ -890,6 +894,8 @@ Rules
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
+
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** The scope below is done. Do the open (2.2.8) issues that name chunk 14 on the board: `tcl minify --aggressive` shortens options that do not accept a short form (`return -code`, `puts -nonewline`, `unset -nocomplain`), `--compact` renames a local that a body in a variable or a computed name reads, and invalid input becomes different code. #3164 is related. Chunk 04 owns the expression renderer.
 
 Scope (in order)
 1. #2996 (C23, C135, C136, C176): keep bare and braced variable scanning consistent across parser consumers through the shared `tcl-syntax` name scanner:
