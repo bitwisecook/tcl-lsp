@@ -140,6 +140,12 @@ fn word_has_observable_side_effect(text: &str, effect: EffectCtx<'_>, depth: u32
         return true; // unparseable → conservative
     };
     for tok in &tokens {
+        if tok.kind == tcl_lexer::TokenType::Var
+            && let Some(index) = crate::word_subst::var_index(text, *tok, purity.config)
+            && word_has_observable_side_effect(index, effect, depth + 1)
+        {
+            return true;
+        }
         if tok.kind != tcl_lexer::TokenType::Cmd {
             continue;
         }
@@ -251,6 +257,7 @@ fn expr_has_observable_side_effect(node: &ExprNode, effect: EffectCtx<'_>, depth
         // review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text)
             .is_some_and(|body| word_has_observable_side_effect(body, effect, 0)),
+        ExprNode::Var { text, .. } => word_has_observable_side_effect(text, effect, 0),
         _ => false,
     }
 }
