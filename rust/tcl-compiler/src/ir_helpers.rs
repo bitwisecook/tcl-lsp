@@ -2485,23 +2485,6 @@ pub(crate) fn statement_command_words(stmt: &Statement) -> Option<Vec<CommandWor
     )
 }
 
-/// The words of a lowered command, spelled as its statement carries them.
-pub(crate) fn command_words_of_tokens(tokens: &CommandTokens) -> Vec<CommandWord> {
-    tokens
-        .argv_texts
-        .iter()
-        .enumerate()
-        .map(|(idx, text)| CommandWord {
-            text: text.clone(),
-            raw: text.clone(),
-            substituted: tokens.words().get(idx).is_some_and(word_substitutes),
-            expanded: false,
-            braced_literal: tokens.argv_kinds.get(idx) == Some(&tcl_lexer::TokenType::Str)
-                && tokens.single_token_word.get(idx).copied().unwrap_or(true),
-        })
-        .collect()
-}
-
 /// Map one segmented command onto its per-word [`CommandWord`] facts.
 fn command_words(
     sm: &SourceMap<'_>,

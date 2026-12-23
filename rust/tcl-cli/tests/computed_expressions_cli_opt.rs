@@ -111,6 +111,38 @@ fn a_value_given_elsewhere_may_touch_any_name() {
     }
 }
 
+/// The text an expression evaluates may only become active once joined, or
+/// reach the expression through a link, a function or another command name.
+#[test]
+fn text_that_becomes_active_may_touch_any_name() {
+    let body =
+        |body: &str| format!("proc p {{}} {{set n 5; {body}; set n 8; return $r,$n}}\nputs [p]\n");
+    for (series, tclsh) in tclshs_from("8.5") {
+        for source in [
+            body("set x n; set r [expr $$x]"),
+            body("set x n; set r no; if $$x {set r yes}"),
+            body("set a \"$\"; set b n; set r [expr $a$b]"),
+            body("set c 1; upvar 0 c d; set d {$n}; set r [expr $c]"),
+            body("set r [expr {*}{$n + 1}]"),
+            format!("rename expr ex\n{}", body("set c {$n}; set r [ex $c]")),
+            format!(
+                "interp alias {{}} = {{}} expr\n{}",
+                body("set c {$n}; set r [= $c]")
+            ),
+            format!(
+                "proc tcl::mathfunc::cur {{}} {{upvar 1 n n; set n}}\n{}",
+                body("set c cur(); set r [expr $c]")
+            ),
+            format!(
+                "rename incr old\nproc incr {{v}} {{upvar 1 $v x; set x {{$n}}}}\n{}",
+                body("set c 1; incr c; set r [expr $c]")
+            ),
+        ] {
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
 /// A number, or text with nothing to substitute, runs nothing.
 #[test]
 fn an_expression_over_numbers_keeps_no_store() {

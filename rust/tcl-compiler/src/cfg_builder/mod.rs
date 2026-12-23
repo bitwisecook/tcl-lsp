@@ -1227,8 +1227,7 @@ impl<'a> CfgBuilder<'a> {
         if !statement_has_literal_head(stmt) {
             return true;
         }
-        if self
-            .statement_words(stmt)
+        if crate::ir_helpers::statement_command_words(stmt)
             .is_some_and(|words| self.evaluates_unread_text(&words))
         {
             return true;
@@ -1349,8 +1348,14 @@ impl<'a> CfgBuilder<'a> {
     /// substitutes from a value this function does not show to be inert: the
     /// value can name any variable and run any command (`expr $c`).
     fn evaluates_unread_text(&self, words: &[crate::ir_helpers::CommandWord]) -> bool {
-        self.expression_words(words)
-            .any(|word| word.substituted && !self.word_is_inert(&word.text, &self.inert_names, 0))
+        self.expression_words(words).iter().any(|word| {
+            word.expanded
+                || (word.substituted
+                    && !self.word_is_inert(&word.text, &|name| {
+                        self.inert_names
+                            .contains(crate::naming::normalise_var_name(name))
+                    }))
+        })
     }
 
     /// What the commands the arms of the opaque `switch` `stmt` run do to this

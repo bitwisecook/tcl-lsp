@@ -23,18 +23,20 @@
 //! expression, so a `c` that holds `[incr n]` writes `n`, and one that holds
 //! `$n` reads it. A name is *inert* where every value the function gives it is
 //! a number, or text with no `$`, `[` or backslash; an expression made of inert
-//! names alone runs only what the source spells.
+//! names alone runs only what the source spells. Where the module defines a math
+//! function, text with a parenthesis may call it, and is not inert either.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
-use tcl_registry::ArgRole;
 use tcl_registry::side_effects::SideEffectTarget;
 use tcl_registry::types::TclType;
+use tcl_registry::{ArgRole, VariableAliasTarget};
 use tcl_syntax::expr::ast::ExprNode;
 
 use super::CfgBuilder;
 use crate::ir::{Script, Statement};
-use crate::ir_helpers::CommandWord;
+use crate::ir_helpers::{CommandWord, statement_command_words};
 use crate::naming::normalise_var_name;
 
 /// How deep a value's nested commands and operands are read.
@@ -75,11 +77,6 @@ impl Values {
     }
 }
 
-/// Whether `text` is its own value and holds nothing an expression runs.
-fn is_plain(text: &str) -> bool {
-    !text.contains(['$', '[', '\\'])
-}
-
 impl CfgBuilder<'_> {
     /// The names of the function `qname` that hold only inert text, or none
     /// where a command of `script` may write a name this cannot tell.
@@ -99,31 +96,42 @@ impl CfgBuilder<'_> {
             return HashSet::new();
         }
         let Values { given, unknown } = values;
-        let mut inert: HashSet<String> = given
-            .keys()
-            // Any procedure can write a qualified name.
-            .filter(|name| !unknown.contains(*name) && !name.contains("::"))
-            .cloned()
-            .collect();
-        loop {
-            let lost: Vec<String> = inert
-                .iter()
-                .filter(|name| {
-                    !given[*name].iter().all(|value| match value {
-                        Value::Number => true,
-                        Value::Word(text) => self.word_is_inert(text, &inert, 0),
-                        Value::Expr(expr) => self.result_is_inert(expr, &inert, 0),
-                    })
-                })
-                .cloned()
-                .collect();
-            if lost.is_empty() {
-                return inert;
+        // Any procedure can write a qualified name.
+        let candidate = |name: &str| !unknown.contains(name) && !name.contains("::");
+        let mut lost: Vec<String> = Vec::new();
+        let mut used_by: HashMap<String, Vec<&String>> = HashMap::new();
+        for (name, values) in &given {
+            let named = RefCell::new(HashSet::new());
+            let assume = |used: &str| {
+                named
+                    .borrow_mut()
+                    .insert(normalise_var_name(used).to_owned());
+                true
+            };
+            let holds = candidate(name)
+                && values.iter().all(|value| match value {
+                    Value::Number => true,
+                    Value::Word(text) => self.word_is_inert(text, &assume),
+                    Value::Expr(expr) => self.result_is_inert(expr, &assume, 0),
+                });
+            if !holds {
+                lost.push(name.clone());
+                continue;
             }
-            for name in &lost {
-                inert.remove(name);
+            for used in named.into_inner() {
+                if !given.contains_key(&used) {
+                    lost.push(name.clone());
+                }
+                used_by.entry(used).or_default().push(name);
             }
         }
+        let mut inert: HashSet<String> = given.keys().cloned().collect();
+        while let Some(name) = lost.pop() {
+            if inert.remove(&name) {
+                lost.extend(used_by.get(&name).into_iter().flatten().copied().cloned());
+            }
+        }
+        inert
     }
 
     /// Whether `script` holds an expression word Tcl substitutes first.
@@ -133,8 +141,7 @@ impl CfgBuilder<'_> {
             computes = computes
                 || conditions_of(stmt)
                     .any(|condition| condition.substituted_word_source().is_some())
-                || self
-                    .statement_words(stmt)
+                || statement_command_words(stmt)
                     .is_some_and(|words| self.command_computes_an_expression(&words))
                 || self
                     .commands_of(stmt)
@@ -145,54 +152,80 @@ impl CfgBuilder<'_> {
     }
 
     fn command_computes_an_expression(&self, words: &[CommandWord]) -> bool {
-        self.expression_words(words).any(|word| word.substituted)
+        self.expression_words(words)
+            .iter()
+            .any(|word| word.substituted || word.expanded)
     }
 
-    /// The words of the command `words` it evaluates as an expression.
-    pub(super) fn expression_words<'w>(
-        &self,
-        words: &'w [CommandWord],
-    ) -> impl Iterator<Item = &'w CommandWord> + use<'w> {
-        let indices = words
+    /// The words the command `words` evaluates as an expression, under every
+    /// command its head may name (`interp alias {} = {} expr`).
+    pub(super) fn expression_words(&self, words: &[CommandWord]) -> Vec<CommandWord> {
+        let Some((head, args)) = words
             .split_first()
             .and_then(|(head, args)| Some((head.literal()?, args)))
-            .map_or_default(|(head, args)| {
-                let args: Vec<&str> = args
+        else {
+            return Vec::new();
+        };
+        let mut found = self.expression_words_of(head, args);
+        let Some(namespace) = self.invocation_namespace.for_head(head) else {
+            return found;
+        };
+        let own = tcl_syntax::naming::normalise_qualified_name(head);
+        for target in self.command_bindings.targets(head, namespace) {
+            if target.registry_backed
+                && (!target.prepended.is_empty()
+                    || tcl_syntax::naming::normalise_qualified_name(&target.command) != own)
+            {
+                let args: Vec<CommandWord> = target
+                    .prepended
                     .iter()
-                    .map(|word| word.literal().unwrap_or_default())
+                    .map(|text| CommandWord {
+                        text: text.clone(),
+                        raw: text.clone(),
+                        substituted: false,
+                        expanded: false,
+                        braced_literal: true,
+                    })
+                    .chain(args.iter().cloned())
                     .collect();
-                if self.registry.get(head).is_some_and(|spec| {
-                    spec.traits
-                        .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
-                }) {
-                    (0..args.len()).collect()
-                } else {
-                    self.registry
-                        .arg_indices_for_role(head, &args, ArgRole::Expr)
-                }
-            });
-        indices
-            .into_iter()
-            .filter_map(move |index| words.get(index + 1))
+                found.extend(self.expression_words_of(&target.command, &args));
+            }
+        }
+        found
     }
 
-    /// The words of a call statement, its head first.
-    pub(super) fn statement_words(&self, stmt: &Statement) -> Option<Vec<CommandWord>> {
-        let (Statement::Call {
-            tokens: Some(tokens),
-            ..
+    fn expression_words_of(&self, head: &str, args: &[CommandWord]) -> Vec<CommandWord> {
+        if self.concatenates_an_expression(head) {
+            return args.to_vec();
         }
-        | Statement::Barrier {
-            tokens: Some(tokens),
-            ..
-        }) = stmt
-        else {
-            return None;
-        };
-        tokens
-            .synthetic
-            .is_none()
-            .then(|| crate::ir_helpers::command_words_of_tokens(tokens))
+        let spellings: Vec<&str> = args
+            .iter()
+            .map(|word| word.literal().unwrap_or_default())
+            .collect();
+        self.registry
+            .arg_indices_for_role(head, &spellings, ArgRole::Expr)
+            .into_iter()
+            .filter_map(|index| args.get(index).cloned())
+            .collect()
+    }
+
+    fn concatenates_an_expression(&self, head: &str) -> bool {
+        self.registry.get(head).is_some_and(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
+        })
+    }
+
+    /// Whether the module defines a math function of its own.
+    fn defines_math_functions(&self) -> bool {
+        self.proc_params
+            .keys()
+            .any(|name| name.contains("mathfunc::"))
+    }
+
+    /// Whether `text` is its own value and holds nothing an expression runs.
+    fn is_plain(&self, text: &str) -> bool {
+        !text.contains(['$', '[', '\\']) && !(text.contains('(') && self.defines_math_functions())
     }
 
     /// The commands the words and conditions of `stmt` substitute.
@@ -221,10 +254,12 @@ impl CfgBuilder<'_> {
     /// this cannot tell.
     fn read_values(&self, stmt: &Statement, values: &mut Values) -> bool {
         match stmt {
-            Statement::AssignConst { name, value, .. } if is_plain(value) => {
+            Statement::AssignConst { name, value, .. } if self.is_plain(value) => {
                 values.give(name, Value::Number);
             }
             Statement::AssignConst { name, .. } => values.lose([name]),
+            Statement::AssignExpr { name, .. } if self.is_redefined("expr") => values.lose([name]),
+            Statement::Incr { name, .. } if self.is_redefined("incr") => values.lose([name]),
             Statement::AssignExpr { name, expr, .. } => {
                 values.give(name, Value::Expr(expr.clone()));
             }
@@ -241,7 +276,7 @@ impl CfgBuilder<'_> {
                 for group in iterators {
                     if *is_dict_iteration
                         || *is_array_iteration
-                        || (group.list_braced && !is_plain(&group.list_arg))
+                        || (group.list_braced && !self.is_plain(&group.list_arg))
                     {
                         values.lose(&group.vars);
                         continue;
@@ -266,9 +301,15 @@ impl CfgBuilder<'_> {
                     return false;
                 };
                 values.lose(&written);
+                // The link's own name writes the variable it names.
+                for alias in crate::interprocedural::alias_facts(stmt, self.registry) {
+                    if let VariableAliasTarget::CallerSelectedFrame { variable, .. } = &alias.target
+                    {
+                        values.lose(variable.literal().map(str::to_owned).iter());
+                    }
+                }
                 if self.call_is_unseen(stmt)
-                    || self
-                        .statement_words(stmt)
+                    || statement_command_words(stmt)
                         .is_some_and(|words| self.may_run_events(&words))
                 {
                     return false;
@@ -319,9 +360,17 @@ impl CfgBuilder<'_> {
         self.registry.get(head).is_some() || self.proc_params.contains_key(head)
     }
 
-    /// Whether the word `text` substitutes only inert values.
-    pub(super) fn word_is_inert(&self, text: &str, inert: &HashSet<String>, depth: u32) -> bool {
-        if text.contains('\\') || depth > MAX_DEPTH {
+    /// Whether the word `text` substitutes only values `inert` accepts, and
+    /// leaves nothing else for an expression to run.
+    pub(super) fn word_is_inert(&self, text: &str, inert: &dyn Fn(&str) -> bool) -> bool {
+        self.word_is_inert_at(text, inert, 0)
+    }
+
+    fn word_is_inert_at(&self, text: &str, inert: &dyn Fn(&str) -> bool, depth: u32) -> bool {
+        if text.contains('\\')
+            || depth > MAX_DEPTH
+            || (text.contains('(') && self.defines_math_functions())
+        {
             return false;
         }
         let commands = crate::var_refs::command_subst_texts_with_config(text, self.config);
@@ -332,16 +381,22 @@ impl CfgBuilder<'_> {
         for command in &commands {
             outside = outside.replacen(command.as_str(), "", 1);
         }
-        crate::var_refs::scan_var_ref_forms_with_config(&outside, self.config)
-            .iter()
-            .all(|name| inert.contains(name))
+        every_dollar_names(&outside)
+            && crate::var_refs::scan_var_ref_forms_with_config(&outside, self.config)
+                .iter()
+                .all(|name| inert(name))
             && commands
                 .iter()
                 .all(|command| self.command_result_is_inert(command, inert, depth + 1))
     }
 
     /// Whether the substituted script `text` returns a number.
-    fn command_result_is_inert(&self, text: &str, inert: &HashSet<String>, depth: u32) -> bool {
+    fn command_result_is_inert(
+        &self,
+        text: &str,
+        inert: &dyn Fn(&str) -> bool,
+        depth: u32,
+    ) -> bool {
         let commands = crate::ir_helpers::tokenise_command_words(text, self.config);
         let Some((head, args)) = commands.last().and_then(|words| words.split_first()) else {
             return false;
@@ -362,10 +417,7 @@ impl CfgBuilder<'_> {
         ) {
             return true;
         }
-        if !spec
-            .traits
-            .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
-        {
+        if !self.concatenates_an_expression(name) || args.iter().any(|word| word.expanded) {
             return false;
         }
         let expression = args
@@ -374,7 +426,7 @@ impl CfgBuilder<'_> {
             .collect::<Vec<_>>()
             .join(" ");
         args.iter()
-            .all(|word| !word.substituted || self.word_is_inert(&word.text, inert, depth + 1))
+            .all(|word| !word.substituted || self.word_is_inert_at(&word.text, inert, depth + 1))
             && self.result_is_inert(
                 &crate::parse_expr_for_profile(&expression, self.registry.profile()),
                 inert,
@@ -402,16 +454,16 @@ impl CfgBuilder<'_> {
     }
 
     /// Whether the result of `expr` is a number or an inert operand.
-    fn result_is_inert(&self, expr: &ExprNode, inert: &HashSet<String>, depth: u32) -> bool {
+    fn result_is_inert(&self, expr: &ExprNode, inert: &dyn Fn(&str) -> bool, depth: u32) -> bool {
         if depth > MAX_DEPTH {
             return false;
         }
         match expr {
-            ExprNode::Literal { text, .. } | ExprNode::String { text, .. } => is_plain(text),
-            ExprNode::Var { text, .. } => self.word_is_inert(text, inert, depth + 1),
+            ExprNode::Literal { text, .. } | ExprNode::String { text, .. } => self.is_plain(text),
+            ExprNode::Var { text, .. } => self.word_is_inert_at(text, inert, depth + 1),
             ExprNode::Command { text, .. } => {
                 expr.substituted_word_source().is_none()
-                    && self.word_is_inert(text, inert, depth + 1)
+                    && self.word_is_inert_at(text, inert, depth + 1)
             }
             // Every operator of Tcl's own answers a number.
             ExprNode::Binary { .. } | ExprNode::Unary { .. } => true,
@@ -429,6 +481,16 @@ impl CfgBuilder<'_> {
             ExprNode::CompiledWord { .. } | ExprNode::Raw { .. } => false,
         }
     }
+}
+
+/// Whether every `$` of `text` starts a variable's name. A lone one stays in
+/// the word, and names a variable once the text after it is substituted (`$$x`).
+fn every_dollar_names(text: &str) -> bool {
+    text.match_indices('$').all(|(at, _)| {
+        let after = &text[at + 1..];
+        after.starts_with("::")
+            || after.starts_with(|c: char| c == '{' || c == '_' || c.is_ascii_alphanumeric())
+    })
 }
 
 /// The conditions `stmt` tests.
