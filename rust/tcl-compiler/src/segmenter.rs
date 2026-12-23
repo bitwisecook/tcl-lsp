@@ -171,8 +171,14 @@ impl SegmentedCommand {
             last.token.span.end()
         };
         let last_word = Span::new(first.token.span.start(), last_end);
-        let last_word = tcl_lexer::word_span_at(source, last_word);
-        Span::new(self.span.start(), self.span.end().max(last_word.end()))
+        // Of a word of several fragments only a quote closes the whole.
+        let quoted = source.as_bytes().get(first.token.span.start() as usize) == Some(&b'"');
+        let end = if fragments.len() == 1 || quoted {
+            tcl_lexer::word_span_at(source, last_word).end()
+        } else {
+            last_end
+        };
+        Span::new(self.span.start(), self.span.end().max(end))
     }
 
     /// Arguments (words after the command name).
@@ -1774,6 +1780,21 @@ mod tests {
                 src,
                 "execution text must retain the final delimiter"
             );
+        }
+    }
+
+    #[test]
+    fn execution_span_leaves_out_the_closer_of_an_enclosing_word() {
+        for (src, command) in [
+            ("proc g {} {f ${a}${b}}", "f ${a}${b}"),
+            ("proc g {} {f {*}$l ${a}${b}}", "f {*}$l ${a}${b}"),
+            ("proc g {} {f [id a]${b}}", "f [id a]${b}"),
+            ("proc g {} {f ${b}}", "f ${b}"),
+        ] {
+            let body = src.find('f').expect("the body's command");
+            let base = u32::try_from(body).expect("a short source");
+            let cmds = segment_commands_with_offset(command, base);
+            assert_eq!(&src[cmds[0].execution_span(src).as_range()], command);
         }
     }
 

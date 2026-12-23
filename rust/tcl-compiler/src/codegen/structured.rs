@@ -360,9 +360,9 @@ fn slice(source: &str, span: Span) -> &str {
 pub(crate) fn command_text(source: &str, span: Span) -> &str {
     let text = slice(source, span);
     let end = span.end() as usize;
-    // `"` is the one closer `widen_word_end`'s type gate leaves out; a braced
-    // or bracketed final word is already covered by the time the span is built.
-    if source.as_bytes().get(end) != Some(&b'"') {
+    // `widen_word_end` leaves out the closers of a quoted word and of a
+    // `${name}`; a braced or bracketed final word is already covered.
+    if !matches!(source.as_bytes().get(end), Some(b'"' | b'}')) {
         return text;
     }
     let Some(widened) = source.get(span.start() as usize..end + 1) else {

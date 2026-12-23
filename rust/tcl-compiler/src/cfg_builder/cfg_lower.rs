@@ -1054,6 +1054,29 @@ impl CfgBuilder<'_> {
             dispatch = next_dispatch;
         }
 
+        // With no arm to test it, the subject is still evaluated, once.
+        if arms.is_empty()
+            && !self.faithful_exceptions
+            && recorded_word_value(subject, *subject_braced, &self.config).is_none()
+        {
+            let target = self.bid(&default_block);
+            self.block_mut(&dispatch).terminator = Some(Terminator::Branch {
+                condition: ExprNode::Binary {
+                    op: BinOp::StrEq,
+                    left: Box::new(switch_subject_operand(
+                        subject,
+                        *subject_braced,
+                        &self.config,
+                    )),
+                    right: Box::new(word_operand("", true, &self.config)),
+                },
+                true_target: target,
+                false_target: target,
+                span: (*span).into(),
+                condition_base: None,
+            });
+        }
+
         // Last dispatch falls through to default.
         self.ensure_goto(&dispatch, &default_block, default_span.or(Some(*span)));
 
