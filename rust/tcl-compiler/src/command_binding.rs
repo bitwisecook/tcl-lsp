@@ -1780,6 +1780,21 @@ impl ModuleCommandBindings {
         self.resolve_targets(name, namespace, &mut BTreeSet::new())
     }
 
+    /// Whether `target` is only the interpreter's own handler for a command
+    /// it does not have, run for a `name` this module never binds.
+    pub(crate) fn is_unbound_fallback(
+        &self,
+        name: &str,
+        namespace: &str,
+        target: &ResolvedCommandTarget,
+    ) -> bool {
+        target.registry_backed
+            && self.lookup_key(name, namespace).is_none()
+            && self
+                .unresolved_handlers(name, UnresolvedDispatch::Missing)
+                .any(|handler| handler == nqn(&target.command))
+    }
+
     /// Whether a relative head can reach a matching registry command from
     /// the global fallback or a binding in a runtime-selected namespace.
     pub(crate) fn any_runtime_selected_registry_target(
