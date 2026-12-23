@@ -4597,6 +4597,16 @@ impl Interp {
         )
     }
 
+    /// Whether the namespace a variable of this name would live in exists.
+    pub(crate) fn parent_namespace_exists(&self, name: &[u8]) -> bool {
+        crate::vars::parent_namespace_exists(
+            &self.frames.borrow(),
+            &self.namespaces.borrow(),
+            self.current_ns.get(),
+            name,
+        )
+    }
+
     /// Ensure `name` is an array (creating an empty one if unset) — backs
     /// `array set name {}` with an empty value list. A scalar `name` errors.
     pub(crate) fn ensure_array(&self, name: &[u8]) -> Result<(), VarError> {
