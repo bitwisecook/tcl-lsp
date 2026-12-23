@@ -1699,6 +1699,11 @@ dispatch, var-escape, and taint sinks reached through this pipeline are
 they resolve through the same registry lookup, but only after the
 canonical name has already been substituted in.
 
+The map holds one command per name, the last declared. Where a name denotes
+several over the module's life (an alias declared twice, or one a `proc`
+replaces), `ModuleCommandMutations::may_reach_another_command` says so, and
+the value transfer evaluates no call through it (#3282).
+
 ### The source-text consumers resolve identity themselves
 
 Each source-text consumer resolves its head's **effective command identity**
