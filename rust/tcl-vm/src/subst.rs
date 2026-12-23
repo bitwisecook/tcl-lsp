@@ -414,7 +414,7 @@ fn subst_index(vm: &mut Vm, idx: &str) -> Result<IndexFlow, TclError> {
                         // propagates to decide the outer reference's fate.
                         Some(inner) => match subst_index(vm, inner)? {
                             IndexFlow::Index(k) => read_elem(vm, &format!("{}({k})", vr.base))?,
-                            other => return Ok(other),
+                            leaves @ IndexFlow::Leaves(_) => return Ok(leaves),
                         },
                     };
                     out.push_str(&v.to_str());
