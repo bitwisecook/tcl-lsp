@@ -2973,9 +2973,9 @@
   {
     "key": "C363",
     "github_issue": 3249,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: `set ::x` before or in a tcltest body does not count for a later `$x`",
-    "evidence": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. (2.2.8) marking asked in Q00.42; new since v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3249)"
+    "evidence": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. (2.2.8) marking asked in Q00.42; new since v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3249) 2026-12-23: verified on clean merged `rust` `852ad9b10a` (PR #3286), Tcl 8.4 to 9.1, CLI equal to settled LSP, 246 rows: silent for either spelling, and the genuine early reads still warn. [Replay](notes/release-2.2.8/validation/chunk-02-restart-3286/README.md)"
   },
   {
     "key": "C364",
@@ -3067,5 +3067,33 @@
     "status": "reproduced",
     "title": "O109 deletes a store whose $name reads remain when O100 and O102 are disabled",
     "evidence": "Reproduced on `rust` `2b439dc6f` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3256)"
+  },
+  {
+    "key": "C377",
+    "github_issue": 3288,
+    "status": "reproduced",
+    "title": "W210 false negative: a tcltest body reads a variable an earlier test unset, when top-level code set it first",
+    "evidence": "Filed by chunk 02 with pinned Tcl results. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3288)"
+  },
+  {
+    "key": "C378",
+    "github_issue": 3290,
+    "status": "reproduced",
+    "title": "W210 false positive: a tcltest body loses an `info exists` guard on an element, or one joined with && or ||",
+    "evidence": "Filed by chunk 02 with pinned Tcl results. Unmarked, after 2.2.8 (A00.93). Fix parked on `claude/2.2.8-02-3290`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3290)"
+  },
+  {
+    "key": "C379",
+    "github_issue": 3291,
+    "status": "reproduced",
+    "title": "W210 false negative: a tcltest loop condition that reads `$:::x`",
+    "evidence": "Filed by chunk 02 with pinned Tcl results. Rare spelling. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3291)"
+  },
+  {
+    "key": "C380",
+    "github_issue": 3295,
+    "status": "reproduced",
+    "title": "tcl opt forwards a stale value past a command substitution in an array index",
+    "evidence": "Filed by chunk 02 with pinned Tcl results. Miscompile, also in v2.2.7. (2.2.8), chunk 02 (A00.98). Fix on `claude/2.2.8-02-3295-array-index`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3295)"
   }
 ]
