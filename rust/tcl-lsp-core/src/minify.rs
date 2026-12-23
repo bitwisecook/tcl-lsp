@@ -589,6 +589,7 @@ pub fn minify_tcl_aggressive_with(
     abbreviations: bool,
 ) -> MinifyResult {
     let original_length = source.len();
+    let rebound = rebindable_commands(source, dialect, registry);
 
     // Apply the optimiser's semantic-preserving rewrites.
     let profile = dialect;
@@ -623,6 +624,12 @@ pub fn minify_tcl_aggressive_with(
     // script reads through a name-taking command like `[set a]`.
     let mut claimed_names = collect_symbol_shorts(&symbol_map);
     claimed_names.extend(collect_live_names(&renamed, dialect, registry));
+    // A computed name (`set ::$n 1`) is built from words the script holds.
+    claimed_names.extend(
+        renamed
+            .split(|c: char| !c.is_alphanumeric() && c != '_')
+            .map(ToOwned::to_owned),
+    );
     let (renamed, cmd_aliases) =
         alias_repeated_commands(&renamed, dialect, &mut claimed_names, registry);
     symbol_map.command_aliases = cmd_aliases;
@@ -635,7 +642,7 @@ pub fn minify_tcl_aggressive_with(
 
     // Emit unique-prefix keyword abbreviations.
     let (renamed, abbrev_count) = if abbreviations {
-        abbreviate_keywords(&renamed, dialect, registry)
+        abbreviate_keywords(&renamed, dialect, registry, &rebound)
     } else {
         (renamed, 0)
     };
@@ -1111,54 +1118,62 @@ fn add_computed_word_barriers(
         .iter()
         .map(|inv| inv.range.start())
         .collect();
-    for_each_command(source, env, Reach::EveryScript, &mut |sm, command, base| {
-        let roles = WordRoles::of(sm, command, env);
-        let offset = base + command[0].tokens[0].span.start();
-        let mut names = NameWords::default();
-        for &index in &roles.variable_names {
-            if let Some(arg) = command.get(index) {
-                names.add(sm, arg);
+    for_each_command(
+        source,
+        env,
+        Reach::EveryScript,
+        &mut |sm, command, place| {
+            let base = place.base;
+            let roles = WordRoles::of(sm, command, env);
+            let offset = base + command[0].tokens[0].span.start();
+            let mut names = NameWords::default();
+            for &index in &roles.variable_names {
+                if let Some(arg) = command.get(index) {
+                    names.add(sm, arg);
+                }
             }
-        }
-        let scripts = roles.scripts.iter().chain(&roles.lambdas);
-        let clauses = roles.clause_list.map(|(index, _)| index);
-        let computed_script = roles.hides_code
-            || scripts
-                .chain(&clauses)
+            let scripts = roles.scripts.iter().chain(&roles.lambdas);
+            let clauses = roles.clause_list.map(|(index, _)| index);
+            let computed_script = roles.hides_code
+                || scripts
+                    .chain(&clauses)
+                    .filter_map(|&index| command.get(index))
+                    .any(|arg| {
+                        !arg.is_braced && (arg.is_quoted || literal_text(sm, arg).is_none())
+                    });
+            let computed_expr = roles
+                .exprs
+                .iter()
                 .filter_map(|&index| command.get(index))
-                .any(|arg| !arg.is_braced && (arg.is_quoted || literal_text(sm, arg).is_none()));
-        let computed_expr = roles
-            .exprs
-            .iter()
-            .filter_map(|&index| command.get(index))
-            .any(|arg| !arg.is_braced && literal_text(sm, arg).is_none());
-        let runs_computed_code = computed_script || computed_expr;
-        // A word that names a command to run, where no call was recorded.
-        let unread_call = roles
-            .scripts
-            .iter()
-            .filter(|&&index| command.get(index).is_some_and(|arg| !arg.is_braced))
-            .chain(&roles.command_prefixes)
-            .filter_map(|&index| command.get(index))
-            .any(|arg| {
-                let start = base + arg.tokens[0].span.start();
-                let end = base + arg.tokens[arg.tokens.len() - 1].span.end();
-                calls.range(start..end.max(start + 1)).next().is_none()
-            });
-        out.procs |= runs_computed_code || unread_call;
-        out.global_variables |= runs_computed_code || names.computed || names.qualified;
-        let Some(label) = scope_at(offset) else {
-            return;
-        };
-        if runs_computed_code || names.computed {
-            out.scopes.insert(label.clone());
-        }
-        let spelled = out.spelled.entry(label).or_default();
-        for (name, word) in names.literal {
-            let word = Span::new(base + word.start(), base + word.end());
-            spelled.entry(name).or_default().push(word);
-        }
-    });
+                .any(|arg| !arg.is_braced && literal_text(sm, arg).is_none());
+            let runs_computed_code = computed_script || computed_expr;
+            // A word that names a command to run, where no call was recorded.
+            let unread_call = roles
+                .scripts
+                .iter()
+                .filter(|&&index| command.get(index).is_some_and(|arg| !arg.is_braced))
+                .chain(&roles.command_prefixes)
+                .filter_map(|&index| command.get(index))
+                .any(|arg| {
+                    let start = base + arg.tokens[0].span.start();
+                    let end = base + arg.tokens[arg.tokens.len() - 1].span.end();
+                    calls.range(start..end.max(start + 1)).next().is_none()
+                });
+            out.procs |= runs_computed_code || unread_call;
+            out.global_variables |= runs_computed_code || names.computed || names.qualified;
+            let Some(label) = scope_at(offset) else {
+                return;
+            };
+            if runs_computed_code || names.computed {
+                out.scopes.insert(label.clone());
+            }
+            let spelled = out.spelled.entry(label).or_default();
+            for (name, word) in names.literal {
+                let word = Span::new(base + word.start(), base + word.end());
+                spelled.entry(name).or_default().push(word);
+            }
+        },
+    );
 }
 
 /// The text of a word that is one literal with no escape in it.
@@ -1189,8 +1204,10 @@ impl NameWords {
             arg.tokens[arg.tokens.len() - 1].span.end() + 1,
         );
         if let Some(text) = literal_text(sm, arg) {
-            self.literal
-                .extend(text.split_ascii_whitespace().map(|name| (name.to_owned(), word)));
+            self.literal.extend(
+                text.split_ascii_whitespace()
+                    .map(|name| (name.to_owned(), word)),
+            );
             return;
         }
         // Only the text before an array index names the variable.
@@ -1202,7 +1219,9 @@ impl NameWords {
                 continue;
             }
             let text = sm.token_text(token);
-            let (name, index) = text.split_once('(').map_or((text, false), |(n, _)| (n, true));
+            let (name, index) = text
+                .split_once('(')
+                .map_or((text, false), |(n, _)| (n, true));
             dynamic |= name.contains('\\');
             qualified |= name.contains("::");
             if index {
@@ -1476,7 +1495,12 @@ fn compact_names(
             .all_procs
             .keys()
             .map(|name| tcl_syntax::naming::key_tail(name).to_owned())
-            .chain(analysis.command_invocations.iter().map(|inv| inv.name.clone()))
+            .chain(
+                analysis
+                    .command_invocations
+                    .iter()
+                    .map(|inv| inv.name.clone()),
+            )
             .collect();
         let mut proc_keys: Vec<&String> = analysis.all_procs.keys().collect();
         proc_keys.sort();
@@ -1844,14 +1868,22 @@ fn dollar_names<'a>(
         .filter_map(move |(at, _)| parse_var_ref(source, at, syntax).1)
 }
 
-/// Aliases are defined in the global frame. A nested namespace or call
-/// frame needs an explicitly qualified reference to that same variable.
-fn alias_namespace(scope: &Scope, offset: usize) -> &'static str {
-    if scope.children.iter().any(|nested| {
-        nested
-            .body_span
-            .is_some_and(|body| (body.start() as usize..body.end() as usize).contains(&offset))
-    }) {
+/// The scripts that do not run in the global frame, where the aliases live.
+fn other_frame_scripts(source: &str, env: MinifyEnv<'_>) -> Vec<std::ops::Range<usize>> {
+    let mut out: Vec<std::ops::Range<usize>> = Vec::new();
+    for_each_command(source, env, Reach::EveryScript, &mut |sm, _, place| {
+        let start = place.base as usize;
+        let script = start..start + sm.source().len();
+        if !place.global_frame && out.last() != Some(&script) {
+            out.push(script);
+        }
+    });
+    out
+}
+
+/// The qualifier an alias reference at `offset` needs to name the global.
+fn alias_namespace(other_frames: &[std::ops::Range<usize>], offset: usize) -> &'static str {
+    if other_frames.iter().any(|script| script.contains(&offset)) {
         "::"
     } else {
         ""
@@ -1867,7 +1899,7 @@ fn alias_by_uses(
     order: &[String],
     uses: &HashMap<String, Vec<usize>>,
     claimed: &mut HashSet<String>,
-    scope: &Scope,
+    other_frames: &[std::ops::Range<usize>],
 ) -> (String, BTreeMap<String, String>) {
     if order.is_empty() {
         return (source.to_owned(), BTreeMap::new());
@@ -1898,7 +1930,7 @@ fn alias_by_uses(
         let aliased_cost = preamble_cost
             + uses[name]
                 .iter()
-                .map(|&off| alias_namespace(scope, off).len() + alias.len() + 1)
+                .map(|&off| alias_namespace(other_frames, off).len() + alias.len() + 1)
                 .sum::<usize>();
         if aliased_cost >= original_cost {
             continue;
@@ -1915,7 +1947,7 @@ fn alias_by_uses(
     for (name, alias) in &aliases {
         let _ = writeln!(preamble, "set {alias} {name}");
         for &off in &uses[name] {
-            let namespace = alias_namespace(scope, off);
+            let namespace = alias_namespace(other_frames, off);
             edits.push((off, name.len(), format!("${namespace}{alias}")));
         }
         map.insert(name.clone(), alias.clone());
@@ -1944,8 +1976,8 @@ fn alias_repeated_commands(
         source,
         env,
         Reach::SameInterpreter,
-        &mut |_, command, base| {
-            heads.insert((base + command[0].tokens[0].span.start()) as usize);
+        &mut |_, command, place| {
+            heads.insert((place.base + command[0].tokens[0].span.start()) as usize);
         },
     );
     let found = analysis
@@ -1956,7 +1988,8 @@ fn alias_repeated_commands(
         .filter(|(start, name)| heads.contains(start) && source[*start..].starts_with(name))
         .collect();
     let (order, uses) = group_uses(found);
-    alias_by_uses(source, &order, &uses, claimed, &analysis.global_scope)
+    let other_frames = other_frame_scripts(source, env);
+    alias_by_uses(source, &order, &uses, claimed, &other_frames)
 }
 
 /// Emit unique-prefix keyword abbreviations, after the aliasing passes.
@@ -1983,12 +2016,15 @@ fn alias_repeated_commands(
 /// * **Only core tables.** A library package reads its options with its own
 ///   Tcl code, which may accept nothing but the full spelling.
 ///
+/// * **Only commands the document leaves alone** ([`rebindable_commands`]).
+///
 /// Abstains on strict tables, dynamic and `{*}`-expanded words, and anything
 /// the registry does not resolve `Unique`.
 fn abbreviate_keywords(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
+    rebound: &HashSet<String>,
 ) -> (String, usize) {
     let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
     let env = MinifyEnv {
@@ -1999,28 +2035,73 @@ fn abbreviate_keywords(
     let later = later_core_registries(dialect);
     let surface = crate::document_context_for_profile(dialect).authoring_query();
     let mut edits: Vec<Edit> = Vec::new();
-    for_each_command(source, env, Reach::EveryScript, &mut |sm, command, base| {
-        let words: Vec<CommandWord<'_>> = command
-            .iter()
-            .map(|arg| CommandWord::new(sm, arg))
-            .collect();
-        abbreviate_command(
-            &words,
-            registry,
-            &later,
-            AbbrevSite {
-                base,
-                identities: &identities,
-                surface,
-            },
-            &mut edits,
-        );
-    });
+    for_each_command(
+        source,
+        env,
+        Reach::EveryScript,
+        &mut |sm, command, place| {
+            let base = place.base;
+            let head = token_text(sm, &command[0]);
+            if rebound.contains(tcl_syntax::naming::key_tail(&head)) {
+                return;
+            }
+            let words: Vec<CommandWord<'_>> = command
+                .iter()
+                .map(|arg| CommandWord::new(sm, arg))
+                .collect();
+            abbreviate_command(
+                &words,
+                registry,
+                &later,
+                AbbrevSite {
+                    base,
+                    identities: &identities,
+                    surface,
+                },
+                &mut edits,
+            );
+        },
+    );
     if edits.is_empty() {
         return (source.to_owned(), 0);
     }
     let count = edits.len();
     (apply_edits(source, edits), count)
+}
+
+/// The command names `source` passes as an argument, so `proc`, `rename`,
+/// `interp alias` or `namespace ensemble configure` may give the command
+/// another meaning by the time a call runs. Words that spell a variable or a
+/// parameter name no command.
+fn rebindable_commands(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    registry: &CommandRegistry,
+) -> HashSet<String> {
+    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let env = MinifyEnv {
+        dialect,
+        registry,
+        identities: &identities,
+    };
+    let mut out = HashSet::new();
+    for_each_command(source, env, Reach::EveryScript, &mut |sm, command, _| {
+        let roles = WordRoles::of(sm, command, env);
+        for (index, arg) in command.iter().enumerate().skip(1) {
+            if roles.variable_names.contains(&index) || roles.parameters.contains(&index) {
+                continue;
+            }
+            // The last token holds the tail of a computed `${ns}::name`.
+            let Some(&token) = arg.tokens.last() else {
+                continue;
+            };
+            let name = tcl_syntax::naming::key_tail(sm.token_text(token));
+            if registry.get(name).is_some() {
+                out.insert(name.to_owned());
+            }
+        }
+    });
+    out
 }
 
 /// Which scripts [`for_each_command`] enters.
@@ -2032,10 +2113,19 @@ enum Reach {
     SameInterpreter,
 }
 
+/// Where the script that holds a visited command sits.
+#[derive(Clone, Copy)]
+struct ScriptPlace {
+    /// The offset of the script's text within the document.
+    base: u32,
+    /// The script runs in the global frame, so `$name` there is a global.
+    global_frame: bool,
+}
+
 /// Visit every command of `source` that is written in place: the top level,
 /// `[…]` substitutions, and the braced words the registry says a command runs
 /// as a script. `visit` receives the text the command was read from, its
-/// words, and the offset of that text within `source`.
+/// words, and the place of that text within `source`.
 ///
 /// A braced word with no such role is data and is not entered. `reach` says
 /// whether a script that runs in another interpreter is entered too.
@@ -2043,10 +2133,10 @@ fn for_each_command(
     source: &str,
     env: MinifyEnv<'_>,
     reach: Reach,
-    visit: &mut impl FnMut(&SourceMap, &[Arg], u32),
+    visit: &mut impl FnMut(&SourceMap, &[Arg], ScriptPlace),
 ) {
-    let mut stack: Vec<(std::ops::Range<usize>, u32)> = vec![(0..source.len(), 0)];
-    while let Some((range, depth)) = stack.pop() {
+    let mut stack: Vec<(std::ops::Range<usize>, u32, bool)> = vec![(0..source.len(), 0, true)];
+    while let Some((range, depth, global_frame)) = stack.pop() {
         if MAX_MINIFY_DEPTH.exceeded(depth) {
             continue;
         }
@@ -2062,27 +2152,32 @@ fn for_each_command(
             continue;
         };
         for command in parse_commands(text, &tokens) {
-            visit(&sm, &command, base);
-            for script in nested_scripts(&sm, &command, env, reach) {
-                stack.push((start + script.start..start + script.end, depth + 1));
+            visit(&sm, &command, ScriptPlace { base, global_frame });
+            for (script, same_frame) in nested_scripts(&sm, &command, env, reach) {
+                stack.push((
+                    start + script.start..start + script.end,
+                    depth + 1,
+                    global_frame && same_frame,
+                ));
             }
         }
     }
 }
 
-/// The byte ranges of the scripts one command holds in place.
+/// The byte ranges of the scripts one command holds in place, and whether
+/// each runs in the command's own frame.
 fn nested_scripts(
     sm: &SourceMap,
     command: &[Arg],
     env: MinifyEnv<'_>,
     reach: Reach,
-) -> Vec<std::ops::Range<usize>> {
+) -> Vec<(std::ops::Range<usize>, bool)> {
     let mut out = Vec::new();
     let substitutions = command
         .iter()
         .flat_map(|arg| &arg.tokens)
         .filter(|tok| tok.kind == TokenType::Cmd)
-        .map(|&tok| inner_range(sm, tok));
+        .map(|&tok| (inner_range(sm, tok), true));
     out.extend(substitutions);
     let roles = WordRoles::of(sm, command, env);
     for (i, arg) in command.iter().enumerate() {
@@ -2094,16 +2189,16 @@ fn nested_scripts(
         let text = sm.token_text(tok);
         match roles.role(i) {
             Some(WordRole::Script) if reach == Reach::SameInterpreter && roles.runs_elsewhere => {}
-            Some(WordRole::Script) => out.push(inner),
+            Some(WordRole::Script) => out.push((inner, roles.same_frame)),
             Some(WordRole::Clauses(spec)) => {
                 for clause in case_list_bodies(text, spec) {
-                    out.push(inner.start + clause.start..inner.start + clause.end);
+                    out.push((inner.start + clause.start..inner.start + clause.end, true));
                 }
             }
             Some(WordRole::Lambda) => {
                 let body = split_lambda_literal(sm.source(), tok).and_then(|l| l.braced_body());
                 if let Some(body) = body {
-                    out.push(body.start() as usize..body.end() as usize);
+                    out.push((body.start() as usize..body.end() as usize, false));
                 }
             }
             Some(WordRole::Expr) => {
@@ -2113,7 +2208,7 @@ fn nested_scripts(
                         && token.text.len() >= 2
                         && token.text.ends_with(']')
                     {
-                        out.push(start + 1..start + token.text.len() - 1);
+                        out.push((start + 1..start + token.text.len() - 1, true));
                     }
                 }
             }
@@ -2359,7 +2454,9 @@ fn shortest_spelling(
 /// aliasing pass.
 ///
 /// A variable name stays literal: the bytecode compiler takes the local it
-/// links from the spelling, so `global $::a` in a procedure links `a`.
+/// links from the spelling, so `global $::a` in a procedure links `a`. So does
+/// a name a command defines, which later passes read to learn what a call
+/// runs.
 fn alias_repeated_arguments(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -2377,10 +2474,11 @@ fn alias_repeated_arguments(
         source,
         env,
         Reach::SameInterpreter,
-        &mut |sm, command, base| {
-            let names = WordRoles::of(sm, command, env).variable_names;
+        &mut |sm, command, place| {
+            let base = place.base;
+            let roles = WordRoles::of(sm, command, env);
             for (i, arg) in command.iter().enumerate().skip(1) {
-                if arg.is_quoted || names.contains(&i) {
+                if arg.is_quoted || roles.variable_names.contains(&i) || roles.names.contains(&i) {
                     continue;
                 }
                 for &tok in arg.tokens.iter().filter(|tok| tok.kind == TokenType::Esc) {
@@ -2397,8 +2495,8 @@ fn alias_repeated_arguments(
         },
     );
     let (order, uses) = group_uses(found);
-    let analysis = Analyser::new().analyse(source, dialect.name).clone();
-    alias_by_uses(source, &order, &uses, claimed, &analysis.global_scope)
+    let other_frames = other_frame_scripts(source, env);
+    alias_by_uses(source, &order, &uses, claimed, &other_frames)
 }
 
 /// Group `(offset, text)` sites by text, both in source order.
@@ -2535,8 +2633,13 @@ fn alias_string_literals(
     if occ.is_empty() {
         return (source.to_owned(), BTreeMap::new());
     }
-    let analysis = Analyser::new().analyse(source, dialect.name).clone();
-    let scope = &analysis.global_scope;
+    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let env = MinifyEnv {
+        dialect,
+        registry,
+        identities: &identities,
+    };
+    let other_frames = &other_frame_scripts(source, env);
 
     // Step 6: score, then greedily select non-overlapping aliases.
     let mut scored: Vec<(usize, Vec<u8>, Vec<usize>)> = Vec::new();
@@ -2584,7 +2687,7 @@ fn alias_string_literals(
         let mut aliased_cost = preamble_cost;
         for &off in &free {
             let end = off + sub.len();
-            aliased_cost += alias_namespace(scope, off).len();
+            aliased_cost += alias_namespace(other_frames, off).len();
             if extends_dollar_ref(&src_bytes[end..], dialect.grammar.var_syntax) {
                 aliased_cost += alias.len() + 3;
             } else {
@@ -2614,7 +2717,7 @@ fn alias_string_literals(
         let _ = writeln!(preamble, "set {alias} {{{sub}}}");
         for &off in offsets {
             let end = off + sub.len();
-            let namespace = alias_namespace(scope, off);
+            let namespace = alias_namespace(other_frames, off);
             let replacement = if extends_dollar_ref(&src_bytes[end..], dialect.grammar.var_syntax) {
                 format!("${{{namespace}{alias}}}")
             } else {
@@ -2647,7 +2750,8 @@ fn collect_string_literals(
         source,
         env,
         Reach::SameInterpreter,
-        &mut |sm, command, base| {
+        &mut |sm, command, place| {
+            let base = place.base;
             for arg in command.iter().skip(1).filter(|arg| arg.is_quoted) {
                 for &tok in arg.tokens.iter().filter(|tok| tok.kind == TokenType::Esc) {
                     let start = base as usize + inner_range(sm, tok).start;
@@ -3161,6 +3265,9 @@ struct WordRoles {
     exprs: Vec<usize>,
     /// The words that spell variable names.
     variable_names: Vec<usize>,
+    /// The words that name what the command defines.
+    names: Vec<usize>,
+    parameters: Vec<usize>,
     command_prefixes: Vec<usize>,
     /// The command can run code that no other field here lists: it substitutes
     /// a string (`subst`), its clause list is not readable, or a `{*}` word
@@ -3168,6 +3275,8 @@ struct WordRoles {
     hides_code: bool,
     /// The scripts run in another interpreter.
     runs_elsewhere: bool,
+    /// The scripts run in the frame of the command.
+    same_frame: bool,
 }
 
 /// The roles whose word spells a variable name, or a list of them.
@@ -3186,7 +3295,12 @@ fn variable_name_indices(registry: &CommandRegistry, head: &str, post: &[&str]) 
         .into_iter()
         .flat_map(|role| registry.arg_indices_for_role(head, post, role))
         .collect();
-    out.extend(registry.case_action_bindings(head, post).into_iter().flatten());
+    out.extend(
+        registry
+            .case_action_bindings(head, post)
+            .into_iter()
+            .flatten(),
+    );
     if let Some(plan) = registry.clause_plan(head, post) {
         for clause in &plan.clauses {
             out.extend(clause.operands(ArgRole::LoopVarList));
@@ -3280,6 +3394,14 @@ impl WordRoles {
                     .filter_map(|clause| clause.body_index.map(|index| index + 1))
                     .collect()
             });
+        let (body_kind, body_interpreter) = registry.get(head).map_or_default(|spec| {
+            post_refs
+                .first()
+                .and_then(|word| spec.resolve_subcommand(word))
+                .map_or((spec.body_kind, spec.body_interpreter), |sub| {
+                    (sub.body_kind, sub.body_interpreter)
+                })
+        });
         let mut scripts = body_indices;
         scripts.extend(inline_body_indices);
         Self {
@@ -3288,19 +3410,16 @@ impl WordRoles {
             lambdas: lambda_indices,
             exprs: expr_indices,
             variable_names: variable_name_indices(registry, head, &post_refs),
+            names: role_indices(registry, head, &post_refs, ArgRole::Name),
+            parameters: role_indices(registry, head, &post_refs, ArgRole::ParamList),
             command_prefixes: role_indices(registry, head, &post_refs, ArgRole::CommandPrefix),
             hides_code: (case_list_spec.is_some() && case_invocation.is_none())
                 || registry
                     .get(head)
                     .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION))
                 || expansion_fills_role(registry, head, &post_refs, cmd_args),
-            runs_elsewhere: registry.get(head).is_some_and(|spec| {
-                let body = post_refs
-                    .first()
-                    .and_then(|word| spec.resolve_subcommand(word))
-                    .map_or(spec.body_interpreter, |sub| sub.body_interpreter);
-                body != tcl_registry::BodyInterpreter::Current
-            }),
+            runs_elsewhere: body_interpreter != tcl_registry::BodyInterpreter::Current,
+            same_frame: body_kind == tcl_registry::BodyKind::Plain,
         }
     }
 
