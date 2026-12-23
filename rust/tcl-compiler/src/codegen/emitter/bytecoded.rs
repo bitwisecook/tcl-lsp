@@ -34,7 +34,7 @@ use crate::ir::CommandTokens;
 
 use super::super::Op;
 use super::super::Operand;
-use super::super::statements::StoreTarget;
+use super::super::statements::{StoreTarget, has_unescaped_subst};
 use super::super::values::{is_qualified, split_array_ref};
 use super::super::{CodegenCtx, SiteBinding};
 use super::super::{INDEX_END, bytecode_imm};
@@ -704,7 +704,7 @@ fn set_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     let Some(target) = local_target(ctx, 0, var) else {
         return false;
     };
-    load_target(ctx, &target);
+    ctx.load_target(&target);
     ctx.emit(Op::POP, vec![]);
     true
 }
@@ -792,22 +792,6 @@ fn scalar_target(ctx: &CodegenCtx, index: usize, word: &str) -> Option<String> {
         .filter(|name| split_array_ref(name).is_none())
 }
 
-/// Load the compiled local `target` names.
-fn load_target(ctx: &mut CodegenCtx, target: &StoreTarget) {
-    match split_array_ref(&target.name) {
-        Some((base, _)) if target.key_is_literal => {
-            let slot = ctx.lvt.intern(base);
-            ctx.push_var_ref(&target.name, true);
-            ctx.emit_comment(
-                Op::LOAD_ARRAY1,
-                vec![Operand::Imm(bytecode_imm(slot))],
-                &format!("var \"{base}\""),
-            );
-        }
-        _ => ctx.load_var(&target.name),
-    }
-}
-
 /// True when `var` names a variable codegen can resolve to a compiled
 /// local — a proc context, a plain (non-`::`-qualified) name, and not a
 /// dynamic `$…` / `[…]` reference.
@@ -826,7 +810,7 @@ fn append_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     };
     if args.len() == 1 {
         // `append varName` compiles as `set varName` does: a load.
-        load_target(ctx, &target);
+        ctx.load_target(&target);
         ctx.emit(Op::POP, vec![]);
         return true;
     }
@@ -961,16 +945,28 @@ fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     if !ctx.compiles_locals() {
         return false;
     }
+    // A leading word built at run time may turn out to be an option.
+    let option = |index: usize| {
+        let word = args.get(index)?;
+        let braced = ctx.cmd_arg_braced.get(index).copied().unwrap_or(false);
+        if !braced && has_unescaped_subst(word) {
+            return word.starts_with(['$', '[', '\\', '-']).then_some(None);
+        }
+        Some(Some(ctx.store_target(word, braced).name))
+    };
     // Leading options: `-nocomplain` clears the complain flag; `--` ends
     // option parsing. The flag operand is 1 (complain) unless suppressed.
     let mut flags: i32 = 1;
     let mut first = 0;
-    if args.first().is_some_and(|word| word == "-nocomplain") {
-        flags = 0;
-        first += 1;
-    }
-    if args.get(first).is_some_and(|word| word == "--") {
-        first += 1;
+    for (name, complain) in [("-nocomplain", 0), ("--", 1)] {
+        match option(first) {
+            Some(None) => return false,
+            Some(Some(word)) if word == name => {
+                flags &= complain;
+                first += 1;
+            }
+            _ => {}
+        }
     }
     if first == args.len() {
         return false;

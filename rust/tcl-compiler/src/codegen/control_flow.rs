@@ -155,7 +155,7 @@ impl ReleaseWord<'_> {
 /// Parse a `dict for`/`dict map` variable-list word by the Tcl list grammar
 /// and return the two loop-variable names when it is exactly a two-element
 /// list of *plain* names — not qualified (`::`), not an array element (`(`),
-/// and not needing list quoting (whitespace/empty). Returns `None` (inline
+/// and not needing list quoting (whitespace/empty/backslash). Returns `None` (inline
 /// emitter bails to the runtime invoke) otherwise, so a 1-element list like
 /// `{{a b}}` errors at runtime instead of being miscompiled as two vars, and a
 /// spaced name like `{{a b} v}` keeps its runtime semantics.
@@ -163,7 +163,10 @@ fn is_two_plain_names(vars_text: &str) -> Option<[String; 2]> {
     let elems = super::helpers::split_list_simple(vars_text);
     let [a, b] = <[String; 2]>::try_from(elems).ok()?;
     for v in [&a, &b] {
-        if v.is_empty() || is_qualified(v) || v.contains('(') || v.chars().any(char::is_whitespace)
+        if v.is_empty()
+            || is_qualified(v)
+            || v.contains(['(', '\\'])
+            || v.chars().any(char::is_whitespace)
         {
             return None;
         }

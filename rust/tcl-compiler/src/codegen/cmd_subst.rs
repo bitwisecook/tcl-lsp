@@ -33,6 +33,7 @@ use crate::word_subst::whole_word_command_site;
 
 use super::emitter::bytecoded::applicable_codegen_binding;
 use super::helpers::{SubstPart, parse_subst_template};
+use super::statements::has_unescaped_subst;
 use super::values::{is_qualified, parse_simple_var_ref, split_array_ref};
 use super::{CodegenCtx, INDEX_END, Op, Operand, bytecode_imm, end_relative_imm, str_class_id};
 
@@ -1865,10 +1866,19 @@ impl CodegenCtx<'_> {
                 self.emit_inline_info_exists(args);
             }
             Some((InlineCodegenHookId::Set, _))
+                if let [(name, true)] = args
+                    && !self.in_direct_command()
+                    && has_unescaped_subst(name)
+                    && let Some(target) = self.local_store_target(name, true) =>
+            {
+                self.used_inline_cmd_subst = true;
+                self.load_target(&target);
+            }
+            Some((InlineCodegenHookId::Set, _))
                 if matches!(args, [(name, braced)]
                     if !self.in_direct_command()
                         && !tcl_syntax::naming::word_is_dynamic(name, *braced)
-                        && !name.contains('\\')) =>
+                        && !name.contains(['\\', '$', '['])) =>
             {
                 // `TclCompileSetCmd`: the one-word form is a load.
                 self.used_inline_cmd_subst = true;
