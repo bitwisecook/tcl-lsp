@@ -2122,7 +2122,8 @@ fn unbraced_words<'a>(
 ///
 /// A `Plain` body — `catch`, `eval`, a loop — shares this frame and stays,
 /// exactly where [`crate::ssa::structural_body_indices`] draws the line for
-/// `ssa::scan_command_words`. A braced regular expression is literal data.
+/// `ssa::scan_command_words`. Any other braced word is literal data, save
+/// a template `subst` reads: `puts {[set i 7]}` prints the brackets.
 fn invoked_word_surfaces<'a>(
     lookup: &str,
     args: &'a [String],
@@ -2130,10 +2131,19 @@ fn invoked_word_surfaces<'a>(
     registry: &CommandRegistry,
 ) -> impl Iterator<Item = &'a str> {
     let structural = crate::ssa::structural_body_indices(lookup, args, tokens, registry);
-    let regex = braced_regex_arguments(lookup, args, tokens, registry);
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let templates = registry
+        .get(lookup)
+        .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION));
+    let evaluated = registry.arg_indices_evaluated_in_frame(lookup, &words);
+    let braced: std::collections::HashSet<usize> = (0..args.len())
+        .filter(|&idx| tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(idx)))
+        .collect();
     args.iter()
         .enumerate()
-        .filter(move |(idx, _)| !structural.contains(idx) && !regex.contains(idx))
+        .filter(move |(idx, _)| {
+            !structural.contains(idx) && (templates || !braced.contains(idx) || evaluated.contains(idx))
+        })
         .map(|(_, arg)| arg.as_str())
 }
 
