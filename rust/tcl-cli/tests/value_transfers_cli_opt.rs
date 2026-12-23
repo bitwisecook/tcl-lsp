@@ -201,6 +201,36 @@ fn a_write_in_an_array_index_or_a_braced_quote_is_seen_3295() {
     }
 }
 
+/// A braced argument is data: the brackets in it write nothing, unless the
+/// command evaluates the word in this frame (#3295).
+#[test]
+fn brackets_in_a_braced_argument_write_only_where_they_run_3295() {
+    for body in [
+        "puts {[set i 7]}; puts $i",
+        "puts {{[set i 7]}}; puts $i",
+        "show {[set i 7]}; puts $i",
+        "show {{[set i 7]}}; puts $i",
+        "eval puts {{[set i 7]}}; puts $i",
+        "regsub a abc {[set i 7]} z; puts $z$i",
+        "regsub a abc {{[set i 7]}} z; puts $z$i",
+        "array set q {a [set i 7]}; puts $i$q(a)",
+        "lsort -command {order [set i 7]} {b a}; puts $i",
+        "run {puts [set i 7]}; puts $i",
+        "subst {[set i 7]}; puts $i",
+        "subst {{[set i 7]}}; puts $i",
+        "expr {[set i 7]}; puts $i",
+        "catch {puts [set i 7]}; puts $i",
+        "catch {puts {[set i 7]}}; puts $i",
+        "eval {puts [set i 7]}; puts $i",
+    ] {
+        let source = format!(
+            "proc show s {{puts <$s>}}\nproc run s {{uplevel 1 $s}}\n\
+             proc order args {{return 1}}\nproc p {{}} {{set i 0; {body}}}\np\n"
+        );
+        rewrites_that_behave_alike(&source, &[]);
+    }
+}
+
 /// A renamed read-modify-write still reads the incoming cell and changes the
 /// value observed by the next command, for both call and assignment hosts.
 #[test]
