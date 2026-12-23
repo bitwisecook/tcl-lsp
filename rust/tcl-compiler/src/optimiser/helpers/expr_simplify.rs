@@ -426,40 +426,78 @@ pub fn try_fold_expr_with_constants<S: std::hash::BuildHasher>(
 
 // Landed: try_unwrap_expr_in_expr (O115 — redundant nested expr)
 
-/// Detect and strip a redundant `[expr {…}]` wrapper in
-/// expression context. Returns the inner expression text when the
-/// whole input is of the form `[expr {body}]` or `[expr body]`;
-/// otherwise `None`.
+/// The expression the command substitution `word` evaluates when it is one
+/// `[expr …]` whose words are all literal, so the text is parsed as written.
 ///
-/// The unwrap is sound because in *expression* context Tcl already
-/// re-evaluates the text via `expr`, so the inner `[expr {…}]`
-/// runs the evaluator twice on the same body. Branch folding
-/// reports this as **O115**.
+/// `[expr {A}] - [expr {B}]` and `[expr {A}; f]` also start with `[expr` and
+/// end with `]`, and only the lexer says which brackets match (#3303). An
+/// operand `expr` substitutes before it parses (`[expr $x]`, `[expr "$x + 1"]`)
+/// is not that text: with `x` holding `1 + 2` it is a sum, while `$x` in a
+/// braced expression is a string.
 #[must_use]
-pub fn try_unwrap_expr_in_expr(expr_text: &str) -> Option<String> {
-    let s = expr_text.trim();
-    let inner = s
-        .strip_prefix('[')
-        .and_then(|rest| rest.strip_suffix(']'))?;
-    let inner = inner.trim();
-    let rest = inner.strip_prefix("expr")?;
-    // Must have a word boundary after "expr".
-    let rest_first = rest.chars().next()?;
-    if !(rest_first.is_whitespace() || rest_first == '{' || rest_first == '"') {
+pub fn sole_expr_body(
+    word: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Option<String> {
+    use tcl_lexer::TokenType;
+
+    let config = tcl_lexer::LexerConfig::for_profile(dialect);
+    let source = tcl_lexer::SourceMap::new(word);
+    let tokens = tcl_lexer::Lexer::with_config(word, config)
+        .tokenise_all()
+        .ok()?;
+    let mut words = tokens
+        .iter()
+        .filter(|token| !matches!(token.kind, TokenType::Sep | TokenType::Eol | TokenType::Eof));
+    let command = *words.next()?;
+    if words.next().is_some()
+        || command.kind != TokenType::Cmd
+        || word.as_bytes().first() != Some(&b'[')
+    {
         return None;
     }
-    let rest = rest.trim_start();
-    // Body can be braced, quoted, or bare.
-    let body = if let Some(inside) = rest.strip_prefix('{').and_then(|r| r.strip_suffix('}')) {
-        inside.trim().to_owned()
-    } else if let Some(inside) = rest.strip_prefix('"').and_then(|r| r.strip_suffix('"')) {
-        inside.trim().to_owned()
-    } else {
-        rest.trim().to_owned()
-    };
-    if body.is_empty() || body == s {
+    let script = source.token_text(command);
+    let mut commands = crate::segmenter::segment_commands_with_offset_and_config(script, 0, config);
+    let command = commands.pop()?;
+    if !commands.is_empty()
+        || command.is_partial
+        || command.expand_word.is_some()
+        || command.name() != "expr"
+    {
         return None;
     }
+    let literal = command
+        .argv
+        .iter()
+        .zip(&command.single_token_word)
+        .zip(&command.texts)
+        .skip(1)
+        .all(|((token, single), text)| {
+            *single
+                && match token.kind {
+                    TokenType::Str => true,
+                    TokenType::Esc => !text.contains('\\'),
+                    _ => false,
+                }
+        });
+    let body = command.args().join(" ");
+    (literal && !body.trim().is_empty()).then(|| body.trim().to_owned())
+}
+
+/// The expression inside a redundant `[expr {…}]` in expression context, or
+/// `None` when `expr_text` is anything else.
+///
+/// The unwrap is sound because an expression evaluates `[expr {A}]` to the
+/// value of `A`, which is what evaluating `A` in place gives. Reported as
+/// **O115**. The caller writes the result inside braces, so an expression
+/// whose braces do not balance there is left alone.
+#[must_use]
+pub fn try_unwrap_expr_in_expr(
+    expr_text: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Option<String> {
+    let body = sole_expr_body(expr_text.trim(), dialect)?;
+    tcl_syntax::word_rules::whole_braced_word(&format!("{{{body}}}"))?;
     Some(body)
 }
 
@@ -1849,37 +1887,67 @@ mod tests {
 
     // try_unwrap_expr_in_expr
 
-    #[test]
-    fn unwrap_braced_body() {
-        assert_eq!(
-            try_unwrap_expr_in_expr("[expr {$x + 1}]").as_deref(),
-            Some("$x + 1"),
-        );
+    fn unwrap(text: &str) -> Option<String> {
+        try_unwrap_expr_in_expr(text, None)
     }
 
     #[test]
-    fn unwrap_quoted_body() {
-        assert_eq!(
-            try_unwrap_expr_in_expr(r#"[expr "$x + 1"]"#).as_deref(),
-            Some("$x + 1"),
-        );
+    fn unwrap_reads_one_expr_command_with_literal_words() {
+        for (text, want) in [
+            ("[expr {$x + 1}]", "$x + 1"),
+            (" [expr { $x + 1 }] ", "$x + 1"),
+            ("[expr {[expr {$x}] + [f]}]", "[expr {$x}] + [f]"),
+            ("[expr {$x eq {}}]", "$x eq {}"),
+            ("[expr {$a} + {$b}]", "$a + $b"),
+            ("[expr 1 + 2]", "1 + 2"),
+            ("[expr \"1 + 2\"]", "1 + 2"),
+        ] {
+            assert_eq!(unwrap(text).as_deref(), Some(want), "{text}");
+        }
+    }
+
+    /// #3303: the outer brackets of these belong to different commands.
+    #[test]
+    fn unwrap_rejects_more_than_one_command() {
+        for text in [
+            "[expr {$x - 2}] - [expr {$x - 4}]",
+            "[expr {$x > 1}] && [expr {$y > 1}]",
+            "[expr {$x}][expr {$y}]",
+            "[expr {$x}; expr {$y}]",
+            "[expr {$x}\nexpr {$y}]",
+        ] {
+            assert_eq!(unwrap(text), None, "{text}");
+        }
+    }
+
+    /// `expr` parses what these words substitute to, so `$x` holding `1 + 2`
+    /// is a sum there and a string in a braced expression.
+    #[test]
+    fn unwrap_rejects_a_body_the_word_substitutes() {
+        for text in [
+            "[expr $x]",
+            "[expr \"$x + 1\"]",
+            "[expr $x + 1]",
+            "[expr {$x} + $y]",
+            "[expr {*}$x]",
+            "[expr \"\\$x\"]",
+        ] {
+            assert_eq!(unwrap(text), None, "{text}");
+        }
     }
 
     #[test]
-    fn unwrap_bare_body() {
-        assert_eq!(try_unwrap_expr_in_expr("[expr $x]").as_deref(), Some("$x"),);
-    }
-
-    #[test]
-    fn unwrap_rejects_non_expr_wrapping() {
-        assert!(try_unwrap_expr_in_expr("[foo bar]").is_none());
-        assert!(try_unwrap_expr_in_expr("$x + 1").is_none());
-        assert!(try_unwrap_expr_in_expr("[express]").is_none());
-    }
-
-    #[test]
-    fn unwrap_rejects_empty_body() {
-        assert!(try_unwrap_expr_in_expr("[expr {}]").is_none());
+    fn unwrap_rejects_anything_but_an_expr_with_a_body() {
+        for text in [
+            "[foo bar]",
+            "$x + 1",
+            "[express]",
+            "[expr]",
+            "[expr {}]",
+            "[expr { }]",
+        ] {
+            assert_eq!(unwrap(text), None, "{text}");
+        }
     }
 
     // substitute_expr_constants

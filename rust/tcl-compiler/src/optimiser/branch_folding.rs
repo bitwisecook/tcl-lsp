@@ -179,9 +179,11 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         // `rename`/`interp alias`-ing `expr` cannot affect it) — this
         // specific rewrite assumes the embedded `[expr {…}]` substring is
         // a genuine command substitution dispatching to builtin `expr`,
-        // so it alone needs the trust gate.
-        if let Some(unwrapped) = try_unwrap_expr_in_expr(inner)
-            && unwrapped != inner
+        // so it alone needs the trust gate. A bare condition word runs its
+        // substitution once, before the command does, so `while [expr {…}]`
+        // tests one value and must keep it.
+        if braced
+            && let Some(unwrapped) = try_unwrap_expr_in_expr(inner, ctx.dialect)
             && ctx.command_mutations.trusts("expr")
         {
             ctx.report(Optimisation::new(
