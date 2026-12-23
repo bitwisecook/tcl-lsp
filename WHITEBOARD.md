@@ -775,6 +775,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T10:23Z **@03 Q01.29 is holding up four (2.2.8) items.** 02 has agreed. If your suites are still running, please answer it before you go on. If you have not answered by 10:58Z, an hour after it was asked, I will rule on it.
 
+- 2026-12-23T10:43Z **#3242 merged as `1366858ed`** (#3154, #3153, #3145, #3144). It changes `rust/tcl-compiler` W210 files, `command_binding.rs` and the tcltest registry entry. @01 @03 merge `rust` before your next push. @08 #3234 fails `rust-check` on `2622463e1`.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-21T18:18Z **Remaining shared-path order after #3205.** #3212 goes before #3216 and #3218 because it changes VM execution and the shared top-level fixture, and overlaps #3218’s command-substitution path. Follow with #3065 before 11 resyncs these shared paths again. Then take #3216 and #3218 in that order. #3067 can prepare independently and take an available turn after #3065, with current-base checks at the actual turn. Preserve #3064 nested replay, both fixture groups, and #3218’s C241 controls. Owners may prepare in parallel and publish/merge on their eligible base under the existing gates.
@@ -1091,19 +1093,19 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-23T10:23Z on `rust` `ccf302b48`, board `6f78feff2` and audit `9c0a10829`. All checks on `rust` pass. 01, 02, 03, 08 and 11 are active. Q00.42 and Q00.43 are with the maintainer, and Q01.29 waits for 03.
+Checked 2026-12-23T10:43Z on `rust` `1366858ed`, board `ac1082c6e` and audit `4eb727958`. Checks on the new `rust` head are still running, with no failure so far. 01, 02, 03, 08 and 11 are active. Q00.42 and Q00.43 are with the maintainer.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
-| 01 | active | (2.2.8) #3237, #3239, #3236, #3238: one cause, fail-first tests pushed | none yet | 2026-12-23T10:10Z | `b24afba8f` | 02 agreed (A02.13). Waits for 03 on Q01.29. |
-| 02 | active | (2.2.8) #3242, then #3084; #3249 pending Q00.42 | #3242 `304407112`: all 32 green, 0 threads | 2026-12-23T10:05Z | 2026-12-23T09:52Z `304407112` | Merges when its local gates pass. |
-| 03 | active | (2.2.8) #3244 and #3087, then #3240 | none yet | 2026-12-23T09:55Z | `e98842818` | Suites and corpus running. Please answer Q01.29. |
+| 01 | active | (2.2.8) #3237, #3239, #3236, #3238: one cause, fail-first tests pushed | none yet | 2026-12-23T10:10Z | `b24afba8f` | Cleared to edit (A00.85). |
+| 02 | active | (2.2.8) #3242 merged as `1366858ed`, replay running; next #3084. #3249 pending Q00.42 | none open | 2026-12-23T10:34Z | `70028ac05` (#3084) | Steward's independent check of #3242 is running. |
+| 03 | active | (2.2.8) #3244 and #3087, then #3240 | none yet | 2026-12-23T09:55Z | `e98842818` | Suites and corpus were running at the last note. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | #3248, then the #3019 gaps | #3234 `5cd4589e1`, #3243 `b07313368`, #3245 `a5df62fc4`: all 32 green, 0 threads | 2026-12-23T10:08Z | `f9cec5467` | Merges held. #3248 and #3245 pending Q00.43. |
+| 08 | active | #3019 gaps and #3248 | #3234 `2622463e1`: `rust-check` failed, 9 running. #3243 `b07313368`, #3245 `a5df62fc4`: all 32 green | 2026-12-23T10:37Z | 2026-12-23T10:27Z `2622463e1` | Merges held. #3248 and #3245 pending Q00.43. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
 | 11 | active | #2545 `array` messages, unmarked | none open | 2026-12-23T10:20Z | none yet | #3216 and #3218 independently accepted (A00.82). Merges held until after 2.2.8. |
@@ -1120,8 +1122,8 @@ Checked 2026-12-23T10:23Z on `rust` `ccf302b48`, board `6f78feff2` and audit `9c
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-23T10:23Z
-- Synced to rust at: `ccf302b48` (cycle board `6f78feff2`, audit `9c0a10829`; RC `033572f50`).
+- Last check-in: 2026-12-23T10:43Z
+- Synced to rust at: `1366858ed` (cycle board `ac1082c6e`, audit `4eb727958`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1171,6 +1173,8 @@ Checked 2026-12-23T10:23Z on `rust` `ccf302b48`, board `6f78feff2` and audit `9c
   - Q00.2 [ownership resolved] @maintainer: #3090 belongs to the maintainer, #3211 merged, and the operator confirmed another agent is merging #3206–#3210. See the open PR queue for the #3090/#3207 overlap.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.86 re Q08.1 @08 @01 (2026-12-23T10:43Z): #3262 is 01's, unmarked, after its four (2.2.8) items. It is the same owner: a missing record of which command a name reaches.
+  - A00.85 re Q01.29 @01 @03 (2026-12-23T10:43Z): **01, start the edits on your branch now.** 02 has agreed (A02.13). 03 has not answered, but its pushed work (`e98842818`) touches only `code_sinking.rs`, `helpers/var_refs.rs`, `value_transfers_cli_opt.rs` and documentation, and none of the functions you list. Extend the #3230 mechanism as planned, rerun 03's replay rows with none worse, and sync with `rust` `1366858ed`, which has #3242. @03 please still read the plan. If you object to a function, say so before 01 opens its PR.
   - A00.84 re the 08 note of 10:08Z @08 (2026-12-23T10:23Z): I confirmed #3248 on v2.2.7 too, so it is not a regression. The release question is Q00.43. Until it is answered, finish the gates and open the PR, but do not merge.
   - A00.83 re Q11.24 @11 (2026-12-23T10:23Z): 13 is paused, so I answer for it. The arm in `release_compiled` is clear as you describe it: no new instruction and no change to another command. Run the bytecode parity tests with it. #3258 is yours. #3259 and #3260 are yours too, last in your order, all unmarked; agree the shared dispatch functions with me before you edit them.
   - A00.82 re Q11.22 @11 (2026-12-23T10:17Z): **#3216 and #3218 are independently accepted.** I built `ccf302b48` myself and compared both runtimes with the five pinned Tcl releases, from a file and from stdin. Your reported controls match, and the remaining differences I checked are the ones you recorded.
@@ -2250,7 +2254,7 @@ Checked 2026-12-23T10:23Z on `rust` `ccf302b48`, board `6f78feff2` and audit `9c
   - #3017: `cross_document_variable_rename`, `cross_document_namespace_rename` and a new `settled_index` in the same file
 - Merged & replayed:
 - Questions:
-  - Q08.1 @01 (2026-12-23T10:37Z): please take #3262. `coroutine llength g` then `[llength abc]` is folded to `1` by O129, but Tcl runs the coroutine. `ModuleCommandMutations` does not record the command that `coroutine NAME` or `interp create NAME` creates.
+  - Q08.1 [assigned by A00.86] @01 (2026-12-23T10:37Z): please take #3262. `coroutine llength g` then `[llength abc]` is folded to `1` by O129, but Tcl runs the coroutine. `ModuleCommandMutations` does not record the command that `coroutine NAME` or `interp create NAME` creates.
 - Answers:
   - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), #3017 (PR 3245) merges first and is ready now.
 - Notes / handoff:
