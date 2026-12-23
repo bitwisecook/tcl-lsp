@@ -28,6 +28,7 @@
 use std::collections::{HashMap, HashSet};
 
 use tcl_registry::ArgRole;
+use tcl_registry::side_effects::SideEffectTarget;
 use tcl_registry::types::TclType;
 use tcl_syntax::expr::ast::ExprNode;
 
@@ -100,7 +101,8 @@ impl CfgBuilder<'_> {
         let Values { given, unknown } = values;
         let mut inert: HashSet<String> = given
             .keys()
-            .filter(|name| !unknown.contains(*name))
+            // Any procedure can write a qualified name.
+            .filter(|name| !unknown.contains(*name) && !name.contains("::"))
             .cloned()
             .collect();
         loop {
@@ -264,7 +266,11 @@ impl CfgBuilder<'_> {
                     return false;
                 };
                 values.lose(&written);
-                if self.call_is_unseen(stmt) {
+                if self.call_is_unseen(stmt)
+                    || self
+                        .statement_words(stmt)
+                        .is_some_and(|words| self.may_run_events(&words))
+                {
                     return false;
                 }
             }
@@ -284,11 +290,27 @@ impl CfgBuilder<'_> {
             || called.frame_barrier.writes
             || global.opaque_global_frame)
             && commands.iter().all(|words| {
-                words
-                    .first()
-                    .and_then(CommandWord::literal)
-                    .is_some_and(|head| self.is_known_head(head))
+                !self.may_run_events(words)
+                    && words
+                        .first()
+                        .and_then(CommandWord::literal)
+                        .is_some_and(|head| self.is_known_head(head))
             })
+    }
+
+    /// Whether the command `words` may run an event handler (`vwait`,
+    /// `update`), which can write any name of the global level.
+    fn may_run_events(&self, words: &[CommandWord]) -> bool {
+        !self.is_proc_body
+            && words
+                .first()
+                .and_then(CommandWord::literal)
+                .and_then(|head| self.registry.get(head))
+                .is_some_and(|spec| {
+                    spec.side_effects.iter().any(|effect| {
+                        effect.writes && effect.target == SideEffectTarget::InterpState
+                    })
+                })
     }
 
     /// Whether `head` is a command of the registry or a procedure of the
@@ -360,9 +382,23 @@ impl CfgBuilder<'_> {
             )
     }
 
-    /// Whether a procedure of the module takes the name `head`.
+    /// Whether `head` may run anything but the registry's command of that name.
     fn is_redefined(&self, head: &str) -> bool {
+        let own = tcl_syntax::naming::normalise_qualified_name(head);
         self.proc_params.contains_key(head)
+            || self
+                .invocation_namespace
+                .for_head(head)
+                .is_none_or(|namespace| {
+                    self.command_bindings
+                        .targets(head, namespace)
+                        .iter()
+                        .any(|target| {
+                            !target.registry_backed
+                                || tcl_syntax::naming::normalise_qualified_name(&target.command)
+                                    != own
+                        })
+                })
     }
 
     /// Whether the result of `expr` is a number or an inert operand.

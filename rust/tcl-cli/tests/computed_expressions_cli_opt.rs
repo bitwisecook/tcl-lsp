@@ -81,6 +81,36 @@ fn a_store_is_not_moved_past_a_condition_that_may_read_it() {
     }
 }
 
+/// The value comes from outside the text of the script that reads it.
+#[test]
+fn a_value_given_elsewhere_may_touch_any_name() {
+    let after = "set n 5; puts $n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in [
+            format!(
+                "set c 1\nset n 1\nafter 0 {{set c {{$n+7}}; set done 1}}\nvwait done\nputs [expr $c]\n{after}\n"
+            ),
+            format!(
+                "proc h {{}} {{set ::c {{$n+7}}}}\nset c 1\nset n 1\nafter 0 h\nafter 10\nupdate\nputs [expr $c]\n{after}\n"
+            ),
+            format!(
+                "set c {{$n+7}}\nproc p {{}} {{set n 1; if {{[clock seconds] < 0}} {{set ::c 1}}; puts [expr $::c]; {after}}}\np\n"
+            ),
+            format!(
+                "set c {{$n+7}}\nproc p {{}} {{global c; set n 1; if {{[clock seconds] < 0}} {{set c 1}}; puts [expr $c]; {after}}}\np\n"
+            ),
+            format!(
+                "proc f {{x}} {{return {{$n+7}}}}\nrename llength old\ninterp alias {{}} llength {{}} f\nproc p {{}} {{set n 1; puts [expr [llength x]]; {after}}}\np\n"
+            ),
+            format!(
+                "proc w {{v}} {{upvar 1 $v c; set c {{$n+7}}}}\nproc p {{}} {{set n 1; set c 1; w c; puts [expr $c]; {after}}}\np\n"
+            ),
+        ] {
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
 /// A number, or text with nothing to substitute, runs nothing.
 #[test]
 fn an_expression_over_numbers_keeps_no_store() {
