@@ -3683,7 +3683,10 @@ fn two_elements_of_an_array_are_not_one_operand() {
             "proc f {n} {set a 1; set d(b) 2; set d(c) 3; set r [expr {$d(b) * $d(b)}]; return $r[expr {$d(b) != $d(c)}][expr {$d(c) >= $d(c)}]}\nputs [f 3]\n",
             "",
         ),
-        ("proc f {x} {puts [expr {$x < $x}]}\nf 3\n", "puts 0"),
+        (
+            "proc f {x} {return [expr {$x < $x}]}\nputs [f 3]\n",
+            "return 0",
+        ),
     ];
     for (series, tclsh) in tclshs_from("8.4") {
         for (source, written) in programs {
