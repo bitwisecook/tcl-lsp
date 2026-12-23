@@ -68,7 +68,9 @@ use crate::tcl_expr_eval::FoldPolicy;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
 
-use super::helpers::expr_simplify::{NumericCtx, operand_types, try_unwrap_expr_in_expr};
+use super::helpers::expr_simplify::{
+    NumericCtx, operand_types, sole_expr_body, try_unwrap_expr_in_expr,
+};
 use super::helpers::literals::{is_safe_word, is_static_var_word};
 use super::helpers::spans::{full_quoted_string_span, full_rewrite_span, line_delete_span};
 use super::{Optimisation, PassContext};
@@ -1965,7 +1967,8 @@ fn try_fold_return_terminator(
     // are genuine command substitutions, and a shadowed `expr` no longer
     // has builtin semantics.
     if ctx.command_mutations.trusts("expr")
-        && let Some(collapsed) = value.and_then(|raw| o115_redundant_nested_expr(raw.trim()))
+        && let Some(collapsed) =
+            value.and_then(|raw| o115_redundant_nested_expr(raw.trim(), ctx.dialect))
     {
         ctx.report(Optimisation::new(
             DiagCode::O115,
@@ -1980,33 +1983,18 @@ fn try_fold_return_terminator(
     // (`return [expr {1 + 2}]` → `return 3`). Same trust requirement as
     // the O115 check above — a shadowed `expr` no longer has builtin
     // semantics and must not be folded as if it did.
-    if let Some(inner) = value
-        .map(str::trim)
-        .and_then(|t| t.strip_prefix('[').and_then(|s| s.strip_suffix(']')))
-        && ctx.command_mutations.trusts("expr")
+    if ctx.command_mutations.trusts("expr")
+        && let Some(body) = value.and_then(|raw| sole_expr_body(raw.trim(), ctx.dialect))
+        && let Some(folded) =
+            fold_expr_body(ctx, &body, &std::collections::HashMap::new(), procedures)
     {
-        let mut parts = inner.splitn(2, char::is_whitespace);
-        if parts.next() == Some("expr") {
-            let body = parts.next().unwrap_or("").trim();
-            let body = body
-                .strip_prefix('{')
-                .and_then(|b| b.strip_suffix('}'))
-                .unwrap_or(body);
-            let body_node = crate::expr_parser::parse_expr_for_profile(body, ctx.dialect);
-            if !super::helpers::expr_simplify::expr_uses_shadowed_mathfunc(&body_node, procedures)
-                && let Some(folded) =
-                    super::helpers::expr_simplify::try_fold_expr(body, ctx.rewrite_folds())
-                && !folded.contains(['$', '['])
-            {
-                ctx.report(Optimisation::new(
-                    DiagCode::O101,
-                    "Fold constant expression",
-                    span,
-                    format!("return {}", render_propagation_word(&folded)),
-                ));
-                return;
-            }
-        }
+        ctx.report(Optimisation::new(
+            DiagCode::O101,
+            "Fold constant expression",
+            span,
+            format!("return {folded}"),
+        ));
+        return;
     }
 
     // Only fold `return $v` — numeric/bare literals and complex
@@ -2159,10 +2147,35 @@ fn try_substitute_assign_expr(
 /// would be invalid as a bare value) — or an `[expr {[other]}]` whose
 /// inner is not itself `expr` (not value-equivalent for non-numeric
 /// results) — yields `None`.
-fn o115_redundant_nested_expr(word: &str) -> Option<String> {
-    let expr_arg = try_unwrap_expr_in_expr(word)?;
-    try_unwrap_expr_in_expr(&expr_arg)?;
+fn o115_redundant_nested_expr(
+    word: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Option<String> {
+    let expr_arg = try_unwrap_expr_in_expr(word, dialect)?;
+    try_unwrap_expr_in_expr(&expr_arg, dialect)?;
     Some(expr_arg)
+}
+
+/// Fold the expression `body` under the known `constants` to one word that
+/// reads as its value in a script: a string result with a space, a `;` or no
+/// characters needs its quoting (#3304). `None` when the body does not fold,
+/// or calls a math function the module redefines.
+fn fold_expr_body(
+    ctx: &PassContext<'_>,
+    body: &str,
+    constants: &std::collections::HashMap<String, String>,
+    procedures: &std::collections::HashMap<String, crate::ir::Procedure>,
+) -> Option<String> {
+    use super::helpers::expr_simplify::{
+        expr_uses_shadowed_mathfunc, try_fold_expr_with_constants,
+    };
+
+    let parsed = crate::expr_parser::parse_expr_for_profile(body, ctx.dialect);
+    if expr_uses_shadowed_mathfunc(&parsed, procedures) {
+        return None;
+    }
+    let folded = try_fold_expr_with_constants(body, constants, true, ctx.rewrite_folds())?;
+    Some(render_propagation_word(&folded))
 }
 
 /// O103 (CMD-subst form): walk each argv word looking for a
@@ -2175,56 +2188,6 @@ fn o115_redundant_nested_expr(word: &str) -> Option<String> {
 /// [`try_fold_static_proc_call`], which stays hint-only because
 /// folding `::answer` as a statement would turn the discarded
 /// call into a bare `42` (invalid as a command name).
-/// Fold a constant `[expr {…}]` command substitution in an argument position,
-/// returning the rewritten word (`[expr {1 + 2}]` → `3`). A *braced* body folds
-/// under the known `constants` (value substitution); a quoted / bare `expr "…"`
-/// folds only as a literal (textual substitution is conservative). `None` when
-/// the inner command is not `expr` or does not fold to a substitution-free
-/// constant. Extracted from [`visit_call_cmd_subst_folds`].
-fn try_o101_expr_arg_fold(
-    ctx: &PassContext<'_>,
-    inner: &str,
-    constants: &std::collections::HashMap<String, String>,
-    procedures: &std::collections::HashMap<String, crate::ir::Procedure>,
-) -> Option<String> {
-    let mut parts = inner.splitn(2, char::is_whitespace);
-    if parts.next() != Some("expr") {
-        return None;
-    }
-    // `expr` renamed/aliased anywhere in the module — a shadowed `expr` no
-    // longer has builtin semantics, so this text no longer means what it
-    // looks like. Mirrors the O129 builtin-fold gate (`try_o129_fold`).
-    if !ctx.command_mutations.trusts("expr") {
-        return None;
-    }
-    let raw_body = parts.next().unwrap_or("").trim();
-    let body = raw_body
-        .strip_prefix('{')
-        .and_then(|b| b.strip_suffix('}'))
-        .unwrap_or(raw_body);
-    // A math-function call shadowed by a user-defined
-    // `::tcl::mathfunc::<name>` proc anywhere in the module means folding
-    // it would use builtin semantics that no longer apply.
-    if super::helpers::expr_simplify::expr_uses_shadowed_mathfunc(
-        &crate::expr_parser::parse_expr_for_profile(body, ctx.dialect),
-        procedures,
-    ) {
-        return None;
-    }
-    let folded =
-        if let Some(braced_body) = raw_body.strip_prefix('{').and_then(|b| b.strip_suffix('}')) {
-            super::helpers::expr_simplify::try_fold_expr_with_constants(
-                braced_body,
-                constants,
-                true,
-                ctx.rewrite_folds(),
-            )
-        } else {
-            super::helpers::expr_simplify::try_fold_expr(raw_body, ctx.rewrite_folds())
-        };
-    folded.filter(|f| !f.contains(['$', '[']))
-}
-
 fn visit_call_cmd_subst_folds(
     ctx: &mut PassContext<'_>,
     cu: &CompilationUnit,
@@ -2253,7 +2216,7 @@ fn visit_call_cmd_subst_folds(
         // `expr` untouched anywhere in the module — both layers are
         // genuine command substitutions.
         if ctx.command_mutations.trusts("expr")
-            && let Some(collapsed) = o115_redundant_nested_expr(text)
+            && let Some(collapsed) = o115_redundant_nested_expr(text, ctx.dialect)
         {
             ctx.report(Optimisation::new(
                 DiagCode::O115,
@@ -2267,8 +2230,9 @@ fn visit_call_cmd_subst_folds(
         // position (`return [expr {1 + 2}]` → `return 3`). The general
         // `AssignExpr` / `ExprEval` expr folds don't reach a cmd-sub
         // embedded in a `Call` argument, so handle it here.
-        if let Some(folded) =
-            try_o101_expr_arg_fold(ctx, inner, constants, &cu.ir_module.procedures)
+        if ctx.command_mutations.trusts("expr")
+            && let Some(body) = sole_expr_body(text, ctx.dialect)
+            && let Some(folded) = fold_expr_body(ctx, &body, constants, &cu.ir_module.procedures)
         {
             ctx.report(Optimisation::new(
                 DiagCode::O101,
