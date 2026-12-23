@@ -1541,10 +1541,9 @@ impl CodegenCtx<'_> {
     /// and `-level` pairs before the result. Any other option, or a value the
     /// command rejects, is left to run.
     fn inline_return(&self, args: &[(String, bool)]) -> Option<ReturnCompletion> {
-        let profile = self
-            .dialect
-            .unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
-        let decoding = decode_return(Some(profile), args.len(), |at| {
+        let release = self.vm_release().dialect_profile_name();
+        let profile = tcl_dialect::DialectProfile::find(release);
+        let decoding = decode_return(profile, args.len(), |at| {
             let (text, braced) = &args[at];
             if *braced || !(text.contains('\\') || tcl_syntax::naming::is_dynamic_word(text)) {
                 ReturnWord::Text(text)
