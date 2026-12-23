@@ -998,6 +998,13 @@ fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             if span.is_empty() {
                 continue;
             }
+            // A loop's condition is a word of the loop, not a command: the
+            // marker for what it reads and writes stands at that word.
+            if stmt.synthetic_marker().is_some()
+                && fu.cfg.condition_owners.contains_key(&stmt.span())
+            {
+                continue;
+            }
             // A statement whose span holds code that runs is not dead code
             // of its own: the binding of a `try` handler's variables carries
             // the span of the whole `try`, and a handler that never runs —
