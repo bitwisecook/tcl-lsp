@@ -1977,6 +1977,9 @@ fn w210_a_caught_helper_that_writes_nothing_still_warns_3084() {
         (sets, "switch [clock seconds] 1 {h a}"),
         (sets, "for {set i 0} {$i < 1} {unset a; incr i} {h a}"),
         (sets, "for {} {1} {h a} {break}"),
+        (sets, "while {1} {return}; h a"),
+        (sets, "foreach i {1 2} {return}; h a"),
+        (sets, "for {set i 0} {$i < 1} {incr i} {return}; h a"),
     ] {
         let line = u64::try_from(procs.lines().count()).unwrap() + 2;
         cases.push((
@@ -2004,6 +2007,8 @@ fn w210_a_caught_helper_that_writes_nothing_still_warns_3084() {
     for caught in [
         "foreach i {1 2} {if {$i} {continue} else {continue}}; h a",
         "for {set i 0} {$i < 1} {h a; incr i} {continue}",
+        "foreach i [list] {return}; h a",
+        "while {1} {if {[clock seconds]} {break}; return}; h a",
         "catch {if {[clock seconds]} {error a} else {error b}}; h a",
     ] {
         cases.push((format!("{sets}catch {{{caught}}}\nputs $a\n"), vec![]));

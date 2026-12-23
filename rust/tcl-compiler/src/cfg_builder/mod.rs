@@ -1489,12 +1489,42 @@ impl<'a> CfgBuilder<'a> {
                 steps.push(CaughtStep::Call(Box::new(stmt.clone()), writes.clone()));
             }
             steps.extend(self.caught_nested_steps(stmt, reached));
-            if flow_facts_stmt_with_classes(stmt, &self.command_classes).1 != Completion::Normal {
+            if steps.last() == Some(&CaughtStep::Leave) {
+                break;
+            }
+            if self.loop_leaves(stmt)
+                || flow_facts_stmt_with_classes(stmt, &self.command_classes).1 != Completion::Normal
+            {
                 steps.push(CaughtStep::Leave);
                 break;
             }
         }
         steps
+    }
+
+    /// Whether `stmt` is a loop that certainly runs and whose body then leaves
+    /// past it.
+    fn loop_leaves(&self, stmt: &Statement) -> bool {
+        let (body, runs) = match stmt {
+            Statement::For { body, .. } => (body, self.for_runs_at_least_once(stmt)),
+            Statement::While {
+                body, condition, ..
+            } => (
+                body,
+                holds(condition, &crate::tcl_expr_eval::Env::default()),
+            ),
+            Statement::Foreach { body, .. } => (
+                body,
+                foreach_runs_at_least_once(
+                    stmt,
+                    tcl_syntax::word_rules::WordValueRules::from_config(&self.config),
+                ),
+            ),
+            _ => return false,
+        };
+        runs && flow_facts_script_with_classes(body, &self.command_classes).1
+            == Completion::ProcExit
+            && escaping_loop_jumps_with_classes(body, 0, &self.command_classes) == (false, false)
     }
 
     /// [`Self::caught_steps_of`] the scripts `stmt` holds. A loop that may run
@@ -5548,7 +5578,6 @@ impl CfgBuilder<'_> {
     /// Conservative: a condition referencing an unbound variable (or
     /// a command-substitution condition) evaluates to `None` → not guaranteed.
     pub(crate) fn for_runs_at_least_once(&self, stmt: &Statement) -> bool {
-        use crate::tcl_expr_eval::{TclValue, eval_tcl_expr};
         let Statement::For {
             init, condition, ..
         } = stmt
@@ -5574,13 +5603,19 @@ impl CfgBuilder<'_> {
                 }
             }
         }
-        match eval_tcl_expr(condition, &env) {
-            Some(TclValue::Int(i)) => i != 0,
-            Some(TclValue::Float(f)) => f != 0.0,
-            // A bignum is canonical (beyond i64), hence never zero.
-            Some(TclValue::Big(_)) => true,
-            None => false,
-        }
+        holds(condition, &env)
+    }
+}
+
+/// Whether `condition` is known to be true in `env`.
+fn holds(condition: &ExprNode, env: &crate::tcl_expr_eval::Env) -> bool {
+    use crate::tcl_expr_eval::TclValue;
+    match crate::tcl_expr_eval::eval_tcl_expr(condition, env) {
+        Some(TclValue::Int(i)) => i != 0,
+        Some(TclValue::Float(f)) => f != 0.0,
+        // A bignum is canonical (beyond i64), hence never zero.
+        Some(TclValue::Big(_)) => true,
+        None => false,
     }
 }
 
