@@ -3695,6 +3695,10 @@ fn reconstruct_raw(
             if tok.content_offset == 1 && tcl_syntax::naming::split_array_name(name).1.is_some() {
                 return format!("${name}");
             }
+            // An index with no `)` is an error that braces would hide.
+            if tok.content_offset == 1 && name.contains('(') {
+                return format!("${name}");
+            }
             // A name that is not a bare `$name` word can only ever be written
             // braced: `${a{b}c}` names the variable `a{b}c`, but `$a{b}c` is
             // the variable `a` followed by the literal `{b}c`. The predicate
@@ -4038,7 +4042,16 @@ fn strip_expr_whitespace(text: &str, env: MinifyEnv<'_>, depth: u32) -> String {
 /// Compress and shrink an `expr` body: strip whitespace, then try
 /// AST transforms (De Morgan / comparison inversion / double
 /// negation) and keep whichever is shorter.
+///
+/// Text that is not an expression keeps its spaces: `1 . 5` is an error and
+/// `1.5` is not.
 fn compress_expr(text: &str, env: MinifyEnv<'_>, depth: u32) -> String {
+    if matches!(
+        parse_expr_for_profile(text, Some(env.dialect)),
+        ExprNode::Raw { .. }
+    ) {
+        return text.to_owned();
+    }
     let compressed = strip_expr_whitespace(text, env, depth);
     let shrunk = shrink_expr_ast(&compressed, env, depth);
     if shrunk.len() < compressed.len() {
