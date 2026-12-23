@@ -348,7 +348,7 @@ fn word_sites(tokens: Option<&CommandTokens>, parts: &[(String, bool)]) -> Vec<O
 /// of a word; elsewhere it is ordinary text.
 #[must_use]
 pub fn has_command_separator(text: &str, config: LexerConfig) -> bool {
-    let inner = if text.starts_with('[') && text.ends_with(']') {
+    let inner = if is_pure_cmd_subst(text) {
         &text[1..text.len() - 1]
     } else {
         text
@@ -587,7 +587,7 @@ pub(super) fn lone_spelled_expression(args: &[(String, bool)]) -> bool {
 #[must_use]
 pub fn parse_cmd_parts(text: &str, config: LexerConfig) -> Vec<(String, bool)> {
     let text = text.trim();
-    let text = if text.starts_with('[') && text.ends_with(']') {
+    let text = if is_pure_cmd_subst(text) {
         text[1..text.len() - 1].trim()
     } else {
         text
@@ -676,7 +676,7 @@ pub(super) fn names_builtin(cmd: &str, name: &str) -> bool {
 #[must_use]
 pub fn parse_cmd_parts_expand(text: &str, config: LexerConfig) -> Vec<(String, bool, bool)> {
     let text = text.trim();
-    let text = if text.starts_with('[') && text.ends_with(']') {
+    let text = if is_pure_cmd_subst(text) {
         text[1..text.len() - 1].trim()
     } else {
         text
@@ -856,7 +856,7 @@ impl CodegenCtx<'_> {
             }
             // Fallback: push as literal
             self.push_lit(arg);
-        } else if !braced && arg.starts_with('[') && arg.ends_with(']') {
+        } else if !braced && is_pure_cmd_subst(arg) {
             // An earlier word can rebind this nested command before it
             // starts. Releases that revalidate running bytecode need a
             // continuation for the nested word, including an inline expr.
@@ -1033,7 +1033,7 @@ impl CodegenCtx<'_> {
     /// words that still hold substitutions wrapped for runtime handling, and
     /// otherwise push the literal (backslash-decoded).
     pub(crate) fn emit_cmd_word(&mut self, word: &str, braced: bool) {
-        if !braced && word.starts_with('[') && word.ends_with(']') {
+        if !braced && is_pure_cmd_subst(word) {
             self.emit_nested_command_word(word, None, None);
         } else if !braced && word.starts_with('$') {
             if let Some(var_name) = parse_simple_var_ref(word, self.braced_var) {
@@ -1797,7 +1797,7 @@ impl CodegenCtx<'_> {
     /// A substitution of several commands, evaluated as a script of its own
     /// whose lines count from where its `[` is.
     fn emit_cmd_subst_script(&mut self, text: &str, site: Option<Span>) {
-        let inner = if text.starts_with('[') && text.ends_with(']') {
+        let inner = if is_pure_cmd_subst(text) {
             &text[1..text.len() - 1]
         } else {
             text

@@ -50,6 +50,8 @@ pub(crate) fn has_unescaped_subst(s: &str) -> bool {
         match b[i] {
             // A backslash escapes the next byte (`\$`, `\[`, `\\`); skip both.
             b'\\' => i += 2,
+            // A `$` before an escape or a quote, or at the end, is itself.
+            b'$' if matches!(b.get(i + 1), None | Some(b'\\' | b'"')) => i += 1,
             b'$' | b'[' => return true,
             _ => i += 1,
         }
