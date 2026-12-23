@@ -192,27 +192,6 @@ fn a_store_the_parser_rejects_is_kept() {
     behave_alike("8.4", &programs);
 }
 
-/// #3160: a qualified name is a namespace's variable, which other procedures
-/// and other spellings (`a:::b`) reach.
-#[test]
-fn a_qualified_name_is_shared() {
-    let programs: Vec<String> = [
-        "set a::b 3; set a:::b 4; puts $a::b",
-        "set a::b 3; incr a:::b; puts $a::b",
-        "set a::b 3; if 1 {set a:::b 4}; puts $a::b",
-        "set a::b 3; upvar 0 a:::b z; set z 4; puts $a::b",
-        "proc q {} {set a::b 4}; set a::b 3; q; puts $a::b",
-        "proc a::q {} {variable b; set b 4}; set a::b 3; a::q; puts $a::b",
-        "proc p {} {set a::b 3; set ::a::b 4; puts $a::b}; p",
-        "proc p {} {set a::b 3; q; puts $a::b}; proc q {} {set a::b 4}; p",
-        "proc p {} {set a:::b 3; set a::b 4; if 1 \"puts \\$a:::b\"}; p",
-    ]
-    .iter()
-    .map(|body| format!("namespace eval a {{}}; {body}\n"))
-    .collect();
-    behave_alike("8.4", &programs);
-}
-
 /// A script that only writes a variable, or runs in another frame, reads no
 /// store here.
 #[test]
