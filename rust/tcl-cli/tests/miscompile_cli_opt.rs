@@ -676,27 +676,27 @@ fn a_line_loop_does_not_iterate_the_file_name() {
         "9.0",
         &[
             (
-                "cd [file dirname [info script]]\nset h [open one.txt w]; puts $h hello; close $h\nproc g {} {foreachLine line one.txt {puts $line}}\ng\n",
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h hello; close $h\nproc g {} {foreachLine line tcl-lsp-lines.txt {puts $line}}\ng\nfile delete tcl-lsp-lines.txt\n",
                 "hello\n",
                 "",
             ),
             (
-                "cd [file dirname [info script]]\nset h [open one.txt w]; puts $h hello; close $h\nproc g {} {set line x; foreachLine line one.txt {append line 1; puts $line}; puts $line}\ng\n",
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h hello; close $h\nproc g {} {set line x; foreachLine line tcl-lsp-lines.txt {append line 1; puts $line}; puts $line}\ng\nfile delete tcl-lsp-lines.txt\n",
                 "hello1\n\n",
                 "",
             ),
             (
-                "cd [file dirname [info script]]\nset h [open one.txt w]; puts $h hello; close $h\nproc g {} {set line x; foreachLine line one.txt {}; puts $line}\ng\n",
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h hello; close $h\nproc g {} {set line x; foreachLine line tcl-lsp-lines.txt {}; puts $line}\ng\nfile delete tcl-lsp-lines.txt\n",
                 "\n",
                 "",
             ),
             (
-                "cd [file dirname [info script]]\nset h [open one.txt w]; puts -nonewline $h \"\"; close $h\nproc g {} {set line x; foreachLine line one.txt {}; puts $line}\ng\n",
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts -nonewline $h \"\"; close $h\nproc g {} {set line x; foreachLine line tcl-lsp-lines.txt {}; puts $line}\ng\nfile delete tcl-lsp-lines.txt\n",
                 "\n",
                 "",
             ),
             (
-                "cd [file dirname [info script]]\nset h [open one.txt w]; puts $h \"a\\nb\"; close $h\nproc g {} {set n 0; foreachLine line one.txt {incr n; if {$line eq \"a\"} continue; break}; puts $n$line}\ng\n",
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h \"a\\nb\"; close $h\nproc g {} {set n 0; foreachLine line tcl-lsp-lines.txt {incr n; if {$line eq \"a\"} continue; break}; puts $n$line}\ng\nfile delete tcl-lsp-lines.txt\n",
                 "2b\n",
                 "",
             ),
