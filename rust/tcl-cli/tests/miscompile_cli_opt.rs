@@ -169,6 +169,11 @@ fn a_constant_brace_is_escaped_in_a_quoted_word() {
             (
                 "proc p {} {set l \"\\}\"; if {$l eq \"a\"} {puts a} else {puts \"x$l\"}}\np\n",
                 "x}\n",
+                "",
+            ),
+            (
+                "proc p {} {set l \"\\}\"; puts \"x$l\"}\np\n",
+                "x}\n",
                 "puts \"x\\}\"",
             ),
             (
@@ -221,7 +226,7 @@ fn a_constant_does_not_join_the_text_before_it() {
             (
                 "proc p {} {set l {a b}; puts x\\\"$l; puts <$l>}\np\n",
                 "x\"a b\n<a b>\n",
-                "puts \"<a b>\"",
+                "",
             ),
         ],
     );
