@@ -1,0 +1,114 @@
+# `work` catch-up whiteboard
+
+This board tracks bringing `work` up to `rust`. It is separate from `coord/whiteboard`, which runs the 2.2.8 release on `rust`. Do not post here about 2.2.8, or there about this.
+
+**Goal, from the maintainer (2026-12-23):** `work` catches up to where `rust` is, every identified issue is fixed on `work`, everything on `coord/whiteboard` is covered, and the F5 code is replaced by the `bigip-*` repositories and `f5q-rs`.
+
+- `ISSUES.md`: all 630 issues (open, or closed since the split), with what each one does on `work` today.
+- `PROMPTS.md`: a start-up prompt for each lane.
+- `tools/`: the scripts that run the issue examples. Paths at the top of each script are for one container; change them for yours.
+
+## Where things stand
+
+Measured 2026-12-23 on `work` `e9dc18bc9f` against `rust` `3dcd25f300`. The branches split at `8d45024cee` on 2 December.
+
+| Check | Result on `work` |
+| --- | --- |
+| Tcl examples from the issues, optimised and run under Tcl 8.6 | 5 of 783 change behaviour (#2398, #3262, #3312, #3323 twice). `rust` changes more than 80. |
+| Examples from the runtime issues, `tclvm` against Tcl 8.6 and 9.0 | 64 of 72 match. The other 8 come from 6 issues; #2202 and #2763 are not `work` faults (below). |
+| `rust`'s CLI regression tests, copied to `work` | 106 pass, 215 fail |
+| Diagnostics on the issue examples | 349 of 783 differ from `rust`; neither side is assumed right |
+
+`work` makes fewer rewrites than `rust` (92 examples against 249). A miscompile that does not show may be hidden by a rewrite `work` does not make, so each one still needs a regression test.
+
+- #2202 records a crash in Tcl itself.
+- #2763's example uses a `lsearch`/`regexp` spelling that Tcl 9.0.5 accepts and 9.0.4 may not. Recheck after the pin moves.
+
+## Method
+
+1. Port by behaviour. `work` split `tcl-compiler` and `tcl-lsp-core` into smaller crates, and a trial merge gives about 940 conflicts, so `rust`'s hunks do not apply.
+2. Bring the regression test from `rust` first and watch it fail for the right reason. If it passes, keep the test and mark the issue covered.
+3. If `work` and `rust` disagree, tclsh decides. Do not copy a `rust` expectation that tclsh contradicts, and note it here.
+4. An issue is **covered** when a test on `work` names it and passes. "The example looks fine" is not enough.
+5. `rust` keeps moving. Take the difference from the snapshot above, then repeat for what landed since.
+6. When every lane is covered, merge `rust` into `work` so that `git merge-base --is-ancestor origin/rust work` holds (plan item 235).
+
+## Lanes
+
+One owner per lane. Put your session, branch and the UTC time in the row before you start, and push this file.
+
+| Lane | Scope | Depends on | Owner | Branch | State |
+| --- | --- | --- | --- | --- | --- |
+| A | Optimiser miscompiles, O1xx | | | | open |
+| B | W2xx reads and unused values, tcltest scripts | | | | open |
+| C | `diag --format sarif`, regex checks W316 to W320, iRules checks (IRULE2102, 2201, 4006), URI and hostname advice, taint | | | | open |
+| D | TclVM and the standalone runtime | G for the 9.0.5 pin | | | open |
+| E | Editor: navigation, rename, completion, settling | | | | open |
+| F | Minifier, reports, other CLI, registry, the rest | | | | open |
+| G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | active |
+| H | F5 code out to the external repositories | four iRules analyses, below | catch-up thread | `claude/project-thread-v02vn0` | active |
+| I | Final merge of `rust` into `work`, gates | all | | | waiting |
+
+## `rust` CLI tests on `work`
+
+| Module | Pass | Fail | Why it fails | Lane |
+| --- | --- | --- | --- | --- |
+| hostname_regex | 0 | 19 | no `diag --format`; checks missing | C |
+| sarif | 0 | 8 | no `diag --format`; checks missing | C |
+| uri_accessors | 4 | 25 | same, and component advice missing | C |
+| regex_correctness | 0 | 5 | W316 to W320 missing | C |
+| irules_parser_recovery | 0 | 6 | recovery differs after an unclosed word | C |
+| irules_regexp_about | 0 | 1 | check missing | C |
+| tcltest_corpus_cli | 0 | 6 | no `diag --format`; rest not yet known | B |
+| value_transfers_cli_diag | 20 | 59 | mostly W210 in tcltest scripts (#3144 family); some test `explore` output | B |
+| value_transfers_cli_opt | 37 | 41 | not yet sorted; many expect a rewrite `work` does not make | A |
+| value_transfers_cli_witnesses | 13 | 27 | not yet sorted | A |
+| miscompile_cli_opt | 12 | 9 | mostly expects a rewrite `work` does not make | A |
+| rebound_builtin_variables_cli_opt | 4 | 2 | expects a rewrite `work` does not make | A |
+| script_reads_cli_opt | 7 | 1 | expects a rewrite `work` does not make | A |
+| target_source_reads_cli | 3 | 4 | expects release-dependent text to be kept or folded | A |
+| top_level_identity_cli | 5 | 2 | `explore` output, unused global | B |
+| expr_word_listing | 1 | 0 | | |
+
+A missing rewrite is lost optimisation, not a wrong program. Fix wrong output first.
+
+## F5 extraction
+
+- Boundary, as in #3090: tcl-lsp keeps the schema (`tcl-bigip-schema` here, `tcl_registry::bigip` on `rust`) and the iRules language support. The configuration, archive, query, control and report code goes.
+- `bigip-conf-tree` builds against `work` with small changes.
+- `bigip-conf` does not yet. It needs `pool_reselection`, `response_commitment`, `retry_reentry` and `timer_context` in `tcl-irules`, diagnostics BIGIP6040 to BIGIP6047, `f5::IruleModule` and `provisioning_enabled`, all of which exist only on `rust`.
+- `hud_chain` (used by an MCP tool) and BIGIP6015 exist only on `work`. They must move to `bigip-conf-rs` before the old crate goes.
+- The companion repositories build against `rust`'s crate layout, so each needs a branch or tag for `work`'s layout. The maintainer has not yet approved pushing to them.
+
+## Coverage of `coord/whiteboard`
+
+Every chunk there maps to a lane here. Issue-level status is in `ISSUES.md`.
+
+| Chunk | Subject | Lane |
+| --- | --- | --- |
+| 00 | Steward, release replay | I |
+| 01 | Command identity, realm, class definitions | A, E |
+| 02 | W210 and tcltest | B |
+| 03 | Stores, liveness, forwarding | A |
+| 04 | Constant folding, release-aware values | A |
+| 05 | W140 child interpreters | F |
+| 06 | TclOO navigation and properties | E |
+| 07 | Ensembles | D, E |
+| 08 | Completion, rename, settling | E |
+| 09 | Registry, Tk, packs, SpecTcl | F |
+| 10, 11, 12 | Runtimes | D |
+| 13 | Bytecode and codegen | D |
+| 14 | Parser consumers, small diagnostics, minifier | C, F |
+| 15 | Test infrastructure | G |
+| 16 | Runtime performance | D |
+| 17 | Analyser and LSP performance | E |
+| 18 | BIG-IP extraction | H |
+| Unassigned pool | | by issue, in `ISSUES.md` |
+| Miscompile search, #3301 to #3327 | | A, D, F |
+| Minifier size search, no PR yet | `claude/wonderful-davinci-64ldfm` | F, once it lands on `rust` |
+
+Board items there with no issue number still need a row here: QSS.3 (two minifier faults) and QSS.4 (O112 deletes a `switch` on an array element, now close to #3350).
+
+## Log
+
+- 2026-12-23: board opened with the first measurements.
