@@ -387,11 +387,8 @@ fn terminator_read_vars(
             // in this frame. A guard in it may skip the read, so it keeps the
             // store and claims no more.
             if let Some(v) = value.as_deref().filter(|_| !*braced) {
-                let calls = crate::word_subst::lifted_calls_in_value(v, scanner.lexer_config());
-                for (_, nested) in crate::ssa::word_expressions(calls, registry) {
-                    for name in scanner.scan_expression(&nested, registry) {
-                        set.entry(name).or_insert(UseClass::Quoted);
-                    }
+                for name in scanner.scan_nested_expressions(v, registry, 0) {
+                    set.entry(name).or_insert(UseClass::Quoted);
                 }
             }
             if let Some(e) = expr {

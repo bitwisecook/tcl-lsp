@@ -610,6 +610,9 @@ fn a_read_in_a_return_value_keeps_its_store_3368() {
         for body in [
             format!("if {{$k <= 0}} {{return $k}}; set k 1; return {value}"),
             format!("set k 1; return {value}\nreturn $k"),
+            format!("if {{$k > 5}} {{set k 3}} else {{set k 1}}; return {value}"),
+            format!("set n $k; set k 0; while {{$n > 0}} {{incr n -1; set k 1}}; return {value}"),
+            format!("foreach k {{3 1}} {{}}; return {value}"),
         ] {
             let source = format!(
                 "array set a {{1 one 3 three}}\narray set b {{1 1}}\nproc g x {{return $x}}\n\

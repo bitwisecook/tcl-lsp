@@ -408,6 +408,19 @@ impl VarReferenceScanner {
         depth: u32,
     ) -> BTreeSet<String> {
         let mut names = self.scan_word(text, registry);
+        names.extend(self.scan_nested_expressions(text, registry, depth));
+        names
+    }
+
+    /// The names the braced expressions of a word's nested commands read:
+    /// `x` in `[f [expr {$x}]]`.
+    pub(crate) fn scan_nested_expressions(
+        &mut self,
+        text: &str,
+        registry: &CommandRegistry,
+        depth: u32,
+    ) -> BTreeSet<String> {
+        let mut names = BTreeSet::new();
         if self.options.recurse_cmd_substitutions
             && text.contains('[')
             && !crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth)
@@ -418,6 +431,29 @@ impl VarReferenceScanner {
             }
         }
         names
+    }
+
+    /// Every name a block's terminator reads or may read. SSA places its phis
+    /// by these, so each use the def-use chains give a terminator is here too.
+    pub(crate) fn scan_terminator(
+        &mut self,
+        terminator: Option<&crate::cfg::Terminator>,
+        registry: &CommandRegistry,
+    ) -> BTreeSet<String> {
+        use crate::cfg::Terminator;
+        match terminator {
+            Some(Terminator::Branch { condition, .. }) => self.scan_expression(condition, registry),
+            Some(Terminator::Return { value, expr, .. }) => {
+                let mut names = value.as_deref().map_or_else(BTreeSet::new, |value| {
+                    self.scan_expression_word(value, registry, 0)
+                });
+                if let Some(expr) = expr {
+                    names.extend(self.scan_expression(expr, registry));
+                }
+                names
+            }
+            _ => BTreeSet::new(),
+        }
     }
 
     /// Shared cache lookup/insert for both scan modes.

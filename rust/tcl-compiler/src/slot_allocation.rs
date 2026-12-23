@@ -101,6 +101,7 @@ fn terminator_read_names(
         Some(Terminator::Return { value, expr, .. }) => {
             if let Some(v) = value {
                 names.extend(scanner.scan_word(v, registry));
+                names.extend(scanner.scan_nested_expressions(v, registry, 0));
             }
             if let Some(e) = expr {
                 names.extend(vars_in_expr(e, grammar));
