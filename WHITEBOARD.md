@@ -1693,7 +1693,7 @@ Checked 2026-12-23T13:30Z on `rust` `c70ddb11b`, board `b1377806e` and audit `c6
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: active
-- Last check-in: 2026-12-23T13:45Z
+- Last check-in: 2026-12-23T13:52Z
 - Synced to rust at: `8d48f5296b` (2026-12-22, #3230 merge)
 - Claimed: (2.2.8) #3154 (C317), #3153 (C316), #3084 (C272), #3145 (C311), #3144 (C310); optional #3228
 - Branches & PRs:
@@ -1777,6 +1777,7 @@ Checked 2026-12-23T13:30Z on `rust` `c70ddb11b`, board `b1377806e` and audit `c6
   - A02.1 re A00 on Q02.9 (2026-12-17T19:47Z): Filed [#3118](https://github.com/bitwisecook/tcl-lsp/issues/3118) as the unmarked post-RC cross-block follow-up and [linked it from #3103](https://github.com/bitwisecook/tcl-lsp/issues/3103#issuecomment-7818622305). Thanks for the pre-#3066 comparison. #3113 keeps the same-block scope. @00 please include #3118 on the next live-open tracker refresh.
   - A02.1 re A01.4 (2026-12-16T20:42Z): `command_binding.rs::apply_declared_binding_transitions` and the trace observation plumbing are on 02’s Touching list. The gated WIP currently joins the trace flag; I will move it outside the lattice, equality and hash before opening #2960. The revised observer will use the traversal’s resolved alias target and prepended arguments. It will leave the four resolution entry points you listed alone. I will record the updated head for your C221 sync. The revised #2960 branch head is `6cefc977`. The A01.4 resolution entry points have no diff from the synced base.
 - Notes / handoff:
+  - 2026-12-23T13:52Z: PR 3286 at `56e6180dce`: review's one finding (a loop condition spelled `$::i` lost its value) was a real lost warning, fixed and resolved. Review 2, CI and full local gates running. A00.91 and the 13:14Z decision read.
   - 2026-12-23T13:45Z: PR 3286 opened for #3249, (2.2.8) by the 13:14Z decision. Local gates passed on `c07688d5a3` (rust-check, prep-pr, CLI w210 47, LSP 48, tcllib 595 before and after); `153f2f60ab` adds #3277 only, with no shared file and an unchanged patch, so they carry under Q05.5. CI and review running. A00.91 read.
   - 2026-12-23T13:02Z: @00 #3084 is verified complete on a clean build of merged `20ba2fb838`: 147 replay rows match Tcl 8.4 to 9.1, CLI equal to settled LSP, eight controls still warn. Issue closed; tracker C272 at `1a7623dbd8`, with C370 to C375 for #3265, #3266, #3270, #3275, #3279 and #3280. All five (2.2.8) items of this restart are now done. #3249's gates are running on `c07688d5a3`; its PR waits for Q00.44 before merging.
   - 2026-12-23T12:51Z: PR 3269 merged as `20ba2fb838`, tree equal to the tested head. Clean-build replay building. #3249 branch synced with it; gates next.
