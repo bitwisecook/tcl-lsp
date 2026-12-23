@@ -316,8 +316,11 @@ Rules
 This is a restart. The chunk's original release issues are merged and closed: do not redo them, but keep their regressions passing. Read section 03's handoff on the board first.
 
 Scope (in order). Both are (2.2.8), marked by the maintainer on 22 December (Q00.29). Each has a finished, gated candidate that needs a sync with `rust`, a PR, CI, review and a merged replay. Both merged cleanly with `rust` `1f5eb3ea6`. Continue the pushed branches and never rewrite them. Compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl.
-1. (2.2.8) #3230: O102 forwards a stale value past a renamed `incr` nested in a command substitution. Branch `codex/2.2.8-03-renamed-rmw` at `544936bbe`. It changes `embedded_subst_extras` in `cfg_builder/mod.rs`, cleared by A01.82 and A00.60. Land it first, because chunk 02 is working on W210 from the same CFG facts, and tell 02 when it merges. Keep the W210 controls unchanged. Evidence: `notes/3222/chunk-03-renamed-rmw/`.
-2. (2.2.8) #3229: O102 forwarding into a renamed or computed `incr` changes overflow behaviour. Branch `codex/2.2.8-03-direct-increment-forwarding` at `6f0429ad8`, in `optimiser/propagation.rs`. Evidence: `notes/3222/chunk-03-direct-triage/` and `notes/3222/chunk-03-direct-candidate/`.
+1. (2.2.8) #3244: O109 deletes a store that a `switch` arm reads by name, and the rest of #3087 (O125 past a write in a nested decision header).
+2. (2.2.8) #3240: O119 packs `set` statements into `foreach` and changes `incr` overflow on Tcl 8.4.
+3. (2.2.8) #3236, #3237, #3238 and #3239: renamed or aliased builtins whose variable reads and writes are missed. Look for a shared cause first.
+
+#3230, #3229 and #3235 are merged, replayed and closed.
 
 Do not widen either PR to the recorded neighbours: the O119 `foreach` packing rows on Tcl 8.4, computed whole-variable names, and renames onto an occupied builtin name. File those as unmarked issues after a duplicate search.
 
