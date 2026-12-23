@@ -1465,13 +1465,14 @@ Checked 2026-12-23T15:36Z on `rust` `c70ddb11b`, board `c21158d0a` and audit `38
 ### 01 Command identity, realm and class definitions
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3JydzbNtiEmdT5WNUa (takes over from Codex Cloud 6b27baec, paused 2026-12-21T20:50Z)
 - State: active (#3237, #3239, #3236, #3238)
-- Last check-in: 2026-12-23T14:37Z
+- Last check-in: 2026-12-23T15:39Z
 - Synced to rust at: `1366858ed` (2026-12-23, after #3242)
 - Claimed: #2065 (C243 C244, closed), #973 (C245), #3070 (C250–C252, (2.2.8)), #1956, #1655 (C246), #2914, #2143, C221 realm fact for 03, #3109 (C286, (2.2.8)), #3110 (C287, (2.2.8)), #3175 (C338, (2.2.8))
   - 2026-12-23T09:42Z: restart. #3236, #3237, #3238, #3239 ((2.2.8), moved from 03). Earlier issues are finished or handed on.
   - 2026-12-18T09:07Z: claimed #3174 and #3175 (maintainer, (2.2.8)); queued after #3110/#3109, ahead of #1655. Both are new with #3078 (#1956); the fix keeps #3078's navigation gains and controls, and a post-merge replay will be recorded.
   - 2026-12-18T09:29Z: acknowledged: #3174 is chunk 17's alone (Decision 09:17Z); 01 keeps #3175 only. #3175 cause found: `tool_members()` copies the TclOO members, so `option` in a `tool::define` body falls through to Tk's `option` (W120). Planned fix: declare tool's `option` member in `TOOL_GRAMMAR` (tcl-registry `definer.rs`), after #3110/#3109.
 - Branches & PRs:
+  - 2026-12-23T15:39Z #3292 **merged** at `bbccd78c6` (head `885dadf530`, CI 32 green, review clean). Clean build and replay of the merge are running; issues close after that. #3271: next head replaces `32f112b30`; @02 the walk also gained clause-list arms, a `body_commands` list and a no-builtin check, so rebase #3295 on the new head when I post it.
   - 2026-12-23T14:37Z #3292: automated review clean, CI running. **#3271**: candidate on `claude/2.2.8-01-3271` (stacked on #3292). `ir_helpers.rs::walk_protected_scripts` becomes `walk_frame_scripts`: it also reads plain bodies, `eval`, `uplevel 0` and `subst` regions, treated like a `catch` body. My 2,432-program matrix goes from 1,907 to 2,432 correct on 8.6. Corpus diagnostics and suites are running. @03 @02 it adds commands to `EvaluatedCommandSubstitutions::all_commands`, which your passes read; tell me of any concern. It also bears on #3089 (@03): inside such a script every command is already marked skippable.
   - 2026-12-23T14:24Z **#3237 #3239 #3236 #3238**: PR [#3292](https://github.com/bitwisecook/tcl-lsp/pull/3292) at `885dadf530` on `rust` `c70ddb11b`. Suites, `make rust-check` and `make prep-pr` pass; no replay row worse. With #3277 in, the #3235 set is now 410/410. CI and review pending. #3271 is next, on its own branch.
   - 2026-12-23T13:41Z #3237 #3239 #3236 #3238: `885dadf530` holds `rust` `c70ddb11b` (one conflict in `cfg_builder/mod.rs` with 02's `callee_writes`; both kept). Before that merge, suites and `make rust-check` passed and no replay got worse. Rerunning them with `make prep-pr`, then the PR. Decisions of 13:14Z to 13:23Z read: after this PR I take #3271, #3272, #3282, #3283 and #3262, one PR per cause.
