@@ -3626,6 +3626,19 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
 
 /// #3240: packing `set`s keeps the value the script returns and, on Tcl 8.4,
 /// the kind of number an `incr` reached at run time sees.
+/// A pack whose last `set` O109 removes goes as a whole (#3370).
+#[test]
+fn a_pack_is_applied_whole_or_not_at_all() {
+    for program in [
+        "set w 0\nset m 41\nset s 41\nputs [expr {$m + $argc}]\nputs $s",
+        "set a 1\nset b 2\nset c 3\nputs [expr {$a + $argc}]\nputs $b\nputs $c",
+        "set a x\nset b y\nset c z\nputs $c\nputs [string length $a$argc]\nputs [info exists b]",
+        "proc p {n} {set w 0; set m 41; set s 41; puts [expr {$m + $n}]; puts $s}\np 0",
+    ] {
+        rewrites_that_behave_alike(program, &["--profile", "full"]);
+    }
+}
+
 #[test]
 fn packed_sets_keep_their_value_and_their_numbers() {
     for program in [
