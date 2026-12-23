@@ -62,9 +62,20 @@ struct Facts {
     values: FxHashMap<String, String>,
     opaque: bool,
     dispatch_uncertain: bool,
+    /// The scripts run in the root frame, where `x` and `::x` are one place.
+    root: bool,
 }
 
 impl Facts {
+    /// The spelling `name` is kept under.
+    fn place<'n>(&self, name: &'n str) -> &'n str {
+        if self.root {
+            crate::naming::root_variable_spelling(name)
+        } else {
+            name
+        }
+    }
+
     fn widen_places(&mut self) {
         self.places.clear();
         self.written.clear();
@@ -76,6 +87,16 @@ impl Facts {
     fn unbind(&mut self, name: &str, fact: Existence) {
         self.write(name.to_owned(), fact);
         self.unbound.insert(globalless(name).to_owned());
+    }
+
+    /// Whether some path unset `name`, or the array it is an element of, and
+    /// has not written that name since.
+    fn unset_on_some_path(&self, name: &str) -> bool {
+        let array = crate::naming::split_element_ref(name).map(|(array, _)| array);
+        [Some(name), array]
+            .into_iter()
+            .flatten()
+            .any(|name| self.unbound.contains(globalless(name)))
     }
 
     /// What these facts, once their script has completed, leave of `name` as
@@ -105,6 +126,10 @@ impl Facts {
 
     fn write(&mut self, name: String, fact: Existence) {
         use crate::naming::split_element_ref;
+        let name = match self.place(&name) {
+            place if place.len() < name.len() => place.to_owned(),
+            _ => name,
+        };
         if let Some((array, _)) = split_element_ref(&name) {
             if matches!(fact, Existence::Bound(_)) {
                 self.places
@@ -184,6 +209,8 @@ struct Reads<'a> {
     guards: &'a Guards<'a>,
     /// The guard of the scripts being replayed.
     guard: Option<Span>,
+    /// [`Facts::root`].
+    root: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -230,10 +257,11 @@ enum CaseSelection {
 
 impl Reads<'_> {
     fn at(&self, facts: &Facts, name: &str) -> Existence {
-        if let Some(&fact) = facts.places.get(name) {
+        let place = facts.place(name);
+        if let Some(&fact) = facts.places.get(place) {
             return fact;
         }
-        if let Some((array, _)) = crate::naming::split_element_ref(name)
+        if let Some((array, _)) = crate::naming::split_element_ref(place)
             && let Some(base) = facts.places.get(array)
         {
             return match base {
@@ -290,6 +318,7 @@ impl Reads<'_> {
             values: std::mem::take(&mut current.values),
             opaque: current.opaque || incoming.opaque,
             dispatch_uncertain: current.dispatch_uncertain || incoming.dispatch_uncertain,
+            root: current.root,
         };
     }
 
@@ -344,7 +373,8 @@ impl Reads<'_> {
                 *flow = None;
             }
             (Existence::Pending | Existence::MayBound, _) => {
-                facts.places.insert(place.clone(), *expected);
+                let place = facts.place(place).to_owned();
+                facts.places.insert(place, *expected);
             }
             _ => {}
         }
@@ -355,7 +385,11 @@ impl Reads<'_> {
             return;
         };
         let fact = self.at(facts, name);
-        if matches!(fact, Existence::Unbound | Existence::MayBound) {
+        // Code the module cannot see is taken to set a global by its full name,
+        // unless the script itself unset it on some path.
+        let shared =
+            tcl_syntax::naming::is_qualified(name.as_bytes()) && !facts.unset_on_some_path(name);
+        if fact == Existence::Unbound || (fact == Existence::MayBound && !shared) {
             self.first
                 .entry(name.to_owned())
                 .and_modify(|first| {
@@ -487,6 +521,7 @@ impl Reads<'_> {
             let unknown = Some(Facts {
                 opaque: true,
                 dispatch_uncertain: true,
+                root: self.root,
                 ..Facts::default()
             });
             self.join_completion(flow, None, unknown.clone());
@@ -632,10 +667,21 @@ impl Reads<'_> {
         if self.unbind_evidence == UnbindEvidence::TracePossible || facts.values.is_empty() {
             return None;
         }
+        // The expression may name a root variable either way.
+        let twin = |name: &str| {
+            facts
+                .root
+                .then(|| crate::cell_reads::root_twin(name))
+                .flatten()
+        };
         let env = facts
             .values
             .iter()
-            .map(|(name, value)| (name.clone(), EnvValue::Str(value.clone())))
+            .flat_map(|(name, value)| {
+                std::iter::once(name.clone())
+                    .chain(twin(name))
+                    .map(|name| (name, EnvValue::Str(value.clone())))
+            })
             .collect();
         eval_tcl_expr_with_policy(expr, &env, policy).map(|value| value.is_truthy())
     }
@@ -1353,7 +1399,7 @@ impl Reads<'_> {
                         return None;
                     };
                     let name = crate::naming::normalise_var_name(spelling);
-                    facts.values.get(name).map(String::as_str)
+                    facts.values.get(facts.place(name)).map(String::as_str)
                 });
                 text.is_some_and(|text| text.trim().is_empty())
             })
@@ -1731,7 +1777,7 @@ impl Reads<'_> {
             let [name] = writes.literal_names.as_slice() else {
                 return None;
             };
-            Some((name.clone(), value.to_owned()))
+            Some((facts.place(name).to_owned(), value.to_owned()))
         });
         let must_write = call.semantics.value.writes_value_word()
             || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
@@ -1868,14 +1914,17 @@ fn local_predicate_edges(
     bracket: Option<u32>,
     facts: Option<&Facts>,
 ) -> EdgeFacts {
-    if bracket.is_none() || facts.is_none_or(|facts| facts.opaque || facts.dispatch_uncertain) {
+    let Some(facts) = facts.filter(|facts| !facts.opaque && !facts.dispatch_uncertain) else {
+        return EdgeFacts::default();
+    };
+    if bracket.is_none() {
         return EdgeFacts::default();
     }
     let edges = condition_edge_facts(expr, reading);
     if let ([on_true], [on_false]) = (&edges.on_true[..], &edges.on_false[..])
         && on_true.place == on_false.place
         && tcl_syntax::naming::is_bare_var_name(&on_true.place)
-        && !tcl_syntax::naming::is_qualified(on_true.place.as_bytes())
+        && !tcl_syntax::naming::is_qualified(facts.place(&on_true.place).as_bytes())
     {
         edges
     } else {
@@ -2141,7 +2190,10 @@ impl ProjectionCall<'_> {
     }
 
     fn replay(&self, reads: &mut Reads<'_>, base: u32) -> Option<Flow> {
-        let mut flow = Flow::continuing(Facts::default());
+        let mut flow = Flow::continuing(Facts {
+            root: reads.root,
+            ..Facts::default()
+        });
         match self.projection {
             Projection::Phases(phases) => reads.phases(self.args, base, phases, &mut flow),
             Projection::Invocation => reads.command(
@@ -2312,6 +2364,7 @@ pub(super) fn collect(
             work_left,
             guards: &guards,
             guard: None,
+            root: fu.cfg.root_frame,
         };
         if let Some(flow) = call.replay(&mut reads, base) {
             keep_first(first, ordered);
@@ -2378,6 +2431,11 @@ fn prior_script_writes(
             between.iter().all(|statement| {
                 !statement.defs.keys().any(|&symbol| {
                     let written = fu.ssa.var_name(symbol);
+                    let written = if fu.cfg.root_frame {
+                        crate::naming::root_variable_spelling(written)
+                    } else {
+                        written
+                    };
                     written == *name || written == base
                 }) && !crate::sccp::may_clobber_existence(
                     &statement.statement,
