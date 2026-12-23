@@ -2162,13 +2162,13 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-23T01:49Z
+- Last check-in: 2026-12-23T02:34Z
 - Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
 - Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
   - #3019: `claude/eloquent-pasteur-rq0n2c` (from `1f5eb3ea6`), [PR 3234](https://github.com/bitwisecook/tcl-lsp/pull/3234) at `5cd4589e1`. **READY TO MERGE.** Local gates, 98-case replay and CI pass, no open review threads. Merge held until after 2.2.8.
   - #3006: `claude/2.2.8-08-3006` (from `1f5eb3ea6`), [PR 3243](https://github.com/bitwisecook/tcl-lsp/pull/3243) at `b07313368`. **READY TO MERGE.** Local gates and CI pass, no open review threads. Merge held until after 2.2.8.
-  - #3017: `claude/2.2.8-08-3017` (from `1f5eb3ea6`), [PR 3245](https://github.com/bitwisecook/tcl-lsp/pull/3245) at `a5df62fc4`. Rerunning local gates and CI after a review fix. Merge held until after 2.2.8.
+  - #3017: `claude/2.2.8-08-3017` (from `1f5eb3ea6`), [PR 3245](https://github.com/bitwisecook/tcl-lsp/pull/3245) at `a5df62fc4`. **READY TO MERGE.** Local gates and CI pass, no open review threads. Merge held until after 2.2.8.
 - Touching: #3019: `tcl-compiler::analyser::scope` substitution capture (`EventSubstitutionCapture`, `collect_script_command_reads`, `collect_expr_reads`, `array_index_substitutions`), completion-owner threading in `analyser/handlers.rs` (`proc_completion_scope`, `handle_apply_command`) and the `Uplevel`/`Apply` hook arms in `analyser/commands.rs`, `tcl-lexer::ranges::ArrayIndexScan` (one new field), `tcl-lsp-db::accumulate_event_substitutions` / `completion_head_is_builtin`. No diagnostic, realm, SSA or `cfg_builder` change.
   - #3006: `run_diagnostics_f5_dialect`, `log_publish_timing` and `settled_event_completion_analysis` in `tcl-lsp-server/src/lib.rs`
   - #3017: `cross_document_variable_rename`, `cross_document_namespace_rename` and a new `settled_index` in the same file
@@ -2176,6 +2176,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-23T02:34Z: **All three PRs are READY TO MERGE and held until after 2.2.8:** 3234 (#3019) at `5cd4589e1`, 3243 (#3006) at `b07313368`, 3245 (#3017) at `a5df62fc4`. Remaining once the hold lifts: merge current `rust` into each branch and let CI pass, merge, replay from a clean build of the merge (scripts and expected rows are in `notes/3019`, `notes/3006`, `notes/3017`), then record it on the issue, tracker and board. 3243 and 3245 both edit `tcl-lsp-server/src/lib.rs`, so recheck the second after the first lands. `quiet: completion` follows those merges; #2982 and #2986 (chunk 17) should wait for it.
   - 2026-12-23T01:49Z: PR 3245 (#3017) moved to `a5df62fc4`. CI on `41b41974e` failed on a race in my new test; fixed, and the rename now retries a cancelled read. Lint, 2,640 server tests and 200 of 200 cold renames pass; `make prep-pr` and CI are running. PRs 3234 and 3243 are unchanged and READY TO MERGE.
   - 2026-12-23T00:53Z: PR 3245 (#3017): Codex found that the rename's private views were read without the workspace packs. Confirmed for classes a pack command defines, fixed in `41b41974e` with a regression; gates and CI are rerunning. The source-site half of the gap was already on `rust`. Follow-up, outside this chunk: the per-item analysis reads the registry without packs by design, so a reference inside a plain pack `-role Body` argument is missing from the editor's cached analysis, and so from rename edits. The full walk finds it.
   - 2026-12-23T00:16Z: PR 3245 open for #3017. All local gates pass, including `make prep-pr`. All three chunk 08 PRs are now open; code is complete pending CI on 3245.
