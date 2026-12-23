@@ -349,6 +349,10 @@ at `i + 1` is a decision, and requires all of:
    (`sink_rhs_clobbered_by_decision`) — no branch body at any nesting
    redefines a variable the RHS reads, and no `if` condition contains a
    command substitution (nor a `switch` subject a `[`) that could write one.
+   A redefinition includes a write by a substitution anywhere in a branch
+   (`set y [incr c]`, a nested `if {[set c 9] > 1}`), a write to the whole
+   array an element of which the RHS reads, and a script-like word in a
+   substitution that mentions the variable.
 9. **No substitution in the function runs a renamed or aliased command**
    (`substitutes_a_rebound_command`).  The scans above ask the registry about
    the written spelling, so after `rename incr plus` they cannot see that

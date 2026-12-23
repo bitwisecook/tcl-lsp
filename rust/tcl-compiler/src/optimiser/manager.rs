@@ -41,7 +41,7 @@ use crate::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use super::elimination::DeadStore;
 use super::helpers::select::select_non_overlapping;
 use super::helpers::spans::{full_rewrite_span, line_delete_span};
-use super::helpers::var_refs::{bareword_occurrences, count_var_refs};
+use super::helpers::var_refs::{bareword_positions, count_var_refs};
 use super::{Optimisation, PassContext, PassId, run_passes};
 
 /// Build a [`CompilationUnit`] for `source`, run every
@@ -600,7 +600,8 @@ fn couple_const_dead_store_chain(
         return None;
     }
 
-    if !every_reference_propagated(fu, source, selected, var) {
+    let definition = fu.abs_span(def_stmt.span());
+    if !every_reference_propagated(fu, source, selected, var, definition) {
         return None;
     }
 
@@ -610,7 +611,7 @@ fn couple_const_dead_store_chain(
     // Widen past the inner-end convention before taking the line: a quoted
     // value word leaves its closer outside the statement span, and a deletion
     // that stops short of it strands the closer on a line of its own.
-    let written = full_rewrite_span(source, fu.abs_span(def_stmt.span()));
+    let written = full_rewrite_span(source, definition);
     let del_span = line_delete_span(source, written);
     Some(Optimisation::new(
         DiagCode::O109,
@@ -633,6 +634,7 @@ fn every_reference_propagated(
     source: &str,
     selected: &[Optimisation],
     var: &str,
+    definition: tcl_lexer::Span,
 ) -> bool {
     let (fs, fe) = function_source_span(fu);
     if fs >= fe || fe > source.len() {
@@ -650,8 +652,11 @@ fn every_reference_propagated(
     // exactly once — the def target. Any other bareword occurrence is a
     // by-name read the `$var` scan can't see (`[set x]`, `info exists x`,
     // `upvar … x`, a `"…x…"` literal, …); removing the def would then drop a
-    // value still consumed. Conservative: a stray textual `x` keeps the def.
-    if bareword_occurrences(func_src, var) != 1 {
+    // value still consumed. Conservative: a stray textual `x` keeps the def,
+    // and so does a target spelled `"x"` or `{x}`, which is not a bareword.
+    let in_definition =
+        |at: usize| (definition.start() as usize..=definition.end() as usize).contains(&(fs + at));
+    if !matches!(bareword_positions(func_src, var)[..], [at] if in_definition(at)) {
         return false;
     }
     // Attribute a propagation to this function by its *start* offset —
