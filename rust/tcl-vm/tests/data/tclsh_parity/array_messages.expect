@@ -1,0 +1,1472 @@
+==== 8.4 file ====
+bare 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+unknown-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+unknown 1 {bad option "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+ambiguous 1 {ambiguous option "s": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+empty-member 1 {ambiguous option "": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+set 1 {wrong # args: should be "array set arrayName list"} NONE
+set-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+set-dynamic 1 {wrong # args: should be "array set arrayName list"} NONE
+set-prefix 1 {wrong # args: should be "array set arrayName list"} NONE
+exists-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+exists 1 {wrong # args: should be "array exists arrayName"} NONE
+size 1 {wrong # args: should be "array size arrayName"} NONE
+size-dynamic 1 {wrong # args: should be "array size arrayName"} NONE
+names-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+names 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} NONE
+get 1 {wrong # args: should be "array get arrayName ?pattern?"} NONE
+unset 1 {wrong # args: should be "array unset arrayName ?pattern?"} NONE
+statistics 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+startsearch 1 {wrong # args: should be "array startsearch arrayName"} NONE
+anymore 1 {wrong # args: should be "array anymore arrayName searchId"} NONE
+donesearch 1 {wrong # args: should be "array donesearch arrayName searchId"} NONE
+nextelement 1 {wrong # args: should be "array nextelement arrayName searchId"} NONE
+for 1 {bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+default 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+default-set 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+default-dynamic 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+default-get 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+default-exists 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+default-unset 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+global 1 {wrong # args: should be "::array option arrayName ?arg ...?"} NONE
+global-set 1 {wrong # args: should be "::array set arrayName list"} NONE
+global-exists 1 {wrong # args: should be "::array exists arrayName"} NONE
+member-set 1 {invalid command name "::tcl::array::set"} NONE
+member-exists 1 {invalid command name "::tcl::array::exists"} NONE
+member-names 1 {invalid command name "::tcl::array::names"} NONE
+member-get 1 {invalid command name "::tcl::array::get"} NONE
+member-anymore 1 {invalid command name "::tcl::array::anymore"} NONE
+member-for 1 {invalid command name "::tcl::array::for"} NONE
+member-default 1 {invalid command name "::tcl::array::default"} NONE
+renamed-set 1 {wrong # args: should be "vector set arrayName list"} NONE
+renamed-size 1 {wrong # args: should be "vector size arrayName"} NONE
+proc-set 1 {wrong # args: should be "array set arrayName list"} NONE
+proc-exists 1 {wrong # args: should be "array exists arrayName"} NONE
+proc-default 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+proc-value-set 1 {wrong # args: should be "array set arrayName list"} NONE
+proc-value-size 1 {wrong # args: should be "array size arrayName"} NONE
+element-literal 1 {can't set "a(k)": variable isn't array} NONE
+element-pairs 1 {can't set "a(k)": variable isn't array} NONE
+element-empty 1 {can't array set "a": variable isn't array} NONE
+element-list 1 {can't set "a(k)": variable isn't array} NONE
+element-nolist 1 {can't array set "a": variable isn't array} NONE
+element-odd 1 {list must have an even number of elements} NONE
+element-odd-list 1 {list must have an even number of elements} NONE
+element-prefix 1 {can't set "a(k)": variable isn't array} NONE
+element-global 1 {can't set "a(k)": variable isn't array} NONE
+element-member 1 {invalid command name "::tcl::array::set"} NONE
+element-dynamic 1 {can't set "a(k)": variable isn't array} NONE
+element-name 1 {can't set "a(k)": variable isn't array} NONE
+element-value 1 {can't set "a(k)": variable isn't array} NONE
+element-eval 1 {can't set "a(k)": variable isn't array} NONE
+scalar-literal 1 {can't set "a(k)": variable isn't array} NONE
+scalar-pairs 1 {can't set "a(k)": variable isn't array} NONE
+scalar-empty 1 {can't array set "a": variable isn't array} NONE
+scalar-list 1 {can't set "a(k)": variable isn't array} NONE
+scalar-nolist 1 {can't array set "a": variable isn't array} NONE
+scalar-odd 1 {list must have an even number of elements} NONE
+scalar-odd-list 1 {list must have an even number of elements} NONE
+scalar-prefix 1 {can't set "a(k)": variable isn't array} NONE
+scalar-global 1 {can't set "a(k)": variable isn't array} NONE
+scalar-member 1 {invalid command name "::tcl::array::set"} NONE
+scalar-dynamic 1 {can't set "a(k)": variable isn't array} NONE
+scalar-name 1 {can't set "a(k)": variable isn't array} NONE
+scalar-value 1 {can't set "a(k)": variable isn't array} NONE
+scalar-eval 1 {can't set "a(k)": variable isn't array} NONE
+linked-literal 1 {can't set "a(k)": variable isn't array} NONE
+linked-pairs 1 {can't set "a(k)": variable isn't array} NONE
+linked-empty 1 {can't array set "a": variable isn't array} NONE
+linked-list 1 {can't set "a(k)": variable isn't array} NONE
+linked-nolist 1 {can't array set "a": variable isn't array} NONE
+linked-odd 1 {list must have an even number of elements} NONE
+linked-odd-list 1 {list must have an even number of elements} NONE
+linked-prefix 1 {can't set "a(k)": variable isn't array} NONE
+linked-global 1 {can't set "a(k)": variable isn't array} NONE
+linked-member 1 {invalid command name "::tcl::array::set"} NONE
+linked-dynamic 1 {can't set "a(k)": variable isn't array} NONE
+linked-name 1 {can't set "a(k)": variable isn't array} NONE
+linked-value 1 {can't set "a(k)": variable isn't array} NONE
+linked-eval 1 {can't set "a(k)": variable isn't array} NONE
+top-element 1 {can't set "alias(k)": variable isn't array} NONE
+top-element-empty 1 {can't array set "alias": variable isn't array} NONE
+top-scalar 1 {can't set "set(k)": variable isn't array} NONE
+top-scalar-empty 1 {can't array set "set": variable isn't array} NONE
+element-name 1 {can't set "b(k)": variable isn't array} NONE
+element-not-promoted 0 {0 {}} {}
+rejected-odd 0 {1 0} {}
+rejected-open 0 {1 0} {}
+namespace-full 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-full 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+element-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-both-full 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-proc-both-full 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-both-empty 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-proc-both-empty 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-both-odd 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-proc-both-odd 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-both-index-full 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-both-index-empty 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-both-index-odd 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+trace q {} array 0
+traced-set 0 {} {}
+trace q {} array 0
+traced-set-count 1 {wrong # args: should be "array set arrayName list"} NONE
+trace q {} array 0
+traced-size 1 {wrong # args: should be "array size arrayName"} NONE
+trace q {} array 0
+traced-anymore 1 {wrong # args: should be "array anymore arrayName searchId"} NONE
+==== 8.4 stdin ====
+bare 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+unknown-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+unknown 1 {bad option "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+ambiguous 1 {ambiguous option "s": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+empty-member 1 {ambiguous option "": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+set 1 {wrong # args: should be "array set arrayName list"} NONE
+set-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+set-dynamic 1 {wrong # args: should be "array set arrayName list"} NONE
+set-prefix 1 {wrong # args: should be "array set arrayName list"} NONE
+exists-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+exists 1 {wrong # args: should be "array exists arrayName"} NONE
+size 1 {wrong # args: should be "array size arrayName"} NONE
+size-dynamic 1 {wrong # args: should be "array size arrayName"} NONE
+names-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+names 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} NONE
+get 1 {wrong # args: should be "array get arrayName ?pattern?"} NONE
+unset 1 {wrong # args: should be "array unset arrayName ?pattern?"} NONE
+statistics 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+startsearch 1 {wrong # args: should be "array startsearch arrayName"} NONE
+anymore 1 {wrong # args: should be "array anymore arrayName searchId"} NONE
+donesearch 1 {wrong # args: should be "array donesearch arrayName searchId"} NONE
+nextelement 1 {wrong # args: should be "array nextelement arrayName searchId"} NONE
+for 1 {bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+default 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+default-set 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+default-dynamic 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+default-get 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+default-exists 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+default-unset 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+global 1 {wrong # args: should be "::array option arrayName ?arg ...?"} NONE
+global-set 1 {wrong # args: should be "::array set arrayName list"} NONE
+global-exists 1 {wrong # args: should be "::array exists arrayName"} NONE
+member-set 1 {invalid command name "::tcl::array::set"} NONE
+member-exists 1 {invalid command name "::tcl::array::exists"} NONE
+member-names 1 {invalid command name "::tcl::array::names"} NONE
+member-get 1 {invalid command name "::tcl::array::get"} NONE
+member-anymore 1 {invalid command name "::tcl::array::anymore"} NONE
+member-for 1 {invalid command name "::tcl::array::for"} NONE
+member-default 1 {invalid command name "::tcl::array::default"} NONE
+renamed-set 1 {wrong # args: should be "vector set arrayName list"} NONE
+renamed-size 1 {wrong # args: should be "vector size arrayName"} NONE
+proc-set 1 {wrong # args: should be "array set arrayName list"} NONE
+proc-exists 1 {wrong # args: should be "array exists arrayName"} NONE
+proc-default 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} NONE
+proc-value-set 1 {wrong # args: should be "array set arrayName list"} NONE
+proc-value-size 1 {wrong # args: should be "array size arrayName"} NONE
+element-literal 1 {can't set "a(k)": variable isn't array} NONE
+element-pairs 1 {can't set "a(k)": variable isn't array} NONE
+element-empty 1 {can't array set "a": variable isn't array} NONE
+element-list 1 {can't set "a(k)": variable isn't array} NONE
+element-nolist 1 {can't array set "a": variable isn't array} NONE
+element-odd 1 {list must have an even number of elements} NONE
+element-odd-list 1 {list must have an even number of elements} NONE
+element-prefix 1 {can't set "a(k)": variable isn't array} NONE
+element-global 1 {can't set "a(k)": variable isn't array} NONE
+element-member 1 {invalid command name "::tcl::array::set"} NONE
+element-dynamic 1 {can't set "a(k)": variable isn't array} NONE
+element-name 1 {can't set "a(k)": variable isn't array} NONE
+element-value 1 {can't set "a(k)": variable isn't array} NONE
+element-eval 1 {can't set "a(k)": variable isn't array} NONE
+scalar-literal 1 {can't set "a(k)": variable isn't array} NONE
+scalar-pairs 1 {can't set "a(k)": variable isn't array} NONE
+scalar-empty 1 {can't array set "a": variable isn't array} NONE
+scalar-list 1 {can't set "a(k)": variable isn't array} NONE
+scalar-nolist 1 {can't array set "a": variable isn't array} NONE
+scalar-odd 1 {list must have an even number of elements} NONE
+scalar-odd-list 1 {list must have an even number of elements} NONE
+scalar-prefix 1 {can't set "a(k)": variable isn't array} NONE
+scalar-global 1 {can't set "a(k)": variable isn't array} NONE
+scalar-member 1 {invalid command name "::tcl::array::set"} NONE
+scalar-dynamic 1 {can't set "a(k)": variable isn't array} NONE
+scalar-name 1 {can't set "a(k)": variable isn't array} NONE
+scalar-value 1 {can't set "a(k)": variable isn't array} NONE
+scalar-eval 1 {can't set "a(k)": variable isn't array} NONE
+linked-literal 1 {can't set "a(k)": variable isn't array} NONE
+linked-pairs 1 {can't set "a(k)": variable isn't array} NONE
+linked-empty 1 {can't array set "a": variable isn't array} NONE
+linked-list 1 {can't set "a(k)": variable isn't array} NONE
+linked-nolist 1 {can't array set "a": variable isn't array} NONE
+linked-odd 1 {list must have an even number of elements} NONE
+linked-odd-list 1 {list must have an even number of elements} NONE
+linked-prefix 1 {can't set "a(k)": variable isn't array} NONE
+linked-global 1 {can't set "a(k)": variable isn't array} NONE
+linked-member 1 {invalid command name "::tcl::array::set"} NONE
+linked-dynamic 1 {can't set "a(k)": variable isn't array} NONE
+linked-name 1 {can't set "a(k)": variable isn't array} NONE
+linked-value 1 {can't set "a(k)": variable isn't array} NONE
+linked-eval 1 {can't set "a(k)": variable isn't array} NONE
+top-element 1 {can't set "alias(k)": variable isn't array} NONE
+top-element-empty 1 {can't array set "alias": variable isn't array} NONE
+top-scalar 1 {can't set "set(k)": variable isn't array} NONE
+top-scalar-empty 1 {can't array set "set": variable isn't array} NONE
+element-name 1 {can't set "b(k)": variable isn't array} NONE
+element-not-promoted 0 {0 {}} {}
+rejected-odd 0 {1 0} {}
+rejected-open 0 {1 0} {}
+namespace-full 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-full 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+element-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-both-full 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-proc-both-full 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-both-empty 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-proc-both-empty 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-both-odd 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-proc-both-odd 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-both-index-full 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-both-index-empty 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-both-index-odd 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+trace q {} array 0
+traced-set 0 {} {}
+trace q {} array 0
+traced-set-count 1 {wrong # args: should be "array set arrayName list"} NONE
+trace q {} array 0
+traced-size 1 {wrong # args: should be "array size arrayName"} NONE
+trace q {} array 0
+traced-anymore 1 {wrong # args: should be "array anymore arrayName searchId"} NONE
+==== 8.5 file ====
+bare 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+unknown-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+unknown 1 {bad option "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option bogus}
+ambiguous 1 {ambiguous option "s": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option s}
+empty-member 1 {ambiguous option "": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option {}}
+set 1 {wrong # args: should be "array set arrayName list"} NONE
+set-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+set-dynamic 1 {wrong # args: should be "array set arrayName list"} NONE
+set-prefix 1 {wrong # args: should be "array set arrayName list"} NONE
+exists-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+exists 1 {wrong # args: should be "array exists arrayName"} NONE
+size 1 {wrong # args: should be "array size arrayName"} NONE
+size-dynamic 1 {wrong # args: should be "array size arrayName"} NONE
+names-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+names 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} NONE
+get 1 {wrong # args: should be "array get arrayName ?pattern?"} NONE
+unset 1 {wrong # args: should be "array unset arrayName ?pattern?"} NONE
+statistics 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+startsearch 1 {wrong # args: should be "array startsearch arrayName"} NONE
+anymore 1 {wrong # args: should be "array anymore arrayName searchId"} NONE
+donesearch 1 {wrong # args: should be "array donesearch arrayName searchId"} NONE
+nextelement 1 {wrong # args: should be "array nextelement arrayName searchId"} NONE
+for 1 {bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option for}
+default 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+default-set 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+default-dynamic 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+default-get 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+default-exists 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+default-unset 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+global 1 {wrong # args: should be "::array option arrayName ?arg ...?"} NONE
+global-set 1 {wrong # args: should be "::array set arrayName list"} NONE
+global-exists 1 {wrong # args: should be "::array exists arrayName"} NONE
+member-set 1 {invalid command name "::tcl::array::set"} NONE
+member-exists 1 {invalid command name "::tcl::array::exists"} NONE
+member-names 1 {invalid command name "::tcl::array::names"} NONE
+member-get 1 {invalid command name "::tcl::array::get"} NONE
+member-anymore 1 {invalid command name "::tcl::array::anymore"} NONE
+member-for 1 {invalid command name "::tcl::array::for"} NONE
+member-default 1 {invalid command name "::tcl::array::default"} NONE
+renamed-set 1 {wrong # args: should be "vector set arrayName list"} NONE
+renamed-size 1 {wrong # args: should be "vector size arrayName"} NONE
+proc-set 1 {wrong # args: should be "array set arrayName list"} NONE
+proc-exists 1 {wrong # args: should be "array exists arrayName"} NONE
+proc-default 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+proc-value-set 1 {wrong # args: should be "array set arrayName list"} NONE
+proc-value-size 1 {wrong # args: should be "array size arrayName"} NONE
+element-literal 1 {can't set "a(k)": variable isn't array} NONE
+element-pairs 1 {can't set "a(k)": variable isn't array} NONE
+element-empty 1 {can't array set "a": variable isn't array} NONE
+element-list 1 {can't set "a(k)": variable isn't array} NONE
+element-nolist 1 {can't array set "a": variable isn't array} NONE
+element-odd 1 {list must have an even number of elements} NONE
+element-odd-list 1 {list must have an even number of elements} NONE
+element-prefix 1 {can't set "a(k)": variable isn't array} NONE
+element-global 1 {can't set "a(k)": variable isn't array} NONE
+element-member 1 {invalid command name "::tcl::array::set"} NONE
+element-dynamic 1 {can't set "a(k)": variable isn't array} NONE
+element-name 1 {can't set "a(k)": variable isn't array} NONE
+element-value 1 {can't set "a(k)": variable isn't array} NONE
+element-eval 1 {can't set "a(k)": variable isn't array} NONE
+scalar-literal 1 {can't set "a(k)": variable isn't array} NONE
+scalar-pairs 1 {can't set "a(k)": variable isn't array} NONE
+scalar-empty 1 {can't array set "a": variable isn't array} NONE
+scalar-list 1 {can't set "a(k)": variable isn't array} NONE
+scalar-nolist 1 {can't array set "a": variable isn't array} NONE
+scalar-odd 1 {list must have an even number of elements} NONE
+scalar-odd-list 1 {list must have an even number of elements} NONE
+scalar-prefix 1 {can't set "a(k)": variable isn't array} NONE
+scalar-global 1 {can't set "a(k)": variable isn't array} NONE
+scalar-member 1 {invalid command name "::tcl::array::set"} NONE
+scalar-dynamic 1 {can't set "a(k)": variable isn't array} NONE
+scalar-name 1 {can't set "a(k)": variable isn't array} NONE
+scalar-value 1 {can't set "a(k)": variable isn't array} NONE
+scalar-eval 1 {can't set "a(k)": variable isn't array} NONE
+linked-literal 1 {can't set "a(k)": variable isn't array} NONE
+linked-pairs 1 {can't set "a(k)": variable isn't array} NONE
+linked-empty 1 {can't array set "a": variable isn't array} NONE
+linked-list 1 {can't set "a(k)": variable isn't array} NONE
+linked-nolist 1 {can't array set "a": variable isn't array} NONE
+linked-odd 1 {list must have an even number of elements} NONE
+linked-odd-list 1 {list must have an even number of elements} NONE
+linked-prefix 1 {can't set "a(k)": variable isn't array} NONE
+linked-global 1 {can't set "a(k)": variable isn't array} NONE
+linked-member 1 {invalid command name "::tcl::array::set"} NONE
+linked-dynamic 1 {can't set "a(k)": variable isn't array} NONE
+linked-name 1 {can't set "a(k)": variable isn't array} NONE
+linked-value 1 {can't set "a(k)": variable isn't array} NONE
+linked-eval 1 {can't set "a(k)": variable isn't array} NONE
+top-element 1 {can't set "alias(k)": variable isn't array} NONE
+top-element-empty 1 {can't array set "alias": variable isn't array} NONE
+top-scalar 1 {can't set "set(k)": variable isn't array} NONE
+top-scalar-empty 1 {can't array set "set": variable isn't array} NONE
+element-name 1 {can't set "b(k)": variable isn't array} NONE
+element-not-promoted 0 {0 {}} {}
+rejected-odd 0 {1 0} {}
+rejected-open 0 {1 0} {}
+namespace-full 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-full 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+element-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+trace q {} array 0
+traced-set 0 {} {}
+trace q {} array 0
+traced-set-count 1 {wrong # args: should be "array set arrayName list"} NONE
+trace q {} array 0
+traced-size 1 {wrong # args: should be "array size arrayName"} NONE
+trace q {} array 0
+traced-anymore 1 {wrong # args: should be "array anymore arrayName searchId"} NONE
+==== 8.5 stdin ====
+bare 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+unknown-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+unknown 1 {bad option "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option bogus}
+ambiguous 1 {ambiguous option "s": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option s}
+empty-member 1 {ambiguous option "": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option {}}
+set 1 {wrong # args: should be "array set arrayName list"} NONE
+set-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+set-dynamic 1 {wrong # args: should be "array set arrayName list"} NONE
+set-prefix 1 {wrong # args: should be "array set arrayName list"} NONE
+exists-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+exists 1 {wrong # args: should be "array exists arrayName"} NONE
+size 1 {wrong # args: should be "array size arrayName"} NONE
+size-dynamic 1 {wrong # args: should be "array size arrayName"} NONE
+names-alone 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+names 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} NONE
+get 1 {wrong # args: should be "array get arrayName ?pattern?"} NONE
+unset 1 {wrong # args: should be "array unset arrayName ?pattern?"} NONE
+statistics 1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
+startsearch 1 {wrong # args: should be "array startsearch arrayName"} NONE
+anymore 1 {wrong # args: should be "array anymore arrayName searchId"} NONE
+donesearch 1 {wrong # args: should be "array donesearch arrayName searchId"} NONE
+nextelement 1 {wrong # args: should be "array nextelement arrayName searchId"} NONE
+for 1 {bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option for}
+default 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+default-set 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+default-dynamic 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+default-get 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+default-exists 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+default-unset 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+global 1 {wrong # args: should be "::array option arrayName ?arg ...?"} NONE
+global-set 1 {wrong # args: should be "::array set arrayName list"} NONE
+global-exists 1 {wrong # args: should be "::array exists arrayName"} NONE
+member-set 1 {invalid command name "::tcl::array::set"} NONE
+member-exists 1 {invalid command name "::tcl::array::exists"} NONE
+member-names 1 {invalid command name "::tcl::array::names"} NONE
+member-get 1 {invalid command name "::tcl::array::get"} NONE
+member-anymore 1 {invalid command name "::tcl::array::anymore"} NONE
+member-for 1 {invalid command name "::tcl::array::for"} NONE
+member-default 1 {invalid command name "::tcl::array::default"} NONE
+renamed-set 1 {wrong # args: should be "vector set arrayName list"} NONE
+renamed-size 1 {wrong # args: should be "vector size arrayName"} NONE
+proc-set 1 {wrong # args: should be "array set arrayName list"} NONE
+proc-exists 1 {wrong # args: should be "array exists arrayName"} NONE
+proc-default 1 {bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP INDEX option default}
+proc-value-set 1 {wrong # args: should be "array set arrayName list"} NONE
+proc-value-size 1 {wrong # args: should be "array size arrayName"} NONE
+element-literal 1 {can't set "a(k)": variable isn't array} NONE
+element-pairs 1 {can't set "a(k)": variable isn't array} NONE
+element-empty 1 {can't array set "a": variable isn't array} NONE
+element-list 1 {can't set "a(k)": variable isn't array} NONE
+element-nolist 1 {can't array set "a": variable isn't array} NONE
+element-odd 1 {list must have an even number of elements} NONE
+element-odd-list 1 {list must have an even number of elements} NONE
+element-prefix 1 {can't set "a(k)": variable isn't array} NONE
+element-global 1 {can't set "a(k)": variable isn't array} NONE
+element-member 1 {invalid command name "::tcl::array::set"} NONE
+element-dynamic 1 {can't set "a(k)": variable isn't array} NONE
+element-name 1 {can't set "a(k)": variable isn't array} NONE
+element-value 1 {can't set "a(k)": variable isn't array} NONE
+element-eval 1 {can't set "a(k)": variable isn't array} NONE
+scalar-literal 1 {can't set "a(k)": variable isn't array} NONE
+scalar-pairs 1 {can't set "a(k)": variable isn't array} NONE
+scalar-empty 1 {can't array set "a": variable isn't array} NONE
+scalar-list 1 {can't set "a(k)": variable isn't array} NONE
+scalar-nolist 1 {can't array set "a": variable isn't array} NONE
+scalar-odd 1 {list must have an even number of elements} NONE
+scalar-odd-list 1 {list must have an even number of elements} NONE
+scalar-prefix 1 {can't set "a(k)": variable isn't array} NONE
+scalar-global 1 {can't set "a(k)": variable isn't array} NONE
+scalar-member 1 {invalid command name "::tcl::array::set"} NONE
+scalar-dynamic 1 {can't set "a(k)": variable isn't array} NONE
+scalar-name 1 {can't set "a(k)": variable isn't array} NONE
+scalar-value 1 {can't set "a(k)": variable isn't array} NONE
+scalar-eval 1 {can't set "a(k)": variable isn't array} NONE
+linked-literal 1 {can't set "a(k)": variable isn't array} NONE
+linked-pairs 1 {can't set "a(k)": variable isn't array} NONE
+linked-empty 1 {can't array set "a": variable isn't array} NONE
+linked-list 1 {can't set "a(k)": variable isn't array} NONE
+linked-nolist 1 {can't array set "a": variable isn't array} NONE
+linked-odd 1 {list must have an even number of elements} NONE
+linked-odd-list 1 {list must have an even number of elements} NONE
+linked-prefix 1 {can't set "a(k)": variable isn't array} NONE
+linked-global 1 {can't set "a(k)": variable isn't array} NONE
+linked-member 1 {invalid command name "::tcl::array::set"} NONE
+linked-dynamic 1 {can't set "a(k)": variable isn't array} NONE
+linked-name 1 {can't set "a(k)": variable isn't array} NONE
+linked-value 1 {can't set "a(k)": variable isn't array} NONE
+linked-eval 1 {can't set "a(k)": variable isn't array} NONE
+top-element 1 {can't set "alias(k)": variable isn't array} NONE
+top-element-empty 1 {can't array set "alias": variable isn't array} NONE
+top-scalar 1 {can't set "set(k)": variable isn't array} NONE
+top-scalar-empty 1 {can't array set "set": variable isn't array} NONE
+element-name 1 {can't set "b(k)": variable isn't array} NONE
+element-not-promoted 0 {0 {}} {}
+rejected-odd 0 {1 0} {}
+rejected-open 0 {1 0} {}
+namespace-full 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-full 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+namespace-proc-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+element-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+trace q {} array 0
+traced-set 0 {} {}
+trace q {} array 0
+traced-set-count 1 {wrong # args: should be "array set arrayName list"} NONE
+trace q {} array 0
+traced-size 1 {wrong # args: should be "array size arrayName"} NONE
+trace q {} array 0
+traced-anymore 1 {wrong # args: should be "array anymore arrayName searchId"} NONE
+==== 8.6 file ====
+bare 1 {wrong # args: should be "array subcommand ?arg ...?"} {TCL WRONGARGS}
+unknown-alone 1 {unknown or ambiguous subcommand "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND bogus}
+unknown 1 {unknown or ambiguous subcommand "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND bogus}
+ambiguous 1 {unknown or ambiguous subcommand "s": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND s}
+empty-member 1 {unknown or ambiguous subcommand "": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND {}}
+set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-alone 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-dynamic 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-prefix 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+exists-alone 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+exists 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+size-dynamic 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+names-alone 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+names 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+get 1 {wrong # args: should be "array get arrayName ?pattern?"} {TCL WRONGARGS}
+unset 1 {wrong # args: should be "array unset arrayName ?pattern?"} {TCL WRONGARGS}
+statistics 1 {wrong # args: should be "array statistics arrayName"} {TCL WRONGARGS}
+startsearch 1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
+anymore 1 {wrong # args: should be "array anymore arrayName searchId"} {TCL WRONGARGS}
+donesearch 1 {wrong # args: should be "array donesearch arrayName searchId"} {TCL WRONGARGS}
+nextelement 1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+for 1 {unknown or ambiguous subcommand "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND for}
+default 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+default-set 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+default-dynamic 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+default-get 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+default-exists 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+default-unset 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+global 1 {wrong # args: should be "::array subcommand ?arg ...?"} {TCL WRONGARGS}
+global-set 1 {wrong # args: should be "::array set arrayName list"} {TCL WRONGARGS}
+global-exists 1 {wrong # args: should be "::array exists arrayName"} {TCL WRONGARGS}
+member-set 1 {wrong # args: should be "::tcl::array::set arrayName list"} {TCL WRONGARGS}
+member-exists 1 {wrong # args: should be "::tcl::array::exists arrayName"} {TCL WRONGARGS}
+member-names 1 {wrong # args: should be "::tcl::array::names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+member-get 1 {wrong # args: should be "::tcl::array::get arrayName ?pattern?"} {TCL WRONGARGS}
+member-anymore 1 {wrong # args: should be "::tcl::array::anymore arrayName searchId"} {TCL WRONGARGS}
+member-for 1 {invalid command name "::tcl::array::for"} {TCL LOOKUP COMMAND ::tcl::array::for}
+member-default 1 {invalid command name "::tcl::array::default"} {TCL LOOKUP COMMAND ::tcl::array::default}
+renamed-set 1 {wrong # args: should be "vector set arrayName list"} {TCL WRONGARGS}
+renamed-size 1 {wrong # args: should be "vector size arrayName"} {TCL WRONGARGS}
+proc-set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+proc-exists 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+proc-default 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+proc-value-set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+proc-value-size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+element-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+element-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+element-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+element-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+scalar-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+linked-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+top-element 1 {can't set "alias(k)": variable isn't array} {TCL LOOKUP VARNAME alias}
+top-element-empty 1 {can't array set "alias": variable isn't array} {TCL WRITE ARRAY}
+top-scalar 1 {can't set "set(k)": variable isn't array} {TCL LOOKUP VARNAME set}
+top-scalar-empty 1 {can't array set "set": variable isn't array} {TCL WRITE ARRAY}
+element-name 1 {can't set "b(k)": variable isn't array} {TCL LOOKUP VARNAME b(k)}
+element-not-promoted 0 {0 {}} {}
+rejected-odd 0 {1 1} {}
+rejected-open 0 {1 1} {}
+namespace-full 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-full 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-open 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-full 1 {can't access "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+trace q {} array 0
+traced-set 0 {} {}
+traced-set-count 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+traced-size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+traced-anymore 1 {wrong # args: should be "array anymore arrayName searchId"} {TCL WRONGARGS}
+==== 8.6 stdin ====
+bare 1 {wrong # args: should be "array subcommand ?arg ...?"} {TCL WRONGARGS}
+unknown-alone 1 {unknown or ambiguous subcommand "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND bogus}
+unknown 1 {unknown or ambiguous subcommand "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND bogus}
+ambiguous 1 {unknown or ambiguous subcommand "s": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND s}
+empty-member 1 {unknown or ambiguous subcommand "": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND {}}
+set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-alone 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-dynamic 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-prefix 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+exists-alone 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+exists 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+size-dynamic 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+names-alone 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+names 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+get 1 {wrong # args: should be "array get arrayName ?pattern?"} {TCL WRONGARGS}
+unset 1 {wrong # args: should be "array unset arrayName ?pattern?"} {TCL WRONGARGS}
+statistics 1 {wrong # args: should be "array statistics arrayName"} {TCL WRONGARGS}
+startsearch 1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
+anymore 1 {wrong # args: should be "array anymore arrayName searchId"} {TCL WRONGARGS}
+donesearch 1 {wrong # args: should be "array donesearch arrayName searchId"} {TCL WRONGARGS}
+nextelement 1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+for 1 {unknown or ambiguous subcommand "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND for}
+default 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+default-set 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+default-dynamic 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+default-get 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+default-exists 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+default-unset 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+global 1 {wrong # args: should be "::array subcommand ?arg ...?"} {TCL WRONGARGS}
+global-set 1 {wrong # args: should be "::array set arrayName list"} {TCL WRONGARGS}
+global-exists 1 {wrong # args: should be "::array exists arrayName"} {TCL WRONGARGS}
+member-set 1 {wrong # args: should be "::tcl::array::set arrayName list"} {TCL WRONGARGS}
+member-exists 1 {wrong # args: should be "::tcl::array::exists arrayName"} {TCL WRONGARGS}
+member-names 1 {wrong # args: should be "::tcl::array::names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+member-get 1 {wrong # args: should be "::tcl::array::get arrayName ?pattern?"} {TCL WRONGARGS}
+member-anymore 1 {wrong # args: should be "::tcl::array::anymore arrayName searchId"} {TCL WRONGARGS}
+member-for 1 {invalid command name "::tcl::array::for"} {TCL LOOKUP COMMAND ::tcl::array::for}
+member-default 1 {invalid command name "::tcl::array::default"} {TCL LOOKUP COMMAND ::tcl::array::default}
+renamed-set 1 {wrong # args: should be "vector set arrayName list"} {TCL WRONGARGS}
+renamed-size 1 {wrong # args: should be "vector size arrayName"} {TCL WRONGARGS}
+proc-set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+proc-exists 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+proc-default 1 {unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND default}
+proc-value-set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+proc-value-size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+element-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+element-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+element-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+element-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+scalar-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+linked-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+top-element 1 {can't set "alias(k)": variable isn't array} {TCL LOOKUP VARNAME alias}
+top-element-empty 1 {can't array set "alias": variable isn't array} {TCL WRITE ARRAY}
+top-scalar 1 {can't set "set(k)": variable isn't array} {TCL LOOKUP VARNAME set}
+top-scalar-empty 1 {can't array set "set": variable isn't array} {TCL WRITE ARRAY}
+element-name 1 {can't set "b(k)": variable isn't array} {TCL LOOKUP VARNAME b(k)}
+element-not-promoted 0 {0 {}} {}
+rejected-odd 0 {1 1} {}
+rejected-open 0 {1 1} {}
+namespace-full 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-full 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-open 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-full 1 {can't access "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+trace q {} array 0
+traced-set 0 {} {}
+traced-set-count 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+traced-size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+traced-anymore 1 {wrong # args: should be "array anymore arrayName searchId"} {TCL WRONGARGS}
+==== 9.0 file ====
+bare 1 {wrong # args: should be "array subcommand ?arg ...?"} {TCL WRONGARGS}
+unknown-alone 1 {unknown or ambiguous subcommand "bogus": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND bogus}
+unknown 1 {unknown or ambiguous subcommand "bogus": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND bogus}
+ambiguous 1 {unknown or ambiguous subcommand "s": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND s}
+empty-member 1 {unknown or ambiguous subcommand "": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND {}}
+set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-alone 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-dynamic 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-prefix 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+exists-alone 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+exists 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+size-dynamic 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+names-alone 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+names 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+get 1 {wrong # args: should be "array get arrayName ?pattern?"} {TCL WRONGARGS}
+unset 1 {wrong # args: should be "array unset arrayName ?pattern?"} {TCL WRONGARGS}
+statistics 1 {wrong # args: should be "array statistics arrayName"} {TCL WRONGARGS}
+startsearch 1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
+anymore 1 {wrong # args: should be "array anymore arrayName searchId"} {TCL WRONGARGS}
+donesearch 1 {wrong # args: should be "array donesearch arrayName searchId"} {TCL WRONGARGS}
+nextelement 1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+for 1 {wrong # args: should be "array for {key value} arrayName script"} {TCL WRONGARGS}
+default 1 {wrong # args: should be "array default option arrayName ?value?"} {TCL WRONGARGS}
+default-set 1 {wrong # args: should be "::tcl::array::default set arrayName value"} {TCL WRONGARGS}
+default-dynamic 1 {wrong # args: should be "array default set arrayName value"} {TCL WRONGARGS}
+default-get 1 {wrong # args: should be "::tcl::array::default get arrayName"} {TCL WRONGARGS}
+default-exists 1 {wrong # args: should be "::tcl::array::default exists arrayName"} {TCL WRONGARGS}
+default-unset 1 {wrong # args: should be "::tcl::array::default unset arrayName"} {TCL WRONGARGS}
+global 1 {wrong # args: should be "::array subcommand ?arg ...?"} {TCL WRONGARGS}
+global-set 1 {wrong # args: should be "::array set arrayName list"} {TCL WRONGARGS}
+global-exists 1 {wrong # args: should be "::array exists arrayName"} {TCL WRONGARGS}
+member-set 1 {wrong # args: should be "::tcl::array::set arrayName list"} {TCL WRONGARGS}
+member-exists 1 {wrong # args: should be "::tcl::array::exists arrayName"} {TCL WRONGARGS}
+member-names 1 {wrong # args: should be "::tcl::array::names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+member-get 1 {wrong # args: should be "::tcl::array::get arrayName ?pattern?"} {TCL WRONGARGS}
+member-anymore 1 {wrong # args: should be "::tcl::array::anymore arrayName searchId"} {TCL WRONGARGS}
+member-for 1 {wrong # args: should be "::tcl::array::for {key value} arrayName script"} {TCL WRONGARGS}
+member-default 1 {wrong # args: should be "::tcl::array::default set arrayName value"} {TCL WRONGARGS}
+renamed-set 1 {wrong # args: should be "vector set arrayName list"} {TCL WRONGARGS}
+renamed-size 1 {wrong # args: should be "vector size arrayName"} {TCL WRONGARGS}
+proc-set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+proc-exists 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+proc-default 1 {wrong # args: should be "::tcl::array::default set arrayName value"} {TCL WRONGARGS}
+proc-value-set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+proc-value-size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+element-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+element-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+element-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+element-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+scalar-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+linked-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+top-element 1 {can't set "alias(k)": variable isn't array} {TCL LOOKUP VARNAME alias}
+top-element-empty 1 {can't array set "alias": variable isn't array} {TCL WRITE ARRAY}
+top-scalar 1 {can't set "set(k)": variable isn't array} {TCL LOOKUP VARNAME set}
+top-scalar-empty 1 {can't array set "set": variable isn't array} {TCL WRITE ARRAY}
+element-name 1 {can't set "b(k)": variable isn't array} {TCL LOOKUP VARNAME b(k)}
+element-not-promoted 0 {0 {}} {}
+rejected-odd 0 {1 1} {}
+rejected-open 0 {1 1} {}
+namespace-full 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-full 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-open 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-full 1 {can't access "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+trace q {} array 0
+traced-set 0 {} {}
+traced-set-count 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+traced-size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+traced-anymore 1 {wrong # args: should be "array anymore arrayName searchId"} {TCL WRONGARGS}
+==== 9.0 stdin ====
+bare 1 {wrong # args: should be "array subcommand ?arg ...?"} {TCL WRONGARGS}
+unknown-alone 1 {unknown or ambiguous subcommand "bogus": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND bogus}
+unknown 1 {unknown or ambiguous subcommand "bogus": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND bogus}
+ambiguous 1 {unknown or ambiguous subcommand "s": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND s}
+empty-member 1 {unknown or ambiguous subcommand "": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND {}}
+set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-alone 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-dynamic 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-prefix 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+exists-alone 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+exists 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+size-dynamic 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+names-alone 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+names 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+get 1 {wrong # args: should be "array get arrayName ?pattern?"} {TCL WRONGARGS}
+unset 1 {wrong # args: should be "array unset arrayName ?pattern?"} {TCL WRONGARGS}
+statistics 1 {wrong # args: should be "array statistics arrayName"} {TCL WRONGARGS}
+startsearch 1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
+anymore 1 {wrong # args: should be "array anymore arrayName searchId"} {TCL WRONGARGS}
+donesearch 1 {wrong # args: should be "array donesearch arrayName searchId"} {TCL WRONGARGS}
+nextelement 1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+for 1 {wrong # args: should be "array for {key value} arrayName script"} {TCL WRONGARGS}
+default 1 {wrong # args: should be "array default option arrayName ?value?"} {TCL WRONGARGS}
+default-set 1 {wrong # args: should be "::tcl::array::default set arrayName value"} {TCL WRONGARGS}
+default-dynamic 1 {wrong # args: should be "array default set arrayName value"} {TCL WRONGARGS}
+default-get 1 {wrong # args: should be "::tcl::array::default get arrayName"} {TCL WRONGARGS}
+default-exists 1 {wrong # args: should be "::tcl::array::default exists arrayName"} {TCL WRONGARGS}
+default-unset 1 {wrong # args: should be "::tcl::array::default unset arrayName"} {TCL WRONGARGS}
+global 1 {wrong # args: should be "::array subcommand ?arg ...?"} {TCL WRONGARGS}
+global-set 1 {wrong # args: should be "::array set arrayName list"} {TCL WRONGARGS}
+global-exists 1 {wrong # args: should be "::array exists arrayName"} {TCL WRONGARGS}
+member-set 1 {wrong # args: should be "::tcl::array::set arrayName list"} {TCL WRONGARGS}
+member-exists 1 {wrong # args: should be "::tcl::array::exists arrayName"} {TCL WRONGARGS}
+member-names 1 {wrong # args: should be "::tcl::array::names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+member-get 1 {wrong # args: should be "::tcl::array::get arrayName ?pattern?"} {TCL WRONGARGS}
+member-anymore 1 {wrong # args: should be "::tcl::array::anymore arrayName searchId"} {TCL WRONGARGS}
+member-for 1 {wrong # args: should be "::tcl::array::for {key value} arrayName script"} {TCL WRONGARGS}
+member-default 1 {wrong # args: should be "::tcl::array::default set arrayName value"} {TCL WRONGARGS}
+renamed-set 1 {wrong # args: should be "vector set arrayName list"} {TCL WRONGARGS}
+renamed-size 1 {wrong # args: should be "vector size arrayName"} {TCL WRONGARGS}
+proc-set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+proc-exists 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+proc-default 1 {wrong # args: should be "::tcl::array::default set arrayName value"} {TCL WRONGARGS}
+proc-value-set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+proc-value-size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+element-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+element-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+element-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+element-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+scalar-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+linked-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+top-element 1 {can't set "alias(k)": variable isn't array} {TCL LOOKUP VARNAME alias}
+top-element-empty 1 {can't array set "alias": variable isn't array} {TCL WRITE ARRAY}
+top-scalar 1 {can't set "set(k)": variable isn't array} {TCL LOOKUP VARNAME set}
+top-scalar-empty 1 {can't array set "set": variable isn't array} {TCL WRITE ARRAY}
+element-name 1 {can't set "b(k)": variable isn't array} {TCL LOOKUP VARNAME b(k)}
+element-not-promoted 0 {0 {}} {}
+rejected-odd 0 {1 1} {}
+rejected-open 0 {1 1} {}
+namespace-full 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-full 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-open 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-full 1 {can't access "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+trace q {} array 0
+traced-set 0 {} {}
+traced-set-count 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+traced-size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+traced-anymore 1 {wrong # args: should be "array anymore arrayName searchId"} {TCL WRONGARGS}
+==== 9.1 file ====
+bare 1 {wrong # args: should be "array subcommand ?arg ...?"} {TCL WRONGARGS}
+unknown-alone 1 {unknown or ambiguous subcommand "bogus": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND bogus}
+unknown 1 {unknown or ambiguous subcommand "bogus": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND bogus}
+ambiguous 1 {unknown or ambiguous subcommand "s": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND s}
+empty-member 1 {unknown or ambiguous subcommand "": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND {}}
+set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-alone 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-dynamic 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-prefix 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+exists-alone 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+exists 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+size-dynamic 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+names-alone 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+names 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+get 1 {wrong # args: should be "array get arrayName ?pattern?"} {TCL WRONGARGS}
+unset 1 {wrong # args: should be "array unset arrayName ?pattern?"} {TCL WRONGARGS}
+statistics 1 {wrong # args: should be "array statistics arrayName"} {TCL WRONGARGS}
+startsearch 1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
+anymore 1 {wrong # args: should be "array anymore arrayName searchId"} {TCL WRONGARGS}
+donesearch 1 {wrong # args: should be "array donesearch arrayName searchId"} {TCL WRONGARGS}
+nextelement 1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+for 1 {wrong # args: should be "array for {key value} arrayName script"} {TCL WRONGARGS}
+default 1 {wrong # args: should be "array default option arrayName ?value?"} {TCL WRONGARGS}
+default-set 1 {wrong # args: should be "::tcl::array::default set arrayName value"} {TCL WRONGARGS}
+default-dynamic 1 {wrong # args: should be "array default set arrayName value"} {TCL WRONGARGS}
+default-get 1 {wrong # args: should be "::tcl::array::default get arrayName"} {TCL WRONGARGS}
+default-exists 1 {wrong # args: should be "::tcl::array::default exists arrayName"} {TCL WRONGARGS}
+default-unset 1 {wrong # args: should be "::tcl::array::default unset arrayName"} {TCL WRONGARGS}
+global 1 {wrong # args: should be "::array subcommand ?arg ...?"} {TCL WRONGARGS}
+global-set 1 {wrong # args: should be "::array set arrayName list"} {TCL WRONGARGS}
+global-exists 1 {wrong # args: should be "::array exists arrayName"} {TCL WRONGARGS}
+member-set 1 {wrong # args: should be "::tcl::array::set arrayName list"} {TCL WRONGARGS}
+member-exists 1 {wrong # args: should be "::tcl::array::exists arrayName"} {TCL WRONGARGS}
+member-names 1 {wrong # args: should be "::tcl::array::names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+member-get 1 {wrong # args: should be "::tcl::array::get arrayName ?pattern?"} {TCL WRONGARGS}
+member-anymore 1 {wrong # args: should be "::tcl::array::anymore arrayName searchId"} {TCL WRONGARGS}
+member-for 1 {wrong # args: should be "::tcl::array::for {key value} arrayName script"} {TCL WRONGARGS}
+member-default 1 {wrong # args: should be "::tcl::array::default set arrayName value"} {TCL WRONGARGS}
+renamed-set 1 {wrong # args: should be "vector set arrayName list"} {TCL WRONGARGS}
+renamed-size 1 {wrong # args: should be "vector size arrayName"} {TCL WRONGARGS}
+proc-set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+proc-exists 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+proc-default 1 {wrong # args: should be "::tcl::array::default set arrayName value"} {TCL WRONGARGS}
+proc-value-set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+proc-value-size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+element-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+element-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+element-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+element-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+scalar-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+linked-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+top-element 1 {can't set "alias(k)": variable isn't array} {TCL LOOKUP VARNAME alias}
+top-element-empty 1 {can't array set "alias": variable isn't array} {TCL WRITE ARRAY}
+top-scalar 1 {can't set "set(k)": variable isn't array} {TCL LOOKUP VARNAME set}
+top-scalar-empty 1 {can't array set "set": variable isn't array} {TCL WRITE ARRAY}
+element-name 1 {can't set "b(k)": variable isn't array} {TCL LOOKUP VARNAME b(k)}
+element-not-promoted 0 {0 {}} {}
+rejected-odd 0 {1 1} {}
+rejected-open 0 {1 1} {}
+namespace-full 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-full 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-open 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-full 1 {can't access "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+trace q {} array 0
+traced-set 0 {} {}
+traced-set-count 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+traced-size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+traced-anymore 1 {wrong # args: should be "array anymore arrayName searchId"} {TCL WRONGARGS}
+==== 9.1 stdin ====
+bare 1 {wrong # args: should be "array subcommand ?arg ...?"} {TCL WRONGARGS}
+unknown-alone 1 {unknown or ambiguous subcommand "bogus": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND bogus}
+unknown 1 {unknown or ambiguous subcommand "bogus": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND bogus}
+ambiguous 1 {unknown or ambiguous subcommand "s": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND s}
+empty-member 1 {unknown or ambiguous subcommand "": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND {}}
+set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-alone 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-dynamic 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+set-prefix 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+exists-alone 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+exists 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+size-dynamic 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+names-alone 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+names 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+get 1 {wrong # args: should be "array get arrayName ?pattern?"} {TCL WRONGARGS}
+unset 1 {wrong # args: should be "array unset arrayName ?pattern?"} {TCL WRONGARGS}
+statistics 1 {wrong # args: should be "array statistics arrayName"} {TCL WRONGARGS}
+startsearch 1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
+anymore 1 {wrong # args: should be "array anymore arrayName searchId"} {TCL WRONGARGS}
+donesearch 1 {wrong # args: should be "array donesearch arrayName searchId"} {TCL WRONGARGS}
+nextelement 1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+for 1 {wrong # args: should be "array for {key value} arrayName script"} {TCL WRONGARGS}
+default 1 {wrong # args: should be "array default option arrayName ?value?"} {TCL WRONGARGS}
+default-set 1 {wrong # args: should be "::tcl::array::default set arrayName value"} {TCL WRONGARGS}
+default-dynamic 1 {wrong # args: should be "array default set arrayName value"} {TCL WRONGARGS}
+default-get 1 {wrong # args: should be "::tcl::array::default get arrayName"} {TCL WRONGARGS}
+default-exists 1 {wrong # args: should be "::tcl::array::default exists arrayName"} {TCL WRONGARGS}
+default-unset 1 {wrong # args: should be "::tcl::array::default unset arrayName"} {TCL WRONGARGS}
+global 1 {wrong # args: should be "::array subcommand ?arg ...?"} {TCL WRONGARGS}
+global-set 1 {wrong # args: should be "::array set arrayName list"} {TCL WRONGARGS}
+global-exists 1 {wrong # args: should be "::array exists arrayName"} {TCL WRONGARGS}
+member-set 1 {wrong # args: should be "::tcl::array::set arrayName list"} {TCL WRONGARGS}
+member-exists 1 {wrong # args: should be "::tcl::array::exists arrayName"} {TCL WRONGARGS}
+member-names 1 {wrong # args: should be "::tcl::array::names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+member-get 1 {wrong # args: should be "::tcl::array::get arrayName ?pattern?"} {TCL WRONGARGS}
+member-anymore 1 {wrong # args: should be "::tcl::array::anymore arrayName searchId"} {TCL WRONGARGS}
+member-for 1 {wrong # args: should be "::tcl::array::for {key value} arrayName script"} {TCL WRONGARGS}
+member-default 1 {wrong # args: should be "::tcl::array::default set arrayName value"} {TCL WRONGARGS}
+renamed-set 1 {wrong # args: should be "vector set arrayName list"} {TCL WRONGARGS}
+renamed-size 1 {wrong # args: should be "vector size arrayName"} {TCL WRONGARGS}
+proc-set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+proc-exists 1 {wrong # args: should be "array exists arrayName"} {TCL WRONGARGS}
+proc-default 1 {wrong # args: should be "::tcl::array::default set arrayName value"} {TCL WRONGARGS}
+proc-value-set 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+proc-value-size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+element-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+element-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+element-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+element-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+element-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+scalar-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+scalar-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+scalar-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-literal 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-pairs 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-empty 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-nolist 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-odd 1 {list must have an even number of elements} {TCL ARGUMENT FORMAT}
+linked-odd-list 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-prefix 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-global 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-member 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-dynamic 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-name 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+linked-value 1 {can't array set "a": variable isn't array} {TCL WRITE ARRAY}
+linked-eval 1 {can't set "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+top-element 1 {can't set "alias(k)": variable isn't array} {TCL LOOKUP VARNAME alias}
+top-element-empty 1 {can't array set "alias": variable isn't array} {TCL WRITE ARRAY}
+top-scalar 1 {can't set "set(k)": variable isn't array} {TCL LOOKUP VARNAME set}
+top-scalar-empty 1 {can't array set "set": variable isn't array} {TCL WRITE ARRAY}
+element-name 1 {can't set "b(k)": variable isn't array} {TCL LOOKUP VARNAME b(k)}
+element-not-promoted 0 {0 {}} {}
+rejected-odd 0 {1 1} {}
+rejected-open 0 {1 1} {}
+namespace-full 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-full 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-empty 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+namespace-proc-open 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-full 1 {can't access "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+trace q {} array 0
+traced-set 0 {} {}
+traced-set-count 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
+traced-size 1 {wrong # args: should be "array size arrayName"} {TCL WRONGARGS}
+traced-anymore 1 {wrong # args: should be "array anymore arrayName searchId"} {TCL WRONGARGS}

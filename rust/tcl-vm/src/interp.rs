@@ -13119,12 +13119,12 @@ impl Vm {
         };
         match self.var_arena.get(id).map(crate::vars::VarCell::state) {
             Some(Local::Array(_)) => {}
-            Some(Local::Undefined) => {
+            Some(Local::Undefined) if self.var_arena.element_parent(id).is_none() => {
                 let _ = self
                     .var_arena
                     .replace_state(id, Local::Array(VarTable::new()));
             }
-            Some(Local::Scalar(_)) => {
+            Some(Local::Scalar(_) | Local::Undefined) => {
                 return Err(err_with_code(
                     format!("can't array set \"{name}\": variable isn't array"),
                     "TCL WRITE ARRAY",
@@ -13155,15 +13155,17 @@ impl Vm {
         Ok(())
     }
 
+    /// Whether the namespace a variable of this name would live in exists.
+    pub(crate) fn parent_namespace_exists(&self, name: &str) -> bool {
+        self.var_binding_from(name, self.current_level()).is_some()
+    }
+
     fn ensure_trace_namespace(
         &self,
         written_name: &str,
         resolved_name: &str,
     ) -> Result<(), Completion<Value>> {
-        if self
-            .var_binding_from(resolved_name, self.current_level())
-            .is_none()
-        {
+        if !self.parent_namespace_exists(resolved_name) {
             return Err(err(format!(
                 "can't trace \"{written_name}\": parent namespace doesn't exist"
             )));
