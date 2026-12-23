@@ -1128,7 +1128,7 @@
 8.6	package	tdbcsqlite	tdbc::sqlite3
 8.6	package	tdbcsqlite3	tdbc::sqlite3
 8.6	package	thread	Thread
-9.0	meta	9.0.4	core-9-0-4
+9.0	meta	9.0.5	core-9-0-5
 9.0	math	abs
 9.0	math	acos
 9.0	math	asin
@@ -1811,11 +1811,11 @@
 9.0	command	::zipfs
 9.0	command	::zlib
 9.0	command	::zlib::pkgconfig
-9.0	provided	Tcl	9.0.4	0
+9.0	provided	Tcl	9.0.5	0
 9.0	provided	TclOO	1.3.1	1
-9.0	provided	tcl	9.0.4	0
+9.0	provided	tcl	9.0.5	0
 9.0	provided	tcl::oo	1.3.1	1
-9.0	provided	tcl::tommath	9.0.4	0
+9.0	provided	tcl::tommath	9.0.5	0
 9.0	provided	tcl::zlib	2.0.1	0
 9.0	oo	1.3	1.3.1
 9.0	package	itcl	[incr Tcl]

@@ -424,9 +424,12 @@ impl Vm {
                 Value::string(op),
             ]
         };
-        let mut replacement = None;
-        // Tcl threads a successful leave callback's result to the next
-        // callback, while the traced command's own completion remains `c`.
+        // C saves the interpreter state around each walk and restores it when
+        // no callback fails, so a callback's own errors leave no mark on the
+        // traced command's.
+        let saved_errors = self.saved_error_state();
+        // Most releases thread a successful leave callback's result to the
+        // next callback, while the traced command's own completion remains `c`.
         // The list is intentionally live: when this owner already had a trace
         // at entry, a leave trace added by an enter callback or by the command
         // body joins the current invocation. Removal, deletion and relocation
@@ -435,6 +438,7 @@ impl Vm {
         // traces run. The completion may carry it unowned, where the first
         // reference a callback takes and drops would release it.
         let _held = HeldResult(Some(c.result.clone()));
+        let keep_result = self.runtime_version().leave_traces_keep_command_result();
         let mut trace_result = c.result.clone();
         if let Some(owner) = &ctx.leave_owner
             && let Some(key) = owner.key()
@@ -455,13 +459,16 @@ impl Vm {
                     }
                     if !r.code.is_ok() {
                         self.exec_trace_failed("leave", &command, &r);
-                        replacement = Some(r);
-                        break;
+                        return Some(r);
                     }
-                    trace_result = r.result;
+                    if !keep_result {
+                        trace_result = r.result;
+                    }
                 }
             }
         }
+        // The interpreter-wide walk starts from the command's own result.
+        trace_result = c.result.clone();
         let mut leaving = self.step_scopes_to_fire();
         leaving.reverse();
         for scope in leaving {
@@ -473,13 +480,15 @@ impl Vm {
                     return Some(refused);
                 }
                 if !r.code.is_ok() {
-                    replacement = Some(r);
-                    break;
+                    return Some(r);
                 }
-                trace_result = r.result;
+                if !keep_result {
+                    trace_result = r.result;
+                }
             }
         }
-        replacement
+        self.restore_error_state(saved_errors);
+        None
     }
 
     /// A cloned trace snapshot may outlive an earlier callback removing its

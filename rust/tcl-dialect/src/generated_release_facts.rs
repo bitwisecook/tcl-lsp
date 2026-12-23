@@ -1127,8 +1127,8 @@ pub(crate) const RELEASE_FACTS: &[ReleaseFacts] = &[
         native_c_version: tcl_core_types::NativeCVersion::V9_0,
         version_string: "9.0",
         profile_name: "tcl9.0",
-        patchlevel: "9.0.4",
-        source_tag: "core-9-0-4",
+        patchlevel: "9.0.5",
+        source_tag: "core-9-0-5",
         math_functions: &[
             "abs",
             "acos",
@@ -1818,24 +1818,24 @@ pub(crate) const RELEASE_FACTS: &[ReleaseFacts] = &[
             "::zlib::pkgconfig",
         ],
         provided_packages: &[
-            ("Tcl", "9.0.4", false),
+            ("Tcl", "9.0.5", false),
             ("TclOO", "1.3.1", true),
-            ("tcl", "9.0.4", false),
+            ("tcl", "9.0.5", false),
             ("tcl::oo", "1.3.1", true),
-            ("tcl::tommath", "9.0.4", false),
+            ("tcl::tommath", "9.0.5", false),
             ("tcl::zlib", "2.0.1", false),
         ],
         core_packages: &[
             crate::CorePackage {
                 role: crate::CorePackageRole::InterpreterRelease,
                 name: "Tcl",
-                version: "9.0.4",
+                version: "9.0.5",
                 ifneeded_stub: false,
             },
             crate::CorePackage {
                 role: crate::CorePackageRole::InterpreterRelease,
                 name: "tcl",
-                version: "9.0.4",
+                version: "9.0.5",
                 ifneeded_stub: false,
             },
             crate::CorePackage {

@@ -22,8 +22,8 @@ use super::jim::regexp_jim_original;
 use super::original_pattern::{NativeRegexObjects, regexp_native_selected};
 use super::{
     AnalysisMatch, Common, NO_MATCH, RegMatch, RegexEngine, RegexError, RegexFailure, RegexFlags,
-    RegexpPrecision, RegexpResult, Run, decode_utf8, discard_regexp_result, regexp_notbol_at,
-    resolve_start_checked, wrong_args,
+    RegexpPrecision, RegexpResult, Run, SearchFrom, decode_utf8, discard_regexp_result,
+    regexp_notbol_at, resolve_start_checked, search_is_spent, wrong_args,
 };
 use crate::error::CmdError;
 use crate::index::NativeIndexOps;
@@ -511,9 +511,12 @@ where
     let mut all_count: i64 = i64::from(c.all);
     let mut inline_items: Vec<O::IndexKeyOwner> = Vec::new();
 
+    let start = offset;
     loop {
-        let notbol = regexp_notbol_at(&cps, offset, version);
-        let answer = run.exec::<E>(&re, &cps, offset, notbol);
+        let from = SearchFrom::resumed(&cps, start, offset, version, |at| {
+            regexp_notbol_at(&cps, at, version)
+        });
+        let answer = run.exec::<E>(&re, &cps, from);
         if let RegexpPrecision::Declined(decline) = answer {
             return Err(RegexpRunError::Regex(RegexFailure::Declined(decline)));
         }
@@ -557,7 +560,7 @@ where
             offset += 1; // zero-length match: always advance to avoid looping
         }
         all_count += 1;
-        if offset >= char_len {
+        if search_is_spent(offset, char_len, version) {
             break;
         }
     }

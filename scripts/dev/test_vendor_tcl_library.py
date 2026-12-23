@@ -77,11 +77,11 @@ class VendorTests(unittest.TestCase):
             {"path": "a.tcl", "sha256": "aa", "embedded": True},
             {"path": "license.terms", "sha256": "ll", "embedded": False},
         ]
-        base = vendor.revision("9.0.4", "1" * 40, files)
+        base = vendor.revision("9.0.5", "1" * 40, files)
         changed_licence = [files[0], {**files[1], "sha256": "xx"}]
         changed_file = [{**files[0], "sha256": "ab"}, files[1]]
-        self.assertEqual(base, vendor.revision("9.0.4", "1" * 40, changed_licence))
-        self.assertNotEqual(base, vendor.revision("9.0.4", "1" * 40, changed_file))
+        self.assertEqual(base, vendor.revision("9.0.5", "1" * 40, changed_licence))
+        self.assertNotEqual(base, vendor.revision("9.0.5", "1" * 40, changed_file))
 
     def test_every_vendored_manifest_states_its_own_revision(self):
         for patchlevel, commit in vendor.RELEASES.items():

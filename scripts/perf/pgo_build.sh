@@ -8,7 +8,7 @@
 # every benchmark in scripts/perf/interp/ in both engines.
 #
 # Needs the toolchain's llvm-profdata (`rustup component add llvm-tools`) and
-# libtommath (TCL_TOMMATH_DIR, default tmp/tcl9.0.4/libtommath). A profile is
+# libtommath (TCL_TOMMATH_DIR, default tmp/tcl9.0.5/libtommath). A profile is
 # only valid for the target it was collected on, so this builds the host only.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -16,7 +16,7 @@ mkdir -p "$1"
 out=$(cd "$1" && pwd)
 iterations=${PGO_TRAIN_ITERATIONS:-20000}
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target-pgo}"
-export TCL_TOMMATH_DIR="${TCL_TOMMATH_DIR:-$root/tmp/tcl9.0.4/libtommath}"
+export TCL_TOMMATH_DIR="${TCL_TOMMATH_DIR:-$root/tmp/tcl9.0.5/libtommath}"
 test -f "$TCL_TOMMATH_DIR/tommath.h" || { echo "libtommath not found at $TCL_TOMMATH_DIR" >&2; exit 1; }
 profdata=$(find "$(rustc --print sysroot)/lib/rustlib" -name llvm-profdata -type f | head -n 1)
 test -n "$profdata" || { echo "llvm-profdata not found: rustup component add llvm-tools" >&2; exit 1; }

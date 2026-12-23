@@ -41,7 +41,7 @@ import re
 import sys
 from dataclasses import dataclass, field
 
-RELEASES = ["8.4.20", "8.5.19", "8.6.18", "9.0.4", "9.1.0"]
+RELEASES = ["8.4.20", "8.5.19", "8.6.18", "9.0.5", "9.1.0"]
 
 KEYWORDS = frozenset(
     [

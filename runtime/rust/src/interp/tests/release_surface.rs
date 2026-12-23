@@ -537,7 +537,7 @@ fn build_info_follows_the_pinned_release() {
     use tcl_dialect::TclVersion;
 
     for (version, patchlevel, short) in [
-        (TclVersion::V9_0, &b"9.0.4"[..], &b"9.0"[..]),
+        (TclVersion::V9_0, &b"9.0.5"[..], &b"9.0"[..]),
         (TclVersion::V9_1, &b"9.1.0"[..], &b"9.1"[..]),
     ] {
         leak_free(|i| {

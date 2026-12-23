@@ -1451,11 +1451,11 @@ test-rust: ## Run Rust workspace tests + the native-server lsp_e2e suite (skip w
 SCAN_BUDGET_SERVER ?= $(ROOT)target/$(PROFILE)/tcl-lsp-server
 SCAN_BUDGET = python3 $(ROOT)scripts/perf/scan_budget.py --server "$(SCAN_BUDGET_SERVER)"
 
-scan-budget: scan-budget-tk ## Gate cold-scan CPU and RSS on Tk 9.0.4 (SCAN_BUDGET_SERVER=path)
+scan-budget: scan-budget-tk ## Gate cold-scan CPU and RSS on Tk 9.0.5 (SCAN_BUDGET_SERVER=path)
 
-scan-budget-tk: ## Gate cold-scan CPU and RSS on tmp/tk9.0.4
-	@test -d $(ROOT)tmp/tk9.0.4 || { echo "ERROR: tmp/tk9.0.4 missing; run .claude/skills/fetch-tcl-source/fetch_tcl_source.sh tk90"; exit 1; }
-	@$(SCAN_BUDGET) --root $(ROOT)tmp/tk9.0.4 --open $(ROOT)tmp/tk9.0.4/library/text.tcl \
+scan-budget-tk: ## Gate cold-scan CPU and RSS on tmp/tk9.0.5
+	@test -d $(ROOT)tmp/tk9.0.5 || { echo "ERROR: tmp/tk9.0.5 missing; run .claude/skills/fetch-tcl-source/fetch_tcl_source.sh tk90"; exit 1; }
+	@$(SCAN_BUDGET) --root $(ROOT)tmp/tk9.0.5 --open $(ROOT)tmp/tk9.0.5/library/text.tcl \
 		--max-cpu 450 --max-rss-gb 5.5 --max-wall 360
 
 scan-budget-tcllib: ## Cold-scan CPU and RSS on tmp/tcllib-2.0 against 1.5x v2.2.6 (not yet met)
@@ -2988,7 +2988,10 @@ RUNTIME_RUST_DIR := $(ROOT)runtime/rust
 # (`src/engine.rs`) and runs its tests (`tests/engine.rs`) beside the rest.
 runtime-rust-test: ## Run the Rust runtime port's cargo test (leak round-trip + unit/parse/eval suite)
 	@set -eu; \
-	tommath="$${TCL_TOMMATH_DIR:-$(ROOT)tmp/tcl9.0.4/libtommath}"; \
+	. "$(ROOT)scripts/dev/tcl-reference-toolchains.sh"; \
+	tcl_reference_load_toolchains "$(ROOT)"; \
+	patchlevel="$$(tcl_reference_patchlevel 9.0)"; \
+	tommath="$${TCL_TOMMATH_DIR:-$(ROOT)tmp/tcl$$patchlevel/libtommath}"; \
 	if [ ! -f "$$tommath/tommath.h" ]; then \
 		echo "ERROR: semantic runtime tests require libtommath at $$tommath" >&2; \
 		echo "Fetch it with: make ensure-tcl90-reference" >&2; \
@@ -3000,7 +3003,7 @@ runtime-rust-test: ## Run the Rust runtime port's cargo test (leak round-trip + 
 # out, so the paths shipped binaries take need a run of their own.
 runtime-rust-test-release: ## Run the Rust runtime port's cargo test in the release profile
 	@set -eu; \
-	tommath="$${TCL_TOMMATH_DIR:-$(ROOT)tmp/tcl9.0.4/libtommath}"; \
+	tommath="$${TCL_TOMMATH_DIR:-$(ROOT)tmp/tcl9.0.5/libtommath}"; \
 	if [ ! -f "$$tommath/tommath.h" ]; then \
 		echo "ERROR: semantic runtime tests require libtommath at $$tommath" >&2; \
 		echo "Fetch it with: make ensure-tcl90-reference" >&2; \
@@ -3015,7 +3018,7 @@ runtime-rust-test-release: ## Run the Rust runtime port's cargo test in the rele
 #
 # Forcing absence takes two things, per `locate_libtommath()` in build.rs:
 # unset $$TCL_TOMMATH_DIR (never pass it, unlike the target above) AND make
-# sure its fallback path — tmp/tcl9.0.4/libtommath — does not exist, since the
+# sure the pinned Tcl 9.0 libtommath directory does not exist, since the
 # build script probes that path itself when the variable is unset. On a fresh
 # checkout that never fetched the tree (the normal CI shape: this target runs
 # BEFORE the Tcl-source fetch step) the fallback path is simply absent
@@ -3026,7 +3029,10 @@ runtime-rust-test-release: ## Run the Rust runtime port's cargo test in the rele
 # offline.
 runtime-rust-test-no-tommath: ## Run the Rust runtime port's cargo test with libtommath deliberately absent (the no-bignum/no-expr fallback build)
 	@set -eu; \
-	tommath_dir="$(ROOT)tmp/tcl9.0.4/libtommath"; \
+	. "$(ROOT)scripts/dev/tcl-reference-toolchains.sh"; \
+	tcl_reference_load_toolchains "$(ROOT)"; \
+	patchlevel="$$(tcl_reference_patchlevel 9.0)"; \
+	tommath_dir="$(ROOT)tmp/tcl$$patchlevel/libtommath"; \
 	hidden="$${tommath_dir}.hidden-for-no-tommath-test"; \
 	restore() { \
 		if [ -d "$$hidden" ]; then \
@@ -3043,7 +3049,7 @@ runtime-rust-test-no-tommath: ## Run the Rust runtime port's cargo test with lib
 
 runtime-rust-test-no-tommath-capability: ## Test original scalar caches and missing-bignum refusal with strict actual TomMath absence
 	@set -eu; \
-	tommath_dir="$(ROOT)tmp/tcl9.0.4/libtommath"; \
+	tommath_dir="$(ROOT)tmp/tcl9.0.5/libtommath"; \
 	hidden="$${tommath_dir}.hidden-for-no-tommath-test"; \
 	if [ -e "$$hidden" ] || [ -L "$$hidden" ]; then echo "ERROR: existing hidden TomMath tree: $$hidden" >&2; exit 1; fi; \
 	moved=false; \

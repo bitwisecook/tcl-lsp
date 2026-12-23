@@ -12,7 +12,7 @@ mkdir -p "$2"
 out=$(cd "$2" && pwd)
 export CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$checkout/target}"
-tommath="${TCL_TOMMATH_DIR:-$checkout/tmp/tcl9.0.4/libtommath}"
+tommath="${TCL_TOMMATH_DIR:-$checkout/tmp/tcl9.0.5/libtommath}"
 test -f "$tommath/tommath.h" || { echo "libtommath not found at $tommath" >&2; exit 1; }
 (cd "$checkout" && cargo build --release -p tcl-vm-cli)
 cp "$CARGO_TARGET_DIR/release/tclvm" "$out/tclvm"

@@ -44,6 +44,8 @@ const OBSERVATIONS: &[&str] = &[
     "expr-comments",
     "namespace-fallback",
     "regex-z-anchor",
+    "regex-initial-subject",
+    "leave-trace-command-result",
     "uplevel-plus",
     "uplevel-negative",
     "upvar-parity",
@@ -289,6 +291,11 @@ fn render_policy(rows: &Observations, text: &mut String) -> Result<()> {
     for (field, key) in [
         ("namespace_var_global_fallback", "namespace-fallback"),
         ("regex_z_anchor", "regex-z-anchor"),
+        ("regex_keeps_initial_subject", "regex-initial-subject"),
+        (
+            "leave_traces_keep_command_result",
+            "leave-trace-command-result",
+        ),
     ] {
         writeln!(text, "{field}: {},", boolean(rows, key)?)?;
     }

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Standalone-runtime `array` trace conformance against the pinned Tcl 9.0.4
+//! Standalone-runtime `array` trace conformance against the pinned Tcl 9.0.5
 //! interpreter and upstream `trace.test` definitions.
 
 use std::path::{Path, PathBuf};
@@ -38,15 +38,15 @@ fn strict_oracles() -> bool {
     std::env::var_os("TCL_LSP_REQUIRE_ALL_TCL_ORACLES").is_some()
 }
 
-fn tcl_9_0_4() -> Option<TclSourceTree> {
+fn tcl_9_0_5() -> Option<TclSourceTree> {
     let tree = locate_source_tree(&repository_root(), TclVersion::V9_0, None)
         .expect("locate the pinned Tcl 9.0 source tree");
     assert!(
         !strict_oracles() || tree.is_some(),
-        "required Tcl 9.0.4 source tree is absent"
+        "required Tcl 9.0.5 source tree is absent"
     );
     let tree = tree?;
-    assert_eq!(tree.patchlevel, "9.0.4", "exact Tcl oracle pin");
+    assert_eq!(tree.patchlevel, "9.0.5", "exact Tcl oracle pin");
     Some(tree)
 }
 
@@ -54,19 +54,19 @@ fn run_oracle(tree: &TclSourceTree, source: &str) -> Option<String> {
     if !tree.root.join("unix/tclsh").is_file() {
         assert!(
             !strict_oracles(),
-            "required Tcl 9.0.4 source-built interpreter is absent"
+            "required Tcl 9.0.5 source-built interpreter is absent"
         );
         eprintln!(
-            "skipping Tcl 9.0.4 oracle: {} has no built unix/tclsh",
+            "skipping Tcl 9.0.5 oracle: {} has no built unix/tclsh",
             tree.root.display()
         );
         return None;
     }
     Some(
         run_script_from_source_tree(tree, TclVersion::V9_0, source.as_bytes())
-            .expect("run Tcl 9.0.4 oracle")
+            .expect("run Tcl 9.0.5 oracle")
             .strict_text()
-            .expect("Tcl 9.0.4 oracle succeeds"),
+            .expect("Tcl 9.0.5 oracle succeeds"),
     )
 }
 
@@ -109,7 +109,7 @@ fn runtime_tcltest_result(tree: &TclSourceTree, sheet: &str) -> Option<String> {
     assert_eq!(
         interp.init_library(),
         Code::Ok,
-        "real Tcl 9.0.4 init.tcl failed: {}",
+        "real Tcl 9.0.5 init.tcl failed: {}",
         String::from_utf8_lossy(&interp.result_bytes())
     );
     let code = interp.eval_str(sheet.as_bytes());
@@ -120,8 +120,8 @@ fn runtime_tcltest_result(tree: &TclSourceTree, sheet: &str) -> Option<String> {
 
 #[test]
 fn upstream_trace_1_11_through_1_14_pass_through_real_tcltest_startup() {
-    let Some(tree) = tcl_9_0_4() else {
-        eprintln!("skipping: Tcl 9.0.4 source tree is not installed");
+    let Some(tree) = tcl_9_0_5() else {
+        eprintln!("skipping: Tcl 9.0.5 source tree is not installed");
         return;
     };
     let source = std::fs::read_to_string(tree.tests_dir().join("trace.test"))
@@ -152,7 +152,7 @@ fn upstream_trace_1_11_through_1_14_pass_through_real_tcltest_startup() {
     if let Some(oracle) = oracle {
         assert!(
             oracle.ends_with(SUMMARY),
-            "unexpected Tcl 9.0.4 result: {oracle:?}"
+            "unexpected Tcl 9.0.5 result: {oracle:?}"
         );
     }
     assert_eq!(
@@ -185,8 +185,8 @@ fn array_get_reads_candidates_through_the_shared_trace_contract() {
         {calls {x traced} {x traced}}";
 
     assert_eq!(runtime_result(&sheet), expected);
-    if let Some(oracle) = tcl_9_0_4().and_then(|tree| oracle_result(&tree, &sheet)) {
-        assert_eq!(oracle, expected, "Tcl 9.0.4 array-get trace oracle");
+    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, &sheet)) {
+        assert_eq!(oracle, expected, "Tcl 9.0.5 array-get trace oracle");
     }
 }
 
@@ -218,8 +218,8 @@ set out $rows
         {trace 0 after 0 {TCL READ VARNAME}}";
 
     assert_eq!(runtime_result(sheet), expected);
-    if let Some(oracle) = tcl_9_0_4().and_then(|tree| oracle_result(&tree, sheet)) {
-        assert_eq!(oracle, expected, "Tcl 9.0.4 completion-state oracle");
+    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, sheet)) {
+        assert_eq!(oracle, expected, "Tcl 9.0.5 completion-state oracle");
     }
 }
 
@@ -237,8 +237,8 @@ fn control_commands_apply_the_tcl9_completion_option_scope_matrix() {
         {0 0 {}} {0 0 {}} {0 0 {}}";
 
     assert_eq!(runtime_result(&sheet), expected);
-    if let Some(oracle) = tcl_9_0_4().and_then(|tree| oracle_result(&tree, &sheet)) {
-        assert_eq!(oracle, expected, "Tcl 9.0.4 completion-scope oracle");
+    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, &sheet)) {
+        assert_eq!(oracle, expected, "Tcl 9.0.5 completion-scope oracle");
     }
 }
 
@@ -252,8 +252,8 @@ fn alias_wrappers_begin_a_fresh_completion_option_scope() {
         {switch 0 inside 0}} {0 inside 0} {0 value BAR}";
 
     assert_eq!(runtime_result(&sheet), expected);
-    if let Some(oracle) = tcl_9_0_4().and_then(|tree| oracle_result(&tree, &sheet)) {
-        assert_eq!(oracle, expected, "Tcl 9.0.4 alias completion-scope oracle");
+    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, &sheet)) {
+        assert_eq!(oracle, expected, "Tcl 9.0.5 alias completion-scope oracle");
     }
 }
 
@@ -277,8 +277,8 @@ list $ya $yb $ra $rb
 
 #[test]
 fn upstream_trace_5_1_passes_through_real_tcltest_startup() {
-    let Some(tree) = tcl_9_0_4() else {
-        eprintln!("skipping: Tcl 9.0.4 source tree is not installed");
+    let Some(tree) = tcl_9_0_5() else {
+        eprintln!("skipping: Tcl 9.0.5 source tree is not installed");
         return;
     };
     let source = std::fs::read_to_string(tree.tests_dir().join("trace.test"))
@@ -311,7 +311,7 @@ fn upstream_trace_5_1_passes_through_real_tcltest_startup() {
     if let Some(oracle) = oracle {
         assert!(
             oracle.ends_with(SUMMARY),
-            "unexpected Tcl 9.0.4 result: {oracle:?}"
+            "unexpected Tcl 9.0.5 result: {oracle:?}"
         );
     }
     assert_eq!(
@@ -360,7 +360,7 @@ fn validation_precedes_array_traces_at_the_same_boundaries_as_tcl() {
          {default-prefix 0 1 {{a {} array}}} {unknown 1 0 {}}";
 
     assert_eq!(runtime_result(sheet), expected);
-    if let Some(oracle) = tcl_9_0_4().and_then(|tree| oracle_result(&tree, sheet)) {
+    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, sheet)) {
         assert_eq!(oracle, expected);
     }
 }
@@ -382,7 +382,7 @@ fn validation_errors_preserve_tcl_9_structured_codes() {
          {default-bad-option {TCL LOOKUP INDEX option bogus}}";
 
     assert_eq!(runtime_result(sheet), expected);
-    if let Some(oracle) = tcl_9_0_4().and_then(|tree| oracle_result(&tree, sheet)) {
+    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, sheet)) {
         assert_eq!(oracle, expected);
     }
 }

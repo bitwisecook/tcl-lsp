@@ -1473,7 +1473,7 @@ A bytecode interpreter that compiles and executes Tcl scripts using the
 compiler pipeline, with an interactive REPL and disassembly mode.  Supports
 TclOO classes (constructors, destructors, methods, mixins, filters, private
 variables), namespaces, coroutine-free control flow, and 85% conformance
-against Tcl 9.0.4 native test suites.
+against Tcl 9.0.5 native test suites.
 
 Runtime bytecode carries its dialect, command-table, and compiler-service
 provenance. Replacing the compiler or dialect invalidates cached eval modules;
@@ -2156,7 +2156,7 @@ see the [smoke fallback note](docs/kcs/kcs-issue-smoke-fallback-does-not-match-n
 Tcl VM conformance work uses the shared C Tcl oracle harness. See
 **[How to run the C tcltest suite through the bytecode VM](docs/kcs/kcs-howto-run-tcltest-bundles.md)**;
 for example, a narrow Tcl 9 comparison is `cargo xtask tcltest-sweep --backend
-both --tcl-root ~/src/tcl9.0.4 --stem parse --match 'parse-18.*'`.
+both --tcl-root ~/src/tcl9.0.5 --stem parse --match 'parse-18.*'`.
 
 ## Acknowledgements
 

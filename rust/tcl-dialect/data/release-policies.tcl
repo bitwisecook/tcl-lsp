@@ -13,6 +13,16 @@ puts "expr-comments\t[expr {![catch {expr {1 # comment}}]}]"
 set ::release_fact_global 1
 puts "namespace-fallback\t[expr {![catch {namespace eval ::release_fact_namespace {set release_fact_global}}]}]"
 puts "regex-z-anchor\t[expr {![catch {regexp {a\z} a}]}]"
+puts "regex-initial-subject\t[expr {[regexp -all {\m\w} {ab cd}] == 2}]"
+if {[catch {
+    proc ::release_fact_target {} {return original}
+    proc ::release_fact_leave {command code result op} {lappend ::release_fact_leaves $result; return callback}
+    proc ::release_fact_later {command code result op} {lappend ::release_fact_leaves $result}
+    trace add execution ::release_fact_target leave ::release_fact_leave
+    trace add execution ::release_fact_target leave ::release_fact_later
+    ::release_fact_target
+}]} {set ::release_fact_leaves {}}
+puts "leave-trace-command-result\t[string equal $::release_fact_leaves {original original}]"
 proc ::release_fact_frame {} {
     set marker present
     puts "uplevel-plus\t[expr {![catch {uplevel +0 {set marker}}]}]"

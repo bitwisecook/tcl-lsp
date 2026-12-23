@@ -21,7 +21,7 @@ import pathlib
 import re
 import sys
 
-RELEASES = ["8.4.20", "8.5.19", "8.6.18", "9.0.4", "9.1.0"]
+RELEASES = ["8.4.20", "8.5.19", "8.6.18", "9.0.5", "9.1.0"]
 
 # Widget command -> (source file, candidate table names). The frame family
 # chains its own table to `commonOptSpec`, so both contribute.

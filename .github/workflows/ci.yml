@@ -497,7 +497,7 @@ jobs:
           components: clippy, rustfmt
           cache-key: rust-check-${{ matrix.part }}
 
-      - name: Fetch pinned Tcl 9.0.4 TomMath sources
+      - name: Fetch pinned Tcl 9.0.5 TomMath sources
         timeout-minutes: 16
         if: needs.channel.outputs.prerelease != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
         run: |
@@ -507,7 +507,7 @@ jobs:
             test "$(df -PB1 "$mount" | awk 'NR==2 {print $4}')" -ge 2147483648
           done
           timeout --signal=TERM --kill-after=20s 900s bash .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
           for mount in "$GITHUB_WORKSPACE" "$RUNNER_TEMP"; do
             test "$(df -PB1 "$mount" | awk 'NR==2 {print $4}')" -ge 2147483648
           done
@@ -2050,12 +2050,12 @@ jobs:
       # the `::tcl::mathfunc`/`mathop` ensembles.  The suite would still be
       # green while covering far less than it appears to.
       # `make runtime-rust-test` passes the directory explicitly.
-      - name: Fetch the Tcl 9.0.4 source (libtommath)
+      - name: Fetch the Tcl 9.0.5 source (libtommath)
         if: needs.channel.outputs.runtime_rust_changed == 'true' && needs.channel.outputs.already_green != 'true'
         run: |
           set -euo pipefail
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
 
       # The shared make target, so a contributor reproducing a failure runs
       # the identical locked command CI ran.
@@ -2082,7 +2082,7 @@ jobs:
   # missing dimension of the toolchain is a hard failure instead of a skip, so
   # the job cannot silently revert to reporting green for nothing.
   #
-  # The Tcl 9.0.4 source is fetched for libtommath: `runtime/rust`'s build
+  # The Tcl 9.0.5 source is fetched for libtommath: `runtime/rust`'s build
   # script degrades *silently* to a bignum-less runtime without it, and the
   # link then fails with a missing-output diff that reads like a codegen
   # regression rather than a missing dependency.
@@ -2147,12 +2147,12 @@ jobs:
 
       # libtommath.  Fetched through the same helper contributors use, so CI
       # and a developer checkout resolve the identical tree.
-      - name: Fetch the Tcl 9.0.4 source (libtommath)
+      - name: Fetch the Tcl 9.0.5 source (libtommath)
         if: needs.channel.outputs.docs_only != 'true'
         run: |
           set -euo pipefail
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
 
       # `runtime/rust/include/tcl.h` held to both of its hosts: the wasm32
       # compiles need wasi-sdk, so with the toolchain required a missing
