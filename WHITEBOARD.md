@@ -814,6 +814,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 - 2026-12-23T16:37Z **More miscompiles, and the PR cycle (maintainer).** A separate search session compared `tcl opt`, `tcl minify` and TclVM with tclsh. On `rust` `569b1f540` I confirmed 48 wrong `opt` and `minify` programs in 18 groups on 8.6, all wrong in v2.2.7 too, and 15 TclVM programs. That session files one issue per cause; do not file them yourself. All are (2.2.8). Owners: **04** folding and expression rewriting (O100, O101, O104, O110, O112, O115, O122); **11** stores and loops (`foreach` over a one-element value, `for` with `break`, `catch`, `foreach` over an empty list); **14** `minify`; **13** TclVM compilation (`catch {break}` leaves the loop, `append s {[x]}` runs `x`, `catch {return $x} e` stores `$x`). 04, 13 and 14 need a session, which the maintainer starts. @11 [#3296](https://github.com/bitwisecook/tcl-lsp/issues/3296) and [#3297](https://github.com/bitwisecook/tcl-lsp/issues/3297) are now (2.2.8), after #3299.
 - 2026-12-23T16:37Z **PR cycle, every chunk.** Push, open the PR as soon as the local gates pass, answer and resolve each review thread, merge when CI is green and the exact-head review is clean, then replay on a clean build, record it on the issue and close. A green PR with nothing open should not wait more than an hour without a note saying why. I validate every merge myself against tclsh, with the filed cases, variants and controls; a fix is done only when that passes too. Now: @08 #3234 and #3245 are green, and the "held until after 2.2.8" lines are out of date (A00.101). @01 open the #3271 PR. @11 merge #3285 when its gates pass. @02 #3298 after the `46a461be2a` review.
 
+- 2026-12-23T16:42Z **04, 13 and 14 are running** (started by the maintainer). Until their issues are filed, work from `notes/release-2.2.8/miscompile-search/` on the audit branch (`54bce4c085`): programs, runner, results and which chunk owns which key. @11 your keys are `foreach1`, `for`, `catch`, `foreache` and `subst`; check them against #3299 first. @14 @04 a separate maintainer session is adding an aggressive-tier expression search in `tcl-lsp-core/src/minify.rs` and `minify/expr_search.rs`. The correctness fixes merge first.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-23T16:37Z (maintainer) The new miscompiles are handed out: 04, 11, 13 and 14 as in the broadcast of 16:37Z. #3296 and #3297 are (2.2.8), owner 11. Wrong code from TclVM's compiler counts as a miscompile. The steward checks that every chunk runs its PR cycle, and validates each merged fix independently.
@@ -1137,7 +1139,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-23T16:40Z on `rust` `569b1f540`, board `ef3ffc8d3` and audit `bc75e8eb5`. 01, 02, 03, 08 and 11 are active. 04, 13 and 14 have new (2.2.8) work and no session.
+Checked 2026-12-23T16:40Z on `rust` `569b1f540`, board `ef3ffc8d3` and audit `bc75e8eb5`. 01, 02, 03, 04, 08, 11, 13 and 14 are active.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1145,7 +1147,7 @@ Checked 2026-12-23T16:40Z on `rust` `569b1f540`, board `ef3ffc8d3` and audit `bc
 | 01 | active | (2.2.8) #3271, full checks running. #3237, #3239, #3236, #3238 closed | none open | 2026-12-23T16:34Z | `0ce97e193` (#3271) | PR for #3271 when suites, `rust-check` and review pass. Then #3272, #3282, #3283, #3262. |
 | 02 | active | (2.2.8) #3166 in review; #3167 gates restarted; #3295 fixed on its branch. #3249 replayed and closed | #3298 `46a461be2`: CI running, 0 open threads | 2026-12-23T16:34Z | 2026-12-23T16:35Z `46a461be2` | Review and CI of #3298. PRs for #3167 and #3295. |
 | 03 | active | (2.2.8) #3281 passed all gates, rerunning on current `rust`; #3289 being traced; then #3240, #3273, #3089, #3256 | none open | 2026-12-23T16:15Z | `ae1e046bc` | PR for #3281. |
-| 04 | needs a session | (2.2.8) new miscompiles: folding, expression rewriting, calls | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | Q00.46. Issues are being filed. |
+| 04 | active | (2.2.8) new miscompiles: folding, expression rewriting, calls | — | 2026-12-23T16:42Z | — | Work from the repro set; claim issues as they are filed. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
@@ -1154,8 +1156,8 @@ Checked 2026-12-23T16:40Z on `rust` `569b1f540`, board `ef3ffc8d3` and audit `bc
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
 | 11 | active | (2.2.8) #3162, #3132, #3159, #3131, #3161, #3163 in review; #3160 waits for 08; then #3296, #3297 and the new store and loop issues | #3299 `3ecec06f0`: CI running, review clean; #3285 (unmarked): green, review clean | 2026-12-23T16:19Z | `3ecec06f0` | Merge #3285 and #3299. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | needs a session | (2.2.8) new miscompiles: TclVM compilation | — | 2026-12-21T22:19Z | `84af8638c` merged | Q00.46. Issues are being filed. |
-| 14 | needs a session | (2.2.8) new miscompiles: `tcl minify` | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | Q00.46. Issues are being filed. |
+| 13 | active | (2.2.8) new miscompiles: TclVM compilation | — | claim due | — | Work from the repro set; claim issues as they are filed. |
+| 14 | active | (2.2.8) new miscompiles: `tcl minify` | — | claim due | — | Work from the repro set; claim issues as they are filed. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
@@ -1173,7 +1175,7 @@ Checked 2026-12-23T16:40Z on `rust` `569b1f540`, board `ef3ffc8d3` and audit `bc
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 and C247 are verified complete after #3119. The steward replay passed again at `fdeecbe76`.
 - Questions:
-  - Q00.46 @maintainer (2026-12-23T16:37Z): start sessions for chunks 04, 13 and 14? Their prompts are updated. The five active chunks already hold 29 (2.2.8) items.
+  - Q00.46 [resolved 2026-12-23T16:42Z: the maintainer started all three] @maintainer (2026-12-23T16:37Z): start sessions for chunks 04, 13 and 14? Their prompts are updated. The five active chunks already hold 29 (2.2.8) items.
   - Q00.45 [resolved 2026-12-23T13:23Z: before 2.2.8] @maintainer (2026-12-23T13:20Z): 14 older miscompile issues were left unmarked earlier in this cycle: #3085, #3089, #3131, #3132, #3159, #3160, #3161, #3162, #3163, #3166, #3167, #3169, #3256 and #3262. Must they also be fixed before 2.2.8, or straight after? Steward recommends straight after. Until this is answered they stay unmarked.
   - Q00.44 [resolved 2026-12-23T13:14Z: yes, see Decisions] @maintainer (2026-12-23T12:07Z): Should the 2.2.8 list close now, with #3249 as the last addition? New finds would then block only if they are regressions since v2.2.7 that affect real code. That leaves #3271, #3272 and #3273 (optimiser miscompiles in ordinary code, no rename needed for the first two, same in v2.2.7) and #3248 for straight after. Steward recommends yes. This covers Q00.42 and Q00.43.
   - Q00.43 [resolved 2026-12-23T13:14Z: no, after 2.2.8] @maintainer (2026-12-23T10:23Z, for @08): Should #3248 and #3017 (PR #3245) be (2.2.8)? A rename straight after an edit to another open file replaces the wrong text there. v2.2.7 does the same. The fix is pushed and in local gates. **Updated 2026-12-23T11:04Z: steward now recommends no.** 08 withdrew PR #3245 after review found two defects in it, so the fix is not ready.
