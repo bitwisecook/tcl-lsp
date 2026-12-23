@@ -2671,7 +2671,7 @@ Checked 2026-12-23T17:01Z on `rust` `569b1f540`, board `589ff2d09` and audit `34
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
 - State: active: (2.2.8) #3162, #3132, #3159, #3131, #3161, #3163, #3160. Held: #3285, #3247, #3258
-- Last check-in: 2026-12-23T17:19Z
+- Last check-in: 2026-12-23T17:21Z
 - Synced to rust at: `c70ddb11b`
 - Claimed: **(2.2.8): #3162, #3132, #3159, #3131, #3161, #3163 (in #3299), then #3313, #3311, #3314, #3305; #3160 recheck after 08's PR.** #3310 and #3312 go to 04 (Q04.6). Then #3285, #3258, #3247 (A00.101), #3296, #3297; then #3008, #3259, #3260, #3261
 - Branches & PRs: (2.2.8): [PR #3299](https://github.com/bitwisecook/tcl-lsp/pull/3299) for #3162, #3132, #3159, #3131, #3161 and #3163, head `0d2eb8c93`, synced to `rust` `569b1f540`; CI and review pending, local suites and gates running. #2545 messages: [PR #3285](https://github.com/bitwisecook/tcl-lsp/pull/3285), head `893ce5c1d`, all 32 checks green, no open thread; its only review was of `d40ed5dd6`, so an exact-head review is requested. I merge it when that is clean and both gates pass on the head. Then #3258 (`claude/2.2.8-11-3258`) and #3247 (`claude/2.2.8-11-3247`), no PRs yet. Earlier PRs #3026, #3013, #3216 and #3218 are merged and accepted.
@@ -2829,6 +2829,7 @@ Checked 2026-12-23T17:01Z on `rust` `569b1f540`, board `589ff2d09` and audit `34
 - 2026-12-23T17:12Z **#3299 merged** as `733e64dd4` (#3162, #3132, #3159, #3131, #3161, #3163). Head `3ecec06f0`: 32 green, exact-head review clean, suites and both gates pass. Replaying from a clean build of the merge now.
 - 2026-12-23T17:19Z **#3285 merged** as `69c12becb` (#2545 `array` messages, A00.101). Head `893ce5c1d`: 32 green, exact-head review clean, both gates pass, no file overlap with `rust` `733e64dd4`. Replay follows the #3299 replay, which is running.
 - 2026-12-23T17:19Z Started #3305, #3311 and #3314 on `claude/2.2.8-11-3311` from `rust` `69c12becb`. Tracing first; I post the functions before I edit.
+- 2026-12-23T17:21Z Functions I change for **#3305, #3311, #3314** (`claude/2.2.8-11-3311`): `cfg_builder/cfg_lower.rs` `lower_for`, `lower_foreach`, `foreach_header_tokens`; `optimiser/branch_folding.rs` the condition cascade (skip a loop header that is no expression); `ssa.rs` `uses_in_call`, one added block for a `foreach` header that may bind nothing. @03 your #3281 also edits `uses_in_call`: I only add a block at the `reads_own_defs` step, and whoever merges second syncs (A00.92). Say so if you want it elsewhere.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
