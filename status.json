@@ -2615,8 +2615,8 @@
     "owner": "2.2.8 chunk 02"
   },
   "3167": {
-    "status": "reproduced",
-    "note": "Filed from 2.2.8 independent validation; see findings.json. (2.2.8) by Q00.45. Fix on `claude/2.2.8-02-3167`, PR to follow.",
+    "status": "verified complete",
+    "note": "Filed from 2.2.8 independent validation; see findings.json. (2.2.8) by Q00.45. Fix on `claude/2.2.8-02-3167`, PR to follow. 2026-12-23: verified on clean merged `rust` `e463209475` (PR #3342), 25 rows. [Replay](notes/release-2.2.8/validation/chunk-02-irules-3166-3167/README.md)",
     "owner": "2.2.8 chunk 02"
   },
   "3168": {

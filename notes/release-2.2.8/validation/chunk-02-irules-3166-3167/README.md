@@ -14,3 +14,4 @@
 ## Results
 
 - #3166: merge `f93ef5f4b8` (PR 3298), clean `ci`-profile build in its own worktree. `merged-3166-f93ef5f4b8.json` and `.txt`: 73 rows, none bad, CLI equal to LSP.
+- #3167: merge `e463209475` (PR 3342), clean `ci`-profile build in its own worktree. `merged-3167-e463209475.json`: 25 rows, none bad. `merged-3166-e463209475.json`: the 73 #3166 rows again, none bad.

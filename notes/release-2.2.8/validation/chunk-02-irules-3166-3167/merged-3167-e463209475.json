@@ -1,0 +1,181 @@
+[
+ {
+  "fixture": "3167-called-arr.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-arrset.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-brq.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-catch.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-dictfor.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-elemexpr.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-expr.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-fe2.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-for.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-foreach.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-if.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-incr.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-lappend.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-nest.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-plain.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-quo.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-quoexpr.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-ret.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-set.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-swarm.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-switch.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-swq.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-called-while.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3167-uncalled-braced.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O124"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3167-uncalled-unused.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O124"
+  ],
+  "ok": true
+ }
+]
