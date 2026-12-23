@@ -2303,12 +2303,12 @@ puts [list [catch {expr {int($x || [error no])}} m] $m [catch {expr {int(0 || [e
 
 #[test]
 fn a_switch_keeps_its_result_when_an_arm_substitutes_a_catch() {
-    let script = r#"proc empty {} {foreach i {} {}; if {1} {}; switch -- 1 {a {puts [catch {} e]} default {set x 1}}}
+    let script = r"proc empty {} {foreach i {} {}; if {1} {}; switch -- 1 {a {puts [catch {} e]} default {set x 1}}}
 proc loop {} {foreach i {1 2} {set y $i}; if {1} {}; switch -- a {a {set z [string length [catch {} e]]} default {set x 1}}}
 proc late {} {foreach i {} {}; switch -- b {a {set x [catch {error no} e]} default {set x 2}}}
 puts <[empty]>[loop][late]
-"#;
-    let expected = concat!("<1>12\n",);
+";
+    let expected = "<1>12\n";
     assert_releases(
         &["8.4", "8.5", "8.6", "9.0", "9.1"],
         script,
@@ -2319,7 +2319,7 @@ puts <[empty]>[loop][late]
 
 #[test]
 fn an_unset_switch_subject_logs_the_switch() {
-    let script = r#"proc jump {} {
+    let script = r"proc jump {} {
     foreach n 7 {switch -- $q {a {puts a} default {puts b}}}
 }
 proc table {} {
@@ -2333,7 +2333,7 @@ proc body {} {
     } default {puts b}}
 }
 foreach p {jump table element body} {catch $p; puts $errorInfo}
-"#;
+";
     let expected = concat!(
         "can't read \"q\": no such variable\n",
         "    while executing\n",
@@ -2439,10 +2439,10 @@ incr g2({$i}) 1000; incr g2({[x]}) $n; puts [lsort [array names g2]]
 
 #[test]
 fn dict_for_decodes_its_variable_names() {
-    let script = r#"proc p {} {dict for {b\x41 c} {1 2} {}; lsort [info locals]}
+    let script = r"proc p {} {dict for {b\x41 c} {1 2} {}; lsort [info locals]}
 puts [p]
-"#;
-    let expected = concat!("bA c\n",);
+";
+    let expected = "bA c\n";
     assert_releases(
         &["8.5", "8.6", "9.0", "9.1"],
         script,
