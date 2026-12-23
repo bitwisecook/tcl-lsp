@@ -1418,6 +1418,17 @@ pub(crate) struct EvaluatedCommandSubstitutions {
 impl EvaluatedCommandSubstitutions {
     /// Record `words`, reached as `reach` says, after every command the walk
     /// met before it.
+    /// Mark the commands recovered from position `first` on as ones Tcl may skip.
+    fn protect_from(&mut self, first: usize) {
+        for index in &self.evaluation_order[first..] {
+            let words = match *index {
+                CommandSubstitutionIndex::Ordinary(at) => &self.commands[at],
+                CommandSubstitutionIndex::InFrame(at) => &self.in_frame_commands[at],
+            };
+            self.protected_commands.push(words.clone());
+        }
+    }
+
     fn record(&mut self, reach: Reach, words: Vec<CommandWord>) {
         if reach == Reach::Statement {
             self.evaluation_order
@@ -1659,7 +1670,11 @@ fn walk_text(
         {
             let start = u32::try_from(index.start).ok();
             let base = start.and_then(|start| base?.checked_add(start));
+            let first = out.evaluation_order.len();
             walk_text(&text[index], context, depth + 1, reach, base, out);
+            if context.conditional && reach != Reach::Protected {
+                out.protect_from(first);
+            }
         }
         if token.kind != TokenType::Cmd {
             continue;

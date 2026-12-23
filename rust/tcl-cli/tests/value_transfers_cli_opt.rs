@@ -184,6 +184,9 @@ fn a_write_in_an_array_index_or_a_braced_quote_is_seen_3295() {
         "set z \"{[incr i]}\"; puts $i",
         "if {\"{[incr i]}\" eq {x}} {}; puts $i",
         "puts {$a([incr i])}; puts $i",
+        "puts [expr {[clock seconds] < 0 ? $a([set i 1]) : 0}]; puts $i",
+        "set z [expr {[clock seconds] < 0 && $a([set i 1])}]; puts $i",
+        "if {[clock seconds] < 0 && $a([set i 1])} {}; puts $i",
     ] {
         let source = format!(
             "array set a {{1 1 2 2}}\narray set b {{1 1}}\n\
