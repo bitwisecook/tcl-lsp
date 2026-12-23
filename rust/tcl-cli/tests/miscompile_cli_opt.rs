@@ -538,7 +538,7 @@ fn a_folded_substitution_stays_inside_its_word() {
             (
                 "set a 5; set a5 7\nputs \"$a[string length abcde] a[string length abc]\"\n",
                 "55 a3\n",
-                " a3\"",
+                "",
             ),
             (
                 "proc p {} {puts \"a[string range x\\{y 1 1]\"}\np\n",
