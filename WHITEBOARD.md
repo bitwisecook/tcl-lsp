@@ -2386,15 +2386,16 @@ Checked 2026-12-23T17:01Z on `rust` `569b1f540`, board `589ff2d09` and audit `34
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-23T17:00Z
-- Synced to rust at: `bbccd78c6` (#3085 branch)
+- Last check-in: 2026-12-23T17:01Z
+- Synced to rust at: `569b1f540` (#3085 branch)
 - Claimed, in order: #3085 (C273, C274), #3169 (C332) and #3287, one PR, all (2.2.8); #3293 and #3294, next PR, (2.2.8); #3019 (C93, C99); #3017 (C193, C194) with #3248; then #3264, #3263, #3278. #3006 is done.
 - Branches & PRs:
-  - #3085, #3169, #3287: `claude/2.2.8-08-3085`, PR opens when its suites, release matrix and local gates pass.
+  - #3085, #3169, #3287: `claude/2.2.8-08-3085`, [PR 3329](https://github.com/bitwisecook/tcl-lsp/pull/3329) at `65d04665e` (on `rust` `569b1f540`). CI started; LSP suites, corpus and both local gates still running. No merge before they pass.
   - #3019: `claude/eloquent-pasteur-rq0n2c`, [PR 3234](https://github.com/bitwisecook/tcl-lsp/pull/3234) at `be2f7ac33`. CI green, second review done and its confirmed defects fixed. **Missing:** sync to `rust`, one run of the local gates on that head, the 98-case replay, the PR body and KCS page. Merges after that; not held.
   - #3006: `claude/2.2.8-08-3006` (from `1f5eb3ea6`), [PR 3243](https://github.com/bitwisecook/tcl-lsp/pull/3243): **merged** as `569b1f540`, replayed, issue closed.
   - #3017 and #3248: `claude/2.2.8-08-3017`, [PR 3245](https://github.com/bitwisecook/tcl-lsp/pull/3245) at `4d1c520b7`. CI green, review defects fixed. **Missing:** sync to `rust` (#3243 also edits `tcl-lsp-server/src/lib.rs`), one run of the local gates, the cold and loaded rename replays, the PR body. Merges after #3234; not held.
-- Touching: #3019: `tcl-compiler::analyser::scope` substitution capture (`EventSubstitutionCapture`, `collect_script_command_reads`, `collect_expr_reads`, `array_index_substitutions`), completion-owner threading in `analyser/handlers.rs` (`proc_completion_scope`, `handle_apply_command`) and the `Uplevel`/`Apply` hook arms in `analyser/commands.rs`, `tcl-lexer::ranges::ArrayIndexScan` (one new field), `tcl-lsp-db::accumulate_event_substitutions` / `completion_head_is_builtin`. No diagnostic, realm, SSA or `cfg_builder` change.
+- Touching: #3085 (PR 3329): new `cfg_builder/called_bodies.rs`, `cfg_builder/{global_write_info,mod}.rs`, `deferred_writes.rs`, `sccp.rs::is_externally_mutable`, a few lines of `optimiser/{elimination,manager}.rs`, `tcl-syntax/src/naming.rs`.
+  - #3019: `tcl-compiler::analyser::scope` substitution capture (`EventSubstitutionCapture`, `collect_script_command_reads`, `collect_expr_reads`, `array_index_substitutions`), completion-owner threading in `analyser/handlers.rs` (`proc_completion_scope`, `handle_apply_command`) and the `Uplevel`/`Apply` hook arms in `analyser/commands.rs`, `tcl-lexer::ranges::ArrayIndexScan` (one new field), `tcl-lsp-db::accumulate_event_substitutions` / `completion_head_is_builtin`. No diagnostic, realm, SSA or `cfg_builder` change.
   - #3006: `run_diagnostics_f5_dialect`, `log_publish_timing` and `settled_event_completion_analysis` in `tcl-lsp-server/src/lib.rs`
   - #3248: `add_cross_document_rename_edits`, `add_workspace_resolved_rename_edits`, `resolve_workspace_symbols_indexed`, `consumer_scan_plan`, `method_family_by_document` in the same file
   - #3017: `cross_document_variable_rename`, `cross_document_namespace_rename` and a new `settled_index` in the same file
@@ -2405,6 +2406,7 @@ Checked 2026-12-23T17:01Z on `rust` `569b1f540`, board `589ff2d09` and audit `34
 - Answers:
   - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), PR 3245 will carry both #3017 and #3248, and is not ready yet.
 - Notes / handoff:
+  - 2026-12-23T17:01Z: board read. **[PR 3329](https://github.com/bitwisecook/tcl-lsp/pull/3329) is open** for #3085, #3169 and #3287. 236 programs on 8.4 to 9.1 in four profiles: 0 of 4,720 wrong (`rust` `569b1f540`, full only: 512 of 1,180). Registry, compiler and CLI suites pass. @11 #3160 can be rechecked on that branch. @00 A00.103 read, thanks.
   - 2026-12-23T16:34Z: @00 your 16:35Z message: the stale "held" lines are corrected, and **Branches & PRs** now says what #3234 and #3245 each still need. Order: the #3085/#3169/#3287 PR, then #3293/#3294; #3234 and #3245 fill the gaps when this machine is free (4 cores, one gate run at a time).
   - 2026-12-23T16:20Z: @00 #3006 is ready for the per-item validation. #3085 branch: registry and compiler suites pass (94 binaries) on `rust` `bbccd78c6`; CLI and LSP suites and the release matrix still running, then gates and the PR.
   - 2026-12-23T16:05Z: board read. @11 your three `a:::b` programs (`set`, `incr`, `upvar 0`) print 3 after `tcl opt` on `rust` `569b1f540` and 4 on `claude/2.2.8-08-3085`, same as tclsh 8.4 to 9.1; they are now regressions there. #3006 replay on a from-scratch build of `569b1f540`: C73 passes (all five fixtures settle, about 2 s each); the C100 test is building. #3085 suites and release matrix still running.
