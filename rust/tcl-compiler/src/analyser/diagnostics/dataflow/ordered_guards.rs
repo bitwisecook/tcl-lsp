@@ -32,6 +32,9 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::clause_grammar::{ClauseTiming, LoopPhase};
+use tcl_registry::completion::CompletionCode;
+use tcl_registry::invocation_words::InvocationArguments;
+use tcl_registry::registry::ExactInvocationCompletion;
 use tcl_registry::spec::{CaseListSpec, CommandSpec};
 use tcl_registry::substitution::SubstitutionKinds;
 use tcl_registry::symbol_def::DefinedSymbolKind;
@@ -48,6 +51,7 @@ use crate::analyser::Analyser;
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
 use crate::expr_ast::{BinOp, ExprNode, UnaryOp, expr_text, quoted_string_body};
 use crate::realm::HeadVerdict;
+use crate::registry_invocation::segmented_command_arguments;
 use crate::segmenter::{
     SegmentedCommand, flatten_case_list_clauses, segment_commands_with_offset_and_config,
 };
@@ -1660,7 +1664,64 @@ impl<'a> Guards<'a> {
         }
         for command in self.commands(script, 0) {
             self.command_uses(&command, None, namespace, at, depth, uses);
+            if self.stops(&command, at, depth) {
+                break;
+            }
         }
+    }
+
+    /// Whether nothing after `command` in its script runs: it, or a script it
+    /// is certain to run and does not catch, never completes normally.
+    fn stops(&self, command: &SegmentedCommand, at: u32, depth: u32) -> bool {
+        let Some(head) = command.texts.first() else {
+            return false;
+        };
+        if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+            return false;
+        }
+        let script_stops = |script: &str| {
+            let commands = self.commands(script, 0);
+            commands
+                .iter()
+                .any(|command| self.stops(command, at, depth + 1))
+        };
+        let config = self.analyser.lexer_config();
+        let brackets = (0..command.texts.len())
+            .filter(|&index| command.texts[index].contains('[') && !is_braced(command, index))
+            .flat_map(|index| command_subst_texts_with_config(&command.texts[index], config));
+        if brackets.into_iter().any(|script| script_stops(&script)) {
+            return true;
+        }
+        let spec = self.builtin(head, at);
+        if spec.is_none() {
+            return false;
+        }
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let words = segmented_command_arguments(command);
+        let words = InvocationArguments::structured(&words);
+        let completion = self
+            .registry
+            .exact_invocation_completion_words(head, words, None);
+        let traits = self.registry.call_traits(head, &args);
+        let bodies = self
+            .registry
+            .arg_indices_for_role(head, &args, ArgRole::Body);
+        // A command that runs scripts completes as they do.
+        let leaves = completion.is_some_and(|completion| {
+            completion != ExactInvocationCompletion::Tcl(CompletionCode::Ok)
+        });
+        if traits.contains(Traits::REPLACES_FRAME) || leaves && bodies.is_empty() {
+            return true;
+        }
+        let runs = if traits.contains(Traits::DECLARES_NAMESPACE) {
+            bodies.clone()
+        } else {
+            self.settled(spec, head, &args).1
+        };
+        bodies
+            .iter()
+            .filter(|&index| runs.contains(index) && is_braced(command, index + 1))
+            .any(|&index| script_stops(args[index]))
     }
 
     /// What the anonymous procedure `text` uses.
@@ -1901,6 +1962,9 @@ impl<'a> Guards<'a> {
                     namespace
                 };
                 self.index_script(script, Some(inner), within, depth + 1, out);
+            }
+            if self.stops(&command, head.start(), depth) {
+                break;
             }
         }
     }

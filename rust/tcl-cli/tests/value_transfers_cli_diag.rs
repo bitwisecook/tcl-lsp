@@ -2353,6 +2353,25 @@ fn w210_a_bracketed_script_runs_with_its_command_3144() {
             true,
         ),
         ("TC c 1; expr {1 ? 5 : [TC c [info exists ::x]]}", true),
+        // Nothing after a command that never completes normally runs.
+        ("TC c 1; catch {return; TC c [info exists ::x]}", true),
+        (
+            "TC c 1; catch {set z [error e]; TC c [info exists ::x]}",
+            true,
+        ),
+        (
+            "TC c 0; catch {catch {error e}; TC c [info exists ::x]}",
+            false,
+        ),
+        (
+            "TC c 0; set o ok; catch {return -code $o; TC c [info exists ::x]}",
+            false,
+        ),
+        ("proc p {} {return 1; info exists ::x}; TC c [p]", true),
+        (
+            "switch -- a a {set z 1} default {set z 0}; TC c [info exists x]",
+            false,
+        ),
         ("TC c 1; foreach i {} {TC c [info exists x]}", true),
         ("TC c 1; foreach i {} j 1 {TC c [info exists x]}", false),
         // Whether the bracket runs rests on the rest of the expression.
