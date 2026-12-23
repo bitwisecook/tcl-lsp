@@ -29,6 +29,7 @@ use common::{
     RELEASES, absent_config_home, diagnostics_at, run_tcl, run_tclsh, run_tclsh_file, tclshs_from,
 };
 use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under, statements_of};
+use std::fmt::Write as _;
 use std::path::Path;
 
 #[test]
@@ -295,12 +296,10 @@ fn a_store_does_not_sink_past_a_renamed_increment() {
     }
 }
 
-/// #3235: O125 keeps a store that anything outside its target reads: a later
-/// statement, another arm, an enclosing script or the next loop iteration.
-/// `N` and `A` are the program's own variables: sinks of one name in two
+/// #3235's programs, each with whether O125 may sink its store. `N` and `A`
+/// become variables of the program's own: sinks of one name in two
 /// procedures cancel each other.
-#[test]
-fn a_store_does_not_sink_away_from_another_read() {
+fn sink_programs() -> Vec<(String, bool)> {
     const READ: &str = "if {$x} {puts $N}";
     let after = [
         "while {[incr N] < 44} {puts loop}",
@@ -353,7 +352,7 @@ fn a_store_does_not_sink_away_from_another_read() {
         "set A(k) 41; if {$x} {puts $A(k)}; puts z",
     ]
     .map(str::to_owned);
-    let programs: Vec<(String, bool)> = after
+    after
         .into_iter()
         .chain(elsewhere)
         .map(|body| (body, false))
@@ -365,15 +364,23 @@ fn a_store_does_not_sink_away_from_another_read() {
                 .replace('A', &format!("a{index}"));
             (body, sinks)
         })
-        .collect();
+        .collect()
+}
+
+/// #3235: O125 keeps a store that anything outside its target reads: a later
+/// statement, another arm, an enclosing script or the next loop iteration.
+#[test]
+fn a_store_does_not_sink_away_from_another_read() {
+    let programs = sink_programs();
     let mut source = String::new();
     for (index, (body, _)) in programs.iter().enumerate() {
-        source.push_str(&format!("proc p{index} {{x}} {{{body}}}\n"));
+        let _ = writeln!(source, "proc p{index} {{x}} {{{body}}}");
     }
     for index in 0..programs.len() {
-        source.push_str(&format!(
-            "puts \"{index} [p{index} 0]\"\nputs \"{index} [p{index} 1]\"\n"
-        ));
+        let _ = writeln!(
+            source,
+            "puts \"{index} [p{index} 0]\"\nputs \"{index} [p{index} 1]\""
+        );
     }
     for (series, tclsh) in tclshs_from("8.4") {
         let original = run_tclsh_file(Path::new(&tclsh), &source).expect("run original");
@@ -397,13 +404,13 @@ fn a_store_does_not_sink_away_from_another_read() {
                 .lines()
                 .find(|line| line.starts_with(&format!("proc p{index} ")))
                 .expect("each procedure keeps its line");
-            let sank = [
+            let moved = [
                 format!("{{set n{index} 41; puts $n{index}"),
                 format!("{{set a{index}(k) 41; puts $a{index}(k)"),
             ]
             .iter()
             .any(|sink| proc.contains(sink));
-            assert_eq!(sank, *sinks, "tclsh{series}: {body}\n{proc}");
+            assert_eq!(moved, *sinks, "tclsh{series}: {body}\n{proc}");
         }
         let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
         assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
