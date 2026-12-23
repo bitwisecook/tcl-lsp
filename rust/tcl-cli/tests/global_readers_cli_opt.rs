@@ -135,6 +135,8 @@ fn a_failing_command_writes_the_error_globals() {
             "set errorCode none\ncatch {error boo {} {A B}}\nif {$errorCode eq {none}} {puts bad} else {puts ok}\n",
             "set errorCode 1\ncatch {error boo {} 5}\nputs [expr {$errorCode + 1}]\n",
             "set errorCode none\nif {[catch {error boo {} {A B}}]} {puts $errorCode}\n",
+            "proc p {} {if {[catch {error boo {} {A B}}]} {puts $::errorCode}}\np\n",
+            "proc p {} {while {![catch {error boo {} {A B}}]} {}; puts $::errorCode}\np\n",
         ] {
             rewrite_behaves_alike(source, series, &tclsh);
         }

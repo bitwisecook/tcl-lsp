@@ -315,6 +315,12 @@ fn fold_constant_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         if is_switch_dispatch(condition, cb) {
             continue;
         }
+        if ctx
+            .registry
+            .is_some_and(|registry| catches_an_error(condition, registry))
+        {
+            continue;
+        }
         // The entry test of a rotated `for` shares this word and holds there:
         // a false decision after a pass leaves the word undecided.
         if !cb.value
@@ -366,6 +372,25 @@ fn fold_constant_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             replacement,
         ));
     }
+}
+
+/// Whether `condition` runs a script whose error it catches (`[catch {…}]`).
+/// The error writes `errorInfo` and `errorCode`, so the condition stays though
+/// its value is known (#3355).
+fn catches_an_error(condition: &ExprNode, registry: &tcl_registry::CommandRegistry) -> bool {
+    crate::ir_helpers::expression_command_substitutions(condition, registry, None)
+        .all_commands()
+        .any(|command| {
+            let Some((head, args)) = command.split_first() else {
+                return false;
+            };
+            let args: Vec<&str> = args.iter().map(|word| word.text.as_str()).collect();
+            registry.clause_plan(&head.text, &args).is_some_and(|plan| {
+                plan.clauses
+                    .iter()
+                    .any(|clause| clause.timing == tcl_registry::ClauseTiming::Protected)
+            })
+        })
 }
 
 /// Return `true` when a constant-branch is the synthetic
