@@ -3107,7 +3107,7 @@
     "key": "C382",
     "github_issue": 3337,
     "status": "reproduced",
-    "title": "False W220 (and a missed W210) for a variable read in the array index of a `return` value",
-    "evidence": "Filed by chunk 02 from the independent review of #3295. No program changes meaning. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3337)"
+    "title": "Miscompile and false W220: a variable read in the array index of a `return` value is not counted as read",
+    "evidence": "Filed by chunk 02 from the independent review of #3295. Miscompiles when unreachable code after the `return` returns the same variable (O109), also in v2.2.7; otherwise a wrong hint. Milestone asked in Q02.17. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3337)"
   }
 ]

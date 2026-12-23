@@ -2887,6 +2887,6 @@
   "3337": {
     "status": "reproduced",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by chunk 02 from the independent review of #3295. No program changes meaning. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3337)"
+    "note": "Filed by chunk 02 from the independent review of #3295. Miscompiles when unreachable code after the `return` returns the same variable (O109), also in v2.2.7; otherwise a wrong hint. Milestone asked in Q02.17. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3337)"
   }
 }
