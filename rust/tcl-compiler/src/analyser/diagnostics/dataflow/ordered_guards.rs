@@ -45,7 +45,8 @@ use tcl_syntax::word_rules::WordValueRules;
 
 use super::read_verdict::ReadFrame;
 use crate::analyser::Analyser;
-use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
+use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
+use crate::expr_ast::{BinOp, ExprNode, UnaryOp, expr_text};
 use crate::realm::HeadVerdict;
 use crate::segmenter::{
     SegmentedCommand, flatten_case_list_clauses, segment_commands_with_offset_and_config,
@@ -437,11 +438,10 @@ impl<'a> Guards<'a> {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) || text.is_empty() {
             return Says::Nothing;
         }
-        let part = |text: &str, holds| self.admits(text, holds, read, at, depth + 1);
-        if text.contains(char::is_whitespace) && text.split_whitespace().all(is_constraint_name) {
+        if text.split_whitespace().all(is_constraint_name) {
             let says: Vec<_> = text
                 .split_whitespace()
-                .map(|text| part(text, holds))
+                .map(|name| self.constraint(name, holds, read, at))
                 .collect();
             return if holds {
                 Says::all(&says)
@@ -449,29 +449,120 @@ impl<'a> Guards<'a> {
                 Says::any(&says)
             };
         }
-        for (operator, disjunction) in [("||", true), ("&&", false)] {
-            let parts = split_outside_groups(text, operator);
-            if parts.len() > 1 {
-                let says: Vec<_> = parts.into_iter().map(|text| part(text, holds)).collect();
-                return if disjunction == holds {
-                    Says::any(&says)
+        let named = !text.contains(['$', '[']);
+        let source = if named {
+            Cow::Owned(constraint_values(text))
+        } else {
+            Cow::Borrowed(text)
+        };
+        let expr = crate::parse_expr_for_profile(&source, self.registry.profile());
+        let says = if named {
+            // One tcltest cannot evaluate skips the test.
+            (!matches!(expr, ExprNode::Raw { .. }))
+                .then(|| {
+                    self.condition(&expr, holds, 0, &|expr, holds| {
+                        self.compares(expr, holds, read, at)
+                    })
+                })
+                .flatten()
+        } else {
+            self.condition(&expr, holds, 0, &|expr, holds| {
+                self.evaluates(&expr_text(expr), holds, read, at, depth)
+            })
+        };
+        // What never admits a script says nothing against it.
+        says.unwrap_or(Says::MayBeSet)
+    }
+
+    /// What `expr` being `holds` says, from what `operand` says of each part
+    /// that is not a boolean operation. `None` where it is never so.
+    fn condition(
+        &self,
+        expr: &ExprNode,
+        holds: bool,
+        depth: u32,
+        operand: &dyn Fn(&ExprNode, bool) -> Says,
+    ) -> Option<Says> {
+        if MAX_EXPR_NODE_DEPTH.exceeded(depth) {
+            return Some(Says::MayBeSet);
+        }
+        let policy = FoldPolicy::from_registry(self.registry);
+        let part = |expr: &ExprNode, holds| self.condition(expr, holds, depth + 1, operand);
+        match expr {
+            ExprNode::Unary {
+                op: UnaryOp::Not | UnaryOp::WordNot,
+                operand: inner,
+            } => return part(inner, !holds),
+            ExprNode::Binary {
+                op: op @ (BinOp::And | BinOp::WordAnd | BinOp::Or | BinOp::WordOr),
+                left,
+                right,
+            } => {
+                let sides = [part(left, holds), part(right, holds)];
+                return if matches!(op, BinOp::Or | BinOp::WordOr) == holds {
+                    let says: Vec<_> = sides.into_iter().flatten().collect();
+                    (!says.is_empty()).then(|| Says::any(&says))
                 } else {
-                    Says::all(&says)
+                    let says: Option<Vec<_>> = sides.into_iter().collect();
+                    says.map(|says| Says::all(&says))
                 };
             }
+            ExprNode::Ternary {
+                condition,
+                true_branch,
+                false_branch,
+            } => {
+                let branches = [true_branch, false_branch];
+                if let [Some(met), Some(unmet)] =
+                    branches.map(|branch| constant_condition(branch, policy))
+                    && met != unmet
+                {
+                    return part(condition, holds == met);
+                }
+            }
+            _ => {}
         }
-        if let Some(rest) = text.strip_prefix('!') {
-            return part(rest, !holds);
+        (constant_condition(expr, policy) != Some(!holds)).then(|| operand(expr, holds))
+    }
+
+    /// What `expr`, over constraints' values, being `holds` says of `read`.
+    fn compares(&self, expr: &ExprNode, holds: bool, read: &Read, at: u32) -> Says {
+        let named = self.references(&expr_text(expr));
+        let constraints: Vec<_> = named
+            .iter()
+            .filter_map(|(name, _)| constraint_of(name))
+            .collect();
+        if let (ExprNode::Var { .. }, [constraint]) = (expr, constraints.as_slice()) {
+            return self.constraint(constraint, holds, read, at);
         }
-        if let Some(inner) = text
-            .strip_prefix('(')
-            .and_then(|text| text.strip_suffix(')'))
+        if let ExprNode::Binary {
+            op: op @ (BinOp::Eq | BinOp::Ne),
+            left,
+            right,
+        } = expr
+            && let [first, second] = constraints.as_slice()
+            && let numbers =
+                [first, second].map(|name| name.starts_with(|c: char| c.is_ascii_digit()))
+            && numbers[0] != numbers[1]
+            && matches!(
+                (&**left, &**right),
+                (ExprNode::Var { .. }, ExprNode::Var { .. })
+            )
         {
-            return part(inner, holds);
+            // A number names a constraint too, one that does not hold.
+            let constraint = if numbers[0] { second } else { first };
+            return self.constraint(constraint, holds != (*op == BinOp::Eq), read, at);
         }
-        if is_constraint_name(text) {
-            return self.constraint(text, holds, read, at);
-        }
+        let may = constraints.iter().any(|constraint| {
+            [true, false]
+                .into_iter()
+                .any(|holds| self.constraint(constraint, holds, read, at) == Says::MayBeSet)
+        });
+        if may { Says::MayBeSet } else { Says::Nothing }
+    }
+
+    /// What the expression `text`, over anything, being `holds` says of `read`.
+    fn evaluates(&self, text: &str, holds: bool, read: &Read, at: u32, depth: u32) -> Says {
         let namespace = self.namespace_at(at);
         if self.proves_unset(text, holds, &read.names, at, &namespace) == Some(true) {
             return Says::Unset;
@@ -482,7 +573,7 @@ impl<'a> Guards<'a> {
         // `-constraints $c` is guarded by whatever constraints `c` may name.
         for variable in &uses.names.clone() {
             for value in self.constraints_in(variable, at_use) {
-                if part(&value, holds) == Says::MayBeSet {
+                if self.admits(&value, holds, read, at, depth + 1) == Says::MayBeSet {
                     return Says::MayBeSet;
                 }
             }
@@ -1971,28 +2062,28 @@ fn word_spans(command: &SegmentedCommand, end: u32) -> Vec<Span> {
         .collect()
 }
 
-/// `text` split at each `operator` outside parentheses, brackets and braces.
-fn split_outside_groups<'t>(text: &'t str, operator: &str) -> Vec<&'t str> {
-    let mut parts = Vec::new();
-    let (mut depth, mut from) = (0_i32, 0);
-    let mut skip = 0;
-    for (at, byte) in text.bytes().enumerate() {
-        match byte {
-            b'(' | b'[' | b'{' => depth += 1,
-            b')' | b']' | b'}' => depth -= 1,
-            _ if depth == 0
-                && at >= skip
-                && text.as_bytes()[at..].starts_with(operator.as_bytes()) =>
-            {
-                parts.push(&text[from..at]);
-                from = at + operator.len();
-                skip = from;
-            }
-            _ => {}
-        }
+/// The variable tcltest holds the constraint `name` in.
+const CONSTRAINT_VALUES: &str = "testConstraints";
+
+/// `text` as tcltest evaluates it: each word in it the value of a constraint.
+fn constraint_values(text: &str) -> String {
+    let in_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | '.');
+    let mut source = String::new();
+    let mut rest = text;
+    while let Some(start) = rest.find(in_name) {
+        let (before, from) = rest.split_at(start);
+        let (name, after) = from.split_at(from.find(|c| !in_name(c)).unwrap_or(from.len()));
+        source.extend([before, "$", CONSTRAINT_VALUES, "(", name, ")"]);
+        rest = after;
     }
-    parts.push(&text[from..]);
-    parts
+    source + rest
+}
+
+/// The constraint whose value the variable `name` is.
+fn constraint_of(name: &str) -> Option<&str> {
+    name.strip_prefix(CONSTRAINT_VALUES)?
+        .strip_prefix('(')?
+        .strip_suffix(')')
 }
 
 /// The text a word quotes, whether or not its span takes in the closer.

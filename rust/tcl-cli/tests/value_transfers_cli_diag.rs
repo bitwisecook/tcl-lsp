@@ -2117,6 +2117,33 @@ fn guarded_after(setup: &str, warns: bool) -> (String, Vec<(u64, u64)>) {
 }
 
 #[test]
+fn w210_constraint_expressions_are_read_by_their_structure_3144() {
+    let source = |constraints: &str, warns: bool| {
+        let source = format!(
+            "package require tcltest\n::tcltest::testConstraint c [info exists x]; \
+             ::tcltest::testConstraint t 1\n\
+             ::tcltest::test t d -constraints {{{constraints}}} -body {{\nputs $x}}\n"
+        );
+        (source, if warns { vec![(4, 6)] } else { vec![] })
+    };
+    check_w210(&[
+        // An operator or a parenthesis in a string is only text.
+        source(r#""(" eq "(" || [info exists x]"#, true),
+        source(r#""&&" eq "&&" || [info exists x]"#, true),
+        source(r#""(" eq "(" && [info exists x]"#, false),
+        source("c || t", true),
+        source("!(c && !t) || t", true),
+        source("!(!c || !t)", false),
+        source("0 || [info exists x]", false),
+        // Without `$` or `[`, every word names a constraint, a number too.
+        source("c == 1", true),
+        source("c != 1", false),
+        source("c & t", false),
+        source("c ? t : 0", false),
+    ]);
+}
+
+#[test]
 fn w210_guards_read_names_as_tcl_does_3144() {
     let key = |setup: &str, name: &str, warns: bool| {
         let source = format!(
