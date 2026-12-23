@@ -2315,9 +2315,9 @@
     "note": "Filed by the steward from the independent #3075 (#2960) validation; predates #3075 (`d457b2d0`). C271. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md)"
   },
   "3084": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed by the steward from the independent #3075 (#2960) validation; new with #3075. C272. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md)"
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by the steward from the independent #3075 (#2960) validation; new with #3075. C272. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md) 2026-12-23: verified on clean merged `rust` `20ba2fb838` (PR #3269). [Replay](notes/release-2.2.8/validation/chunk-02-restart-3269/README.md)"
   },
   "3085": {
     "status": "reproduced",
@@ -2823,5 +2823,35 @@
     "status": "reproduced",
     "owner": "2.2.8 chunk 02",
     "note": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3255)"
+  },
+  "3265": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results. New since v2.2.7; unmarked by A00.89. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3265)"
+  },
+  "3266": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results. New since v2.2.7; unmarked by A00.89. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3266)"
+  },
+  "3270": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results. A lost warning, in v2.2.7 too. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3270)"
+  },
+  "3275": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results. In v2.2.7 too. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3275)"
+  },
+  "3279": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results. A lost warning since PR #3269, rare shape. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3279)"
+  },
+  "3280": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results. Two lost warnings since PR #3269, rare shapes, and one older false one. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3280)"
   }
 }

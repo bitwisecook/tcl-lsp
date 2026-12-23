@@ -2335,9 +2335,9 @@
   {
     "key": "C272",
     "github_issue": 3084,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "False W210 after a caller-binding `upvar` helper called inside `catch`",
-    "evidence": "`proc h {l x} {foreach n $l {upvar 1 $n v; set v $x}}; proc q {} {catch {h {a b} 1}; puts $a}; q`: tclsh 9.1 prints `1`; `tcl diag --dialect tcl9.1` W210 at 2:36 at `rust` `d8f42ef3`; silent at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md)"
+    "evidence": "`proc h {l x} {foreach n $l {upvar 1 $n v; set v $x}}; proc q {} {catch {h {a b} 1}; puts $a}; q`: tclsh 9.1 prints `1`; `tcl diag --dialect tcl9.1` W210 at 2:36 at `rust` `d8f42ef3`; silent at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md) 2026-12-23: verified on clean merged `rust` `20ba2fb838` (PR #3269), Tcl 8.4 to 9.1, CLI equal to settled LSP: silent, and the genuine early reads still warn. [Replay](notes/release-2.2.8/validation/chunk-02-restart-3269/README.md)"
   },
   {
     "key": "C273",
@@ -3018,5 +3018,47 @@
     "status": "reproduced",
     "title": "Registry: exact completion counts `switch --` and other options as arguments, so a valid call reads as an error",
     "evidence": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3255)"
+  },
+  {
+    "key": "C370",
+    "github_issue": 3265,
+    "status": "reproduced",
+    "title": "W210 false positive: a tcltest body reads a variable written through `upvar 0` or `upvar #0`",
+    "evidence": "Filed by chunk 02 with pinned Tcl results. New since v2.2.7; unmarked by A00.89. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3265)"
+  },
+  {
+    "key": "C371",
+    "github_issue": 3266,
+    "status": "reproduced",
+    "title": "W210 false positive: a tcltest body in a loop reads what the same body set on an earlier pass",
+    "evidence": "Filed by chunk 02 with pinned Tcl results. New since v2.2.7; unmarked by A00.89. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3266)"
+  },
+  {
+    "key": "C372",
+    "github_issue": 3270,
+    "status": "reproduced",
+    "title": "W210 false negative: an `upvar` helper that writes a literal silences reads of names it was not given",
+    "evidence": "Filed by chunk 02 with pinned Tcl results. A lost warning, in v2.2.7 too. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3270)"
+  },
+  {
+    "key": "C373",
+    "github_issue": 3275,
+    "status": "reproduced",
+    "title": "W210 false positive: a variable set in a `try ... on ok` handler",
+    "evidence": "Filed by chunk 02 with pinned Tcl results. In v2.2.7 too. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3275)"
+  },
+  {
+    "key": "C374",
+    "github_issue": 3279,
+    "status": "reproduced",
+    "title": "W210 false negative: a helper after nested loops that return, inside `catch`",
+    "evidence": "Filed by chunk 02 with pinned Tcl results. A lost warning since PR #3269, rare shape. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3279)"
+  },
+  {
+    "key": "C375",
+    "github_issue": 3280,
+    "status": "reproduced",
+    "title": "W210 inside `catch`: a `for` init that returns, and `finally` after a handler that returns",
+    "evidence": "Filed by chunk 02 with pinned Tcl results. Two lost warnings since PR #3269, rare shapes, and one older false one. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3280)"
   }
 ]
