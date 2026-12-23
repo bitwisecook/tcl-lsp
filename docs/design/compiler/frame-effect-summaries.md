@@ -51,6 +51,13 @@ of a computed command. A stored callback runs later and belongs to
 lambda that is computed, or reaches the frame that applies it, makes the
 summary opaque.
 
+The CFG builder reads the same scripts for the caller's side: a local that a
+callee they run may read is recorded in `alias_observations`, so its store is
+never dead. A callee given a computed name for its `upvar`, a computed command
+in such a script, or a lambda that reaches this frame may read any local
+(`has_opaque_scope_alias`, #3293). None of these is a read in the CFG, so no
+diagnostic sees one.
+
 The frame table (pinned on tclsh 9.0.4 / 8.6.14, see `upvar_info.rs`'s module
 doc for transcripts):
 

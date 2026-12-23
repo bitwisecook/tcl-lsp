@@ -1,0 +1,208 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! `tcl opt` keeps what a call may observe where no statement names it: a
+//! local a callee reads through a computed name (#3293), and a variable a
+//! trace is put on by a script (#3294).
+
+mod common;
+
+#[path = "common/reports.rs"]
+mod reports;
+
+#[path = "common/rewrite.rs"]
+mod rewrite;
+
+use common::tclshs_from;
+use reports::{diagnostics_at, run_tclsh};
+use rewrite::{opt_under, rewrite_behaves_alike};
+
+/// Each program succeeds, and its rewrite behaves alike, on every release from
+/// the one it names.
+fn assert_rewrites_behave_alike(programs: &[(&str, &str)]) {
+    for (first, source) in programs {
+        for (series, tclsh) in tclshs_from(first) {
+            let ran = run_tclsh(&tclsh, source);
+            assert!(
+                ran.is_some_and(|(success, _)| success),
+                "{series}: {source}"
+            );
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+}
+
+#[test]
+fn a_local_named_by_a_computed_word_is_kept_3293() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.4",
+            "proc get {vn} {upvar 1 $vn v; return $v}\nproc c {} {set loc 4; set n loc; return [get $n]}\nputs [c]\n",
+        ),
+        (
+            "8.4",
+            "proc get {vn} {upvar 1 $vn v; return $v}\nproc c {} {set a 4; set b 5; set o {}; foreach n {a b} {lappend o [get $n]}; return $o}\nputs [c]\n",
+        ),
+        (
+            "8.4",
+            "proc bump {vn} {upvar 1 $vn v; incr v; return $v}\nproc c {} {set loc 4; set n loc; return [bump $n]}\nputs [c]\n",
+        ),
+        (
+            "8.4",
+            "proc get {vn} {upvar 1 $vn v; return $v}\nproc c {} {set loc 4; set n loc; if {[get $n] == 4} {return y}; return n}\nputs [c]\n",
+        ),
+        (
+            "8.4",
+            "proc get {vn} {upvar 1 $vn v; return $v}\nproc c {} {set loc 4; set p lo; return [get ${p}c]}\nputs [c]\n",
+        ),
+        (
+            "8.5",
+            "proc get {vn} {upvar 1 $vn v; return $v}\nproc c {} {set loc 4; set l loc; return [get {*}$l]}\nputs [c]\n",
+        ),
+    ]);
+}
+
+#[test]
+fn a_local_a_called_script_reads_is_kept_3293() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.4",
+            "proc cmp {a b} {upvar 1 dir d; if {$d} {return [string compare $a $b]}; string compare $b $a}\nproc c {} {set dir 0; lsort -command cmp {a b c}}\nputs [c]\n",
+        ),
+        (
+            "8.4",
+            "proc cmp {a b} {upvar 1 dir d; if {$d} {return [string compare $a $b]}; string compare $b $a}\nproc c {} {set dir 0; set k cmp; lsort -command $k {a b c}}\nputs [c]\n",
+        ),
+        (
+            "8.4",
+            "proc cmp {v a b} {upvar 1 $v d; if {$d} {return [string compare $a $b]}; string compare $b $a}\nproc c {} {set dir 0; set r [lsort -command [list cmp dir] {a b c}]; return $r}\nputs [c]\n",
+        ),
+        (
+            "8.5",
+            "proc get {vn} {upvar 1 $vn v; return $v}\nproc c {} {set loc 4; set n loc; set d {k 1}; dict with d {set r [get $n]}; return $r}\nputs [c]\n",
+        ),
+        (
+            "8.5",
+            "proc get {vn} {upvar 1 $vn v; return $v}\nproc c {} {set loc 4; set n loc; return [if 1 {get $n}]}\nputs [c]\n",
+        ),
+        (
+            "8.5",
+            "proc c {} {set loc 4; set n loc; return [apply {n {upvar 1 $n v; return $v}} $n]}\nputs [c]\n",
+        ),
+        (
+            "8.5",
+            "proc c {} {set loc 4; return [apply {{} {upvar 1 loc v; return $v}}]}\nputs [c]\n",
+        ),
+    ]);
+}
+
+#[test]
+fn a_variable_traced_by_a_script_is_not_folded_3294() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.4",
+            "proc onw args {set ::g 5}\nproc inst {n} {uplevel #0 [list trace add variable $n write onw]}\nset g 1\ninst g\nset g 9\nputs $g\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set ::g 5}\nproc inst {} {uplevel #0 [list trace add variable g write onw]}\nset g 1\ninst\nset g 9\nputs $g\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set ::g 5}\nproc inst {n} {eval [list trace add variable ::$n write onw]}\nset g 1\ninst g\nset g 9\nputs $g\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set ::g 5}\nproc inst {n} {uplevel #0 \"trace add variable $n write onw\"}\nset g 1\ninst g\nset g 9\nputs $g\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set ::g 5}\nproc inst {n} {eval trace add variable ::$n write onw}\nset g 1\ninst g\nset g 9\nputs $g\n",
+        ),
+        (
+            "8.5",
+            "proc onw args {set ::g 5}\nproc inst {n} {set d {k 1}; dict with d {trace add variable ::$n write onw}}\nset g 1\ninst g\nset g 9\nputs $g\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set ::g 5}\nproc inst {n} {set s [list trace add variable $n write onw]; uplevel #0 $s}\nset g 1\ninst g\nset g 9\nputs $g\n",
+        ),
+        (
+            "8.5",
+            "proc onw args {set ::g 5}\nproc inst {n} {lsort -command [list apply {{n a b} {trace add variable ::$n write onw; return 0}} $n] {a b}}\nset g 1\ninst g\nset g 9\nputs $g\n",
+        ),
+    ]);
+}
+
+#[test]
+fn a_variable_traced_under_another_command_name_is_not_folded_3294() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.4",
+            "proc onw args {set ::g 5}\nproc inst {n} {set k trace; $k add variable ::$n write onw}\nset g 1\ninst g\nset g 9\nputs $g\n",
+        ),
+        (
+            "8.5",
+            "proc onw args {set ::g 5}\nproc inst {n} {{*}[list trace add variable ::$n write onw]}\nset g 1\ninst g\nset g 9\nputs $g\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set ::g 5}\nproc tr args {uplevel 1 [linsert $args 0 trace]}\nproc inst {n} {tr add variable ::$n write onw}\nset g 1\ninst g\nset g 9\nputs $g\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set ::g 5}\nproc inst {n} {uplevel #0 [list ::trace add variable $n write onw]}\nset g 1\ninst g\nset g 9\nputs $g\n",
+        ),
+    ]);
+}
+
+#[test]
+fn a_store_and_a_global_nothing_observes_are_still_rewritten() {
+    for (source, gone) in [
+        (
+            "proc plus {n} {incr n}\nproc c {} {set dead 4; set n 3; return [plus $n]}\nputs [c]\n",
+            "set dead",
+        ),
+        (
+            "proc cmp {a b} {string compare $a $b}\nproc c {} {set dead 4; return [lsort -command cmp {b a}]}\nputs [c]\n",
+            "set dead",
+        ),
+        (
+            "proc p {n} {uplevel #0 [list set ::other $n]}\nset g 9\nputs $g\n",
+            "puts $g",
+        ),
+        (
+            "# trace add variable $n write cb\nset g 9\nputs $g\n",
+            "puts $g",
+        ),
+    ] {
+        let report = opt_under(source, "8.6");
+        assert!(!report.contains(gone), "{source}\n{report}");
+    }
+}
+
+/// Keeping a store does not hide that nothing sets another local.
+#[test]
+fn an_unset_local_is_still_reported_beside_a_computed_name() {
+    let source = "proc get {vn} {upvar 1 $vn v; return $v}\n\
+                  proc cmp {a b} {upvar 1 dir d; string compare $a $b$d}\n\
+                  proc c {} {set dir 0; lsort -command cmp {b a}; return $unset}\nc\n";
+    let found = diagnostics_at(source, "tcl8.6", &["W210"]);
+    let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+    assert_eq!(count, 1, "{found:?}");
+}

@@ -52,8 +52,12 @@ function's escaping set, or any dynamic variable trace); the escaping set
 comes from `var_observability::analyse_var_observability` extended with
 `var_observability::scan_module_global_names` for the top-level body and
 with the whole-module `Module::traced_variables` and
-`Module::deferred_writes` carried by `sccp::TraceInputs`. The second is the
-names the module's callback scripts write, destroy or bind — the words the
+`Module::deferred_writes` carried by `sccp::TraceInputs`. The first holds
+every variable a trace is put on, by a `trace` command of a body or by one the
+source spells anywhere else, comment lines aside: `uplevel #0 [list trace add
+variable $n write cb]`, or a computed command given `add variable` (#3294). A
+trace outlives the call that adds it, so no call site can answer for it. The
+second is the names the module's callback scripts write, destroy or bind — the words the
 registry states as scripts stored to run later (`CommandRegistry::
 callback_script_indices`: `after`, `fileevent`, `bind`, a variable trace's
 callback, never a definition's body, which runs in a frame of its own), what
