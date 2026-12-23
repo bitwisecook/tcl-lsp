@@ -1125,6 +1125,7 @@ mod tests {
         // The base array `a` is statically named; only the element key is
         // computed, which the place model already tracks.
         assert!(!names_a_dynamic_variable("a($k)"));
+        assert!(names_a_dynamic_variable("a(b)c$k"));
         assert!(names_a_dynamic_variable("$a(k)"));
     }
 

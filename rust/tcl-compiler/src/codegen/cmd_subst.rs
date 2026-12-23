@@ -1953,13 +1953,26 @@ impl CodegenCtx<'_> {
     fn emit_inline_incr(&mut self, args: &[(String, bool)], name_site: Option<Span>) {
         let (var_name, braced) = &args[0];
         if let Some(target) = self.local_store_target(var_name, *braced) {
-            let amount = args.get(1);
-            self.emit_incr(
-                &target.name,
-                target.key_is_literal,
-                amount.map(|(text, _)| text.as_str()),
-                amount.is_some_and(|(_, braced)| *braced),
-            );
+            match args.get(1) {
+                Some((amount, braced)) if self.parse_int_operand(amount).is_none() => {
+                    let (var, op) = match split_array_ref(&target.name) {
+                        Some((base, _)) => {
+                            self.push_var_ref(&target.name, target.key_is_literal);
+                            (base, Op::INCR_ARRAY1)
+                        }
+                        None => (target.name.as_str(), Op::INCR_SCALAR1),
+                    };
+                    self.emit_cmd_subst_arg(amount, *braced);
+                    let slot = bytecode_imm(self.lvt.intern(var));
+                    self.emit_comment(op, vec![Operand::Imm(slot)], &format!("var \"{var}\""));
+                }
+                amount => self.emit_incr(
+                    &target.name,
+                    target.key_is_literal,
+                    amount.map(|(text, _)| text.as_str()),
+                    false,
+                ),
+            }
         } else {
             // A computed name may select a scalar or an array element. The
             // stack opcode resolves the cell from the evaluated word.
