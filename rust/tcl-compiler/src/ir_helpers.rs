@@ -1653,14 +1653,8 @@ fn walk_text(
         return;
     }
     let source_map = SourceMap::new(text);
-    // Only a quoted word or an index keeps a leading brace, as plain text.
-    let lexer = tcl_lexer::Lexer::with_config(text, context.config);
-    let lexer = if text.starts_with('{') {
-        lexer.as_quoted_body()
-    } else {
-        lexer
-    };
-    let Ok(tokens) = lexer.tokenise_all() else {
+    let Ok(tokens) = crate::word_subst::substituted_text_lexer(text, context.config).tokenise_all()
+    else {
         out.opaque = true;
         return;
     };

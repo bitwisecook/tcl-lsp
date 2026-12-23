@@ -136,7 +136,8 @@ fn word_has_observable_side_effect(text: &str, effect: EffectCtx<'_>, depth: u32
         return true;
     };
     let sm = tcl_lexer::SourceMap::new(text);
-    let Ok(tokens) = tcl_lexer::Lexer::with_config(text, purity.config).tokenise_all() else {
+    let lexer = crate::word_subst::substituted_text_lexer(text, purity.config);
+    let Ok(tokens) = lexer.tokenise_all() else {
         return true; // unparseable → conservative
     };
     for tok in &tokens {

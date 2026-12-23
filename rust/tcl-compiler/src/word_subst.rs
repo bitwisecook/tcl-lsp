@@ -400,6 +400,21 @@ pub(crate) fn quoted_operand_body(text: &str) -> Option<&str> {
     tcl_syntax::expr::quoted_string_body(text).filter(|inner| inner.contains('['))
 }
 
+/// A lexer for `text` that Tcl substitutes. Only a quoted word or an index still
+/// opens on a brace here, and the brace is plain text: `"{[incr i]}"` runs
+/// `incr`.
+pub(crate) fn substituted_text_lexer(
+    text: &str,
+    config: tcl_lexer::LexerConfig,
+) -> tcl_lexer::Lexer<'_> {
+    let lexer = tcl_lexer::Lexer::with_config(text, config);
+    if text.starts_with('{') {
+        lexer.as_quoted_body()
+    } else {
+        lexer
+    }
+}
+
 /// Where `text` holds the index of the `$name(index)` that its variable token
 /// `token` reads. Tcl substitutes it as it does a word.
 pub(crate) fn var_index(
