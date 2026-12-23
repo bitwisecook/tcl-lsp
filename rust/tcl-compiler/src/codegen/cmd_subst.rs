@@ -344,8 +344,7 @@ fn word_sites(tokens: Option<&CommandTokens>, parts: &[(String, bool)]) -> Vec<O
 ///
 /// Used to detect multi-command scripts in `[...]` substitutions so
 /// they can be deferred to runtime `EVAL_STK` instead of being
-/// inlined as a single command call. A quote or brace groups only at the start
-/// of a word; elsewhere it is ordinary text.
+/// inlined as a single command call.
 #[must_use]
 pub fn has_command_separator(text: &str, config: LexerConfig) -> bool {
     let inner = if text.starts_with('[') && text.ends_with(']') {
@@ -353,32 +352,10 @@ pub fn has_command_separator(text: &str, config: LexerConfig) -> bool {
     } else {
         text
     };
-    let bytes = inner.as_bytes();
-    let n = bytes.len();
-    let mut word_start = true;
-    let mut i = 0;
-    while i < n {
-        let at_start = std::mem::take(&mut word_start);
-        i = match bytes[i] {
-            b';' | b'\n' => return true,
-            b'\\' => {
-                word_start = bytes.get(i + 1) == Some(&b'\n');
-                i + 2
-            }
-            b'[' => skip_cmd_subst(inner, i),
-            b'$' => skip_var_ref(bytes, i, config),
-            b'"' if at_start => parse_quoted_part(inner, i, config).1,
-            b'{' if at_start => {
-                word_start = bytes[i..].starts_with(b"{*}");
-                parse_braced_part(inner, bytes, n, i).1
-            }
-            byte => {
-                word_start = is_word_sep(byte);
-                i + 1
-            }
-        };
-    }
-    false
+    // The lexer closes the stream with an empty end-of-command token.
+    tcl_lexer::Lexer::with_config(inner, config)
+        .map_while(Result::ok)
+        .any(|token| token.kind == tcl_lexer::TokenType::Eol && !token.span.is_empty())
 }
 
 /// Split `[cmd arg1 ...]` into `(text, was_braced)` tuples.
