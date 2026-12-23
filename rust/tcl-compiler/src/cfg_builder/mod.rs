@@ -313,10 +313,32 @@ struct EmbeddedSubstExtras {
 struct EmbeddedReplay {
     /// A command is one the module cannot see.
     unseen: std::cell::Cell<bool>,
-    /// The commands that run under the name they are written with.
-    written: std::cell::RefCell<Vec<Vec<CommandWord>>>,
-    /// The effects of those that reach another one, where any does.
-    rebound: std::cell::RefCell<Option<ReboundEffects>>,
+    /// Whether each command, in evaluation order, reaches another one than
+    /// it names.
+    superseded: std::cell::RefCell<Vec<bool>>,
+    /// The effects of those that do.
+    rebound: std::cell::RefCell<ReboundEffects>,
+}
+
+impl EmbeddedReplay {
+    /// The commands of `embedded`, which this replay observed, that run under
+    /// the name they are written with, and the effects of the others.
+    fn into_effects(
+        self,
+        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    ) -> (Vec<&Vec<CommandWord>>, Option<ReboundEffects>) {
+        let superseded = self.superseded.into_inner();
+        let written = embedded
+            .all_commands()
+            .enumerate()
+            .filter(|(index, _)| superseded.get(*index) != Some(&true))
+            .map(|(_, words)| words)
+            .collect();
+        let rebound = superseded
+            .contains(&true)
+            .then(|| self.rebound.into_inner());
+        (written, rebound)
+    }
 }
 
 /// The statements a statement's effects expand to
@@ -868,16 +890,15 @@ impl<'a> CfgBuilder<'a> {
             .and_then(|head| {
                 rebound_command(&state.borrow(), &self.invocation_namespace, words, head)
             });
+        replay.superseded.borrow_mut().push(rebound.is_some());
         if let Some(command) = rebound {
-            replay.rebound.borrow_mut().get_or_insert_default().add(
+            replay.rebound.borrow_mut().add(
                 &command,
                 conditional,
                 self.registry,
                 &self.command_bindings.declared_frame_effects(),
                 self.config,
             );
-        } else {
-            replay.written.borrow_mut().push(words.to_vec());
         }
         if !replay.unseen.get()
             && self.command_bindings.holds_a_command_table()
@@ -1915,7 +1936,7 @@ impl<'a> CfgBuilder<'a> {
         // `x` whatever word carried it.
         // The call-graph consumers above deliberately do not — see
         // `EvaluatedCommandSubstitutions::in_frame_commands`.
-        let replay = if self.command_bindings.holds_a_command_table() {
+        let replayed = self.command_bindings.holds_a_command_table().then(|| {
             self.replay_substitutions(stmt.span(), |resolve, observe| {
                 crate::ir_helpers::evaluated_command_substitutions_with_replay(
                     stmt,
@@ -1924,17 +1945,16 @@ impl<'a> CfgBuilder<'a> {
                     Some(observe),
                 )
             })
-            .1
-        } else {
-            EmbeddedReplay {
-                written: embedded.all_commands().cloned().collect::<Vec<_>>().into(),
-                ..EmbeddedReplay::default()
-            }
-        };
-        let written = replay.written.into_inner();
-        let rebound = replay.rebound.into_inner().unwrap_or_default();
-        let writes =
-            crate::ir_helpers::variable_write_effects_from_commands(&written, self.registry);
+        });
+        let (replayed, replay) = replayed.unzip();
+        let replay = replay.unwrap_or_default();
+        let unseen = replay.unseen.get();
+        let (written, rebound) = replay.into_effects(replayed.as_ref().unwrap_or(embedded));
+        let rebound = rebound.unwrap_or_default();
+        let writes = crate::ir_helpers::variable_write_effects_from_commands(
+            written.iter().copied(),
+            self.registry,
+        );
         embedded_opaque_global |= rebound.opaque;
         embedded_opaque_global |= writes.opaque;
         for d in writes.names.into_iter().chain(rebound.defs) {
@@ -1945,9 +1965,18 @@ impl<'a> CfgBuilder<'a> {
         // A `VarRead`-role word inside a substitution observes its target
         // without writing it (`set e [info exists x]`), so it is never among
         // the write effects. Same rule as the condition path (#2132).
+        // A place the statement also writes is an update's read, as `[incr
+        // n]`'s is; any other is only observed.
+        let (updated, observed): (Vec<_>, Vec<_>) = rebound
+            .reads
+            .into_iter()
+            .partition(|name| embedded_extras.contains(name));
         let mut reads = writes.read_names;
-        let role_reads =
-            crate::ir_helpers::variable_read_effects_from_commands(&written, self.registry);
+        reads.extend(updated);
+        let role_reads = crate::ir_helpers::variable_read_effects_from_commands(
+            written.iter().copied(),
+            self.registry,
+        );
         // As above, deliberately *not* folded into `opaque`: an unnameable **read**
         // (`[info exists $p]`) observes a cell we cannot name, which is a
         // precision loss, not a claim that anything is written. The
@@ -1975,10 +2004,10 @@ impl<'a> CfgBuilder<'a> {
             liveness_reads: writes
                 .computed_key_reads
                 .into_iter()
-                .chain(rebound.reads)
+                .chain(observed)
                 .collect(),
             opaque_global: embedded_opaque_global,
-            unseen: replay.unseen.get() || rebound.runs_script,
+            unseen: unseen || rebound.runs_script,
             rebound_barrier: rebound.barrier,
         }
     }
@@ -2129,12 +2158,12 @@ impl<'a> CfgBuilder<'a> {
                 Some(observe),
             )
         });
-        let written = replay.written.into_inner();
-        let rebound = replay.rebound.into_inner().map(|mut effects| {
+        let unseen = replay.unseen.get();
+        let (written, rebound) = replay.into_effects(&embedded);
+        let rebound = rebound.map_or_else(ReboundEffects::default, |mut effects| {
             effects.observe_unless_written(&defs);
             effects
         });
-        let rebound = rebound.unwrap_or_default();
         self.record_rebound_barrier(rebound.barrier);
         let upvar = self.upvar_effects_from_commands(embedded.all_commands());
         // A condition's callees reach this frame through the caller-frame
@@ -2164,8 +2193,10 @@ impl<'a> CfgBuilder<'a> {
         let global = self.global_effects_from_commands(&embedded.commands);
         self.alias_observations.names.extend(global.observed);
         let mut opaque_global = global.opaque_global_frame || embedded.opaque || opaque_upvar;
-        let writes =
-            crate::ir_helpers::variable_write_effects_from_commands(&written, self.registry);
+        let writes = crate::ir_helpers::variable_write_effects_from_commands(
+            written.iter().copied(),
+            self.registry,
+        );
         opaque_global |= writes.opaque || rebound.opaque;
         for name in writes.names.into_iter().chain(rebound.defs) {
             if !defs.contains(&name) {
@@ -2199,8 +2230,10 @@ impl<'a> CfgBuilder<'a> {
         // dynamic read's effect on dead-store elimination is already owned by
         // `dynamic_names.reads`, which abstains for the whole function.
         let mut reads = writes.read_names;
-        let role_reads =
-            crate::ir_helpers::variable_read_effects_from_commands(&written, self.registry);
+        let role_reads = crate::ir_helpers::variable_read_effects_from_commands(
+            written.iter().copied(),
+            self.registry,
+        );
         for name in role_reads
             .names
             .into_iter()
@@ -2232,7 +2265,7 @@ impl<'a> CfgBuilder<'a> {
             defs,
             reads,
             opaque_global,
-            unseen: replay.unseen.get() || rebound.runs_script,
+            unseen: unseen || rebound.runs_script,
         }
     }
 

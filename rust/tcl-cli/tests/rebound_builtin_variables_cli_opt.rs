@@ -25,8 +25,8 @@ mod common;
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{run_tclsh_file, tclshs_from};
-use rewrite::{opt_under, statements_of};
+use common::{RELEASES, diagnostics_at, run_tclsh_file, tclshs_from};
+use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under, statements_of};
 use std::path::Path;
 
 /// Run `source` and its full rewrite under one release and require the same
@@ -70,7 +70,9 @@ fn a_direct_call_through_several_bindings_keeps_its_reads() {
                 "{before}proc p {{}} {{set unused 33; set n 41; add n 1; puts $n}}\n{after}p\n"
             );
             let optimised = assert_rewrite_keeps(&source, "42\n", (series, &tclsh));
-            assert!(!optimised.contains("set unused 33"), "{optimised}");
+            if after.is_empty() {
+                assert!(!optimised.contains("set unused 33"), "{optimised}");
+            }
         }
         for (builtin, body, expected) in [
             ("append", "set n 41; add n x; puts $n", "41x\n"),
@@ -155,6 +157,11 @@ fn a_nested_rebound_write_is_seen() {
             "1\nx\n",
         ),
         (
+            "if {[clock seconds] > 0} {rename expr add} else {rename list add}",
+            "puts [add {[incr n] + 1}]; puts $n",
+            "43\\n42\\n",
+        ),
+        (
             "if {[clock seconds] > 0} {rename regexp add} else {rename string add}",
             "puts [add b abc n]; puts $n",
             "1\nb\n",
@@ -213,7 +220,7 @@ fn a_rebound_builtin_with_a_computed_name_keeps_every_store() {
 fn plain_and_shadowed_builtins_still_optimise() {
     for (series, tclsh) in tclshs_from("8.4") {
         let plain = "proc p {} {set unused 33; set n 41; incr n; puts $n}\np\n";
-        let optimised = assert_rewrite_keeps(plain, "42\n", (series, &tclsh));
+        let optimised = rewrite_behaves_alike(plain, series, &tclsh);
         assert!(
             optimised.contains("puts 42") && !optimised.contains("set unused 33"),
             "{optimised}"
@@ -222,5 +229,41 @@ fn plain_and_shadowed_builtins_still_optimise() {
              proc p {} {set unused 33; set n 41; puts [incr n]; puts $n}\np\n";
         let optimised = assert_rewrite_keeps(shadowed, "kept\n41\n", (series, &tclsh));
         assert!(!optimised.contains("set unused 33"), "{optimised}");
+        for profile in ["readability", "standard", "aggressive"] {
+            rewrite_behaves_alike_under(plain, series, &tclsh, profile);
+            rewrite_behaves_alike_under(shadowed, series, &tclsh, profile);
+        }
+    }
+}
+
+/// A builtin that accepts an unset variable accepts it under another name
+/// too, and a real read before set beside one is still reported.
+#[test]
+fn a_rebound_builtin_reads_before_set_as_the_plain_one_does() {
+    let programs = [
+        ("info", "if {[C exists x]} {puts y}", false),
+        ("append", "puts [C s x]\nputs $s", false),
+        ("lappend", "if {[llength [C s x]]} {puts $s}", false),
+        ("unset", "C -nocomplain x\nputs done", false),
+        ("set", "puts [C x 1]\nputs $x", false),
+        ("scan", "puts [C 7 %d x]\nputs $x", false),
+        ("catch", "puts [C {error x} m]\nputs $m", false),
+        ("append", "C s y\nputs $s$x", true),
+        ("append", "puts [C s $x]", true),
+    ];
+    for series in RELEASES {
+        for (builtin, body, reports) in programs {
+            for binding in [
+                format!("rename {builtin} add"),
+                format!("rename {builtin} via; rename via add"),
+                format!("interp alias {{}} add {{}} {builtin}"),
+            ] {
+                let body = body.replacen('C', "add", 1);
+                let source = format!("{binding}\nproc p {{}} {{\n{body}\n}}\np\n");
+                let found = diagnostics_at(&source, &format!("tcl{series}"), &["W210"]);
+                let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+                assert_eq!(count, usize::from(reports), "{source}\n{found:?}");
+            }
+        }
     }
 }

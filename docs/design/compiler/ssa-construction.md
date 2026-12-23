@@ -202,6 +202,34 @@ wherever the question is "may I rewrite this use". `UseKind` is matched
 exhaustively everywhere it is consumed, so a new variant cannot be added
 without every consumer deciding.
 
+### A builtin reached under another name
+
+The registry answers for a command by its spelling, and a `rename` or an
+alias can put any builtin behind any spelling: `add` after `rename incr add`,
+`put` after `interp alias {} put {} set x`, even `lassign` after `rename incr
+lassign`. The CFG builder therefore asks for a call's variable effects under
+the name of the builtin the call reaches, with the words an alias supplies
+ahead of the written ones (`cfg_builder/rebound.rs`). The bindings are those
+in force where the command dispatches, so a call inside a procedure sees a
+rename the file makes after it.
+
+- The reached builtin's writes and reads replace the written name's for a
+  `[…]` substitution. For a direct call they join what lowering recorded: a
+  target lowering recorded and the builtin does not write keeps the store
+  before it live.
+- A write that may not happen is also a read of what the place held. That is
+  so when the call may reach more than one command, when the builtin writes
+  only on a match (`regexp`, `scan`), and in a skippable operand or a
+  protected script.
+- The reads are by name, so they reach the chains as `VariableName`. They
+  keep a store live and are never a read before set: `info exists`, `append`
+  and `unset -nocomplain` accept an unset place under any name.
+- A name the builtin computes (`[add $v]`) joins the caller-frame barrier
+  below, because the dynamic-name scan reads the written command.
+- A builtin that runs a script lowering did not read (`loop i {1 2} {…}`
+  where `loop` is `foreach` two renames away) is code the graph cannot see
+  ([unseen-effects.md](unseen-effects.md)).
+
 ### Memory-SSA for aliases
 
 Variables aliased into another frame or namespace — through `upvar`,

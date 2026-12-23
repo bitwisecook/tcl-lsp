@@ -57,7 +57,7 @@ pub(super) struct ReboundEffects {
     pub(super) barrier: DynamicNameBarrier,
     /// One of them writes a place that cannot be named.
     pub(super) opaque: bool,
-    /// One of them runs a script in this frame that lowering did not read.
+    /// One of them runs a script in this frame that nothing has read.
     pub(super) runs_script: bool,
 }
 
@@ -142,7 +142,7 @@ impl ReboundEffects {
                     crate::var_refs::vars_in_word(&word.text, registry),
                 );
             }
-            self.runs_script |= runs_script_in_frame(words, registry);
+            self.runs_script |= runs_script_in_frame(words, command.uncertain, registry);
         }
     }
 
@@ -170,9 +170,15 @@ impl ReboundEffects {
     }
 }
 
-/// Whether the invocation `words` runs one of its words as a script in the
-/// frame it is called from.
-fn runs_script_in_frame(words: &[CommandWord], registry: &CommandRegistry) -> bool {
+/// Whether the invocation `words` runs one of its words as code in the frame
+/// it is called from that nothing has read: a script, and an expression too
+/// when the command is `uncertain`, since the substitution walk reads one
+/// only for a command it can name.
+fn runs_script_in_frame(
+    words: &[CommandWord],
+    uncertain: bool,
+    registry: &CommandRegistry,
+) -> bool {
     let Some(head) = words.first().and_then(CommandWord::literal) else {
         return false;
     };
@@ -184,7 +190,7 @@ fn runs_script_in_frame(words: &[CommandWord], registry: &CommandRegistry) -> bo
     registry
         .arg_indices_evaluated_in_frame(head, &spellings)
         .iter()
-        .any(|index| bodies.contains(index))
+        .any(|index| uncertain || bodies.contains(index))
 }
 
 fn extend_unique(names: &mut Vec<String>, more: impl IntoIterator<Item = String>) {
