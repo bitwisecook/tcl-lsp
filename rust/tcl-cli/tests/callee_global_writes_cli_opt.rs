@@ -24,8 +24,8 @@ mod common;
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{run_tclsh, tclshs_from};
-use rewrite::rewrite_behaves_alike;
+use common::{diagnostics_at, run_tclsh, tclshs_from};
+use rewrite::{opt_under, rewrite_behaves_alike};
 
 const BUMP: &str = "proc bump {n} {upvar 1 $n v; incr v}\n";
 
@@ -297,8 +297,27 @@ fn a_global_no_callee_can_write_still_folds_3085() {
     for (first, body) in programs {
         for (series, tclsh) in tclshs_from(first) {
             let source = format!("{BUMP}{body}\nset g 1\nc\nputs $g\n");
-            let optimised = rewrite_behaves_alike(&source, series, &tclsh);
-            assert!(optimised.contains("puts 1"), "tclsh{series}:\n{optimised}");
+            rewrite_behaves_alike(&source, series, &tclsh);
+            let report = opt_under(&source, series);
+            assert!(report.contains("puts 1"), "tclsh{series}:\n{report}");
         }
+    }
+}
+
+/// A write the optimiser now assumes is not one a diagnostic may assume.
+#[test]
+fn a_local_nothing_sets_is_still_reported_beside_a_called_script_3287() {
+    for body in [
+        "lsort -command cmp {b a}",
+        "lsort -command [list cmp] {b a}",
+        "set r [if 1 {cmp a b}]",
+    ] {
+        let source = format!(
+            "proc cmp {{a b}} {{incr ::g; string compare $a $b}}\n\
+             proc c {{}} {{{body}; return $unset}}\nset g 1\nc\n"
+        );
+        let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+        let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+        assert_eq!(count, 1, "{source}\n{found:?}");
     }
 }
