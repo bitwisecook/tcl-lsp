@@ -15697,6 +15697,23 @@ impl Backend {
         analysis: &AnalysisResult,
         pos: Position,
     ) -> Vec<String> {
+        let seeds = self.source_seeds(uri).await;
+        let registry = self.registry_for_dialect(&analysis.dialect).await;
+        let index = self.workspace_index.read().await;
+        Self::resolve_symbols_in(&index, &seeds, &registry, uri, source, analysis, pos)
+    }
+
+    /// [`Self::resolve_workspace_symbols_indexed`] over a given index, so a
+    /// rename resolves its symbol and builds its edits from one copy.
+    fn resolve_symbols_in(
+        index: &core_workspace_index::WorkspaceIndex,
+        seeds: &[String],
+        registry: &tcl_registry::CommandRegistry,
+        uri: &Uri,
+        source: &str,
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> Vec<String> {
         let config = tcl_lexer::LexerConfig::from_grammar(
             tcl_lsp_core::profile_for_dialect(&analysis.dialect).grammar,
         );
@@ -15714,14 +15731,10 @@ impl Backend {
         // global-rooted name; the index holds one source-site re-homed twin
         // per seed, so map through the applied seeds to the full set.
         if let Some(proc_def) = analysis.all_procs.values().find(|p| covers(p.name_span)) {
-            return self
-                .seed_mapped_symbols(uri, proc_def.qualified_name.clone())
-                .await;
+            return Self::seed_mapped_symbols(index, seeds, proc_def.qualified_name.clone());
         }
         if let Some(class_def) = analysis.all_classes.values().find(|c| covers(c.name_span)) {
-            return self
-                .seed_mapped_symbols(uri, class_def.qualified_name.clone())
-                .await;
+            return Self::seed_mapped_symbols(index, seeds, class_def.qualified_name.clone());
         }
         // A proc declared twice, verbatim, in the same document (plain
         // Tcl's own "last redefinition wins" semantics) — the cursor may
@@ -15744,7 +15757,7 @@ impl Backend {
             .find(|(_, span)| covers(*span))
             && analysis.all_procs.contains_key(qualified)
         {
-            return self.seed_mapped_symbols(uri, qualified.clone()).await;
+            return Self::seed_mapped_symbols(index, seeds, qualified.clone());
         }
 
         let Some(inv) = analysis
@@ -15754,51 +15767,47 @@ impl Backend {
         else {
             return Vec::new();
         };
-        {
-            let index = self.workspace_index.read().await;
-            // Pack-aware: a call site settled against the workspace index must
-            // see the same command universe hover and diagnostics do.
-            let registry = self.registry_for_dialect(&analysis.dialect).await;
-            let exports = index.export_snapshot();
-            if let Some(cand) = settle_call_against_workspace(
-                &index,
-                analysis,
-                &registry,
-                uri.as_str(),
-                inv,
-                exports.as_ref(),
-                offset_u32,
-            ) {
-                // A candidate that resolves through an `interp alias` /
-                // `rename` / `namespace import` names the linked command
-                // locally; follow the link so the cursor resolves to the
-                // command it ultimately runs, gathering its references with
-                // that command's.
-                return vec![index.resolve_command_target(cand)];
-            }
-            // The exact-candidate loop above only ever matches a *real*
-            // command (or an exact `namespace import`'s `WorkspaceCommandLink`)
-            // — a wildcard `namespace import NS::*` introduces no fixed
-            // linked name, so it never appears there. Try it once more,
-            // separately: does an in-scope glob import (`namespace import`
-            // binds to the namespace, not the file it was written in, so
-            // this is not restricted to imports recorded in this document)
-            // whose source namespace actually exported the name cover this
-            // call? This is the same gate
-            // `definition::resolve_called_proc` / `resolve_class_target_at`
-            // apply in-document, extended to a source namespace defined in
-            // another file.
-            if let Some(target) = index.resolve_wildcard_import(
-                &inv.name,
-                &inv.resolution_candidates,
-                core_workspace_index::CallSite {
-                    uri: uri.as_str(),
-                    at: inv.range.start(),
-                    enclosing_body: analysis.innermost_definition_body_span(inv.range.start()),
-                },
-            ) {
-                return vec![target];
-            }
+        // Pack-aware: a call site settled against the workspace index must
+        // see the same command universe hover and diagnostics do.
+        let exports = index.export_snapshot();
+        if let Some(cand) = settle_call_against_workspace(
+            index,
+            analysis,
+            registry,
+            uri.as_str(),
+            inv,
+            exports.as_ref(),
+            offset_u32,
+        ) {
+            // A candidate that resolves through an `interp alias` /
+            // `rename` / `namespace import` names the linked command
+            // locally; follow the link so the cursor resolves to the
+            // command it ultimately runs, gathering its references with
+            // that command's.
+            return vec![index.resolve_command_target(cand)];
+        }
+        // The exact-candidate loop above only ever matches a *real*
+        // command (or an exact `namespace import`'s `WorkspaceCommandLink`)
+        // — a wildcard `namespace import NS::*` introduces no fixed
+        // linked name, so it never appears there. Try it once more,
+        // separately: does an in-scope glob import (`namespace import`
+        // binds to the namespace, not the file it was written in, so
+        // this is not restricted to imports recorded in this document)
+        // whose source namespace actually exported the name cover this
+        // call? This is the same gate
+        // `definition::resolve_called_proc` / `resolve_class_target_at`
+        // apply in-document, extended to a source namespace defined in
+        // another file.
+        if let Some(target) = index.resolve_wildcard_import(
+            &inv.name,
+            &inv.resolution_candidates,
+            core_workspace_index::CallSite {
+                uri: uri.as_str(),
+                at: inv.range.start(),
+                enclosing_body: analysis.innermost_definition_body_span(inv.range.start()),
+            },
+        ) {
+            return vec![target];
         }
         Vec::new()
     }
@@ -15931,6 +15940,35 @@ impl Backend {
             .resolve_workspace_symbols_indexed(uri, source, analysis, pos)
             .await;
         (guard, symbols)
+    }
+
+    /// [`Self::settled_index`] and the symbol identities at `pos` read from it.
+    ///
+    /// The preflight runs first because it may add an autoloaded library to
+    /// the shared index, which the copy then has to include. It is repeated
+    /// once when it resolved only through a view that settling replaced.
+    async fn settled_symbol_index(
+        &self,
+        uri: &Uri,
+        source: &str,
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> (core_workspace_index::WorkspaceIndex, Vec<String>) {
+        let registry = self.registry_for_dialect(&analysis.dialect).await;
+        let mut retried = false;
+        loop {
+            let preflight = self
+                .resolve_workspace_symbols(uri, source, analysis, pos)
+                .await;
+            let index = self.settled_index().await;
+            let seeds = self.source_seeds(uri).await;
+            let symbols =
+                Self::resolve_symbols_in(&index, &seeds, &registry, uri, source, analysis, pos);
+            if !symbols.is_empty() || preflight.is_empty() || retried {
+                return (index, symbols);
+            }
+            retried = true;
+        }
     }
 
     /// Cross-document references for the proc / class at `pos`:
@@ -16515,26 +16553,24 @@ impl Backend {
         method: &str,
         is_classmethod: bool,
     ) -> Vec<Location> {
-        self.consumer_method_site_ranges(
-            current_uri,
-            current_source,
-            current_dialect,
-            ConsumerTarget {
-                seed_class,
-                method,
-                is_classmethod,
-                coverage: ConsumerCoverage::ConstructorSites,
-            },
-        )
-        .await
-        .into_iter()
-        .flat_map(|(uri, ranges)| {
-            ranges.into_iter().map(move |range| Location {
-                uri: uri.clone(),
-                range,
+        let target = ConsumerTarget {
+            seed_class,
+            method,
+            is_classmethod,
+            coverage: ConsumerCoverage::ConstructorSites,
+        };
+        let plan =
+            Self::consumer_scan_plan(&*self.workspace_index.read().await, current_dialect, target);
+        self.consumer_method_site_ranges(plan, current_uri, current_source, current_dialect, target)
+            .await
+            .into_iter()
+            .flat_map(|(uri, ranges)| {
+                ranges.into_iter().map(move |range| Location {
+                    uri: uri.clone(),
+                    range,
+                })
             })
-        })
-        .collect()
+            .collect()
     }
 
     /// The pure-consumer `$obj method` / bare classmethod-dispatch sites of
@@ -16548,13 +16584,14 @@ impl Backend {
     /// re-derive the set independently.
     async fn consumer_method_site_ranges(
         &self,
+        plan: Option<ConsumerScan>,
         current_uri: &Uri,
         current_source: &str,
         current_dialect: &'static tcl_dialect::DialectProfile,
         target: ConsumerTarget<'_>,
     ) -> Vec<(Uri, Vec<Range>)> {
         let (method, is_classmethod) = (target.method, target.is_classmethod);
-        let Some(plan) = self.consumer_scan_plan(current_dialect, target).await else {
+        let Some(plan) = plan else {
             return Vec::new();
         };
         let mut out: Vec<(Uri, Vec<Range>)> = Vec::new();
@@ -16612,8 +16649,8 @@ impl Backend {
     /// no local `ClassDef` for `Factory`, so
     /// `core_references::obj_method_call_sites` cannot derive this itself the
     /// way the same-document path does.
-    async fn consumer_scan_plan(
-        &self,
+    fn consumer_scan_plan(
+        index: &core_workspace_index::WorkspaceIndex,
         dialect: &'static tcl_dialect::DialectProfile,
         target: ConsumerTarget<'_>,
     ) -> Option<ConsumerScan> {
@@ -16623,7 +16660,6 @@ impl Backend {
             is_classmethod,
             coverage,
         } = target;
-        let index = self.workspace_index.read().await;
         let definers = index.method_override_family(seed_class, method);
         let inheritors = index.method_inheritor_classes(seed_class, method);
         let classmethod_cmd_names = Self::classmethod_dispatch_names(
@@ -16679,7 +16715,6 @@ impl Backend {
                     })),
                 )
             };
-        drop(index);
         Some(ConsumerScan {
             family,
             family_uris,
@@ -16788,14 +16823,13 @@ impl Backend {
     /// Shared by rename ([`Self::cross_file_method_rename`]) and references
     /// ([`Self::cross_file_method_references`]) so the two resolve the same
     /// family from the same index read.
-    async fn method_family_by_document(
-        &self,
+    fn method_family_by_document(
+        index: &core_workspace_index::WorkspaceIndex,
         dialect: &'static tcl_dialect::DialectProfile,
         seed_class: &str,
         method: &str,
         is_classmethod: bool,
     ) -> MethodFamily {
-        let index = self.workspace_index.read().await;
         let definers = index.method_override_family(seed_class, method);
         let inheritors = index.method_inheritor_classes(seed_class, method);
         let classmethod_cmd_names = Self::classmethod_dispatch_names(
@@ -16866,7 +16900,6 @@ impl Backend {
             })
             .map(|cq| (*cq).to_owned())
             .collect();
-        drop(index);
         MethodFamily {
             by_uri: by_uri.into_iter().collect(),
             classmethod_cmd_names,
@@ -17183,21 +17216,20 @@ impl Backend {
         let (seed_class, method, is_classmethod) = self
             .resolve_method_rename_target(uri, doc, analysis, pos)
             .await?;
-        let plan = self
-            .consumer_scan_plan(
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
-                ConsumerTarget {
-                    seed_class: &seed_class,
-                    method: &method,
-                    is_classmethod,
-                    // The same coverage the rename's edit collector uses:
-                    // every indexed document, so a consumer holding an
-                    // instance it never constructed is scanned rather than
-                    // invisible.
-                    coverage: ConsumerCoverage::WholeWorkspace,
-                },
-            )
-            .await;
+        let plan = Self::consumer_scan_plan(
+            &self.settled_index().await,
+            tcl_lsp_core::profile_for_dialect(&doc.dialect),
+            ConsumerTarget {
+                seed_class: &seed_class,
+                method: &method,
+                is_classmethod,
+                // The same coverage the rename's edit collector uses:
+                // every indexed document, so a consumer holding an
+                // instance it never constructed is scanned rather than
+                // invisible.
+                coverage: ConsumerCoverage::WholeWorkspace,
+            },
+        );
         let (family, mut uris) = match plan {
             Some(plan) => {
                 let mut uris = plan.family_uris;
@@ -17431,14 +17463,28 @@ impl Backend {
         let dialect = current_doc.dialect.as_str();
         let mut changes: std::collections::HashMap<Uri, Vec<TextEdit>> =
             std::collections::HashMap::new();
-        let family = self
-            .method_family_by_document(
-                tcl_lsp_core::profile_for_dialect(dialect),
-                seed_class,
-                method,
-                is_classmethod,
+        let profile = tcl_lsp_core::profile_for_dialect(dialect);
+        // Every indexed document, so a consumer that only *receives* an
+        // instance is rewritten rather than silently missed.
+        let target = ConsumerTarget {
+            seed_class,
+            method,
+            is_classmethod,
+            coverage: ConsumerCoverage::WholeWorkspace,
+        };
+        let (family, plan) = {
+            let index = self.settled_index().await;
+            (
+                Self::method_family_by_document(
+                    &index,
+                    profile,
+                    seed_class,
+                    method,
+                    is_classmethod,
+                ),
+                Self::consumer_scan_plan(&index, profile, target),
             )
-            .await;
+        };
         let external_callback_receivers = family.external_callback_receivers;
         let classmethod_cmd_names = family.classmethod_cmd_names;
         for (
@@ -17502,20 +17548,7 @@ impl Backend {
         // `$obj method` sites may resolve only through the workspace class
         // oracle); the per-range guard keeps the edit set duplicate-free.
         let consumer = self
-            .consumer_method_site_ranges(
-                current_uri,
-                &current_doc.text,
-                tcl_lsp_core::profile_for_dialect(dialect),
-                ConsumerTarget {
-                    seed_class,
-                    method,
-                    is_classmethod,
-                    // The rename leg covers every indexed document, so a
-                    // consumer that only *receives* an instance is rewritten
-                    // rather than silently missed.
-                    coverage: ConsumerCoverage::WholeWorkspace,
-                },
-            )
+            .consumer_method_site_ranges(plan, current_uri, &current_doc.text, profile, target)
             .await;
         for (uri, ranges) in consumer {
             let bucket = changes.entry(uri).or_default();
@@ -17552,9 +17585,13 @@ impl Backend {
         is_classmethod: bool,
         dialect: &'static tcl_dialect::DialectProfile,
     ) -> Vec<Location> {
-        let family = self
-            .method_family_by_document(dialect, seed_class, method, is_classmethod)
-            .await;
+        let family = Self::method_family_by_document(
+            &*self.workspace_index.read().await,
+            dialect,
+            seed_class,
+            method,
+            is_classmethod,
+        );
         let external_callback_receivers = family.external_callback_receivers;
         let classmethod_cmd_names = family.classmethod_cmd_names;
         let next_reaches_seed = family.next_reaches_seed;
@@ -17863,12 +17900,9 @@ impl Backend {
         changes: &mut std::collections::HashMap<Uri, Vec<TextEdit>>,
     ) -> bool {
         let prefer = self.default_package_prefer().await;
-        let (rehoming_guard, symbols) = self
-            .resolved_symbol_index_snapshot(uri, source, analysis, pos)
-            .await;
+        let (index, symbols) = self.settled_symbol_index(uri, source, analysis, pos).await;
         let intents = {
             let resolver = self.package_resolver.read().await;
-            let index = self.workspace_index.read().await;
             let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
             let origin = symbol_point(uri, source, analysis, pos);
             if symbols.iter().any(|q| index.rename_blocked(q)) {
@@ -17891,7 +17925,6 @@ impl Backend {
             intents
         };
         let library = self.autoloaded_library_uris.lock().await.clone();
-        drop(rehoming_guard);
         !self.merge_rename_intents(intents, changes, &library).await
     }
 
@@ -17912,8 +17945,8 @@ impl Backend {
         new_name: &str,
         changes: &mut std::collections::HashMap<Uri, Vec<TextEdit>>,
     ) {
-        // The commit below would put a buffer that is kept out of the index
-        // (an orphan or a view) back into it.
+        // A buffer kept out of the index (an orphan or a view) has no
+        // identity in it to rename.
         if self
             .documents
             .lock("workspace_resolved_rename")
@@ -17924,9 +17957,7 @@ impl Backend {
             return;
         }
         let prefer = self.default_package_prefer().await;
-        let (rehoming_guard, symbols) = self
-            .resolved_symbol_index_snapshot(uri, source, analysis, pos)
-            .await;
+        let (mut index, symbols) = self.settled_symbol_index(uri, source, analysis, pos).await;
         if symbols.is_empty() {
             return;
         }
@@ -17936,16 +17967,12 @@ impl Backend {
         // cross-document match needs.  The background workspace scan can leave
         // this file indexed without that focused walk, dropping the consumer's
         // own edit while the library declaration (matched by name) still lands
-        // — a partial rename.  Commit the live focused analysis into the index
+        // — a partial rename.  Put the live focused analysis into the copy
         // before reading it, so the current document's edits are deterministic
         // rather than dependent on scan timing.
-        {
-            let mut index = self.workspace_index.write().await;
-            index.replace_document(uri.as_str(), analysis);
-        }
+        index.replace_document(uri.as_str(), analysis);
         let intents = {
             let resolver = self.package_resolver.read().await;
-            let index = self.workspace_index.read().await;
             let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
             let origin = symbol_point(uri, source, analysis, pos);
             // Every identity of a multi-seeded declaration must accept the
@@ -17969,7 +17996,6 @@ impl Backend {
             intents
         };
         let library = self.autoloaded_library_uris.lock().await.clone();
-        drop(rehoming_guard);
         let _ = self.merge_rename_intents(intents, changes, &library).await;
     }
 
@@ -23864,6 +23890,27 @@ impl Backend {
         }
     }
 
+    /// Wait for the first folder scan and for every open document's first
+    /// index publication.
+    async fn wait_for_indexed_documents(&self) {
+        self.wait_for_workspace_scan().await;
+        loop {
+            let advanced = self.live_publication_advanced.notified();
+            tokio::pin!(advanced);
+            advanced.as_mut().enable();
+            if self
+                .documents
+                .lock("wait_for_indexed_documents")
+                .await
+                .iter()
+                .all(|(_, doc)| doc.outside_index() || doc.publication.indexed())
+            {
+                return;
+            }
+            crate::transport_liveness::await_outside_request_admission(advanced).await;
+        }
+    }
+
     /// Replace `uri`'s records in a private index copy with those of its live
     /// text, under the source-site views it is indexed with.
     async fn overlay_live_facts(
@@ -24229,20 +24276,16 @@ impl Backend {
     /// **full identity set**, never an arbitrary first seed: references union
     /// every view's call sites, and a rename
     /// of the one physical token is explicitly a multi-symbol edit.
-    async fn seed_mapped_symbols(&self, uri: &Uri, qualified: String) -> Vec<String> {
-        let seeds = self
-            .rehomed_source_seeds
-            .lock()
-            .await
-            .get(uri.as_str())
-            .cloned()
-            .unwrap_or_default();
+    fn seed_mapped_symbols(
+        index: &core_workspace_index::WorkspaceIndex,
+        seeds: &[String],
+        qualified: String,
+    ) -> Vec<String> {
         if seeds.is_empty() {
             return vec![qualified];
         }
-        let index = self.workspace_index.read().await;
         let mut out: Vec<String> = Vec::new();
-        for seed in &seeds {
+        for seed in seeds {
             let mapped = if seed == "::" {
                 // A standalone / global-sourced view exists alongside; the
                 // plain name is one of the real identities.
@@ -24260,6 +24303,15 @@ impl Backend {
             out.push(qualified);
         }
         out
+    }
+
+    async fn source_seeds(&self, uri: &Uri) -> Vec<String> {
+        self.rehomed_source_seeds
+            .lock()
+            .await
+            .get(uri.as_str())
+            .cloned()
+            .unwrap_or_default()
     }
 
     /// Wait for initial workspace readiness. Later scans leave the existing
@@ -29071,6 +29123,9 @@ impl LanguageServer for Backend {
         let Some(doc) = self.read_document(&uri).await else {
             return Ok(None);
         };
+        // The tiers below also read the shared index; none may start before
+        // every file has a slot in it.
+        self.wait_for_indexed_documents().await;
         // Per-dialect cached registry for safety gating — proc renames
         // refuse to overwrite built-in command names.
         let registry = self.registry_for_dialect(&doc.dialect).await;
@@ -49970,6 +50025,177 @@ proc p {} {
         assert!(refusal.message.contains("already exists"), "{refusal:?}");
     }
 
+    /// A symbol rename waits for a peer that has no slot in the index yet.
+    #[tokio::test]
+    async fn symbol_renames_wait_for_an_unpublished_peer_3248() {
+        for (source, peer_source, character) in [
+            (
+                "namespace eval ::pkg { proc helper {} {} }\n",
+                "puts [::pkg::helper]\n",
+                29,
+            ),
+            (
+                "oo::class create ::Widget { method draw {} { return 1 } }\n",
+                "set w [::Widget new]\nputs [$w draw]\n",
+                36,
+            ),
+        ] {
+            let backend = test_backend();
+            let here = Uri::from_str("file:///rename-3248/here.tcl").unwrap();
+            let peer = Uri::from_str("file:///rename-3248/peer.tcl").unwrap();
+            register(&backend, &here, source).await;
+            register(&backend, &peer, peer_source).await;
+            let publish = async |publication| {
+                backend
+                    .documents
+                    .lock("test")
+                    .await
+                    .get_mut(&peer)
+                    .expect("the peer is open")
+                    .publication = publication;
+            };
+            publish(DocumentPublication::Pending).await;
+            backend
+                .workspace_index
+                .write()
+                .await
+                .remove_document(peer.as_str());
+
+            let mut rename = std::pin::pin!(backend.rename(RenameParams {
+                text_document_position: TextDocumentPositionParams {
+                    text_document: TextDocumentIdentifier { uri: here.clone() },
+                    position: Position { line: 0, character },
+                },
+                new_name: "fresh".to_owned(),
+                work_done_progress_params: WorkDoneProgressParams::default(),
+            }));
+            let early = crate::rt::timeout(std::time::Duration::from_millis(200), &mut rename);
+            assert!(early.await.is_err(), "{source:?}: the rename must wait");
+
+            let analysis = Analyser::new().analyse(peer_source, "tcl8.6").clone();
+            backend
+                .workspace_index
+                .write()
+                .await
+                .add_document(peer.as_str(), &analysis);
+            publish(DocumentPublication::Indexed).await;
+            backend.live_publication_advanced.notify_waiters();
+
+            let changes = crate::rt::timeout(std::time::Duration::from_secs(5), rename)
+                .await
+                .expect("publication releases the rename")
+                .expect("the rename is allowed")
+                .and_then(|edit| edit.changes)
+                .unwrap_or_default();
+            assert!(
+                changes.contains_key(&here) && changes.contains_key(&peer),
+                "{changes:?}",
+            );
+        }
+    }
+
+    /// `text` after a rename's edits to it, if any.
+    fn renamed_text(text: &str, edits: Option<&Vec<TextEdit>>) -> String {
+        let mut edits = edits.cloned().unwrap_or_default();
+        edits.sort_by_key(|e| std::cmp::Reverse((e.range.start.line, e.range.start.character)));
+        let mut lines: Vec<String> = text.split('\n').map(str::to_owned).collect();
+        for edit in edits {
+            let (start, end) = (edit.range.start, edit.range.end);
+            assert_eq!(start.line, end.line, "{edit:?}");
+            lines[start.line as usize].replace_range(
+                start.character as usize..end.character as usize,
+                &edit.new_text,
+            );
+        }
+        lines.join("\n")
+    }
+
+    /// The index keeps an edited file's old spans until diagnostics republish.
+    /// Command, class and method renames must place their edits in the live
+    /// text, from either file, and must see a class the edit introduced.
+    #[tokio::test]
+    async fn symbol_renames_place_edits_in_a_just_edited_file_3248() {
+        const PROC: &str = "namespace eval ::pkg { proc helper {} {} }\n";
+        const CALL: &str = "puts [::pkg::helper]\n";
+        const CLASS: &str = "oo::class create ::Widget { method draw {} { return 1 } }\n";
+        const USE: &str = "set w [::Widget new]\nputs [$w draw]\n";
+        const OVERRIDE: &str =
+            "oo::class create ::Gadget { superclass ::Widget; method draw {} { next } }\n";
+        // (renamed file, its text, position, edited file before and after)
+        let cases = [
+            (PROC, "helper", CALL, format!("set zz 1\n{CALL}")),
+            (CALL, "helper", PROC, format!("set zz 1\n{PROC}")),
+            (CLASS, "Widget", USE, format!("set zz 1\n{USE}")),
+            (USE, "Widget", CLASS, format!("set zz 1\n{CLASS}")),
+            (CLASS, "draw", USE, format!("set zz 1\n{USE}")),
+            (USE, "draw", CLASS, format!("set zz 1\n{CLASS}")),
+            (CLASS, "draw", "set zz 1\n", OVERRIDE.to_owned()),
+        ];
+        let mut wrong = Vec::new();
+        for (source, name, before, after) in cases {
+            let backend = test_backend();
+            // Diagnostics would republish the edited slot behind the test.
+            backend
+                .feature_toggles
+                .lock()
+                .await
+                .set
+                .insert("diagnostics".to_owned(), false);
+            let here = Uri::from_str("file:///rename-3248/here.tcl").unwrap();
+            let peer = Uri::from_str("file:///rename-3248/peer.tcl").unwrap();
+            register(&backend, &here, source).await;
+            register(&backend, &peer, before).await;
+            backend
+                .did_change(DidChangeTextDocumentParams {
+                    text_document: tower_lsp_server::ls_types::VersionedTextDocumentIdentifier {
+                        uri: peer.clone(),
+                        version: 2,
+                    },
+                    content_changes: vec![
+                        tower_lsp_server::ls_types::TextDocumentContentChangeEvent {
+                            range: None,
+                            range_length: None,
+                            text: after.clone(),
+                        },
+                    ],
+                })
+                .await;
+            let at = source.find(name).expect("the name is in the source");
+            let line = source[..at].matches('\n').count();
+            let column = at - source[..at].rfind('\n').map_or(0, |newline| newline + 1);
+            let changes = backend
+                .rename(RenameParams {
+                    text_document_position: TextDocumentPositionParams {
+                        text_document: TextDocumentIdentifier { uri: here.clone() },
+                        position: Position {
+                            line: u32::try_from(line).unwrap(),
+                            character: u32::try_from(column + 1).unwrap(),
+                        },
+                    },
+                    new_name: "fresh".to_owned(),
+                    work_done_progress_params: WorkDoneProgressParams::default(),
+                })
+                .await
+                .expect("the rename is allowed")
+                .and_then(|edit| edit.changes)
+                .unwrap_or_default();
+            for (uri, text) in [(&here, source), (&peer, after.as_str())] {
+                let got = renamed_text(text, changes.get(uri));
+                let want = text.replace(name, "fresh");
+                // A rename may spell the same command with or without its
+                // namespace.
+                let bare = |text: &str| {
+                    text.replace("::pkg::fresh", "fresh")
+                        .replace("::fresh", "fresh")
+                };
+                if bare(&got) != bare(&want) {
+                    wrong.push(format!("{name} from {source:?}: {got:?}"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
     /// A private view is read under the workspace's packs, like the slot it
     /// stands in for: a reference inside a class that a pack command defines must
     /// survive both an edit and a `source`-site view.
@@ -55068,18 +55294,17 @@ proc p {} {
         let parent_src = "oo::class create Parent {\n    self method make {} { return 1 }\n}\noo::class create Gadget {\n    superclass Parent\n}\n";
         register(&backend, &parent, parent_src).await;
         register(&backend, &consumer, "Parent make\nGadget make\n").await;
+        let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
+        let target = ConsumerTarget {
+            seed_class: "::Parent",
+            method: "make",
+            is_classmethod: true,
+            coverage: ConsumerCoverage::WholeWorkspace,
+        };
+        let plan =
+            Backend::consumer_scan_plan(&*backend.workspace_index.read().await, profile, target);
         let ranges = backend
-            .consumer_method_site_ranges(
-                &parent,
-                parent_src,
-                tcl_lsp_core::profile_for_dialect("tcl8.6"),
-                ConsumerTarget {
-                    seed_class: "::Parent",
-                    method: "make",
-                    is_classmethod: true,
-                    coverage: ConsumerCoverage::WholeWorkspace,
-                },
-            )
+            .consumer_method_site_ranges(plan, &parent, parent_src, profile, target)
             .await;
         let consumer_ranges: Vec<u32> = ranges
             .iter()
