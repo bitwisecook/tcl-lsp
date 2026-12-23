@@ -1690,6 +1690,7 @@ fn special_var_row(
             startup_binding: startup,
             keys: &[],
             externally_read: false,
+            runtime_written: false,
             cmp_unsafe: false,
             write_effect: None,
             read_taint: None,
