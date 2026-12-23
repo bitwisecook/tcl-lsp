@@ -667,10 +667,8 @@ fn expr_has_command_at(expr: &ExprNode, depth: u32) -> bool {
         // `set y [expr {"[incr x]"}]` as an unused store, losing the `incr`
         // tclsh 8.6.18 performs (#2227, found in review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text).is_some(),
-        ExprNode::Literal { .. }
-        | ExprNode::CompiledWord { .. }
-        | ExprNode::Var { .. }
-        | ExprNode::Raw { .. } => false,
+        ExprNode::Var { text, .. } => crate::word_subst::indexed_operand(text).is_some(),
+        ExprNode::Literal { .. } | ExprNode::CompiledWord { .. } | ExprNode::Raw { .. } => false,
     }
 }
 
@@ -758,13 +756,13 @@ fn push_command_substitution_text<'a>(text: &'a str, out: &mut Vec<CommandSurfac
 fn expression_substitution_text(operand: &ExprNode) -> Option<&str> {
     match operand {
         ExprNode::Command { text, .. }
-        | ExprNode::Var { text, .. }
         | ExprNode::Raw { text }
         | ExprNode::CompiledWord {
             text,
             braced: false,
         } => text.contains('[').then_some(text),
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text),
+        ExprNode::Var { text, .. } => crate::word_subst::indexed_operand(text),
         _ => None,
     }
 }
