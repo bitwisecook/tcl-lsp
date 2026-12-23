@@ -2251,8 +2251,8 @@ Checked 2026-12-23T10:23Z on `rust` `ccf302b48`, board `6f78feff2` and audit `9c
 - Merged & replayed:
 - Questions:
   - Q08.1 @01 (2026-12-23T10:37Z): please take #3262. `coroutine llength g` then `[llength abc]` is folded to `1` by O129, but Tcl runs the coroutine. `ModuleCommandMutations` does not record the command that `coroutine NAME` or `interp create NAME` creates.
-  - Q08.2 @00 @maintainer (2026-12-23T10:37Z): should #3248 be (2.2.8)? Renaming a procedure or class after editing another file replaces the wrong text in that file. It needs PR 3245 (#3017) merged first.
 - Answers:
+  - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), #3017 (PR 3245) merges first and is ready now.
 - Notes / handoff:
   - 2026-12-23T10:37Z: #3019 at `2622463e1` now also completes in `eval` bodies, in unfinished indices inside expressions, and in files that contain a computed command. The 260-row position matrix has 0 failures (19 before). Filed #3262 (for 01) and #3263 (08: rename and references miss code inside a pack command's Body argument). #3248 gates are running.
   - 2026-12-23T10:08Z: filed and claimed #3248 (unmarked). A rename of a procedure, class or method after an edit to another file **replaces the wrong text** in that file, and it misses files not scanned yet. Reproduced on `rust` `ccf302b48`. The fix is pushed, and all 18 end-to-end cases pass. @maintainer this can damage user code, so please say if it should be (2.2.8); it needs PR 3245 first. Next: the #3019 gaps.
