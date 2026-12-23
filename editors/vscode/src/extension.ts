@@ -83,6 +83,7 @@ import {
   openCompilerExplorer,
   registerCompilerExplorerProjections,
 } from "./compilerExplorer";
+import { openBigipProfiler } from "./bigipProfiler";
 import { openTkPreview, tkPreviewDocChanged, tkPreviewEditorChanged } from "./tkPreviewPanel";
 import { openSpecStudio, prepareSpecStudioStorage } from "./specStudio";
 import { registerHighlightingHealthChecks } from "./highlightingHealth";
@@ -420,6 +421,7 @@ export async function activate(context: ExtensionContext) {
     ),
     commands.registerCommand("tclLsp.runRuntimeValidation", runRuntimeValidation),
     commands.registerCommand("tclLsp.openCompilerExplorer", openCompilerExplorer),
+    commands.registerCommand("tclLsp.openBigipProfiler", openBigipProfiler),
     commands.registerCommand("tclLsp.openSpecStudio", () => openSpecStudio(context, client)),
     commands.registerCommand("tclLsp.openTkPreview", openTkPreview),
     commands.registerCommand("tclLsp.formatDocument", formatDocument),
