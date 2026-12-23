@@ -2738,7 +2738,6 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
     let earlier = |body: &str| tests(&format!("::tcltest::test s d -body {{{body}}}"));
     let silent = [
         tests("set ::x 1"),
-        tests("if {$argc} {set ::x 1}"),
         tests("incr ::x"),
         tests("if {![info exists ::x]} return"),
         tests("::tcltest::test s d -setup {set ::x 1} -body {}"),
@@ -2753,6 +2752,7 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
         tests(""),
         tests("set ::y 1"),
         tests("set ::q::x 1"),
+        tests("if {$argc} {set ::x 1}"),
         tests("set ::x 1; unset ::x"),
         earlier("set ::y 1"),
         earlier("set ::x 1; unset ::x"),
