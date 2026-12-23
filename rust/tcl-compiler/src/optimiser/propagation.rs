@@ -345,8 +345,10 @@ fn run_load_forwarding(
                 continue;
             }
             // A loop header that keeps the value names no word to rewrite.
-            if use_site.class == crate::ssa::UseClass::Quoted
-                && use_site_statement(fu, use_site).is_some_and(crate::ssa::is_foreach_header)
+            if fu
+                .ssa
+                .var_symbol(var_name)
+                .is_some_and(|symbol| fu.ssa.keeping_header(use_site, symbol).is_some())
             {
                 continue;
             }
@@ -381,16 +383,6 @@ fn run_load_forwarding(
             report_load_forward(ctx, fu, use_stmt, code, var_name, &message, &literal);
         }
     }
-}
-
-fn use_site_statement<'a>(
-    fu: &'a crate::compilation_unit::FunctionUnit,
-    site: &crate::def_use::UseSite,
-) -> Option<&'a Statement> {
-    fu.cfg
-        .block_by_name(&site.block)?
-        .statements
-        .get(usize::try_from(site.statement_index).ok()?)
 }
 
 /// True when an opaque effect — a `Statement::Barrier` or `Statement::UpFrame`

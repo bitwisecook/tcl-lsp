@@ -1294,20 +1294,12 @@ fn replaced_by_a_loop(
     chain: &crate::def_use::DefUseChain,
     site: &crate::def_use::UseSite,
 ) -> bool {
-    if site.class != crate::ssa::UseClass::Quoted {
-        return false;
-    }
-    let header = fu
-        .cfg
-        .block_id(&site.block)
-        .and_then(|block| fu.ssa.blocks.get(&block))
-        .zip(usize::try_from(site.statement_index).ok())
-        .and_then(|(block, index)| block.statements.get(index))
-        .filter(|header| crate::ssa::is_foreach_header(&header.statement));
-    header
-        .zip(fu.ssa.var_symbol(&chain.key.0))
-        .and_then(|(header, symbol)| Some((symbol, *header.defs.get(&symbol)?)))
-        .and_then(|bound| fu.sccp.values.get(&bound))
+    fu.ssa
+        .var_symbol(&chain.key.0)
+        .and_then(|symbol| {
+            let header = fu.ssa.keeping_header(site, symbol)?;
+            fu.sccp.values.get(&(symbol, *header.defs.get(&symbol)?))
+        })
         .is_some_and(|value| {
             matches!(
                 value,

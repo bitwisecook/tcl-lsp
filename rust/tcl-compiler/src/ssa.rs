@@ -310,7 +310,36 @@ impl VarInterner {
     }
 }
 
+impl SsaStatement {
+    /// Whether the statement is a loop header that keeps `sym` where its list
+    /// is empty, and reads nothing of it.
+    pub(crate) fn only_keeps(&self, sym: Symbol) -> bool {
+        self.quoted_uses.contains(&sym)
+            && self.defs.contains_key(&sym)
+            && is_foreach_header(&self.statement)
+    }
+}
+
 impl SsaFunction {
+    /// The loop header `site` stands at when it only keeps `sym`
+    /// ([`SsaStatement::only_keeps`]).
+    pub(crate) fn keeping_header(
+        &self,
+        site: &crate::def_use::UseSite,
+        sym: Symbol,
+    ) -> Option<&SsaStatement> {
+        if site.class != UseClass::Quoted {
+            return None;
+        }
+        let index = usize::try_from(site.statement_index).ok()?;
+        self.blocks
+            .values()
+            .find(|block| block.name == site.block)?
+            .statements
+            .get(index)
+            .filter(|statement| statement.only_keeps(sym))
+    }
+
     /// A trivial SSA shell — no blocks, no dominance information — used when
     /// the complexity guard skips the expensive SSA build for an oversized
     /// body. Downstream dataflow passes run over zero blocks (a cheap no-op),
@@ -1512,7 +1541,7 @@ fn nonlocal_names_and_defsites(
                     nonlocal_names.insert(u);
                 }
             }
-            let mentions = ScriptMentions::of_statement(stmt, registry);
+            let mentions = ScriptMentions::of_statement(stmt, registry, func.top_level);
             if !mentions.is_empty() {
                 scripts.push((mentions, defined_here.clone()));
             }
@@ -1548,7 +1577,8 @@ fn nonlocal_names_and_defsites(
                 nonlocal_names.insert(u);
             }
         }
-        let mentions = ScriptMentions::of_terminator(block.terminator.as_ref(), registry);
+        let mentions =
+            ScriptMentions::of_terminator(block.terminator.as_ref(), registry, func.top_level);
         if !mentions.is_empty() {
             scripts.push((mentions, defined_here));
         }
@@ -3275,6 +3305,8 @@ fn assemble_ssa_blocks(
 /// version stacks / counters keyed by variable name, the use-scanner and
 /// name interner, and the accumulated per-block [`RenameOutputs`].
 struct RenameWalk {
+    /// The function runs at the global level.
+    global: bool,
     version_counter: HashMap<String, Version>,
     stacks: HashMap<String, Vec<Version>>,
     scanner: VarReferenceScanner,
@@ -3295,6 +3327,7 @@ impl RenameWalk {
             out.stmt_infos.insert(*id, Vec::new());
         }
         Self {
+            global: func.top_level,
             version_counter: HashMap::new(),
             stacks: HashMap::new(),
             scanner: VarReferenceScanner::with_config(
@@ -3417,7 +3450,7 @@ impl RenameWalk {
         // value alone. (The base refresh of an element write is also a may-def,
         // but reads nothing — an extra base use would make dead-store analysis
         // see every element write as an observation of the whole array.)
-        for var in self.mentioned(&ScriptMentions::of_statement(stmt, registry)) {
+        for var in self.mentioned(&ScriptMentions::of_statement(stmt, registry, self.global)) {
             let version = self.top(&var);
             let symbol = self.interner.intern(&var);
             if let std::collections::hash_map::Entry::Vacant(slot) = uses_map.entry(symbol) {

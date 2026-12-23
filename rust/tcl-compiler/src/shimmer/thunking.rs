@@ -254,10 +254,9 @@ fn loop_self_referential(ssa: &SsaFunction, loop_block_set: &HashSet<String>, sy
             .get(lbn.as_str())
             .and_then(|id| ssa.blocks.get(id))
             .is_some_and(|block| {
-                block
-                    .statements
-                    .iter()
-                    .any(|s| s.defs.contains_key(&sym) && s.uses.contains_key(&sym))
+                block.statements.iter().any(|s| {
+                    s.defs.contains_key(&sym) && s.uses.contains_key(&sym) && !s.only_keeps(sym)
+                })
             })
     })
 }
@@ -290,6 +289,9 @@ fn loop_self_reference_converts(
                     let (Some(&def), Some(&used)) = (s.defs.get(&sym), s.uses.get(&sym)) else {
                         return false;
                     };
+                    if s.only_keeps(sym) {
+                        return false;
+                    }
                     match (known(used), known(def)) {
                         (Some(read), Some(written)) => read != written,
                         _ => true,
@@ -440,8 +442,11 @@ pub(super) fn observed_phis(
                 continue;
             };
             let read = chain.uses.iter().any(|site| {
-                site.kind != crate::def_use::UseKind::PhiIncoming
-                    || observed.contains(&(sym, site.phi_version))
+                if site.kind == crate::def_use::UseKind::PhiIncoming {
+                    observed.contains(&(sym, site.phi_version))
+                } else {
+                    ssa.keeping_header(site, sym).is_none()
+                }
             });
             if read {
                 observed.insert((sym, ver));
