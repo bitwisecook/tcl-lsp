@@ -259,7 +259,14 @@ fn walk_statement(
             finally_body,
             ..
         } => {
-            walk_script(ctx, body, facts, position.gives_result, depth + 1);
+            let result_bound = handlers.iter().any(|handler| handler.var_name.is_some());
+            walk_script(
+                ctx,
+                body,
+                facts,
+                position.gives_result || result_bound,
+                depth + 1,
+            );
             for h in handlers {
                 walk_script(ctx, &h.body, facts, position.gives_result, depth + 1);
             }

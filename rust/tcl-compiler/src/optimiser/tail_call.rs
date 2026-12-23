@@ -49,6 +49,7 @@ use crate::def_use::UseKind;
 use crate::ir::{Procedure, Script, Statement};
 use crate::naming::normalise_qualified_name;
 use tcl_registry::Traits;
+use tcl_registry::hooks::LoweringHookId;
 
 use super::helpers::spans::full_rewrite_span;
 use super::{Optimisation, PassContext};
@@ -202,7 +203,7 @@ fn emit_loop_conversion(
         || !cu
             .procedures
             .get(qname)
-            .is_some_and(|fu| one_frame_serves_every_call(ctx, cu, fu, proc))
+            .is_some_and(|fu| one_frame_serves_every_call(ctx, fu, proc))
     {
         return;
     }
@@ -296,33 +297,114 @@ fn reaches_caller_frame(ctx: &PassContext<'_>, proc: &Procedure) -> bool {
 
 /// Whether the calls of `proc` behave the same in one shared frame as in a
 /// frame each (#3302).
-fn one_frame_serves_every_call(
-    ctx: &PassContext<'_>,
-    cu: &CompilationUnit,
-    fu: &FunctionUnit,
-    proc: &Procedure,
-) -> bool {
-    let frame_readers: HashSet<String> = cu
-        .ir_module
-        .procedures
-        .iter()
-        .filter(|(_, callee)| {
-            crate::cfg_builder::upvar_info::reaches_caller_frame(&callee.body, &callee.params)
-        })
-        .flat_map(|(qname, _)| self_name_variants(qname))
-        .collect();
+fn one_frame_serves_every_call(ctx: &PassContext<'_>, fu: &FunctionUnit, proc: &Procedure) -> bool {
     let registry = ctx
         .registry
         .unwrap_or_else(|| tcl_registry::default_registry());
     fu.dynamic_names.is_clear()
         && !crate::inline_uplevel::body_has_loop_escape(&proc.body)
         && !proc.body_source.as_ref().is_none_or(|body| {
-            runs_a_command(body, registry, &|command| {
-                (command.substituted && matches!(command.head, "break" | "continue"))
-                    || frame_readers.contains(command.head)
-            })
+            // An escaped `$` may be read when the text it is in is.
+            body.contains("\\$")
+                || runs_a_command(body, registry, &|command| {
+                    let traits = registry.invocation_traits(command.head, command.words, None);
+                    traits.contains(Traits::PERFORMS_SUBSTITUTION)
+                        || (command.substituted
+                            && traits.intersects(
+                                Traits::BREAKS_LOOP
+                                    | Traits::CONTINUES_LOOP
+                                    | Traits::CREATES_SCOPE_ALIAS,
+                            ))
+                })
         })
+        && !links_a_variable_on_some_path(proc, registry)
         && !reads_an_earlier_local(ctx.source, fu, proc, registry)
+}
+
+/// Whether `proc` runs a `global`, `variable` or the like other than as a
+/// command of its body itself: a call that skips it has a local of that name,
+/// where the loop still has the link an earlier call made.
+fn links_a_variable_on_some_path(
+    proc: &Procedure,
+    registry: &tcl_registry::CommandRegistry,
+) -> bool {
+    let links = |statement: &Statement| {
+        matches!(
+            statement,
+            Statement::Call { .. } | Statement::Barrier { .. }
+        ) && registry
+            .get(statement.canonical_command_or_source())
+            .is_some_and(|spec| spec.traits.contains(Traits::CREATES_SCOPE_ALIAS))
+    };
+    let mut everywhere = 0_usize;
+    crate::ir::for_each_statement(&proc.body, &mut |statement| {
+        everywhere += usize::from(links(statement));
+    });
+    everywhere != proc.body.statements.iter().filter(|s| links(s)).count()
+}
+
+/// The procedures of `cu` whose calls need a frame each, by the span of their
+/// definitions: one that reaches another frame, asks its depth, traces a
+/// variable or returns more than a value, or that names such a procedure.
+///
+/// This reads the whole module, so it is asked of the assembled rewrites and
+/// not by the pass, which a caller may run on one procedure at a time.
+pub(super) fn procedures_needing_their_frames(
+    cu: &CompilationUnit,
+    registry: &tcl_registry::CommandRegistry,
+) -> Vec<tcl_lexer::Span> {
+    let needs = |command: &FoundCommand<'_>| {
+        let traits = registry.invocation_traits(command.head, command.words, None);
+        traits.contains(Traits::ESTABLISHES_VARIABLE_TRACE)
+            || crate::inline_uplevel::command_reaches_frame(command.head, command.words, registry)
+            || (registry
+                .get(command.head)
+                .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Return))
+                && command.words.len() > 1)
+    };
+    let procedures = &cu.ir_module.procedures;
+    let mut sensitive: HashSet<&str> = HashSet::new();
+    let mut names: HashSet<String> = HashSet::new();
+    let mut pending: Vec<(&str, HashSet<&str>)> = Vec::new();
+    for (qname, procedure) in procedures {
+        let body = procedure.body_source.as_deref().unwrap_or_default();
+        if procedure.body_source.is_none()
+            || crate::cfg_builder::upvar_info::reaches_caller_frame(
+                &procedure.body,
+                &procedure.params,
+            )
+            || runs_a_command(body, registry, &needs)
+        {
+            sensitive.insert(qname);
+            names.extend(self_name_variants(qname));
+        } else {
+            let words = body
+                .split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | ':' | '.' | '-')))
+                .filter(|word| !word.is_empty())
+                .collect();
+            pending.push((qname, words));
+        }
+    }
+    loop {
+        let (reached, rest): (Vec<_>, Vec<_>) = pending.into_iter().partition(|(_, words)| {
+            words.iter().any(|word| {
+                names.contains(*word) || !cu.command_mutations.trusts_proc_binding(word)
+            })
+        });
+        pending = rest;
+        if reached.is_empty() {
+            break;
+        }
+        for (qname, _) in reached {
+            sensitive.insert(qname);
+            names.extend(self_name_variants(qname));
+        }
+    }
+    procedures
+        .iter()
+        .filter(|(qname, _)| sensitive.contains(qname.as_str()))
+        .map(|(_, procedure)| procedure.span)
+        .collect()
 }
 
 /// Whether a local other than a parameter may be read before the call that
@@ -402,20 +484,29 @@ fn surely_writes(statement: &Statement, registry: &tcl_registry::CommandRegistry
 
 /// The `foreach` variables of `proc` that nothing outside their loops names.
 fn loop_only_variables(source: &str, proc: &Procedure) -> HashSet<String> {
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
     let mut loops: Vec<(String, std::ops::Range<usize>)> = Vec::new();
     crate::ir::for_each_statement(&proc.body, &mut |statement| {
         if let Statement::Foreach {
             span, iterators, ..
         } = statement
         {
-            let variables = iterators.iter().flat_map(|iterator| &iterator.vars);
+            // The list words are read before the loop gives them a value.
+            let in_a_list = |name: &str| {
+                iterators
+                    .iter()
+                    .any(|iterator| iterator.list_arg.split(|c| !is_word(c)).any(|w| w == name))
+            };
+            let variables = iterators
+                .iter()
+                .flat_map(|iterator| &iterator.vars)
+                .filter(|name| !in_a_list(name));
             loops.extend(variables.map(|name| (name.clone(), span.as_range())));
         }
     });
     let Some(text) = source.get(proc.span.as_range()) else {
         return HashSet::new();
     };
-    let is_word = |c: char| c.is_alphanumeric() || c == '_';
     let confined = |name: &str| {
         !name.is_empty()
             && text.match_indices(name).all(|(at, _)| {

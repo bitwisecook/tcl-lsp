@@ -32,6 +32,7 @@
 //! `PassContext` scratch state) stay on
 //! [`super::run_passes`] directly.
 
+use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
 
@@ -208,6 +209,40 @@ pub fn optimise_unit_raw(
     ctx.optimisations
 }
 
+/// `raw` less the rewrites, and the groups they are in, that hold for one
+/// procedure read alone and not for its module.
+fn without_rewrites_the_module_forbids(
+    raw: &[Optimisation],
+    cu: &CompilationUnit,
+    registry: &CommandRegistry,
+) -> Vec<Optimisation> {
+    let within = |span: tcl_lexer::Span, outer: &[tcl_lexer::Span]| {
+        outer
+            .iter()
+            .any(|outer| outer.start() <= span.start() && span.end() <= outer.end())
+    };
+    let changes_recursion =
+        |opt: &Optimisation| matches!(opt.code, DiagCode::O121 | DiagCode::O122);
+    let shared = crate::inline_uplevel::shared_body_spans(&cu.ir_module, registry);
+    let framed = if raw.iter().any(changes_recursion) {
+        super::tail_call::procedures_needing_their_frames(cu, registry)
+    } else {
+        Vec::new()
+    };
+    let forbidden = |opt: &Optimisation| {
+        within(opt.span, &shared) || (changes_recursion(opt) && within(opt.span, &framed))
+    };
+    let groups: HashSet<u32> = raw
+        .iter()
+        .filter(|opt| forbidden(opt))
+        .filter_map(|opt| opt.group)
+        .collect();
+    raw.iter()
+        .filter(|opt| !forbidden(opt) && opt.group.is_none_or(|group| !groups.contains(&group)))
+        .cloned()
+        .collect()
+}
+
 /// The second half of [`optimise_unit`]: the **whole-module tail** over a
 /// canonicalised raw optimisation set — overlap selection, const-propagation/dead-store
 /// coupling, the resurrected-reference guard, and group renumbering.  Reads
@@ -221,7 +256,8 @@ pub fn finalise_optimisations(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
-    let mut selected = select_non_overlapping(raw);
+    let raw = without_rewrites_the_module_forbids(raw, cu, registry);
+    let mut selected = select_non_overlapping(&raw);
     // Couple constant propagation with dead-store removal: a `set x <const>`
     // whose every use was propagated away by a *surviving* O100/O101/O102/O103
     // rewrite is now dead and can be removed. Done after overlap selection so
@@ -470,7 +506,7 @@ fn couple_propagated_const_dead_stores(
     let source = &cu.source;
     let functions = super::elimination::functions_with_result_spans(cu);
     let mut removals: Vec<Optimisation> = Vec::new();
-    for (fu, result_span) in functions {
+    for (fu, result_spans) in functions {
         // Skip a function the complexity guard excluded from deep analysis:
         // its lattices are trivial, so const/dead-store coupling has nothing
         // sound to act on.
@@ -484,7 +520,7 @@ fn couple_propagated_const_dead_stores(
             selected,
             &cu.ir_module,
             cu.interproc.as_ref(),
-            result_span,
+            &result_spans,
             &mut removals,
         );
     }
@@ -526,7 +562,7 @@ struct CoupleCtx<'a> {
     rmw_hidden: std::collections::HashSet<String>,
     module: &'a crate::ir::Module,
     /// The final command, whose result is the function's.
-    result_span: Option<tcl_lexer::Span>,
+    result_spans: &'a [tcl_lexer::Span],
 }
 
 fn couple_const_dead_stores_in_function(
@@ -536,7 +572,7 @@ fn couple_const_dead_stores_in_function(
     selected: &[Optimisation],
     module: &crate::ir::Module,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
-    result_span: Option<tcl_lexer::Span>,
+    result_spans: &[tcl_lexer::Span],
     removals: &mut Vec<Optimisation>,
 ) {
     use crate::def_use::DefKind;
@@ -558,7 +594,7 @@ fn couple_const_dead_stores_in_function(
         observers: super::StoreObservers::of(fu, registry, interproc),
         rmw_hidden: super::elimination::collect_rmw_hidden_reads(fu, registry),
         module,
-        result_span,
+        result_spans,
     };
 
     for chain in fu.def_use.chains.values() {
@@ -588,7 +624,7 @@ fn couple_const_dead_store_chain(
         observers,
         rmw_hidden,
         module,
-        result_span,
+        result_spans,
     } = ctx;
     let empty: HashSet<String> = HashSet::new();
 
@@ -640,7 +676,7 @@ fn couple_const_dead_store_chain(
     let def_block = fu.cfg.blocks.get(&def_block_id)?;
     let def_idx = usize::try_from(chain.definition.statement_index).ok()?;
     let def_stmt = def_block.statements.get(def_idx)?;
-    if super::elimination::contributes_to_result(fu, def_stmt, *result_span) {
+    if super::elimination::contributes_to_result(fu, def_stmt, result_spans) {
         return None;
     }
     // A statement the solver proved raises keeps its raise, and a definition

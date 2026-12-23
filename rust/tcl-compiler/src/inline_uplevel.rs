@@ -71,6 +71,19 @@ pub fn detect_passthrough_candidates(
     out
 }
 
+/// The commands of `module` whose text stands for a statement in every caller
+/// of its procedure: what holds in one caller may not hold in another, so no
+/// rewrite may change them.
+#[must_use]
+pub fn shared_body_spans(module: &Module, registry: &CommandRegistry) -> Vec<tcl_lexer::Span> {
+    module
+        .procedures
+        .values()
+        .filter(|procedure| static_passthrough_body(procedure, registry).is_some())
+        .filter_map(|procedure| procedure.body.statements.first().map(Statement::span))
+        .collect()
+}
+
 /// Convenience: only the static (zero-param) shape, used by tests.
 #[must_use]
 pub fn detect_static_passthrough(
@@ -371,8 +384,11 @@ fn statement_has_completion_escape(stmt: &Statement, escape: Escape) -> bool {
         Statement::Return { .. } => escape.returns,
         // A bare `break`/`continue` escapes unless a loop *inside the
         // body* absorbs it.
-        Statement::Call { command, .. } | Statement::Barrier { command, .. }
-            if matches!(command.as_str(), "break" | "continue") =>
+        Statement::Call { .. } | Statement::Barrier { .. }
+            if matches!(
+                stmt.canonical_command_or_source().trim_start_matches("::"),
+                "break" | "continue"
+            ) =>
         {
             !escape.in_loop
         }
@@ -592,7 +608,9 @@ fn try_inline_callsite(
                 return None;
             }
             let literal = &args[0];
-            let inlined = lower_literal_script(literal, namespace, registry);
+            // The literal's text follows its opening brace.
+            let offset = tk.argv[1].start() + 1;
+            let inlined = lower_literal_script(literal, offset, namespace, registry);
             if body_has_frame_reach(&inlined, registry) || body_has_completion_escape(&inlined) {
                 return None;
             }
@@ -681,12 +699,17 @@ where
 /// Lower a brace-literal script into a [`Script`] for the inline
 /// rewriter. Used by the `ParamBody` rewrite path to materialise
 /// the callsite's brace-literal body before splicing.
-fn lower_literal_script(literal: &str, namespace: &str, registry: &CommandRegistry) -> Script {
+fn lower_literal_script(
+    literal: &str,
+    offset: u32,
+    namespace: &str,
+    registry: &CommandRegistry,
+) -> Script {
     let mut lowerer = Lowerer::with_config(
         registry,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     );
-    lowerer.lower_into_script(literal, namespace)
+    lowerer.lower_into_script_at(literal, offset, namespace)
 }
 
 #[cfg(test)]

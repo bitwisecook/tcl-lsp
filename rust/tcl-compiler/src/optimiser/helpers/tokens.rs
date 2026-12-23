@@ -83,76 +83,84 @@ fn ends_in_comment(source: &str, body: &Script, body_span: Span) -> bool {
         .is_some_and(|tail| tail.contains('#'))
 }
 
+/// The script bodies `statement` holds as words, each with its word's span.
+pub(in crate::optimiser) fn bodies_of(statement: &Statement) -> Vec<(&Script, Span)> {
+    match statement {
+        Statement::If {
+            clauses,
+            else_body,
+            else_span,
+            ..
+        } => clauses
+            .iter()
+            .map(|clause| (&clause.body, clause.body_span))
+            .chain(else_body.as_ref().zip(*else_span))
+            .collect(),
+        Statement::While {
+            body, body_span, ..
+        }
+        | Statement::Foreach {
+            body, body_span, ..
+        }
+        | Statement::Catch {
+            body, body_span, ..
+        } => vec![(body, *body_span)],
+        Statement::For {
+            init,
+            init_span,
+            next,
+            next_span,
+            body,
+            body_span,
+            ..
+        } => vec![(init, *init_span), (next, *next_span), (body, *body_span)],
+        Statement::Try {
+            body,
+            body_span,
+            handlers,
+            finally_body,
+            finally_span,
+            ..
+        } => std::iter::once((body, *body_span))
+            .chain(
+                handlers
+                    .iter()
+                    .map(|handler| (&handler.body, handler.body_span)),
+            )
+            .chain(finally_body.as_ref().zip(*finally_span))
+            .collect(),
+        Statement::Switch {
+            arms,
+            default_body,
+            default_span,
+            ..
+        } => arms
+            .iter()
+            .filter_map(|arm| arm.body.as_ref().zip(arm.body_span))
+            .chain(default_body.as_ref().zip(*default_span))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
 /// The parts of `script`'s commands that are not themselves script bodies:
 /// a newline there is part of a word.
 fn word_spans(script: &Script, out: &mut Vec<Span>, depth: u32) {
     for statement in &script.statements {
         let span = statement.span();
-        let mut bodies: Vec<(&Script, Span)> = match statement {
-            Statement::If {
-                clauses,
-                else_body,
-                else_span,
-                ..
-            } => clauses
-                .iter()
-                .map(|clause| (&clause.body, clause.body_span))
-                .chain(else_body.as_ref().zip(*else_span))
-                .collect(),
-            Statement::While {
-                body, body_span, ..
+        let mut bodies = bodies_of(statement);
+        if let Statement::Switch {
+            subject_span, arms, ..
+        } = statement
+        {
+            // The arm list's own newlines only separate its elements.
+            out.push(*subject_span);
+            out.extend(arms.iter().map(|arm| arm.pattern_span));
+            for (body, _) in bodies {
+                word_spans(body, out, depth + 1);
             }
-            | Statement::Foreach {
-                body, body_span, ..
-            }
-            | Statement::Catch {
-                body, body_span, ..
-            } => vec![(body, *body_span)],
-            Statement::For {
-                init,
-                init_span,
-                next,
-                next_span,
-                body,
-                body_span,
-                ..
-            } => vec![(init, *init_span), (next, *next_span), (body, *body_span)],
-            Statement::Try {
-                body,
-                body_span,
-                handlers,
-                finally_body,
-                finally_span,
-                ..
-            } => std::iter::once((body, *body_span))
-                .chain(
-                    handlers
-                        .iter()
-                        .map(|handler| (&handler.body, handler.body_span)),
-                )
-                .chain(finally_body.as_ref().zip(*finally_span))
-                .collect(),
-            Statement::Switch {
-                subject_span,
-                arms,
-                default_body,
-                default_span,
-                ..
-            } => {
-                // The arm list's own newlines only separate its elements.
-                out.push(*subject_span);
-                out.extend(arms.iter().map(|arm| arm.pattern_span));
-                for (body, _) in arms
-                    .iter()
-                    .filter_map(|arm| arm.body.as_ref().zip(arm.body_span))
-                    .chain(default_body.as_ref().zip(*default_span))
-                {
-                    word_spans(body, out, depth + 1);
-                }
-                continue;
-            }
-            _ => Vec::new(),
-        };
+            continue;
+        }
         // A body with no word of its own is recorded at the statement's span.
         if super::super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth)
             || bodies.iter().any(|(_, body)| body.start() <= span.start())
@@ -209,7 +217,13 @@ fn reindented_body(source: &str, body: &Script, body_span: Span, stmt_span: Span
     text_start += text.len() - unbroken.len();
 
     // Right-trim whitespace.
-    let trimmed = unbroken.trim_end_matches([' ', '\t', '\r', '\n']);
+    let mut trimmed = unbroken.trim_end_matches([' ', '\t', '\r', '\n']);
+    // A space after a backslash is a character of the last word.
+    if (trimmed.len() - trimmed.trim_end_matches('\\').len()) % 2 == 1
+        && unbroken[trimmed.len()..].starts_with([' ', '\t', '\r'])
+    {
+        trimmed = &unbroken[..=trimmed.len()];
+    }
     if trimmed.is_empty() {
         return String::new();
     }
