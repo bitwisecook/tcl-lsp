@@ -1010,7 +1010,7 @@ fn scan_var_read_role_names(
             return;
         }
         let cmd_name = &words[0].text;
-        let names: Vec<Cow<'_, str>> = words[1..].iter().map(|w| w.name(config)).collect();
+        let names: Vec<Cow<'_, str>> = words[1..].iter().map(ScannedWord::name).collect();
         let args: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
         let mut read_idx: Vec<usize> =
             registry.arg_indices_for_role(cmd_name, &args, ArgRole::VarRead);
@@ -1095,16 +1095,13 @@ struct ScannedWord {
 }
 
 impl ScannedWord {
-    /// The word's text, as Tcl reads its escapes where that leaves a plain
-    /// name: `a b` for `a\ b`.
-    fn name(&self, config: LexerConfig) -> Cow<'_, str> {
-        if self.braced || crate::naming::is_dynamic_word(&self.spelt) {
+    /// The word's text, or the plain name it spells with character codes.
+    fn name(&self) -> Cow<'_, str> {
+        if self.braced {
             return Cow::Borrowed(&self.text);
         }
-        config
-            .read_escapes(&self.text)
-            .filter(|read| crate::naming::array_key_is_literal(read))
-            .unwrap_or(Cow::Borrowed(&self.text))
+        crate::naming::decoded_identifier(&self.text)
+            .map_or(Cow::Borrowed(self.text.as_str()), Cow::Owned)
     }
 }
 
