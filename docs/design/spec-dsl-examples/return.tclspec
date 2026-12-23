@@ -46,6 +46,8 @@ command return {
             NEEDS_START_CMD}
 
     arity ..
+    # Tcl compares -code and the other option words in full.
+    prefix_matching Strict
     return_type String
 
     # return_arg_roles(): the bare `return VALUE` form's single word is the
