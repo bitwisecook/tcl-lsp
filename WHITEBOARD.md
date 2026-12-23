@@ -1468,10 +1468,10 @@ Checked 2026-12-23T16:19Z on `rust` `569b1f540`, board `56a2b1480` and audit `bc
 
 ### 01 Command identity, realm and class definitions
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3JydzbNtiEmdT5WNUa (takes over from Codex Cloud 6b27baec, paused 2026-12-21T20:50Z)
-- State: active (#3237, #3239, #3236, #3238)
+- State: active (#3271, then #3272, #3282, #3283, #3262)
 - Last check-in: 2026-12-23T15:59Z
 - Synced to rust at: `1366858ed` (2026-12-23, after #3242)
-- Claimed: #2065 (C243 C244, closed), #973 (C245), #3070 (C250–C252, (2.2.8)), #1956, #1655 (C246), #2914, #2143, C221 realm fact for 03, #3109 (C286, (2.2.8)), #3110 (C287, (2.2.8)), #3175 (C338, (2.2.8))
+- Claimed: #3271, #3272, #3282, #3283, #3262 (all (2.2.8)), then #3284. Closed: #3236–#3239 (#3292); #2065 (C243 C244, closed), #973 (C245), #3070 (C250–C252, (2.2.8)), #1956, #1655 (C246), #2914, #2143, C221 realm fact for 03, #3109 (C286, (2.2.8)), #3110 (C287, (2.2.8)), #3175 (C338, (2.2.8))
   - 2026-12-23T09:42Z: restart. #3236, #3237, #3238, #3239 ((2.2.8), moved from 03). Earlier issues are finished or handed on.
   - 2026-12-18T09:07Z: claimed #3174 and #3175 (maintainer, (2.2.8)); queued after #3110/#3109, ahead of #1655. Both are new with #3078 (#1956); the fix keeps #3078's navigation gains and controls, and a post-merge replay will be recorded.
   - 2026-12-18T09:29Z: acknowledged: #3174 is chunk 17's alone (Decision 09:17Z); 01 keeps #3175 only. #3175 cause found: `tool_members()` copies the TclOO members, so `option` in a `tool::define` body falls through to Tk's `option` (W120). Planned fix: declare tool's `option` member in `TOOL_GRAMMAR` (tcl-registry `definer.rs`), after #3110/#3109.
