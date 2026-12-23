@@ -23,7 +23,8 @@
 //! `array unset a` (no pattern) that iterates and unsets elements would leave
 //! an empty array instead of removing the whole array.
 
-use tcl_cmd_core::{CmdError, VarMiss, array::search};
+use tcl_cmd_core::array::{self, search};
+use tcl_cmd_core::{CmdError, VarMiss};
 use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 use tcl_runtime_api::completion_options::{
     self as shared_options, ControlOptionPolicy, OptionValue,
@@ -37,26 +38,26 @@ use crate::value::Value;
 pub(crate) fn register(vm: &mut Vm) {
     vm.register("array", cmd_array);
     // Ensemble member commands the codegen rewrites `array <sub>` into.
-    vm.register("::tcl::array::exists", |vm, a| array_op(vm, "exists", a));
-    vm.register("::tcl::array::names", |vm, a| array_op(vm, "names", a));
-    vm.register("::tcl::array::get", |vm, a| array_op(vm, "get", a));
-    vm.register("::tcl::array::set", |vm, a| array_op(vm, "set", a));
-    vm.register("::tcl::array::size", |vm, a| array_op(vm, "size", a));
-    vm.register("::tcl::array::unset", |vm, a| array_op(vm, "unset", a));
-    vm.register("::tcl::array::for", |vm, a| array_op(vm, "for", a));
-    vm.register("::tcl::array::default", |vm, a| array_op(vm, "default", a));
-    vm.register("::tcl::array::anymore", |vm, a| array_op(vm, "anymore", a));
+    vm.register("::tcl::array::exists", |vm, a| member_op(vm, "exists", a));
+    vm.register("::tcl::array::names", |vm, a| member_op(vm, "names", a));
+    vm.register("::tcl::array::get", |vm, a| member_op(vm, "get", a));
+    vm.register("::tcl::array::set", |vm, a| member_op(vm, "set", a));
+    vm.register("::tcl::array::size", |vm, a| member_op(vm, "size", a));
+    vm.register("::tcl::array::unset", |vm, a| member_op(vm, "unset", a));
+    vm.register("::tcl::array::for", |vm, a| member_op(vm, "for", a));
+    vm.register("::tcl::array::default", |vm, a| member_op(vm, "default", a));
+    vm.register("::tcl::array::anymore", |vm, a| member_op(vm, "anymore", a));
     vm.register("::tcl::array::donesearch", |vm, a| {
-        array_op(vm, "donesearch", a)
+        member_op(vm, "donesearch", a)
     });
     vm.register("::tcl::array::nextelement", |vm, a| {
-        array_op(vm, "nextelement", a)
+        member_op(vm, "nextelement", a)
     });
     vm.register("::tcl::array::startsearch", |vm, a| {
-        array_op(vm, "startsearch", a)
+        member_op(vm, "startsearch", a)
     });
     vm.register("::tcl::array::statistics", |vm, a| {
-        array_op(vm, "statistics", a)
+        member_op(vm, "statistics", a)
     });
 }
 
@@ -79,46 +80,74 @@ const ARRAY_SUBS: &[&str] = &[
 
 /// `array option arrayName ?arg ...?` — dispatch to the subcommand handler.
 fn cmd_array(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"array subcommand ?arg ...?\"");
-    };
-    let word = sub.to_str();
-    // `array` is a `TclMakeEnsemble` command: exact match, else a unique
-    // prefix, so `array e a` is `array exists a`.
+    let release = vm.runtime_version();
     // `for` and `default` only take part in prefix matching from Tcl 9.
     let subs = crate::environment::release_subcommands(
         vm.command_surface_profile(),
-        vm.runtime_version(),
+        release,
         "array",
         ARRAY_SUBS,
     );
-    let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, word.as_bytes(), true)
-    else {
-        return err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-                subs,
-                word.as_bytes(),
-                true,
-                b"::tcl::array",
-            ))
-            .into_owned(),
-        );
+    let invoked = |vm: &Vm| vm.invoked_usage(args).unwrap_or_else(|| "array".to_owned());
+    let word = args.first().map(Value::to_str);
+    let word = word.as_deref().map(str::as_bytes);
+    // Only an error needs the spelling, so look again with it on a miss.
+    let Ok(index) = array::resolve_member(subs, "array", word, args.len(), release) else {
+        let error = array::resolve_member(subs, &invoked(vm), word, args.len(), release)
+            .expect_err("the spelling does not change the lookup");
+        return vm.cmd_error(error);
     };
-    if rest.is_empty() && search::legacy_trace_before_arity(subs[index], vm.runtime_version()) {
-        return err("wrong # args: should be \"array option arrayName ?arg ...?\"");
-    }
-    array_op(vm, subs[index], rest)
+    let sub = subs[index];
+    let rest = &args[1..];
+    let misuse = misuse(vm, sub, rest, |vm| format!("{} {sub}", invoked(vm)));
+    array_op(vm, sub, rest, misuse)
 }
 
-fn array_op(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
+/// A separately invocable member command, such as `::tcl::array::set`.
+fn member_op(vm: &mut Vm, sub: &'static str, args: &[Value]) -> Completion<Value> {
+    let misuse = misuse(vm, sub, args, |vm| {
+        vm.invoked_usage(args)
+            .unwrap_or_else(|| format!("::tcl::array::{sub}"))
+    });
+    array_op(vm, sub, args, misuse)
+}
+
+/// The argument-count error `sub` ends in, worded before a trace callback can
+/// replace the recorded spelling. `array default` also checks its option's
+/// own count, after the trace.
+fn misuse(
+    vm: &Vm,
+    sub: &str,
+    rest: &[Value],
+    invoked: impl FnOnce(&Vm) -> String,
+) -> Option<CmdError> {
+    let operands = array::arity_error(sub, rest.len(), vm.runtime_version()).or_else(|| {
+        let option = (sub == "default").then(|| rest[0].to_str())?;
+        let option = array::default_option(option.as_bytes()).ok()?;
+        array::default_arity_error(option, rest.len() - 2)
+    })?;
+    Some(array::wrong_args(&invoked(vm), operands))
+}
+
+fn array_op(vm: &mut Vm, sub: &str, rest: &[Value], misuse: Option<CmdError>) -> Completion<Value> {
     if sub == "default" {
-        return array_default(vm, rest);
+        return array_default(vm, rest, misuse);
+    }
+    let traced_first = array::traces_before_arity(vm.runtime_version());
+    if !traced_first && let Some(error) = misuse {
+        return vm.cmd_error(error);
+    }
+    // A release that compiles this `array set` makes the array before it reads
+    // the list. The command holds no script of the procedure body.
+    let compiled = sub == "set" && vm.pending.release_compiled.take().is_some();
+    if compiled {
+        vm.pending.procedure_body.dispatch = false;
     }
     // `LocateArray` is the one semantic entry for every array subcommand,
     // including the compiler-lowered `::tcl::array::*` commands above. Derive
     // the target from the dialect-selected registry member: it is the unique
     // VarRead/VarWrite argument, not a second command-name/index table.
-    let trace_target = if search::legacy_trace_before_arity(sub, vm.runtime_version()) {
+    let trace_target = if traced_first {
         rest.first().map(|name| name.to_str().to_string())
     } else {
         array_trace_target(vm, sub, rest)
@@ -127,44 +156,41 @@ fn array_op(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
         return array_for(vm, rest, trace_target.as_deref());
     }
     if let Some(name) = trace_target {
-        return vm.with_array_trace_target(&name, |vm, target| {
-            array_op_after_trace(vm, sub, rest, Some(target))
+        return vm.with_array_trace_target(&name, |vm, target| match misuse {
+            Some(error) => vm.cmd_error(error),
+            None => array_op_after_trace(vm, sub, rest, Some(target), compiled),
         });
     }
-    array_op_after_trace(vm, sub, rest, None)
+    match misuse {
+        Some(error) => vm.cmd_error(error),
+        None => array_op_after_trace(vm, sub, rest, None, compiled),
+    }
 }
 
 /// TIP 508 validates the outer arity and option before `LocateArray`, then
 /// checks the option's own arity after any array trace has run.
-fn array_default(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+fn array_default(vm: &mut Vm, args: &[Value], misuse: Option<CmdError>) -> Completion<Value> {
     let (word, name, value) = match args {
         [word, name] => (word, name, None),
         [word, name, value] => (word, name, Some(value)),
-        _ => {
-            return vm.cmd_error(CmdError::wrong_args(
-                "array default option arrayName ?value?",
-            ));
-        }
+        _ => return vm.cmd_error(misuse.expect("the outer count is wrong")),
     };
     let word = word.to_str();
-    let option = match tcl_cmd_core::array::default_option(word.as_bytes()) {
+    let option = match array::default_option(word.as_bytes()) {
         Ok(option) => option,
         Err(error) => return vm.cmd_error(error),
     };
     let name = name.to_str();
     vm.with_array_trace_target(&name, |vm, target| {
+        if let Some(error) = misuse {
+            return vm.cmd_error(error);
+        }
         let not_array =
             || crate::command::lookup_error(format!("\"{name}\" isn't an array"), "ARRAY", &name);
         match (option, value) {
             ("set", Some(value)) => vm
                 .set_array_default(&name, value.clone())
                 .map_or_else(|error| error, |()| ok(Value::empty())),
-            ("set", None) => {
-                vm.cmd_error(CmdError::wrong_args("array default set arrayName value"))
-            }
-            (_, Some(_)) => vm.cmd_error(CmdError::wrong_args(&format!(
-                "array default {option} arrayName"
-            ))),
             ("get", None) => match vm.array_default_at(target) {
                 Ok(Some(value)) => ok(value),
                 Ok(None) => vm.cmd_error(CmdError::with_error_code(
@@ -188,7 +214,7 @@ fn array_default(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 vm.unset_array_default_at(target);
                 ok(Value::empty())
             }
-            _ => unreachable!("closed array default option table"),
+            _ => unreachable!("the option and its count were checked"),
         }
     })
 }
@@ -198,12 +224,13 @@ fn array_op_after_trace(
     sub: &str,
     rest: &[Value],
     target: Option<&ArrayTarget>,
+    compiled: bool,
 ) -> Completion<Value> {
     if let Some(result) = search::dispatch(vm, sub, rest, target, vm.runtime_version()) {
         return result.map_or_else(|error| vm.cmd_error(error), ok);
     }
     // The read-side + `unset` live in the shared core.
-    if let Some(result) = tcl_cmd_core::array::dispatch_at(vm, sub, rest, target) {
+    if let Some(result) = array::dispatch_at(vm, sub, rest, target) {
         return match result {
             Ok(result) => {
                 let Some(miss) = result.read_miss else {
@@ -257,6 +284,10 @@ fn array_op_after_trace(
                 // 8.6+ also carry `errorCode` `TCL LOOKUP VARNAME <name>`, the
                 // whole name as written (8.4 / 8.5: `NONE`).
                 let name = n.to_str();
+                if !vm.parent_namespace_exists(&name) {
+                    let linked = compiled && !list.to_str().is_empty();
+                    return vm.cmd_error(array::set_namespace_error(&name, linked));
+                }
                 if tcl_syntax::naming::split_element_ref(&name).is_some() {
                     return vm.cmd_error(tcl_cmd_core::CmdError::variable(
                         tcl_cmd_core::VarOp::Set,
@@ -265,6 +296,9 @@ fn array_op_after_trace(
                         tcl_cmd_core::VarMiss::NotArray,
                         tcl_cmd_core::VarLookup::Name,
                     ));
+                }
+                if compiled && let Err(e) = make_array(vm, &name) {
+                    return e;
                 }
                 let items = match list.as_list() {
                     Ok(i) => i,
@@ -280,12 +314,7 @@ fn array_op_after_trace(
                     // existing scalar it errors. C words *this* case as the
                     // command (`can't array set "a"`), distinct from the
                     // per-element `set` message taken on a non-empty list.
-                    // Confined stores refuse the array outside the
-                    // activation before it is made.
-                    if let Err(e) = vm.confine_store(&name, vm.current_level()) {
-                        return e;
-                    }
-                    if let Err(e) = vm.ensure_array(&name) {
+                    if let Err(e) = make_array(vm, &name) {
                         return e;
                     }
                 } else {
@@ -304,7 +333,7 @@ fn array_op_after_trace(
                 }
                 ok(Value::empty())
             }
-            _ => err("wrong # args: should be \"array set arrayName list\""),
+            _ => unreachable!("the count was checked"),
         },
         // Unreachable from `cmd_array` (every `ARRAY_SUBS` name is handled
         // above or by the shared core); the registered `::tcl::array::*`
@@ -343,13 +372,20 @@ fn array_trace_target(vm: &Vm, sub: &str, rest: &[Value]) -> Option<String> {
     rest.get(index).map(|value| value.to_str().to_string())
 }
 
+/// Make `name` an array. Confined stores refuse one outside the activation
+/// before it is made.
+fn make_array(vm: &mut Vm, name: &str) -> Result<(), Completion<Value>> {
+    vm.confine_store(name, vm.current_level())?;
+    vm.ensure_array(name)
+}
+
 /// `array for {keyVar valueVar} arrayName script` — iterate the array's elements,
 /// binding the two vars and running the body once per pair (mirrors `dict for`;
 /// `break`/`continue` apply, an error/return propagates). The element set is
 /// snapshotted up front so body mutations don't perturb the walk.
 fn array_for(vm: &mut Vm, rest: &[Value], trace_target: Option<&str>) -> Completion<Value> {
     let [vars, arrname, body] = rest else {
-        return err("wrong # args: should be \"array for {key value} arrayName script\"");
+        unreachable!("the count was checked");
     };
     let vnames = match vars.as_list() {
         Ok(v) => v,
@@ -448,7 +484,7 @@ mod tests {
         vm.ensure_array("a").expect("array");
         vm.mark_constant("a");
 
-        let completion = array_op_after_trace(&mut vm, "unset", &[Value::string("a")], None);
+        let completion = array_op_after_trace(&mut vm, "unset", &[Value::string("a")], None, false);
 
         assert_eq!(completion.code, Code::Error);
         assert_eq!(

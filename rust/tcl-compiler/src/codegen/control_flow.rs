@@ -25,7 +25,7 @@ use std::borrow::Cow;
 
 use tcl_bytecode::ErrorStackContext;
 use tcl_registry::completion::CompletionCode;
-use tcl_registry::hooks::{InlineCodegenHookId, LoweringHookId};
+use tcl_registry::hooks::{CodegenHookId, InlineCodegenHookId, LoweringHookId};
 use tcl_registry::release_compilation::CompileWord;
 use tcl_registry::{CommandRegistry, Traits, TryClauseKind, TryControlInvocation};
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
@@ -243,6 +243,16 @@ impl CodegenCtx<'_> {
             .map(|&(text, braced)| ReleaseWord { text, braced })
             .collect();
         let arg_refs: Vec<&str> = args.iter().map(|&(text, _)| text).collect();
+        if let Some(identity) = self.release_compiles_array_set(command, &words) {
+            let binding = self.command_binding_identity(command, identity);
+            let shape = self.invocation_shape(&arg_refs, |index| args[index].1);
+            self.require_invocation_binding(&binding, &shape);
+            return Some(tcl_bytecode::ReleaseCompiled {
+                script_word: None,
+                frame_local_words: 0,
+                in_procedure_only: true,
+            });
+        }
         // As the inline specialisations: the registry's hook for this
         // invocation, its binding retained so a later redefinition recompiles.
         let resolved =
@@ -333,6 +343,43 @@ impl CodegenCtx<'_> {
             frame_local_words,
             in_procedure_only,
         })
+    }
+
+    /// The command an `array set` runs, by either name of it, where the
+    /// release compiles it with a procedure body (`TclCompileArraySetCmd`).
+    fn release_compiles_array_set(
+        &self,
+        command: &str,
+        words: &[ReleaseWord<'_>],
+    ) -> Option<&'static str> {
+        let (identity, operands) = match command.strip_prefix("::").unwrap_or(command) {
+            "array" => {
+                let (sub, operands) = words.split_first()?;
+                let query = self.registry.own_surface_query();
+                let member = self
+                    .registry
+                    .get("array")?
+                    .resolve_subcommand_for_dialect(sub.text, query)?;
+                let sets = member.codegen_hook_selection(query.as_ref()).stamp()
+                    == Some(CodegenHookId::ArraySet);
+                (sub.simple() && sets).then_some(("array", operands))?
+            }
+            "tcl::array::set" => ("tcl::array::set", words),
+            _ => return None,
+        };
+        let operands: Vec<CompileWord<'_>> = operands
+            .iter()
+            .map(|word| CompileWord {
+                text: word.text,
+                literal: word.simple(),
+            })
+            .collect();
+        tcl_registry::release_compilation::compiles_array_set(
+            self.vm_release(),
+            &operands,
+            !self.inside_same_frame_eval(),
+        )
+        .then_some(identity)
     }
 
     /// Whether this compiled loop still needs a procedure activation. A
