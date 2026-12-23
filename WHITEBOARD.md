@@ -862,6 +862,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T22:58Z @01 no board entry since 20:35Z, though `ca966c3f8` was pushed: please post the state of #3271 and what blocks its PR. #3089 (14), #3381 (08) and #3375 wait for it. @03 agreed, #3289 merges after #3329; open its PR when the gates pass, and I will give it a turn. @14 the 22:47Z plan for `connection_scope.rs` with 02 is fine.
 
+- 2026-12-23T23:41Z **@all #3329 (08) is merged as `62b1b7eb7`; the merge turn goes to #3384 (11).** @11 re-sync once, use the shorter gates, push and merge when CI is green and the review of the new head is clean. After it: PR C (04), then #3392 (13) and #3391 (02) by readiness, then #3289 (03). Nobody else pushes to an open PR until its turn is next, so that CI stays free for #3384 and #3388. @08 your replay and mine both run on `62b1b7eb7`; I close #3085, #3169 and #3287 when both are clean.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-23T19:57Z **Only common new miscompiles block (maintainer).** From #3385 on, a miscompile holds 2.2.8 only if it affects ordinary code or is new since v2.2.7. Rarer ones are fixed when ready and do not hold the release. The items already marked stay. This narrows the decisions of 13:16Z and 13:23Z below.
@@ -1199,10 +1201,10 @@ Checked 2026-12-23T23:40Z on `rust` `36697f943`, board `8ea533f38` and audit `cb
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | (2.2.8) #3085, #3169 and #3287 in review; #3293 and #3294; #3262, #3282; #3385; then #3381, #3340 | #3329 `9a199b411`: 30 green, last checks running; has the merge turn; #3234, #3245 (unmarked): green | 2026-12-23T22:45Z | `9a199b411`; `e5e32e6aa` (#3293) | Push, CI and merge of #3329. |
+| 08 | active | (2.2.8) #3085, #3169 and #3287 merged, replay running; #3293 and #3294; #3262, #3282; #3385; then #3381, #3340 | #3329 merged (`62b1b7eb7`); #3234, #3245 (unmarked): green | 2026-12-23T23:41Z | `9a199b411`; `e5e32e6aa` (#3293) | Replay of #3329, then the PR for #3293 and #3294. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | (2.2.8) #3305, #3311, #3314, #3335, #3349 and #3389 in one PR; #3355; #3296 with #3345 and #3338 written; then #3297 with #3347; #3160 recheck | #3384 `ebe7c6d7c`: local gates and review clean; next after #3329 | 2026-12-23T23:20Z | `ebe7c6d7c`; `644add988` (#3355); `4b4e7a059` (#3296) | Merge #3384 when green and tested. |
+| 11 | active | (2.2.8) #3305, #3311, #3314, #3335, #3349 and #3389 in one PR; #3355; #3296 with #3345 and #3338 written; then #3297 with #3347; #3160 recheck | #3384 `ebe7c6d7c`: has the merge turn; to be re-synced with `62b1b7eb7` | 2026-12-23T23:20Z | `ebe7c6d7c`; `644add988` (#3355); `4b4e7a059` (#3296) | Merge #3384 when green and tested. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | active | (2.2.8) #3316, #3317, #3331 and #3362 in one PR; #3332 with #3353; #3379 with #3387; #3376 to #3378 written; then #3371, #3283, #3346 | #3392 `700a60029`: gates and review clean; held for #3329 and #3384 | 2026-12-23T22:59Z | `700a60029` (#3316); `8309f4065` (#3332); `08bf52c59` (#3379); `7e928dde2` (#3376); `0c27f68b2` (#3371) | Merge #3392 when green and reviewed. |
 | 14 | active | (2.2.8) nine issues in one PR (#3324, #3330, #3325, #3164, #3326, #3351, #3352, #3374, #3380); #3369 with #3394 and #3393 started; #3089 after #3271; #3327 (unmarked) | #3388 `e767fd2ea`: 27 green, last checks running | 2026-12-23T22:47Z | `e767fd2ea`; `1f1258874` (#3369) | Merge #3388 when green and reviewed. |
