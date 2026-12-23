@@ -651,10 +651,17 @@ impl Reads<'_> {
         if self.unbind_evidence == UnbindEvidence::TracePossible || facts.values.is_empty() {
             return None;
         }
+        // The expression may name a root variable either way.
+        let qualified =
+            |name: &String| (facts.root && !name.contains("::")).then(|| format!("::{name}"));
         let env = facts
             .values
             .iter()
-            .map(|(name, value)| (name.clone(), EnvValue::Str(value.clone())))
+            .flat_map(|(name, value)| {
+                std::iter::once(name.clone())
+                    .chain(qualified(name))
+                    .map(|name| (name, EnvValue::Str(value.clone())))
+            })
             .collect();
         eval_tcl_expr_with_policy(expr, &env, policy).map(|value| value.is_truthy())
     }

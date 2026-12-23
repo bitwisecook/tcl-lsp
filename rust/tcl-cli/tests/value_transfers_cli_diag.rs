@@ -2952,6 +2952,11 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
             body("set :::x 1; puts $x", vec![]),
             body("puts $x; set ::x 1", vec![(3, 6)]),
             body("set ::x 1; unset ::x; puts $x", vec![(3, 28)]),
+            // A loop condition reads either spelling's value.
+            body("set ::go 0; while {$::go} {set z 1}; puts $z", vec![(3, 43)]),
+            body("set go 0; while {$::go} {set z 1}; puts $z", vec![(3, 41)]),
+            body("for {set ::i 5} {$::i < 3} {incr ::i} {set z 1}; puts $z", vec![(3, 55)]),
+            body("for {set ::i 0} {$::i < 3} {incr ::i} {set z 1}; puts $z", vec![]),
             // A procedure's `x` is its own.
             (
                 "package require tcltest\nproc p {} {\nset ::x 1\n::tcltest::test t d -body {puts $x}\n}\np\n"
