@@ -2116,6 +2116,36 @@ fn guarded_after(setup: &str, warns: bool) -> (String, Vec<(u64, u64)>) {
     (source, if warns { vec![(4, 6)] } else { vec![] })
 }
 
+/// A procedure may give a constraint's variable its value.
+#[test]
+fn w210_guards_follow_globals_set_by_procedures_3144() {
+    let sets = "proc r args {set ::y [info exists ::x]}";
+    let cases = [
+        (format!("{sets}; set ::y 0; r; TC c $y"), false),
+        (
+            "proc r {} {global y; set y [info exists ::x]}; set y 0; r; TC c $y".to_owned(),
+            false,
+        ),
+        (
+            format!("{sets}; proc q {{}} {{r}}; set ::y 0; q; TC c $y"),
+            false,
+        ),
+        (
+            format!("{sets}; trace add variable z write r; set ::y 1; set z 1; TC c $y"),
+            false,
+        ),
+        // Never called, called too early or too late, or its own variable.
+        (format!("{sets}; set ::y 1; TC c $y"), true),
+        (format!("{sets}; r; set ::y 1; TC c $y"), true),
+        (format!("{sets}; set ::y 1; TC c $y; r"), true),
+        (
+            "proc r {} {set y [info exists ::x]}; set y 1; r; TC c $y".to_owned(),
+            true,
+        ),
+    ];
+    check_w210(&cases.map(|(setup, warns)| guarded_after(&setup, warns)));
+}
+
 #[test]
 fn w210_constraint_expressions_are_read_by_their_structure_3144() {
     let source = |constraints: &str, warns: bool| {
@@ -2140,6 +2170,8 @@ fn w210_constraint_expressions_are_read_by_their_structure_3144() {
         source("c != 1", false),
         source("c & t", false),
         source("c ? t : 0", false),
+        source("1 ? 1 : [info exists x]", true),
+        source("0 ? 1 : [info exists x]", false),
     ]);
 }
 
@@ -2299,6 +2331,8 @@ fn w210_a_bracketed_script_runs_with_its_command_3144() {
             true,
         ),
         ("TC c 1; expr {1 ? 5 : [TC c [info exists ::x]]}", true),
+        // Whether the bracket runs rests on the rest of the expression.
+        ("TC c 1; expr {[info exists ::x] || [TC c 0]}", false),
         ("TC c [expr {1 || [info exists x]}]", true),
         ("TC c [expr {0 || [info exists x]}]", false),
         (

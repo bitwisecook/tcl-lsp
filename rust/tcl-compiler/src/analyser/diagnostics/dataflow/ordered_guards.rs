@@ -106,14 +106,18 @@ enum Certain {
     First,
     /// All of it, before the command it is a word of: a bracketed script's.
     Eager,
+    /// None of it: the rest of the expression it is in decides.
+    Chosen,
     Nothing,
 }
 
-/// A script that is word `word` of `command`.
+/// A script that is word `word` of `command`, or part of one it evaluates.
 struct Scope {
     command: Span,
-    word: usize,
+    word: Option<usize>,
     parent: Option<usize>,
+    /// The definer of the procedure it is in.
+    procedure: Option<usize>,
     /// In the frame of a procedure's body.
     local: bool,
     /// In a procedure's body, in whatever frame.
@@ -137,6 +141,8 @@ struct Index {
     by_variable: FxHashMap<String, Vec<usize>>,
     /// Those of an array's elements, by the array.
     by_element: FxHashMap<String, Vec<usize>>,
+    /// The writers of a qualified name.
+    qualified: FxHashSet<usize>,
     /// The variables a namespace has as its own, and from where.
     declared: FxHashMap<String, u32>,
     /// The registrations of a computed name, with its spelling.
@@ -148,8 +154,9 @@ struct Index {
 enum Skip {
     /// The word it defines.
     Defined,
-    /// The script the definer is in.
-    Body(usize),
+    /// The script the definer is in, if that is all of a word: the rest of an
+    /// expression may decide whether a script in it runs.
+    Body(Option<usize>),
 }
 
 /// The variables and commands some text uses.
@@ -282,8 +289,8 @@ pub(in crate::analyser::diagnostics) struct GuardCache {
     namespaces: RefCell<FxHashMap<u32, Rc<str>>>,
     /// Whether each offset asked about is in a procedure.
     deferred: RefCell<FxHashMap<u32, bool>>,
-    /// Whether the document may run what the command at each offset defines.
-    called: RefCell<FxHashMap<u32, bool>>,
+    /// Where the document may run what the command at each offset defines.
+    called: RefCell<FxHashMap<u32, Rc<Option<Vec<u32>>>>>,
 }
 
 /// The guards of one document's scripts, indexed on first use.
@@ -568,7 +575,7 @@ impl<'a> Guards<'a> {
             return Says::Unset;
         }
         let mut uses = Uses::default();
-        self.text_uses(text, &namespace, at, 0, &mut uses);
+        self.expression_uses(text, &namespace, at, 0, &mut uses);
         let at_use = if self.is_deferred(at) { u32::MAX } else { at };
         // `-constraints $c` is guarded by whatever constraints `c` may name.
         for variable in &uses.names.clone() {
@@ -751,11 +758,12 @@ impl<'a> Guards<'a> {
                 .iter()
                 .rposition(|&(id, value)| index.definers[id].certain && value.is_some())
         {
+            let replaced = index.definers[found[last].0].start();
             let mut place = 0..;
             found.retain(|&(id, _)| {
                 let (place, scope) = (place.next(), index.definers[id].scope);
                 if index.is_deferred(scope) {
-                    self.may_be_called(scope)
+                    self.may_be_called(scope, replaced, at)
                 } else {
                     place >= Some(last)
                 }
@@ -764,50 +772,74 @@ impl<'a> Guards<'a> {
         found
     }
 
-    /// Whether `scope` is in a procedure, method or lambda the document may
-    /// run: anything but a procedure whose name it spells nowhere else.
-    fn may_be_called(&self, scope: Option<usize>) -> bool {
+    /// Whether `scope` is in a procedure, method or lambda the document may run
+    /// from `from` to `to`: anything but a procedure whose name it does not
+    /// call there. Another procedure may call it at any time, as may whatever
+    /// is given its name.
+    fn may_be_called(&self, scope: Option<usize>, from: u32, to: u32) -> bool {
         let index = self.index();
-        let around = std::iter::successors(scope, |&scope| index.scopes[scope].parent);
-        around
-            .map(|scope| index.scopes[scope].command)
-            .all(|command| {
-                *self
-                    .cache
-                    .called
-                    .borrow_mut()
-                    .entry(command.start())
-                    .or_insert_with(|| self.names_elsewhere(command))
+        let repeats = |place: u32| {
+            index.scopes.iter().any(|scope| {
+                let command = scope.command.as_range();
+                command.contains(&(place as usize)) && command.contains(&(to as usize))
             })
+        };
+        std::iter::successors(scope, |&scope| index.scopes[scope].parent).all(|scope| {
+            let calls = self.calls(index.scopes[scope].command);
+            calls.as_ref().as_ref().is_none_or(|calls| {
+                calls.iter().any(|&place| {
+                    self.is_deferred(place)
+                        || !self.starts_command(place)
+                        || (place >= from && (place < to || repeats(place)))
+                })
+            })
+        })
     }
 
-    /// Whether the document spells the name of the procedure `command` defines
-    /// outside it. True of any other command.
-    fn names_elsewhere(&self, command: Span) -> bool {
+    /// Whether the name at `place` is plainly a command's first word.
+    fn starts_command(&self, place: u32) -> bool {
+        let before = &self.analyser.source[..place as usize];
+        let before = before.trim_end_matches(|c: char| c.is_alphanumeric() || "_:".contains(c));
+        let before = before.trim_end_matches([' ', '\t']);
+        before.is_empty() || before.ends_with(['\n', ';', '['])
+    }
+
+    /// Where the document spells the name of the procedure `command` defines,
+    /// outside it. `None` of any other command, or one Tcl runs unasked.
+    fn calls(&self, command: Span) -> Rc<Option<Vec<u32>>> {
+        let mut called = self.cache.called.borrow_mut();
+        let calls = called
+            .entry(command.start())
+            .or_insert_with(|| Rc::new(self.spelled_calls(command)));
+        Rc::clone(calls)
+    }
+
+    fn spelled_calls(&self, command: Span) -> Option<Vec<u32>> {
         let index = self.index();
-        let named = index.procedure_tails.iter().find(|(_, ids)| {
+        let (name, _) = index.procedure_tails.iter().find(|(_, ids)| {
             ids.iter()
                 .any(|&id| index.definers[id].command.start() == command.start())
-        });
-        let Some((name, _)) = named else {
-            return true;
-        };
+        })?;
+        // One of a built-in's name, or `unknown`.
+        if self.registry.get(name).is_some() {
+            return None;
+        }
         let inside = command.as_range();
         let part = |byte: Option<&u8>| {
             byte.is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
         };
-        let source = self.analyser.source.as_bytes();
-        // Tcl runs a procedure of a built-in's name, or `unknown`, unasked.
-        self.registry.get(name).is_some()
-            || self
-                .analyser
-                .source
-                .match_indices(name.as_str())
-                .any(|(at, _)| {
-                    !inside.contains(&at)
-                        && !part(at.checked_sub(1).and_then(|before| source.get(before)))
-                        && !part(source.get(at + name.len()))
-                })
+        let source = &self.analyser.source;
+        let bytes = source.as_bytes();
+        let spelled = source.match_indices(name.as_str()).filter(|&(at, _)| {
+            !inside.contains(&at)
+                && !part(at.checked_sub(1).and_then(|before| bytes.get(before)))
+                && !part(bytes.get(at + name.len()))
+        });
+        Some(
+            spelled
+                .filter_map(|(at, _)| u32::try_from(at).ok())
+                .collect(),
+        )
     }
 
     /// Whether the computed name `word` of registration `id` may be
@@ -1042,15 +1074,36 @@ impl<'a> Guards<'a> {
             .writers(name)
             .filter(|&id| {
                 let definer = &index.definers[id];
+                let since = replaced.unwrap_or(0);
+                let holds = if index.is_local(definer.scope) {
+                    self.is_shared(id, name) && self.may_be_called(definer.scope, since, at)
+                } else {
+                    since <= definer.start()
+                };
                 definer.outer <= at
-                    && replaced.is_none_or(|replaced| replaced <= definer.start())
-                    && !index.is_local(definer.scope)
+                    && holds
                     && definer
                         .caller
                         .as_ref()
                         .is_none_or(|call| self.reaches_caller(call))
             })
             .collect()
+    }
+
+    /// Whether what writer `id` of a procedure's body gives `name` outlives the
+    /// call: the name is qualified, or the body links it.
+    fn is_shared(&self, id: usize, name: &str) -> bool {
+        let index = self.index();
+        let definer = &index.definers[id];
+        let around = definer
+            .scope
+            .and_then(|scope| index.scopes[scope].procedure);
+        index.qualified.contains(&id)
+            || around.is_some_and(|around| {
+                let around = &index.definers[around];
+                let uses = self.span_uses(around.command, Skip::Defined, true, &around.namespace);
+                containers(name).any(|name| uses.names.contains(name))
+            })
     }
 
     /// Whether `call` may use a variable its caller has. One the document does
@@ -1212,7 +1265,7 @@ impl<'a> Guards<'a> {
                 Some(Skip::Defined) if spec.is_some() && written.is_empty() && index == 1 => {
                     continue;
                 }
-                Some(Skip::Body(word)) if index == word || body => continue,
+                Some(Skip::Body(word)) if Some(index) == word || body => continue,
                 Some(Skip::Body(_)) if spec.is_none() => {
                     self.list_uses(text, namespace, at, &mut passed);
                 }
@@ -1690,6 +1743,7 @@ impl<'a> Guards<'a> {
                     .is_none()
                     .then(|| (Rc::clone(namespace), spelled.to_owned())),
             };
+            let id = out.definers.len();
             self.define(spec, &command, definer, out);
             let shifts_frame =
                 spec.is_some_and(|spec| spec.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME));
@@ -1702,7 +1756,7 @@ impl<'a> Guards<'a> {
                 let evaluated = substituted.is_none();
                 let inner = out.scopes.len();
                 let procedure = evaluated && role == Role::Procedure;
-                let runs = if !certain {
+                let runs = if !certain && substituted != Some(Certain::Chosen) {
                     Certain::Nothing
                 } else if let Some(runs) = substituted {
                     runs
@@ -1713,7 +1767,10 @@ impl<'a> Guards<'a> {
                 };
                 out.scopes.push(Scope {
                     command: command_span,
-                    word,
+                    word: (runs != Certain::Chosen).then_some(word),
+                    procedure: procedure
+                        .then_some(id)
+                        .or_else(|| scope.and_then(|scope| out.scopes[scope].procedure)),
                     parent: scope,
                     local: procedure || (out.is_local(scope) && !(evaluated && shifts_frame)),
                     deferred: procedure || out.is_deferred(scope),
@@ -1846,6 +1903,7 @@ impl<'a> Guards<'a> {
                     Some((_, Reached::Never)) => None,
                     Some((_, Reached::Always)) => Some(Certain::Eager),
                     _ if nth < certain => Some(Certain::Eager),
+                    _ if braced && expression => Some(Certain::Chosen),
                     _ => Some(Certain::Nothing),
                 };
                 let Some(at) = spelled[from..].find(&format!("[{script}]")) else {
@@ -1973,7 +2031,11 @@ impl Index {
         if !literal && is_dynamic_word(base(word)) {
             return;
         }
-        if definer.replaces && is_qualified(word.as_bytes()) {
+        let qualified = is_qualified(word.as_bytes());
+        if qualified {
+            self.qualified.insert(id);
+        }
+        if definer.replaces && qualified {
             let declared = self.declared.entry(base(&own).to_owned());
             declared.or_insert(definer.start());
         }
@@ -2024,7 +2086,7 @@ impl Index {
         scope.is_none_or(|scope| match self.scopes[scope].certain {
             Certain::All | Certain::Eager => true,
             Certain::First => place == 0 && !texts.iter().any(|text| is_dynamic_word(text)),
-            Certain::Nothing => false,
+            Certain::Chosen | Certain::Nothing => false,
         })
     }
 
