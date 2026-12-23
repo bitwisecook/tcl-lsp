@@ -15,14 +15,14 @@ Measured 2026-12-23 on `work` `e9dc18bc9f` against `rust` `3dcd25f300`. The bran
 | Check | Result on `work` |
 | --- | --- |
 | Tcl examples from the issues, optimised and run under Tcl 8.6 | 5 of 783 change behaviour (#2398, #3262, #3312, #3323 twice). `rust` changes more than 80. |
-| Examples from the runtime issues, `tclvm` against Tcl 8.6 and 9.0 | 64 of 72 match. The other 8 come from 6 issues; #2202 and #2763 are not `work` faults (below). |
+| Examples from the runtime issues, `tclvm` against Tcl 8.6 and 9.0 | 64 of 72 match. The other 8 come from 6 issues; #2202 is not a `work` fault (below). |
 | `rust`'s CLI regression tests, copied to `work` | 106 pass, 215 fail |
 | Diagnostics on the issue examples | 349 of 783 differ from `rust`; neither side is assumed right |
 
 `work` makes fewer rewrites than `rust` (92 examples against 249). A miscompile that does not show may be hidden by a rewrite `work` does not make, so each one still needs a regression test.
 
 - #2202 records a crash in Tcl itself.
-- #2763's example uses a `lsearch`/`regexp` spelling that Tcl 9.0.5 accepts and 9.0.4 may not. Recheck after the pin moves.
+- #2763's example fails because `tclvm` in 9.0 mode rejects `regexp -n`, which Tcl 9.0.4 and 9.0.5 accept as short for `-nocase`. Lane D.
 
 ## Method
 
