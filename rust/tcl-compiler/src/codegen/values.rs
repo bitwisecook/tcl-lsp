@@ -232,14 +232,13 @@ impl CodegenCtx<'_> {
 
     /// Decode a literal word's escapes. Preserve the source spelling for the
     /// VM if the decoded Tcl text cannot be stored in the Rust literal table.
-    pub(super) fn push_escaped_word(&mut self, source: &str, exact: bool) {
+    ///
+    /// The decoded text is the word's value, so a `$` or `[` an escape
+    /// produced is data and is never substituted again.
+    pub(super) fn push_escaped_word(&mut self, source: &str) {
         let bytes = tcl_syntax::backslash::decode_value_bytes(source.as_bytes(), self.escapes);
         if let Ok(value) = std::str::from_utf8(&bytes) {
-            if exact {
-                self.push_lit_exact(value);
-            } else {
-                self.push_word_value(value);
-            }
+            self.push_lit_exact(value);
         } else {
             self.push_lit_exact(source);
             self.instructions
@@ -459,7 +458,7 @@ impl CodegenCtx<'_> {
                     // see the finished-key arms below.
                     super::helpers::SubstPart::Lit(text) => self.push_lit_exact(text),
                     super::helpers::SubstPart::EscapedLit(text) => {
-                        self.push_escaped_word(text, true);
+                        self.push_escaped_word(text);
                     }
                     super::helpers::SubstPart::Cmd(cmd) => self.emit_inline_cmd_subst(cmd),
                     super::helpers::SubstPart::Var(name) => self.load_var(name),

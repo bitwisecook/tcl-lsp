@@ -415,15 +415,9 @@ fn emit_foreach_header(
         // Pushing it as an ordinary literal lets the VM's `subst_word` run the
         // substitution at loop entry — `foreach e {{a[b]c} x}` then raises
         // `invalid command name "b"` where tclsh prints `a[b]c`.
-        if fi.list_braced.get(i).copied().unwrap_or(false) {
-            ctx.push_lit_verbatim(la);
-        } else {
-            // Nonbraced list words substitute at loop entry. Use the
-            // canonical path for dynamic array references such as
-            // `$opts(-$key)`; `list_braced` is source-owned metadata, so this
-            // consumer never reparses flattened text.
-            ctx.emit_value(la, true);
-        }
+        // Nonbraced list words substitute at loop entry; `list_braced` is
+        // source-owned metadata, so this consumer never reparses flattened text.
+        ctx.emit_value_word(la, fi.list_braced.get(i).copied().unwrap_or(false));
     }
     let fs_idx = ctx.emit(Op::FOREACH_START, vec![Operand::Imm(0)]);
     // Carry the loop-variable groups (C Tcl `ForeachInfo.varLists`) so

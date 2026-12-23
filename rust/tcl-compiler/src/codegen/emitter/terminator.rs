@@ -255,7 +255,7 @@ impl CodegenCtx<'_> {
             && text == value
         {
             // Escapes may produce brackets or dollars that belong to the value.
-            self.push_escaped_word(text, true);
+            self.push_escaped_word(text);
         } else {
             self.emit_value(value, true);
         }
