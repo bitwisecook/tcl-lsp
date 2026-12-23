@@ -3150,7 +3150,7 @@
     "github_issue": 3358,
     "status": "reproduced",
     "title": "Miscompile: an iRules variable read in a later event inside `[catch {…}]` in a condition, or in `after`, is deleted",
-    "evidence": "(2.2.8), A00.108. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3358)"
+    "evidence": "(2.2.8), A00.108. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3358) Fix in review: [PR #3402](https://github.com/bitwisecook/tcl-lsp/pull/3402) at `ca8018d33e`."
   },
   {
     "key": "C389",
@@ -3186,5 +3186,47 @@
     "status": "verified complete",
     "title": "TclVM: errorInfo loses the message when `switch` in a `foreach` reads an unset variable",
     "evidence": "PR #3365 merged at `rust` `22d509d7b5be3dd8c11fa4982e7e469b9f9ea487`. Clean merge build: all 5 runs of its program match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on five dialects. [Receipts](notes/3315/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3320#issuecomment-8007734190). Issue closed."
+  },
+  {
+    "key": "C394",
+    "github_issue": 3390,
+    "status": "reproduced",
+    "title": "iRules: a variable kept for the next request, or read by a later or second handler, is deleted",
+    "evidence": "(2.2.8), A00.121. Chunk 02. Fix in review: [PR #3402](https://github.com/bitwisecook/tcl-lsp/pull/3402) at `ca8018d33e`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3390)"
+  },
+  {
+    "key": "C395",
+    "github_issue": 3375,
+    "status": "reproduced",
+    "title": "O126 deletes an array element that is read through an escaped index",
+    "evidence": "(2.2.8). Chunk 02, with #3372; fix on `claude/2.2.8-02-3372`, not yet in a PR. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3375)"
+  },
+  {
+    "key": "C396",
+    "github_issue": 3383,
+    "status": "reproduced",
+    "title": "A variable name written with a backslash escape is not seen as that variable (O100, O109)",
+    "evidence": "(2.2.8). Chunk 02, with #3372; fix on `claude/2.2.8-02-3372`, not yet in a PR. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3383)"
+  },
+  {
+    "key": "C397",
+    "github_issue": 3397,
+    "status": "reproduced",
+    "title": "iRules: a read in a later event through a link, a computed name or an array query is not seen",
+    "evidence": "Unmarked, agreed by the steward 22:16Z. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3397)"
+  },
+  {
+    "key": "C398",
+    "github_issue": 3400,
+    "status": "reproduced",
+    "title": "A variable name written with an escaped space or punctuation is not seen as that variable",
+    "evidence": "Unmarked; same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3400)"
+  },
+  {
+    "key": "C399",
+    "github_issue": 3401,
+    "status": "reproduced",
+    "title": "A write through `upvar 0` in a `catch` body is lost when the body also holds a nested script",
+    "evidence": "Unmarked; same in v2.2.7. No owner. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3401)"
   }
 ]
