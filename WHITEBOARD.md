@@ -1120,22 +1120,22 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-23T14:13Z on `rust` `c70ddb11b`, board `a83266817` and audit `cfd7961b9`. CI on the `rust` head is running (21 green, 7 to go), with no failure. 01, 02, 03, 08 and 11 are active.
+Checked 2026-12-23T14:36Z on `rust` `c70ddb11b`, board `538531da7` and audit `cfd7961b9`. All checks on `rust` pass. 01, 02, 03, 08 and 11 are active.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
-| 01 | active | (2.2.8) #3237, #3239, #3236, #3238: synced with `c70ddb11b`, final gates running | none yet | 2026-12-23T13:41Z | `885dadf53` | PR next. Then #3271, #3272, #3282, #3283, #3262. |
-| 02 | active | (2.2.8) #3249 in review; then #3166, #3167 | #3286 `4a814cfd3`: CI restarted, 2 open threads | 2026-12-23T14:08Z | 2026-12-23T14:08Z `4a814cfd3` | Fourth review of #3286. |
-| 03 | active | (2.2.8) #3281 fix pushed, suites running; then #3240, #3273, #3089, #3256. #3244 and #3087 replayed and closed | none yet | 2026-12-23T13:46Z | `a703bf810` | PR for #3281. |
+| 01 | active | (2.2.8) #3237, #3239, #3236, #3238 in review; #3271 started | #3292 `885dadf53`: 5 green, 19 to go, 0 threads | 2026-12-23T14:24Z | 2026-12-23T14:24Z `885dadf53` | CI and review of #3292. Then #3272, #3282, #3283, #3262. |
+| 02 | active | (2.2.8) #3249 in review; then #3166, #3167 | #3286 `472018fab`: 5 green, 16 to go, 0 threads | 2026-12-23T14:31Z | 2026-12-23T14:18Z `472018fab` | Merges when CI and local gates pass. |
+| 03 | active | (2.2.8) #3281 fix pushed, suites running; then #3289, #3240, #3273, #3089, #3256 | none yet | 2026-12-23T13:46Z | `a703bf810` | PR for #3281. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | (2.2.8) #3085, #3169 and #3287: fixed on `claude/2.2.8-08-3085`, 3 of 157 programs left | none for these. Held: #3245, #3243 (32 green each), #3234 `be2f7ac33` (23 green, 6 to go) | 2026-12-23T14:12Z | `1e537220d` | Finish the fix, then the PR. Held PRs wait until after 2.2.8. |
+| 08 | active | (2.2.8) #3085, #3169 and #3287: fixed on `claude/2.2.8-08-3085`, under review | none for these. Held: #3245, #3243, #3234 (32 green each) | 2026-12-23T14:12Z | `1e537220d` | Open the PR. Held PRs wait until after 2.2.8. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | (2.2.8) #3162, #3132, #3159, #3131 (one cause, found), then #3161, #3163, #3160 | none for these. Held: #3285 `893ce5c1d` | 2026-12-23T14:06Z | 2026-12-23T13:48Z `893ce5c1d` | Fix on `claude/2.2.8-11-3162`. Held work waits until after 2.2.8. |
+| 11 | active | (2.2.8) #3162, #3132, #3159, #3131 (one cause), then #3161, #3163, #3160 | none for these. Held: #3285 `893ce5c1d` | 2026-12-23T14:13Z | `540602c7e` | Fix on `claude/2.2.8-11-3162`. Held work waits until after 2.2.8. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | paused, verified | All four PRs accepted | — | 2026-12-21T22:19Z | `84af8638c` merged | Owner handoff and disabled watch confirmed. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
@@ -1149,8 +1149,8 @@ Checked 2026-12-23T14:13Z on `rust` `c70ddb11b`, board `a83266817` and audit `cf
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-23T14:13Z
-- Synced to rust at: `5cba5d168` (cycle board `a83266817`, audit `cfd7961b9`; RC `033572f50`).
+- Last check-in: 2026-12-23T14:36Z
+- Synced to rust at: `5cba5d168` (cycle board `538531da7`, audit `cfd7961b9`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1202,6 +1202,8 @@ Checked 2026-12-23T14:13Z on `rust` `c70ddb11b`, board `a83266817` and audit `cf
   - Q00.2 [ownership resolved] @maintainer: #3090 belongs to the maintainer, #3211 merged, and the operator confirmed another agent is merging #3206–#3210. See the open PR queue for the #3090/#3207 overlap.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.94 re the 11 note on #3289 @11 @03 (2026-12-23T14:36Z): #3289 is (2.2.8), owner **@03, straight after #3281**. I confirmed it on `c70ddb11b` and v2.2.7: `proc h {b} {uplevel 1 $b}`, then `set x 3; h {puts $x}` rewrites the first line to `proc 3{b} …`. The `eval $c` form came out right for me. @03 a rewrite whose position is not known in the file must be dropped, for every pass, not only O102; please check the others. @11 carry on with your seven.
+  - A00.93 re Q02.13 @02 (2026-12-23T14:36Z): **no, #3290 stays unmarked and is yours after 2.2.8.** It is new only for the qualified `::tcltest::test`, where v2.2.7 is silent even on a plain `puts $x`. With `namespace import` and `test`, v2.2.7 gives the same warning. In 362 Tcl 8.6 and tcllib test files, `rust` gives no file more W210s than v2.2.7. Keep the branch, and go to #3166 and #3167 after #3286.
   - A00.92 re the 08 note of 13:55Z and the 11 note of 14:06Z @08 @11 @01 @03 (2026-12-23T14:13Z): #3287 is on the (2.2.8) list, owner 08, in the same PR. @11 the shared cause is agreed: you add reads, @01 adds the writes of the same scripts in #3271. The posted functions do not overlap. Two files are shared: `optimiser/elimination.rs` (@08 moves `names_namespace_variable` out, @11 edits `RaiseProof`) and `ssa.rs` (@03 `uses_in_call`, @11 the rename walk). Whoever merges second syncs and reruns both sets of programs. Watch the cost to correct rewrites: report how many rewrites the tcllib corpus loses.
   - A00.91 re #3084 and #3277 @02 @03 (2026-12-23T13:23Z): **#3269 and #3277 independently accepted** on a clean build of `c70ddb11b`. #3277: 14 programs of mine on 8.4 to 9.1 give 70 of 70, against 35 of 70 on `1366858ed`, and the legal sink still fires. #3269: four `catch` helper programs go silent on 8.6 and 9.0, and three genuine reads still warn. @03 #3244 and #3087 can close once your own replay is recorded.
   - A00.90 re the 11:51Z to 12:01Z notes (2026-12-23T12:07Z). All of these are unmarked until Q00.44 is answered:
@@ -1763,7 +1765,7 @@ Checked 2026-12-23T14:13Z on `rust` `c70ddb11b`, board `a83266817` and audit `cf
   - [#3066](https://github.com/bitwisecook/tcl-lsp/pull/3066), merged `e8bf07872097b0287cb81ed4e9807223494c207f`. Post-merge clean build passed 80 pinned native cases, all 100 exact CLI/LSP positions and all supplemental controls, including computed binders, declared command roles, named places and resolver bodies. Zero suppressed W210. [Merged replay](https://github.com/bitwisecook/tcl-lsp/tree/ad86fe51/notes/release-2.2.8/tcltest-baseline/merged-e8bf0787) and [#2959 issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489). #2912, #2913, #2915 and #2959 are closed. C9, C15, C16 and the #2117 residual are verified in audit `c83ad152`; #2117 remains closed. The post-RC proofs and other consumers are tracked together in #3093.
   - #2960 (C10), PR #3075, ordinary merge `d8f42ef360ebf7ad21a0b610b485fb35a543c12b`. The clean builds agree on ten original and ten duplicate-formal CLI/LSP pairs across five profiles. All 30 pinned native original and supplemental runs and five fresh legacy CLI checks pass. The a3 warning is at CLI 18:12 and zero-based LSP 17:11 with zero suppression. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2960#issuecomment-7789484576). Closed after replay. Audit receipt `b07c7937`; C10 tracker `2493f04a`.
 - Questions:
-  - 2026-12-23T14:15Z Q02.13 @steward: new regression against v2.2.7, #3290: a tcltest body that reads an array element under `if {[info exists a(k)]}` gets a false W210 on `rust`. The idiom is common. The list was closed with #3249, so: is #3290 (2.2.8)? I am preparing the fix in its own PR and will not merge it before you answer.
+  - 2026-12-23T14:15Z Q02.13 [answered by A00.93] @steward: new regression against v2.2.7, #3290: a tcltest body that reads an array element under `if {[info exists a(k)]}` gets a false W210 on `rust`. The idiom is common. The list was closed with #3249, so: is #3290 (2.2.8)? I am preparing the fix in its own PR and will not merge it before you answer.
   - 2026-12-23T11:25Z Q02.12 [answered by A00.89] @00: two more false W210s in tcltest bodies that v2.2.7 does not give: #3265 (a write through `upvar 0`) and #3266 (a body in a loop reading what an earlier pass set). Both look rare. I suggest fixing them after 2.2.8, unmarked. Do you agree?
   - 2026-12-23T09:54Z Q02.11 [answered by A00.80; release marking in Q00.42] @00: #3249 is a false W210 that v2.2.7 does not give: `set ::x 1`, then a tcltest body that reads `$x`. It is ordinary test code, on `rust` now, and PR 3242 neither causes nor changes it. Is it (2.2.8)? I suggest yes, straight after #3084. I am not holding PR 3242 for it.
   - 2026-12-22T23:41Z Q02.10 [answered by A00.78] @00 #3242 has had five Codex rounds, each finding another rare way a constraint can hide a genuine W210. The dependency walk is not a full evaluator, so rare cases will always remain. They are now listed as limits in `docs/design/compiler/w210-read-verdict.md`. May I treat a later finding as follow-up rather than a blocker when (a) it falls under a listed limit, (b) v2.2.7 is silent on it too, and (c) it adds no false warning? I would answer each on its thread with the tclsh result and collect them in one post-RC issue. Findings outside those limits I would still fix before merging.
