@@ -2292,6 +2292,28 @@ pub(crate) fn expression_command_substitutions_with_replay(
     )
 }
 
+/// The commands the `[…]` substitutions of a value word run, as
+/// [`evaluated_command_substitutions`] recovers them for a statement.
+#[must_use]
+pub(crate) fn text_command_substitutions(
+    text: &str,
+    registry: &CommandRegistry,
+) -> EvaluatedCommandSubstitutions {
+    let mut surfaces = Vec::new();
+    push_command_substitution_text(text, &mut surfaces);
+    walk_surfaces(
+        &EvaluatedCommandSubstitutionSurfaces {
+            surfaces,
+            opaque: false,
+            conditional: false,
+            target: false,
+        },
+        registry,
+        None,
+        None,
+    )
+}
+
 /// The commands of `expr` that Tcl may skip: those in the right operand of
 /// `&&`/`||`, in a ternary branch, or in an operand the walk cannot read.
 #[must_use]
