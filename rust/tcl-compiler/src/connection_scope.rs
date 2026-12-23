@@ -235,7 +235,7 @@ fn scan_expr_info_exists(node: &crate::expr_ast::ExprNode, out: &mut HashSet<Str
 }
 
 /// The variables a statement, condition or `return` of the event may find as
-/// the event began: no definition in it reaches the read on some path.
+/// the event began: on some path to the read, the event has not written it.
 fn entry_reads(fu: &FunctionUnit) -> HashSet<String> {
     let mut entry: HashSet<ValueKey> = HashSet::new();
     let from_entry = |entry: &HashSet<ValueKey>, symbol, version| {
@@ -347,10 +347,6 @@ fn extract_event_summary(event: &str, fu: &FunctionUnit) -> EventVarSummary {
         }
     }
 
-    // A branch condition reads its variables after the block's statements, so
-    // a variable with no local version at the block's exit is read before any
-    // local definition: `if {$mode == 1}` imports `mode` from another event
-    // just as `log local0. $mode` does.
     uses_v0.extend(entry_reads(fu));
 
     EventVarSummary {
