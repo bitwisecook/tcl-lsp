@@ -1059,7 +1059,8 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
     fn in_list(&mut self, needle: &FoldValue, list: &FoldValue) -> Result<bool, ()> {
         let n = self.text_of(needle);
         let list = self.text_of(list);
-        Ok(split_tcl_list(&list, self.word_rules).contains(&n))
+        let elements = self.word_rules.split_list(&list).map_err(|_| ())?;
+        Ok(elements.iter().any(|element| *element == n))
     }
 
     fn to_bool(&mut self, value: &FoldValue) -> Result<bool, ()> {
