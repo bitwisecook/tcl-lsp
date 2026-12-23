@@ -2004,9 +2004,12 @@ fn other_frame_scripts(source: &str, env: MinifyEnv<'_>) -> Vec<std::ops::Range<
     out
 }
 
-/// The qualifier an alias reference at `offset` needs to name the global.
-fn alias_namespace(other_frames: &[std::ops::Range<usize>], offset: usize) -> &'static str {
-    if other_frames.iter().any(|script| script.contains(&offset)) {
+/// The qualifier for an alias used at `sites`. One that any other frame reads
+/// is a global, written and read as one, so the script also works when a
+/// procedure sources it. Otherwise it stays in the frame the script runs in.
+fn alias_namespace(other_frames: &[std::ops::Range<usize>], sites: &[usize]) -> &'static str {
+    let elsewhere = |at: &usize| other_frames.iter().any(|script| script.contains(at));
+    if sites.iter().any(elsewhere) {
         "::"
     } else {
         ""
@@ -2049,12 +2052,9 @@ fn alias_by_uses(
             alias = r#gen.next_name();
         }
         let original_cost = count * name.len();
-        let preamble_cost = 4 + alias.len() + 1 + name.len() + 1;
-        let aliased_cost = preamble_cost
-            + uses[name]
-                .iter()
-                .map(|&off| alias_namespace(other_frames, off).len() + alias.len() + 1)
-                .sum::<usize>();
+        let namespace = alias_namespace(other_frames, &uses[name]).len();
+        let preamble_cost = 4 + namespace + alias.len() + 1 + name.len() + 1;
+        let aliased_cost = preamble_cost + count * (namespace + alias.len() + 1);
         if aliased_cost >= original_cost {
             continue;
         }
@@ -2068,15 +2068,21 @@ fn alias_by_uses(
     let mut preamble = String::new();
     let mut map = BTreeMap::new();
     for (name, alias) in &aliases {
-        let _ = writeln!(preamble, "set {alias} {name}");
+        let namespace = alias_namespace(other_frames, &uses[name]);
+        let _ = writeln!(preamble, "set {namespace}{alias} {name}");
         for &off in &uses[name] {
-            let namespace = alias_namespace(other_frames, off);
             edits.push((off, name.len(), format!("${namespace}{alias}")));
         }
         map.insert(name.clone(), alias.clone());
     }
     let body = apply_edits(source, edits);
     (format!("{preamble}{body}"), map)
+}
+
+/// Whether `text` is worth an alias and means the same when `set` stores it:
+/// nothing in it substitutes or ends a word.
+fn is_aliasable_word(text: &str) -> bool {
+    text.len() > 2 && !text.contains([' ', '\t', '\n', '"', '{', '}', '[', ']', '$', '\\', ';'])
 }
 
 /// Alias repeated long command names (`HTTP::uri` → `$a`) — the first of the
@@ -2106,7 +2112,9 @@ fn alias_repeated_commands(
     let found = analysis
         .command_invocations
         .iter()
-        .filter(|inv| !inv.indirect && inv.name.len() > 2 && !registry.is_byte_compiled(&inv.name))
+        .filter(|inv| {
+            !inv.indirect && is_aliasable_word(&inv.name) && !registry.is_byte_compiled(&inv.name)
+        })
         .map(|inv| (inv.range.start() as usize, inv.name.clone()))
         .filter(|(start, name)| heads.contains(start) && source[*start..].starts_with(name))
         .collect();
@@ -2605,16 +2613,20 @@ fn alias_repeated_arguments(
         &mut |sm, command, place| {
             let base = place.base;
             let roles = WordRoles::of(sm, command, env);
+            let last_code = roles.last_code();
             for (i, arg) in command.iter().enumerate().skip(1) {
                 if arg.is_quoted || roles.variable_names.contains(&i) || roles.names.contains(&i) {
                     continue;
                 }
+                // Options and subcommands decide which later word is code.
+                let places_code = last_code.is_some_and(|last| i < last)
+                    && (i == 1 || token_text(sm, arg).starts_with('-'));
+                if places_code {
+                    continue;
+                }
                 for &tok in arg.tokens.iter().filter(|tok| tok.kind == TokenType::Esc) {
                     let val = sm.token_text(tok);
-                    if val.len() < 3
-                        || val.contains([' ', '\t', '\n', '"', '{', '}', '[', ']', '$', '\\', ';'])
-                        || is_clause_keyword(val)
-                    {
+                    if !is_aliasable_word(val) || is_clause_keyword(val) {
                         continue;
                     }
                     found.push(((base + tok.span.start()) as usize, val.to_owned()));
@@ -2811,11 +2823,12 @@ fn alias_string_literals(
         }
         let count = free.len();
         let original_cost = count * sub.len();
-        let preamble_cost = 4 + alias.len() + 1 + 1 + sub.len() + 1 + 1;
+        let namespace = alias_namespace(other_frames, &free).len();
+        let preamble_cost = 4 + namespace + alias.len() + 1 + 1 + sub.len() + 1 + 1;
         let mut aliased_cost = preamble_cost;
         for &off in &free {
             let end = off + sub.len();
-            aliased_cost += alias_namespace(other_frames, off).len();
+            aliased_cost += namespace;
             if extends_dollar_ref(&src_bytes[end..], dialect.grammar.var_syntax) {
                 aliased_cost += alias.len() + 3;
             } else {
@@ -2842,10 +2855,10 @@ fn alias_string_literals(
     let mut edits: Vec<Edit> = Vec::new();
     let mut map = BTreeMap::new();
     for (sub, alias, offsets) in &aliases {
-        let _ = writeln!(preamble, "set {alias} {{{sub}}}");
+        let namespace = alias_namespace(other_frames, offsets);
+        let _ = writeln!(preamble, "set {namespace}{alias} {{{sub}}}");
         for &off in offsets {
             let end = off + sub.len();
-            let namespace = alias_namespace(other_frames, off);
             let replacement = if extends_dollar_ref(&src_bytes[end..], dialect.grammar.var_syntax) {
                 format!("${{{namespace}{alias}}}")
             } else {
@@ -3491,6 +3504,17 @@ fn expansion_fills_role(
 }
 
 impl WordRoles {
+    /// The index of the last word that holds code.
+    fn last_code(&self) -> Option<usize> {
+        let clauses = self.clause_list.map(|(index, _)| index);
+        [&self.scripts, &self.lambdas, &self.exprs]
+            .into_iter()
+            .flatten()
+            .copied()
+            .chain(clauses)
+            .max()
+    }
+
     fn of(sm: &SourceMap, cmd_args: &[Arg], env: MinifyEnv<'_>) -> Self {
         let registry = env.registry;
         let cmd_name = cmd_args.first().map_or_default(|a| token_text(sm, a));
@@ -4218,15 +4242,18 @@ fn shrink_not(node: &ExprNode, operand: &ExprNode) -> ExprNode {
 /// dropped.
 fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok> {
     let bytes = text.as_bytes();
-    // Braced operands and every variable reference are taken whole from the
-    // expression lexer, so a reference's name and index end exactly where
-    // the lexer ends them and the index text is kept verbatim.
+    // Strings, commands and variable references are taken whole from the
+    // expression lexer, so each ends exactly where the lexer ends it.
     let mut whole_operands: HashMap<usize, String> =
         tcl_lexer::tokenise_expr_for_profile(text, env.dialect)
             .into_iter()
             .filter(|token| {
-                (token.kind == tcl_lexer::ExprTokenType::String && token.text.starts_with('{'))
-                    || token.kind == tcl_lexer::ExprTokenType::Variable
+                matches!(
+                    token.kind,
+                    tcl_lexer::ExprTokenType::String
+                        | tcl_lexer::ExprTokenType::Variable
+                        | tcl_lexer::ExprTokenType::Command
+                )
             })
             .map(|token| (token.start as usize, token.text))
             .collect();
@@ -4235,11 +4262,19 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
     let mut i = 0;
     while i < n {
         let c = bytes[i];
-        if matches!(c, b'{' | b'$')
+        if matches!(c, b'{' | b'$' | b'"' | b'[')
             && let Some(literal) = whole_operands.remove(&i)
         {
             i += literal.len();
-            out.push(ExprTok::Other(literal));
+            let script = literal
+                .strip_prefix('[')
+                .and_then(|rest| rest.strip_suffix(']'));
+            out.push(match script {
+                Some(script) => {
+                    ExprTok::Cmd(format!("[{}]", minify_body(script, env, nest_depth + 1)))
+                }
+                None => ExprTok::Other(literal),
+            });
         } else if c.is_ascii_whitespace() {
             while i < n && bytes[i].is_ascii_whitespace() {
                 i += 1;
@@ -4997,7 +5032,7 @@ mod tests {
             agg(
                 "proc mylongcmd {x} {return $x}\nproc handler {request} {\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n}\n"
             ),
-            "set b mylongcmd;proc mylongcmd {x} {return $x};proc handler {a} {$::b $a;$::b $a;$::b $a;$::b $a}",
+            "set ::b mylongcmd;proc mylongcmd {x} {return $x};proc handler {a} {$::b $a;$::b $a;$::b $a;$::b $a}",
         );
     }
 

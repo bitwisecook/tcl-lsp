@@ -732,6 +732,67 @@ fn an_expression_can_continue_on_the_next_line() {
     );
 }
 
+/// #3374: a bracket or quote inside a command does not end the operand.
+#[test]
+fn an_expression_operand_ends_where_tcl_ends_it() {
+    use TclVersion::V8_4;
+    assert_same_behaviour(
+        EVERY,
+        &[
+            (
+                V8_4,
+                r#"proc p {test} {if {([regexp "\\\[m " $test] &&
+ !([regexp -- {-} $test])) || $test eq "a"} {puts yes}}
+p a
+p {\[m }"#,
+            ),
+            (
+                V8_4,
+                r#"proc p {a} {if {[string length "\[$a"] == 2 &&
+ [string length {[}] == 1} {puts two}}
+p a"#,
+            ),
+            (
+                V8_4,
+                r#"proc id x {return $x}
+proc p {a} {if {"a[id "b  $a"]" eq "ab  c" &&
+ [id "]"] eq "]"} {puts three}; expr {"x[id {  y }]" eq {x  y }}}
+puts [p c]"#,
+            ),
+        ],
+    );
+}
+
+/// An alias must not hide which word of a command holds its code, and a
+/// computed command name is not a constant.
+#[test]
+fn aliases_leave_options_before_code_and_computed_commands_alone() {
+    use TclVersion::{V8_4, V8_5};
+    assert_same_behaviour(
+        AGGRESSIVE,
+        &[
+            (
+                V8_4,
+                "proc p {opt} {\n switch -exact $opt {\n  a { set x 1 }\n  b { set x 2 }\n }\n return $x\n}\n\
+                 proc q {opt} {\n switch -exact $opt {\n  a { set x 3 }\n  b { set x 4 }\n }\n return $x\n}\n\
+                 proc r {opt} {\n switch -exact $opt {\n  a { set x 5 }\n  b { set x 6 }\n }\n return $x\n}\n\
+                 proc s {opt} {\n switch -exact $opt {\n  a { set x 7 }\n  b { set x 8 }\n }\n return $x\n}\n\
+                 puts [p a][q b][r a][s b]\n",
+            ),
+            (
+                V8_4,
+                "proc one.cmd {x} {puts 1$x}\nproc two.cmd {x} {puts 2$x}\n\
+                 proc p {svc} {${svc}.cmd a; ${svc}.cmd b; ${svc}.cmd c; ${svc}.cmd d}\np one\np two\n",
+            ),
+            (
+                V8_5,
+                "proc go {args} {puts $args}\n\
+                 proc p {k} {$k[string trim { o }] aa; $k[string trim { o }] bb; $k[string trim { o }] cc}\np g\n",
+            ),
+        ],
+    );
+}
+
 /// #3352: an iRule's top level only declares, so it cannot set an alias.
 #[test]
 fn an_irule_gets_no_alias_variables() {

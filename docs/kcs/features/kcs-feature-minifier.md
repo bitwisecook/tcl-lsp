@@ -99,7 +99,7 @@ error` becomes `return -code 1`. Neither are values, words in braced data, the
 options of library packages, or the words of a command whose name the script
 passes to another command, as `proc`, `rename` and `interp alias` do.
 
-**Aggressive mode is not frame-transparent.**  The aliasing passes inject `set alias value` preambles: these create real Tcl variables that are visible to `info vars`, fire variable traces, and would collide with a same-named variable that exists only in the hosting interpreter (one set before the minified script is sourced).  The alias generators avoid every name visible in the script itself — compacted shorts, every analysed or SSA-known variable name, and every `$name` reference — so a collision with a name that appears anywhere in the script cannot happen.  Use basic or compact mode when the script must not add variables.
+**Aggressive mode is not frame-transparent.**  The aliasing passes inject `set alias value` preambles (`set ::alias value` when a procedure reads the alias): these create real Tcl variables that are visible to `info vars`, fire variable traces, and would collide with a same-named variable that exists only in the hosting interpreter (one set before the minified script is sourced).  The alias generators avoid every name visible in the script itself — compacted shorts, every analysed or SSA-known variable name, and every `$name` reference — so a collision with a name that appears anywhere in the script cannot happen.  Use basic or compact mode when the script must not add variables.
 
 ## Examples
 
@@ -202,6 +202,7 @@ proc unsafe {} {global myvar;set myvar 42}
 - Aggressive mode's alias variables cannot be proven absent from the *hosting* interpreter's frames — only from the script itself.  That is why the tier is documented as behaviour-changing.
 - Tcl's own usage message for a renamed procedure shows the short parameter names (`should be "f a"`).
 - An iRule gets no alias variables: its top level cannot run `set`.
+- Two files minified on their own can use the same alias names, so load both into one interpreter only from the default or compact tier.
 - `isolated` is a user assertion, not something the tool verifies: only pass it for scripts with no external callers (e.g. a self-contained iRule event body or a standalone script).
 
 ## Operational context
