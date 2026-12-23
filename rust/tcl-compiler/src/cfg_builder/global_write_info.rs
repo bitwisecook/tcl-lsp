@@ -55,6 +55,7 @@ use super::upvar_info::{
     UpvarInfo, compose_frame, ir_frame_level, lower_frame_body, selected_frame_context,
 };
 
+use super::called_bodies::{ProcedureBody, procedure_bodies, with_called_bodies};
 use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script, Statement};
 use crate::ir_helpers::{
@@ -70,7 +71,7 @@ pub(super) struct BodySubstitutions<'a> {
     registry: &'a tcl_registry::CommandRegistry,
     entries: FxHashMap<*const Statement, EvaluatedCommandSubstitutions>,
     links: Option<CallerLinks<'a>>,
-    /// How many called scripts ([`called_scripts`]) enclose the body.
+    /// How many applied lambdas enclose the body.
     depth: u32,
 }
 
@@ -90,6 +91,8 @@ pub(crate) struct LinkedWrites {
     /// Some name is computed, so it may be a `::` spelling of any global, as
     /// that of a computed `set $n v` may.
     pub(crate) computed: bool,
+    /// Some call may write any variable of the frame that makes it.
+    any_in_frame: bool,
 }
 
 impl<'a> CallerLinks<'a> {
@@ -119,6 +122,7 @@ impl<'a> CallerLinks<'a> {
             .map_or(&[][..], Vec::as_slice);
         let effects = info.caller_side_effects(words.arguments(), params, escapes);
         writes.names.extend(effects.defs);
+        writes.any_in_frame |= info.caller_frame_opaque_writes;
         writes.computed |=
             effects.opaque || info.has_unresolvable_caller_target || !info.beyond_caller.is_empty();
     }
@@ -276,41 +280,40 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
 ) -> HashMap<String, GlobalWriteInfo> {
-    detect_global_write_procs_observing_bodies(module, registry, aliases, None, |_, _, _| {})
+    let bodies = procedure_bodies(module, registry, aliases);
+    detect_global_write_procs_observing_bodies(module, &bodies, registry, aliases, None, |_, _| {})
 }
 
 /// Share each original procedure's recovered substitutions with the
 /// sibling caller-frame walk before dropping the per-body cache.
 pub(super) fn detect_global_write_procs_observing_bodies<'m>(
-    module: &'m Module,
+    module: &Module,
+    bodies: &'m [ProcedureBody<'m>],
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
     links: Option<CallerLinks<'_>>,
-    mut observe_body: impl FnMut(&'m String, &'m crate::ir::Procedure, &mut BodySubstitutions<'_>),
+    mut observe_body: impl FnMut(&'m ProcedureBody<'m>, &mut BodySubstitutions<'_>),
 ) -> HashMap<String, GlobalWriteInfo> {
     let mut own: HashMap<String, GlobalWriteInfo> = HashMap::new();
     let mut direct_calls: HashMap<String, BTreeSet<String>> = HashMap::new();
-    // Iterate procedures in a deterministic (qualified-name) order, for the same
-    // reason [`super::prepare_cfg_context`] does it for `proc_params`: every proc
-    // registers its *short* name as well as its qualified one, so procedures
-    // sharing a short name (`::a::run` and `::b::run`) both write the `run` key
-    // and the last writer wins.  Off a `HashMap`, "last" is the random per-process
-    // hash seed — and this map is part of the `CfgContext` folded into *every*
-    // procedure's `function_lattice` memo key, so a nondeterministic winner makes
-    // the whole file's per-procedure cache hit or miss by luck of the process
-    // start — measured flipping a one-keystroke edit between rebuilding 1
-    // procedure and rebuilding all 40, run to run, on the same file.
-    let mut entries: Vec<(&String, &crate::ir::Procedure)> = module.procedures.iter().collect();
-    entries.sort_by(|a, b| a.0.cmp(b.0));
-    for (qname, proc) in &entries {
+    // `bodies` is in qualified-name order: this map is part of the
+    // `CfgContext` folded into every procedure's `function_lattice` memo key,
+    // so a winner picked by hash order would make the whole file's
+    // per-procedure cache hit or miss by luck.
+    for procedure_body in bodies {
+        let ProcedureBody {
+            name: qname,
+            procedure: proc,
+            body,
+        } = procedure_body;
         let mut substitutions = BodySubstitutions::with_links(registry, links);
         let (mut info, calls, calls_opaque) = body_global_writes_and_calls(
-            &proc.body,
+            body,
             &mut substitutions,
             aliases,
             &proc.execution_namespace,
         );
-        observe_body(qname, proc, &mut substitutions);
+        observe_body(procedure_body, &mut substitutions);
         info.opaque_global_frame |= calls_opaque;
         for key in registered_keys(qname) {
             own.entry(key.clone()).or_default().union_from(&info);
@@ -426,8 +429,9 @@ pub(crate) fn own_frame_global_writes(
     procedures: &HashMap<String, GlobalWriteInfo>,
 ) -> GlobalWriteInfo {
     let mut substitutions = BodySubstitutions::with_links(registry, links);
+    let body = with_called_bodies(body, registry, aliases, namespace);
     let (mut info, calls, calls_opaque) =
-        body_global_writes_and_calls(body, &mut substitutions, aliases, namespace);
+        body_global_writes_and_calls(&body, &mut substitutions, aliases, namespace);
     info.opaque_global_frame |= calls_opaque;
     for callee in calls {
         match procedures.get(&callee) {
@@ -494,27 +498,33 @@ fn body_global_writes_and_calls(
 ) -> (GlobalWriteInfo, BTreeSet<String>, bool) {
     let mut info = own_body_global_writes(body, substitutions, aliases, namespace);
     let (mut calls, mut opaque) = direct_call_targets(body, substitutions, aliases, namespace);
-    let mut called = CalledScripts::default();
-    called.collect(
+    let mut lambdas = AppliedLambdas::default();
+    lambdas.collect(
         body,
         substitutions,
         aliases,
         &ExecutionNamespace::exact(namespace),
     );
-    opaque |= called.computed;
-    if !called.scripts.is_empty()
+    opaque |= lambdas.opaque;
+    if !lambdas.bodies.is_empty()
         && crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(substitutions.depth)
     {
         return (info, calls, true);
     }
-    for (source, script_namespace) in called.scripts {
+    for (source, lambda_namespace) in lambdas.bodies {
         let module = lower_frame_body(&source, substitutions.registry);
+        let body = with_called_bodies(
+            &module.top_level,
+            substitutions.registry,
+            aliases,
+            &lambda_namespace,
+        );
         let mut inner = BodySubstitutions {
             depth: substitutions.depth + 1,
             ..BodySubstitutions::with_links(substitutions.registry, substitutions.links)
         };
         let (writes, targets, unknown) =
-            body_global_writes_and_calls(&module.top_level, &mut inner, aliases, &script_namespace);
+            body_global_writes_and_calls(&body, &mut inner, aliases, &lambda_namespace);
         info.union_from(&writes);
         calls.extend(targets);
         opaque |= unknown;
@@ -522,19 +532,17 @@ fn body_global_writes_and_calls(
     (info, calls, opaque)
 }
 
-/// The code a body's commands run before they return that is no nested body of
-/// its statements: the body of an applied lambda, and the command a command
-/// prefix names (`lsort -command cmp`). A stored callback is
-/// [`crate::deferred_writes`]'s.
+/// The lambdas a body's commands apply before they return, each run in a
+/// frame of its own.
 #[derive(Default)]
-struct CalledScripts {
-    /// Each script with the namespace its commands resolve in.
-    scripts: BTreeSet<(String, String)>,
-    /// Some lambda or prefix is computed, so it may run anything.
-    computed: bool,
+struct AppliedLambdas {
+    /// Each lambda body with the namespace its commands resolve in.
+    bodies: BTreeSet<(String, String)>,
+    /// Some lambda is computed, or reaches the frame that applies it.
+    opaque: bool,
 }
 
-impl CalledScripts {
+impl AppliedLambdas {
     fn collect(
         &mut self,
         script: &Script,
@@ -546,13 +554,13 @@ impl CalledScripts {
         for stmt in &script.statements {
             if let Some(command_namespace) = statement_command_namespace(stmt, namespace) {
                 aliases.for_each_resolved_invocation(stmt, command_namespace, |target, words| {
-                    self.invocation(target, words, registry, command_namespace);
+                    self.invocation(target, words, registry);
                 });
                 for words in substitutions.get(stmt).all_commands() {
                     aliases.for_each_resolved_command_words(
                         words,
                         command_namespace,
-                        |target, words| self.invocation(target, words, registry, command_namespace),
+                        |target, words| self.invocation(target, words, registry),
                     );
                 }
             }
@@ -567,22 +575,22 @@ impl CalledScripts {
         target: &crate::command_binding::ResolvedCommandTarget,
         words: tcl_registry::InvocationWords<'_>,
         registry: &tcl_registry::CommandRegistry,
-        namespace: &str,
     ) {
         if !target.registry_backed {
             return;
         }
-        let head = target.command.as_str();
         let arguments = words.arguments();
         let spellings: Vec<&str> = (0..arguments.len())
             .map(|index| arguments.literal_at(index).unwrap_or_default())
             .collect();
         let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
-        for index in
-            registry.arg_indices_for_role(head, &spellings, tcl_registry::ArgRole::LambdaLiteral)
-        {
+        for index in registry.arg_indices_for_role(
+            &target.command,
+            &spellings,
+            tcl_registry::ArgRole::LambdaLiteral,
+        ) {
             let Some(lambda) = arguments.literal_at(index) else {
-                self.computed = true;
+                self.opaque = true;
                 continue;
             };
             // Any other list raises before a body runs.
@@ -594,19 +602,14 @@ impl CalledScripts {
                     |name| tcl_syntax::naming::qualify("::", name),
                 );
                 let body = lower_frame_body(&elements[1], registry).top_level;
-                self.computed |= !super::upvar_info::collect_upvar_targets_with_registry(
+                self.opaque |= !super::upvar_info::collect_upvar_targets_with_registry(
                     &body,
                     &lambda_parameters(&elements[0]),
                     registry,
                 )
                 .is_empty();
-                self.scripts.insert((elements[1].to_string(), namespace));
+                self.bodies.insert((elements[1].to_string(), namespace));
             }
-        }
-        let (commands, computed) = called_prefixes(registry, head, arguments);
-        self.computed |= computed;
-        for command in commands {
-            self.scripts.insert((command, namespace.to_owned()));
         }
     }
 }
@@ -617,65 +620,6 @@ fn lambda_parameters(formals: &str) -> Vec<String> {
         .flatten()
         .map(|formal| formal.name)
         .collect()
-}
-
-/// The commands the invocation `head arguments` calls through its command
-/// prefixes before it returns, as scripts that spell each appended value `$_`,
-/// and whether some prefix is computed.
-pub(crate) fn called_prefixes(
-    registry: &tcl_registry::CommandRegistry,
-    head: &str,
-    arguments: tcl_registry::InvocationArguments<'_>,
-) -> (Vec<String>, bool) {
-    use tcl_registry::hover::ScriptTiming;
-    use tcl_registry::{ArgRole, InvocationWord};
-    use tcl_syntax::list::list_element;
-
-    let spellings: Vec<&str> = (0..arguments.len())
-        .map(|index| arguments.literal_at(index).unwrap_or_default())
-        .collect();
-    let surface = registry.own_surface_query();
-    // An expansion may hold an option that takes a prefix.
-    let mut computed = !arguments.has_exact_argv_len()
-        && registry.get(head).is_some_and(|spec| {
-            spec.options.iter().any(|option| {
-                option.value_role() == Some(ArgRole::CommandPrefix)
-                    && option.value_script_timing() != Some(ScriptTiming::Deferred)
-            })
-        });
-    let mut commands = Vec::new();
-    for (index, appended) in registry.command_prefixes(head, &spellings) {
-        if matches!(
-            registry.script_timing(head, &spellings, index, surface),
-            Some(ScriptTiming::Deferred | ScriptTiming::ReferenceOnly)
-        ) {
-            continue;
-        }
-        let Some(prefix) = arguments.literal_at(index) else {
-            computed = true;
-            continue;
-        };
-        let mut command = prefix.to_owned();
-        if registry
-            .invocation_traits(head, &spellings, surface)
-            .contains(tcl_registry::Traits::INVOKES_TRAILING_WORDS)
-        {
-            command = list_element(prefix);
-            for at in index + 1..arguments.len() {
-                command.push(' ');
-                match arguments.get(at) {
-                    Some(InvocationWord::Literal(word)) => command.push_str(&list_element(word)),
-                    Some(InvocationWord::Expanded) => command.push_str("{*}$_"),
-                    _ => command.push_str("$_"),
-                }
-            }
-        }
-        for _ in 0..appended.max().unwrap_or(appended.min()) {
-            command.push_str(" $_");
-        }
-        commands.push(command);
-    }
-    (commands, computed)
 }
 
 /// Pass 1: union every `global` / `variable` declaration in `body` into one
@@ -916,7 +860,7 @@ fn collect_global_frame_effects_in_frame(
                         {
                             let module = lower_frame_body(&source, registry);
                             record_global_upframe_body(
-                                &module.top_level,
+                                &with_called_bodies(&module.top_level, registry, aliases, "::"),
                                 registry,
                                 links,
                                 aliases,
@@ -997,7 +941,7 @@ fn record_global_linked_writes(
     for stmt in &script.statements {
         if let Some(command_namespace) = statement_command_namespace(stmt, namespace) {
             let writes = substitutions.linked_writes(stmt, aliases, command_namespace);
-            info.opaque_global_frame |= writes.computed;
+            info.opaque_global_frame |= writes.computed || writes.any_in_frame;
             for name in &writes.names {
                 record_global_frame_write(name, info);
             }
@@ -1104,7 +1048,7 @@ fn accumulate_state(
 /// execution frame. Structural statements use the selected frame directly;
 /// absolute call heads remain resolvable even when a caller-selected frame is
 /// otherwise unknown.
-fn statement_command_namespace<'a>(
+pub(super) fn statement_command_namespace<'a>(
     stmt: &Statement,
     namespace: &'a ExecutionNamespace,
 ) -> Option<&'a str> {
@@ -1131,6 +1075,15 @@ struct OuterAliasProjection {
     dynamic_local_targets: BTreeSet<String>,
     /// A runtime-selected local name aliases a non-enumerable outer cell.
     dynamic_local_opaque: bool,
+}
+
+impl OuterAliasProjection {
+    fn links_any(&self) -> bool {
+        !self.targets.is_empty()
+            || !self.opaque_locals.is_empty()
+            || !self.dynamic_local_targets.is_empty()
+            || self.dynamic_local_opaque
+    }
 }
 
 enum OuterAliasTarget {
@@ -1269,7 +1222,9 @@ fn collect_write_targets(
             }
             let mut linked = BTreeSet::new();
             let through_links = substitutions.linked_writes(stmt, aliases, command_namespace);
-            info.opaque_global_frame |= through_links.computed;
+            info.opaque_global_frame |= through_links.computed
+                || (through_links.any_in_frame
+                    && (renamed_aliases.links_any() || !state.is_empty()));
             for target in through_links.names {
                 info.opaque_global_frame |=
                     record_outer_target(&target, state, renamed_aliases, &mut linked);
@@ -1423,8 +1378,44 @@ fn own_write_targets(
     out.extend(nested.names);
     (
         out,
-        direct.opaque_variable_frame || nested.opaque || embedded.opaque,
+        has_computed_binding(stmt)
+            || direct.opaque_variable_frame
+            || nested.opaque
+            || embedded.opaque,
     )
+}
+
+/// Whether a structured statement binds a variable whose name is computed
+/// (`foreach $n …`, `catch … $n`). Lowering drops the `$` from the names it
+/// records, so the words themselves are asked.
+fn has_computed_binding(stmt: &Statement) -> bool {
+    let is_computed = |word: &String| crate::ssa::is_dynamic_write_target(word, false);
+    match stmt {
+        Statement::Catch { raw_args, .. } => raw_args.iter().skip(1).any(is_computed),
+        // Variable lists alternate with the lists they walk, before the body.
+        Statement::Foreach {
+            raw_args,
+            iterators,
+            ..
+        } => raw_args
+            .iter()
+            .rev()
+            .skip(2)
+            .step_by(2)
+            .take(iterators.len())
+            .any(is_computed),
+        // `body`, then a keyword, a pattern, a variable list and a body for
+        // each handler.
+        Statement::Try {
+            raw_args, handlers, ..
+        } => raw_args
+            .iter()
+            .skip(3)
+            .step_by(4)
+            .take(handlers.len())
+            .any(is_computed),
+        _ => false,
+    }
 }
 
 /// Project every variable value write performed by a statically lowered

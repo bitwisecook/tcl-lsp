@@ -64,9 +64,8 @@ use tcl_registry::{
 };
 use tcl_syntax::word_rules::WordValueRules;
 
-use crate::cfg_builder::global_write_info::{
-    CallerLinks, LinkedWrites, called_prefixes, own_frame_global_writes,
-};
+use crate::cfg_builder::called_bodies::called_prefixes;
+use crate::cfg_builder::global_write_info::{CallerLinks, LinkedWrites, own_frame_global_writes};
 use crate::cfg_builder::{PreparedCfgContext, prepare_cfg_context_bundle};
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::ir::{DeferredWrites, Module, Script, Statement, WordExpr};
@@ -542,8 +541,8 @@ impl Scan<'_> {
             InvocationArguments::structured(&inputs),
         );
         self.out.any |= computed;
-        for command in &called {
-            self.script(command, depth + 1);
+        for prefix in &called {
+            self.script(&prefix.script(), depth + 1);
         }
     }
 

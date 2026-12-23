@@ -1,0 +1,389 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The scripts a body's commands run in the body's own frame before they
+//! return, beyond those the IR nests: a body word of a command kept whole
+//! (`dict with d {…}`, `[if 1 {…}]`) and the command a command prefix names
+//! (`lsort -command cmp`).
+//!
+//! The per-procedure summaries read a body without regard to order, so
+//! appending these scripts to it is all they need to see them.
+
+use std::borrow::Cow;
+use std::collections::BTreeSet;
+
+use tcl_registry::hover::{OptionSpec, ScriptTiming};
+use tcl_registry::{
+    ArgRole, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords, Traits,
+};
+use tcl_syntax::list::list_element;
+use tcl_syntax::word_rules::WordValueRules;
+
+use super::global_write_info::{BodySubstitutions, statement_command_namespace};
+use super::upvar_info::lower_frame_body;
+use crate::command_binding::{ModuleCommandBindings, ResolvedCommandTarget};
+use crate::ir::{Procedure, Script, Statement};
+use crate::ir_helpers::{ExecutionNamespace, nested_execution_bodies};
+
+/// Stands for a script that is computed: a call of a computed command.
+const COMPUTED_SCRIPT: &str = "{*}$_";
+
+/// More distinct scripts than this in one frame count as computed.
+const MAX_CALLED_SCRIPTS: usize = 256;
+
+/// A procedure with the body the summaries read.
+pub(super) struct ProcedureBody<'m> {
+    pub(super) name: &'m String,
+    pub(super) procedure: &'m Procedure,
+    /// [`with_called_bodies`] of the procedure's body.
+    pub(super) body: Cow<'m, Script>,
+}
+
+/// Every procedure of `module` in qualified-name order. A short name two
+/// procedures share is a lookup key both write, so the winner must not depend
+/// on `HashMap` order.
+pub(super) fn procedure_bodies<'m>(
+    module: &'m crate::ir::Module,
+    registry: &CommandRegistry,
+    aliases: &ModuleCommandBindings,
+) -> Vec<ProcedureBody<'m>> {
+    let mut entries: Vec<_> = module.procedures.iter().collect();
+    entries.sort_by(|a, b| a.0.cmp(b.0));
+    entries
+        .into_iter()
+        .map(|(name, procedure)| ProcedureBody {
+            name,
+            procedure,
+            body: with_called_bodies(
+                &procedure.body,
+                registry,
+                aliases,
+                &procedure.execution_namespace,
+            ),
+        })
+        .collect()
+}
+
+/// `body` followed by each script its commands run in its own frame before
+/// they return.
+pub(super) fn with_called_bodies<'a>(
+    body: &'a Script,
+    registry: &CommandRegistry,
+    aliases: &ModuleCommandBindings,
+    namespace: &str,
+) -> Cow<'a, Script> {
+    let called = Frame::new(registry, aliases).called(body, &ExecutionNamespace::exact(namespace));
+    if called.is_empty() {
+        return Cow::Borrowed(body);
+    }
+    let mut body = body.clone();
+    body.statements.extend(called);
+    Cow::Owned(body)
+}
+
+/// The scripts one frame's commands run in it.
+struct Frame<'r> {
+    registry: &'r CommandRegistry,
+    aliases: &'r ModuleCommandBindings,
+    substitutions: BodySubstitutions<'r>,
+    /// Scripts still to be lowered.
+    pending: Vec<String>,
+    /// The same scripts as statements, and what enclosed `uplevel` bodies run
+    /// in frames of their own.
+    called: Vec<Statement>,
+}
+
+impl<'r> Frame<'r> {
+    fn new(registry: &'r CommandRegistry, aliases: &'r ModuleCommandBindings) -> Self {
+        Self {
+            registry,
+            aliases,
+            substitutions: BodySubstitutions::new(registry),
+            pending: Vec::new(),
+            called: Vec::new(),
+        }
+    }
+
+    fn called(mut self, body: &Script, namespace: &ExecutionNamespace) -> Vec<Statement> {
+        self.collect(body, namespace);
+        let mut seen = BTreeSet::new();
+        while let Some(source) = self.pending.pop() {
+            if seen.contains(&source) {
+                continue;
+            }
+            if seen.len() == MAX_CALLED_SCRIPTS {
+                self.called.extend(
+                    lower_frame_body(COMPUTED_SCRIPT, self.registry)
+                        .top_level
+                        .statements,
+                );
+                break;
+            }
+            // The cache is keyed by statement address, so it must not outlive
+            // the script it describes.
+            self.substitutions = BodySubstitutions::new(self.registry);
+            let script = lower_frame_body(&source, self.registry).top_level;
+            self.collect(&script, namespace);
+            self.called.extend(script.statements);
+            seen.insert(source);
+        }
+        self.called
+    }
+
+    fn collect(&mut self, script: &Script, namespace: &ExecutionNamespace) {
+        for stmt in &script.statements {
+            if let Some(command_namespace) = statement_command_namespace(stmt, namespace) {
+                let aliases = self.aliases;
+                aliases.for_each_resolved_invocation(stmt, command_namespace, |target, words| {
+                    self.invocation(target, words, command_namespace);
+                });
+                let embedded: Vec<_> = self
+                    .substitutions
+                    .get(stmt)
+                    .all_commands()
+                    .cloned()
+                    .collect();
+                for words in &embedded {
+                    aliases.for_each_resolved_command_words(
+                        words,
+                        command_namespace,
+                        |target, words| self.invocation(target, words, command_namespace),
+                    );
+                }
+            }
+            for (body, body_namespace) in nested_execution_bodies(stmt, namespace) {
+                if let Statement::UpFrame {
+                    span,
+                    frame_shift,
+                    absolute,
+                    ..
+                } = stmt
+                {
+                    let called =
+                        Frame::new(self.registry, self.aliases).called(body, &body_namespace);
+                    if !called.is_empty() {
+                        self.called.push(Statement::UpFrame {
+                            span: *span,
+                            frame_shift: *frame_shift,
+                            absolute: *absolute,
+                            body: Script::from_statements(called),
+                            tokens: None,
+                        });
+                    }
+                } else {
+                    self.collect(body, &body_namespace);
+                }
+            }
+        }
+    }
+
+    fn invocation(
+        &mut self,
+        target: &ResolvedCommandTarget,
+        words: InvocationWords<'_>,
+        namespace: &str,
+    ) {
+        if !target.registry_backed {
+            return;
+        }
+        let head = target.command.as_str();
+        let arguments = words.arguments();
+        self.bodies(head, arguments);
+        let (prefixes, computed) = called_prefixes(self.registry, head, arguments);
+        if computed {
+            self.pending.push(COMPUTED_SCRIPT.to_owned());
+        }
+        for prefix in prefixes {
+            if prefix.at_global_frame {
+                self.at_global_frame(&prefix, namespace);
+            }
+            self.pending.push(prefix.script());
+        }
+    }
+
+    fn bodies(&mut self, head: &str, arguments: InvocationArguments<'_>) {
+        let registry = self.registry;
+        let spellings = spellings(arguments);
+        let surface = registry.own_surface_query();
+        if registry
+            .invocation_traits(head, &spellings, surface)
+            .intersects(
+                Traits::DEFINES_PROCEDURE
+                    | Traits::BODY_RUNS_IN_OWN_FRAME
+                    | Traits::EVALUATES_IN_SHIFTED_FRAME,
+            )
+        {
+            return;
+        }
+        let case = registry
+            .case_invocation(head, &spellings, surface)
+            .and_then(|(spec, invocation)| Some((spec, invocation.clause_list_index?)));
+        for index in registry.arg_indices_for_role(head, &spellings, ArgRole::Body) {
+            if registry.script_timing(head, &spellings, index, surface)
+                != Some(ScriptTiming::SameInvocation)
+            {
+                continue;
+            }
+            let Some(source) = arguments.literal_at(index) else {
+                self.pending.push(COMPUTED_SCRIPT.to_owned());
+                continue;
+            };
+            let Some((spec, _)) = case.filter(|(_, list)| *list == index) else {
+                self.pending.push(source.to_owned());
+                continue;
+            };
+            // Any other clause list raises before a body runs.
+            let Ok(elements) = WordValueRules::of_profile(registry.profile()).split_list(source)
+            else {
+                continue;
+            };
+            let elements: Vec<&str> = elements.iter().map(AsRef::as_ref).collect();
+            for clause in spec.inline_clauses(&elements, 0).unwrap_or_default() {
+                self.pending
+                    .extend(clause.body_index.map(|body| elements[body].to_owned()));
+            }
+        }
+    }
+
+    /// A coroutine's command runs directly above the global frame, though its
+    /// name resolves where the coroutine is made.
+    fn at_global_frame(&mut self, prefix: &CalledPrefix, namespace: &str) {
+        for target in self.aliases.targets(&prefix.command, namespace) {
+            let mut source = list_element(&tcl_syntax::naming::qualify("::", &target.command));
+            for word in &target.prepended {
+                source.push(' ');
+                source.push_str(&list_element(word));
+            }
+            source.push_str(&prefix.arguments);
+            let body = lower_frame_body(&source, self.registry).top_level;
+            let span = tcl_lexer::Span::new(0, 0);
+            self.called.push(Statement::UpFrame {
+                span,
+                frame_shift: 0,
+                absolute: true,
+                body,
+                tokens: None,
+            });
+        }
+    }
+}
+
+fn spellings<'w>(arguments: InvocationArguments<'w>) -> Vec<&'w str> {
+    (0..arguments.len())
+        .map(|index| arguments.literal_at(index).unwrap_or_default())
+        .collect()
+}
+
+/// A command an invocation calls through one of its command prefixes.
+pub(crate) struct CalledPrefix {
+    /// The prefix word: a command name, or a list of one and its arguments.
+    command: String,
+    /// The words after it, each led by a space, an unknown value as `$_`.
+    arguments: String,
+    /// The words of the invocation itself follow the prefix, which is then a
+    /// command name even if it holds a space.
+    is_name: bool,
+    at_global_frame: bool,
+}
+
+impl CalledPrefix {
+    pub(crate) fn script(&self) -> String {
+        if self.is_name {
+            list_element(&self.command) + &self.arguments
+        } else {
+            format!("{}{}", self.command, self.arguments)
+        }
+    }
+}
+
+/// The commands the invocation `head arguments` calls through its command
+/// prefixes before it returns, and whether some prefix is computed.
+pub(crate) fn called_prefixes(
+    registry: &CommandRegistry,
+    head: &str,
+    arguments: InvocationArguments<'_>,
+) -> (Vec<CalledPrefix>, bool) {
+    let spellings = spellings(arguments);
+    let surface = registry.own_surface_query();
+    let mut computed = registry
+        .get(head)
+        .is_some_and(|spec| may_hold_prefix_option(spec.options, &spellings, arguments));
+    let traits = registry.invocation_traits(head, &spellings, surface);
+    let is_name = traits.contains(Traits::INVOKES_TRAILING_WORDS);
+    let mut prefixes = Vec::new();
+    for (index, appended) in registry.command_prefixes(head, &spellings) {
+        if matches!(
+            registry.script_timing(head, &spellings, index, surface),
+            Some(ScriptTiming::Deferred | ScriptTiming::ReferenceOnly)
+        ) {
+            continue;
+        }
+        let Some(command) = arguments.literal_at(index) else {
+            computed = true;
+            continue;
+        };
+        let mut following = String::new();
+        if is_name {
+            for at in index + 1..arguments.len() {
+                following.push(' ');
+                match arguments.get(at) {
+                    Some(InvocationWord::Literal(word)) => following.push_str(&list_element(word)),
+                    Some(InvocationWord::Expanded) => following.push_str("{*}$_"),
+                    _ => following.push_str("$_"),
+                }
+            }
+        }
+        for _ in 0..appended.max().unwrap_or(appended.min()) {
+            following.push_str(" $_");
+        }
+        prefixes.push(CalledPrefix {
+            command: command.to_owned(),
+            arguments: following,
+            is_name,
+            at_global_frame: is_name && traits.contains(Traits::COROUTINE_PRIMITIVE),
+        });
+    }
+    (prefixes, computed)
+}
+
+/// Whether a computed or expanded word of the invocation may be an option
+/// whose value is a prefix called at once.
+fn may_hold_prefix_option(
+    options: &[OptionSpec],
+    spellings: &[&str],
+    arguments: InvocationArguments<'_>,
+) -> bool {
+    let takes_prefix = options.iter().any(|option| {
+        option.value_role() == Some(ArgRole::CommandPrefix)
+            && option.value_script_timing() != Some(ScriptTiming::Deferred)
+    });
+    if !takes_prefix {
+        return false;
+    }
+    // The last word has no value after it, and the word after an option that
+    // takes a value is that value.
+    let may_be_option = |at: usize| {
+        arguments.literal_at(at).is_none()
+            && !at.checked_sub(1).is_some_and(|before| {
+                options
+                    .iter()
+                    .any(|option| option.takes_value() && option.name == spellings[before])
+            })
+    };
+    !arguments.has_exact_argv_len() || (0..arguments.len().saturating_sub(1)).any(may_be_option)
+}

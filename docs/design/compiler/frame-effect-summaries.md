@@ -29,8 +29,27 @@ A call also writes a caller variable that the callee's `upvar 1` link names
 (`bump ::g` when `bump` does `upvar 1 $name v; incr v`, or `bump x` after
 `upvar #0 g x`). The callee's composed `UpvarInfo::caller_side_effects` name
 that variable, so `GlobalWriteInfo` is computed a second time once the upvar
-summaries exist (`CallerLinks`, #2410). A computed name argument stays with
-the dynamic-name barrier.
+summaries exist (`CallerLinks`, #2410). A computed name argument (`bump $n`)
+may be a `::` spelling of any global, so it makes the summary opaque, as
+`set $n v` does; so does a computed loop, result or handler variable
+(`foreach $n …`, `catch … $n`) (#3085).
+
+Both summaries read a body without regard to order, so they read each script
+the body's commands run in the same frame before they return as if it
+followed the body (`cfg_builder/called_bodies.rs`, #3287):
+
+- a body word of a command the IR keeps whole (`dict with d {…}`,
+  `[if 1 {…}]`, a `[switch …]` clause);
+- the command a command prefix names (`lsort -command cmp`);
+- a coroutine's command, as an `uplevel #0` body, since it runs directly above
+  the global frame.
+
+A computed script, prefix or option that may take a prefix is read as a call
+of a computed command. A stored callback runs later and belongs to
+`deferred_writes`. A lambda a body applies runs in a frame of its own, so
+`GlobalWriteInfo` summarises its body as a procedure's and adds the result; a
+lambda that is computed, or reaches the frame that applies it, makes the
+summary opaque.
 
 The frame table (pinned on tclsh 9.0.4 / 8.6.14, see `upvar_info.rs`'s module
 doc for transcripts):

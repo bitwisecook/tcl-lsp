@@ -91,6 +91,8 @@ fn a_linking_callee_run_at_the_global_frame_writes_a_global_3085() {
             "proc c {} {uplevel #0 [list bump g]}",
             "proc c {} {uplevel #0 {if {1} {bump g}}}",
             "proc c {} {uplevel #0 {set z [bump g]}}",
+            "proc m {} {uplevel 1 {bump g}}\nproc c {} {uplevel #0 m}",
+            "proc m {} {uplevel 1 {bump g}}\nproc c {} {global g; m}",
         ],
     );
 }
@@ -132,6 +134,93 @@ fn a_lambda_a_procedure_applies_may_write_a_global_3085() {
             "proc w {n} {bump $n}\nproc c {} {coroutine k w ::g}",
         ],
     );
+}
+
+/// A command the IR keeps whole still runs its body in the procedure's frame.
+#[test]
+fn a_body_word_of_a_command_kept_whole_may_write_a_global_3287() {
+    assert_global_is_kept(
+        "8.4",
+        &[
+            "proc c {} {set r [if 1 {incr ::g}]}",
+            "proc c {} {set r [switch a {a {incr ::g}}]}",
+            "proc c {} {set r [switch -- a a {incr ::g}]}",
+            "proc i {b} {if 1 $b}\nproc c {} {i {incr ::g}}",
+        ],
+    );
+    assert_global_is_kept(
+        "8.5",
+        &[
+            "proc w {} {incr ::g}\nproc c {} {set d {a 1}; dict with d {w}}",
+            "proc c {} {set d {a 1}; dict with d {global g; incr g}}",
+            "proc c {} {set d {a 1}; dict with d {upvar #0 g v}; incr v}",
+            "proc c {} {set d {a 1}; dict with d {bump ::g}}",
+            "proc c {} {set d {a 1}; dict with d {apply {{} {incr ::g}}}}",
+            "proc c {} {set d {a 1}; dict update d a x {incr ::g}}",
+            "proc c {} {dict filter {a 1} script {k v} {incr ::g; expr 1}}",
+            "proc c {} {uplevel #0 {set d {a 1}; dict with d {incr g}}}",
+        ],
+    );
+}
+
+#[test]
+fn a_computed_bound_variable_may_be_a_global_3287() {
+    let programs = [
+        (
+            "8.4",
+            "proc c {n} {foreach $n {4 2} {}}\nset g 1\nc ::g\nputs $g\n",
+        ),
+        (
+            "8.4",
+            "proc c {n} {catch {error 2} $n}\nset g 1\nc ::g\nputs $g\n",
+        ),
+        (
+            "8.5",
+            "proc c {n} {switch -regexp -matchvar $n -- 2 {2 {}}}\nset g 1\nc ::g\nputs $g\n",
+        ),
+        (
+            "8.5",
+            "proc c {} {switch -regexp -matchvar ::g -- 2 {2 {}}}\nset g 1\nc\nputs $g\n",
+        ),
+        (
+            "8.6",
+            "proc c {n} {try {error 2} on error $n {}}\nset g 1\nc ::g\nputs $g\n",
+        ),
+    ];
+    for (first, source) in programs {
+        for (series, tclsh) in tclshs_from(first) {
+            assert_prints(&tclsh, series, source, "2\n");
+        }
+    }
+}
+
+#[test]
+fn a_coroutine_command_runs_above_the_global_frame_3287() {
+    assert_global_is_kept(
+        "8.6",
+        &[
+            "proc c {} {coroutine k bump g}",
+            "proc w {} {uplevel 1 {incr g}}\nproc c {} {coroutine k w}",
+            "namespace eval ns {proc w {n} {upvar 1 $n v; incr v}\n\
+             proc c {} {coroutine k w g}}\nproc c {} {ns::c}",
+        ],
+    );
+}
+
+/// The caller-frame summary reads the same bodies.
+#[test]
+fn a_callee_reaches_its_caller_from_a_body_kept_whole_3287() {
+    let programs = [
+        "proc c {d} {dict with d {uplevel 1 {set x 2}}}\n\
+         proc q {} {set x 1; c {a 1}; return $x}\nputs [q]\n",
+        "proc c {d} {dict with d {upvar 1 x y}; set y 2}\n\
+         proc q {} {set x 1; c {a 1}; return $x}\nputs [q]\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.5") {
+        for source in programs {
+            assert_prints(&tclsh, series, source, "2\n");
+        }
+    }
 }
 
 /// A relative qualified spelling names a namespace variable as an absolute
@@ -183,6 +272,9 @@ fn a_global_no_callee_can_write_still_folds_3085() {
             "8.4",
             "proc cmp {a b} {string compare $a $b}\nproc c {} {lsort -command cmp {a b}}",
         ),
+        ("8.4", "proc c {} {set r [catch {set g 5}]}"),
+        ("8.4", "proc c {} {set i 0; lsort -index $i {{a b} {c d}}}"),
+        ("8.5", "proc c {} {set d {a 1}; dict with d {set g 5}}"),
         ("8.5", "proc c {} {apply {{x} {set g 5; return $x}} 1}"),
     ];
     for (first, body) in programs {
