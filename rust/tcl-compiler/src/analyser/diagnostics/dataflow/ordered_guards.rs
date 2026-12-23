@@ -686,6 +686,7 @@ impl<'a> Guards<'a> {
                     if about
                         && self.proves_unset(value, holds, &read.names, at, &definer.namespace)
                             == Some(true)
+                        && !index.dynamic.iter().any(|&(_, computed)| computed == id)
                     {
                         return Says::Unset;
                     }
@@ -781,10 +782,14 @@ impl<'a> Guards<'a> {
         let computed = index
             .dynamic
             .iter()
-            .filter(|(word, id)| self.may_spell(word, *id, constraint))
-            .map(|(_, id)| *id);
+            .filter_map(|(word, id)| Some((*id, self.spells(word, *id, constraint)?)));
         let named = index.constraints.get(constraint).into_iter().flatten();
-        let direct = named.copied().chain(computed).filter_map(|id| {
+        let mut unsure = FxHashSet::default();
+        let direct: Vec<_> = named.map(|&id| (id, true)).chain(computed).collect();
+        let direct = direct.into_iter().filter_map(|(id, sure)| {
+            if !sure {
+                unsure.insert(id);
+            }
             let Role::Constraint(Some(value)) = index.definers[id].role else {
                 return None;
             };
@@ -803,15 +808,24 @@ impl<'a> Guards<'a> {
             .map(|&id| (id, None));
         let mut found: Vec<_> = direct
             .chain(through)
-            .filter(|&(id, _)| deferred || index.definers[id].start() < at)
+            .filter(|&(id, value)| {
+                let command = index.definers[id].command;
+                let ran = if value.is_some() {
+                    command.end() <= at
+                } else {
+                    command.start() < at
+                };
+                deferred || ran
+            })
             .collect();
-        found.sort_unstable_by_key(|&(id, _)| index.definers[id].start());
+        // A command runs after those in its words.
+        found.sort_unstable_by_key(|&(id, _)| index.definers[id].command.end());
         if !deferred
-            && let Some(last) = found
-                .iter()
-                .rposition(|&(id, value)| index.definers[id].certain && value.is_some())
+            && let Some(last) = found.iter().rposition(|&(id, value)| {
+                index.definers[id].certain && value.is_some() && !unsure.contains(&id)
+            })
         {
-            let replaced = index.definers[found[last].0].start();
+            let replaced = index.definers[found[last].0].command.end();
             let mut place = 0..;
             found.retain(|&(id, _)| {
                 let (place, scope) = (place.next(), index.definers[id].scope);
@@ -895,37 +909,35 @@ impl<'a> Guards<'a> {
         )
     }
 
-    /// Whether the computed name `word` of registration `id` may be
-    /// `constraint`.
-    fn may_spell(&self, word: &str, id: usize, constraint: &str) -> bool {
+    /// Whether the computed name `word` of registration `id` is certain to be
+    /// `constraint`. `None` if it cannot be.
+    fn spells(&self, word: &str, id: usize, constraint: &str) -> Option<bool> {
         let index = self.index();
         let definer = &index.definers[id];
         let literal = word.find(['$', '[', '\\']).unwrap_or(word.len());
         let (prefix, computed) = word.split_at(literal);
-        let Some(rest) = constraint.strip_prefix(prefix) else {
-            return false;
-        };
+        let rest = constraint.strip_prefix(prefix)?;
         let forms = self.references(computed);
         let [(form, literal)] = forms.as_slice() else {
-            return true;
+            return Some(false);
         };
         let bare = computed
             .trim_start_matches(['$', '{'])
             .trim_end_matches('}');
         if bare != form || index.is_deferred(definer.scope) {
-            return true;
+            return Some(false);
         }
         let (own, fallback) = identities(form, *literal, &definer.namespace);
         let mut values = FxHashSet::default();
         for name in std::iter::once(own).chain(fallback) {
             for id in self.writers_before(&name, definer.outer) {
                 if !self.is_literal(id) {
-                    return true;
+                    return Some(false);
                 }
                 values.extend(self.words_of(id).into_iter().map(|(word, _)| word));
             }
         }
-        values.is_empty() || values.contains(rest)
+        (values.is_empty() || values.contains(rest)).then_some(values.len() == 1)
     }
 
     /// The arguments of `definer` other than its scripts and what it writes,
@@ -1679,17 +1691,14 @@ impl<'a> Guards<'a> {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             return false;
         }
-        let script_stops = |script: &str| {
-            let commands = self.commands(script, 0);
-            commands
-                .iter()
-                .any(|command| self.stops(command, at, depth + 1))
-        };
         let config = self.analyser.lexer_config();
         let brackets = (0..command.texts.len())
             .filter(|&index| command.texts[index].contains('[') && !is_braced(command, index))
             .flat_map(|index| command_subst_texts_with_config(&command.texts[index], config));
-        if brackets.into_iter().any(|script| script_stops(&script)) {
+        if brackets
+            .into_iter()
+            .any(|script| self.script_stops(&script, at, depth + 1))
+        {
             return true;
         }
         let spec = self.builtin(head, at);
@@ -1697,6 +1706,22 @@ impl<'a> Guards<'a> {
             return false;
         }
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let first = self
+            .registry
+            .arg_indices_for_role(head, &args, ArgRole::Expr)
+            .into_iter()
+            .next()
+            .filter(|&index| is_braced(command, index + 1) && args[index].contains('['));
+        if let Some(index) = first {
+            let expr = crate::parse_expr_for_profile(args[index], self.registry.profile());
+            let operands = Operands::of(&expr, Reached::Always, self.registry).found;
+            if operands.into_iter().any(|(operand, reached)| {
+                matches!(operand, ExprNode::Command { text, .. }
+                    if reached == Reached::Always && self.script_stops(text, at, depth + 1))
+            }) {
+                return true;
+            }
+        }
         let words = segmented_command_arguments(command);
         let words = InvocationArguments::structured(&words);
         let completion = self
@@ -1721,7 +1746,13 @@ impl<'a> Guards<'a> {
         bodies
             .iter()
             .filter(|&index| runs.contains(index) && is_braced(command, index + 1))
-            .any(|&index| script_stops(args[index]))
+            .any(|&index| self.script_stops(args[index], at, depth + 1))
+    }
+
+    fn script_stops(&self, script: &str, at: u32, depth: u32) -> bool {
+        self.commands(script, 0)
+            .iter()
+            .any(|command| self.stops(command, at, depth))
     }
 
     /// What the anonymous procedure `text` uses.
@@ -1922,14 +1953,12 @@ impl<'a> Guards<'a> {
                     .then(|| (Rc::clone(namespace), spelled.to_owned())),
             };
             let id = out.definers.len();
-            self.define(spec, &command, definer, out);
+            let (scripts, stopped) = self.parts(spec, &command, &words, depth);
+            if !stopped {
+                self.define(spec, &command, definer, out);
+            }
             let shifts_frame =
                 spec.is_some_and(|spec| spec.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME));
-            let scripts = self.scripts(spec, &command, &words).into_iter();
-            let substituted = self.substitutions(spec, &command, &words).into_iter();
-            let scripts = scripts
-                .map(|(word, script)| (word, script, None))
-                .chain(substituted.map(|(word, script, runs)| (word, script, Some(runs))));
             for (word, script, substituted) in scripts {
                 let evaluated = substituted.is_none();
                 let inner = out.scopes.len();
@@ -1963,7 +1992,7 @@ impl<'a> Guards<'a> {
                 };
                 self.index_script(script, Some(inner), within, depth + 1, out);
             }
-            if self.stops(&command, head.start(), depth) {
+            if stopped || self.stops(&command, head.start(), depth) {
                 break;
             }
         }
@@ -2016,6 +2045,34 @@ impl<'a> Guards<'a> {
         protected
             .filter_map(|clause| clause.operand(ArgRole::Body))
             .collect()
+    }
+
+    /// The scripts of `command`, each with the word it is in and, if it is in
+    /// brackets, how much of it is certain to run where `command` is, and
+    /// whether one never completes. Neither the command nor a later bracket
+    /// runs then.
+    fn parts(
+        &self,
+        spec: Option<&CommandSpec>,
+        command: &SegmentedCommand,
+        words: &[Span],
+        depth: u32,
+    ) -> (Vec<(usize, Span, Option<Certain>)>, bool) {
+        let at = words[0].start();
+        let mut substituted = self.substitutions(spec, command, words);
+        let stop = substituted.iter().position(|&(_, script, runs)| {
+            runs == Certain::Eager && self.script_stops(self.slice(script), at, depth)
+        });
+        let mut parts = Vec::new();
+        if let Some(stop) = stop {
+            substituted.truncate(stop + 1);
+        } else {
+            let scripts = self.scripts(spec, command, words).into_iter();
+            parts.extend(scripts.map(|(word, script)| (word, script, None)));
+        }
+        let substituted = substituted.into_iter();
+        parts.extend(substituted.map(|(word, script, runs)| (word, script, Some(runs))));
+        (parts, stop.is_some())
     }
 
     /// The bracketed scripts `command` substitutes, each with the word it is in

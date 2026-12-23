@@ -2369,6 +2369,19 @@ fn w210_a_bracketed_script_runs_with_its_command_3144() {
         ),
         ("proc p {} {return 1; info exists ::x}; TC c [p]", true),
         (
+            "TC c 1; catch {set z [error e][TC c [info exists ::x]]}",
+            true,
+        ),
+        (
+            "TC c 0; catch {set z [TC c [info exists ::x]][error e]}",
+            false,
+        ),
+        ("TC c [info exists ::x]; catch {TC c [error e]}", false),
+        // Words come before their command, and a name must be certain.
+        ("TC [format c [TC c 1]] [info exists ::x]", false),
+        ("TC c [info exists ::x]; TC [string map {c d} c] 1", false),
+        ("set n c; TC c [info exists ::x]; TC $n 1", true),
+        (
             "switch -- a a {set z 1} default {set z 0}; TC c [info exists x]",
             false,
         ),
