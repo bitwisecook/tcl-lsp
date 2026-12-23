@@ -34,6 +34,7 @@ use crate::ir::CommandTokens;
 
 use super::super::Op;
 use super::super::Operand;
+use super::super::statements::{StoreTarget, has_unescaped_subst};
 use super::super::values::{is_qualified, split_array_ref};
 use super::super::{CodegenCtx, SiteBinding};
 use super::super::{INDEX_END, bytecode_imm};
@@ -223,7 +224,7 @@ fn lassign(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     let var_names = &args[1..];
     for (i, var) in var_names.iter().enumerate() {
         ctx.intern_compiled_local(var);
-        ctx.push_lit(var);
+        ctx.emit_word_arg(i + 1, var);
         ctx.emit(Op::OVER, vec![Operand::Imm(1)]);
         ctx.emit(Op::LIST_INDEX_IMM, vec![Operand::Imm(bytecode_imm(i))]);
         ctx.emit(Op::STORE_STK, vec![]);
@@ -300,15 +301,13 @@ fn lset(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         return false;
     }
     let var_name = &args[0];
-    let indices = &args[1..args.len() - 1];
-    let value = args.last().expect("args.len() >= 3");
+    let index_count = args.len() - 2;
 
-    if ctx.compiles_locals() && !is_qualified(var_name) && !indices.is_empty() {
-        let slot = ctx.lvt.intern(var_name);
-        for idx in indices {
-            ctx.emit_value_interpolated(idx);
+    if let Some(var_name) = scalar_target(ctx, 0, var_name) {
+        let slot = ctx.lvt.intern(&var_name);
+        for (i, word) in args.iter().enumerate().skip(1) {
+            ctx.emit_word_arg(i, word);
         }
-        ctx.emit_value_interpolated(value);
         let load_op = if slot < 256 {
             Op::LOAD_SCALAR1
         } else {
@@ -319,10 +318,10 @@ fn lset(ctx: &mut CodegenCtx, args: &[String]) -> bool {
             vec![Operand::Imm(i32::try_from(slot).unwrap_or(i32::MAX))],
             &format!("var \"{var_name}\""),
         );
-        if indices.len() >= 2 {
+        if index_count >= 2 {
             ctx.emit(
                 Op::LSET_FLAT,
-                vec![Operand::Imm(bytecode_imm(indices.len() + 2))],
+                vec![Operand::Imm(bytecode_imm(index_count + 2))],
             );
         } else {
             ctx.emit(Op::LSET_LIST, vec![]);
@@ -338,26 +337,22 @@ fn lset(ctx: &mut CodegenCtx, args: &[String]) -> bool {
             &format!("var \"{var_name}\""),
         );
     } else {
-        // Non-proc or qualified: stack-based form with OVER to duplicate the
-        // variable reference onto the top of stack so loadStk finds it. A single
+        // Anything but a local scalar: stack-based form with OVER to duplicate
+        // the variable reference onto the top of stack so loadStk finds it. A single
         // index uses `LSET_LIST` (the index arg is itself an index *path*, so
         // `lset l {1 0} v` works); two or more indices are flat, so they use
         // `LSET_FLAT N` like the proc path — otherwise only the last index would
         // reach `LSET_LIST`.
-        ctx.push_lit(var_name);
-        for idx in indices {
-            ctx.emit_value_interpolated(idx);
+        ctx.intern_compiled_local(var_name);
+        for (i, word) in args.iter().enumerate() {
+            ctx.emit_word_arg(i, word);
         }
-        ctx.emit_value_interpolated(value);
-        ctx.emit(
-            Op::OVER,
-            vec![Operand::Imm(bytecode_imm(indices.len() + 1))],
-        );
+        ctx.emit(Op::OVER, vec![Operand::Imm(bytecode_imm(index_count + 1))]);
         ctx.emit(Op::LOAD_STK, vec![]);
-        if indices.len() >= 2 {
+        if index_count >= 2 {
             ctx.emit(
                 Op::LSET_FLAT,
-                vec![Operand::Imm(bytecode_imm(indices.len() + 2))],
+                vec![Operand::Imm(bytecode_imm(index_count + 2))],
             );
         } else {
             ctx.emit(Op::LSET_LIST, vec![]);
@@ -390,19 +385,16 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     // Non-proc (or qualified-var) mutating `dict` subcommand → the top-level
     // ensemble-rewrite `INVOKE_REPLACE` form (see [`dict_ensemble`]); the
     // proc-local scalar path below keeps its specialised `DICT_*` opcodes.
-    let proc_local = ctx.compiles_locals() && !is_qualified(&rest[0]);
-    if !proc_local && matches!(sub, "set" | "unset" | "incr" | "append" | "lappend") {
+    let local = scalar_target(ctx, 1, &rest[0]);
+    if local.is_none() && matches!(sub, "set" | "unset" | "incr" | "append" | "lappend") {
         dict_ensemble(ctx, sub, rest);
         return true;
     }
 
-    if !ctx.compiles_locals() || args.len() < 3 {
+    let Some(var_name) = local.filter(|_| args.len() >= 3) else {
         return false;
-    }
-    let var_name = &rest[0];
-    if is_qualified(var_name) {
-        return false;
-    }
+    };
+    let var_name = var_name.as_str();
 
     // A script word with a substitution is not compiled with the command
     // (C's `TclCompileDictUpdateCmd`/`TclCompileDictWithCmd` decline it): its
@@ -420,10 +412,22 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         // compile inline (C Tcl's `dictUpdateStart`/`dictExpand` machinery) when
         // the body is straight-line; otherwise fall through to the runtime
         // invoke. The path form of `dict with` (`rest.len() > 2`) is not inlined.
-        "update" if script_is_literal && rest.len() >= 4 && rest.len().is_multiple_of(2) => {
+        // The inline emitters take their variables by spelling, so a name an
+        // escape or substitution spells is left to the runtime.
+        "update"
+            if script_is_literal
+                && rest.len() >= 4
+                && rest.len().is_multiple_of(2)
+                && var_name == rest[0]
+                && (2..rest.len()).step_by(2).all(|i| {
+                    scalar_target(ctx, i + 1, &rest[i]).as_deref() == Some(rest[i].as_str())
+                }) =>
+        {
             ctx.emit_dict_update(rest)
         }
-        "with" if script_is_literal && rest.len() == 2 => ctx.emit_dict_with(&rest[0], &rest[1]),
+        "with" if script_is_literal && rest.len() == 2 && var_name == rest[0] => {
+            ctx.emit_dict_with(&rest[0], &rest[1])
+        }
         _ => false,
     }
 }
@@ -431,12 +435,10 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 /// `dict set var k1 ?k2 …? value` → `DICT_SET N slot`.
 fn dict_set(ctx: &mut CodegenCtx, var_name: &str, rest: &[String]) -> bool {
     let keys = &rest[1..rest.len() - 1];
-    let value = rest.last().unwrap();
     let slot = ctx.lvt.intern(var_name);
-    for k in keys {
-        ctx.emit_value_interpolated(k);
+    for (i, word) in rest.iter().enumerate().skip(1) {
+        ctx.emit_word_arg(i + 1, word);
     }
-    ctx.emit_value_interpolated(value);
     ctx.emit_comment(
         Op::DICT_SET,
         vec![
@@ -453,8 +455,8 @@ fn dict_set(ctx: &mut CodegenCtx, var_name: &str, rest: &[String]) -> bool {
 fn dict_unset(ctx: &mut CodegenCtx, var_name: &str, rest: &[String]) -> bool {
     let keys = &rest[1..];
     let slot = ctx.lvt.intern(var_name);
-    for k in keys {
-        ctx.emit_value_interpolated(k);
+    for (i, key) in keys.iter().enumerate() {
+        ctx.emit_word_arg(i + 2, key);
     }
     ctx.emit_comment(
         Op::DICT_UNSET,
@@ -480,7 +482,7 @@ fn dict_incr(ctx: &mut CodegenCtx, var_name: &str, rest: &[String]) -> bool {
         1
     };
     let slot = ctx.lvt.intern(var_name);
-    ctx.emit_value_interpolated(key);
+    ctx.emit_word_arg(2, key);
     ctx.emit_comment(
         Op::DICT_INCR_IMM,
         vec![Operand::Imm(amount), Operand::Imm(bytecode_imm(slot))],
@@ -495,8 +497,8 @@ fn dict_append(ctx: &mut CodegenCtx, var_name: &str, rest: &[String]) -> bool {
     let key = &rest[1];
     let value = &rest[2];
     let slot = ctx.lvt.intern(var_name);
-    ctx.emit_value_interpolated(key);
-    ctx.emit_value_interpolated(value);
+    ctx.emit_word_arg(2, key);
+    ctx.emit_word_arg(3, value);
     ctx.emit_comment(
         Op::DICT_APPEND,
         vec![Operand::Imm(bytecode_imm(slot))],
@@ -511,8 +513,8 @@ fn dict_lappend(ctx: &mut CodegenCtx, var_name: &str, rest: &[String]) -> bool {
     let key = &rest[1];
     let value = &rest[2];
     let slot = ctx.lvt.intern(var_name);
-    ctx.emit_value_interpolated(key);
-    ctx.emit_value_interpolated(value);
+    ctx.emit_word_arg(2, key);
+    ctx.emit_word_arg(3, value);
     ctx.emit_comment(
         Op::DICT_LAPPEND,
         vec![Operand::Imm(bytecode_imm(slot))],
@@ -530,8 +532,8 @@ fn dict_lappend(ctx: &mut CodegenCtx, var_name: &str, rest: &[String]) -> bool {
 fn dict_ensemble(ctx: &mut CodegenCtx, sub: &str, sub_args: &[String]) {
     ctx.push_lit("dict");
     ctx.push_lit(sub);
-    for a in sub_args {
-        ctx.emit_value_interpolated(a);
+    for (i, a) in sub_args.iter().enumerate() {
+        ctx.emit_word_arg(i + 1, a);
     }
     ctx.push_lit(&format!("::tcl::dict::{sub}"));
     let objc = bytecode_imm(2 + sub_args.len());
@@ -699,10 +701,10 @@ fn set_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     let [var] = args else {
         return false;
     };
-    if !is_compilable_local(ctx, var) {
+    let Some(target) = local_target(ctx, 0, var) else {
         return false;
-    }
-    ctx.load_var(var);
+    };
+    ctx.load_target(&target);
     ctx.emit(Op::POP, vec![]);
     true
 }
@@ -766,28 +768,35 @@ fn namespace_upvar_locals(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 
 // append / lappend
 
-/// True when `var` names a variable codegen can resolve to a compiled
-/// local — a proc context, a plain (non-`::`-qualified) name, and not a
-/// dynamic `$…` / `[…]` reference. The shared gate for the statement-
-/// position `append`/`lappend` specialisations.
-fn is_compilable_local(ctx: &CodegenCtx, var: &str) -> bool {
-    ctx.compiles_locals() && !is_qualified(var) && !var.starts_with('$') && !var.starts_with('[')
+/// The compiled local the name word `args[index]` refers to, as
+/// [`CodegenCtx::local_store_target`] resolves it.
+fn local_target(ctx: &CodegenCtx, index: usize, word: &str) -> Option<StoreTarget> {
+    let braced = ctx.cmd_arg_braced.get(index).copied().unwrap_or(false);
+    ctx.local_store_target(word, braced)
 }
 
-/// [`is_compilable_local`] restricted to a *scalar*: an `arr(k)`-shaped name is
-/// rejected too.
+/// The name of the compiled *scalar* `args[index]` refers to.
 ///
-/// The link commands (`global`, `upvar`) take this stricter gate, mirroring C's
-/// `LocalScalar` (`tclCompCmds.c` — `TclPushVarName` with `TCL_NO_ELEMENT`,
-/// which answers -1 and abandons the compile for an element-looking name). It
-/// is not a nicety: the link is the *point* at which C reports `bad variable
-/// name "…": can't create a scalar variable that looks like an array element`,
-/// and that report lives in the commands. Compiling these names to
-/// `nsupvar`/`upvar` would silently create the mislinked variable instead.
-/// `append`/`lappend`/`unset` keep the looser gate — they have real element
+/// The link commands (`global`, `upvar`) mirror C's `LocalScalar`
+/// (`tclCompCmds.c` — `TclPushVarName` with `TCL_NO_ELEMENT`, which answers -1
+/// and abandons the compile for an element-looking name). It is not a nicety:
+/// the link is the *point* at which C reports `bad variable name "…": can't
+/// create a scalar variable that looks like an array element`, and that report
+/// lives in the commands. Compiling these names to `nsupvar`/`upvar` would
+/// silently create the mislinked variable instead.
+/// `append`/`lappend`/`unset` take [`local_target`] — they have real element
 /// opcodes.
-fn is_compilable_scalar_local(ctx: &CodegenCtx, var: &str) -> bool {
-    is_compilable_local(ctx, var) && split_array_ref(var).is_none()
+fn scalar_target(ctx: &CodegenCtx, index: usize, word: &str) -> Option<String> {
+    local_target(ctx, index, word)
+        .map(|target| target.name)
+        .filter(|name| split_array_ref(name).is_none())
+}
+
+/// True when `var` names a variable codegen can resolve to a compiled
+/// local — a proc context, a plain (non-`::`-qualified) name, and not a
+/// dynamic `$…` / `[…]` reference.
+fn is_compilable_local(ctx: &CodegenCtx, var: &str) -> bool {
+    ctx.compiles_locals() && !is_qualified(var) && !var.starts_with('$') && !var.starts_with('[')
 }
 
 /// `append varName value ...` — statement-position specialisation for a
@@ -796,19 +805,19 @@ fn is_compilable_scalar_local(ctx: &CodegenCtx, var: &str) -> bool {
 /// per value (mirroring C Tcl's `TclCompileAppendCmd`). Toplevel, qualified,
 /// dynamic, and multi-value array forms fall back to the generic invoke.
 fn append_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
-    if args.is_empty() || !is_compilable_local(ctx, &args[0]) {
+    let Some(target) = args.first().and_then(|word| local_target(ctx, 0, word)) else {
         return false;
-    }
-    if let [var] = args {
+    };
+    if args.len() == 1 {
         // `append varName` compiles as `set varName` does: a load.
-        ctx.load_var(var);
+        ctx.load_target(&target);
         ctx.emit(Op::POP, vec![]);
         return true;
     }
-    let var = &args[0];
+    let var = target.name.as_str();
     let values = &args[1..];
 
-    if let Some((base, key)) = split_array_ref(var) {
+    if let Some((base, _)) = split_array_ref(var) {
         if values.len() != 1 {
             return false;
         }
@@ -818,8 +827,8 @@ fn append_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         } else {
             Op::APPEND_ARRAY4
         };
-        ctx.push_array_key(key);
-        ctx.emit_value_interpolated(&values[0]);
+        ctx.push_var_ref(var, target.key_is_literal);
+        ctx.emit_word_arg(1, &values[0]);
         ctx.emit_comment(
             op,
             vec![Operand::Imm(bytecode_imm(slot))],
@@ -836,7 +845,7 @@ fn append_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         Op::APPEND_SCALAR4
     };
     if values.len() == 1 {
-        ctx.emit_value_interpolated(&values[0]);
+        ctx.emit_word_arg(1, &values[0]);
         ctx.emit_comment(
             op,
             vec![Operand::Imm(bytecode_imm(slot))],
@@ -844,8 +853,8 @@ fn append_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         );
         ctx.emit(Op::POP, vec![]);
     } else {
-        for v in values {
-            ctx.emit_value_interpolated(v);
+        for (i, v) in values.iter().enumerate() {
+            ctx.emit_word_arg(i + 1, v);
         }
         ctx.emit(Op::REVERSE, vec![Operand::Imm(bytecode_imm(values.len()))]);
         for _ in values {
@@ -866,13 +875,16 @@ fn append_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 /// (mirroring C Tcl's `TclCompileLappendCmd`). Toplevel, qualified, dynamic,
 /// and multi-value array forms fall back to the generic invoke.
 fn lappend_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
-    if args.len() < 2 || !is_compilable_local(ctx, &args[0]) {
+    if args.len() < 2 {
         return false;
     }
-    let var = &args[0];
+    let Some(target) = local_target(ctx, 0, &args[0]) else {
+        return false;
+    };
+    let var = target.name.as_str();
     let values = &args[1..];
 
-    if let Some((base, key)) = split_array_ref(var) {
+    if let Some((base, _)) = split_array_ref(var) {
         if values.len() != 1 {
             return false;
         }
@@ -882,8 +894,8 @@ fn lappend_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         } else {
             Op::LAPPEND_ARRAY4
         };
-        ctx.push_array_key(key);
-        ctx.emit_value_interpolated(&values[0]);
+        ctx.push_var_ref(var, target.key_is_literal);
+        ctx.emit_word_arg(1, &values[0]);
         ctx.emit_comment(
             op,
             vec![Operand::Imm(bytecode_imm(slot))],
@@ -895,7 +907,7 @@ fn lappend_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 
     let slot = ctx.lvt.intern(var);
     if values.len() == 1 {
-        ctx.emit_value_interpolated(&values[0]);
+        ctx.emit_word_arg(1, &values[0]);
         let op = if slot < 256 {
             Op::LAPPEND_SCALAR1
         } else {
@@ -907,8 +919,8 @@ fn lappend_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
             &format!("var \"{var}\""),
         );
     } else {
-        for v in values {
-            ctx.emit_value_interpolated(v);
+        for (i, v) in values.iter().enumerate() {
+            ctx.emit_word_arg(i + 1, v);
         }
         ctx.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(values.len()))]);
         ctx.emit_comment(
@@ -933,29 +945,38 @@ fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     if !ctx.compiles_locals() {
         return false;
     }
+    // A leading word built at run time may turn out to be an option.
+    let option = |index: usize| {
+        let word = args.get(index)?;
+        let braced = ctx.cmd_arg_braced.get(index).copied().unwrap_or(false);
+        if !braced && has_unescaped_subst(word) {
+            return word.starts_with(['$', '[', '\\', '-']).then_some(None);
+        }
+        Some(Some(ctx.store_target(word, braced).name))
+    };
     // Leading options: `-nocomplain` clears the complain flag; `--` ends
     // option parsing. The flag operand is 1 (complain) unless suppressed.
     let mut flags: i32 = 1;
-    let mut i = 0;
-    while i < args.len() && args[i].starts_with('-') {
-        if args[i] == "--" {
-            i += 1;
-            break;
+    let mut first = 0;
+    for (name, complain) in [("-nocomplain", 0), ("--", 1)] {
+        match option(first) {
+            Some(None) => return false,
+            Some(Some(word)) if word == name => {
+                flags &= complain;
+                first += 1;
+            }
+            _ => {}
         }
-        if args[i] == "-nocomplain" {
-            flags = 0;
-        }
-        i += 1;
     }
-    let names = &args[i..];
-    if names.is_empty() {
+    if first == args.len() {
         return false;
     }
-    for name in names {
-        if !is_qualified(name) && !name.starts_with('$') && !name.starts_with('[') {
-            if let Some((base, key)) = split_array_ref(name) {
+    for (i, word) in args.iter().enumerate().skip(first) {
+        if let Some(target) = local_target(ctx, i, word) {
+            let name = target.name.as_str();
+            if let Some((base, _)) = split_array_ref(name) {
                 let slot = ctx.lvt.intern(base);
-                ctx.push_array_key(key);
+                ctx.push_var_ref(name, target.key_is_literal);
                 ctx.emit_comment(
                     Op::UNSET_ARRAY,
                     vec![Operand::Imm(flags), Operand::Imm(bytecode_imm(slot))],
@@ -971,7 +992,7 @@ fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
             }
         } else {
             // Qualified or dynamic name: push it and use the stack form.
-            ctx.emit_value_interpolated(name);
+            ctx.emit_word_arg(i, word);
             ctx.emit(Op::UNSET_STK, vec![Operand::Imm(flags)]);
         }
     }
@@ -997,8 +1018,8 @@ fn tailcall_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     } else {
         ctx.push_lit("tailcall");
     }
-    for a in args {
-        ctx.emit_value_interpolated(a);
+    for (i, a) in args.iter().enumerate() {
+        ctx.emit_word_arg(i, a);
     }
     ctx.emit(
         Op::TAILCALL,
@@ -1031,7 +1052,7 @@ fn concat_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
             .filter(|s| !s.is_empty())
             .collect::<Vec<_>>()
             .join(" ");
-        ctx.push_lit(&folded);
+        ctx.push_lit_exact(&folded);
         ctx.emit(Op::POP, vec![]);
         return true;
     }
@@ -1059,13 +1080,18 @@ fn global_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     if !ctx.compiles_locals() || args.is_empty() {
         return false;
     }
-    if !args.iter().all(|n| is_compilable_scalar_local(ctx, n)) {
+    let Some(names) = args
+        .iter()
+        .enumerate()
+        .map(|(i, word)| scalar_target(ctx, i, word))
+        .collect::<Option<Vec<_>>>()
+    else {
         return false;
-    }
+    };
     ctx.push_lit("::");
-    for name in args {
+    for name in &names {
         let slot = ctx.lvt.intern(name);
-        ctx.push_lit(name);
+        ctx.push_lit_exact(name);
         ctx.emit_comment(
             Op::NSUPVAR,
             vec![Operand::Imm(bytecode_imm(slot))],
@@ -1110,16 +1136,21 @@ fn upvar_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     }
     // Every `local` (the odd-indexed words) must be a simple compiled *scalar*
     // local. The `other` side may legally be an element (`upvar 0 arr(k) v`).
-    for pair in pairs.as_chunks::<2>().0 {
-        if !is_compilable_scalar_local(ctx, &pair[1]) {
-            return false;
-        }
-    }
+    let first = args.len() - pairs.len();
+    let Some(locals) = pairs
+        .iter()
+        .enumerate()
+        .skip(1)
+        .step_by(2)
+        .map(|(i, word)| scalar_target(ctx, first + i, word))
+        .collect::<Option<Vec<_>>>()
+    else {
+        return false;
+    };
     ctx.push_lit(level);
-    for pair in pairs.as_chunks::<2>().0 {
-        let (other, local) = (&pair[0], &pair[1]);
+    for (pair, local) in locals.iter().enumerate() {
         let slot = ctx.lvt.intern(local);
-        ctx.emit_value_interpolated(other);
+        ctx.emit_word_arg(first + 2 * pair, &pairs[2 * pair]);
         ctx.emit_comment(
             Op::UPVAR,
             vec![Operand::Imm(bytecode_imm(slot))],
