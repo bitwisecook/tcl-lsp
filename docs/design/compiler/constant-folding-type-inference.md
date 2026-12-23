@@ -84,7 +84,10 @@ plain name in the top-level script is the global `::name`, and a procedure's
 local is in the reach of a callee that runs `upvar 1` or `uplevel 1`, which an
 autoloaded or unknown-handled callee can do on every release. So may a call
 that sources a file (`Traits::SOURCES_FILE`), which runs the file in the frame
-of the call. The CFG builder puts a `SyntheticMarker::UnseenCall` statement
+of the call, and an expression whose text Tcl substitutes first (`expr $c`,
+`if $c`), unless `cfg_builder/inert_text.rs` shows that every name in it holds a
+number or text with nothing to substitute. The CFG builder puts a
+`SyntheticMarker::UnseenCall` statement
 where such a call runs: after the call's own head, ahead of a statement whose
 `[…]` substitution runs one (asked in Tcl's evaluation order, under the
 bindings the earlier substitutions leave; the body of a `catch` a substitution

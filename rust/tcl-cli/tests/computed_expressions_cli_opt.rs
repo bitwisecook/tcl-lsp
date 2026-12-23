@@ -1,0 +1,106 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! `tcl opt` over an expression whose text Tcl substitutes first: `expr $c`,
+//! `if $c`, `while $c` and `for {} $c`. The value can read, write or unset any
+//! name (#3296, #3338, #3345), unless it is a number or text with nothing to
+//! substitute.
+
+mod common;
+#[path = "common/reports.rs"]
+mod reports;
+#[path = "common/rewrite.rs"]
+mod rewrite;
+
+use common::tclshs_from;
+use reports::diagnostics_at;
+use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
+
+/// Values that read, write or unset `n`.
+const TEXTS: [&str; 4] = [
+    "{$n==1}",
+    "{[incr n]}",
+    "{[unset n; expr 1]}",
+    "{[info exists n]}",
+];
+
+const USES: [&str; 8] = [
+    "puts [expr $c]",
+    "puts [expr $c + 1]",
+    "expr $c",
+    "if $c {puts y} else {puts z}",
+    "while $c {break}",
+    "puts [while $c {break}]",
+    "for {} $c {} {break}",
+    "puts [catch {expr $c} m]$m",
+];
+
+/// #3296 and #3345
+#[test]
+fn an_expression_held_in_a_variable_may_touch_any_name() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for used in USES {
+            for text in TEXTS {
+                let source = format!(
+                    "proc p {{}} {{set n 1; set c {text}; {used}; puts [catch {{set n}} m]$m; set n 5; puts $n}}\n\
+                     proc q {{c}} {{set n 1; {used}; set n 5; puts $n}}\np\nq {text}\n"
+                );
+                rewrite_behaves_alike(&source, series, &tclsh);
+            }
+        }
+    }
+}
+
+/// #3338
+#[test]
+fn a_store_is_not_moved_past_a_condition_that_may_read_it() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for used in [
+            "if $c {puts $n}",
+            "if 1 {if $c {puts $n}}",
+            "while $c {puts $n; break}",
+        ] {
+            let source = format!("proc p {{c}} {{set n 1; {used}}}\np {{$n==1}}\n");
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
+/// A number, or text with nothing to substitute, runs nothing.
+#[test]
+fn an_expression_over_numbers_keeps_no_store() {
+    for used in [
+        "set i 2; puts [expr $i * 3]",
+        "for {set i 0} {$i < 3} {incr i} {puts [expr $i + 1]}",
+        "puts [expr [llength $l] + 1]",
+        "set k [string length $l]; if $k {puts y}",
+        "foreach x {1 2 3} {puts [expr $x * 2]}",
+        "set y [expr {$l * 2}]; puts [expr $y + 1]",
+        "set t yes; if $t {puts y}",
+    ] {
+        let source = format!("proc p {{l}} {{set n 1; {used}; set n 5; puts $n}}\np 4\n");
+        let optimised = statements_of(&opt_under(&source, "8.6"));
+        assert!(!optimised.contains("set n 1"), "{optimised}");
+    }
+}
+
+#[test]
+fn a_name_such_an_expression_may_read_is_not_reported_unread() {
+    let source = "proc p {c} {set n 1; if $c {puts y}; set n 5; puts $n}\n";
+    assert_eq!(diagnostics_at(source, "tcl8.6", &["W211", "W220"]), []);
+}

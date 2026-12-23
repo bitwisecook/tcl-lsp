@@ -232,6 +232,7 @@ pub(crate) fn release_compiles_switch(
 
 mod cfg_lower;
 pub mod global_write_info;
+mod inert_text;
 mod rebound;
 pub mod upvar_info;
 
@@ -421,6 +422,9 @@ pub(crate) struct CfgBuilder<'a> {
     /// the top level, or when a runtime-selected local name may be any of
     /// them. A callee's outer write of a plain spelling reaches only these.
     linked_locals: Option<std::collections::BTreeSet<String>>,
+    /// The names of the function being built that hold only text an expression
+    /// can substitute without running anything ([`inert_text`]).
+    inert_names: std::collections::HashSet<String>,
     /// Closed module command state used to resolve direct and parsed embedded
     /// spellings to effective user-procedure targets, including alias chains.
     command_bindings: ModuleCommandBindings,
@@ -667,6 +671,7 @@ impl<'a> CfgBuilder<'a> {
             global_write_procs,
             global_observers,
             linked_locals: None,
+            inert_names: std::collections::HashSet::new(),
             command_bindings,
             source_binding_timeline: None,
             invocation_namespace: crate::ir::ExecutionNamespace::exact("::"),
@@ -1222,6 +1227,12 @@ impl<'a> CfgBuilder<'a> {
         if !statement_has_literal_head(stmt) {
             return true;
         }
+        if self
+            .statement_words(stmt)
+            .is_some_and(|words| self.evaluates_unread_text(&words))
+        {
+            return true;
+        }
         let spellings: Vec<&str> = args.iter().map(String::as_str).collect();
         let lookup = canonical_command.as_deref().unwrap_or(command.as_str());
         self.sources_a_file(lookup, &spellings)
@@ -1318,6 +1329,9 @@ impl<'a> CfgBuilder<'a> {
             .registry
             .get(head)
             .is_some_and(|spec| spec.traits.contains(Traits::EXPR_CONCATENATES_ARGS));
+        if self.evaluates_unread_text(words) {
+            return true;
+        }
         let expressions = role_indices(tcl_registry::ArgRole::Expr);
         (0..spellings.len())
             .filter(|index| substitutes || concatenates || expressions.contains(index))
@@ -1329,6 +1343,14 @@ impl<'a> CfgBuilder<'a> {
                 }
                 _ => false,
             })
+    }
+
+    /// Whether the command `words` evaluates an expression whose text Tcl
+    /// substitutes from a value this function does not show to be inert: the
+    /// value can name any variable and run any command (`expr $c`).
+    fn evaluates_unread_text(&self, words: &[crate::ir_helpers::CommandWord]) -> bool {
+        self.expression_words(words)
+            .any(|word| word.substituted && !self.word_is_inert(&word.text, &self.inert_names, 0))
     }
 
     /// What the commands the arms of the opaque `switch` `stmt` run do to this
@@ -2861,6 +2883,7 @@ impl<'a> CfgBuilder<'a> {
             })
             .flatten()
             .filter(|_| self.runs_only_known_bodies(script));
+        self.inert_names = self.inert_names_of(name, script);
         let entry = self.new_block("entry");
         let tail = self.lower_script(script, &entry);
         if let Some(tail) = tail {
