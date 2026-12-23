@@ -68,8 +68,10 @@ use crate::tcl_expr_eval::FoldPolicy;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
 
-use super::helpers::expr_simplify::{NumericCtx, operand_types, try_unwrap_expr_in_expr};
-use super::helpers::literals::{is_safe_word, is_static_var_word};
+use super::helpers::expr_simplify::{
+    NumericCtx, operand_types, sole_expr_body, try_unwrap_expr_in_expr,
+};
+use super::helpers::literals::{is_safe_word, is_static_var_word, quoted_text};
 use super::helpers::spans::{full_quoted_string_span, full_rewrite_span, line_delete_span};
 use super::{Optimisation, PassContext};
 
@@ -463,8 +465,11 @@ fn report_load_forward(
     literal: &str,
 ) {
     let mut emitted_applicable = false;
+    // A `foreach` header is synthetic: each of its words has the whole
+    // command's span, which the literal must not replace (#3306).
     if let Statement::Call {
         tokens: Some(tokens),
+        foreach_groups: None,
         ..
     } = use_stmt
     {
@@ -1568,10 +1573,7 @@ fn walk_statement(
         Statement::If {
             clauses, else_body, ..
         } => {
-            for c in clauses {
-                walk_script(ctx, cu, &c.body, constants, numeric, scope, depth + 1);
-            }
-            if let Some(b) = else_body {
+            for b in clauses.iter().map(|c| &c.body).chain(else_body) {
                 walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
             }
         }
@@ -1582,9 +1584,16 @@ fn walk_statement(
             walk_script(ctx, cu, next, constants, numeric, scope, depth + 1);
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
-        Statement::While { body, .. }
-        | Statement::Catch { body, .. }
-        | Statement::Foreach { body, .. } => {
+        // The list words are ordinary arguments of the loop command (#3306).
+        Statement::Foreach {
+            body, raw_tokens, ..
+        } => {
+            if let Some(tokens) = raw_tokens {
+                visit_call_tokens(ctx, tokens, constants);
+            }
+            walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
+        }
+        Statement::While { body, .. } | Statement::Catch { body, .. } => {
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
         Statement::Try {
@@ -1594,11 +1603,8 @@ fn walk_statement(
             ..
         } => {
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
-            for h in handlers {
-                walk_script(ctx, cu, &h.body, constants, numeric, scope, depth + 1);
-            }
-            if let Some(fb) = finally_body {
-                walk_script(ctx, cu, fb, constants, numeric, scope, depth + 1);
+            for b in handlers.iter().map(|h| &h.body).chain(finally_body) {
+                walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
             }
         }
         Statement::Switch {
@@ -1971,7 +1977,8 @@ fn try_fold_return_terminator(
     // are genuine command substitutions, and a shadowed `expr` no longer
     // has builtin semantics.
     if ctx.command_mutations.trusts("expr")
-        && let Some(collapsed) = value.and_then(|raw| o115_redundant_nested_expr(raw.trim()))
+        && let Some(collapsed) =
+            value.and_then(|raw| o115_redundant_nested_expr(raw.trim(), ctx.dialect))
     {
         ctx.report(Optimisation::new(
             DiagCode::O115,
@@ -1986,33 +1993,18 @@ fn try_fold_return_terminator(
     // (`return [expr {1 + 2}]` → `return 3`). Same trust requirement as
     // the O115 check above — a shadowed `expr` no longer has builtin
     // semantics and must not be folded as if it did.
-    if let Some(inner) = value
-        .map(str::trim)
-        .and_then(|t| t.strip_prefix('[').and_then(|s| s.strip_suffix(']')))
-        && ctx.command_mutations.trusts("expr")
+    if ctx.command_mutations.trusts("expr")
+        && let Some(body) = value.and_then(|raw| sole_expr_body(raw.trim(), ctx.dialect))
+        && let Some(folded) =
+            fold_expr_body(ctx, &body, &std::collections::HashMap::new(), procedures)
     {
-        let mut parts = inner.splitn(2, char::is_whitespace);
-        if parts.next() == Some("expr") {
-            let body = parts.next().unwrap_or("").trim();
-            let body = body
-                .strip_prefix('{')
-                .and_then(|b| b.strip_suffix('}'))
-                .unwrap_or(body);
-            let body_node = crate::expr_parser::parse_expr_for_profile(body, ctx.dialect);
-            if !super::helpers::expr_simplify::expr_uses_shadowed_mathfunc(&body_node, procedures)
-                && let Some(folded) =
-                    super::helpers::expr_simplify::try_fold_expr(body, ctx.rewrite_folds())
-                && !folded.contains(['$', '['])
-            {
-                ctx.report(Optimisation::new(
-                    DiagCode::O101,
-                    "Fold constant expression",
-                    span,
-                    format!("return {}", render_propagation_word(&folded)),
-                ));
-                return;
-            }
-        }
+        ctx.report(Optimisation::new(
+            DiagCode::O101,
+            "Fold constant expression",
+            span,
+            format!("return {folded}"),
+        ));
+        return;
     }
 
     // Only fold `return $v` — numeric/bare literals and complex
@@ -2165,10 +2157,35 @@ fn try_substitute_assign_expr(
 /// would be invalid as a bare value) — or an `[expr {[other]}]` whose
 /// inner is not itself `expr` (not value-equivalent for non-numeric
 /// results) — yields `None`.
-fn o115_redundant_nested_expr(word: &str) -> Option<String> {
-    let expr_arg = try_unwrap_expr_in_expr(word)?;
-    try_unwrap_expr_in_expr(&expr_arg)?;
+fn o115_redundant_nested_expr(
+    word: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Option<String> {
+    let expr_arg = try_unwrap_expr_in_expr(word, dialect)?;
+    try_unwrap_expr_in_expr(&expr_arg, dialect)?;
     Some(expr_arg)
+}
+
+/// Fold the expression `body` under the known `constants` to one word that
+/// reads as its value in a script: a string result with a space, a `;` or no
+/// characters needs its quoting (#3304). `None` when the body does not fold,
+/// or calls a math function the module redefines.
+fn fold_expr_body(
+    ctx: &PassContext<'_>,
+    body: &str,
+    constants: &std::collections::HashMap<String, String>,
+    procedures: &std::collections::HashMap<String, crate::ir::Procedure>,
+) -> Option<String> {
+    use super::helpers::expr_simplify::{
+        expr_uses_shadowed_mathfunc, try_fold_expr_with_constants,
+    };
+
+    let parsed = crate::expr_parser::parse_expr_for_profile(body, ctx.dialect);
+    if expr_uses_shadowed_mathfunc(&parsed, procedures) {
+        return None;
+    }
+    let folded = try_fold_expr_with_constants(body, constants, true, ctx.rewrite_folds())?;
+    Some(render_propagation_word(&folded))
 }
 
 /// O103 (CMD-subst form): walk each argv word looking for a
@@ -2181,56 +2198,6 @@ fn o115_redundant_nested_expr(word: &str) -> Option<String> {
 /// [`try_fold_static_proc_call`], which stays hint-only because
 /// folding `::answer` as a statement would turn the discarded
 /// call into a bare `42` (invalid as a command name).
-/// Fold a constant `[expr {…}]` command substitution in an argument position,
-/// returning the rewritten word (`[expr {1 + 2}]` → `3`). A *braced* body folds
-/// under the known `constants` (value substitution); a quoted / bare `expr "…"`
-/// folds only as a literal (textual substitution is conservative). `None` when
-/// the inner command is not `expr` or does not fold to a substitution-free
-/// constant. Extracted from [`visit_call_cmd_subst_folds`].
-fn try_o101_expr_arg_fold(
-    ctx: &PassContext<'_>,
-    inner: &str,
-    constants: &std::collections::HashMap<String, String>,
-    procedures: &std::collections::HashMap<String, crate::ir::Procedure>,
-) -> Option<String> {
-    let mut parts = inner.splitn(2, char::is_whitespace);
-    if parts.next() != Some("expr") {
-        return None;
-    }
-    // `expr` renamed/aliased anywhere in the module — a shadowed `expr` no
-    // longer has builtin semantics, so this text no longer means what it
-    // looks like. Mirrors the O129 builtin-fold gate (`try_o129_fold`).
-    if !ctx.command_mutations.trusts("expr") {
-        return None;
-    }
-    let raw_body = parts.next().unwrap_or("").trim();
-    let body = raw_body
-        .strip_prefix('{')
-        .and_then(|b| b.strip_suffix('}'))
-        .unwrap_or(raw_body);
-    // A math-function call shadowed by a user-defined
-    // `::tcl::mathfunc::<name>` proc anywhere in the module means folding
-    // it would use builtin semantics that no longer apply.
-    if super::helpers::expr_simplify::expr_uses_shadowed_mathfunc(
-        &crate::expr_parser::parse_expr_for_profile(body, ctx.dialect),
-        procedures,
-    ) {
-        return None;
-    }
-    let folded =
-        if let Some(braced_body) = raw_body.strip_prefix('{').and_then(|b| b.strip_suffix('}')) {
-            super::helpers::expr_simplify::try_fold_expr_with_constants(
-                braced_body,
-                constants,
-                true,
-                ctx.rewrite_folds(),
-            )
-        } else {
-            super::helpers::expr_simplify::try_fold_expr(raw_body, ctx.rewrite_folds())
-        };
-    folded.filter(|f| !f.contains(['$', '[']))
-}
-
 fn visit_call_cmd_subst_folds(
     ctx: &mut PassContext<'_>,
     cu: &CompilationUnit,
@@ -2259,7 +2226,7 @@ fn visit_call_cmd_subst_folds(
         // `expr` untouched anywhere in the module — both layers are
         // genuine command substitutions.
         if ctx.command_mutations.trusts("expr")
-            && let Some(collapsed) = o115_redundant_nested_expr(text)
+            && let Some(collapsed) = o115_redundant_nested_expr(text, ctx.dialect)
         {
             ctx.report(Optimisation::new(
                 DiagCode::O115,
@@ -2273,8 +2240,9 @@ fn visit_call_cmd_subst_folds(
         // position (`return [expr {1 + 2}]` → `return 3`). The general
         // `AssignExpr` / `ExprEval` expr folds don't reach a cmd-sub
         // embedded in a `Call` argument, so handle it here.
-        if let Some(folded) =
-            try_o101_expr_arg_fold(ctx, inner, constants, &cu.ir_module.procedures)
+        if ctx.command_mutations.trusts("expr")
+            && let Some(body) = sole_expr_body(text, ctx.dialect)
+            && let Some(folded) = fold_expr_body(ctx, &body, constants, &cu.ir_module.procedures)
         {
             ctx.report(Optimisation::new(
                 DiagCode::O101,
@@ -2727,7 +2695,7 @@ fn visit_string_interpolation_cmd_subs(
             continue;
         }
         out.push_str(prefix);
-        out.push_str(&result);
+        out.push_str(&quoted_text(&result));
         last = range.end;
     }
     if last == 0 {
@@ -2957,9 +2925,17 @@ fn visit_string_interpolation(
     }
     let span = word.source().span;
     let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
-    let Some(rewritten) = substitute_dollar_refs(inside, constants, config, &|before, after| {
-        preserves_increment_dispatch(ctx, config, before, after)
-    }) else {
+    // An unquoted word's own `"` is literal, and would end the quoted word
+    // this writes.
+    let quoted = ctx.source.as_bytes().get(span.start() as usize) == Some(&b'"');
+    if !quoted && inside.contains('"') {
+        return;
+    }
+    let Some(rewritten) =
+        substitute_dollar_refs(inside, constants, config, ctx.dialect, &|before, after| {
+            preserves_increment_dispatch(ctx, config, before, after)
+        })
+    else {
         return;
     };
     if rewritten == inside {
@@ -2969,7 +2945,7 @@ fn visit_string_interpolation(
     // the opening-quote token (e.g. `"$` at 5..7). Extend to the
     // matching close quote so the rewrite target covers the full
     // string — otherwise we leave trailing `$b $c"` garbage.
-    let rewrite_span = if ctx.source.as_bytes().get(span.start() as usize) == Some(&b'"') {
+    let rewrite_span = if quoted {
         full_quoted_string_span(ctx.source, span)
     } else {
         let written = tcl_lexer::word_span_at(ctx.source, span);
@@ -3008,17 +2984,21 @@ fn substitute_dollar_refs(
     text: &str,
     constants: &std::collections::HashMap<String, String>,
     config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
     preserves_dispatch: &impl Fn(&str, &str) -> bool,
 ) -> Option<String> {
     let word = format!("\"{text}\"");
-    let rewritten = rewrite_var_refs(&word, constants, config, 0, preserves_dispatch)?;
+    let rewritten = rewrite_var_refs(&word, constants, (config, dialect), 0, preserves_dispatch)?;
     Some(rewritten.strip_prefix('"')?.strip_suffix('"')?.to_owned())
 }
 
 fn rewrite_var_refs(
     src: &str,
     constants: &std::collections::HashMap<String, String>,
-    config: tcl_lexer::LexerConfig,
+    (config, dialect): (
+        tcl_lexer::LexerConfig,
+        Option<&'static tcl_dialect::DialectProfile>,
+    ),
     cmd_depth: u32,
     preserves_dispatch: &impl Fn(&str, &str) -> bool,
 ) -> Option<String> {
@@ -3055,14 +3035,31 @@ fn rewrite_var_refs(
                 let close =
                     usize::from(tok.content_offset == 2 && src.get(start..end) != Some("${}"));
                 out.push_str(src.get(copied..start)?);
-                out.push_str(value);
+                // The variable's `$` ends a literal `$`, `$:` or escape before
+                // it (`$$name`, `\x4$digit`); its value could join one.
+                if out.ends_with('$')
+                    || out.ends_with("$:")
+                    || escape_would_absorb(&out, value, config, dialect)
+                {
+                    return None;
+                }
+                if cmd_depth == 0 {
+                    out.push_str(&quoted_text(value));
+                } else {
+                    out.push_str(value);
+                }
                 copied = end + close;
             }
             TokenType::Cmd => {
                 let inner = start + usize::from(tok.content_offset);
                 let script = sm.token_text(tok);
-                let rewritten =
-                    rewrite_var_refs(script, constants, config, cmd_depth + 1, preserves_dispatch)?;
+                let rewritten = rewrite_var_refs(
+                    script,
+                    constants,
+                    (config, dialect),
+                    cmd_depth + 1,
+                    preserves_dispatch,
+                )?;
                 if rewritten != script && preserves_dispatch(script, &rewritten) {
                     out.push_str(src.get(copied..inner)?);
                     out.push_str(&rewritten);
@@ -3334,7 +3331,7 @@ fn may_dispatch_native_increment(ctx: &PassContext<'_>, written: &str) -> bool {
 
 /// Return the variable name inside a `$var` or `${var}` word, or
 /// `None` if the text is not a simple var reference.
-fn simple_var_ref(text: &str) -> Option<&str> {
+pub(super) fn simple_var_ref(text: &str) -> Option<&str> {
     if let Some(rest) = text.strip_prefix("${") {
         return rest.strip_suffix('}').filter(|n| is_static_var_word(n));
     }
@@ -3369,9 +3366,11 @@ fn is_value_safe_bare_word(value: &str) -> bool {
 /// `return {Hello World}` instead of bailing. The quoter never fails —
 /// it always yields a word that re-evaluates to the literal `value` —
 /// so this is total.
-fn render_propagation_word(value: &str) -> String {
+pub(super) fn render_propagation_word(value: &str) -> String {
     if is_value_safe_bare_word(value) {
         value.to_owned()
+    } else if value.contains(super::helpers::literals::REREAD_BY_SOURCE) {
+        format!("\"{}\"", super::helpers::literals::quoted_text(value))
     } else {
         crate::codegen::helpers::tcl_list_element(value)
     }
@@ -3696,7 +3695,7 @@ mod tests {
         constants: &std::collections::HashMap<String, String>,
         config: tcl_lexer::LexerConfig,
     ) -> Option<String> {
-        super::substitute_dollar_refs(text, constants, config, &|_, _| true)
+        super::substitute_dollar_refs(text, constants, config, None, &|_, _| true)
     }
 
     /// The `${…}` closer comes from the shared owner, so the constant this
