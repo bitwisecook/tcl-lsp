@@ -269,9 +269,18 @@ fn statement_has_frame_reach(stmt: &Statement, registry: &CommandRegistry) -> bo
 /// so over-approximating across environments is the conservative
 /// direction, never a specialisation on an unproved binding.
 fn invocation_reaches_frame(stmt: &Statement, registry: &CommandRegistry) -> bool {
-    let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = stmt else {
+    let (Statement::Call { args, tokens, .. } | Statement::Barrier { args, tokens, .. }) = stmt
+    else {
         return false;
     };
+    // A computed command may be any of them.
+    if tokens
+        .as_ref()
+        .and_then(|tokens| tokens.argv_kinds.first())
+        .is_some_and(|kind| matches!(kind, tcl_lexer::TokenType::Var | tcl_lexer::TokenType::Cmd))
+    {
+        return true;
+    }
     let command = stmt.canonical_command_or_source();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     command_reaches_frame(command, &words, registry)

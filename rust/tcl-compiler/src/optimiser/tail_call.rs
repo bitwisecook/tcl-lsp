@@ -284,7 +284,12 @@ fn reaches_caller_frame(ctx: &PassContext<'_>, proc: &Procedure) -> bool {
     crate::inline_uplevel::body_has_frame_reach(&proc.body, registry)
         || proc.body_source.as_ref().is_some_and(|body| {
             runs_a_command(body, registry, &|command| {
-                crate::inline_uplevel::command_reaches_frame(command.head, command.words, registry)
+                (command.substituted && command.head.starts_with(['$', '[']))
+                    || crate::inline_uplevel::command_reaches_frame(
+                        command.head,
+                        command.words,
+                        registry,
+                    )
             })
         })
 }

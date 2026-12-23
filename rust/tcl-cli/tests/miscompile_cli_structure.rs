@@ -210,7 +210,7 @@ fn a_loop_for_a_recursion_needs_no_frame_of_each_call() {
             "0\n",
         ),
     ] {
-        assert_rewrites("8.4", &[(&recurse(body, "f 3"), expected, "return [f ")]);
+        assert_rewrites("8.4", &[(&recurse(body, "f 3"), expected, "f [expr")]);
     }
     assert_rewrites(
         "8.4",
@@ -218,7 +218,7 @@ fn a_loop_for_a_recursion_needs_no_frame_of_each_call() {
             (
                 &recurse("if {$n == 1} break; if {$n == 0} {return x}", "catch {f 3}"),
                 "1\n",
-                "return [f ",
+                "f [expr",
             ),
             (
                 &recurse("set k [expr {$n * 2}]; if {$n == 0} {return $k}", "f 3"),
@@ -230,7 +230,15 @@ fn a_loop_for_a_recursion_needs_no_frame_of_each_call() {
                  {return no}; if {[llength $args] == 1} {return $args}; return [f {b c}]}\n\
                  puts [f 1 2]\n",
                 "{b c}\n",
-                "return [f ",
+                "f {b c}",
+            ),
+            (
+                &format!(
+                    "set c info\n{}",
+                    recurse("global c; if {$n == 0} {return [$c level]}", "f 3")
+                ),
+                "4\n",
+                "f [expr",
             ),
         ],
     );

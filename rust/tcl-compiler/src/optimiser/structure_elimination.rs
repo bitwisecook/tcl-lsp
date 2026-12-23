@@ -723,7 +723,7 @@ mod tests {
 
     #[test]
     fn for_false_with_init_keeps_init() {
-        let opts = run_pass("for {set i 0} {0} {incr i} { puts $i }");
+        let opts = run_pass("for {set i 0} {0} {incr i} { puts $i }\nputs $i");
         let opt = opts
             .iter()
             .find(|o| o.code == DiagCode::O112)
