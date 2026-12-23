@@ -19,7 +19,8 @@
 //! `tcl opt` rewrite readers, for the `value_transfers_cli_*` binaries that
 //! check rewrites.
 
-use crate::common::{run_tcl, run_tclsh};
+use crate::common::run_tcl;
+use crate::reports::run_tclsh;
 
 /// `tcl opt --profile full` over `source` under `series`' dialect: the
 /// rewritten program, with the report the verb appends as comments.

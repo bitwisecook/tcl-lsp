@@ -421,6 +421,27 @@ fn compiles_dict_each(
     )
 }
 
+/// Whether `version` compiles an `array set` of `words`, the array name and
+/// the list, where it stands (`TclCompileArraySetCmd`). The compiled command
+/// makes the array before it reads the list. A literal list of odd length is
+/// left to the command.
+#[must_use]
+pub fn compiles_array_set(
+    version: TclVersion,
+    words: &[CompileWord<'_>],
+    in_procedure: bool,
+) -> bool {
+    let [name, list] = words else {
+        return false;
+    };
+    version.has_array_ensemble()
+        && in_procedure
+        && name.literal
+        && tcl_syntax::naming::split_element_ref(name.text).is_none()
+        && !(list.literal
+            && tcl_syntax::list::split_list(list.text).is_ok_and(|items| items.len() % 2 == 1))
+}
+
 /// The loop variables of an each-loop `version` compiles in a procedure body
 /// (see [`compiles_control`]): each variable list's names for `foreach` and
 /// `lmap`, the key and value names for `dict for` and `dict map`.
@@ -753,6 +774,30 @@ mod tests {
     const COMPILED: Option<ReleaseBinding> = Some(ReleaseBinding::Compiled);
     const IN_PROCEDURE: Option<ReleaseBinding> = Some(ReleaseBinding::CompiledInProcedure);
     const INVOKED: Option<ReleaseBinding> = Some(ReleaseBinding::Invoked);
+
+    #[test]
+    fn array_set_compiles_in_a_procedure_from_8_6() {
+        let word = |text, literal| CompileWord { text, literal };
+        let compiles = |version, name, list, in_procedure| {
+            compiles_array_set(version, &[name, list], in_procedure)
+        };
+        let (a, pairs) = (word("a", true), word("k v", true));
+        assert!(compiles(TclVersion::V8_6, a, pairs, true));
+        assert!(compiles(
+            TclVersion::V9_1,
+            word("::a", true),
+            word("$l", false),
+            true
+        ));
+        // An invalid literal list still compiles; only an odd one does not.
+        assert!(compiles(TclVersion::V9_0, a, word("{", true), true));
+        assert!(!compiles(TclVersion::V9_0, a, word("k", true), true));
+        assert!(!compiles(TclVersion::V8_5, a, pairs, true));
+        assert!(!compiles(TclVersion::V8_6, a, pairs, false));
+        assert!(!compiles(TclVersion::V8_6, word("a(k)", true), pairs, true));
+        assert!(!compiles(TclVersion::V8_6, word("$n", false), pairs, true));
+        assert!(!compiles_array_set(TclVersion::V8_6, &[a], true));
+    }
 
     #[test]
     fn only_a_release_keeping_running_bytecode_models_its_bindings() {
