@@ -39,7 +39,7 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 
 | Lane | Scope | Depends on | Owner | Branch | State |
 | --- | --- | --- | --- | --- | --- |
-| A | Optimiser miscompiles, O1xx | | | | open |
+| A | Optimiser miscompiles, O1xx | | [Fix optimiser miscompiles on work](https://claude.ai/code/session_017u5g3LTTLi1vRDtYAN4kVC), claimed 2026-12-23 22:31 UTC | `claude/project-thread-yw6rom` | active |
 | B | W2xx reads and unused values, tcltest scripts | C for `diag --format` in some tests | [Fix W210 and unused-value warnings](https://claude.ai/code/session_017u5g3KvWVuzWJGZx8Zwe5Z), claimed 2026-12-23 22:31 | `claude/project-thread-ytc1fr` | active |
 | C | `diag --format sarif`, regex checks W316 to W320, iRules checks (IRULE2102, 2201, 4006), URI and hostname advice, taint | | [Port SARIF, regex and iRules checks](https://claude.ai/code/session_017u5g3LCo2yhXUYPAhyTFWS), claimed 2026-12-23 22:28 UTC | `claude/project-thread-r7atqk` | active |
 | D | TclVM and the standalone runtime | G for the 9.0.5 pin | [Fix TclVM and runtime issues](https://claude.ai/code/session_017u5g3LncXK9StmM9ox7V1P), claimed 2026-12-23 22:27 | `claude/project-thread-azlo84` | active |
