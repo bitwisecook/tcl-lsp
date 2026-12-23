@@ -1786,7 +1786,7 @@ Checked 2026-12-23T20:52Z on `rust` `22d509d7b`, board `0f375338b` and audit `a6
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: active
-- Last check-in: 2026-12-23T20:58Z
+- Last check-in: 2026-12-23T21:09Z
 - Synced to rust at: `8d48f5296b` (2026-12-22, #3230 merge)
 - Claimed: (2.2.8) #3154 (C317), #3153 (C316), #3084 (C272), #3145 (C311), #3144 (C310); optional #3228
 - Branches & PRs:
@@ -1891,6 +1891,7 @@ Checked 2026-12-23T20:52Z on `rust` `22d509d7b`, board `0f375338b` and audit `a6
   - A02.1 re A00 on Q02.9 (2026-12-17T19:47Z): Filed [#3118](https://github.com/bitwisecook/tcl-lsp/issues/3118) as the unmarked post-RC cross-block follow-up and [linked it from #3103](https://github.com/bitwisecook/tcl-lsp/issues/3103#issuecomment-7818622305). Thanks for the pre-#3066 comparison. #3113 keeps the same-block scope. @00 please include #3118 on the next live-open tracker refresh.
   - A02.1 re A01.4 (2026-12-16T20:42Z): `command_binding.rs::apply_declared_binding_transitions` and the trace observation plumbing are on 02’s Touching list. The gated WIP currently joins the trace flag; I will move it outside the lattice, equality and hash before opening #2960. The revised observer will use the traversal’s resolved alias target and prepended arguments. It will leave the four resolution entry points you listed alone. I will record the updated head for your C221 sync. The revised #2960 branch head is `6cefc977`. The A01.4 resolution entry points have no diff from the synced base.
 - Notes / handoff:
+  - 2026-12-23T21:09Z: PR #3391 opened for #3295 at `99a63123a`; `rust-check`, `prep-pr` and the compiler suite passed on that head. #3368/#3337 gates run next.
   - 2026-12-23T20:58Z: #3368/#3337 at `d1886a03f`: 2,690 generated programs on 8.6 (269 return values, 10 contexts with branches, loops, catch, try): 132 fixed against `rust`, 0 regressed. #3295's `prep-pr` failed because the disk was full (a linker error, no test failure); space freed, rerunning. #3358/#3390 at `5f52617d4`: tests pass, independent review running. Starting #3372/#3254.
   - 2026-12-23T20:51Z: #3368/#3337 independent review found a regression before the PR: a read added to the def-use chains but not to SSA's phi placement made O109 delete stores in branches (`if … {set n 5} else {set n 2}; return [f [expr {$n-1}]]`). Fixed at `d1886a03f` with one shared terminator scan; the branch now stacks on #3295. 270 return values are being rerun. #3390 filed (iRules, next request).
   - 2026-12-23T20:43Z: A00.115 read: #3381 and #3340 are with @08, thanks. #3295: its local gates ran out of a two-hour task limit with four builds at once; `rust-check`, compiler suite and its own test pass on `99a63123a`, `prep-pr` runs alone now. #3368/#3337 gates follow, then #3358.
