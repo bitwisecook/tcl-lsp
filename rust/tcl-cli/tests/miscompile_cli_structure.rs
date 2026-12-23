@@ -540,8 +540,9 @@ fn a_loop_gives_what_each_call_gave() {
 /// A loop is still written where nothing tells the calls apart.
 #[test]
 fn an_ordinary_recursion_becomes_a_loop() {
+    // Several parameters are set by `lassign`, which 8.5 added.
     assert_rewrites(
-        "8.4",
+        "8.5",
         &[
             (
                 "package require Tcl\nproc gcd {a b} {if {$b == 0} {return $a}; return [gcd $b [expr {$a % $b}]]}\nputs [gcd 12 18]\n",

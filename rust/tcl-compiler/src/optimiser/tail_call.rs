@@ -499,9 +499,9 @@ fn reads_an_earlier_local(
         registry,
         &|command| {
             command.substituted
-                && !registry
+                && registry
                     .get(command.head)
-                    .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Expr))
+                    .is_none_or(|spec| spec.lowering_hook != Some(LoweringHookId::Expr))
                 && command.braced.iter().any(names_a_local)
         },
     ) {
@@ -622,11 +622,15 @@ fn is_computed(head: &str) -> bool {
 /// Whether a `return` with these words gives its caller a value or an error,
 /// from any depth of calls alike.
 fn returns_or_raises(words: &[&str]) -> bool {
-    words.chunks_exact(2).all(|option| match option[0] {
-        "-code" => matches!(option[1], "ok" | "error" | "0" | "1"),
-        "-errorcode" | "-errorinfo" => true,
-        _ => false,
-    })
+    words
+        .as_chunks()
+        .0
+        .iter()
+        .all(|[option, value]| match *option {
+            "-code" => matches!(*value, "ok" | "error" | "0" | "1"),
+            "-errorcode" | "-errorinfo" => true,
+            _ => false,
+        })
 }
 
 /// Whether `wanted` holds of a command anywhere in `script`. Every braced word
