@@ -630,7 +630,7 @@ impl Namespaces {
             .cloned()
             .expect("home_of reported a binding at the rename source");
         let destination_fqn = self.command_fqn(ns, &simple);
-        let cmd = Self::rehome_command(cmd, ns, &destination_fqn);
+        let cmd = Self::rehome_command(cmd, ns);
         // One command under two names, as C has it: the source slot takes the
         // re-homed binding too, and an ensemble token is shared outright.
         self.arena[old_ns]
@@ -693,17 +693,16 @@ impl Namespaces {
     /// to the one shared `Command` and so is visible through *both* names for
     /// the `rename` traces' duration.
     ///
-    /// A `Command::Proc` carries its home namespace and FQN, so `namespace
+    /// A `Command::Proc` carries its home namespace, so `namespace
     /// current` inside its body reports the new namespace. A
     /// `Command::OoObject` carries a stable identity, so it deliberately passes
     /// through unchanged; `OoState` updates only its Tcl-facing name projection.
     /// Every other variant carries no site of its own and passes through unchanged.
-    fn rehome_command(command: Command, ns: NsId, fqn: &[u8]) -> Command {
+    fn rehome_command(command: Command, ns: NsId) -> Command {
         match command {
             Command::Proc(def) if def.ns != ns => {
                 let mut def = (*def).clone();
                 def.ns = ns;
-                def.fqn = fqn.to_vec();
                 Command::Proc(std::rc::Rc::new(def))
             }
             other => other,
@@ -1309,6 +1308,18 @@ impl Namespaces {
     pub(crate) fn command_by_generation(&self, generation: u64) -> Option<(Vec<u8>, Command)> {
         let (ns, name) = self.command_slot_at_generation(generation)?;
         Some((self.command_fqn(ns, name), self.command_in(ns, name)?))
+    }
+
+    /// The fully-qualified name of the command holding a procedure definition in
+    /// any visible or retained namespace table.
+    pub(crate) fn procedure_fqn(&self, identity: &std::rc::Rc<()>) -> Option<Vec<u8>> {
+        self.arena.iter().enumerate().find_map(|(ns, node)| {
+            node.commands.entries.iter().find_map(|(name, binding)| {
+                matches!(&binding.command, Command::Proc(def)
+                    if std::rc::Rc::ptr_eq(&def.identity, identity))
+                .then(|| self.command_fqn(ns, name))
+            })
+        })
     }
 
     pub(crate) fn retire_alias_generation(&mut self, generation: u64) {

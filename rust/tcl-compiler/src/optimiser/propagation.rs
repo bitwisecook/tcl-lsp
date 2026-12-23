@@ -479,6 +479,9 @@ fn report_load_forward(
             if !simple_var_ref_matches(text, var_name) {
                 continue;
             }
+            if !preserves_direct_increment_dispatch(ctx, tokens, i, literal) {
+                continue;
+            }
             ctx.report(Optimisation::new(
                 code,
                 message.to_owned(),
@@ -2578,7 +2581,7 @@ fn visit_call_tokens(
             continue;
         }
         if single {
-            visit_simple_var_word(ctx, *span, text, constants);
+            visit_simple_var_word(ctx, *span, text, constants, (tokens, i));
         }
         // `"..."` interpolation substitution — works on both
         // single-token (quoted strings) and composite (mixed
@@ -2586,7 +2589,7 @@ fn visit_call_tokens(
         let Some(word) = tokens.word_exprs.get(i) else {
             continue;
         };
-        visit_string_interpolation(ctx, word, text, constants);
+        visit_string_interpolation(ctx, word, text, constants, (tokens, i));
         // Fold a pure-builtin `[cmd …]` substitution
         // embedded *inside* an interpolation string.
         visit_string_interpolation_cmd_subs(ctx, word, text, constants);
@@ -2880,6 +2883,7 @@ fn visit_simple_var_word(
     span: tcl_lexer::Span,
     text: &str,
     constants: &std::collections::HashMap<String, String>,
+    (tokens, index): (&CommandTokens, usize),
 ) {
     let Some(varname) = simple_var_ref(text) else {
         return;
@@ -2891,6 +2895,9 @@ fn visit_simple_var_word(
     else {
         return;
     };
+    if !preserves_direct_increment_dispatch(ctx, tokens, index, value) {
+        return;
+    }
     // Re-render a metacharacter-bearing constant as a
     // single self-contained word instead of bailing.
     let word = render_propagation_word(value);
@@ -2918,6 +2925,7 @@ fn visit_string_interpolation(
     word: &WordExpr,
     text: &str,
     constants: &std::collections::HashMap<String, String>,
+    (tokens, index): (&CommandTokens, usize),
 ) {
     // The lexer's argv_text strips outer `"…"` delimiters, so
     // we accept either form. Skip strings whose content is a
@@ -2964,11 +2972,15 @@ fn visit_string_interpolation(
         }
         written
     };
+    let replacement = format!("\"{rewritten}\"");
+    if !preserves_direct_interpolation_dispatch(ctx, tokens, index, &replacement, config) {
+        return;
+    }
     ctx.report(Optimisation::new(
         DiagCode::O100,
         "Inline constant into string interpolation",
         rewrite_span,
-        format!("\"{rewritten}\""),
+        replacement,
     ));
 }
 
@@ -3094,9 +3106,6 @@ fn may_compile_scalar_increment(
     use crate::registry_invocation::{
         EffectiveInvocationWord, compiled_local_name_value, effective_invocation_word,
     };
-    use tcl_syntax::naming::{is_qualified, split_element_ref};
-    use tcl_syntax::number::Number;
-    use tcl_syntax::number::reads::NumberRead;
     use tcl_syntax::word_rules::WordValueRules;
 
     let tokens = CommandTokens::from_segmented(sm, config, command);
@@ -3121,19 +3130,169 @@ fn may_compile_scalar_increment(
         return false;
     };
     let local_word = |word| compiled_local_name_value(word, config.escapes, rules);
-    if !local_word(name)
-        .is_some_and(|name| !is_qualified(name.as_bytes()) && split_element_ref(&name).is_none())
-    {
+    if !local_word(name).is_some_and(|name| scalar_increment_local(&name)) {
         return false;
     }
-    // TclCompileIncrCmd admits nonzero small integers in this interval;
-    // zero can use the immediate instruction without overflowing the cell.
     words.get(2).is_none_or(|amount| {
-        matches!(
-            local_word(amount)
-                .and_then(|value| NumberRead::for_release(release).whole_integer(&value)),
-            Some(Number::Int(-127..=-1 | 1..=127))
+        local_word(amount).is_some_and(|amount| nonzero_increment_immediate(&amount, release))
+    })
+}
+
+fn scalar_increment_local(name: &str) -> bool {
+    use tcl_syntax::naming::{is_qualified, split_element_ref};
+
+    !is_qualified(name.as_bytes()) && split_element_ref(name).is_none()
+}
+
+fn nonzero_increment_immediate(amount: &str, release: tcl_dialect::TclVersion) -> bool {
+    use tcl_syntax::number::{Number, reads::NumberRead};
+
+    // TclCompileIncrCmd admits small integers. Zero cannot overflow the cell.
+    matches!(
+        NumberRead::for_release(release).whole_integer(amount),
+        Some(Number::Int(-127..=-1 | 1..=127))
+    )
+}
+
+/// Direct argv edits can be picked independently. A dynamic sibling word may
+/// receive another edit, so a currently dynamic scalar name or amount cannot
+/// rule out immediate dispatch for the proposed literal.
+fn preserves_direct_increment_dispatch(
+    ctx: &PassContext<'_>,
+    tokens: &CommandTokens,
+    edited_index: usize,
+    value: &str,
+) -> bool {
+    use tcl_dialect::TclVersion;
+
+    let words = tokens.words();
+    let expanded = tokens.expand_word.is_some();
+    if !expanded && !(2..=3).contains(&words.len()) {
+        return true;
+    }
+    let legacy_head = edited_index == 0
+        && ctx.dialect.is_none_or(|profile| {
+            profile.runtime_version() == Some(TclVersion::V8_4)
+                || profile.release_ladder().is_some()
+        });
+    let release = native_increment_dispatch_release(ctx);
+    if !legacy_head && release.is_none() {
+        return true;
+    }
+    let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
+    if !direct_increment_binding_possible(ctx, tokens, (edited_index == 0).then_some(value), config)
+    {
+        return true;
+    }
+    // Tcl 8.4's scalar stack increment and the command dispatcher disagree
+    // at the integer boundary even when the amount remains dynamic.
+    if legacy_head || expanded {
+        return false;
+    }
+    let Some(release) = release else {
+        return true;
+    };
+    let name_can_be_local = could_be_compiled_increment_operand(
+        &words[1],
+        (edited_index == 1).then_some(value),
+        config,
+        scalar_increment_local,
+    );
+    let amount_can_be_immediate = words.get(2).is_none_or(|amount| {
+        could_be_compiled_increment_operand(
+            amount,
+            (edited_index == 2).then_some(value),
+            config,
+            |value| nonzero_increment_immediate(value, release),
         )
+    });
+    !(name_can_be_local && amount_can_be_immediate)
+}
+
+fn direct_increment_binding_possible(
+    ctx: &PassContext<'_>,
+    tokens: &CommandTokens,
+    replacement_head: Option<&str>,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
+    use tcl_syntax::word_rules::WordValueRules;
+
+    let rules = WordValueRules::from_config(&config);
+    if let Some(value) = replacement_head {
+        if tokens.expand_word.as_ref().and_then(|flags| flags.first()) != Some(&true) {
+            return may_dispatch_native_increment(ctx, value);
+        }
+        // A literal expansion may expose the head and operands as separate
+        // simple words, or expose a later head if empty.
+        return rules.split_list(value).is_ok_and(|argv| {
+            argv.first()
+                .is_none_or(|head| may_dispatch_native_increment(ctx, head))
+        });
+    }
+    tokens.words().first().is_some_and(|head| {
+        match effective_invocation_word(head, &config, rules) {
+            EffectiveInvocationWord::Literal(head) => may_dispatch_native_increment(ctx, &head),
+            EffectiveInvocationWord::Expanded | EffectiveInvocationWord::Opaque => true,
+            // An independent literal head rewrite must pass the same check.
+            EffectiveInvocationWord::Dynamic => false,
+        }
+    })
+}
+
+fn could_be_compiled_increment_operand(
+    original: &WordExpr,
+    replacement: Option<&str>,
+    config: tcl_lexer::LexerConfig,
+    admits: impl FnOnce(&str) -> bool,
+) -> bool {
+    use crate::registry_invocation::{
+        CompiledLocalNameWord, EffectiveInvocationWord, compiled_local_name_word,
+        effective_invocation_word,
+    };
+    use tcl_syntax::word_rules::WordValueRules;
+
+    if let Some(value) = replacement {
+        return admits(value);
+    }
+    let rules = WordValueRules::from_config(&config);
+    match effective_invocation_word(original, &config, rules) {
+        EffectiveInvocationWord::Literal(value) => {
+            compiled_local_name_word(original) == CompiledLocalNameWord::Direct && admits(&value)
+        }
+        _ => true,
+    }
+}
+
+fn preserves_direct_interpolation_dispatch(
+    ctx: &PassContext<'_>,
+    tokens: &CommandTokens,
+    index: usize,
+    replacement: &str,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
+    use tcl_syntax::word_rules::WordValueRules;
+
+    if (tokens.argv.len() > 3 && tokens.expand_word.is_none())
+        || (index != 0 && !direct_increment_binding_possible(ctx, tokens, None, config))
+    {
+        return true;
+    }
+    let commands =
+        crate::segmenter::segment_commands_with_offset_and_config(replacement, 0, config);
+    let Some(segment) = commands.first() else {
+        return true;
+    };
+    let sm = tcl_lexer::SourceMap::new(replacement);
+    let parsed = CommandTokens::from_segmented(&sm, config, segment);
+    parsed.words().first().is_none_or(|word| {
+        match effective_invocation_word(word, &config, WordValueRules::from_config(&config)) {
+            EffectiveInvocationWord::Literal(value) => {
+                preserves_direct_increment_dispatch(ctx, tokens, index, &value)
+            }
+            _ => true,
+        }
     })
 }
 

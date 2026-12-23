@@ -39,7 +39,7 @@ use tcl_platform::{Filesystem, HostError};
 
 use crate::interp::{new_string, obj_bytes, Code, Interp};
 use crate::list;
-use crate::obj::TclObj;
+use crate::obj::{Owned, TclObj};
 
 /// Register `source`, `file`, `glob`, `pwd`, `cd`.
 pub fn install(interp: &mut Interp) {
@@ -68,7 +68,10 @@ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(parsed) => parsed,
         Err(error) => return interp.report_cmd_error(error),
     };
-    let path = obj_bytes(words[parsed.file]);
+    let filename = words[parsed.file];
+    let path = obj_bytes(filename);
+    // C converts the filename object before opening the file.
+    let _ = interp.normalise_filename(filename);
     let path_text = as_str(&path);
     let read = interp
         .host()
@@ -81,29 +84,39 @@ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
             let name = parsed.encoding.map(|at| obj_bytes(words[at]));
             let name = name.as_deref().map(String::from_utf8_lossy);
-            match tcl_cmd_core::channel::decode_source_text(
+            let text = match tcl_cmd_core::channel::decode_source_text(
                 &bytes,
                 path_text,
                 version,
                 interp.system_encoding(),
                 name.as_deref(),
             ) {
-                Ok(tcl_cmd_core::channel::SourceText::Borrowed(text)) => {
-                    interp.eval_sourced_utf8(text, &path)
+                Ok(text) => text,
+                Err(error) => return interp.report_cmd_error(error),
+            };
+            // SAFETY: The command's argv holds the filename through dispatch.
+            let filename = unsafe { Owned::retain_live(filename) };
+            match text {
+                tcl_cmd_core::channel::SourceText::Borrowed(text) => {
+                    interp.eval_sourced_utf8(text, filename)
                 }
-                Ok(tcl_cmd_core::channel::SourceText::Converted(text)) => match text.as_utf8() {
-                    Some(text) => interp.eval_sourced_utf8(text, &path),
-                    None => interp.eval_sourced(text.as_bytes(), &path),
+                tcl_cmd_core::channel::SourceText::Converted(text) => match text.as_utf8() {
+                    Some(text) => interp.eval_sourced_utf8(text, filename),
+                    None => interp.eval_sourced_obj(text.as_bytes(), filename),
                 },
-                Err(error) => interp.report_cmd_error(error),
             }
         }
-        Err(e) => {
-            let mut m = b"couldn't read file \"".to_vec();
-            m.extend_from_slice(&path);
-            m.extend_from_slice(b"\": ");
-            m.extend_from_slice(e.reason().as_bytes());
-            interp.set_error(&m)
+        Err(error) => {
+            let reason = error.reason();
+            let mut message = b"couldn't read file \"".to_vec();
+            message.extend_from_slice(&path);
+            message.extend_from_slice(b"\": ");
+            message.extend_from_slice(reason.as_bytes());
+            if let Some(code) = tcl_cmd_core::platform::host_posix_error_code(&error, &reason) {
+                interp.error_with_code(&message, code.as_bytes())
+            } else {
+                interp.set_error(&message)
+            }
         }
     }
 }

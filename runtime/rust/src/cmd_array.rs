@@ -23,7 +23,7 @@
 use tcl_cmd_core::array::search;
 use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 
-use crate::interp::{new_string, obj_bytes, Code, Interp};
+use crate::interp::{error_code_list, new_string, obj_bytes, Code, Interp};
 use crate::obj::TclObj;
 
 /// Register `array`.
@@ -31,19 +31,36 @@ pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"array", array_cmd);
     interp.register_builtin(b"::tcl::array::for", qualified_array_for);
     interp.register_builtin(b"::tcl::array::anymore", |i, a| {
-        qualified_search(i, a, b"anymore")
+        qualified_member(i, a, b"anymore")
+    });
+    interp.register_builtin(b"::tcl::array::default", |i, a| {
+        qualified_member(i, a, b"default")
     });
     interp.register_builtin(b"::tcl::array::donesearch", |i, a| {
-        qualified_search(i, a, b"donesearch")
+        qualified_member(i, a, b"donesearch")
+    });
+    interp.register_builtin(b"::tcl::array::exists", |i, a| {
+        qualified_member(i, a, b"exists")
+    });
+    interp.register_builtin(b"::tcl::array::get", |i, a| qualified_member(i, a, b"get"));
+    interp.register_builtin(b"::tcl::array::names", |i, a| {
+        qualified_member(i, a, b"names")
     });
     interp.register_builtin(b"::tcl::array::nextelement", |i, a| {
-        qualified_search(i, a, b"nextelement")
+        qualified_member(i, a, b"nextelement")
+    });
+    interp.register_builtin(b"::tcl::array::set", |i, a| qualified_member(i, a, b"set"));
+    interp.register_builtin(b"::tcl::array::size", |i, a| {
+        qualified_member(i, a, b"size")
     });
     interp.register_builtin(b"::tcl::array::startsearch", |i, a| {
-        qualified_search(i, a, b"startsearch")
+        qualified_member(i, a, b"startsearch")
     });
     interp.register_builtin(b"::tcl::array::statistics", |i, a| {
-        qualified_search(i, a, b"statistics")
+        qualified_member(i, a, b"statistics")
+    });
+    interp.register_builtin(b"::tcl::array::unset", |i, a| {
+        qualified_member(i, a, b"unset")
     });
 }
 
@@ -118,29 +135,21 @@ fn array_for_variables(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<[Vec
     })
 }
 
-fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'static [u8], Code> {
-    // TIP 508's own option table (`tclVar.c`), resolved with
-    // `Tcl_GetIndexFromObj(…, "option", 0)` in C table order.
-    const OPTIONS: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
-        tcl_cmd_core::prefix::OptionTable::abbreviating(
-            "option",
-            &[b"get", b"set", b"exists", b"unset"],
-        );
-    let option = obj_bytes(argv[2]);
-    OPTIONS
-        .index_of_cmd(&option)
-        .map(|index| OPTIONS.names()[index])
+fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'static str, Code> {
+    tcl_cmd_core::array::default_option(&obj_bytes(argv[2]))
         .map_err(|error| interp.report_cmd_error(error))
 }
 
 fn unknown_subcommand(interp: &mut Interp, sub: &[u8]) -> Code {
     let names = subcommand_names(interp);
-    interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-        names,
-        sub,
-        true,
-        b"::tcl::array",
-    ))
+    let message =
+        tcl_cmd_core::ensemble::unknown_subcommand_message(names, sub, true, b"::tcl::array");
+    if interp.runtime_version().has_array_ensemble() {
+        let code = error_code_list(&[b"TCL", b"LOOKUP", b"SUBCOMMAND", sub]);
+        interp.error_with_code(&message, &code)
+    } else {
+        interp.set_error(&message)
+    }
 }
 
 fn array_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -174,7 +183,7 @@ fn qualified_array_for(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     array_member(interp, &[head, head, variables, array, body], b"for")
 }
 
-fn qualified_search(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
+fn qualified_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
     let mut args = Vec::with_capacity(argv.len() + 1);
     args.push(argv[0]);
     args.extend_from_slice(argv);
@@ -224,7 +233,7 @@ fn array_cmd_after_trace(
     argv: &[*mut TclObj],
     sub: &[u8],
     for_variables: Option<[Vec<u8>; 2]>,
-    default_option: Option<&'static [u8]>,
+    default_option: Option<&'static str>,
     target: Option<&tcl_runtime_api::ArrayTarget>,
 ) -> Code {
     let sub_str = String::from_utf8_lossy(sub);
@@ -280,7 +289,7 @@ fn array_cmd_after_trace(
 fn array_default(
     interp: &mut Interp,
     argv: &[*mut TclObj],
-    prepared_option: Option<&'static [u8]>,
+    prepared_option: Option<&'static str>,
 ) -> Code {
     // argv: array default <subcmd> arrayName ?value?
     if !(4..=5).contains(&argv.len()) {
@@ -295,7 +304,7 @@ fn array_default(
     };
     let name = obj_bytes(argv[3]);
     match sub {
-        b"set" => {
+        "set" => {
             if argv.len() != 5 {
                 return interp.wrong_args(b"array default set arrayName value");
             }
@@ -306,7 +315,7 @@ fn array_default(
             }
             match interp.set_array_default(&name, argv[4]) {
                 Ok(()) => {
-                    interp.set_result(argv[4]);
+                    interp.set_result_bytes(b"");
                     Code::Ok
                 }
                 // C: `can't array default set "ary": variable isn't array`.
@@ -318,7 +327,7 @@ fn array_default(
                 }
             }
         }
-        b"get" => {
+        "get" => {
             if argv.len() != 4 {
                 return interp.wrong_args(b"array default get arrayName");
             }
@@ -336,7 +345,7 @@ fn array_default(
                 }
             }
         }
-        b"exists" => {
+        "exists" => {
             if argv.len() != 4 {
                 return interp.wrong_args(b"array default exists arrayName");
             }
@@ -354,7 +363,7 @@ fn array_default(
             }
             Code::Ok
         }
-        b"unset" => {
+        "unset" => {
             if argv.len() != 4 {
                 return interp.wrong_args(b"array default unset arrayName");
             }
