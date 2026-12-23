@@ -138,6 +138,14 @@ scripts. Another test host or a cleanup phase leaves trace presence unknown.
    substitution or a known `dict with` key that writes it, and, for the
    entry version, after code the module cannot see that runs first on every
    path (`ran_before_must`, #2871).
+   A name a procedure writes through `upvar` from inside a `catch` or `try`
+   is not proven unset after it: the edges by which the body fails carry no
+   undef origin for that name (`caught_callee_writes`, #3084). This needs a
+   callee that certainly binds the name where its summary says anything of it.
+   A command of the body that never completes ends what it reaches, and a
+   later `unset` there takes the name back. A handler of a nested `try` counts
+   for certain only where it takes the completion code its body is known to
+   leave with.
 6. **Links and elements.** A link-only read reports only where the link
    fact is `Unbound`; a literal-element read only where the rung holds the
    element `Unbound` and no whole-array or computed write may define it; a

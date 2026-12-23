@@ -110,6 +110,16 @@ use crate::command_binding::{
 use crate::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
 use crate::signature_scan::arity::is_variadic_formal_name;
 
+/// Where a procedure first certainly leaves.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum FirstExit {
+    /// Past a command that may write to the caller, or at its end.
+    #[default]
+    AfterWrites,
+    /// Before any: `proc p n {upvar 1 $n v; error no; set v 1}`.
+    BeforeWrites,
+}
+
 /// Per-proc summary of every `upvar` declaration in the body.
 ///
 /// `literal_targets` /
@@ -142,6 +152,10 @@ pub struct UpvarInfo {
     /// [`Self::caller_side_defs`] under-approximates and the call site must
     /// widen to an opaque caller-frame clobber instead of trusting it.
     pub has_unresolvable_caller_target: bool,
+    /// Where the body first leaves at a command that never completes.
+    /// The effects are still summarised, since the command may be rebound;
+    /// only the read-before-set verdict asks.
+    pub first_exit: FirstExit,
     /// Literal caller-frame names the proc may write with **no nameable
     /// local alias** to key on: an `uplevel` script that runs in the
     /// caller's frame (`uplevel 1 {set n 1}`, `uplevel 1 [list ::set n 1]`),
@@ -640,6 +654,63 @@ pub(super) fn collect_upvar_targets_with_bindings(
         substitutions,
         alias_trace,
     )
+}
+
+/// Whether `procedure` is [`FirstExit::BeforeWrites`], whose statement `leaves` where
+/// it never completes normally.
+pub(super) fn leaves_before_writing(
+    procedure: &crate::ir::Procedure,
+    registry: &CommandRegistry,
+    leaves: impl Fn(&Statement) -> bool,
+) -> bool {
+    use tcl_registry::Traits;
+    let statements = &procedure.body.statements;
+    let Some(at) = statements.iter().position(leaves) else {
+        return false;
+    };
+    let traits = |command: &str| registry.get(command).map(|spec| spec.traits);
+    let runs_no_script = |command: &str| {
+        traits(command).is_some_and(|traits| !traits.contains(Traits::CREATES_BARRIER))
+    };
+    let mut aliases: Vec<&String> = Vec::new();
+    let mut writers = Script::default();
+    for statement in &statements[..at] {
+        match statement {
+            Statement::Call { command, args, .. } | Statement::Barrier { command, args, .. } => {
+                if traits(command)
+                    .is_some_and(|traits| traits.contains(Traits::CREATES_SCOPE_ALIAS))
+                {
+                    aliases.extend(args);
+                } else if runs_no_script(command) {
+                    writers.statements.push(statement.clone());
+                } else {
+                    return false;
+                }
+            }
+            Statement::AssignConst { .. }
+            | Statement::AssignExpr { .. }
+            | Statement::AssignValue { .. }
+            | Statement::Incr { .. } => writers.statements.push(statement.clone()),
+            _ => return false,
+        }
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
+        let known = |words: &Vec<_>| {
+            words
+                .first()
+                .is_some_and(|head: &crate::ir_helpers::CommandWord| {
+                    !head.substituted && !head.expanded && runs_no_script(&head.text)
+                })
+        };
+        if embedded.opaque || !embedded.all_commands().all(known) {
+            return false;
+        }
+    }
+    let mut written = BTreeSet::new();
+    crate::ssa::nested_writes(&writers, registry, &mut written);
+    written.iter().all(|name| {
+        let base = crate::naming::split_element_ref(name).map_or(name.as_str(), |(base, _)| base);
+        !base.contains(['$', '[', ':']) && !aliases.iter().any(|alias| *alias == base)
+    })
 }
 
 fn collect_upvar_targets_inner(
