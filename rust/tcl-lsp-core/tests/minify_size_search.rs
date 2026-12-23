@@ -297,26 +297,62 @@ fn braced_data_is_not_read_as_a_script() {
 }
 
 #[test]
-fn string_aliases_leave_backslash_sequences_alone() {
-    // In the alias's braces `\"` would keep its backslash, and the spaces after
-    // a continuation belong to it.
+fn the_most_used_text_gets_a_short_name_and_builds_on_others() {
     let out = aggressive(
-        "puts \"node \\\"$a\\\" does not exist in tree\"\n\
-         puts \"root \\\"$b\\\" does not exist in tree\"\n\
-         puts \"leaf \\\"$c\\\" does not exist in tree\"\n\
-         puts \"wrong args:\\\n            one\"\n\
-         puts \"wrong args:\\\n            two\"\n",
+        "puts \"does not exist in tree one\"\nputs \"does not exist in tree two\"\n\
+         puts \"node does not exist in tree three\"\nputs \"node does not exist in tree four\"\n\
+         puts \"node does not exist in tree five\"\nputs \"node does not exist in tree six\"\n",
     );
-    assert!(out.starts_with("set d { does not exist in tree};"), "{out}");
-    assert!(!out.contains("{\\\"") && !out.contains("\\\n$"), "{out}");
+    assert_eq!(
+        out,
+        "set a puts;set c {does not exist in tree };set b \"node $c\";$a ${c}one;$a ${c}two;\
+         $a ${b}three;$a ${b}four;$a ${b}five;$a ${b}six"
+    );
 }
 
 #[test]
-fn aliases_do_not_hide_code() {
-    let arm =
-        "switch -exact -- [llength $x] {1 {\n    # one\n    f\n} 2 {\n    g\n} 3 {h} 4 {i}}\n";
-    let out = aggressive(&format!("proc p {x} {{{}}}", arm.repeat(6), x = "{x}"));
-    assert!(!out.contains('#') && !out.contains('\n'), "{out}");
+fn several_aliases_share_one_command() {
+    let source = "alphabetical betamax gammaray\n".repeat(4);
+    assert!(aggressive(&source).starts_with("lassign {alphabetical gammaray betamax} a b c;"));
+    assert!(
+        aggressive_for(&source, "tcl8.4").starts_with("set a alphabetical;set b gammaray;"),
+        "`foreach` costs more than it saves for three"
+    );
+}
+
+#[test]
+fn repeated_conditions_and_bodies_are_aliased() {
+    let source = "proc a {first second} {if {$first > $second + 100} {incr first; f $first}}\n\
+                  proc b {first second} {if {$first > $second + 100} {incr first; f $first}}\n\
+                  proc c {first second} {if {$first > $second + 100} {incr first; f $first}}";
+    let out = aggressive(source);
+    assert_eq!(out.matches("+100").count(), 1, "{out}");
+}
+
+#[test]
+fn irules_have_no_top_level_to_alias_at() {
+    let out = aggressive_for(
+        "when HTTP_REQUEST { log local0. \"some long text\"; log local0. \"some long text\"; \
+         log local0. \"some long text\" }",
+        "f5-irules",
+    );
+    assert!(out.starts_with("when HTTP_REQUEST"), "{out}");
+}
+
+#[test]
+fn continued_lines_become_one_space() {
+    assert_eq!(
+        body("f \"one\\\n        two\\\\\\\n three\""),
+        "f \"one two\\\\ three\""
+    );
+    // Every tier reads one inside an expression as white space.
+    let source = "if {$a \\\n    && $b} {f}";
+    let default = minify_tcl(
+        source,
+        resolve_environment("tcl8.6").analyser_profile(),
+        static_context_for("tcl8.6").commands(),
+    );
+    assert_eq!(default, "if {$a&&$b} {f}");
 }
 
 fn run(tclsh: &str, script: &str) -> Option<String> {
@@ -372,8 +408,27 @@ proc say {n} {
             (file) does not exist in tree {braced} and \
             (file) does not exist in tree {braced} and \{"
 }
+proc twice {n} {
+    set list {some shared data {a b} \$x}
+    while {$n < 3 \
+        && [string length $list] > 3} {incr n; if {$n == 2} break; lappend ::seen $n}
+    foreach word $list {lappend ::seen $word:[string length $word]}
+}
+proc again {n} {
+    set list {some shared data {a b} \$x}
+    while {$n < 3 \
+        && [string length $list] > 3} {incr n; if {$n == 2} break; lappend ::seen $n}
+    foreach word $list {lappend ::seen $word:[string length $word]}
+}
+twice 0; again 2; puts $seen
+proc fail {n} {
+    puts "error decoding data: \"$n\" is misplaced"
+    puts "error decoding data: \"$n\" is missing"
+    puts [string length "error decoding data: ]"][string length "error decoding data:]"]
+}
 say x
 say {}
+fail z
 foreach a {0 2} {foreach b {0 1} {foreach c {0 yes} {foreach s {x - default 5 5.0 {a b} {}} {
     puts [catch {run $a $b $c $s} result]:$result
 }}}}

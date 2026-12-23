@@ -129,7 +129,6 @@
 //! larger).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fmt::Write as _;
 
 use rustc_hash::FxHashSet;
 
@@ -149,6 +148,7 @@ use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType, close_quo
 use tcl_registry::abbrev::{KeywordTable, PrefixMatching};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
+mod alias_search;
 mod branch_search;
 mod expr_search;
 
@@ -664,24 +664,6 @@ fn minify_optimised(
     let (renamed, mut symbol_map) = compact_names(&folded, dialect, isolated, registry);
     symbol_map.static_folds = static_folds;
 
-    // Alias repeated commands, arguments and strings.  Seed claimed names
-    // with every compacted short so aliases never shadow a local variable, and
-    // with every live name the compiler can see in the renamed
-    // source (analysed scopes, SSA symbol tables, textual `$refs`)
-    // so a preamble `set alias …` never clobbers a variable the
-    // script reads through a name-taking command like `[set a]`.
-    let mut claimed_names = collect_symbol_shorts(&symbol_map);
-    claimed_names.extend(collect_live_names(&renamed, dialect, registry));
-    let (renamed, cmd_aliases) =
-        alias_repeated_commands(&renamed, dialect, &mut claimed_names, registry);
-    symbol_map.command_aliases = cmd_aliases;
-    let (renamed, arg_aliases) =
-        alias_repeated_arguments(&renamed, dialect, &mut claimed_names, registry);
-    symbol_map.argument_aliases = arg_aliases;
-    let (renamed, str_aliases) =
-        alias_string_literals(&renamed, dialect, &mut claimed_names, registry);
-    symbol_map.string_aliases = str_aliases;
-
     // Emit unique-prefix keyword abbreviations.
     let (renamed, abbrev_count) = if abbreviations {
         abbreviate_keywords(&renamed, dialect, registry)
@@ -701,8 +683,21 @@ fn minify_optimised(
     env.branches = branches.as_ref();
     let minified = minify_body(&renamed, env, 0);
 
+    // Alias repeated text last, so that it is measured as it will be written
+    // and no pass has to read through a reference. An iRule's top level only
+    // declares, so it has nowhere to set a variable (IRULE5007).
+    let source = if dialect.is_irules() {
+        minified
+    } else {
+        // The names in use are taken from what the compiler sees, so an alias
+        // never hits a variable read by name (`[set a]`).
+        let mut claimed = collect_symbol_shorts(&symbol_map);
+        claimed.extend(collect_live_names(&minified, dialect, registry));
+        alias_search::alias_repeats(&minified, dialect, registry, claimed, &mut symbol_map)
+    };
+
     MinifyResult {
-        source: minified,
+        source,
         symbol_map,
         optimisations_applied: fold_count + abbrev_count,
         original_length: optimised.len(),
@@ -1754,120 +1749,7 @@ fn collect_live_names(
     out
 }
 
-/// Aliases are defined in the global frame. A nested namespace or call
-/// frame needs an explicitly qualified reference to that same variable.
-fn alias_namespace(scope: &Scope, offset: usize) -> &'static str {
-    if scope.children.iter().any(|nested| {
-        nested
-            .body_span
-            .is_some_and(|body| (body.start() as usize..body.end() as usize).contains(&offset))
-    }) {
-        "::"
-    } else {
-        ""
-    }
-}
-
-/// Shared cost-benefit + apply for command / argument aliasing:
-/// each name used ≥ 2 times becomes `$alias` with a `set alias name`
-/// preamble when that saves bytes.  `used` accumulates claimed alias
-/// names across phases.
-fn alias_by_uses(
-    source: &str,
-    order: &[String],
-    uses: &HashMap<String, Vec<usize>>,
-    claimed: &mut HashSet<String>,
-    scope: &Scope,
-) -> (String, BTreeMap<String, String>) {
-    if order.is_empty() {
-        return (source.to_owned(), BTreeMap::new());
-    }
-    let mut cands = order.to_vec();
-    cands.sort_by(|a, b| {
-        let (ka, kb) = (uses[a].len() * a.len(), uses[b].len() * b.len());
-        kb.cmp(&ka).then_with(|| {
-            order
-                .iter()
-                .position(|x| x == a)
-                .cmp(&order.iter().position(|x| x == b))
-        })
-    });
-    let mut r#gen = NameGenerator::new();
-    let mut aliases: Vec<(String, String)> = Vec::new();
-    for name in &cands {
-        let count = uses[name].len();
-        if count < 2 {
-            continue;
-        }
-        let mut alias = r#gen.next_name();
-        while claimed.contains(&alias) {
-            alias = r#gen.next_name();
-        }
-        let original_cost = count * name.len();
-        let preamble_cost = 4 + alias.len() + 1 + name.len() + 1;
-        let aliased_cost = preamble_cost
-            + uses[name]
-                .iter()
-                .map(|&off| alias_namespace(scope, off).len() + alias.len() + 1)
-                .sum::<usize>();
-        if aliased_cost >= original_cost {
-            continue;
-        }
-        claimed.insert(alias.clone());
-        aliases.push((name.clone(), alias));
-    }
-    if aliases.is_empty() {
-        return (source.to_owned(), BTreeMap::new());
-    }
-    let mut edits: Vec<Edit> = Vec::new();
-    let mut preamble = String::new();
-    let mut map = BTreeMap::new();
-    for (name, alias) in &aliases {
-        let _ = writeln!(preamble, "set {alias} {name}");
-        for &off in &uses[name] {
-            let namespace = alias_namespace(scope, off);
-            edits.push((off, name.len(), format!("${namespace}{alias}")));
-        }
-        map.insert(name.clone(), alias.clone());
-    }
-    let body = apply_edits(source, edits);
-    (format!("{preamble}{body}"), map)
-}
-
-/// Alias repeated long command names (`HTTP::uri` → `$a`) — the first of the
-/// three aliasing passes.
-fn alias_repeated_commands(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    claimed: &mut HashSet<String>,
-    registry: &CommandRegistry,
-) -> (String, BTreeMap<String, String>) {
-    let analysis = Analyser::new().analyse(source, dialect.name).clone();
-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
-    let env = MinifyEnv::new(dialect, registry, &identities);
-    let mut heads: HashSet<usize> = HashSet::new();
-    for_each_command(
-        source,
-        env,
-        Reach::SameInterpreter,
-        &mut |sm, command, base| {
-            if !WordRoles::of(sm, command, env).locates_code(0) {
-                heads.insert((base + command[0].tokens[0].span.start()) as usize);
-            }
-        },
-    );
-    let found = analysis
-        .command_invocations
-        .iter()
-        .filter(|inv| !inv.indirect && inv.name.len() > 2 && !registry.is_byte_compiled(&inv.name))
-        .map(|inv| (inv.range.start() as usize, inv.name.clone()))
-        .filter(|(start, name)| heads.contains(start) && source[*start..].starts_with(name))
-        .collect();
-    let (order, uses) = group_uses(found);
-    alias_by_uses(source, &order, &uses, claimed, &analysis.global_scope)
-}
-
-/// Emit unique-prefix keyword abbreviations, after the aliasing passes.
+/// Emit unique-prefix keyword abbreviations.
 ///
 /// Tcl's `Tcl_GetIndexFromObj` accepts any unique prefix of an ensemble
 /// subcommand or an `-option`, so `string equal -nocase` can be written
@@ -1903,23 +1785,28 @@ fn abbreviate_keywords(
     let later = later_core_registries(dialect);
     let surface = crate::document_context_for_profile(dialect).authoring_query();
     let mut edits: Vec<Edit> = Vec::new();
-    for_each_command(source, env, Reach::EveryScript, &mut |sm, command, base| {
-        let words: Vec<CommandWord<'_>> = command
-            .iter()
-            .map(|arg| CommandWord::new(sm, arg))
-            .collect();
-        abbreviate_command(
-            &words,
-            registry,
-            &later,
-            AbbrevSite {
-                base,
-                identities: &identities,
-                surface,
-            },
-            &mut edits,
-        );
-    });
+    for_each_command(
+        source,
+        env,
+        Reach::EveryScript,
+        &mut |sm, command, base, _| {
+            let words: Vec<CommandWord<'_>> = command
+                .iter()
+                .map(|arg| CommandWord::new(sm, arg))
+                .collect();
+            abbreviate_command(
+                &words,
+                registry,
+                &later,
+                AbbrevSite {
+                    base,
+                    identities: &identities,
+                    surface,
+                },
+                &mut edits,
+            );
+        },
+    );
     if edits.is_empty() {
         return (source.to_owned(), 0);
     }
@@ -1941,16 +1828,19 @@ enum Reach {
 /// as a script. `visit` receives the text the command was read from, its
 /// words, and the offset of that text within `source`.
 ///
+/// The last argument says whether the command surely runs in the frame and
+/// namespace `source` starts in.
+///
 /// A braced word with no such role is data and is not entered. `reach` says
 /// whether a script that runs in another interpreter is entered too.
 fn for_each_command(
     source: &str,
     env: MinifyEnv<'_>,
     reach: Reach,
-    visit: &mut impl FnMut(&SourceMap, &[Arg], u32),
+    visit: &mut impl FnMut(&SourceMap, &[Arg], u32, bool),
 ) {
-    let mut stack: Vec<(std::ops::Range<usize>, u32)> = vec![(0..source.len(), 0)];
-    while let Some((range, depth)) = stack.pop() {
+    let mut stack = vec![(0..source.len(), 0, true)];
+    while let Some((range, depth, outermost)) = stack.pop() {
         if MAX_MINIFY_DEPTH.exceeded(depth) {
             continue;
         }
@@ -1966,27 +1856,32 @@ fn for_each_command(
             continue;
         };
         for command in parse_commands(text, &tokens) {
-            visit(&sm, &command, base);
-            for script in nested_scripts(&sm, &command, env, reach) {
-                stack.push((start + script.start..start + script.end, depth + 1));
+            visit(&sm, &command, base, outermost);
+            for (script, same_frame) in nested_scripts(&sm, &command, env, reach) {
+                stack.push((
+                    start + script.start..start + script.end,
+                    depth + 1,
+                    outermost && same_frame,
+                ));
             }
         }
     }
 }
 
-/// The byte ranges of the scripts one command holds in place.
+/// The byte ranges of the scripts one command holds in place, and whether each
+/// surely runs in the command's own frame and namespace.
 fn nested_scripts(
     sm: &SourceMap,
     command: &[Arg],
     env: MinifyEnv<'_>,
     reach: Reach,
-) -> Vec<std::ops::Range<usize>> {
+) -> Vec<(std::ops::Range<usize>, bool)> {
     let mut out = Vec::new();
     let substitutions = command
         .iter()
         .flat_map(|arg| &arg.tokens)
         .filter(|tok| tok.kind == TokenType::Cmd)
-        .map(|&tok| inner_range(sm, tok));
+        .map(|&tok| (inner_range(sm, tok), true));
     out.extend(substitutions);
     let roles = WordRoles::of(sm, command, env);
     for (i, arg) in command.iter().enumerate() {
@@ -1998,16 +1893,19 @@ fn nested_scripts(
         let text = sm.token_text(tok);
         match roles.role(i) {
             Some(WordRole::Script) if reach == Reach::SameInterpreter && roles.runs_elsewhere => {}
-            Some(WordRole::Script) => out.push(inner),
+            Some(WordRole::Script) => out.push((inner, roles.same_frame)),
             Some(WordRole::Clauses(spec)) => {
                 for clause in case_list_bodies(text, spec) {
-                    out.push(inner.start + clause.start..inner.start + clause.end);
+                    out.push((
+                        inner.start + clause.start..inner.start + clause.end,
+                        roles.same_frame,
+                    ));
                 }
             }
             Some(WordRole::Lambda) => {
                 let body = split_lambda_literal(sm.source(), tok).and_then(|l| l.braced_body());
                 if let Some(body) = body {
-                    out.push(body.start() as usize..body.end() as usize);
+                    out.push((body.start() as usize..body.end() as usize, false));
                 }
             }
             Some(WordRole::Expr) => {
@@ -2017,7 +1915,7 @@ fn nested_scripts(
                         && token.text.len() >= 2
                         && token.text.ends_with(']')
                     {
-                        out.push(start + 1..start + token.text.len() - 1);
+                        out.push((start + 1..start + token.text.len() - 1, true));
                     }
                 }
             }
@@ -2259,311 +2157,6 @@ fn shortest_spelling(
         .then_some(short)
 }
 
-/// Alias repeated literal arguments (`-normalized` → `$a`) — the second
-/// aliasing pass.
-///
-/// A variable name stays literal: the bytecode compiler takes the local it
-/// links from the spelling, so `global $::a` in a procedure links `a`.
-fn alias_repeated_arguments(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    claimed: &mut HashSet<String>,
-    registry: &CommandRegistry,
-) -> (String, BTreeMap<String, String>) {
-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
-    let env = MinifyEnv::new(dialect, registry, &identities);
-    let mut found: Vec<(usize, String)> = Vec::new();
-    for_each_command(
-        source,
-        env,
-        Reach::SameInterpreter,
-        &mut |sm, command, base| {
-            let roles = WordRoles::of(sm, command, env);
-            for (i, arg) in command.iter().enumerate().skip(1) {
-                if arg.is_quoted || roles.variable_names.contains(&i) || roles.locates_code(i) {
-                    continue;
-                }
-                for &tok in arg.tokens.iter().filter(|tok| tok.kind == TokenType::Esc) {
-                    let val = sm.token_text(tok);
-                    if val.len() < 3
-                        || val.contains([' ', '\t', '\n', '"', '{', '}', '[', ']', '$', '\\', ';'])
-                        || is_clause_keyword(val)
-                    {
-                        continue;
-                    }
-                    found.push(((base + tok.span.start()) as usize, val.to_owned()));
-                }
-            }
-        },
-    );
-    let (order, uses) = group_uses(found);
-    let analysis = Analyser::new().analyse(source, dialect.name).clone();
-    alias_by_uses(source, &order, &uses, claimed, &analysis.global_scope)
-}
-
-/// Group `(offset, text)` sites by text, both in source order.
-fn group_uses(mut found: Vec<(usize, String)>) -> (Vec<String>, HashMap<String, Vec<usize>>) {
-    found.sort();
-    let mut order: Vec<String> = Vec::new();
-    let mut uses: HashMap<String, Vec<usize>> = HashMap::new();
-    for (offset, text) in found {
-        uses.entry(text)
-            .or_insert_with_key(|text| {
-                order.push(text.clone());
-                Vec::new()
-            })
-            .push(offset);
-    }
-    (order, uses)
-}
-
-/// Build a suffix array for `text` (naive sort of byte suffixes).
-fn build_suffix_array(text: &[u8]) -> Vec<usize> {
-    let mut sa: Vec<usize> = (0..text.len()).collect();
-    sa.sort_by(|&a, &b| text[a..].cmp(&text[b..]));
-    sa
-}
-
-/// Kasai's LCP array from a suffix array.
-fn build_lcp_array(text: &[u8], sa: &[usize]) -> Vec<usize> {
-    let n = text.len();
-    if n == 0 {
-        return Vec::new();
-    }
-    let mut rank = vec![0usize; n];
-    for (i, &s) in sa.iter().enumerate() {
-        rank[s] = i;
-    }
-    let mut lcp = vec![0usize; n];
-    let mut k = 0usize;
-    for i in 0..n {
-        if rank[i] == n - 1 {
-            k = 0;
-            continue;
-        }
-        let j = sa[rank[i] + 1];
-        while i + k < n && j + k < n && text[i + k] == text[j + k] {
-            k += 1;
-        }
-        lcp[rank[i]] = k;
-        k = k.saturating_sub(1);
-    }
-    lcp
-}
-
-/// Find repeated substrings (≥ 3 bytes, ≥ 2 sentinel-free
-/// occurrences) across the quoted-string segments of `source`,
-/// returning `substring -> source byte offsets`.  Steps 1–5 of
-/// `_alias_string_literals`.
-fn string_alias_candidates(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
-) -> BTreeMap<Vec<u8>, Vec<usize>> {
-    let segments = collect_string_literals(source, dialect, registry);
-    if segments.is_empty() {
-        return BTreeMap::new();
-    }
-    // Concatenate segments with a `\0` sentinel; map concat byte →
-    // source byte offset (`usize::MAX` for sentinels).
-    let mut concat: Vec<u8> = Vec::new();
-    let mut concat_to_src: Vec<usize> = Vec::new();
-    for &(src_offset, ref seg) in &segments {
-        for (j, b) in seg.bytes().enumerate() {
-            concat.push(b);
-            concat_to_src.push(src_offset + j);
-        }
-        concat.push(0);
-        concat_to_src.push(usize::MAX);
-    }
-
-    let sa = build_suffix_array(&concat);
-    let lcp = build_lcp_array(&concat, &sa);
-    let min_len = 3;
-
-    let mut candidates: HashSet<Vec<u8>> = HashSet::new();
-    for i in 0..sa.len().saturating_sub(1) {
-        if lcp[i] < min_len {
-            continue;
-        }
-        let (p1, p2) = (sa[i], sa[i + 1]);
-        if concat_to_src[p1] == usize::MAX || concat_to_src[p2] == usize::MAX {
-            continue;
-        }
-        let mut actual = 0;
-        for k in 0..lcp[i] {
-            if p1 + k >= concat_to_src.len()
-                || p2 + k >= concat_to_src.len()
-                || concat_to_src[p1 + k] == usize::MAX
-                || concat_to_src[p2 + k] == usize::MAX
-            {
-                break;
-            }
-            actual = k + 1;
-        }
-        if actual >= min_len {
-            candidates.insert(concat[p1..p1 + actual].to_vec());
-        }
-    }
-
-    let mut occ: BTreeMap<Vec<u8>, Vec<usize>> = BTreeMap::new();
-    for sub in &candidates {
-        let mut offsets = Vec::new();
-        let mut start = 0;
-        while let Some(idx) = find_subslice(&concat, sub, start) {
-            if !(0..sub.len()).any(|k| concat_to_src[idx + k] == usize::MAX) {
-                offsets.push(concat_to_src[idx]);
-            }
-            start = idx + 1;
-        }
-        if offsets.len() >= 2 {
-            occ.insert(sub.clone(), offsets);
-        }
-    }
-    occ
-}
-
-/// Alias repeated substrings inside double-quoted strings — the last
-/// aliasing pass. (+ `_collect_string_literals`).
-fn alias_string_literals(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    claimed: &mut HashSet<String>,
-    registry: &CommandRegistry,
-) -> (String, BTreeMap<String, String>) {
-    let occ = string_alias_candidates(source, dialect, registry);
-    if occ.is_empty() {
-        return (source.to_owned(), BTreeMap::new());
-    }
-    let analysis = Analyser::new().analyse(source, dialect.name).clone();
-    let scope = &analysis.global_scope;
-
-    // Step 6: score, then greedily select non-overlapping aliases.
-    let mut scored: Vec<(usize, Vec<u8>, Vec<usize>)> = Vec::new();
-    for (sub, offsets) in &occ {
-        let count = offsets.len();
-        let original_cost = count * sub.len();
-        let preamble_cost = 4 + 1 + 1 + 1 + sub.len() + 1 + 1;
-        let aliased_cost = preamble_cost + count * 2;
-        let savings = original_cost.saturating_sub(aliased_cost);
-        if savings > 0 {
-            scored.push((savings, sub.clone(), offsets.clone()));
-        }
-    }
-    scored.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.len().cmp(&a.1.len())));
-
-    let src_bytes = source.as_bytes();
-    let mut r#gen = NameGenerator::new();
-    let mut claimed_bytes: HashSet<usize> = HashSet::new();
-    let mut aliases: Vec<(String, String, Vec<usize>)> = Vec::new();
-    for (_, sub, offsets) in scored {
-        let Ok(sub) = String::from_utf8(sub) else {
-            continue;
-        };
-        if !braces_nested(&sub) {
-            continue;
-        }
-        let mut free: Vec<usize> = Vec::new();
-        for off in offsets {
-            let clear = free.last().is_none_or(|last| last + sub.len() <= off)
-                && !(off..off + sub.len()).any(|p| claimed_bytes.contains(&p));
-            if clear {
-                free.push(off);
-            }
-        }
-        if free.len() < 2 {
-            continue;
-        }
-        let mut alias = r#gen.next_name();
-        while claimed.contains(&alias) {
-            alias = r#gen.next_name();
-        }
-        let count = free.len();
-        let original_cost = count * sub.len();
-        let preamble_cost = 4 + alias.len() + 1 + 1 + sub.len() + 1 + 1;
-        let mut aliased_cost = preamble_cost;
-        for &off in &free {
-            let end = off + sub.len();
-            aliased_cost += alias_namespace(scope, off).len();
-            if extends_dollar_ref(&src_bytes[end..], dialect.grammar.var_syntax) {
-                aliased_cost += alias.len() + 3;
-            } else {
-                aliased_cost += alias.len() + 1;
-            }
-        }
-        if aliased_cost >= original_cost {
-            continue;
-        }
-        claimed.insert(alias.clone());
-        for &off in &free {
-            for p in off..off + sub.len() {
-                claimed_bytes.insert(p);
-            }
-        }
-        aliases.push((sub, alias, free));
-    }
-    if aliases.is_empty() {
-        return (source.to_owned(), BTreeMap::new());
-    }
-
-    // Step 7: build preamble + edits.
-    let mut preamble = String::new();
-    let mut edits: Vec<Edit> = Vec::new();
-    let mut map = BTreeMap::new();
-    for (sub, alias, offsets) in &aliases {
-        let _ = writeln!(preamble, "set {alias} {{{sub}}}");
-        for &off in offsets {
-            let end = off + sub.len();
-            let namespace = alias_namespace(scope, off);
-            let replacement = if extends_dollar_ref(&src_bytes[end..], dialect.grammar.var_syntax) {
-                format!("${{{namespace}{alias}}}")
-            } else {
-                format!("${namespace}{alias}")
-            };
-            edits.push((off, sub.len(), replacement));
-        }
-        map.insert(sub.clone(), alias.clone());
-    }
-    let body = apply_edits(source, edits);
-    (format!("{preamble}{body}"), map)
-}
-
-/// The `(offset, text)` literal segments of the double-quoted words of every
-/// command in `source`. A backslash escape ends a segment: the alias preamble
-/// braces the text, where an escape is not decoded.
-fn collect_string_literals(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
-) -> Vec<(usize, String)> {
-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
-    let env = MinifyEnv::new(dialect, registry, &identities);
-    let mut segments: Vec<(usize, String)> = Vec::new();
-    for_each_command(
-        source,
-        env,
-        Reach::SameInterpreter,
-        &mut |sm, command, base| {
-            for arg in command.iter().skip(1).filter(|arg| arg.is_quoted) {
-                for &tok in arg.tokens.iter().filter(|tok| tok.kind == TokenType::Esc) {
-                    let start = base as usize + inner_range(sm, tok).start;
-                    let text = sm.token_text(tok);
-                    if !source[start..].starts_with(text) {
-                        continue;
-                    }
-                    let runs = tcl_lexer::split_backslash_escapes_in(text, dialect.grammar.escapes)
-                        .into_iter()
-                        .filter(|run| !run.is_escape && run.end - run.start >= 2)
-                        .map(|run| (start + run.start, text[run.start..run.end].to_owned()));
-                    segments.extend(runs);
-                }
-            }
-        },
-    );
-    segments.sort();
-    segments
-}
-
 /// Whether braces in `s` are properly nested (depth never negative,
 /// ends at zero).
 fn braces_nested(s: &str) -> bool {
@@ -2581,14 +2174,6 @@ fn braces_nested(s: &str) -> bool {
         }
     }
     depth == 0
-}
-
-/// First index ≥ `from` where `needle` occurs in `haystack`.
-fn find_subslice(haystack: &[u8], needle: &[u8], from: usize) -> Option<usize> {
-    if needle.is_empty() || from + needle.len() > haystack.len() {
-        return None;
-    }
-    (from..=haystack.len() - needle.len()).find(|&i| &haystack[i..i + needle.len()] == needle)
 }
 
 // Static-substring folding: the aggressive tier's pass between the
@@ -3064,10 +2649,10 @@ struct WordRoles {
     exprs: Vec<usize>,
     /// What the command takes from an expression.
     expr_context: Context,
-    /// The words that name what the command defines.
-    definition_names: Vec<usize>,
     /// The words that spell variable names.
     variable_names: Vec<usize>,
+    /// The scripts run where the command does: control flow only branches.
+    same_frame: bool,
     /// The scripts run in another interpreter.
     runs_elsewhere: bool,
 }
@@ -3127,7 +2712,6 @@ impl WordRoles {
             } else {
                 Context::Value
             },
-            definition_names: role_indices(registry, head, &post_refs, ArgRole::Name),
             variable_names: [
                 ArgRole::VarWrite,
                 ArgRole::VarRead,
@@ -3137,6 +2721,9 @@ impl WordRoles {
             .into_iter()
             .flat_map(|role| role_indices(registry, head, &post_refs, role))
             .collect(),
+            same_frame: registry
+                .get(head)
+                .is_some_and(|spec| spec.traits.contains(Traits::CONTROL_FLOW)),
             runs_elsewhere: registry.get(head).is_some_and(|spec| {
                 let body = post_refs
                     .first()
@@ -3145,14 +2732,6 @@ impl WordRoles {
                 body != tcl_registry::BodyInterpreter::Current
             }),
         }
-    }
-
-    /// Whether an alias in place of word `index` would hide code from later
-    /// passes: its head, options and subcommand say which words are code.
-    fn locates_code(&self, index: usize) -> bool {
-        let holds_code = self.clause_list.is_some()
-            || !(self.scripts.is_empty() && self.lambdas.is_empty() && self.exprs.is_empty());
-        holds_code && !self.definition_names.contains(&index)
     }
 
     fn role(&self, index: usize) -> Option<WordRole> {
@@ -3291,6 +2870,9 @@ fn reconstruct_raw(
         }
         TokenType::Expand => "{*}".to_owned(),
         TokenType::ExprSugar => format!("$({})", sm.token_text(tok)),
+        TokenType::Esc if in_quotes && env.size_search => {
+            join_continued_lines(sm.token_text(tok), env.dialect.grammar.escapes)
+        }
         _ => sm.token_text(tok).to_owned(),
     }
 }
@@ -3359,6 +2941,18 @@ fn utf8_len(b: u8) -> usize {
     } else {
         4
     }
+}
+
+/// `text` with each backslash-newline, and the blanks after it, written as the
+/// one space it stands for.
+fn join_continued_lines(text: &str, escapes: tcl_dialect::EscapeSyntax) -> String {
+    tcl_lexer::split_backslash_escapes_in(text, escapes)
+        .into_iter()
+        .map(|run| match &text[run.start..run.end] {
+            continuation if run.is_escape && continuation.starts_with("\\\n") => " ",
+            other => other,
+        })
+        .collect()
 }
 
 /// Rebuild the source text of an argument from its tokens.
@@ -3841,11 +3435,12 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
             i += literal.len();
             out.push(ExprTok::Other(literal));
         } else if c.is_ascii_whitespace() {
-            let start = i;
             while i < n && bytes[i].is_ascii_whitespace() {
                 i += 1;
             }
-            let _ = start;
+            out.push(ExprTok::Space);
+        } else if bytes[i..].starts_with(b"\\\n") {
+            i += 2;
             out.push(ExprTok::Space);
         } else if c == b'"' {
             let start = i;
@@ -4593,7 +4188,7 @@ mod tests {
             agg(
                 "proc mylongcmd {x} {return $x}\nproc handler {request} {\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n}\n"
             ),
-            "set b mylongcmd;proc mylongcmd {x} {return $x};proc handler {a} {$::b $a;$::b $a;$::b $a;$::b $a}",
+            "set b mylongcmd;proc $b {x} {return $x};proc handler {a} {$::b $a;$::b $a;$::b $a;$::b $a}",
         );
     }
 

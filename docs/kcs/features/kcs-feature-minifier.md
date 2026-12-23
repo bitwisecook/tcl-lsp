@@ -66,10 +66,10 @@ The output is semantically equivalent to the input, **including Tcl reflection r
 In addition to compact mode:
 
 11. Runs optimiser rewrites first (constant folding, dead-code cleanup, etc.) before compaction/minification. The optimiser aims for speed, so the minifier tries one pass, repeated passes and none, and keeps the shortest result.
-12. Applies command/argument/string aliasing passes for repeated literals. Only the words of commands that run are aliased or abbreviated, never braced data.
-13. Emits unique-prefix keyword abbreviations for subcommand and `-option`
+12. Emits unique-prefix keyword abbreviations for subcommand and `-option`
     words (`string equal -nocase` becomes `string e -n`), unless
     `--no-abbreviations` is given.
+13. Gives short variables to text the script repeats, as the last step: command words, literal runs of quoted words, and whole braced words such as a repeated condition or parameter list. Repeats are found with a suffix array; which ones get a variable is decided by exact output size, the most used get the shortest names, and one alias may be built from another (`set b "node $a"`). From three or so, the definitions share one `lassign` (Tcl 8.5 and later) or `foreach`. Variable names, text beside a backslash escape and scripts another interpreter runs are left alone. An iRule gets no aliases, because its top level cannot set a variable ([IRULE5007](../codes/kcs-diagnostic-irule5007-event-command-outside-when.md)).
 14. Searches for shorter equivalent code, even where it runs slower:
 
 | Rewrite | Before | After |
@@ -109,7 +109,7 @@ Strict tables, dynamic words, `{*}`-expanded words, and command names (Tcl
 never prefix-matches those) are left alone. Pass `--no-abbreviations` when
 the output has to be eyeball-diffable.
 
-**Aggressive mode is not frame-transparent.**  The aliasing passes inject `set alias value` preambles: these create real Tcl variables that are visible to `info vars`, fire variable traces, and would collide with a same-named variable that exists only in the hosting interpreter (one set before the minified script is sourced).  The alias generators avoid every name visible in the script itself — compacted shorts, every analysed or SSA-known variable name, and every `$name` reference — so a collision with a name that appears anywhere in the script cannot happen.  Use basic or compact mode when the script must not add variables.
+**Aggressive mode is not frame-transparent.**  The aliasing passes inject a preamble (`set alias value`, or one `lassign` or `foreach … break` for several): these create real Tcl variables that are visible to `info vars`, fire variable traces, and would collide with a same-named variable that exists only in the hosting interpreter (one set before the minified script is sourced).  The alias generators avoid every name visible in the script itself — compacted shorts, every analysed or SSA-known variable name, and every `$name` reference — so a collision with a name that appears anywhere in the script cannot happen.  Two files minified separately both start naming at `a`, so loading both into one interpreter makes the second overwrite the aliases of the first, and a minified file must be sourced at global level (`uplevel #0`), not inside a procedure. Use basic or compact mode when the script must not add variables.
 
 ## Examples
 
@@ -214,7 +214,7 @@ proc unsafe {} {global myvar;set myvar 42}
 
 ## Operational context
 
-The minifier entrypoints are `minify_tcl` (basic), `minify_tcl_compact` (compact, returns `(source, SymbolMap)`), and `minify_tcl_aggressive` (returns a `MinifyResult`), all in `rust/tcl-lsp-core/src/minify.rs`; the aggressive size search is in `minify/expr_search.rs` and `minify/branch_search.rs` beside it.  Basic minification is idempotent.  Compact mode uses the analyser's scope model to identify renameable symbols; every observability fact it consults is a `tcl-registry` trait (`CREATES_DYNAMIC_BARRIER`, `INTROSPECTS_BY_NAME`, `REFLECTS_COMMAND_NAMES`, `ALIASES_CALLER_FRAME`, `EVALUATES_IN_SHIFTED_FRAME`, `DESTROYS_VARIABLE`), never a command-name list in the minifier.  Case-list minification is driven by the registry's `CommandSpec::case_list` descriptor and the central list parser in `rust/tcl-syntax/src/list.rs`.
+The minifier entrypoints are `minify_tcl` (basic), `minify_tcl_compact` (compact, returns `(source, SymbolMap)`), and `minify_tcl_aggressive` (returns a `MinifyResult`), all in `rust/tcl-lsp-core/src/minify.rs`; the aggressive size search is in `minify/expr_search.rs`, `minify/branch_search.rs` and `minify/alias_search.rs` beside it.  Basic minification is idempotent.  Compact mode uses the analyser's scope model to identify renameable symbols; every observability fact it consults is a `tcl-registry` trait (`CREATES_DYNAMIC_BARRIER`, `INTROSPECTS_BY_NAME`, `REFLECTS_COMMAND_NAMES`, `ALIASES_CALLER_FRAME`, `EVALUATES_IN_SHIFTED_FRAME`, `DESTROYS_VARIABLE`), never a command-name list in the minifier.  Case-list minification is driven by the registry's `CommandSpec::case_list` descriptor and the central list parser in `rust/tcl-syntax/src/list.rs`.
 
 ## Failure modes
 
