@@ -1,0 +1,12 @@
+    Finished `dev` profile [optimized] target(s) in 7m 55s
+733e64dd4
+== filed programs
+     49 tcl-733e ok
+     49 tcl-base WRONG
+8.4 804 programs 0 changed; 326 rewritten
+8.5 804 programs 0 changed; 326 rewritten
+8.6 804 programs 0 changed; 326 rewritten
+9.0 804 programs 0 changed; 326 rewritten
+9.1 804 programs 0 changed; 326 rewritten
+
+[exited with code 0]

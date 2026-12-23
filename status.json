@@ -2460,14 +2460,14 @@
     "note": "Filed by the steward from the independent validation of #3092 and #3096. C298. Predates #3092/#3096."
   },
   "3131": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed by the steward from chunk 14's #2996 side findings. C299. Pre-existing O126 miscompile; chunk 03 area."
+    "status": "verified complete",
+    "note": "PR #3299, merged as 733e64dd4.",
+    "owner": "11"
   },
   "3132": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed by the steward from chunk 14's #2996 side findings. C300. Pre-existing O126 miscompile; chunk 03 area."
+    "status": "verified complete",
+    "note": "PR #3299, merged as 733e64dd4.",
+    "owner": "11"
   },
   "3134": {
     "status": "verified complete",
@@ -2575,9 +2575,9 @@
     "owner": "unassigned"
   },
   "3159": {
-    "status": "reproduced",
-    "note": "Filed from 2.2.8 independent validation; see findings.json.",
-    "owner": "unassigned"
+    "status": "verified complete",
+    "note": "PR #3299, merged as 733e64dd4.",
+    "owner": "11"
   },
   "3160": {
     "status": "reproduced",
@@ -2585,19 +2585,19 @@
     "owner": "unassigned"
   },
   "3161": {
-    "status": "reproduced",
-    "note": "Filed from 2.2.8 independent validation; see findings.json.",
-    "owner": "unassigned"
+    "status": "verified complete",
+    "note": "PR #3299, merged as 733e64dd4.",
+    "owner": "11"
   },
   "3162": {
-    "status": "reproduced",
-    "note": "Filed from 2.2.8 independent validation; see findings.json.",
-    "owner": "unassigned"
+    "status": "verified complete",
+    "note": "PR #3299, merged as 733e64dd4.",
+    "owner": "11"
   },
   "3163": {
-    "status": "reproduced",
-    "note": "Filed from 2.2.8 independent validation; see findings.json.",
-    "owner": "unassigned"
+    "status": "verified complete",
+    "note": "PR #3299, merged as 733e64dd4.",
+    "owner": "11"
   },
   "3164": {
     "status": "reproduced",

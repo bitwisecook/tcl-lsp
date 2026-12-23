@@ -2525,16 +2525,16 @@
   {
     "key": "C299",
     "github_issue": 3131,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: O126 deletes a caller store read through upvar 1 inside apply (older)",
-    "evidence": "Reported by chunk 14 (side finding of #2996), reproduced by the steward on 504254ba. `proc p {} {set x 3; apply {{} {upvar 1 x v; puts $v}}}; p`: tclsh 3; after tcl opt, can't read \"v\" (8.5, 8.6, 9.1)."
+    "evidence": "Verified complete on merged `rust` `733e64dd4` (PR #3299): the filed programs print the same before and after `tcl opt` on every pinned release they run on. [Receipts](notes/3162/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3131#issuecomment-8002281231). History: Reported by chunk 14 (side finding of #2996), reproduced by the steward on 504254ba. `proc p {} {set x 3; apply {{} {upvar 1 x v; puts $v}}}; p`: tclsh 3; after tcl opt, can't read \"v\" (8.5, 8.6, 9.1)."
   },
   {
     "key": "C300",
     "github_issue": 3132,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: O126 deletes a store read by an escaped \\[set x\\] in a quoted script (older)",
-    "evidence": "Reported by chunk 14 (side finding of #2996), reproduced by the steward on 504254ba. `proc p {} {set x 3; if 1 \"puts \\[set x\\]\"}; p`: tclsh 3; after tcl opt, can't read \"x\" (8.5, 8.6, 9.1)."
+    "evidence": "Verified complete on merged `rust` `733e64dd4` (PR #3299): the filed programs print the same before and after `tcl opt` on every pinned release they run on. [Receipts](notes/3162/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3132#issuecomment-8002280558). History: Reported by chunk 14 (side finding of #2996), reproduced by the steward on 504254ba. `proc p {} {set x 3; if 1 \"puts \\[set x\\]\"}; p`: tclsh 3; after tcl opt, can't read \"x\" (8.5, 8.6, 9.1)."
   },
   {
     "key": "C301",
@@ -2686,9 +2686,9 @@
   {
     "key": "C322",
     "github_issue": 3159,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O126 deletes store read by array element or escaped $ in quoted script",
-    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md E1-E3"
+    "evidence": "Verified complete on merged `rust` `733e64dd4` (PR #3299): the filed programs print the same before and after `tcl opt` on every pinned release they run on. [Receipts](notes/3162/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3159#issuecomment-8002280889). History: notes/release-2.2.8/validation/chunk-14-2996/REPORT.md E1-E3"
   },
   {
     "key": "C323",
@@ -2700,23 +2700,23 @@
   {
     "key": "C324",
     "github_issue": 3161,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O112 stops substitution in quoted switch arm",
-    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O2"
+    "evidence": "Verified complete on merged `rust` `733e64dd4` (PR #3299): the filed programs print the same before and after `tcl opt` on every pinned release they run on. [Receipts](notes/3162/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3161#issuecomment-8002281601). History: notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O2"
   },
   {
     "key": "C325",
     "github_issue": 3162,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O126 deletes store read by name inside eval script",
-    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O3"
+    "evidence": "Verified complete on merged `rust` `733e64dd4` (PR #3299): the filed programs print the same before and after `tcl opt` on every pinned release they run on. [Receipts](notes/3162/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3162#issuecomment-8002280128). History: notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O3"
   },
   {
     "key": "C326",
     "github_issue": 3163,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O126 deletes store whose command raises",
-    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O4"
+    "evidence": "Verified complete on merged `rust` `733e64dd4` (PR #3299): the filed programs print the same before and after `tcl opt` on every pinned release they run on. [Receipts](notes/3162/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3163#issuecomment-8002281910). History: notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O4"
   },
   {
     "key": "C327",
