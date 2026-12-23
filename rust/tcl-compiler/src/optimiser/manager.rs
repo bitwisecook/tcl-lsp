@@ -479,6 +479,19 @@ fn couple_const_dead_stores_in_function(
     }
 }
 
+/// Whether a carried script ([`crate::carried`]) reads `chain`'s value.
+fn read_in_a_carried_script(
+    fu: &crate::compilation_unit::FunctionUnit,
+    chain: &crate::def_use::DefUseChain,
+) -> bool {
+    chain.uses.iter().any(|u| {
+        usize::try_from(u.statement_index)
+            .ok()
+            .and_then(|index| fu.cfg.block_by_name(&u.block)?.statements.get(index))
+            .is_some_and(|stmt| crate::carried::is_carried(stmt.span()))
+    })
+}
+
 /// Decide whether one def-use `chain` is a const dead store fully consumed by
 /// propagation, returning the O109 removal to emit when so. Extracted from
 /// [`couple_const_dead_stores_in_function`].
@@ -547,12 +560,7 @@ fn couple_const_dead_store_chain(
         return None;
     }
     // Nor can it see a read in a carried script, which no rewrite reaches.
-    if chain.uses.iter().any(|u| {
-        usize::try_from(u.statement_index)
-            .ok()
-            .and_then(|index| fu.cfg.block_by_name(&u.block)?.statements.get(index))
-            .is_some_and(|stmt| crate::carried::is_carried(stmt.span()))
-    }) {
+    if read_in_a_carried_script(fu, chain) {
         return None;
     }
     let def_block_id = fu.cfg.block_id(&chain.definition.block)?;

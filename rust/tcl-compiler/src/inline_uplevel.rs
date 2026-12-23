@@ -659,8 +659,8 @@ fn carried_copy(body: &Script, next: &mut u32) -> Script {
             .filter(|span| !crate::carried::is_carried(*span))
     };
     let (Some(start), Some(end)) = (
-        spans().map(|span| span.start()).min(),
-        spans().map(|span| span.end()).max(),
+        spans().map(tcl_lexer::Span::start).min(),
+        spans().map(tcl_lexer::Span::end).max(),
     ) else {
         return copy;
     };

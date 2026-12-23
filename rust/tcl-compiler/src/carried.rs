@@ -146,7 +146,7 @@ mod tests {
                 "eval $c",
                 2,
             ),
-            ("proc p {} {eval [list puts a]}", "eval [list puts a", 1),
+            ("proc p {} {eval [list puts a]}", "eval [list puts a]", 1),
             (
                 "proc h {b} {uplevel 1 $b}\nproc p {} {h {puts $x}}",
                 "h {puts $x",
@@ -167,7 +167,7 @@ mod tests {
     fn two_carried_scripts_do_not_share_a_span() {
         let sites = written_sites(&module(
             "proc h {} {uplevel 1 {puts $x}}\n\
-             proc p {} {set c {puts $x}; eval $c; eval $c; h; h}\n\
+             proc p {} {set c {puts $x}; eval $c; set c {puts $x}; eval $c; h; h}\n\
              proc q {} {set c {puts $x}; eval $c; h}",
         ));
         let mut spans: Vec<Span> = sites.iter().map(|(carried, _)| *carried).collect();
