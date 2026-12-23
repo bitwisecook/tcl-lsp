@@ -138,7 +138,7 @@ use tcl_compiler::analyses::{ConstValue, LatticeValue};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit, UnitBuildOptions};
 use tcl_compiler::expr_ast::render_expr;
 use tcl_compiler::ir::Statement;
-use tcl_compiler::lambda_literal::split_lambda_literal_decoded;
+use tcl_compiler::lambda_literal::{split_lambda_literal, split_lambda_literal_decoded};
 use tcl_compiler::signature_scan::arity::is_variadic_binding;
 use tcl_compiler::ssa::Version;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
@@ -676,9 +676,10 @@ fn minify_optimised(
         alias_repeated_commands(&renamed, dialect, &mut claimed_names, registry);
     symbol_map.command_aliases = cmd_aliases;
     let (renamed, arg_aliases) =
-alias_repeated_arguments(&renamed, dialect, &mut claimed_names);
+        alias_repeated_arguments(&renamed, dialect, &mut claimed_names, registry);
     symbol_map.argument_aliases = arg_aliases;
-    let (renamed, str_aliases) = alias_string_literals(&renamed, dialect, &mut claimed_names);
+    let (renamed, str_aliases) =
+        alias_string_literals(&renamed, dialect, &mut claimed_names, registry);
     symbol_map.string_aliases = str_aliases;
 
     // Emit unique-prefix keyword abbreviations.
@@ -1842,34 +1843,39 @@ fn alias_repeated_commands(
     registry: &CommandRegistry,
 ) -> (String, BTreeMap<String, String>) {
     let analysis = Analyser::new().analyse(source, dialect.name).clone();
-    let mut order: Vec<String> = Vec::new();
-    let mut uses: HashMap<String, Vec<usize>> = HashMap::new();
-    for inv in &analysis.command_invocations {
-        let name = &inv.name;
-        if inv.indirect || name.len() <= 2 || registry.is_byte_compiled(name) {
-            continue;
-        }
-        uses.entry(name.clone())
-            .or_insert_with(|| {
-                order.push(name.clone());
-                Vec::new()
-            })
-            .push(inv.range.start() as usize);
-    }
+    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let env = MinifyEnv::new(dialect, registry, &identities);
+    let mut heads: HashSet<usize> = HashSet::new();
+    for_each_command(
+        source,
+        env,
+        Reach::SameInterpreter,
+        &mut |sm, command, base| {
+            if !WordRoles::of(sm, command, env).locates_code(0) {
+                heads.insert((base + command[0].tokens[0].span.start()) as usize);
+            }
+        },
+    );
+    let found = analysis
+        .command_invocations
+        .iter()
+        .filter(|inv| !inv.indirect && inv.name.len() > 2 && !registry.is_byte_compiled(&inv.name))
+        .map(|inv| (inv.range.start() as usize, inv.name.clone()))
+        .filter(|(start, name)| heads.contains(start) && source[*start..].starts_with(name))
+        .collect();
+    let (order, uses) = group_uses(found);
     alias_by_uses(source, &order, &uses, claimed, &analysis.global_scope)
 }
 
 /// Emit unique-prefix keyword abbreviations, after the aliasing passes.
 ///
 /// Tcl's `Tcl_GetIndexFromObj` accepts any unique prefix of an ensemble
-/// subcommand or an `-option`, and `Tcl_GetBoolean` any unique prefix of a
-/// boolean word, so `string equal -nocase` can be written `string eq -noc` —
-/// a pure length win on top of whitespace stripping, and exactly what
-/// hand-minified iRules already do, but done correctly.
+/// subcommand or an `-option`, so `string equal -nocase` can be written
+/// `string eq -noc`.
 ///
 /// Every abbreviation is computed by the registry
 /// ([`tcl_registry::abbrev`]); the minifier never pattern-matches a command
-/// name. Two safety rules make the rewrite observationally invisible:
+/// name. These rules keep the rewrite invisible:
 ///
 /// * **Version-range safety.** A prefix unique today can become ambiguous
 ///   when a later release adds a keyword (`string cat` in 8.6.2 shortened
@@ -1877,10 +1883,13 @@ fn alias_repeated_commands(
 ///   target dialect's table *and every later core-Tcl table*, so minified
 ///   output stays correct if it is later run on a newer interpreter.
 /// * **Only dispatch-consumed words.** A subcommand or option word is
-///   consumed by dispatch and never observable as a string. Boolean *values*
-///   are not abbreviated here at all: `set flag true` is a value-definition
-///   site whose bytes may be observed (`eq "true"`, a `switch` arm, `string
-///   length`), and the minifier has no proof otherwise.
+///   consumed by dispatch and never observable as a string, so only the words
+///   the command reads as options are shortened: `lsearch $l -exact` searches
+///   for `-exact`. Boolean *values* are not abbreviated at all: the bytes of
+///   `set flag true` may be observed.
+/// * **Only scripts.** A braced word is entered only when its command runs it.
+/// * **Only core tables.** A library package reads its options with its own
+///   Tcl code, which may accept nothing but the full spelling.
 ///
 /// Abstains on strict tables, dynamic and `{*}`-expanded words, and anything
 /// the registry does not resolve `Unique`.
@@ -1890,41 +1899,27 @@ fn abbreviate_keywords(
     registry: &CommandRegistry,
 ) -> (String, usize) {
     let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
-    let mut edits: Vec<Edit> = Vec::new();
-    let mut stack: Vec<(String, u32)> = vec![(source.to_owned(), 0)];
+    let env = MinifyEnv::new(dialect, registry, &identities);
     let later = later_core_registries(dialect);
     let surface = crate::document_context_for_profile(dialect).authoring_query();
-    while let Some((text, base)) = stack.pop() {
-        let sm = SourceMap::new(&text);
-        let Ok(tokens) =
-            Lexer::with_config(&text, LexerConfig::for_profile(Some(dialect))).tokenise_all()
-        else {
-            continue;
-        };
-        for command in command_word_runs(&sm, &tokens) {
-            // Recurse into braced/bracketed words so nested scripts get the
-            // same treatment.
-            for word in &command {
-                if matches!(word.kind, TokenType::Str | TokenType::Cmd) {
-                    let inner = sm.token_text(word.token);
-                    if inner.len() >= 3 {
-                        stack.push((inner.to_owned(), base + word.token.span.start() + 1));
-                    }
-                }
-            }
-            abbreviate_command(
-                &command,
-                registry,
-                &later,
-                AbbrevSite {
-                    base,
-                    identities: &identities,
-                    surface,
-                },
-                &mut edits,
-            );
-        }
-    }
+    let mut edits: Vec<Edit> = Vec::new();
+    for_each_command(source, env, Reach::EveryScript, &mut |sm, command, base| {
+        let words: Vec<CommandWord<'_>> = command
+            .iter()
+            .map(|arg| CommandWord::new(sm, arg))
+            .collect();
+        abbreviate_command(
+            &words,
+            registry,
+            &later,
+            AbbrevSite {
+                base,
+                identities: &identities,
+                surface,
+            },
+            &mut edits,
+        );
+    });
     if edits.is_empty() {
         return (source.to_owned(), 0);
     }
@@ -1932,11 +1927,133 @@ fn abbreviate_keywords(
     (apply_edits(source, edits), count)
 }
 
+/// Which scripts [`for_each_command`] enters.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reach {
+    EveryScript,
+    /// Not a script such as `interp eval child {…}` runs, which cannot see
+    /// this interpreter's variables.
+    SameInterpreter,
+}
+
+/// Visit every command of `source` that is written in place: the top level,
+/// `[…]` substitutions, and the braced words the registry says a command runs
+/// as a script. `visit` receives the text the command was read from, its
+/// words, and the offset of that text within `source`.
+///
+/// A braced word with no such role is data and is not entered. `reach` says
+/// whether a script that runs in another interpreter is entered too.
+fn for_each_command(
+    source: &str,
+    env: MinifyEnv<'_>,
+    reach: Reach,
+    visit: &mut impl FnMut(&SourceMap, &[Arg], u32),
+) {
+    let mut stack: Vec<(std::ops::Range<usize>, u32)> = vec![(0..source.len(), 0)];
+    while let Some((range, depth)) = stack.pop() {
+        if MAX_MINIFY_DEPTH.exceeded(depth) {
+            continue;
+        }
+        let Ok(base) = u32::try_from(range.start) else {
+            continue;
+        };
+        let start = range.start;
+        let text = &source[range];
+        let sm = SourceMap::new(text);
+        let Ok(tokens) =
+            Lexer::with_config(text, LexerConfig::for_profile(Some(env.dialect))).tokenise_all()
+        else {
+            continue;
+        };
+        for command in parse_commands(text, &tokens) {
+            visit(&sm, &command, base);
+            for script in nested_scripts(&sm, &command, env, reach) {
+                stack.push((start + script.start..start + script.end, depth + 1));
+            }
+        }
+    }
+}
+
+/// The byte ranges of the scripts one command holds in place.
+fn nested_scripts(
+    sm: &SourceMap,
+    command: &[Arg],
+    env: MinifyEnv<'_>,
+    reach: Reach,
+) -> Vec<std::ops::Range<usize>> {
+    let mut out = Vec::new();
+    let substitutions = command
+        .iter()
+        .flat_map(|arg| &arg.tokens)
+        .filter(|tok| tok.kind == TokenType::Cmd)
+        .map(|&tok| inner_range(sm, tok));
+    out.extend(substitutions);
+    let roles = WordRoles::of(sm, command, env);
+    for (i, arg) in command.iter().enumerate() {
+        if !(arg.is_braced && arg.tokens.len() == 1) {
+            continue;
+        }
+        let tok = arg.tokens[0];
+        let inner = inner_range(sm, tok);
+        let text = sm.token_text(tok);
+        match roles.role(i) {
+            Some(WordRole::Script) if reach == Reach::SameInterpreter && roles.runs_elsewhere => {}
+            Some(WordRole::Script) => out.push(inner),
+            Some(WordRole::Clauses(spec)) => {
+                for clause in case_list_bodies(text, spec) {
+                    out.push(inner.start + clause.start..inner.start + clause.end);
+                }
+            }
+            Some(WordRole::Lambda) => {
+                let body = split_lambda_literal(sm.source(), tok).and_then(|l| l.braced_body());
+                if let Some(body) = body {
+                    out.push(body.start() as usize..body.end() as usize);
+                }
+            }
+            Some(WordRole::Expr) => {
+                for token in tcl_lexer::tokenise_expr_for_profile(text, env.dialect) {
+                    let start = inner.start + token.start as usize;
+                    if token.kind == tcl_lexer::ExprTokenType::Command
+                        && token.text.len() >= 2
+                        && token.text.ends_with(']')
+                    {
+                        out.push(start + 1..start + token.text.len() - 1);
+                    }
+                }
+            }
+            None => {}
+        }
+    }
+    out
+}
+
+/// The byte range of a delimited token's content.
+fn inner_range(sm: &SourceMap, tok: Token) -> std::ops::Range<usize> {
+    let start = (tok.span.start() + u32::from(tok.content_offset)) as usize;
+    start..start + sm.token_text(tok).len()
+}
+
+/// The braced body elements of a clause list, or none when the list is
+/// malformed.
+fn case_list_bodies(inner: &str, spec: &tcl_registry::CaseListSpec) -> Vec<std::ops::Range<usize>> {
+    let Some(elements) = case_list_elements(inner) else {
+        return Vec::new();
+    };
+    case_list_clauses(inner, &elements, spec).map_or_default(|clauses| {
+        clauses
+            .into_iter()
+            .map(|(_, body)| &elements[body])
+            .filter(|body| body.braced)
+            .map(|body| body.value.clone())
+            .collect()
+    })
+}
+
 /// Where an abbreviation candidate sits, and what the document has proven
 /// about the command it belongs to.
 ///
 /// Bundled so [`abbreviate_command`] keeps a small signature — the scan
-/// re-enters nested braced words with a shifted `base`, and both fields travel
+/// re-enters nested scripts with a shifted `base`, and both fields travel
 /// together.
 #[derive(Clone, Copy)]
 struct AbbrevSite<'a> {
@@ -1948,48 +2065,28 @@ struct AbbrevSite<'a> {
     surface: SurfaceQuery<'a>,
 }
 
-/// One word of a command, with the token it came from.
-struct CommandWord {
-    token: Token,
-    kind: TokenType,
-    text: String,
-    /// The word is a substitution / expansion — never rewritten.
-    dynamic: bool,
+/// One word of a command as the abbreviation pass reads it.
+struct CommandWord<'a> {
+    /// Offset of the word within the scanned text.
+    start: u32,
+    /// The word's text, or `None` when it is not one bare literal.
+    literal: Option<&'a str>,
+    /// The word is a `{*}` expansion.
+    expanded: bool,
 }
 
-/// Split a token stream into per-command word runs.
-fn command_word_runs(sm: &SourceMap, tokens: &[Token]) -> Vec<Vec<CommandWord>> {
-    let mut out: Vec<Vec<CommandWord>> = Vec::new();
-    let mut current: Vec<CommandWord> = Vec::new();
-    let mut expand_next = false;
-    for tok in tokens {
-        match tok.kind {
-            TokenType::Eof => break,
-            TokenType::Eol => {
-                if !current.is_empty() {
-                    out.push(std::mem::take(&mut current));
-                }
-                expand_next = false;
-            }
-            TokenType::Sep => {}
-            TokenType::Expand => expand_next = true,
-            kind => {
-                let dynamic =
-                    expand_next || matches!(kind, TokenType::Var | TokenType::Cmd | TokenType::Str);
-                current.push(CommandWord {
-                    token: *tok,
-                    kind,
-                    text: sm.token_text(*tok).to_owned(),
-                    dynamic,
-                });
-                expand_next = false;
-            }
+impl<'a> CommandWord<'a> {
+    fn new(sm: &SourceMap<'a>, arg: &Arg) -> Self {
+        let first = arg.tokens[0];
+        let bare = arg.tokens.len() == 1 && first.kind == TokenType::Esc && !arg.is_quoted;
+        Self {
+            start: first.span.start(),
+            literal: bare
+                .then(|| sm.token_text(first))
+                .filter(|text| !text.contains('\\')),
+            expanded: first.kind == TokenType::Expand,
         }
     }
-    if !current.is_empty() {
-        out.push(current);
-    }
-    out
 }
 
 /// The core-Tcl registries for every release *after* `dialect`, so a prefix
@@ -2013,7 +2110,7 @@ fn later_core_registries(
 
 /// Shorten every abbreviable keyword word of one command.
 fn abbreviate_command(
-    words: &[CommandWord],
+    words: &[CommandWord<'_>],
     registry: &CommandRegistry,
     later: &[&'static CommandRegistry],
     site: AbbrevSite<'_>,
@@ -2025,20 +2122,21 @@ fn abbreviate_command(
         surface,
     } = site;
     let Some(head) = words.first() else { return };
-    if head.dynamic || head.kind != TokenType::Esc {
+    let Some(head_text) = head.literal else {
         return;
-    }
+    };
     // Which subcommands and options a head has is registry data about the
     // command it *is*: abbreviating `myfmt`'s words under `format`'s tables
     // when `myfmt` is not `format` would rewrite live text.
     // `base` makes the head's offset document-absolute even inside a
-    // recursively-scanned braced word, so this is the positioned read.
-    let head_name = identities
-        .head_words(&head.text, base + head.token.span.start())
-        .resolved;
+    // nested script, so this is the positioned read.
+    let head_name = identities.head_words(head_text, base + head.start).resolved;
     let Some(spec) = registry.get(head_name) else {
         return;
     };
+    if spec.required_package.is_some_and(|package| package != "Tk") {
+        return;
+    }
     // Jim inherits Tcl's command shape. Generating a prefix for Jim needs
     // a table authored for its own dispatch, which varies across releases.
     if surface
@@ -2051,64 +2149,56 @@ fn abbreviate_command(
     {
         return;
     }
-    let args = &words[1..];
+    let mut args = &words[1..];
     let mut subcommand: Option<&'static str> = None;
-    let mut start = 0usize;
+    let mut rename = |word: &CommandWord<'_>, text: &str, short: &str| {
+        if short.len() < text.len() {
+            edits.push(((base + word.start) as usize, text.len(), short.to_owned()));
+        }
+    };
     if !spec.subcommands.is_empty() {
         let Some(word) = args.first() else { return };
-        if word.dynamic || word.kind != TokenType::Esc {
-            return;
-        }
+        let Some(text) = word.literal else { return };
         let Some(canonical) = spec
-            .resolve_subcommand_word(&word.text, None, None, None)
+            .resolve_subcommand_word(text, None, None, None)
             .unique()
         else {
             return;
         };
         let tables = keyword_tables(head_name, TableScope::Subcommands, registry, later);
-        if let Some(short) = shortest_spelling(&tables, canonical)
-            && short.len() < word.text.len()
-        {
-            push_word_edit(word, base, short, edits);
+        if let Some(short) = shortest_spelling(&tables, canonical) {
+            rename(word, text, short);
         }
         subcommand = Some(canonical);
-        start = 1;
+        args = &args[1..];
     }
-    let scope = subcommand.map_or(TableScope::CommandOptions, TableScope::SubcommandOptions);
-    let option_tables = keyword_tables(head_name, scope, registry, later);
-    if option_tables.iter().all(KeywordTable::is_empty) {
+    // An expansion can supply any number of words, so nothing says which
+    // written words the command reads as options.
+    if args.iter().any(|word| word.expanded) {
         return;
     }
-    for word in &args[start.min(args.len())..] {
-        // registry-axis-ok: irreducible — same reason as
-        // `formatting/keywords.rs`'s `scan_options`: generic across every
-        // command's option table, and only 2 of the 23 commands that
-        // declare a "--" row have `OptionEffectKind::EndsOptions` populated
-        // on it today, so a per-command lookup here would stop recognising
-        // "--" as ending option scanning for the rest; until never
-        if word.text == "--" {
-            break;
-        }
-        if word.dynamic || word.kind != TokenType::Esc || !word.text.starts_with('-') {
-            continue;
-        }
-        let Some(canonical) = option_tables
-            .first()
-            .and_then(|t| t.names().find(|n| *n == word.text))
-        else {
-            continue;
-        };
-        if let Some(short) = shortest_spelling(&option_tables, canonical)
-            && short.len() < word.text.len()
+    let texts: Vec<&str> = args
+        .iter()
+        .map(|word| word.literal.unwrap_or_default())
+        .collect();
+    let scope = subcommand.map_or(TableScope::CommandOptions, TableScope::SubcommandOptions);
+    let option_tables = keyword_tables(head_name, scope, registry, later);
+    for site in spec.option_words(subcommand, &texts) {
+        let option = site.option;
+        if let Some(short) = shortest_spelling(&option_tables, option.name)
+            && texts[site.index] == option.name
         {
-            push_word_edit(word, base, short, edits);
+            rename(&args[site.index], option.name, short);
+        }
+        // An enumerated value with a declared numeric code (`return -code
+        // error`) can be written as the number.
+        if let [value] = option.value_indices(&texts, site.index).as_slice()
+            && let Some(text) = texts.get(*value)
+            && let Some(code) = option.value_code(text)
+        {
+            rename(&args[*value], text, &code.to_string());
         }
     }
-}
-
-fn push_word_edit(word: &CommandWord, base: u32, short: &str, edits: &mut Vec<Edit>) {
-    let start = (base + word.token.span.start()) as usize;
-    edits.push((start, word.text.len(), short.to_owned()));
 }
 
 /// The keyword tables for `cmd` in the target registry followed by every
@@ -2171,87 +2261,60 @@ fn shortest_spelling(
 
 /// Alias repeated literal arguments (`-normalized` → `$a`) — the second
 /// aliasing pass.
+///
+/// A variable name stays literal: the bytecode compiler takes the local it
+/// links from the spelling, so `global $::a` in a procedure links `a`.
 fn alias_repeated_arguments(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     claimed: &mut HashSet<String>,
+    registry: &CommandRegistry,
 ) -> (String, BTreeMap<String, String>) {
-    let mut order: Vec<String> = Vec::new();
-    let mut uses: HashMap<String, Vec<usize>> = HashMap::new();
-    let mut stack: Vec<(String, u32)> = vec![(source.to_owned(), 0)];
-    while let Some((text, base)) = stack.pop() {
-        let sm = SourceMap::new(&text);
-        let Ok(tokens) =
-            Lexer::with_config(&text, LexerConfig::for_profile(Some(dialect))).tokenise_all()
-        else {
-            continue;
-        };
-        let mut is_command_word = true;
-        let mut in_quoted = false;
-        for tok in &tokens {
-            match tok.kind {
-                TokenType::Eof => break,
-                TokenType::Eol => {
-                    is_command_word = true;
-                    in_quoted = false;
+    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let env = MinifyEnv::new(dialect, registry, &identities);
+    let mut found: Vec<(usize, String)> = Vec::new();
+    for_each_command(
+        source,
+        env,
+        Reach::SameInterpreter,
+        &mut |sm, command, base| {
+            let roles = WordRoles::of(sm, command, env);
+            for (i, arg) in command.iter().enumerate().skip(1) {
+                if arg.is_quoted || roles.variable_names.contains(&i) || roles.locates_code(i) {
                     continue;
                 }
-                TokenType::Sep => {
-                    is_command_word = false;
-                    in_quoted = false;
-                    continue;
-                }
-                TokenType::Str => {
-                    let inner = sm.token_text(*tok);
-                    if inner.len() >= 3 {
-                        stack.push((inner.to_owned(), base + tok.span.start() + 1));
+                for &tok in arg.tokens.iter().filter(|tok| tok.kind == TokenType::Esc) {
+                    let val = sm.token_text(tok);
+                    if val.len() < 3
+                        || val.contains([' ', '\t', '\n', '"', '{', '}', '[', ']', '$', '\\', ';'])
+                        || is_clause_keyword(val)
+                    {
+                        continue;
                     }
-                    is_command_word = false;
-                    in_quoted = false;
-                    continue;
+                    found.push(((base + tok.span.start()) as usize, val.to_owned()));
                 }
-                TokenType::Cmd => {
-                    let inner = sm.token_text(*tok);
-                    if inner.len() >= 3 {
-                        stack.push((inner.to_owned(), base + tok.span.start() + 1));
-                    }
-                    is_command_word = false;
-                    continue;
-                }
-                _ => {}
             }
-            if is_command_word {
-                is_command_word = false;
-                continue;
-            }
-            if tok.kind != TokenType::Esc {
-                in_quoted = false;
-                continue;
-            }
-            let abs_off = (base + tok.span.start()) as usize;
-            if source.as_bytes().get(abs_off) == Some(&b'"') {
-                in_quoted = true;
-            }
-            if in_quoted {
-                continue;
-            }
-            let val = sm.token_text(*tok);
-            if val.len() < 3
-                || val.contains([' ', '\t', '\n', '"', '{', '}', '[', ']', '$', '\\', ';'])
-                || is_clause_keyword(val)
-            {
-                continue;
-            }
-            uses.entry(val.to_owned())
-                .or_insert_with(|| {
-                    order.push(val.to_owned());
-                    Vec::new()
-                })
-                .push(abs_off);
-        }
-    }
+        },
+    );
+    let (order, uses) = group_uses(found);
     let analysis = Analyser::new().analyse(source, dialect.name).clone();
     alias_by_uses(source, &order, &uses, claimed, &analysis.global_scope)
+}
+
+/// Group `(offset, text)` sites by text, both in source order.
+fn group_uses(mut found: Vec<(usize, String)>) -> (Vec<String>, HashMap<String, Vec<usize>>) {
+    found.sort();
+    let mut order: Vec<String> = Vec::new();
+    let mut uses: HashMap<String, Vec<usize>> = HashMap::new();
+    for (offset, text) in found {
+        uses.entry(text)
+            .or_insert_with_key(|text| {
+                order.push(text.clone());
+                Vec::new()
+            })
+            .push(offset);
+    }
+    (order, uses)
 }
 
 /// Build a suffix array for `text` (naive sort of byte suffixes).
@@ -2295,8 +2358,9 @@ fn build_lcp_array(text: &[u8], sa: &[usize]) -> Vec<usize> {
 fn string_alias_candidates(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
+    registry: &CommandRegistry,
 ) -> BTreeMap<Vec<u8>, Vec<usize>> {
-    let segments = collect_string_literals(source, dialect);
+    let segments = collect_string_literals(source, dialect, registry);
     if segments.is_empty() {
         return BTreeMap::new();
     }
@@ -2365,8 +2429,9 @@ fn alias_string_literals(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     claimed: &mut HashSet<String>,
+    registry: &CommandRegistry,
 ) -> (String, BTreeMap<String, String>) {
-    let occ = string_alias_candidates(source, dialect);
+    let occ = string_alias_candidates(source, dialect, registry);
     if occ.is_empty() {
         return (source.to_owned(), BTreeMap::new());
     }
@@ -2390,16 +2455,22 @@ fn alias_string_literals(
     let src_bytes = source.as_bytes();
     let mut r#gen = NameGenerator::new();
     let mut claimed_bytes: HashSet<usize> = HashSet::new();
-    let mut aliases: Vec<(Vec<u8>, String, Vec<usize>)> = Vec::new();
+    let mut aliases: Vec<(String, String, Vec<usize>)> = Vec::new();
     for (_, sub, offsets) in scored {
-        if !braces_balanced(&sub) {
+        let Ok(sub) = String::from_utf8(sub) else {
+            continue;
+        };
+        if !braces_nested(&sub) {
             continue;
         }
-        let free: Vec<usize> = offsets
-            .iter()
-            .copied()
-            .filter(|&off| !(off..off + sub.len()).any(|p| claimed_bytes.contains(&p)))
-            .collect();
+        let mut free: Vec<usize> = Vec::new();
+        for off in offsets {
+            let clear = free.last().is_none_or(|last| last + sub.len() <= off)
+                && !(off..off + sub.len()).any(|p| claimed_bytes.contains(&p));
+            if clear {
+                free.push(off);
+            }
+        }
         if free.len() < 2 {
             continue;
         }
@@ -2440,8 +2511,7 @@ fn alias_string_literals(
     let mut edits: Vec<Edit> = Vec::new();
     let mut map = BTreeMap::new();
     for (sub, alias, offsets) in &aliases {
-        let sub_str = String::from_utf8_lossy(sub).into_owned();
-        let _ = writeln!(preamble, "set {alias} {{{sub_str}}}");
+        let _ = writeln!(preamble, "set {alias} {{{sub}}}");
         for &off in offsets {
             let end = off + sub.len();
             let namespace = alias_namespace(scope, off);
@@ -2452,97 +2522,46 @@ fn alias_string_literals(
             };
             edits.push((off, sub.len(), replacement));
         }
-        map.insert(sub_str, alias.clone());
+        map.insert(sub.clone(), alias.clone());
     }
     let body = apply_edits(source, edits);
     (format!("{preamble}{body}"), map)
 }
 
-/// Collect `(abs_offset, text)` of `ESC` segments inside
-/// double-quoted strings, descending into braced / command-subst
-/// tokens.
+/// The `(offset, text)` literal segments of the double-quoted words of every
+/// command in `source`. A backslash escape ends a segment: the alias preamble
+/// braces the text, where an escape is not decoded.
 fn collect_string_literals(
-    top_source: &str,
+    source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
+    registry: &CommandRegistry,
 ) -> Vec<(usize, String)> {
+    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let env = MinifyEnv::new(dialect, registry, &identities);
     let mut segments: Vec<(usize, String)> = Vec::new();
-    let mut stack: Vec<(String, u32)> = vec![(top_source.to_owned(), 0)];
-    while let Some((text, base)) = stack.pop() {
-        let sm = SourceMap::new(&text);
-        let Ok(tokens) =
-            Lexer::with_config(&text, LexerConfig::for_profile(Some(dialect))).tokenise_all()
-        else {
-            continue;
-        };
-        let mut is_command_word = true;
-        let mut in_quoted = false;
-        for tok in &tokens {
-            match tok.kind {
-                TokenType::Eof => break,
-                TokenType::Eol => {
-                    is_command_word = true;
-                    in_quoted = false;
-                    continue;
-                }
-                TokenType::Sep => {
-                    is_command_word = false;
-                    in_quoted = false;
-                    continue;
-                }
-                TokenType::Str => {
-                    let inner = sm.token_text(*tok);
-                    if inner.len() >= 2 {
-                        stack.push((inner.to_owned(), base + tok.span.start() + 1));
+    for_each_command(
+        source,
+        env,
+        Reach::SameInterpreter,
+        &mut |sm, command, base| {
+            for arg in command.iter().skip(1).filter(|arg| arg.is_quoted) {
+                for &tok in arg.tokens.iter().filter(|tok| tok.kind == TokenType::Esc) {
+                    let start = base as usize + inner_range(sm, tok).start;
+                    let text = sm.token_text(tok);
+                    if !source[start..].starts_with(text) {
+                        continue;
                     }
-                    is_command_word = false;
-                    in_quoted = false;
-                    continue;
-                }
-                TokenType::Cmd => {
-                    let inner = sm.token_text(*tok);
-                    if inner.len() >= 2 {
-                        stack.push((inner.to_owned(), base + tok.span.start() + 1));
-                    }
-                    is_command_word = false;
-                    continue;
-                }
-                _ => {}
-            }
-            let mut abs_off = (base + tok.span.start()) as usize;
-            if is_command_word {
-                is_command_word = false;
-                in_quoted = false;
-                continue;
-            }
-            if !in_quoted && top_source.as_bytes().get(abs_off) == Some(&b'"') {
-                in_quoted = true;
-                abs_off += 1;
-            }
-            if in_quoted && tok.kind == TokenType::Esc {
-                let inner = sm.token_text(*tok);
-                if inner.len() >= 2 {
-                    segments.push((abs_off, inner.to_owned()));
+                    let runs = tcl_lexer::split_backslash_escapes_in(text, dialect.grammar.escapes)
+                        .into_iter()
+                        .filter(|run| !run.is_escape && run.end - run.start >= 2)
+                        .map(|run| (start + run.start, text[run.start..run.end].to_owned()));
+                    segments.extend(runs);
                 }
             }
-            if !matches!(tok.kind, TokenType::Esc | TokenType::Var | TokenType::Cmd) {
-                in_quoted = false;
-            }
-        }
-    }
+        },
+    );
+    segments.sort();
     segments
-}
-
-/// Whether `s` has equal numbers of `{` and `}` bytes.
-fn braces_balanced(s: &[u8]) -> bool {
-    let mut balance: i64 = 0;
-    for &c in s {
-        match c {
-            b'{' => balance += 1,
-            b'}' => balance -= 1,
-            _ => {}
-        }
-    }
-    balance == 0
 }
 
 /// Whether braces in `s` are properly nested (depth never negative,
@@ -2996,82 +3015,161 @@ fn parse_commands(source: &str, tokens: &[Token]) -> Vec<Vec<Arg>> {
 
 /// Render one command's arguments to their minified string forms.
 fn render_command(sm: &SourceMap, cmd_args: &[Arg], env: MinifyEnv<'_>, depth: u32) -> Vec<String> {
-    let registry = env.registry;
-    let cmd_name = cmd_args.first().map_or_default(|a| token_text(sm, a));
-    // The head's *effective command identity*: which registry command the
-    // spelling really names once the document's `namespace import` / `interp
-    // alias` / `rename` / built-in-shadowing `proc` statements are folded in
-    // Without it a rebound command's body / lambda / expression /
-    // clause-list arguments are re-minified as the grammar of the command it
-    // no longer is.
-    let head = env.resolve(&cmd_name);
-    let post: Vec<String> = cmd_args.iter().skip(1).map(|a| token_text(sm, a)).collect();
-    let post_refs: Vec<&str> = post.iter().map(String::as_str).collect();
-
-    let body_indices = role_indices(registry, head, &post_refs, ArgRole::Body);
-    let lambda_indices = role_indices(registry, head, &post_refs, ArgRole::LambdaLiteral);
-    let expr_indices = role_indices(registry, head, &post_refs, ArgRole::Expr);
-    // The braced clause-list form of a registry `case_list` command
-    // (`switch … { pat body … }`, Expect's `expect { … }`).  Registry
-    // data, never a spelled command name.
-    let case_list_spec = registry.get(head).and_then(|s| s.case_list);
-    let dialect = Some(authoring_query(env.dialect));
-    let case_invocation = registry.case_invocation(head, &post_refs, dialect);
-    let clause_list_index = case_invocation
-        .as_ref()
-        .and_then(|(_, invocation)| invocation.clause_list_index)
-        .map(|index| index + 1);
-    let inline_body_indices: Vec<usize> = case_invocation
-        .as_ref()
-        .and_then(|(spec, invocation)| {
-            invocation
-                .inline_clause_start
-                .and_then(|start| spec.inline_clauses(&post_refs, start))
+    let roles = WordRoles::of(sm, cmd_args, env);
+    cmd_args
+        .iter()
+        .enumerate()
+        .map(|(i, arg)| {
+            let single_braced = arg.is_braced && arg.tokens.len() == 1;
+            let role = roles.role(i).filter(|_| single_braced);
+            let Some(role) = role else {
+                return reconstruct_arg(sm, arg, env, depth);
+            };
+            let tok = arg.tokens[0];
+            let inner = sm.token_text(tok);
+            match role {
+                WordRole::Clauses(spec) => {
+                    format!("{{{}}}", minify_case_list(inner, spec, env, depth + 1))
+                }
+                WordRole::Script => format!("{{{}}}", minify_body(inner, env, depth + 1)),
+                WordRole::Lambda => minify_lambda_literal(sm, tok, env, depth + 1),
+                WordRole::Expr => {
+                    let text = compress_expr(inner, roles.expr_context, env, depth + 1);
+                    if env.size_search {
+                        branch_search::condition_word(&text)
+                    } else {
+                        format!("{{{text}}}")
+                    }
+                }
+            }
         })
-        .map_or_default(|clauses| {
-            clauses
-                .into_iter()
-                .filter_map(|clause| clause.body_index.map(|index| index + 1))
-                .collect()
-        });
+        .collect()
+}
 
-    let context = if registry
-        .get(head)
-        .is_some_and(|spec| spec.traits.contains(Traits::HAS_BOOLEAN_COND))
-    {
-        Context::Truth
-    } else {
-        Context::Value
-    };
+/// How a command reads one of its words.
+#[derive(Clone, Copy)]
+enum WordRole {
+    /// The clause list of a `case_list` command (`switch … { pat body … }`).
+    Clauses(&'static tcl_registry::CaseListSpec),
+    Script,
+    Lambda,
+    Expr,
+}
 
-    let mut out: Vec<String> = Vec::with_capacity(cmd_args.len());
-    for (i, arg) in cmd_args.iter().enumerate() {
-        let single_braced = arg.is_braced && arg.tokens.len() == 1;
-        if clause_list_index == Some(i) && single_braced {
-            let inner = sm.token_text(arg.tokens[0]);
-            let minified = case_list_spec.map_or_else(
-                || minify_body(inner, env, depth + 1),
-                |cl| minify_case_list(inner, cl, env, depth + 1),
-            );
-            out.push(format!("{{{minified}}}"));
-        } else if (inline_body_indices.contains(&i) || body_indices.contains(&i)) && single_braced {
-            let inner = sm.token_text(arg.tokens[0]);
-            out.push(format!("{{{}}}", minify_body(inner, env, depth + 1)));
-        } else if lambda_indices.contains(&i) && single_braced {
-            out.push(minify_lambda_literal(sm, arg.tokens[0], env, depth + 1));
-        } else if expr_indices.contains(&i) && single_braced {
-            let inner = sm.token_text(arg.tokens[0]);
-            let text = compress_expr(inner, context, env, depth + 1);
-            out.push(if env.size_search {
-                branch_search::condition_word(&text)
-            } else {
-                format!("{{{text}}}")
+/// The words of one command that hold code, by registry data.
+struct WordRoles {
+    clause_list: Option<(usize, &'static tcl_registry::CaseListSpec)>,
+    scripts: Vec<usize>,
+    lambdas: Vec<usize>,
+    exprs: Vec<usize>,
+    /// What the command takes from an expression.
+    expr_context: Context,
+    /// The words that name what the command defines.
+    definition_names: Vec<usize>,
+    /// The words that spell variable names.
+    variable_names: Vec<usize>,
+    /// The scripts run in another interpreter.
+    runs_elsewhere: bool,
+}
+
+impl WordRoles {
+    fn of(sm: &SourceMap, cmd_args: &[Arg], env: MinifyEnv<'_>) -> Self {
+        let registry = env.registry;
+        let cmd_name = cmd_args.first().map_or_default(|a| token_text(sm, a));
+        // The head's *effective command identity*: which registry command the
+        // spelling really names once the document's `namespace import` / `interp
+        // alias` / `rename` / built-in-shadowing `proc` statements are folded in
+        // Without it a rebound command's body / lambda / expression /
+        // clause-list arguments are re-minified as the grammar of the command it
+        // no longer is.
+        let head = env.resolve(&cmd_name);
+        let post: Vec<String> = cmd_args.iter().skip(1).map(|a| token_text(sm, a)).collect();
+        let post_refs: Vec<&str> = post.iter().map(String::as_str).collect();
+
+        let body_indices = role_indices(registry, head, &post_refs, ArgRole::Body);
+        let lambda_indices = role_indices(registry, head, &post_refs, ArgRole::LambdaLiteral);
+        let expr_indices = role_indices(registry, head, &post_refs, ArgRole::Expr);
+        // The braced clause-list form of a registry `case_list` command
+        // (`switch … { pat body … }`, Expect's `expect { … }`).  Registry
+        // data, never a spelled command name.
+        let case_list_spec = registry.get(head).and_then(|s| s.case_list);
+        let dialect = Some(authoring_query(env.dialect));
+        let case_invocation = registry.case_invocation(head, &post_refs, dialect);
+        let clause_list_index = case_invocation
+            .as_ref()
+            .and_then(|(_, invocation)| invocation.clause_list_index)
+            .map(|index| index + 1);
+        let inline_body_indices: Vec<usize> = case_invocation
+            .as_ref()
+            .and_then(|(spec, invocation)| {
+                invocation
+                    .inline_clause_start
+                    .and_then(|start| spec.inline_clauses(&post_refs, start))
+            })
+            .map_or_default(|clauses| {
+                clauses
+                    .into_iter()
+                    .filter_map(|clause| clause.body_index.map(|index| index + 1))
+                    .collect()
             });
-        } else {
-            out.push(reconstruct_arg(sm, arg, env, depth));
+        let mut scripts = body_indices;
+        scripts.extend(inline_body_indices);
+        Self {
+            clause_list: clause_list_index.zip(case_list_spec),
+            scripts,
+            lambdas: lambda_indices,
+            exprs: expr_indices,
+            expr_context: if registry
+                .get(head)
+                .is_some_and(|spec| spec.traits.contains(Traits::HAS_BOOLEAN_COND))
+            {
+                Context::Truth
+            } else {
+                Context::Value
+            },
+            definition_names: role_indices(registry, head, &post_refs, ArgRole::Name),
+            variable_names: [
+                ArgRole::VarWrite,
+                ArgRole::VarRead,
+                ArgRole::VarCell,
+                ArgRole::LoopVarList,
+            ]
+            .into_iter()
+            .flat_map(|role| role_indices(registry, head, &post_refs, role))
+            .collect(),
+            runs_elsewhere: registry.get(head).is_some_and(|spec| {
+                let body = post_refs
+                    .first()
+                    .and_then(|word| spec.resolve_subcommand(word))
+                    .map_or(spec.body_interpreter, |sub| sub.body_interpreter);
+                body != tcl_registry::BodyInterpreter::Current
+            }),
         }
     }
-    out
+
+    /// Whether an alias in place of word `index` would hide code from later
+    /// passes: its head, options and subcommand say which words are code.
+    fn locates_code(&self, index: usize) -> bool {
+        let holds_code = self.clause_list.is_some()
+            || !(self.scripts.is_empty() && self.lambdas.is_empty() && self.exprs.is_empty());
+        holds_code && !self.definition_names.contains(&index)
+    }
+
+    fn role(&self, index: usize) -> Option<WordRole> {
+        if let Some((at, spec)) = self.clause_list
+            && at == index
+        {
+            Some(WordRole::Clauses(spec))
+        } else if self.scripts.contains(&index) {
+            Some(WordRole::Script)
+        } else if self.lambdas.contains(&index) {
+            Some(WordRole::Lambda)
+        } else if self.exprs.contains(&index) {
+            Some(WordRole::Expr)
+        } else {
+            None
+        }
+    }
 }
 
 /// Minify an `ArgRole::LambdaLiteral` argument (`apply`'s `{argList body
@@ -3392,6 +3490,32 @@ fn minify_case_list(
         return String::new();
     }
 
+    let Some(clauses) = case_list_clauses(inner, &elements, cl) else {
+        return inner.to_owned();
+    };
+    let bodies: HashSet<usize> = clauses.into_iter().map(|(_, body)| body).collect();
+    let parts: Vec<String> = elements
+        .iter()
+        .enumerate()
+        .map(|(i, element)| {
+            if element.braced && bodies.contains(&i) {
+                let body = &inner[element.value.clone()];
+                format!("{{{}}}", minify_body(body, env, depth))
+            } else {
+                case_element_text(inner, element).to_owned()
+            }
+        })
+        .collect();
+    parts.join(" ")
+}
+
+/// The `(pattern, body)` element indices of a clause list's clauses, or
+/// `None` when the command would reject the list.
+fn case_list_clauses(
+    inner: &str,
+    elements: &[CaseElement],
+    cl: &tcl_registry::CaseListSpec,
+) -> Option<Vec<(usize, usize)>> {
     // Walk clauses with the shared registry-derived shape (clause flags may
     // precede a pattern — Expect's `-re` / `-timeout 5`).  In particular,
     // this resolves the same unique abbreviations as the compiler, folding,
@@ -3400,8 +3524,7 @@ fn minify_case_list(
         clause_flags: cl.clause_flags,
         clause_value_flags: cl.clause_value_flags,
     };
-
-    let mut parts: Vec<String> = Vec::new();
+    let mut clauses = Vec::new();
     let mut i = 0usize;
     while i < elements.len() {
         let mut options_ended = false;
@@ -3411,18 +3534,13 @@ fn minify_case_list(
             && !options_ended
             && !elements[i].braced
         {
-            let flag = &elements[i];
-            let word = &inner[flag.value.clone()];
+            let word = &inner[elements[i].value.clone()];
             if !word.starts_with('-') {
                 break;
             }
-            let Some(canonical_flag) = shape.resolve_flag(word) else {
-                // An option-shaped word that is neither canonical nor a
-                // unique abbreviation is an Expect error.  Retain the
-                // source rather than accidentally reclassifying its words.
-                return inner.to_owned();
-            };
-            parts.push(case_element_text(inner, flag).to_owned());
+            // An option-shaped word that is neither canonical nor a unique
+            // abbreviation is an Expect error, not a pattern.
+            let canonical_flag = shape.resolve_flag(word)?;
             i += 1;
             // Read off `cl`'s own descriptor, like `CaseListSpec::inline_clauses`
             // does for the compiler — a future case-list command's own
@@ -3431,32 +3549,20 @@ fn minify_case_list(
             if cl.clause_end_options_flag == Some(canonical_flag) {
                 options_ended = true;
             } else if shape.flag_takes_value(canonical_flag) && i < elements.len() {
-                parts.push(case_element_text(inner, &elements[i]).to_owned());
                 i += 1;
             }
         }
-        // Pattern + body.  A trailing pattern with no body is a malformed
-        // list ("extra switch pattern with no body") — preserve the
-        // original so the runtime error (and its quoted text) is
-        // unchanged.
         if i >= elements.len() {
             break;
         }
+        // A trailing pattern with no body is an error that quotes the list.
         if i + 1 >= elements.len() {
-            return inner.to_owned();
+            return None;
         }
-        let (pattern, body) = (&elements[i], &elements[i + 1]);
-        parts.push(case_element_text(inner, pattern).to_owned());
-        if body.braced {
-            let body_src = &inner[body.value.clone()];
-            let minified = minify_body(body_src, env, depth);
-            parts.push(format!("{{{minified}}}"));
-        } else {
-            parts.push(case_element_text(inner, body).to_owned());
-        }
+        clauses.push((i, i + 1));
         i += 2;
     }
-    parts.join(" ")
+    Some(clauses)
 }
 
 // expr whitespace compression
