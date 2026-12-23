@@ -2117,6 +2117,25 @@ fn guarded_after(setup: &str, warns: bool) -> (String, Vec<(u64, u64)>) {
 }
 
 #[test]
+fn w210_guards_read_names_as_tcl_does_3144() {
+    let key = |setup: &str, name: &str, warns: bool| {
+        let source = format!(
+            "package require tcltest\n{setup}; ::tcltest::testConstraint c [info exists {name}]\n\
+             ::tcltest::test t d -constraints c -body {{\nputs $a(j)}}\n"
+        );
+        (source, if warns { vec![(4, 6)] } else { vec![] })
+    };
+    check_w210(&[
+        // Braces make the key `$k` itself.
+        key("set {a($k)} 1", "{a($k)}", true),
+        key("set k j", "a($k)", false),
+        key("set k j", "{a(j)}", false),
+        guarded_after("TC \\x63 [info exists x]", false),
+        guarded_after("TC c 1; TC c\\  [info exists x]", true),
+    ]);
+}
+
+#[test]
 fn w210_a_constraint_on_a_global_says_nothing_of_a_local_3144() {
     let source = |setup: &str, open: &str, close: &str| {
         format!(
@@ -2276,6 +2295,9 @@ fn w210_constraints_ignore_words_and_values_they_do_not_rest_on_3144() {
         "set y [info exists ::x]; if {0} {} else {set y 1}; TC c $y",
         // A braced name is not computed.
         "TC c 1; TC {$other} [info exists x]",
+        // Blanks are part of a name.
+        "TC c 1; TC { c } [info exists x]",
+        "TC c [info exists x]; TC \\x63 1",
         // A computed name is another constraint's.
         "TC c 1; foreach v {x y} {TC has$v [info exists $v]}",
         "TC c 1; foreach v {x y} {TC $v [info exists $v]}",

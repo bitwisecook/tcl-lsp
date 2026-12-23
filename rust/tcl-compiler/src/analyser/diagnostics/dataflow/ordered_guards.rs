@@ -38,7 +38,7 @@ use tcl_registry::symbol_def::DefinedSymbolKind;
 use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::naming::{
-    bareword_resolution_candidates, element_var_name, is_dynamic_word, is_qualified,
+    bareword_resolution_candidates, element_var_name_braced, is_dynamic_word, is_qualified,
     key_holder_and_tail, qualify,
 };
 use tcl_syntax::word_rules::WordValueRules;
@@ -200,9 +200,9 @@ impl Uses {
 
 /// The variable `name` spells in `namespace`, and the global one a read of it
 /// falls back to where the namespace has none. An element under a computed key
-/// may be any, so it is the array.
-fn identities(name: &str, namespace: &str) -> (String, Option<String>) {
-    let name = element_var_name(name);
+/// may be any, so it is the array; a `literal` name has none.
+fn identities(name: &str, literal: bool, namespace: &str) -> (String, Option<String>) {
+    let name = element_var_name_braced(name, literal);
     let array = base(name);
     let own = qualify(namespace, array) + &name[array.len()..];
     let global = qualify("::", array) + &name[array.len()..];
@@ -315,12 +315,13 @@ impl<'a> Guards<'a> {
     /// Whether the script `guard` admits may find `name` set because of what
     /// the guard tests, though nothing shows `name` set before it.
     pub(super) fn may_rest_on(&self, guard: Span, name: &str) -> bool {
-        let text = unbraced(self.slice(guard));
+        let spelled = self.slice(guard);
+        let text = self.unescaped(unbraced(spelled), spelled.starts_with('{'));
         let read = Read {
             names: self.read_at(name, guard.start()),
             local: self.is_own_local(name),
         };
-        self.admits(text, true, &read, guard.start(), 0) == Says::MayBeSet
+        self.admits(&text, true, &read, guard.start(), 0) == Says::MayBeSet
     }
 
     /// Whether `name` is the procedure's own, which no guard registered
@@ -335,7 +336,7 @@ impl<'a> Guards<'a> {
     /// The variables a read of `name` at `at` may reach, nearest first.
     fn read_at(&self, name: &str, at: u32) -> Vec<String> {
         let namespace = self.namespace_at(at);
-        let (own, fallback) = identities(name, &namespace);
+        let (own, fallback) = identities(name, true, &namespace);
         let fallback = fallback.filter(|_| !self.index().declares(base(&own), at));
         std::iter::once(own).chain(fallback).collect()
     }
@@ -350,11 +351,22 @@ impl<'a> Guards<'a> {
 
     /// Record a use of the variable `spelled` in `namespace`.
     fn use_name(&self, spelled: &str, namespace: &str, at: u32, uses: &mut Uses) {
-        let (own, fallback) = identities(spelled, namespace);
+        self.use_variable((spelled, false), namespace, at, uses);
+    }
+
+    /// [`Self::use_name`], of a name that may be `literal`.
+    fn use_variable(
+        &self,
+        (spelled, literal): (&str, bool),
+        namespace: &str,
+        at: u32,
+        uses: &mut Uses,
+    ) {
+        let (own, fallback) = identities(spelled, literal, namespace);
         if base(spelled).is_empty() {
             return;
         }
-        if is_dynamic_word(base(spelled)) {
+        if !literal && is_dynamic_word(base(spelled)) {
             uses.reaches_frame = true;
             self.named_by(spelled, namespace, uses);
             return;
@@ -369,7 +381,7 @@ impl<'a> Guards<'a> {
     /// Record that the variables `text` substitutes hold a variable's name.
     fn named_by(&self, text: &str, namespace: &str, uses: &mut Uses) {
         for form in scan_var_ref_forms_with_config(text, self.analyser.lexer_config()) {
-            let (own, fallback) = identities(&form, namespace);
+            let (own, fallback) = identities(&form, false, namespace);
             uses.named_by.extend(std::iter::once(own).chain(fallback));
         }
     }
@@ -380,6 +392,24 @@ impl<'a> Guards<'a> {
             .get(span.as_range())
             .unwrap_or_default()
             .trim_end_matches(|c: char| c.is_whitespace() || c == '\\')
+    }
+
+    /// The name word `index` of `command` spells, and whether braces make it
+    /// literal.
+    fn name_word<'t>(&self, command: &'t SegmentedCommand, index: usize) -> (Cow<'t, str>, bool) {
+        let text = &command.texts[index];
+        let braced = is_braced(command, index);
+        (self.unescaped(text, braced), braced)
+    }
+
+    /// `text` with its escapes read, unless braces or a substitution keep it
+    /// from being a constant.
+    fn unescaped<'t>(&self, text: &'t str, braced: bool) -> Cow<'t, str> {
+        if braced || text.contains(['$', '[']) {
+            return Cow::Borrowed(text);
+        }
+        let config = self.analyser.lexer_config();
+        config.read_escapes(text).unwrap_or(Cow::Borrowed(text))
     }
 
     /// What the constraint expression `text` being `holds` says of `read`.
@@ -555,7 +585,7 @@ impl<'a> Guards<'a> {
                 place,
                 fact: FactView::Domain(DomainFact::Existence(fact)),
                 ..
-            } if containers(&name[0]).any(|name| name == identities(place, namespace).0) => {
+            } if containers(&name[0]).any(|name| name == identities(place, true, namespace).0) => {
                 Some(*fact == Existence::Unbound)
             }
             _ => None,
@@ -690,7 +720,7 @@ impl<'a> Guards<'a> {
         if bare != form || index.is_deferred(definer.scope) {
             return true;
         }
-        let (own, fallback) = identities(form, &definer.namespace);
+        let (own, fallback) = identities(form, false, &definer.namespace);
         let mut values = FxHashSet::default();
         for name in std::iter::once(own).chain(fallback) {
             for id in self.writers_before(&name, definer.outer) {
@@ -1030,7 +1060,7 @@ impl<'a> Guards<'a> {
         // What a definer writes, or a loop binds, is not what it rests on.
         let bound = |index: usize| skip.is_some() && written.contains(&(index - 1));
         let left_out: &[usize] = if skip.is_some() { &written } else { &[] };
-        self.named_uses(spec, head, &args, left_out, (namespace, at), uses);
+        self.named_uses(spec, command, &args, left_out, (namespace, at), uses);
         // `global x`, `info vars x`.
         let links = is_scope_alias_call(self.registry, head, command.args());
         let own_only = links
@@ -1073,8 +1103,7 @@ impl<'a> Guards<'a> {
                 }
                 _ => {}
             }
-            let braced = command.argv[index].kind == TokenType::Str
-                && command.single_token_word.get(index) == Some(&true);
+            let braced = is_braced(command, index);
             uses.reaches_frame |= body && is_dynamic_word(text) && !braced;
             if spec.is_none() && is_constraint_name(text) {
                 self.use_name(text, namespace, at, &mut passed);
@@ -1111,25 +1140,27 @@ impl<'a> Guards<'a> {
         }
     }
 
-    /// Record the variables `head args` names, but for the words `left_out` and
+    /// Record the variables `command`, given `args`, names, but for the words `left_out` and
     /// those it only overwrites.
     fn named_uses(
         &self,
         spec: Option<&CommandSpec>,
-        head: &str,
+        command: &SegmentedCommand,
         args: &[&str],
         left_out: &[usize],
         (namespace, at): (&str, u32),
         uses: &mut Uses,
     ) {
+        let head = &command.texts[0];
         let overwrites = self.overwrites(spec, head, args);
         let naming = ArgRole::ALL
             .iter()
             .filter(|role| role.names_variable() && !(**role == ArgRole::VarWrite && overwrites));
         for role in naming {
             for index in self.registry.arg_indices_for_role(head, args, *role) {
-                if let Some(word) = args.get(index).filter(|_| !left_out.contains(&index)) {
-                    self.use_name(word, namespace, at, uses);
+                if index < args.len() && !left_out.contains(&index) {
+                    let (word, literal) = self.name_word(command, index + 1);
+                    self.use_variable((&word, literal), namespace, at, uses);
                 }
             }
         }
@@ -1138,7 +1169,7 @@ impl<'a> Guards<'a> {
     /// Record the variable a command given the name `text` links to: the
     /// `global` one, the namespace's `own_only`, or either.
     fn link_uses(text: &str, namespace: &str, global: bool, own_only: bool, uses: &mut Uses) {
-        let (own, fallback) = identities(text, namespace);
+        let (own, fallback) = identities(text, false, namespace);
         if global {
             uses.add(fallback.unwrap_or(own), true);
             return;
@@ -1482,7 +1513,8 @@ impl<'a> Guards<'a> {
                     .is_none()
                     .then(|| (Rc::clone(namespace), spelled.to_owned())),
             };
-            let named = args.first().map(|&word| self.slice(word));
+            let named = (!args.is_empty()).then(|| self.name_word(&command, 1));
+            let named = named.as_ref().map(|(word, literal)| (&**word, *literal));
             self.define(spec, spelled, &texts, named, definer, out);
             let shifts_frame =
                 spec.is_some_and(|spec| spec.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME));
@@ -1557,7 +1589,7 @@ impl<'a> Guards<'a> {
         spec: Option<&CommandSpec>,
         head: &str,
         args: &[&str],
-        named: Option<&str>,
+        named: Option<(&str, bool)>,
         definer: Definer,
         out: &mut Index,
     ) {
@@ -1703,9 +1735,8 @@ impl<'a> Guards<'a> {
 }
 
 impl Index {
-    /// Index `definer` under the name `spelled`, a source word, gives it.
-    fn define(&mut self, spelled: &str, definer: Definer) {
-        let (word, braced) = (unbraced(spelled), spelled.starts_with('{'));
+    /// Index `definer` under the name `word`, which may be `literal`.
+    fn define(&mut self, (word, literal): (&str, bool), definer: Definer) {
         let id = self.definers.len();
         if definer.role == Role::Procedure {
             let holder = &definer.namespace;
@@ -1715,7 +1746,7 @@ impl Index {
             tails.push(id);
             let name = qualify(holder, tail);
             self.procedures.entry(name).or_default().push(id);
-        } else if !braced && word.contains(['$', '[']) {
+        } else if !literal && word.contains(['$', '[']) {
             self.dynamic.push((word.to_owned(), id));
         } else {
             let constraints = self.constraints.entry(word.to_owned()).or_default();
@@ -1726,7 +1757,7 @@ impl Index {
 
     fn define_variable(&mut self, word: &str, mut definer: Definer) {
         let id = self.definers.len();
-        let (own, fallback) = identities(word, &definer.namespace);
+        let (own, fallback) = identities(word, false, &definer.namespace);
         if is_dynamic_word(base(word)) {
             return;
         }
@@ -1871,6 +1902,12 @@ fn constraint_read<'t>(spec: &CommandSpec, args: &'t [String]) -> Option<&'t str
     let value = symbol.requires_arg.map(usize::from)?;
     let name = args.get(usize::from(symbol.name_arg))?;
     (args.len() <= value).then_some(name.as_str())
+}
+
+/// Whether word `index` of `command` is all in braces.
+fn is_braced(command: &SegmentedCommand, index: usize) -> bool {
+    command.argv[index].kind == TokenType::Str
+        && command.single_token_word.get(index) == Some(&true)
 }
 
 /// The words of `command`, each up to the next, the last to `end`.
