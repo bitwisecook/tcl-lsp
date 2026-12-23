@@ -1316,9 +1316,9 @@ impl<'a> Guards<'a> {
         self.settled(spec, head, args).0
     }
 
-    /// The scripts of `head args` a constant condition keeps from running, and
-    /// those it selects. One that tests existence is not constant: what it
-    /// finds is in question.
+    /// The scripts and conditions of `head args` a constant condition keeps
+    /// from running, and those it selects. One that tests existence is not
+    /// constant: what it finds is in question.
     fn settled(
         &self,
         spec: Option<&CommandSpec>,
@@ -1352,7 +1352,10 @@ impl<'a> Guards<'a> {
                 _ => true,
             };
             if clause.timing == ClauseTiming::Selected {
-                let tested = clause.operand(ArgRole::Expr).is_some();
+                let test = clause.operand(ArgRole::Expr);
+                let tested = test.is_some();
+                never.extend(test.filter(|_| selected));
+                always.extend(test.filter(|_| refused != Some(false)));
                 let taken = if tested {
                     refused != Some(false) && condition == Some(true)
                 } else {
@@ -1763,44 +1766,59 @@ impl<'a> Guards<'a> {
             .and_then(|_| self.registry.substitutions_performed(head, &args))
             .is_some_and(|kinds| kinds.commands);
         let config = self.analyser.lexer_config();
+        let (never, always) = self.settled(spec, head, &args);
         let mut scripts = Vec::new();
         for (index, &word) in words.iter().enumerate().skip(1) {
             let spelled = self.slice(word);
             let braced = spelled.starts_with('{');
             let expression = expressions.contains(&(index - 1));
-            if !spelled.contains('[') || (braced && !expression && !template) {
+            if !spelled.contains('[')
+                || (braced && !expression && !template)
+                || (braced && never.contains(&(index - 1)))
+            {
                 continue;
             }
             let text = unbraced(spelled);
             let texts = command_subst_texts_with_config(text, config);
-            let reached: Vec<String> = if !braced {
-                texts.clone()
-            } else if !expression {
-                // One may end a template early, and a computed option may keep
-                // it from running any.
-                let known = (1..index).all(|index| self.name_word(command, index).1);
-                texts.iter().take(usize::from(known)).cloned().collect()
-            } else if expressions.first() == Some(&(index - 1)) {
+            let mut reached = Vec::new();
+            // One may end a template early, and a computed option may keep it
+            // from running any.
+            let certain = if !braced {
+                texts.len()
+            } else if expression {
+                let first = expressions.first() == Some(&(index - 1));
                 let expr = crate::parse_expr_for_profile(text, self.registry.profile());
-                let mut reached = Vec::new();
-                always_substituted(&expr, config, 0, &mut reached);
-                reached
+                let walk = Substituted {
+                    config,
+                    policy: FoldPolicy::from_registry(self.registry),
+                };
+                let runs = if first || always.contains(&(index - 1)) {
+                    Reached::Always
+                } else {
+                    Reached::Maybe
+                };
+                walk.visit(&expr, runs, false, 0, &mut reached);
+                0
             } else {
-                Vec::new()
+                usize::from((1..index).all(|index| self.name_word(command, index).1))
             };
+            let mut reached = reached.into_iter().peekable();
             let mut from = 0;
-            for script in texts {
+            for (nth, script) in texts.into_iter().enumerate() {
+                let runs = match reached.next_if(|(text, _)| *text == script) {
+                    Some((_, Reached::Never)) => None,
+                    Some((_, Reached::Always)) => Some(Certain::Eager),
+                    _ if nth < certain => Some(Certain::Eager),
+                    _ => Some(Certain::Nothing),
+                };
                 let Some(at) = spelled[from..].find(&format!("[{script}]")) else {
                     continue;
                 };
                 let start = from + at + 1;
                 from = start + script.len();
-                let runs = if reached.contains(&script) {
-                    Certain::Eager
-                } else {
-                    Certain::Nothing
-                };
-                if let (Ok(start), Ok(end)) = (u32::try_from(start), u32::try_from(from)) {
+                if let (Some(runs), Ok(start), Ok(end)) =
+                    (runs, u32::try_from(start), u32::try_from(from))
+                {
                     let span = Span::new(word.start() + start, word.start() + end);
                     scripts.push((index, span, runs));
                 }
@@ -2061,31 +2079,96 @@ fn constraint_read<'t>(spec: &CommandSpec, args: &'t [String]) -> Option<&'t str
     (args.len() <= value).then_some(name.as_str())
 }
 
-/// The bracketed scripts that evaluating `expr` always runs.
-fn always_substituted(expr: &ExprNode, config: LexerConfig, depth: u32, scripts: &mut Vec<String>) {
-    if MAX_EXPR_NODE_DEPTH.exceeded(depth) {
-        return;
-    }
-    let mut operand = |expr: &ExprNode| always_substituted(expr, config, depth + 1, scripts);
-    match expr {
-        ExprNode::Binary { op, left, right } => {
-            operand(left);
-            if !matches!(op, BinOp::And | BinOp::WordAnd | BinOp::Or | BinOp::WordOr) {
-                operand(right);
+/// Whether evaluating an expression evaluates one of its operands.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reached {
+    Always,
+    Maybe,
+    Never,
+}
+
+/// Finds the bracketed scripts of an expression.
+struct Substituted {
+    config: LexerConfig,
+    policy: FoldPolicy,
+}
+
+impl Substituted {
+    /// Add the scripts of `expr`, itself `reached`, in the order they are
+    /// written. Answers its truth if that is `wanted` and constant.
+    fn visit(
+        &self,
+        expr: &ExprNode,
+        reached: Reached,
+        wanted: bool,
+        depth: u32,
+        scripts: &mut Vec<(String, Reached)>,
+    ) -> Option<bool> {
+        if MAX_EXPR_NODE_DEPTH.exceeded(depth) {
+            return None;
+        }
+        // An operand is evaluated if `chosen`, or perhaps if that is unknown.
+        let given = |chosen: Option<bool>| match chosen {
+            Some(true) => reached,
+            Some(false) => Reached::Never,
+            None if reached == Reached::Never => Reached::Never,
+            None => Reached::Maybe,
+        };
+        let mut operand = |expr: &ExprNode, reached, wanted| {
+            self.visit(expr, reached, wanted, depth + 1, scripts)
+        };
+        match expr {
+            ExprNode::Unary {
+                op: UnaryOp::Not | UnaryOp::WordNot,
+                operand: inner,
+            } => return operand(inner, reached, wanted).map(|truth| !truth),
+            ExprNode::Binary {
+                op: op @ (BinOp::And | BinOp::WordAnd | BinOp::Or | BinOp::WordOr),
+                left,
+                right,
+            } => {
+                let settles = matches!(op, BinOp::Or | BinOp::WordOr);
+                let left = operand(left, reached, true);
+                let right = operand(right, given(left.map(|left| left != settles)), wanted);
+                return left.and_then(|left| if left == settles { Some(left) } else { right });
             }
-        }
-        ExprNode::Unary { operand: inner, .. } => operand(inner),
-        ExprNode::Ternary { condition, .. } => operand(condition),
-        ExprNode::Call { args, .. } => args.iter().for_each(operand),
-        ExprNode::Command { text, .. } => {
-            scripts.extend(command_subst_texts_with_config(text, config));
-        }
-        ExprNode::String { text, .. } => {
-            if let Some(body) = quoted_string_body(text) {
-                scripts.extend(command_subst_texts_with_config(body, config));
+            ExprNode::Ternary {
+                condition,
+                true_branch,
+                false_branch,
+            } => {
+                let met = operand(condition, reached, true);
+                let yes = operand(true_branch, given(met), wanted);
+                let no = operand(false_branch, given(met.map(|met| !met)), wanted);
+                return met.and_then(|met| if met { yes } else { no });
             }
+            ExprNode::Binary { left, right, .. } => {
+                operand(left, reached, false);
+                operand(right, reached, false);
+            }
+            ExprNode::Unary { operand: inner, .. } => {
+                operand(inner, reached, false);
+            }
+            ExprNode::Call { args, .. } => {
+                for arg in args {
+                    operand(arg, reached, false);
+                }
+            }
+            ExprNode::Command { text, .. } => {
+                let texts = command_subst_texts_with_config(text, self.config);
+                scripts.extend(texts.into_iter().map(|text| (text, reached)));
+            }
+            ExprNode::String { text, .. } => {
+                if let Some(body) = quoted_string_body(text) {
+                    let texts = command_subst_texts_with_config(body, self.config);
+                    scripts.extend(texts.into_iter().map(|text| (text, reached)));
+                }
+            }
+            _ => {}
         }
-        _ => {}
+        wanted
+            .then(|| constant_condition(expr, self.policy))
+            .flatten()
     }
 }
 

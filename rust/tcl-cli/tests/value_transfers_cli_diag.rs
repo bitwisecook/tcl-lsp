@@ -2290,6 +2290,19 @@ fn w210_a_bracketed_script_runs_with_its_command_3144() {
         ("TC c [info exists x]; expr {1 + [TC c 1]}", true),
         ("TC c [info exists x]; if {[TC c 1]} {}", true),
         ("TC c [info exists x]; expr {0 && [TC c 1]}", false),
+        (
+            "TC c [info exists x]; expr {(0 && [TC c 1]) || [TC c 1]}",
+            true,
+        ),
+        (
+            "TC c 1; if {1} {} elseif {[TC c [info exists ::x]]} {}",
+            true,
+        ),
+        ("TC c 1; expr {1 ? 5 : [TC c [info exists ::x]]}", true),
+        (
+            "TC c [info exists x]; if {[info exists q]} {} elseif {[TC c 1]} {}",
+            false,
+        ),
         ("TC c [info exists x]; set i {[unset x]}", false),
         (
             "TC c [info exists x]; expr {[info exists q] ? [unset x] : 1}",
