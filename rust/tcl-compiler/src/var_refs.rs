@@ -1228,6 +1228,14 @@ mod tests {
     }
 
     #[test]
+    fn a_command_in_a_deeply_nested_index_is_still_reported() {
+        let depth = 100_000;
+        let text = format!("{}[incr n]{}", "$a(".repeat(depth), ")".repeat(depth));
+        let texts = command_subst_texts_cfg(&text);
+        assert!(texts.iter().any(|text| text.contains("incr n")));
+    }
+
+    #[test]
     fn scan_var_ref_forms_keeps_array_index() {
         // Unlike the name scanner, forms preserve the `(idx)` suffix.
         assert_eq!(scan_var_ref_forms_cfg("$a(k)"), vec!["a(k)".to_owned()]);

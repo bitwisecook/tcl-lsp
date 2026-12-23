@@ -2149,7 +2149,8 @@ fn invoked_word_surfaces<'a>(
     args.iter()
         .enumerate()
         .filter(move |(idx, _)| {
-            !structural.contains(idx) && (templates || !braced.contains(idx) || evaluated.contains(idx))
+            !structural.contains(idx)
+                && (templates || !braced.contains(idx) || evaluated.contains(idx))
         })
         .map(|(_, arg)| arg.as_str())
 }
