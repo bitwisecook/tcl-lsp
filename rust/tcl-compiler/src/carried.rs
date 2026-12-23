@@ -149,7 +149,7 @@ mod tests {
             ("proc p {} {eval [list puts a]}", "eval [list puts a]", 1),
             (
                 "proc h {b} {uplevel 1 $b}\nproc p {} {h {puts $x}}",
-                "h {puts $x",
+                "h {puts $x}",
                 1,
             ),
             ("proc h {} {uplevel 1 {puts $x}}\nproc p {} {h}", "h", 1),
