@@ -36,6 +36,7 @@
 //!
 //! Semantics follow tclsh 9.0.
 
+use tcl_dialect::TclVersion;
 use tcl_runtime_api::{
     ArrayElementRead, ArrayInvalidation, ArrayReadMiss, ArrayTarget, Frames, VarStore,
     VarUnsetError,
@@ -59,6 +60,144 @@ pub fn default_option(word: &[u8]) -> Result<&'static str, CmdError> {
     OPTIONS
         .index_of_cmd(word)
         .map(|index| OPTIONS.names()[index])
+}
+
+/// Tcl 8.4 and 8.5 run the array trace before a member checks its argument
+/// count.
+#[must_use]
+pub fn traces_before_arity(release: TclVersion) -> bool {
+    !release.has_array_ensemble()
+}
+
+/// The message and code of an `array set` whose target cannot be an array,
+/// raised before the list is read, or `None` when it can. `namespace_exists`
+/// says whether the namespace a variable name would live in exists. A compiled
+/// command `linked` the variable to a local first, unless its list is empty.
+#[must_use]
+pub fn set_target_error_bytes(
+    name: &[u8],
+    linked: bool,
+    release: TclVersion,
+    namespace_exists: impl FnOnce(&[u8]) -> bool,
+) -> Option<(Vec<u8>, Vec<u8>)> {
+    let element = tcl_syntax::naming::split_element_ref_bytes(name);
+    let base = element.map_or(name, |(base, _)| base);
+    // Tcl 8.4 rejects an element name without looking its array up.
+    let unresolved = element.is_some() && release < TclVersion::V8_5;
+    let (base, key, miss) = if !unresolved && !namespace_exists(base) {
+        (base, element.map(|(_, key)| key), VarMiss::ParentNamespace)
+    } else if element.is_some() {
+        (name, None, VarMiss::NotArray)
+    } else {
+        return None;
+    };
+    let (mut message, code) =
+        CmdError::variable_bytes(VarOp::Set, base, key, miss, VarLookup::Name);
+    if linked && element.is_none() {
+        message.splice(..b"can't set".len(), *b"can't access");
+    }
+    Some((message, code))
+}
+
+/// [`set_target_error_bytes`] for a name that is text.
+#[must_use]
+pub fn set_target_error(
+    name: &str,
+    linked: bool,
+    release: TclVersion,
+    namespace_exists: impl FnOnce(&str) -> bool,
+) -> Option<CmdError> {
+    let base = tcl_syntax::naming::split_element_ref(name).map_or(name, |(base, _)| base);
+    let (message, code) =
+        set_target_error_bytes(name.as_bytes(), linked, release, |_| namespace_exists(base))?;
+    let text = |bytes: Vec<u8>| String::from_utf8_lossy(&bytes).into_owned();
+    Some(CmdError::with_error_code(text(message), text(code)))
+}
+
+/// The operands C prints after the command words of an `array` member called
+/// with `count` arguments, or `None` when `release` accepts that many.
+#[must_use]
+pub fn arity_error(member: &str, count: usize, release: TclVersion) -> Option<&'static str> {
+    let (least, most) = match member {
+        // Tcl 8.4 and 8.5 ignore surplus arguments.
+        "statistics" if release < TclVersion::V8_6 => (1, usize::MAX),
+        "exists" | "size" | "startsearch" | "statistics" => (1, 1),
+        "names" | "get" | "unset" => (1, 2),
+        "set" | "anymore" | "donesearch" | "nextelement" => (2, 2),
+        "for" => (3, 3),
+        "default" => (2, 3),
+        _ => return None,
+    };
+    (!(least..=most).contains(&count)).then(|| operands(member))
+}
+
+fn operands(member: &str) -> &'static str {
+    match member {
+        "names" => "arrayName ?mode? ?pattern?",
+        "get" | "unset" => "arrayName ?pattern?",
+        "set" => "arrayName list",
+        "anymore" | "donesearch" | "nextelement" => "arrayName searchId",
+        "for" => "{key value} arrayName script",
+        "default" => "option arrayName ?value?",
+        _ => "arrayName",
+    }
+}
+
+/// As [`arity_error`] for the resolved `option` of `array default`, which C
+/// checks after the array trace. `values` counts the words after the name.
+#[must_use]
+pub fn default_arity_error(option: &str, values: usize) -> Option<&'static str> {
+    match option {
+        "set" => (values != 1).then_some("set arrayName value"),
+        "get" => (values != 0).then_some("get arrayName"),
+        "exists" => (values != 0).then_some("exists arrayName"),
+        _ => (values != 0).then_some("unset arrayName"),
+    }
+}
+
+/// The argument-count error of an `array` member the script called as
+/// `invoked`, such as `array set` or `::tcl::array::set`.
+#[must_use]
+pub fn wrong_args(invoked: &str, operands: &str) -> CmdError {
+    CmdError::wrong_args(&format!("{invoked} {operands}"))
+}
+
+/// The index in `members` of the member word of `array`, called as `invoked` with `args` after
+/// it. `array` is an ensemble from Tcl 8.6 and an option table before.
+///
+/// # Errors
+///
+/// The release's argument-count or lookup error.
+pub fn resolve_member<T: AsRef<[u8]>>(
+    members: &[T],
+    invoked: &str,
+    word: Option<&[u8]>,
+    args: usize,
+    release: TclVersion,
+) -> Result<usize, CmdError> {
+    if !release.has_array_ensemble() {
+        return match word {
+            Some(word) if args >= 2 => crate::prefix::OptionTable::abbreviating("option", members)
+                .index_of_in(word, release),
+            _ => Err(wrong_args(invoked, "option arrayName ?arg ...?")),
+        };
+    }
+    let Some(word) = word else {
+        return Err(wrong_args(invoked, "subcommand ?arg ...?"));
+    };
+    crate::ensemble::resolve_subcommand(members, word, true).ok_or_else(|| {
+        let message =
+            crate::ensemble::unknown_subcommand_message(members, word, true, b"::tcl::array");
+        CmdError::with_error_code(
+            String::from_utf8_lossy(&message).into_owned(),
+            tcl_syntax::list::join_list([
+                "TCL",
+                "LOOKUP",
+                "SUBCOMMAND",
+                &String::from_utf8_lossy(word),
+            ]),
+        )
+    })
 }
 
 /// Dispatch an `array` subcommand handled by the shared core. `rest` is the
@@ -135,7 +274,7 @@ where
                     ops.new_bool(ops.array_keys_at(&target).is_some()),
                 ))
             }
-            _ => Err(CmdError::wrong_args("array exists arrayName")),
+            _ => Err(wrong_args("array exists", operands(sub))),
         }),
         "size" => Some(match rest {
             [n] => {
@@ -146,22 +285,22 @@ where
                     ops.new_int(i64::try_from(count).unwrap_or(i64::MAX)),
                 ))
             }
-            _ => Err(CmdError::wrong_args("array size arrayName")),
+            _ => Err(wrong_args("array size", operands(sub))),
         }),
         "names" => Some(match rest {
             [n] => Ok(ArrayCommandResult::plain(names(ops, n, None, located))),
             [n, p] => Ok(ArrayCommandResult::plain(names(ops, n, Some(p), located))),
-            _ => Err(CmdError::wrong_args("array names arrayName ?pattern?")),
+            _ => Err(wrong_args("array names", operands(sub))),
         }),
         "get" => Some(match rest {
             [n] => get(ops, n, None, located),
             [n, p] => get(ops, n, Some(p), located),
-            _ => Err(CmdError::wrong_args("array get arrayName ?pattern?")),
+            _ => Err(wrong_args("array get", operands(sub))),
         }),
         "unset" => Some(match rest {
             [n] => unset(ops, n, None, located).map(ArrayCommandResult::plain),
             [n, p] => unset(ops, n, Some(p), located).map(ArrayCommandResult::plain),
-            _ => Err(CmdError::wrong_args("array unset arrayName ?pattern?")),
+            _ => Err(wrong_args("array unset", operands(sub))),
         }),
         _ => None,
     }

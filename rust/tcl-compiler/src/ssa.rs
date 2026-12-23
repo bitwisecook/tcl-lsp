@@ -50,6 +50,7 @@ use tcl_registry::CommandRegistry;
 
 use crate::cfg::{self, BlockId};
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
+use crate::script_mentions::ScriptMentions;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 /// SSA version number — each definition of a variable gets a unique version.
@@ -1484,6 +1485,9 @@ fn nonlocal_names_and_defsites(
     );
     let mut nonlocal_names: FxHashSet<String> = FxHashSet::default();
     let mut defsites: FxHashMap<String, FxHashSet<BlockId>> = FxHashMap::default();
+    // Each script the CFG does not lower, with the names its block defines
+    // before it.
+    let mut scripts: Vec<(ScriptMentions, FxHashSet<String>)> = Vec::new();
 
     for bn in reachable {
         let Some(block) = func.blocks.get(bn) else {
@@ -1507,6 +1511,10 @@ fn nonlocal_names_and_defsites(
                 if !defined_here.contains(&u) {
                     nonlocal_names.insert(u);
                 }
+            }
+            let mentions = ScriptMentions::of_statement(stmt, registry);
+            if !mentions.is_empty() {
+                scripts.push((mentions, defined_here.clone()));
             }
             for var in expand_defs(&all_defs, elems) {
                 defsites.entry(var.clone()).or_default().insert(*bn);
@@ -1540,6 +1548,18 @@ fn nonlocal_names_and_defsites(
                 nonlocal_names.insert(u);
             }
         }
+        let mentions = ScriptMentions::of_terminator(block.terminator.as_ref(), registry);
+        if !mentions.is_empty() {
+            scripts.push((mentions, defined_here));
+        }
+    }
+    for (mentions, defined_before) in scripts {
+        nonlocal_names.extend(
+            mentions
+                .among(defsites.keys().map(String::as_str))
+                .into_iter()
+                .filter(|name| !defined_before.contains(name)),
+        );
     }
     (nonlocal_names, defsites)
 }
@@ -3293,6 +3313,16 @@ impl RenameWalk {
             .unwrap_or(0)
     }
 
+    /// The names with a live version that `mentions` may read.
+    fn mentioned(&self, mentions: &ScriptMentions) -> BTreeSet<String> {
+        mentions.among(
+            self.stacks
+                .iter()
+                .filter(|(_, versions)| !versions.is_empty())
+                .map(|(name, _)| name.as_str()),
+        )
+    }
+
     /// Allocate a fresh version for `var` and push it onto its live stack.
     fn push_new(&mut self, var: &str) -> Version {
         let vn = self.version_counter.get(var).copied().unwrap_or(0) + 1;
@@ -3374,6 +3404,14 @@ impl RenameWalk {
         // value alone. (The base refresh of an element write is also a may-def,
         // but reads nothing — an extra base use would make dead-store analysis
         // see every element write as an observation of the whole array.)
+        for var in self.mentioned(&ScriptMentions::of_statement(stmt, registry)) {
+            let version = self.top(&var);
+            let symbol = self.interner.intern(&var);
+            if let std::collections::hash_map::Entry::Vacant(slot) = uses_map.entry(symbol) {
+                slot.insert(version);
+                quoted_uses.insert(symbol);
+            }
+        }
         for var in expanded
             .iter()
             .filter(|v| !direct_defs.contains(v) && v.contains('('))

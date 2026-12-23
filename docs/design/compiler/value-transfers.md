@@ -1571,8 +1571,7 @@ the existence rung computes as it sweeps.
   keeps its `incr n`, and `collect_rmw_hidden_reads` keeps only the
   names the SSA does not record. A read inside a script of known text that a
   substitution runs in this frame (`[eval {info exists x}]`) is recorded by
-  name; one in an `uplevel 0` statement's body is not, for existence and
-  value reads alike.
+  name.
 - **I230 and O101**: the existence branch fact is an ordinary
   `ConstantBranch` with applied reachability.
 - **S100** (`shimmer/`): an unbind is not a typed value, so a phi that

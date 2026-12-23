@@ -31,9 +31,10 @@
 //! definitions (LHS) and uses (incoming edges from predecessor
 //! blocks).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::cfg::{Function as CfgFunction, Terminator};
+use crate::script_mentions::ScriptMentions;
 use crate::ssa::{SsaFunction, UseClass, Version};
 
 /// How a variable definition was produced.
@@ -440,8 +441,9 @@ fn add_terminator_uses(
         &tcl_registry::CommandRegistry,
     ),
 ) {
-    for (var_name, class) in terminator_read_vars(cfg_block.terminator.as_ref(), scanner, registry)
-    {
+    let terminator = cfg_block.terminator.as_ref();
+    let mut read: HashSet<String> = HashSet::new();
+    for (var_name, class) in terminator_read_vars(terminator, scanner, registry) {
         let fanned: Vec<String> = ssa
             .var_names()
             .iter()
@@ -453,6 +455,7 @@ fn add_terminator_uses(
             .cloned()
             .collect();
         for name in std::iter::once(var_name).chain(fanned) {
+            read.insert(name.clone());
             let version = ssa
                 .var_symbol(&name)
                 .and_then(|s| block.exit_versions.get(&s))
@@ -473,6 +476,33 @@ fn add_terminator_uses(
                 },
             );
         }
+    }
+    let live = block
+        .exit_versions
+        .keys()
+        .map(|&symbol| ssa.var_name(symbol));
+    for name in ScriptMentions::of_terminator(terminator, registry).among(live) {
+        if read.contains(&name) {
+            continue;
+        }
+        let version = ssa
+            .var_symbol(&name)
+            .and_then(|symbol| block.exit_versions.get(&symbol))
+            .copied()
+            .unwrap_or(0);
+        add_use(
+            chains,
+            entry_name,
+            (name, version),
+            UseSite {
+                block: block.name.clone(),
+                kind: UseKind::Terminator,
+                statement_index: -1,
+                variable: String::new(),
+                phi_version: 0,
+                class: UseClass::Quoted,
+            },
+        );
     }
 }
 

@@ -22,10 +22,13 @@
 
 mod common;
 
+#[path = "common/reports.rs"]
+mod reports;
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{RELEASES, diagnostics_at, run_tclsh_file, tclshs_from};
+use common::{run_tclsh_file, tclshs_from};
+use reports::{RELEASES, diagnostics_at};
 use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under};
 use std::path::Path;
 
@@ -107,6 +110,28 @@ fn a_nested_script_write_is_seen() {
     ]
     .map(|(body, expected)| (procedure(body), expected.to_owned()));
     assert_rewrites_keep("8.6", &newer);
+}
+
+/// A `catch` in a condition may leave its script before, or without, a write
+/// (#3313).
+#[test]
+fn a_caught_write_in_a_condition_may_not_happen() {
+    let programs = [
+        (
+            "if {[catch {if {[llength {}]} {set n 1}} e]} {puts $e}",
+            "41\n",
+        ),
+        (
+            "if {[catch {error x; if {1} {set n 2}}]} {puts caught}",
+            "caught\n41\n",
+        ),
+        (
+            "if {[catch {if {1} {return [incr n]}} e]} {puts E}",
+            "E\n42\n",
+        ),
+    ]
+    .map(|(body, expected)| (procedure(body), expected.to_owned()));
+    assert_rewrites_keep("8.4", &programs);
 }
 
 /// A procedure or alias with the builtin's name takes the script as data, and
