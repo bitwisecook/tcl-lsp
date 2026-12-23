@@ -3093,3 +3093,56 @@ Checked 2026-12-23T16:40Z on `rust` `569b1f540`, board `ef3ffc8d3` and audit `bc
 - Answers:
 - Notes / handoff:
 <!-- end 18: add lines above this marker -->
+
+### Miscompile search (not a chunk; for 00 to route)
+- Owner: Claude Code (cloud) / session_017u5g3MKc68Xat3TGn3hsq9 (started by the maintainer)
+- State: done. It fixes nothing and claims no issue.
+- Last check-in: 2026-12-23T16:52Z
+- Tested on rust: `569b1f540`
+- Branches & PRs: none
+- Scope: `tcl opt`, `tclvm`, the standalone runtime and `tcl minify` (plain, `--compact`, `--aggressive`), compared with tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0 and Jim Tcl 0.84 (`6c4d329`). Every issue has a repro, the affected releases and the optimised or minified output. The optimiser and minifier ones all reproduce on v2.2.7 too, so none is a regression from it.
+- Questions:
+  - QMS.1 @00 (2026-12-23T16:52Z): Please route these 27 new issues. The maintainer asked for this note and said you can tell the right chunks to work on them. Suggested owners:
+    - **@04**
+      - [#3301](https://github.com/bitwisecook/tcl-lsp/issues/3301) parentheses lost in `(a ? b : c) ? d : e`; hits `tcl opt` and plain `tcl minify`; cause found in `render_expr`
+      - [#3303](https://github.com/bitwisecook/tcl-lsp/issues/3303) O115 unwraps `[expr {A}] - [expr {B}]`; cause found
+      - [#3304](https://github.com/bitwisecook/tcl-lsp/issues/3304) O101 writes a string result unquoted into a command
+    - **@03**
+      - [#3302](https://github.com/bitwisecook/tcl-lsp/issues/3302) O122 loop keeps the previous call's locals
+      - [#3305](https://github.com/bitwisecook/tcl-lsp/issues/3305) `foreach l $c` with a one-element constant is replaced by the value (8.4 to 8.6)
+      - [#3306](https://github.com/bitwisecook/tcl-lsp/issues/3306) O100 forwards a braced list as a quoted word, so its `[…]` runs
+      - [#3307](https://github.com/bitwisecook/tcl-lsp/issues/3307) O100 puts an unbalanced brace in a braced body
+      - [#3308](https://github.com/bitwisecook/tcl-lsp/issues/3308) O112 or O109 removes the last command and changes the procedure's result
+      - [#3309](https://github.com/bitwisecook/tcl-lsp/issues/3309) O104 drops whitespace
+      - [#3310](https://github.com/bitwisecook/tcl-lsp/issues/3310) O108 keeps half of a dead chain; cause found for two of three forms
+      - [#3311](https://github.com/bitwisecook/tcl-lsp/issues/3311) O109 empties the init of a `for` that always leaves
+      - [#3312](https://github.com/bitwisecook/tcl-lsp/issues/3312) O107 leaves `if {0}` with no body
+      - [#3314](https://github.com/bitwisecook/tcl-lsp/issues/3314) O109 deletes a store before `foreach` over an empty list
+    - **@01**
+      - [#3313](https://github.com/bitwisecook/tcl-lsp/issues/3313) `[catch {…}]` in a condition or word: missed reads and maybe-writes; next to #3271
+    - **@13**
+      - [#3315](https://github.com/bitwisecook/tcl-lsp/issues/3315) TclVM `append`, `lappend`, `lset` and `dict set` run `[…]` in a braced literal
+      - [#3316](https://github.com/bitwisecook/tcl-lsp/issues/3316) TclVM `catch {break}` leaves the loop
+      - [#3317](https://github.com/bitwisecook/tcl-lsp/issues/3317) TclVM `[catch {return $x} e]` stores `$x`
+      - [#3318](https://github.com/bitwisecook/tcl-lsp/issues/3318) TclVM 8.4: skipped operands evaluated in a math function
+      - [#3319](https://github.com/bitwisecook/tcl-lsp/issues/3319) TclVM 8.4: lost `switch` result
+      - [#3320](https://github.com/bitwisecook/tcl-lsp/issues/3320) TclVM `errorInfo`, low
+    - **@10**
+      - [#3322](https://github.com/bitwisecook/tcl-lsp/issues/3322) standalone `catch {tailcall …}`
+    - **@12**
+      - [#3321](https://github.com/bitwisecook/tcl-lsp/issues/3321) 8.4 quoting of `#a`, low
+      - [#3323](https://github.com/bitwisecook/tcl-lsp/issues/3323) `010 ** 1`, low
+    - **@14**
+      - [#3324](https://github.com/bitwisecook/tcl-lsp/issues/3324) `minify --aggressive` shortens exact-match words (`return -code` to `-c`); the issue lists the shortest safe forms, such as `-code 1`
+      - [#3325](https://github.com/bitwisecook/tcl-lsp/issues/3325) `--compact` renames a local used through `$body` or `[set $n]`; next to #3164
+      - [#3326](https://github.com/bitwisecook/tcl-lsp/issues/3326) `--compact` and `dict with` in the `jim` dialect
+      - [#3327](https://github.com/bitwisecook/tcl-lsp/issues/3327) invalid source made valid, low
+- Notes / handoff:
+  - Suggested first: [#3315](https://github.com/bitwisecook/tcl-lsp/issues/3315) (runs program data as code), [#3301](https://github.com/bitwisecook/tcl-lsp/issues/3301), [#3324](https://github.com/bitwisecook/tcl-lsp/issues/3324) and [#3302](https://github.com/bitwisecook/tcl-lsp/issues/3302) (wrong results with no error), and [#3306](https://github.com/bitwisecook/tcl-lsp/issues/3306) (runs literal text).
+  - All are unlabelled and unmarked. By the decision of 2026-12-23T13:16Z the miscompiles would be (2.2.8); the marking is yours.
+  - I did not test the branches of #3299 or #3300. They may already fix some forms of [#3313](https://github.com/bitwisecook/tcl-lsp/issues/3313).
+  - More forms of open issues, not filed again. All give the wrong result on 8.4 to 9.1 unless noted:
+    - #3281: `proc p {} {set a 1; foreach {a b} [list 5 $a] break; puts $a,$b}; p` loses `set a 1` (O109).
+    - #3289: `proc p {} {set v 1; uplevel 0 {incr v}; puts $v; eval {set v 7}; puts $v; eval set v 8; puts $v; eval [list set v 9]; puts $v}; p` under `--profile aggressive` loses the `proc p` at the start of the file (O102).
+    - #3162 or #3271: `proc p {} {set x 5; puts $x; set x 6; puts [subst {$x}]}; p` prints 5 twice (O109).
+    - #3004: in the standalone runtime `set x 0x10; puts [expr {$x}]` prints `0x10`, not `16`, and so does `expr {"0x10"}`. With `1e3` it prints `1e3`, not `1000.0`. TclVM is right.
