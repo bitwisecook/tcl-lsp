@@ -222,3 +222,23 @@ fn a_dead_store_is_still_reported_beside_a_computed_command() {
         "{found:?}"
     );
 }
+
+/// tclsh reads the escaped `$` when the script runs, so its text is known.
+#[test]
+fn a_quoted_script_with_an_escape_is_read_as_written() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.4",
+            "proc get {} {upvar 1 loc v; return $v}\nproc c {} {set loc 4; if 1 \"set r \\[get\\]\"; return $r}\nputs [c]\n",
+        ),
+        (
+            "8.4",
+            "proc c {} {set loc 4; catch \"set r \\$loc\"; return $r}\nputs [c]\n",
+        ),
+    ]);
+    let report = opt_under(
+        "proc c {b} {set loc 4; if 1 \"puts \\$b\"; return}\nc 1\n",
+        "8.6",
+    );
+    assert!(!report.contains("set loc"), "{report}");
+}
