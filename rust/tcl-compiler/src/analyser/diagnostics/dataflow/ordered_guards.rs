@@ -279,6 +279,8 @@ pub(in crate::analyser::diagnostics) struct GuardCache {
     namespaces: RefCell<FxHashMap<u32, Rc<str>>>,
     /// Whether each offset asked about is in a procedure.
     deferred: RefCell<FxHashMap<u32, bool>>,
+    /// Whether the document may run what the command at each offset defines.
+    called: RefCell<FxHashMap<u32, bool>>,
 }
 
 /// The guards of one document's scripts, indexed on first use.
@@ -609,10 +611,61 @@ impl<'a> Guards<'a> {
         {
             let mut place = 0..;
             found.retain(|&(id, _)| {
-                place.next() >= Some(last) || index.is_deferred(index.definers[id].scope)
+                let (place, scope) = (place.next(), index.definers[id].scope);
+                if index.is_deferred(scope) {
+                    self.may_be_called(scope)
+                } else {
+                    place >= Some(last)
+                }
             });
         }
         found
+    }
+
+    /// Whether `scope` is in a procedure, method or lambda the document may
+    /// run: anything but a procedure whose name it spells nowhere else.
+    fn may_be_called(&self, scope: Option<usize>) -> bool {
+        let index = self.index();
+        let around = std::iter::successors(scope, |&scope| index.scopes[scope].parent);
+        around
+            .map(|scope| index.scopes[scope].command)
+            .all(|command| {
+                *self
+                    .cache
+                    .called
+                    .borrow_mut()
+                    .entry(command.start())
+                    .or_insert_with(|| self.names_elsewhere(command))
+            })
+    }
+
+    /// Whether the document spells the name of the procedure `command` defines
+    /// outside it. True of any other command.
+    fn names_elsewhere(&self, command: Span) -> bool {
+        let index = self.index();
+        let named = index.procedure_tails.iter().find(|(_, ids)| {
+            ids.iter()
+                .any(|&id| index.definers[id].command.start() == command.start())
+        });
+        let Some((name, _)) = named else {
+            return true;
+        };
+        let inside = command.as_range();
+        let part = |byte: Option<&u8>| {
+            byte.is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+        };
+        let source = self.analyser.source.as_bytes();
+        // Tcl runs a procedure of a built-in's name, or `unknown`, unasked.
+        self.registry.get(name).is_some()
+            || self
+                .analyser
+                .source
+                .match_indices(name.as_str())
+                .any(|(at, _)| {
+                    !inside.contains(&at)
+                        && !part(at.checked_sub(1).and_then(|before| source.get(before)))
+                        && !part(source.get(at + name.len()))
+                })
     }
 
     /// Whether the computed name `word` of registration `id` may be

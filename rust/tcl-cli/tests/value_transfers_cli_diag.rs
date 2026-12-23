@@ -2149,6 +2149,21 @@ fn w210_a_constraint_on_a_global_says_nothing_of_a_local_3144() {
 }
 
 #[test]
+fn w210_a_registration_no_call_reaches_is_not_in_force_3144() {
+    let never = "proc never {} {TC c [info exists ::x]}";
+    let cases = [
+        (format!("{never}; TC c 1"), true),
+        (format!("TC c 1; {never}"), true),
+        (format!("namespace eval n {{{never}}}; TC c 1"), true),
+        (format!("{never}; TC c 1; never"), false),
+        (format!("{never}; proc q {{}} {{never}}; TC c 1; q"), false),
+        (format!("{never}; set cmd never; TC c 1; $cmd"), false),
+        (format!("{never}; never"), false),
+    ];
+    check_w210(&cases.map(|(setup, warns)| guarded_after(&setup, warns)));
+}
+
+#[test]
 fn w210_only_what_a_removal_names_is_removed_3144() {
     let cases = [
         ("TC c [info exists x]; array unset a x", false),
