@@ -1,0 +1,6 @@
+916 files 1827 same of 1832 timeouts 0
+('samples/diagnostics/W306_regexp_substitution/example.tcl', 'opt', False, False)
+('tmp/tcllib-2.0/modules/math/decimal.tcl', 'opt', False, False)
+('tmp/tcllib-2.0/modules/math/exponential.tcl', 'opt', False, False)
+('tmp/tcllib-2.0/modules/math/pdf_stat.tcl', 'opt', False, False)
+('tmp/tcllib-2.0/modules/profiler/profiler.tcl', 'opt', False, False)

@@ -2755,9 +2755,9 @@
     "note": "PR #3241 merged at `rust` `96d9e27293503f7c01ac3785a37a49cd3b3d7d9e`. Clean merge build: 1,520 of 1,630 replay rows match on five pinned Tcl releases (974 before #3230 and #3229), none worse; the rest are #3235 to #3240, including the recorded Tcl 8.4 O119 rows (#3240). W210 controls unchanged under `tcl_probe.py --require-fresh`. [Receipts](notes/3229/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3229#issuecomment-7968486748). Issue closed."
   },
   "3235": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3235)"
+    "note": "PR #3246 merged at `rust` `2b439dc6f7688904c685c7782d0571fcb7467b71`. Clean merge build: 390 of 410 replay rows match on five pinned Tcl releases (156 before), and 1,554 of 1,630 for #3230 and #3229 (1,520 before), none worse; the rest are #3162 and #3236 to #3240. Fixes wrong results in optimised tcllib `math::special` and `math::decimal`. W210 controls unchanged under `tcl_probe.py --require-fresh`. [Receipts](notes/3235/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3235#issuecomment-7976962110). Issue closed."
   },
   "3236": {
     "status": "reproduced",
@@ -2783,5 +2783,10 @@
     "status": "reproduced",
     "owner": "2.2.8 chunk 03",
     "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3240)"
+  },
+  "3244": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 03",
+    "note": "Reproduced on `rust` `96d9e2729` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3244)"
   }
 }

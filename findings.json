@@ -2924,9 +2924,9 @@
   {
     "key": "C356",
     "github_issue": 3235,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O125 sinks a store past a later [incr n] in a while condition, a set value or a catch body",
-    "evidence": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3235)"
+    "evidence": "PR #3246 merged at `rust` `2b439dc6f7688904c685c7782d0571fcb7467b71`. Clean merge build: 390 of 410 replay rows match on five pinned Tcl releases (156 before), and 1,554 of 1,630 for #3230 and #3229 (1,520 before), none worse; the rest are #3162 and #3236 to #3240. Fixes wrong results in optimised tcllib `math::special` and `math::decimal`. W210 controls unchanged under `tcl_probe.py --require-fresh`. [Receipts](notes/3235/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3235#issuecomment-7976962110). Issue closed."
   },
   {
     "key": "C357",
@@ -2962,5 +2962,12 @@
     "status": "reproduced",
     "title": "O119 foreach packing changes incr overflow on Tcl 8.4",
     "evidence": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3240)"
+  },
+  {
+    "key": "C362",
+    "github_issue": 3244,
+    "status": "reproduced",
+    "title": "O109 deletes a store a switch arm reads by name when another read is $name",
+    "evidence": "Reproduced on `rust` `96d9e2729` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3244)"
   }
 ]

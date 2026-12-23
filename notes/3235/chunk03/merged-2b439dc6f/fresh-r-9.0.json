@@ -1,0 +1,38 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/home/user/merged-3235/target/ci/tcl",
+    "mtime": "2026-12-23T02:44:49Z",
+    "stale": false,
+    "newest_source": "specs/upf.tclspec",
+    "newest_source_mtime": "2026-12-23T02:35:18Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl9.0",
+      "command": "/home/user/merged-3235/target/ci/tcl diag --json --dialect tcl9.0 /tmp/claude-0/s/054335200927/scratchpad/w/r.tcl",
+      "exit_code": 0,
+      "files": [
+        "/tmp/claude-0/s/054335200927/scratchpad/w/r.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [],
+  "summary": [
+    {
+      "file": "/tmp/claude-0/s/054335200927/scratchpad/w/r.tcl",
+      "dialect": "tcl9.0",
+      "exit_code": 0,
+      "diagnostics": 0,
+      "suppressed": 0,
+      "shown_after_filter": 0
+    }
+  ],
+  "oracle": []
+}
