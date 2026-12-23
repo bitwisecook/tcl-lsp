@@ -3109,5 +3109,26 @@
     "status": "reproduced",
     "title": "Miscompile and false W220: a variable read in the array index of a `return` value is not counted as read",
     "evidence": "Filed by chunk 02 from the independent review of #3295. Miscompiles when unreachable code after the `return` returns the same variable (O109), also in v2.2.7; otherwise a wrong hint. Milestone asked in Q02.17. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3337)"
+  },
+  {
+    "key": "C383",
+    "github_issue": 3281,
+    "status": "verified complete",
+    "title": "Miscompile: a store is deleted when its only reader is a command that also writes the variable",
+    "evidence": "PR #3300 merged at `rust` `d359562a54b4cf66cd9e559d74f684b4546d2a7f`. Clean merge build: 960 of 960 replay rows of 96 programs match on five pinned Tcl releases, and no row of the #3244, #3087, #3235, #3230 and #3229 programs is worse. W210 checked under `tcl_probe.py --require-fresh`. [Receipts](notes/3281/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3281#issuecomment-8005519895). Issue closed."
+  },
+  {
+    "key": "C384",
+    "github_issue": 3328,
+    "status": "reproduced",
+    "title": "Miscompile: O119 loses the value of a script that ends in packed `set` statements",
+    "evidence": "Filed by chunk 03. Also on `rust` `c70ddb11b`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3328)"
+  },
+  {
+    "key": "C385",
+    "github_issue": 3367,
+    "status": "reproduced",
+    "title": "Miscompile: O115 unwraps an unbraced `[expr $c]`, so the text in `c` is no longer evaluated",
+    "evidence": "Filed by chunk 03. Also on `rust` `c70ddb11b`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3367)"
   }
 ]

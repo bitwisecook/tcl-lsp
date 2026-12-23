@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**440 of 519 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 444 findings.
+**440 of 519 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 447 findings.
 
 0 issues have no individual review yet. 76 issues assigned here were open at the latest GitHub check.
 
@@ -482,6 +482,9 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C380 tcl opt forwards a stale value past a command substitution in an array index. [Issue #3295](https://github.com/bitwisecook/tcl-lsp/issues/3295). Filed by chunk 02 with pinned Tcl results. Miscompile, also in v2.2.7. (2.2.8), chunk 02 (A00.98). Fix on `claude/2.2.8-02-3295-array-index`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3295)
 - [reproduced] C381 Miscompile: O100 forwards a quoted `foreach` list that opens on a brace as literal text. [Issue #3336](https://github.com/bitwisecook/tcl-lsp/issues/3336). Filed by chunk 02 from the independent review of #3295. Miscompile, also in v2.2.7. (2.2.8), chunk 04 with #3306 (A00.107). [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3336)
 - [reproduced] C382 Miscompile and false W220: a variable read in the array index of a `return` value is not counted as read. [Issue #3337](https://github.com/bitwisecook/tcl-lsp/issues/3337). Filed by chunk 02 from the independent review of #3295. Miscompiles when unreachable code after the `return` returns the same variable (O109), also in v2.2.7; otherwise a wrong hint. Milestone asked in Q02.17. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3337)
+- [verified complete] C383 Miscompile: a store is deleted when its only reader is a command that also writes the variable. [Issue #3281](https://github.com/bitwisecook/tcl-lsp/issues/3281). PR #3300 merged at `rust` `d359562a54b4cf66cd9e559d74f684b4546d2a7f`. Clean merge build: 960 of 960 replay rows of 96 programs match on five pinned Tcl releases, and no row of the #3244, #3087, #3235, #3230 and #3229 programs is worse. W210 checked under `tcl_probe.py --require-fresh`. [Receipts](notes/3281/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3281#issuecomment-8005519895). Issue closed.
+- [reproduced] C384 Miscompile: O119 loses the value of a script that ends in packed `set` statements. [Issue #3328](https://github.com/bitwisecook/tcl-lsp/issues/3328). Filed by chunk 03. Also on `rust` `c70ddb11b`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3328)
+- [reproduced] C385 Miscompile: O115 unwraps an unbraced `[expr $c]`, so the text in `c` is no longer evaluated. [Issue #3367](https://github.com/bitwisecook/tcl-lsp/issues/3367). Filed by chunk 03. Also on `rust` `c70ddb11b`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3367)
 
 ## Added since the initial inventory (148)
 
