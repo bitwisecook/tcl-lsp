@@ -552,6 +552,38 @@ fn a_store_stays_for_a_command_that_reads_and_writes_its_variable() {
     }
 }
 
+/// Every read in a `return` value keeps its store: one in an array index, in
+/// quotes that open on a brace, or in an expression a nested command takes
+/// (#3337, #3368).
+#[test]
+fn a_read_in_a_return_value_keeps_its_store_3368() {
+    for value in [
+        "$a($k)",
+        "\"v$a($k)\"",
+        "$a($b($k))",
+        "$a([string length $k])",
+        "$a([expr {$k}])",
+        "\"{$k}\"",
+        "\"{$a($k)}\"",
+        "[string length $a($k)]",
+        "[g [expr {$k + 1}]]",
+        "[format %d [expr {$k + 1}]]",
+        "\"v[expr {$k + 1}]\"",
+        "[g [format %d [expr {$k + 1}]]]",
+    ] {
+        for body in [
+            format!("if {{$k <= 0}} {{return $k}}; set k 1; return {value}"),
+            format!("set k 1; return {value}\nreturn $k"),
+        ] {
+            let source = format!(
+                "array set a {{1 one 3 three}}\narray set b {{1 1}}\nproc g x {{return $x}}\n\
+                 proc p k {{global a b; {body}}}\nputs [p 3]\n"
+            );
+            rewrites_that_behave_alike(&source, &[]);
+        }
+    }
+}
+
 /// #3087: O125 moves no store past a write in a substitution, to the store's
 /// variable in a nested decision's header or to a variable its value reads.
 #[test]

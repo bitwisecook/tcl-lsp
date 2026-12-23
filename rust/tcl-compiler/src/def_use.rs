@@ -383,6 +383,17 @@ fn terminator_read_vars(
                         }),
                 );
             }
+            // A braced expression of a nested command (`[f [expr {$x}]]`) runs
+            // in this frame. A guard in it may skip the read, so it keeps the
+            // store and claims no more.
+            if let Some(v) = value.as_deref().filter(|_| !*braced) {
+                let calls = crate::word_subst::lifted_calls_in_value(v, scanner.lexer_config());
+                for (_, nested) in crate::ssa::word_expressions(calls, registry) {
+                    for name in scanner.scan_expression(&nested, registry) {
+                        set.entry(name).or_insert(UseClass::Quoted);
+                    }
+                }
+            }
             if let Some(e) = expr {
                 set.extend(
                     scanner
@@ -764,6 +775,6 @@ mod tests {
         // Tcl reads the element of the empty-named array, so its index too.
         let mut tcl: Vec<&str> = tcl.iter().map(|(name, _)| name.as_str()).collect();
         tcl.sort_unstable();
-        assert_eq!(tcl, ["($a)", "a"]);
+        assert_eq!(tcl, ["", "a"]);
     }
 }

@@ -262,6 +262,19 @@ fn collect_surface_text(
         Provenance::Opaque
     };
     let base = base.unwrap_or(0);
+    if surface.is_none() {
+        let map = tcl_lexer::SourceMap::new(text);
+        for token in tokens
+            .iter()
+            .filter(|token| token.kind == tcl_lexer::TokenType::Var)
+        {
+            if !map.text(token.span).starts_with("${")
+                && let Some((_, index)) = crate::naming::split_element_ref(map.token_text(*token))
+            {
+                collect_surface_text(index, None, config, None, depth + 1, out);
+            }
+        }
+    }
     for token in tokens
         .iter()
         .filter(|token| token.kind == tcl_lexer::TokenType::Cmd)
