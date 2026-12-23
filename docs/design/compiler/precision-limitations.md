@@ -163,23 +163,21 @@ The following positions can leave reads or writes unrecorded and produce
 an incorrect rewrite. The examples below reproduce under `tclsh` 9.0.4;
 each comparison describes the original and optimised program's output:
 
-- **Some script bodies nested in a substitution** (#2323) —
-  `set x 1; puts [foreach v 1 {incr x}]; puts $x` prints `1` after
-  optimisation where tclsh prints `2`. This does not apply to every nested
-  body: `set x 1; puts [eval {info exists x}]; set x 2` keeps its first
-  store and prints `1` before and after optimisation.
-  A script a substitution runs once, in this frame, whatever it
-  completes with — the protected script of a `catch` and the body of a
-  `try`, which the clause grammar names — is recorded where its text is
-  known, brace-quoted or a quoted word that substitutes nothing
-  (`[catch "incr x"]`): `set x 1; puts [catch {unset x}]` keeps `set x 1`,
-  and `set x 1; set c [catch {incr x}]; if {$x == 2} …` is not decided on
-  the value `x` held before the body. The script stops at its first error,
-  so each place it writes may keep what it held, and the statement reads
-  that as well: `set c old` stays ahead of `set r [catch {lassign {x y z} a
-  b c} m]` where `b` may be an array. A script that is run-time data
-  (`[catch $script]`, `[catch "incr $name"]`) may write any name, so it
-  puts a barrier ahead of the statement, as the statement form does.
+- **A script nested in a substitution that is run-time data** (#2323,
+  #3271) — a script a substitution runs in this frame is recorded where its
+  text is known, brace-quoted or a quoted word that substitutes nothing: the
+  protected script of a `catch`, the body of a `try`, an `if` arm, a loop
+  body, a `switch` arm, `time`, `eval`, `uplevel 0`, and the `[…]` regions of
+  a `subst` template. `set x 1; puts [foreach v 1 {incr x}]; puts $x` keeps
+  its store and prints `2`. Any of the script's commands may be skipped, so
+  each place it writes may keep what it held, and the statement reads that
+  as well: `set c old` stays ahead of `set r [catch {lassign {x y z} a b c}
+  m]` where `b` may be an array. A `catch` or `try` script that is run-time
+  data (`[catch $script]`, `[catch "incr $name"]`) may write any name, so it
+  puts a barrier ahead of the statement, as the statement form does; the
+  dynamic-name scan answers for any other (`[eval $script]`).
+  A name read in a script other than a protected one is live and never read
+  before set, because the script's own command may bind it (`dict with`).
 - **An `uplevel 0 {…}` body** (#2261) — that is the *current* frame, not a
   nested one, so its reads and writes are the caller's, but nothing records
   them:

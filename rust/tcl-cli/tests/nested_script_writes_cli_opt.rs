@@ -1,0 +1,161 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! A builtin reached through a rename, an alias or another builtin's name
+//! What a script inside a command substitution writes (#3271): `tcl opt`
+//! rewrites around `[if 1 {set n 5}]` or `[subst {[incr n]}]` behave alike
+//! under each release's tclsh.
+
+mod common;
+
+#[path = "common/rewrite.rs"]
+mod rewrite;
+
+use common::{RELEASES, diagnostics_at, run_tclsh_file, tclshs_from};
+use rewrite::{rewrite_behaves_alike, rewrite_behaves_alike_under};
+use std::path::Path;
+
+/// Run each program and its full rewrite under every release from `since`
+/// and require the same result, with the paired text as the output.
+fn assert_rewrites_keep(since: &str, programs: &[(String, String)]) {
+    for (series, tclsh) in tclshs_from(since) {
+        for (source, expected) in programs {
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert_eq!(
+                (original.stdout.as_slice(), original.stderr.as_slice()),
+                (expected.as_bytes(), b"".as_slice()),
+                "tclsh{series}: {source}"
+            );
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+}
+
+fn procedure(body: &str) -> String {
+    format!("proc p {{}} {{\nset n 41\n{body}\nputs $n\n}}\np\n")
+}
+
+/// The store before the statement is read, or replaced, by the script.
+#[test]
+fn a_nested_script_write_is_seen() {
+    let scripts = [
+        ("if 1 {@}", 1),
+        ("if 0 {} elseif 1 {@}", 1),
+        ("if 0 {@}", 0),
+        ("foreach i {1 2} {@}", 2),
+        ("foreach i {} {@}", 0),
+        ("for {set i 0} {$i < 2} {incr i} {@}", 2),
+        ("for {@} {0} {} {}", 1),
+        ("while {[incr w] < 3} {@}", 2),
+        ("eval {@}", 1),
+        ("eval @", 1),
+        ("uplevel 0 {@}", 1),
+        ("time {@} 2", 2),
+        ("switch a {b - a {@} default {}}", 1),
+        ("switch -- a b - a {@}", 1),
+        ("subst {<[@]>}", 1),
+        ("subst -nocommands {[@]}", 0),
+        ("if 1 {foreach i 1 {if 1 {@}}}", 1),
+        ("string length [if 1 {@}]", 1),
+        ("foreach i {1 2} {break; @}", 0),
+    ];
+    let mut programs = Vec::new();
+    for (script, times) in scripts {
+        let increment = script.replace('@', "incr n");
+        let expected = format!("{}\n", 41 + times);
+        for host in ["set r [@]", "if {[string length [@]] < 0} {}"] {
+            let set_w = if script.contains(" w]") {
+                "set w 0\n"
+            } else {
+                ""
+            };
+            let body = format!("{set_w}{}", host.replace('@', &increment));
+            programs.push((procedure(&body), expected.clone()));
+        }
+        let overwrite = script.replace('@', "set n 5");
+        let set_w = if script.contains(" w]") {
+            "set w 0\n"
+        } else {
+            ""
+        };
+        programs.push((
+            procedure(&format!("{set_w}set r [{overwrite}]")),
+            if times == 0 { "41\n" } else { "5\n" }.to_owned(),
+        ));
+    }
+    assert_rewrites_keep("8.4", &programs);
+    let newer = [
+        ("set r [lmap i {1 2} {incr n}]", "43\n"),
+        ("set r [try {error x} on error {} {incr n}]", "42\n"),
+        ("set r [try {} finally {incr n}]", "42\n"),
+        ("set d {a 1}; set r [dict for {k v} $d {incr n}]", "42\n"),
+    ]
+    .map(|(body, expected)| (procedure(body), expected.to_owned()));
+    assert_rewrites_keep("8.6", &newer);
+}
+
+/// A procedure or alias with the builtin's name takes the script as data, and
+/// a script that runs in another frame does not write this one.
+#[test]
+fn a_script_that_does_not_run_here_writes_nothing() {
+    let shadows = [
+        "rename eval saved\nproc eval args {return kept}\n",
+        "proc fake args {return kept}\ninterp alias {} eval {} fake\n",
+    ];
+    let mut programs: Vec<_> = shadows
+        .into_iter()
+        .map(|before| {
+            let source = format!("{before}{}", procedure("puts [eval {incr n}]"));
+            (source, "kept\n41\n".to_owned())
+        })
+        .collect();
+    programs.push((
+        procedure("set r [namespace eval other {set n 5}]"),
+        "41\n".to_owned(),
+    ));
+    assert_rewrites_keep("8.4", &programs);
+    let plain = procedure("set r [string length [if 1 {expr {1 + 1}}]]");
+    for (series, tclsh) in tclshs_from("8.4") {
+        let optimised = rewrite_behaves_alike_under(&plain, series, &tclsh, "full");
+        assert!(optimised.contains("puts 41"), "{optimised}");
+    }
+}
+
+/// A name such a script reads is live, never read before set: its own command
+/// may bind it.
+#[test]
+fn a_nested_script_adds_no_read_before_set() {
+    let quiet = [
+        "puts [if 1 {dict with l {set k}}]",
+        "puts [foreach {a b} $l {set a; set b}]",
+        "puts [foreach x $l {switch $x {1 {set z 1} default {set z 3}}; set z}]",
+        "puts [if 1 {set q 1}]$q",
+        "puts [lindex [time {set q 1}] 0]\nputs $q",
+    ];
+    for series in RELEASES {
+        for (body, expected) in quiet
+            .map(|body| (body, 0))
+            .into_iter()
+            .chain([("puts [if 1 {string length a}]$missing", 1)])
+        {
+            let source = format!("proc p {{l}} {{\n{body}\n}}\np {{k 1}}\n");
+            let found = diagnostics_at(&source, &format!("tcl{series}"), &["W210"]);
+            assert_eq!(found.len(), expected, "tcl{series}: {source}{found:?}");
+        }
+    }
+}
