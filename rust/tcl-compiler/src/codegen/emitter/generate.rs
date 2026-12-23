@@ -415,15 +415,9 @@ fn emit_foreach_header(
         // Pushing it as an ordinary literal lets the VM's `subst_word` run the
         // substitution at loop entry — `foreach e {{a[b]c} x}` then raises
         // `invalid command name "b"` where tclsh prints `a[b]c`.
-        if fi.list_braced.get(i).copied().unwrap_or(false) {
-            ctx.push_lit_verbatim(la);
-        } else {
-            // Nonbraced list words substitute at loop entry. Use the
-            // canonical path for dynamic array references such as
-            // `$opts(-$key)`; `list_braced` is source-owned metadata, so this
-            // consumer never reparses flattened text.
-            ctx.emit_value(la, true);
-        }
+        // Nonbraced list words substitute at loop entry; `list_braced` is
+        // source-owned metadata, so this consumer never reparses flattened text.
+        ctx.emit_value_word(la, fi.list_braced.get(i).copied().unwrap_or(false));
     }
     let fs_idx = ctx.emit(Op::FOREACH_START, vec![Operand::Imm(0)]);
     // Carry the loop-variable groups (C Tcl `ForeachInfo.varLists`) so
@@ -451,13 +445,6 @@ fn emit_foreach_body(
     }
     let collects = fe.collect_bodies.contains(bname);
     for stmt in &blk.statements {
-        // An opaque caller-frame marker widens analysis after its call. Its
-        // command boundary would hide the call's result POP from the collector.
-        if collects
-            && stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::CallerFrameOpaque)
-        {
-            continue;
-        }
         ctx.emit_pending_proc_defs(&mut state.pending_proc_defs, stmt.span().start());
         ctx.emit_stmt_with_start_cmd(stmt, None, None);
     }
@@ -678,6 +665,7 @@ fn emit_block_terminator(
             }
         }
 
+        let begin = ctx.instructions.len();
         // Try switch-dispatch jump-table emission first.
         if ctx.try_emit_jump_table(cfg, blk, next_block, &mut state.skip_blocks) {
             // Switch dispatch counts as a command so the first arm
@@ -686,7 +674,6 @@ fn emit_block_terminator(
         } else if ctx.is_proc && matches!(term, Terminator::Return { .. }) {
             ctx.emit_proc_return(term, bname, next_block, block_order, i, cfg);
         } else {
-            let begin = ctx.instructions.len();
             ctx.emit_term(cfg, term, next_block);
             if switch_dispatch && begin < ctx.instructions.len() {
                 ctx.mark_completion_option_scope(
@@ -694,6 +681,13 @@ fn emit_block_terminator(
                     tcl_runtime_api::completion_options::ControlOptionPolicy::FRESH_FORWARDED,
                 );
             }
+        }
+        if switch_dispatch
+            && let Some(site) = cfg
+                .block_id(bname)
+                .and_then(|id| cfg.command_boundary_sites.get(&id))
+        {
+            ctx.name_condition_command(begin, site.span);
         }
     } else if next_block.is_some() {
         // Terminal block not last in layout — emit done to prevent
