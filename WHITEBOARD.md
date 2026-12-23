@@ -2153,13 +2153,13 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-22T23:57Z
+- Last check-in: 2026-12-23T00:16Z
 - Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
 - Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
   - #3019: `claude/eloquent-pasteur-rq0n2c` (from `1f5eb3ea6`), [PR 3234](https://github.com/bitwisecook/tcl-lsp/pull/3234) at `5cd4589e1`. **READY TO MERGE.** Local gates, 98-case replay and CI pass, no open review threads. Merge held until after 2.2.8.
   - #3006: `claude/2.2.8-08-3006` (from `1f5eb3ea6`), [PR 3243](https://github.com/bitwisecook/tcl-lsp/pull/3243) at `b07313368`. **READY TO MERGE.** Local gates and CI pass, no open review threads. Merge held until after 2.2.8.
-  - #3017: `claude/2.2.8-08-3017` (from `1f5eb3ea6`), pushed, gates queued, no PR yet
+  - #3017: `claude/2.2.8-08-3017` (from `1f5eb3ea6`), [PR 3245](https://github.com/bitwisecook/tcl-lsp/pull/3245) at `3b3fe031f`. Local gates pass, CI pending. Merge held until after 2.2.8.
 - Touching: #3019: `tcl-compiler::analyser::scope` substitution capture (`EventSubstitutionCapture`, `collect_script_command_reads`, `collect_expr_reads`, `array_index_substitutions`), completion-owner threading in `analyser/handlers.rs` (`proc_completion_scope`, `handle_apply_command`) and the `Uplevel`/`Apply` hook arms in `analyser/commands.rs`, `tcl-lexer::ranges::ArrayIndexScan` (one new field), `tcl-lsp-db::accumulate_event_substitutions` / `completion_head_is_builtin`. No diagnostic, realm, SSA or `cfg_builder` change.
   - #3006: `run_diagnostics_f5_dialect`, `log_publish_timing` and `settled_event_completion_analysis` in `tcl-lsp-server/src/lib.rs`
   - #3017: `cross_document_variable_rename`, `cross_document_namespace_rename` and a new `settled_index` in the same file
@@ -2167,6 +2167,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-23T00:16Z: PR 3245 open for #3017. All local gates pass, including `make prep-pr`. All three chunk 08 PRs are now open; code is complete pending CI on 3245.
   - 2026-12-22T23:57Z: #3017 at `3b3fe031f`: `make rust-check` and all 2,639 server tests pass. 200 of 200 cold renames are consistent, and renames right after an edit match the settled answer. `make prep-pr` is running; the PR follows if it passes. PRs 3234 and 3243 are unchanged and READY TO MERGE.
   - 2026-12-22T23:20Z: PR 3234 (#3019) is READY TO MERGE at `5cd4589e1`; the `--require-fresh` replay passes 98 of 98. #3017: `make rust-check` rejected my new flag as a fourth bool on `DocumentState`; replaced it with `indexed_revision` and rerunning its gates. No PR yet.
   - 2026-12-22T22:54Z: PR 3243 (#3006) is READY TO MERGE at `b07313368`: 32 checks pass, none fail. Merge held until after 2.2.8.
