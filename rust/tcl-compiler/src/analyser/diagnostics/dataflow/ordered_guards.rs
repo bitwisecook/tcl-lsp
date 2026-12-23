@@ -43,6 +43,7 @@ use tcl_syntax::naming::{
 };
 use tcl_syntax::word_rules::WordValueRules;
 
+use super::read_verdict::ReadFrame;
 use crate::analyser::Analyser;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::realm::HeadVerdict;
@@ -90,6 +91,8 @@ enum Role {
     /// Registers a constraint, whose value is this word.
     Constraint(Option<Span>),
     Destroyer,
+    /// Removes an array's elements, and leaves any other variable.
+    Reducer,
     Other,
 }
 
@@ -228,6 +231,14 @@ impl Names {
     }
 }
 
+/// A read a guard is asked about.
+struct Read {
+    /// The variables it may reach, nearest first.
+    names: Vec<String>,
+    /// Whether it reads a procedure's own variable.
+    local: bool,
+}
+
 /// What a satisfied constraint says of a variable.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Says {
@@ -275,6 +286,8 @@ pub(super) struct Guards<'a> {
     analyser: &'a Analyser,
     registry: &'a CommandRegistry,
     cache: &'a GuardCache,
+    /// The function whose reads are asked about.
+    frame: &'a ReadFrame<'a>,
 }
 
 /// A registration that may be in force, and the word that is its value where
@@ -285,12 +298,13 @@ impl<'a> Guards<'a> {
     pub(super) fn new(
         analyser: &'a Analyser,
         registry: &'a CommandRegistry,
-        cache: &'a GuardCache,
+        frame: &'a ReadFrame<'a>,
     ) -> Self {
         Self {
             analyser,
             registry,
-            cache,
+            cache: frame.guards,
+            frame,
         }
     }
 
@@ -298,8 +312,20 @@ impl<'a> Guards<'a> {
     /// the guard tests, though nothing shows `name` set before it.
     pub(super) fn may_rest_on(&self, guard: Span, name: &str) -> bool {
         let text = unbraced(self.slice(guard));
-        let read = self.read_at(name, guard.start());
+        let read = Read {
+            names: self.read_at(name, guard.start()),
+            local: self.is_own_local(name),
+        };
         self.admits(text, true, &read, guard.start(), 0) == Says::MayBeSet
+    }
+
+    /// Whether `name` is the procedure's own, which no guard registered
+    /// outside it can be about.
+    fn is_own_local(&self, name: &str) -> bool {
+        let variable = base(name);
+        !self.frame.initial_global
+            && !is_qualified(variable.as_bytes())
+            && !self.frame.scope_aliases.contains(variable)
     }
 
     /// The variables a read of `name` at `at` may reach, nearest first.
@@ -352,13 +378,13 @@ impl<'a> Guards<'a> {
             .trim_end_matches(|c: char| c.is_whitespace() || c == '\\')
     }
 
-    /// What the constraint expression `text` being `holds` says of `name`.
-    fn admits(&self, text: &str, holds: bool, name: &[String], at: u32, depth: u32) -> Says {
+    /// What the constraint expression `text` being `holds` says of `read`.
+    fn admits(&self, text: &str, holds: bool, read: &Read, at: u32, depth: u32) -> Says {
         let text = text.trim();
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) || text.is_empty() {
             return Says::Nothing;
         }
-        let part = |text: &str, holds| self.admits(text, holds, name, at, depth + 1);
+        let part = |text: &str, holds| self.admits(text, holds, read, at, depth + 1);
         if text.contains(char::is_whitespace) && text.split_whitespace().all(is_constraint_name) {
             let says: Vec<_> = text
                 .split_whitespace()
@@ -391,10 +417,10 @@ impl<'a> Guards<'a> {
             return part(inner, holds);
         }
         if is_constraint_name(text) {
-            return self.constraint(text, holds, name, at);
+            return self.constraint(text, holds, read, at);
         }
         let namespace = self.namespace_at(at);
-        if self.proves_unset(text, holds, name, at, &namespace) == Some(true) {
+        if self.proves_unset(text, holds, &read.names, at, &namespace) == Some(true) {
             return Says::Unset;
         }
         let mut uses = Uses::default();
@@ -403,33 +429,35 @@ impl<'a> Guards<'a> {
         // `-constraints $c` is guarded by whatever constraints `c` may name.
         for variable in &uses.names.clone() {
             for word in self.constraints_in(variable, at_use) {
-                if self.constraint(&word, holds, name, at) == Says::MayBeSet {
+                if self.constraint(&word, holds, read, at) == Says::MayBeSet {
                     return Says::MayBeSet;
                 }
             }
         }
         let rests_on = self.closure(vec![(Rc::new(uses), at_use)], None);
-        if rests_on.concern(name) {
+        if rests_on.concern(&read.names) {
             Says::MayBeSet
         } else {
             Says::Nothing
         }
     }
 
-    /// What `constraint` holding (or, not `holds`, failing) says of `name`,
+    /// What `constraint` holding (or, not `holds`, failing) says of `read`,
     /// from the registrations that may be in force at `at`.
-    fn constraint(&self, constraint: &str, holds: bool, name: &[String], at: u32) -> Says {
+    fn constraint(&self, constraint: &str, holds: bool, read: &Read, at: u32) -> Says {
         let index = self.index();
         let deferred = self.is_deferred(at);
         let registrations = self.registrations(constraint, at, deferred);
+        let element = containers(&read.names[0]).count() > 1;
         let destroyed = |after: u32| {
-            !deferred
-                && containers(&name[0])
+            !(deferred || read.local)
+                && containers(&read.names[0])
                     .filter_map(|name| index.by_variable.get(name))
                     .flatten()
                     .any(|&id| {
                         let definer = &index.definers[id];
-                        definer.role == Role::Destroyer
+                        (definer.role == Role::Destroyer
+                            || (definer.role == Role::Reducer && element))
                             && definer.certain
                             && (after..at).contains(&definer.start())
                     })
@@ -456,12 +484,14 @@ impl<'a> Guards<'a> {
                         }
                         _ => {}
                     }
-                    if self.proves_unset(value, holds, name, at, &definer.namespace) == Some(true) {
+                    if !read.local
+                        && self.proves_unset(value, holds, &read.names, at, &definer.namespace)
+                            == Some(true)
+                    {
                         return Says::Unset;
                     }
                 }
-                let rests_on = self.definer_rests_on(id);
-                if rests_on.concern(name) {
+                if !read.local && self.definer_rests_on(id).concern(&read.names) {
                     Says::MayBeSet
                 } else {
                     Says::Nothing
@@ -1117,7 +1147,17 @@ impl<'a> Guards<'a> {
             indices.into_iter().map(|index| args[index].to_owned())
         };
         if role == Role::Destroyer {
-            args.iter().map(ToString::to_string).collect()
+            named(ArgRole::VarWrite).collect()
+        } else if role == Role::Reducer {
+            // With a pattern, it may leave any element.
+            let removed = args.split_last().filter(|(_, before)| {
+                let written = self.written(head, args);
+                written.contains(&before.len())
+            });
+            removed
+                .map(|(name, _)| (*name).to_owned())
+                .into_iter()
+                .collect()
         } else if known {
             let rules = WordValueRules::of_profile(self.registry.profile());
             named(ArgRole::LoopVarList)
@@ -1250,13 +1290,14 @@ impl<'a> Guards<'a> {
             Role::Constraint(value.and_then(|value| args.get(value)).copied())
         } else if has(Traits::DEFINES_PROCEDURE) {
             Role::Procedure
-        } else if has(Traits::DESTROYS_VARIABLE)
-            || self
-                .registry
-                .call_traits(head, texts)
-                .contains(super::ordered_scripts::ARRAY_REDUCTION)
-        {
+        } else if has(Traits::DESTROYS_VARIABLE) {
             Role::Destroyer
+        } else if self
+            .registry
+            .call_traits(head, texts)
+            .contains(super::ordered_scripts::ARRAY_REDUCTION)
+        {
+            Role::Reducer
         } else {
             Role::Other
         }

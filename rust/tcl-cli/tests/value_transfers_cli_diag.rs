@@ -2117,6 +2117,51 @@ fn guarded_after(setup: &str, warns: bool) -> (String, Vec<(u64, u64)>) {
 }
 
 #[test]
+fn w210_a_constraint_on_a_global_says_nothing_of_a_local_3144() {
+    let source = |setup: &str, open: &str, close: &str| {
+        format!(
+            "package require tcltest\n{setup}; ::tcltest::testConstraint c [info exists x]\n\
+             {open}\n::tcltest::test t d -constraints c -body {{\nputs $x}}\n{close}\n"
+        )
+    };
+    check_w210(&[
+        (source("set x 1", "proc p {} {", "}; p"), vec![(5, 6)]),
+        (
+            source("set x 1", "namespace eval n {proc p {} {", "}}; n::p"),
+            vec![(5, 6)],
+        ),
+        (source("", "proc p {} {global x", "}; p"), vec![]),
+        (source("", "proc p {} {upvar #0 x x", "}; p"), vec![]),
+        (source("", "proc p {} {variable x", "}; p"), vec![]),
+        (source("", "proc p {} {uplevel 1 {", "}}; p"), vec![]),
+    ]);
+    check_w210_on(
+        &["8.6", "9.0", "9.1"],
+        &[(
+            source(
+                "set x 1",
+                "oo::class create K {method m {} {",
+                "}}; [K new] m",
+            ),
+            vec![(5, 6)],
+        )],
+    );
+}
+
+#[test]
+fn w210_only_what_a_removal_names_is_removed_3144() {
+    let cases = [
+        ("TC c [info exists x]; array unset a x", false),
+        ("TC c [info exists x]; array unset x a", false),
+        ("TC c [info exists x]; array unset x", false),
+        ("TC c [info exists x]; set d {x 1}; dict unset d x", false),
+        ("set x 1; TC c [info exists x]; unset -nocomplain x", true),
+        ("set z 1; set x 1; TC c [info exists x]; unset z x", true),
+    ];
+    check_w210(&cases.map(|(setup, warns)| guarded_after(setup, warns)));
+}
+
+#[test]
 fn w210_a_computed_constraint_names_what_reaches_the_test_3144() {
     let source = |before: &str, after: &str| {
         format!(
