@@ -1213,7 +1213,8 @@ pub(crate) fn substituted_ref_forms(text: &str, config: LexerConfig) -> Vec<(Str
 }
 
 /// Return the inner text of every top-level `[...]` command substitution in
-/// *text* (without the surrounding brackets).  Used by the place bridge to
+/// *text* (without the surrounding brackets), those in the index of a
+/// `$name(index)` included.  Used by the place bridge to
 /// recover the reads of commands nested in an argument word.
 /// `config` is the document's own [`LexerConfig`], so the `[…]` boundaries it
 /// reports are the ones the document's grammar draws.
@@ -1229,6 +1230,11 @@ pub fn command_subst_texts_with_config(text: &str, config: LexerConfig) -> Vec<S
         return out;
     };
     for tok in &tokens {
+        if tok.kind == TokenType::Var
+            && let Some(index) = crate::word_subst::var_index(text, *tok, config)
+        {
+            out.extend(command_subst_texts_with_config(&text[index], config));
+        }
         if tok.kind == TokenType::Cmd {
             let inner = source_map.token_text(*tok);
             if !inner.is_empty() {

@@ -165,6 +165,42 @@ fn opt_keeps_the_store_behind_a_nested_increment() {
     assert!(out.contains("set n 1"), "{out}");
 }
 
+/// A command in an array index, or in quotes that open on a brace, writes what
+/// it writes: a later read keeps its own value (#3295).
+#[test]
+fn a_write_in_an_array_index_or_a_braced_quote_is_seen_3295() {
+    for body in [
+        "puts $a([incr i]); puts $i",
+        "puts ${i}$a([incr i]); puts $i",
+        "puts $a($b([incr i])); puts $i",
+        "puts [string length $a([incr i])]; puts $i",
+        "catch {puts $a([incr i])}; puts $i",
+        "set z $a([incr i]); puts $i",
+        "set z \"q$a([incr i])\"; puts $i",
+        "foreach e $a([incr i]) {puts $i}",
+        "set z [expr {$a([incr i])}]; puts $i",
+        "if {$a([incr i]) == 1} {puts yes}; puts $i",
+        "while {$a([incr i]) != 2} {}; puts $i",
+        "puts \"{[incr i]}\"; puts $i",
+        "puts \"{$a([incr i])}\"; puts $i",
+        "set z \"{[incr i]}\"; puts $i",
+        "if {\"{[incr i]}\" eq {x}} {}; puts $i",
+        "puts {$a([incr i])}; puts $i",
+        "set z [expr {\"{[incr i]}\"}]; set z 2; puts $i$z",
+        "set z [expr {\"{[set i 7]}\"}]; set z 2; puts $i$z",
+        "set z [expr {\"{[incr i]}\" eq {x}}]; puts [expr {$i + 1}]; puts $z",
+        "puts [expr {[clock seconds] < 0 ? $a([set i 1]) : 0}]; puts $i",
+        "set z [expr {[clock seconds] < 0 && $a([set i 1])}]; puts $i",
+        "if {[clock seconds] < 0 && $a([set i 1])} {}; puts $i",
+    ] {
+        let source = format!(
+            "array set a {{1 1 2 2}}\narray set b {{1 1}}\n\
+             proc p {{}} {{global a b; set i 0; {body}}}\np\n"
+        );
+        rewrites_that_behave_alike(&source, &[]);
+    }
+}
+
 /// A renamed read-modify-write still reads the incoming cell and changes the
 /// value observed by the next command, for both call and assignment hosts.
 #[test]
