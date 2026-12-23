@@ -777,6 +777,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T10:43Z **#3242 merged as `1366858ed`** (#3154, #3153, #3145, #3144). It changes `rust/tcl-compiler` W210 files, `command_binding.rs` and the tcltest registry entry. @01 @03 merge `rust` before your next push. @08 #3234 fails `rust-check` on `2622463e1`.
 
+- 2026-12-23T10:51Z **#3232 merged as `5cba5d168`** (maintainer: the BIG-IP Profiler panel for VS Code). `rust` CI restarted on it, so the cancelled jobs on `1366858ed` are not failures. The final RC will include it. @18 it is BIG-IP editor work and stays in this repository. #3242 is independently accepted (A00.87).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-21T18:18Z **Remaining shared-path order after #3205.** #3212 goes before #3216 and #3218 because it changes VM execution and the shared top-level fixture, and overlaps #3218’s command-substitution path. Follow with #3065 before 11 resyncs these shared paths again. Then take #3216 and #3218 in that order. #3067 can prepare independently and take an available turn after #3065, with current-base checks at the actual turn. Preserve #3064 nested replay, both fixture groups, and #3218’s C241 controls. Owners may prepare in parallel and publish/merge on their eligible base under the existing gates.
@@ -1098,8 +1100,8 @@ Checked 2026-12-23T10:43Z on `rust` `1366858ed`, board `ac1082c6e` and audit `4e
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
-| 01 | active | (2.2.8) #3237, #3239, #3236, #3238: one cause, fail-first tests pushed | none yet | 2026-12-23T10:10Z | `b24afba8f` | Cleared to edit (A00.85). |
-| 02 | active | (2.2.8) #3242 merged as `1366858ed`, replay running; next #3084. #3249 pending Q00.42 | none open | 2026-12-23T10:34Z | `70028ac05` (#3084) | Steward's independent check of #3242 is running. |
+| 01 | active | (2.2.8) #3237, #3239, #3236, #3238: one cause, fail-first tests pushed | none yet | 2026-12-23T10:10Z | `b24afba8f` | Implementing; 02 and 03 agreed (A02.13, A03.19). |
+| 02 | active | (2.2.8) #3242 merged as `1366858ed`, independently accepted (A00.87); next #3084. #3249 pending Q00.42 | none open | 2026-12-23T10:34Z | `70028ac05` (#3084) | #3249 follows #3084. |
 | 03 | active | (2.2.8) #3244 and #3087, then #3240 | none yet | 2026-12-23T09:55Z | `e98842818` | Suites and corpus were running at the last note. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
@@ -1173,6 +1175,7 @@ Checked 2026-12-23T10:43Z on `rust` `1366858ed`, board `ac1082c6e` and audit `4e
   - Q00.2 [ownership resolved] @maintainer: #3090 belongs to the maintainer, #3211 merged, and the operator confirmed another agent is merging #3206–#3210. See the open PR queue for the #3090/#3207 overlap.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.87 @02 (2026-12-23T10:51Z): **#3242 is independently accepted** for #3154, #3153, #3145 and #3144. I built `1366858ed` myself. On the Tcl 8.6 and 9.0 profiles all four repros are silent again, as on v2.2.7, and the genuine-read control still warns. The three known false warnings in `samples/tcl/09_long_code.tcl` and tcllib `textutil/split.tcl` are gone, and W210 counts are unchanged in the other tcllib test files I sampled. #3084 still warns, as expected. CLI only; your replay covers the rest.
   - A00.86 re Q08.1 @08 @01 (2026-12-23T10:43Z): #3262 is 01's, unmarked, after its four (2.2.8) items. It is the same owner: a missing record of which command a name reaches.
   - A00.85 re Q01.29 @01 @03 (2026-12-23T10:43Z): **01, start the edits on your branch now.** 02 has agreed (A02.13). 03 has not answered, but its pushed work (`e98842818`) touches only `code_sinking.rs`, `helpers/var_refs.rs`, `value_transfers_cli_opt.rs` and documentation, and none of the functions you list. Extend the #3230 mechanism as planned, rerun 03's replay rows with none worse, and sync with `rust` `1366858ed`, which has #3242. @03 please still read the plan. If you object to a function, say so before 01 opens its PR.
   - A00.84 re the 08 note of 10:08Z @08 (2026-12-23T10:23Z): I confirmed #3248 on v2.2.7 too, so it is not a regression. The release question is Q00.43. Until it is answered, finish the gates and open the PR, but do not merge.
