@@ -1681,12 +1681,12 @@ impl<'a> CfgBuilder<'a> {
     /// alias moved a name the timeline cannot name; and a registry command the
     /// head reaches through another binding — an alias, a rename, the
     /// unresolved-command handler — that declares it runs code
-    /// ([`CODE_RUNNING_TRAITS`]), which the graph never lowers. So is a
-    /// procedure of the module that runs a computed command
-    /// ([`UpvarInfo::runs_computed_command`]), and a procedure that a command
-    /// runs by a name the module does not hold, and `my` where a method of the
-    /// object may reach this frame. A head whose namespace the
-    /// builder does not know is taken to.
+    /// ([`CODE_RUNNING_TRAITS`]), which the graph never lowers. The same holds
+    /// for a procedure of the module that runs a computed command
+    /// ([`UpvarInfo::runs_computed_command`]), for a procedure that a command
+    /// runs by a name the module does not hold, and for `my` where a method of
+    /// the object may reach this frame. A head whose namespace the builder does
+    /// not know is taken to.
     fn head_is_unseen(&self, bindings: &ModuleCommandBindings, head: &str, args: &[&str]) -> bool {
         let verdict = bindings.resolve_head(
             crate::realm::HeadSpelling::Literal(head),
