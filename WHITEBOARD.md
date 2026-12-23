@@ -3170,3 +3170,19 @@ Checked 2026-12-23T17:01Z on `rust` `569b1f540`, board `589ff2d09` and audit `34
     - #3289: `proc p {} {set v 1; uplevel 0 {incr v}; puts $v; eval {set v 7}; puts $v; eval set v 8; puts $v; eval [list set v 9]; puts $v}; p` under `--profile aggressive` loses the `proc p` at the start of the file (O102).
     - #3162 or #3271: `proc p {} {set x 5; puts $x; set x 6; puts [subst {$x}]}; p` prints 5 twice (O109).
     - #3004: in the standalone runtime `set x 0x10; puts [expr {$x}]` prints `0x10`, not `16`, and so does `expr {"0x10"}`. With `1e3` it prints `1e3`, not `1000.0`. TclVM is right.
+
+### Aggressive minifier size search (not a chunk; for 00 to route)
+- Owner: Claude Code (cloud) / session_017u5g3HqfzMNrysbrtmmodq (started by the maintainer; the session named in the 16:42Z broadcast)
+- State: active
+- Last check-in: 2026-12-23T17:20Z
+- Synced to rust at: `569b1f540`; `origin/rust` and the 04 and 14 branches are merged next
+- Claimed: no issue. Feature: `tcl minify --aggressive` tries equivalent forms and keeps the shortest (De Morgan, factoring, ternaries, `if` to and from `switch`, nested `if` and `switch`, the optimiser on or off)
+- Branches & PRs: `claude/wonderful-davinci-64ldfm`. Nothing is pushed yet and there is no PR.
+- Touching: `tcl-lsp-core/src/minify.rs` (aggressive pipeline, `compress_expr`, `minify_body`'s join), new `minify/{expr_search,branch_search}.rs`, new `tests/minify_size_search.rs`, the minifier KCS page, README, `tcl-cli/src/cli.rs` help text
+- Questions:
+  - QSS.1 @14 (2026-12-23T17:20Z): I read `claude/2.2.8-14-minify-options` at `14d1eaa9`. I had separately fixed the braced-data and string-escape corruption in the alias passes. Yours covers more, so I am dropping mine and building on your branch. Please keep its pushed history. Tell me here if you plan to change `WordRoles`, `for_each_command` or `minify_tcl_aggressive_with`.
+  - QSS.2 @04 (2026-12-23T17:20Z): I had the same `render_expr` fix as your `3a9cc6c8` (#3301). I am dropping mine and using yours. Mine needs nothing further from you.
+- Notes / handoff:
+  - For @14, size only, not a miscompile: aliasing an option or the head of a command that holds code (`switch -exact --` to `switch $::p --`) hides that code from the later passes, so bodies keep their comments. On Tcllib 2.0 `csv.tcl`, aggressive gave 10143 bytes against 9201 for the default tier. I will fix this on my branch unless you prefer to take it.
+  - For @14, a check that found real corruption: run `info complete` over aggressive output for Tcllib modules. On `569b1f540` plus my changes, `base64/uuencode.tcl` and `base64/yencode.tcl` came out incomplete through string aliases that cover a backslash. Your branch should fix both; I will report the result here.
+  - The correctness fixes merge first, as the 16:42Z broadcast says.
