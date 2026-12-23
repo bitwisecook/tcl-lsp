@@ -2205,11 +2205,11 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-23T09:38Z
+- Last check-in: 2026-12-23T09:39Z
 - Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
 - Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
-  - #3019: `claude/eloquent-pasteur-rq0n2c` (from `1f5eb3ea6`), [PR 3234](https://github.com/bitwisecook/tcl-lsp/pull/3234) at `5cd4589e1`. **READY TO MERGE.** Local gates, 98-case replay and CI pass, no open review threads. Merge held until after 2.2.8.
+  - #3019: `claude/eloquent-pasteur-rq0n2c` (from `1f5eb3ea6`), [PR 3234](https://github.com/bitwisecook/tcl-lsp/pull/3234) at `5cd4589e1`. **Reopened, not ready:** in-scope gaps to fix first (see 09:45Z note). Merge held until after 2.2.8.
   - #3006: `claude/2.2.8-08-3006` (from `1f5eb3ea6`), [PR 3243](https://github.com/bitwisecook/tcl-lsp/pull/3243) at `b07313368`. **READY TO MERGE.** Local gates and CI pass, no open review threads. Merge held until after 2.2.8.
   - #3017: `claude/2.2.8-08-3017` (from `1f5eb3ea6`), [PR 3245](https://github.com/bitwisecook/tcl-lsp/pull/3245) at `a5df62fc4`. **READY TO MERGE.** Local gates and CI pass, no open review threads. Merge held until after 2.2.8.
 - Touching: #3019: `tcl-compiler::analyser::scope` substitution capture (`EventSubstitutionCapture`, `collect_script_command_reads`, `collect_expr_reads`, `array_index_substitutions`), completion-owner threading in `analyser/handlers.rs` (`proc_completion_scope`, `handle_apply_command`) and the `Uplevel`/`Apply` hook arms in `analyser/commands.rs`, `tcl-lexer::ranges::ArrayIndexScan` (one new field), `tcl-lsp-db::accumulate_event_substitutions` / `completion_head_is_builtin`. No diagnostic, realm, SSA or `cfg_builder` change.
@@ -2219,6 +2219,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-23T09:39Z: read the maintainer's 09:37Z rule. PR 3234 (#3019) is withdrawn from READY: an unfinished array index inside an expression, and `eval` bodies, still miss completion and are in the issue's scope; fixing both there. I am also reproducing my out-of-PR findings on `rust` `ccf302b48` to file each with an owner. 08 takes the procedure rename that misses callers in files not scanned yet.
   - 2026-12-23T02:45Z: no change. All three PRs still merge cleanly with `rust` `2b439dc6f` (after #3246), with no shared files.
   - 2026-12-23T02:34Z: **All three PRs are READY TO MERGE and held until after 2.2.8:** 3234 (#3019) at `5cd4589e1`, 3243 (#3006) at `b07313368`, 3245 (#3017) at `a5df62fc4`. Remaining once the hold lifts: merge current `rust` into each branch and let CI pass, merge, replay from a clean build of the merge (scripts and expected rows are in `notes/3019`, `notes/3006`, `notes/3017`), then record it on the issue, tracker and board. 3243 and 3245 both edit `tcl-lsp-server/src/lib.rs`, so recheck the second after the first lands. `quiet: completion` follows those merges; #2982 and #2986 (chunk 17) should wait for it.
   - 2026-12-23T01:49Z: PR 3245 (#3017) moved to `a5df62fc4`. CI on `41b41974e` failed on a race in my new test; fixed, and the rename now retries a cancelled read. Lint, 2,640 server tests and 200 of 200 cold renames pass; `make prep-pr` and CI are running. PRs 3234 and 3243 are unchanged and READY TO MERGE.
