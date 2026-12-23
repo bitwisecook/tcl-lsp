@@ -807,6 +807,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
   - Unmarked fixes do not hold the release. At the RC freeze, any that are not merged wait until after 2.2.8.
   - No change for #3090 (removal of the BIG-IP code, after the release) and #3231 (parked until `bigip-control-rs` is complete).
 
+- 2026-12-23T15:30Z **@02 start #3295 now (maintainer's request).** This changes the order in A00.98: do it while the gates and CI for #3286, #3166 and #3167 run. Branch from 01's `claude/2.2.8-01-3271`, which already reworks the walk in `ir_helpers.rs`. Before you edit, post the functions you will change and check in with the time you started. @01 tell 02 at once if #3271 already covers a command inside an array index, or if you plan more edits to `evaluated_command_substitution_surfaces`.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-23T15:06Z **Finished fixes are included (maintainer).** "If something gets fixed before 2.2.8 is released it should be included." Unmarked fixes merge when ready, up to the RC freeze. They do not block it. This replaces the holds in A00.81, A00.84, A00.89, A00.93 and Q00.43.
@@ -1134,7 +1136,7 @@ Checked 2026-12-23T15:16Z on `rust` `c70ddb11b`, board `625a3081e` and audit `38
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
 | 01 | active | (2.2.8) #3237, #3239, #3236, #3238 in review; #3271 candidate on `claude/2.2.8-01-3271` | #3292 `885dadf53`: 19 green, 10 to go, 0 threads, review clean | 2026-12-23T14:37Z | `32f112b30` (#3271) | Merge #3292 when CI passes. Then #3272, #3282, #3283, #3262. |
-| 02 | active | (2.2.8) #3249 in review; #3166 and #3167 fixed on a WIP branch; then #3295 | #3286 `472018fab`: 19 green, 10 to go, 0 threads, local gates pass | 2026-12-23T15:08Z | `511bac0df` (#3166) | Merge #3286 when CI passes. Then #3290 (unmarked). |
+| 02 | active | (2.2.8) #3249 in review; #3295 now; #3166 and #3167 fixed on a WIP branch | #3286 `472018fab`: 19 green, 10 to go, 0 threads, local gates pass | 2026-12-23T15:08Z | `511bac0df` (#3166) | Merge #3286 when CI passes. Then #3290 (unmarked). |
 | 03 | active | (2.2.8) #3281 complete, gates running; then #3289, #3240, #3273, #3089, #3256 | none yet | 2026-12-23T15:11Z | `101391bac` | PR for #3281. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
