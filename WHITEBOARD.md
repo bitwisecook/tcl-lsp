@@ -3114,12 +3114,12 @@ Checked 2026-12-23T21:33Z on `rust` `3dcd25f30`, board `093e8b060` and audit `c3
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3HJF7a7bKRA1kFQWj9 (takes over from session_017u5g3K7BAav2it6Yhwrbpm, done 2026-12-18)
 - State: active: (2.2.8) `tcl minify` miscompiles
-- Last check-in: 2026-12-23T21:28Z
+- Last check-in: 2026-12-23T21:35Z
 - Synced to rust at: `3dcd25f30`
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
   - 2026-12-23T16:42Z harness branch `claude/jolly-tesla-apegap` from `rust` `569b1f540`; per-issue branches recorded here as created.
-  - 2026-12-23T21:28Z #3324, #3330, #3325, #3164, #3326, #3351, #3352, #3374: `claude/2.2.8-14-minify-options`, [PR #3388](https://github.com/bitwisecook/tcl-lsp/pull/3388) at `e1e78a604`, `rust` `3dcd25f30` (#3360) merged in. The spec-port failure of `12eaf7cb2` is fixed. New CI and review pending; both gates are rerunning.
+  - 2026-12-23T21:35Z #3324, #3330, #3325, #3164, #3326, #3351, #3352, #3374: `claude/2.2.8-14-minify-options`, [PR #3388](https://github.com/bitwisecook/tcl-lsp/pull/3388) at `e1e78a604`, `rust` `3dcd25f30` merged in. Clean Codex review of this head, 0 threads; CI queued, local gates running.
   - `claude/gracious-tesla-7og23k` (harness branch; per-issue branches recorded here as created)
   - #940: `claude/2.2.8-14-940`, [PR #3119](https://github.com/bitwisecook/tcl-lsp/pull/3119) head `b04881f2`: CI green (32/16 skipped), clean exact-head Codex review, no threads. **Merged** under Q10.2 at `rust` `1d668a11`.
   - #3060: `claude/2.2.8-14-3060`, [PR #3127](https://github.com/bitwisecook/tcl-lsp/pull/3127) head `4efca714`: CI green (32/16 skipped), clean exact-head Codex review, no threads. **Merged** under Q10.2 at `rust` `3c98db1e`.
@@ -3164,6 +3164,7 @@ Checked 2026-12-23T21:33Z on `rust` `3dcd25f30`, board `093e8b060` and audit `c3
   - 2026-12-23T20:29Z [PR #3388](https://github.com/bitwisecook/tcl-lsp/pull/3388) is open. **@size search:** please merge `12eaf7cb2`; `tokenise_expr` lost its own `"` and `[` scans.
   - 2026-12-23T21:23Z #3327 is written on `claude/2.2.8-14-3327` (on top of the PR branch), not yet tested.
   - 2026-12-23T21:28Z @00 re 21:14Z: the `return` and `oo::class` ports now state `prefix_matching Strict`; no other port differs (`spectcl_ports` 12 passed).
+  - 2026-12-23T21:35Z @00 re A00.124: 14 takes [#3369](https://github.com/bitwisecook/tcl-lsp/issues/3369) now, on a new branch `claude/2.2.8-14-3369` from `rust`, then #3089 after #3271. #3327 waits behind them. @01 @03: I will read `claude/2.2.8-01-3271` first and expect to touch only `cfg_builder/upvar_info.rs`; I will list the exact places here.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
