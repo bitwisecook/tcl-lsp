@@ -34,7 +34,7 @@ fn keeps_what_it_reads(from: &str, setup: &str, readers: &[&str]) {
     for (series, tclsh) in tclshs_from(from) {
         for reader in readers {
             let source = format!("{setup}set g 3\n{reader}\nset g 4\nputs $g\n");
-            rewrite_behaves_alike(&source, &series, &tclsh);
+            rewrite_behaves_alike(&source, series, &tclsh);
         }
     }
 }
@@ -118,7 +118,7 @@ fn a_link_to_a_global_is_followed_however_it_is_spelt() {
         for (series, tclsh) in tclshs_from(from) {
             rewrite_behaves_alike(
                 &format!("set g 3\n{link}\nset z 5\nputs $g\n"),
-                &series,
+                series,
                 &tclsh,
             );
         }

@@ -1494,6 +1494,28 @@ fn walk_script(
     }
 }
 
+/// Rewrite the list words of `stmt` when it is a `foreach`.
+fn visit_foreach_lists(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    constants: &std::collections::HashMap<String, String>,
+) {
+    let Statement::Foreach {
+        iterators,
+        raw_tokens: Some(tokens),
+        ..
+    } = stmt
+    else {
+        return;
+    };
+    for group in 0..iterators.len() {
+        if let Some(word) = crate::ir::foreach_list_word(tokens.argv.len(), iterators.len(), group)
+        {
+            visit_call_word(ctx, tokens, word, constants);
+        }
+    }
+}
+
 fn walk_statement(
     ctx: &mut PassContext<'_>,
     cu: &CompilationUnit,
@@ -1584,24 +1606,10 @@ fn walk_statement(
             walk_script(ctx, cu, next, constants, numeric, scope, depth + 1);
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
-        Statement::While { body, .. } | Statement::Catch { body, .. } => {
-            walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
-        }
-        Statement::Foreach {
-            iterators,
-            body,
-            raw_tokens,
-            ..
-        } => {
-            if let Some(tokens) = raw_tokens {
-                for group in 0..iterators.len() {
-                    if let Some(word) =
-                        crate::ir::foreach_list_word(tokens.argv.len(), iterators.len(), group)
-                    {
-                        visit_call_word(ctx, tokens, word, constants);
-                    }
-                }
-            }
+        Statement::While { body, .. }
+        | Statement::Catch { body, .. }
+        | Statement::Foreach { body, .. } => {
+            visit_foreach_lists(ctx, stmt, constants);
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
         Statement::Try {

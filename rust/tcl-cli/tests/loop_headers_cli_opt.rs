@@ -42,7 +42,7 @@ fn all_behave_alike(bodies: &[String]) {
     for (series, tclsh) in tclshs_from("8.4") {
         for body in bodies {
             let source = format!("proc p {{d}} {{{body}}}\nputs [catch {{p {{}}}} m]$m\n");
-            rewrite_behaves_alike(&source, &series, &tclsh);
+            rewrite_behaves_alike(&source, series, &tclsh);
         }
     }
 }
@@ -67,7 +67,7 @@ fn a_for_whose_body_always_leaves_keeps_its_init() {
     let (series, tclsh) = tclshs_from("8.4").pop().expect("a tclsh");
     rewrite_behaves_alike(
         "for {set i 0} {$i < 4} {incr i} {break}\nputs done\n",
-        &series,
+        series,
         &tclsh,
     );
 }
@@ -104,12 +104,12 @@ fn a_list_word_is_rewritten_in_place() {
             let source = format!(
                 "proc p {{}} {{set c {value}; foreach l {list} {{puts $l}}; puts ok}}\np\n"
             );
-            let optimised = rewrite_behaves_alike(&source, &series, &tclsh);
+            let optimised = rewrite_behaves_alike(&source, series, &tclsh);
             assert!(optimised.contains(written), "{source}\n{optimised}");
         }
         rewrite_behaves_alike(
             "proc p {} {set c 10; foreach {i x} $c m $c {puts $i$x$m}; puts ok}\np\n",
-            &series,
+            series,
             &tclsh,
         );
     }
