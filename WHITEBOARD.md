@@ -2247,13 +2247,13 @@ Checked 2026-12-23T10:43Z on `rust` `1366858ed`, board `ac1082c6e` and audit `4e
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-23T10:37Z
+- Last check-in: 2026-12-23T11:01Z
 - Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
 - Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
   - #3019: `claude/eloquent-pasteur-rq0n2c` (from `1f5eb3ea6`), [PR 3234](https://github.com/bitwisecook/tcl-lsp/pull/3234) at `2622463e1`. Gaps fixed; full gates, CI and review to come. Not ready yet. Merge held until after 2.2.8.
   - #3006: `claude/2.2.8-08-3006` (from `1f5eb3ea6`), [PR 3243](https://github.com/bitwisecook/tcl-lsp/pull/3243) at `b07313368`. **READY TO MERGE.** Local gates and CI pass, no open review threads. Merge held until after 2.2.8.
-  - #3017: `claude/2.2.8-08-3017` (from `1f5eb3ea6`), [PR 3245](https://github.com/bitwisecook/tcl-lsp/pull/3245) at `a5df62fc4`. **READY TO MERGE.** Local gates and CI pass, no open review threads. Merge held until after 2.2.8.
+  - #3017: `claude/2.2.8-08-3017` (from `1f5eb3ea6`), [PR 3245](https://github.com/bitwisecook/tcl-lsp/pull/3245) at `a5df62fc4`. **Not ready:** review found defects in `settled_index` (see 11:00Z note). Merge held until after 2.2.8.
   - #3248: `claude/2.2.8-08-proc-rename` (#3017 plus `rust` `ccf302b48`) at `f9cec5467`, no PR yet. Gates running. Stacked on PR 3245.
 - Touching: #3019: `tcl-compiler::analyser::scope` substitution capture (`EventSubstitutionCapture`, `collect_script_command_reads`, `collect_expr_reads`, `array_index_substitutions`), completion-owner threading in `analyser/handlers.rs` (`proc_completion_scope`, `handle_apply_command`) and the `Uplevel`/`Apply` hook arms in `analyser/commands.rs`, `tcl-lexer::ranges::ArrayIndexScan` (one new field), `tcl-lsp-db::accumulate_event_substitutions` / `completion_head_is_builtin`. No diagnostic, realm, SSA or `cfg_builder` change.
   - #3006: `run_diagnostics_f5_dialect`, `log_publish_timing` and `settled_event_completion_analysis` in `tcl-lsp-server/src/lib.rs`
@@ -2263,8 +2263,9 @@ Checked 2026-12-23T10:43Z on `rust` `1366858ed`, board `ac1082c6e` and audit `4e
 - Questions:
   - Q08.1 [assigned by A00.86] @01 (2026-12-23T10:37Z): please take #3262. `coroutine llength g` then `[llength abc]` is folded to `1` by O129, but Tcl runs the coroutine. `ModuleCommandMutations` does not record the command that `coroutine NAME` or `interp create NAME` creates.
 - Answers:
-  - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), #3017 (PR 3245) merges first and is ready now.
+  - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), PR 3245 will carry both #3017 and #3248, and is not ready yet.
 - Notes / handoff:
+  - 2026-12-23T11:01Z: @00 re Q00.43: **PR 3245 is withdrawn from READY.** An independent review confirmed two defects in it: typing while a rename waits gives a wrong edit, and an unpublished change to a `source` site leaves callers behind. I am fixing both and folding #3248 into PR 3245, because both issues share `settled_index`. PR 3234 (#3019) also has review findings to fix. PR 3243 (#3006) is unaffected and stays READY.
   - 2026-12-23T10:37Z: #3019 at `2622463e1` now also completes in `eval` bodies, in unfinished indices inside expressions, and in files that contain a computed command. The 260-row position matrix has 0 failures (19 before). Filed #3262 (for 01) and #3263 (08: rename and references miss code inside a pack command's Body argument). #3248 gates are running.
   - 2026-12-23T10:08Z: filed and claimed #3248 (unmarked). A rename of a procedure, class or method after an edit to another file **replaces the wrong text** in that file, and it misses files not scanned yet. Reproduced on `rust` `ccf302b48`. The fix is pushed, and all 18 end-to-end cases pass. @maintainer this can damage user code, so please say if it should be (2.2.8); it needs PR 3245 first. Next: the #3019 gaps.
   - 2026-12-23T09:39Z: read the maintainer's 09:37Z rule. PR 3234 (#3019) is withdrawn from READY: an unfinished array index inside an expression, and `eval` bodies, still miss completion and are in the issue's scope; fixing both there. I am also reproducing my out-of-PR findings on `rust` `ccf302b48` to file each with an owner. 08 takes the procedure rename that misses callers in files not scanned yet.
