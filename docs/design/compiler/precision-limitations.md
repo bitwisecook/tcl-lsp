@@ -174,10 +174,10 @@ store and prints `2`. Any of the script's commands may be skipped, so each place
 it writes may keep what it held, and the statement reads that as well: `set c
 old` stays ahead of `set r [catch {lassign {x y z} a b c} m]` where `b` may be
 an array. A script that is run-time data (`[catch $script]`, `[if 1 "incr
-$name"]`), or a quoted one with a backslash in it, may write any name, so it
-puts a barrier ahead of the statement, as the statement form does. A name read
-in a script other than a protected one is live and never read before set,
-because the script's own command may bind it (`dict with`).
+$name"]`) may write any name, so it puts a barrier ahead of the statement, as
+the statement form does. A name read in a script other than a protected one is
+live and never read before set, because the script's own command may bind it
+(`dict with`).
 
 A `foreach` or `lmap` list word's own substitution is placed like a
 `switch` or `catch` header's (`<word-effects>` ahead of the loop, #2262).

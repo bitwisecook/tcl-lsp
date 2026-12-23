@@ -892,8 +892,14 @@ impl<'a> CfgBuilder<'a> {
         reach: crate::ir_helpers::CommandReach,
     ) {
         let head = words.first().and_then(CommandWord::literal);
-        let unsettled =
-            reach.in_body && head.is_some_and(|head| self.head_is_unsettled(&state.borrow(), head));
+        let unsettled = reach.in_body
+            && head.is_some_and(|head| {
+                let arguments: Vec<&str> = words[1..]
+                    .iter()
+                    .map(|word| word.literal().unwrap_or_default())
+                    .collect();
+                self.head_is_unseen(&state.borrow(), head, &arguments)
+            });
         let rebound = head.and_then(|head| {
             rebound_command(&state.borrow(), &self.invocation_namespace, words, head)
         });
@@ -925,19 +931,6 @@ impl<'a> CfgBuilder<'a> {
             self.registry,
             &self.invocation_namespace,
         );
-    }
-
-    /// Whether `head` may run a builtin under `bindings`, and may run another
-    /// command too.
-    fn head_is_unsettled(&self, bindings: &ModuleCommandBindings, head: &str) -> bool {
-        let namespace = &self.invocation_namespace;
-        bindings.resolved_embedded_head(head, namespace).is_none()
-            && namespace.for_head(head).is_none_or(|namespace| {
-                bindings
-                    .targets(head, namespace)
-                    .iter()
-                    .any(|target| target.registry_backed)
-            })
     }
 
     /// Fold one binding-resolved terminal user procedure into a caller-frame

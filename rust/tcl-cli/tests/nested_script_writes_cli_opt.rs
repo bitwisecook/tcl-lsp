@@ -27,8 +27,8 @@ mod reports;
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{run_tclsh_file, tclshs_from};
-use reports::{RELEASES, diagnostics_at};
+use common::{RELEASES, run_tclsh_file, tclshs_from};
+use reports::diagnostics_at;
 use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under};
 use std::path::Path;
 

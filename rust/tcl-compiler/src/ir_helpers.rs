@@ -2058,15 +2058,15 @@ fn walk_frame_scripts(
             .collect()
     });
     let written = |index: usize| words.get(index.checked_sub(shift)? + 1);
-    // The script is the text of a brace-quoted word, or of a quoted or bare
-    // word that substitutes nothing and has no escape to read.
+    // The script is the text of a brace-quoted word, or what a quoted or bare
+    // word that substitutes no variable or command evaluates to.
     let script_text = |word: &CommandWord| {
         if word.braced_literal {
             Some(word.text.clone())
         } else {
-            word.literal()
-                .filter(|_| !word.raw.contains('\\'))
-                .map(str::to_owned)
+            word.literal().map(|text| {
+                tcl_lexer::backslash_subst_in(text, context.config.escapes).into_owned()
+            })
         }
     };
     let joined = registry
