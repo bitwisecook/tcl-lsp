@@ -234,6 +234,11 @@ fn a_relative_namespace_variable_is_kept_across_a_writing_callee_3169() {
             "2\n",
         ),
         ("set ns::n 1\nns::inc\nputs $ns::n\n", "2\n"),
+        // #3160: the write in `q` is spelled out rather than linked.
+        (
+            "proc q {} {set a::b 4}\nnamespace eval a {}\nset a::b 3\nq\nputs $a::b\n",
+            "4\n",
+        ),
         (
             "proc q {} {set ns::n 1; ns::inc; if {$ns::n == 1} {return stale}; return ok}\n\
              puts [q]\n",

@@ -202,7 +202,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-matchvar",
-        value: OptionValue::fixed(1, ArgRole::VarWrite, "varName"),
+        value: OptionValue::value("varName"),
         detail: "Store the list of matched substrings here — element 0 is the overall match, each later element a capturing group (only legal with -regexp); an empty list when a default branch runs.",
         surface: Some(SpecSurface::TCL85_PLUS),
         aliases: &[],
@@ -212,7 +212,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-indexvar",
-        value: OptionValue::fixed(1, ArgRole::VarWrite, "varName"),
+        value: OptionValue::value("varName"),
         detail: "Store the list of matched substring start/end index pairs here, parallel to -matchvar (only legal with -regexp); an empty list when a default branch runs.",
         surface: Some(SpecSurface::TCL85_PLUS),
         aliases: &[],

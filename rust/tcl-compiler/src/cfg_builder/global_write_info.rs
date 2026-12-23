@@ -1379,9 +1379,29 @@ fn own_write_targets(
         crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry);
     out.extend(direct.literal_names);
     out.extend(nested.names);
+    let mut computed_capture = false;
+    let mut captures = |target: &crate::command_binding::ResolvedCommandTarget,
+                        words: tcl_registry::InvocationWords<'_>| {
+        if !target.registry_backed {
+            return;
+        }
+        let arguments = words.arguments();
+        let bindings = registry.case_action_bindings(&target.command, &spellings(arguments));
+        for index in bindings.into_iter().flatten() {
+            match arguments.literal_at(index) {
+                Some(name) => out.push(name.to_owned()),
+                None => computed_capture = true,
+            }
+        }
+    };
+    aliases.for_each_resolved_invocation(stmt, namespace, &mut captures);
+    for words in embedded.all_commands() {
+        aliases.for_each_resolved_command_words(words, namespace, &mut captures);
+    }
     (
         out,
-        has_computed_binding(stmt)
+        computed_capture
+            || has_computed_binding(stmt)
             || direct.opaque_variable_frame
             || nested.opaque
             || embedded.opaque,
@@ -1743,6 +1763,7 @@ mod tests {
             "lsort $n cmp {a b}",
             "foreach $n {1 2} {}",
             "catch {error e} $n",
+            "switch -regexp -matchvar $n -- a {a {}}",
         ] {
             let info = summary_of_c(&format!("proc c {{n}} {{{body}}}"));
             assert!(info.opaque_global_frame, "{body}: {info:?}");
