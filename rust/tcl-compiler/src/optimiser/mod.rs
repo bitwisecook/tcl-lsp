@@ -513,6 +513,21 @@ pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[Pas
         }
     }
     drop_non_ascii_folds(ctx);
+    drop_rewrites_outside_the_source(&mut ctx.optimisations, cu.source.len());
+}
+
+/// Drop each rewrite of text that is not in the source: a pass found it in a
+/// carried script ([`crate::carried`]), whose text the document does not hold
+/// where it runs (#3289). A group goes as one.
+pub(super) fn drop_rewrites_outside_the_source(optimisations: &mut Vec<Optimisation>, len: usize) {
+    let outside = |opt: &Optimisation| opt.span.end() as usize > len;
+    let groups: HashSet<u32> = optimisations
+        .iter()
+        .filter(|opt| outside(opt))
+        .filter_map(|opt| opt.group)
+        .collect();
+    optimisations
+        .retain(|opt| !outside(opt) && opt.group.is_none_or(|group| !groups.contains(&group)));
 }
 
 /// Drop each constant-folding rewrite that writes text the target does not

@@ -546,10 +546,22 @@ fn couple_const_dead_store_chain(
     {
         return None;
     }
+    // Nor can it see a read in a carried script, which no rewrite reaches.
+    if chain.uses.iter().any(|u| {
+        usize::try_from(u.statement_index)
+            .ok()
+            .and_then(|index| fu.cfg.block_by_name(&u.block)?.statements.get(index))
+            .is_some_and(|stmt| crate::carried::is_carried(stmt.span()))
+    }) {
+        return None;
+    }
     let def_block_id = fu.cfg.block_id(&chain.definition.block)?;
     let def_block = fu.cfg.blocks.get(&def_block_id)?;
     let def_idx = usize::try_from(chain.definition.statement_index).ok()?;
     let def_stmt = def_block.statements.get(def_idx)?;
+    if crate::carried::is_carried(def_stmt.span()) {
+        return None;
+    }
     // A statement the solver proved raises keeps its raise, and a definition
     // a raise preserved holds the value before it, not one the statement
     // computed: neither is a constant store to remove.
@@ -684,6 +696,9 @@ fn function_source_span(fu: &crate::compilation_unit::FunctionUnit) -> (usize, u
     for block in fu.cfg.blocks.values() {
         for stmt in &block.statements {
             let sp = stmt.span();
+            if crate::carried::is_carried(sp) {
+                continue;
+            }
             if sp.start() < lo {
                 lo = sp.start();
             }
@@ -695,6 +710,7 @@ fn function_source_span(fu: &crate::compilation_unit::FunctionUnit) -> (usize, u
             .terminator
             .as_ref()
             .and_then(crate::cfg::Terminator::span)
+            .filter(|span| !crate::carried::is_carried(*span))
         {
             if t.start() < lo {
                 lo = t.start();
