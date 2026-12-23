@@ -2164,6 +2164,26 @@ fn w210_a_registration_no_call_reaches_is_not_in_force_3144() {
 }
 
 #[test]
+fn w210_a_guard_calls_the_definition_in_force_3144() {
+    let (asks, constant) = ("proc have {} {info exists ::x}", "proc have {} {return 1}");
+    let top = "proc top {} {have}";
+    let cases = [
+        (format!("{top}; {asks}; {constant}; TC c [top]"), true),
+        (format!("{top}; {constant}; {asks}; TC c [top]"), false),
+        (
+            format!("namespace eval n {{{asks}; {constant}; TC c [have]}}"),
+            true,
+        ),
+        (
+            format!("{top}; {asks}; if {{[info exists q]}} {{{constant}}}; TC c [top]"),
+            false,
+        ),
+        (format!("{top}; {asks}; TC c [top]; {constant}"), false),
+    ];
+    check_w210(&cases.map(|(setup, warns)| guarded_after(&setup, warns)));
+}
+
+#[test]
 fn w210_only_what_a_removal_names_is_removed_3144() {
     let cases = [
         ("TC c [info exists x]; array unset a x", false),
@@ -2189,6 +2209,9 @@ fn w210_a_computed_constraint_names_what_reaches_the_test_3144() {
         (source("set g c", "set g hasx"), vec![(5, 6)]),
         (source("set g hasx; set g c", ""), vec![(5, 6)]),
         (source("set g hasx", "set g c"), vec![]),
+        (source("set g {c || hasx}", ""), vec![(5, 6)]),
+        (source("set g {c && hasx}", ""), vec![]),
+        (source("set g c; lappend g hasx", ""), vec![]),
     ]);
 }
 

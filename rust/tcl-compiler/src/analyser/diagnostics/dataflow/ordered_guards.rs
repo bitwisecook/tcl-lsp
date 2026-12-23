@@ -430,8 +430,8 @@ impl<'a> Guards<'a> {
         let at_use = if self.is_deferred(at) { u32::MAX } else { at };
         // `-constraints $c` is guarded by whatever constraints `c` may name.
         for variable in &uses.names.clone() {
-            for word in self.constraints_in(variable, at_use) {
-                if self.constraint(&word, holds, read, at) == Says::MayBeSet {
+            for value in self.constraints_in(variable, at_use) {
+                if part(&value, holds) == Says::MayBeSet {
                     return Says::MayBeSet;
                 }
             }
@@ -774,15 +774,26 @@ impl<'a> Guards<'a> {
         uses
     }
 
-    /// The constraints a command spells whose value `variable` may hold at
-    /// `at`.
+    /// The constraint expressions `variable` may hold at `at`: a whole value
+    /// where a command spells it, or else each constraint it names.
     fn constraints_in(&self, variable: &str, at: u32) -> Vec<String> {
         let index = self.index();
-        let writers = self.writers_before(variable, at).into_iter();
-        writers
-            .flat_map(|id| self.words_of(id))
-            .filter(|word| index.constraints.contains_key(word))
-            .collect()
+        let mut found = Vec::new();
+        for id in self.writers_before(variable, at) {
+            let whole = (!index.definers[id].loops && self.is_literal(id))
+                .then(|| self.operands(id))
+                .flatten();
+            if let Some((command, operands)) = whole
+                && let [value] = operands.as_slice()
+            {
+                found.push(command.args()[*value].clone());
+            } else {
+                let mut words = self.words_of(id);
+                words.retain(|word| index.constraints.contains_key(word));
+                found.append(&mut words);
+            }
+        }
+        found
     }
 
     /// The variables `definer`, and whatever decides whether it runs, use.
@@ -820,7 +831,7 @@ impl<'a> Guards<'a> {
                 }
             }
             for call in &uses.commands {
-                for id in index.called(call) {
+                for id in index.called_at(call, at) {
                     if seen.insert((id, at)) {
                         self.definer_uses(id, at, &mut scopes, &mut work);
                     }
@@ -1733,6 +1744,24 @@ impl Index {
             })
             .cloned()
             .unwrap_or_default()
+    }
+
+    /// Those of [`Self::called`] a certain definition before `at` has not
+    /// replaced.
+    fn called_at(&self, call: &Call, at: u32) -> Vec<usize> {
+        let mut called = self.called(call);
+        let replaced = called
+            .iter()
+            .map(|&id| &self.definers[id])
+            .filter(|definer| at != u32::MAX && definer.certain && definer.start() < at)
+            .map(Definer::start)
+            .max();
+        called.retain(|&id| {
+            let definer = &self.definers[id];
+            self.is_deferred(definer.scope)
+                || replaced.is_none_or(|replaced| replaced <= definer.start())
+        });
+        called
     }
 
     /// Whether `call` runs a procedure that registers a computed name.
