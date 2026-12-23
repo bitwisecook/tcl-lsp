@@ -5667,6 +5667,85 @@ fn irules_cross_event_read_in_a_branch_condition_3010() {
     }
 }
 
+/// A later event's read inside a command substitution or a loop condition is a
+/// cross-event flow (#3166): no W210 there, and `tcl opt` keeps the earlier
+/// event's write. Without that write, or after one of its own, the reading
+/// event is reported as before.
+#[test]
+fn irules_cross_event_reads_in_every_condition_form_3166() {
+    for body in [
+        "if {[string match a* $v]} { log local0. one }",
+        "if {[llength $v]} { log local0. one }",
+        "if {[string length [string trim $v]]} { log local0. one }",
+        "if {[expr {$v ? 1 : 0}]} { log local0. one }",
+        "if {[class match $v equals dg]} { log local0. one }",
+        "if {[HTTP::uri] eq \"/\"} { log local0. a } elseif {[string length $v]} { log local0. b }",
+        "if {\"$v\" eq \"1\"} { log local0. one }",
+        "if \"$v == 1\" { log local0. one }",
+        "switch -- [string tolower $v] { a { log local0. one } }",
+        "while {$v < 3} { incr v }",
+        "while {[string length $v] < 3} { append v x }",
+        "for {} {$v < 3} {incr v} { log local0. one }",
+        "foreach e {1 2} { log local0. $v; set v $e }",
+    ] {
+        let reader = |before: &str| format!("when HTTP_REQUEST {{\n    {before}{body}\n}}\n");
+        let flow = format!("when CLIENT_ACCEPTED {{\n    set v 1\n}}\n{}", reader(""));
+        let codes = irules_diag_codes(&flow);
+        assert!(
+            !codes.iter().any(|code| code == "W210"),
+            "{flow}: {codes:?}"
+        );
+        let out = irules_opt(&flow);
+        assert!(!out.contains("O126"), "{flow}: {out}");
+
+        let unset = reader("");
+        let codes = irules_diag_codes(&unset);
+        assert!(
+            codes.iter().any(|code| code == "W210"),
+            "{unset}: {codes:?}"
+        );
+
+        let own = format!(
+            "when CLIENT_ACCEPTED {{\n    set v 1\n}}\n{}",
+            reader("set v 2; ")
+        );
+        let out = irules_opt(&own);
+        assert!(out.contains("O126"), "{own}: {out}");
+    }
+}
+
+fn irules_opt(source: &str) -> String {
+    String::from_utf8(run_tcl(&[
+        "opt",
+        "--profile",
+        "full",
+        "--dialect",
+        "f5-irules",
+        "--source",
+        source,
+    ]))
+    .expect("utf-8 output")
+}
+
+fn irules_diag_codes(source: &str) -> Vec<String> {
+    let scratch = Scratch::new("irules-codes");
+    let path = scratch.write("doc.irul", source);
+    let out = run_tcl_allow_failure(&[
+        "diag",
+        "--dialect",
+        "f5-irules",
+        path.to_str().expect("utf-8 path"),
+        "--json",
+    ]);
+    let report: serde_json::Value = serde_json::from_slice(&out).expect("diag JSON");
+    report[0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics array")
+        .iter()
+        .filter_map(|d| d["code"].as_str().map(str::to_owned))
+        .collect()
+}
+
 /// #3010 C149: `tcl opt` must not comment out a proc that an event reaches by
 /// `call` inside a command substitution in an argument. The `set v [call …]`
 /// form is the control, and a proc nothing calls is still reported.
