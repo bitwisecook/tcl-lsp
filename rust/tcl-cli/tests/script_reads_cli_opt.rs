@@ -20,8 +20,6 @@
 //! store whose command raises: each program prints the same, under each
 //! release's tclsh, before and after the rewrite.
 
-// Each suite uses part of it.
-#[allow(dead_code)]
 mod common;
 
 use common::{run_tcl, run_tclsh_file, tclshs_from};
