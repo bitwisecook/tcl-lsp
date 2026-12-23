@@ -186,8 +186,8 @@ computes rather than skipping work it can prove redundant, and is not attempted.
 procedure is re-inferred only when one of its callees' summaries moved.  The
 reverse call graph comes from two sources unioned — the declared
 `InterproceduralAnalysis::direct_calls`, plus `resolved_callees`, which scans the
-very CFG statements the inference resolves calls from and so supplies the edges
-`direct_calls` drops for a callee reached through a command substitution
+very CFG statements the inference resolves calls from and so has an edge for
+each callee the inference reaches through a command substitution
 (`symbolNodeOf` in `set n [$t get [symbolNodeOf …] …]`, a self-call inside
 `[expr {[fib …]}]`).
 
@@ -196,7 +196,7 @@ unconditional round-robin completion sweep that re-queues any procedure whose
 summary still moves, and the lattice is monotone over a finite domain, so the
 true least fixpoint is always reached.  **The sweep is deliberately retained.**
 Removing it would require *proving* the dependency graph complete, and neither
-source is: `direct_calls` misses nested substitutions, and `resolved_callees`
+source is: `direct_calls` reads only the words a statement evaluates, and `resolved_callees`
 scans CFG statements rather than the raw words `word_taint` recurses into.  An
 under-converged fixpoint is a taint **false negative** — a silently missed
 security diagnostic — a much worse failure than one extra `O(F)` sweep when

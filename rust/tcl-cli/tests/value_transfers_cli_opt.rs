@@ -553,6 +553,41 @@ nested 1
     }
 }
 
+/// #3281: a command's words are substituted before it writes, so the store
+/// feeding a word stays when the command writes the same variable.
+#[test]
+fn a_store_stays_for_a_command_that_reads_and_writes_its_variable() {
+    let bodies = [
+        "set N abc; regsub b $N X N; puts $N",
+        "set N abc; regsub -all {b} ${N} X N; puts $N",
+        "set N abc; regsub b [string toupper $N] X N; puts $N",
+        "set N abc; regsub b $N X N; regsub c $N Y N; puts $N",
+        "set N abc; set o $N; regsub b $o X o; puts $o$N",
+        "set N 1; set M 2; foreach {N M} [list $M $N] break; puts $N$M",
+        "if {[info commands lassign] ne {}} {set N {1 2}; lassign $N M N; puts $M$N}",
+        "set N abc; regsub b [set N xbx]$N Y N; puts $N",
+        "set N {set M 3}; catch $N N; puts $N",
+        "set b break; set N 1; set M 2; foreach {N M} [list $M $N] $b; puts $N$M",
+    ];
+    let mut source = String::new();
+    for (index, body) in bodies.iter().enumerate() {
+        let body = body
+            .replace('N', &format!("n{index}"))
+            .replace('M', &format!("m{index}"));
+        let _ = writeln!(source, "proc p{index} {{}} {{{body}}}\np{index}");
+    }
+    let _ = writeln!(
+        source,
+        "proc dead {{}} {{set gone 1; regsub b xbx X gone; puts $gone}}\ndead"
+    );
+    for (series, optimised) in rewrites_that_behave_alike(&source, &["--profile", "full"]) {
+        assert!(
+            !optimised.contains("set gone 1"),
+            "tclsh{series}: {optimised}"
+        );
+    }
+}
+
 /// #3087: O125 moves no store past a write in a substitution, to the store's
 /// variable in a nested decision's header or to a variable its value reads.
 #[test]
