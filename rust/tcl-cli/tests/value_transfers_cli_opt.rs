@@ -22,12 +22,14 @@
 
 mod common;
 
+#[path = "common/reports.rs"]
+mod reports;
+
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{
-    RELEASES, absent_config_home, diagnostics_at, run_tcl, run_tclsh, run_tclsh_file, tclshs_from,
-};
+use common::{RELEASES, absent_config_home, run_tcl, run_tclsh_file, tclshs_from};
+use reports::{diagnostics_at, run_tclsh};
 use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under, statements_of};
 use std::fmt::Write as _;
 use std::path::Path;
