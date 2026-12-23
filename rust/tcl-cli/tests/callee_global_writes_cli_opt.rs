@@ -21,10 +21,14 @@
 
 mod common;
 
+#[path = "common/reports.rs"]
+mod reports;
+
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{diagnostics_at, run_tclsh, tclshs_from};
+use common::tclshs_from;
+use reports::{diagnostics_at, run_tclsh};
 use rewrite::{opt_under, rewrite_behaves_alike};
 
 const BUMP: &str = "proc bump {n} {upvar 1 $n v; incr v}\n";
