@@ -1216,6 +1216,13 @@ fn completion_3019_inside_unfinished_expression_indices() {
             "puts [expr {$x ? $a([string le}]\n",
             "puts [expr {\"$a([string le}]\n",
             "proc p {} {while {$a([string le} {}}\n",
+            "if {(((($a([string le} {}\n",
+            "puts [expr {max(1, min(2, (abs($a([string le}]\n",
+            "puts [expr {($x ? $a([string le}]\n",
+            "puts [expr {$x ? \"$a([string le}]\n",
+            "puts [expr {$x ? $y ? $a([string le}]\n",
+            "puts [expr {((\"x $a([string le}]\n",
+            "puts [expr {$::n::x == [llength \")\"] + $a([string le}]\n",
         ],
     );
     assert_string_length_offered(
@@ -1224,6 +1231,11 @@ fn completion_3019_inside_unfinished_expression_indices() {
             "puts [expr {1 == {$a([string le}}]\n",
             "puts [expr {$a(\\[string le}]\n",
             "puts [expr {1 1 $a([string le}]\n",
+            "if {$x$a([string le} {}\n",
+            "if {1$a([string le} {}\n",
+            "if {$x == 1$a([string le} {}\n",
+            "if {$x$a([string le])} {}\n",
+            "if {1$a([string le])} {}\n",
             "if {$a(x\n# old: [string le abc]\n} {}\n",
         ],
     );
@@ -1263,6 +1275,8 @@ fn completion_3019_beside_a_dynamic_command() {
             "puts [apply {{} {set x 1}}]\nset c $a([string le])\n",
             "proc p {} {uplevel {set x 1}}\nproc q {} {return [string le abc]}\n",
             "proc p {x} {eval $x}\nif {1} {set c [string le abc]}\n",
+            "proc p {x} {eval $x}\noo::class create C {method n {} {set c [string le abc]}}\n",
+            "oo::class create C {method m {} {eval $x}\nmethod n {} {set c [string le abc]}}\n",
         ],
     );
     assert_string_length_offered(
@@ -1270,7 +1284,40 @@ fn completion_3019_beside_a_dynamic_command() {
         &[
             "proc p {x} {uplevel 1 $x}\nrename string {}\nset c [string le abc]\n",
             "eval {rename string {}}\nset c [string le abc]\n",
+            "oo::class create C {method n {} {set c [string le abc]}}\nproc [info object namespace [C new]]::string {a b} {}\n",
+            "namespace eval m {proc string {a b} {}}\neval $x\noo::class create C {method n {} {set c [string le abc]}}\n",
             "uplevel #0 {proc string {a b} {}}\nset c [string le abc]\n",
+        ],
+    );
+    // A rebinding the file spells out counts wherever it is written.
+    for rebinding in [
+        "puts [eval {rename string {}}]",
+        "eval \"proc string {a b} {}\"",
+        "eval \"rename string {}\"",
+        "uplevel #0 \"rename string {}\"",
+        "puts [namespace eval :: {rename string {}}]",
+        "puts [apply {{} {rename string {}}}]",
+        "proc p {} {puts [uplevel 1 {rename string {}}]}",
+        "proc p {} {uplevel 1 {rename string {}}}",
+        "oo::class create C {method m {} {rename ::string {}}}",
+        "interp eval {} rename string {{}}",
+        "{*}{rename string {}}",
+        "puts [eval [list rename string {}]]",
+        "namespace eval n {eval \"proc string {a b} {}\"}",
+        "set s {rename string {}}; eval $s",
+        "eval {interp alias {} string {} list}; eval $s",
+        "if {$a([rename string {}]) > 1} {}",
+        "puts [if {1} {rename string {}}]",
+    ] {
+        assert_string_length_offered(false, &[&format!("{rebinding}\nset c [string le abc]\n")]);
+    }
+    // The same words where they rebind something else.
+    assert_string_length_offered(
+        true,
+        &[
+            "proc p {string} {uplevel 1 $string}\nset c [string le abc]\n",
+            "eval {rename foo {}}; eval $x\nset c [string le abc]\n",
+            "eval \"proc f {string} {}\"\nset c [string le abc]\n",
         ],
     );
 }

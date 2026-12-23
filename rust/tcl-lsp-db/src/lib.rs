@@ -4200,27 +4200,37 @@ fn accumulate_event_substitutions(
             .get(head)
             .is_some_and(tcl_registry::CommandSpec::runs_script_in_foreign_frame)
     };
+    let written = std::cell::OnceCell::new();
+    let written_elsewhere = |head: &str| {
+        written
+            .get_or_init(|| tcl_compiler::command_binding::written_rebindings(text, registry))
+            .contains(tcl_compiler::naming::key_tail(
+                &tcl_compiler::naming::qualify("::", head),
+            ))
+    };
     let unchanged_oo_definition_namespaces = std::cell::OnceCell::new();
     sites.retain(|site| {
         let offset = site.head.start();
         let method = (!is_irules && site.control_body_owners.is_some())
             .then(|| oo_method_frame_at(&analysis.global_scope, offset))
             .flatten();
+        // A method whose relative heads its object's namespace might shadow
+        // has no analysis. From its start on, a binding in any namespace
+        // counts.
+        let mut unplaced_from = None;
         if let Some(method) = method {
-            // The method analysis has already checked whether relative heads
-            // can resolve through a receiver-selected namespace.
             let guarded = unit
                 .methods
                 .get(&method.name)
                 .is_none_or(|function| function.complexity_guarded);
-            let retained_site = unit
+            let span = unit
                 .ir_module
                 .methods
                 .get(&method.name)
                 .and_then(|definition| definition.span)
-                .is_some_and(|span| span.start() <= offset && offset < span.end());
-            if guarded
-                || !retained_site
+                .filter(|span| span.start() <= offset && offset < span.end());
+            unplaced_from = span.filter(|_| guarded).map(tcl_lexer::Span::start);
+            if span.is_none()
                 || !*unchanged_oo_definition_namespaces.get_or_init(|| {
                     use tcl_registry::definer::TclOoDefinitionSide;
                     [TclOoDefinitionSide::Class, TclOoDefinitionSide::Object]
@@ -4235,6 +4245,7 @@ fn accumulate_event_substitutions(
                 return false;
             }
         }
+        let placed = |at: u32| unplaced_from.is_none_or(|start| at < start);
         // The commands before an owner in its chain are fixed by where it is
         // written, so the cached answer does not depend on the site.
         let mut named_frame = true;
@@ -4245,8 +4256,8 @@ fn accumulate_event_substitutions(
         {
             let head = text.get(owner.as_range()).unwrap_or_default();
             let trusted = *owner_trust.entry(*owner).or_insert_with(|| {
-                let offset = named_frame.then_some(owner.start());
-                completion_head_is_builtin(unit, analysis, head, offset)
+                let offset = (named_frame && placed(owner.start())).then_some(owner.start());
+                !written_elsewhere(head) && completion_head_is_builtin(unit, analysis, head, offset)
             });
             if !trusted {
                 return false;
@@ -4254,10 +4265,17 @@ fn accumulate_event_substitutions(
             named_frame &= !runs_in_foreign_frame(head);
         }
         text.get(site.head.as_range()).is_some_and(|head| {
-            if is_irules || site.control_body_owners.is_none() {
+            if written_elsewhere(head) {
+                false
+            } else if is_irules || site.control_body_owners.is_none() {
                 unit.command_mutations.observed_binding_is_the_builtin(head)
             } else {
-                completion_head_is_builtin(unit, analysis, head, named_frame.then_some(offset))
+                completion_head_is_builtin(
+                    unit,
+                    analysis,
+                    head,
+                    (named_frame && placed(offset)).then_some(offset),
+                )
             }
         })
     });

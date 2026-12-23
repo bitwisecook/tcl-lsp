@@ -2526,8 +2526,9 @@ fn capture_array_index_substitutions(
 
 /// The `$name(index` still being written at the end of an expression.
 ///
-/// The text before it must read as an expression once an operand and any
-/// closers replace it, so a braced operand or a stray word yields nothing.
+/// The text before it must read as an expression once a variable and the
+/// closers it still needs replace it, so a braced operand or a stray word
+/// yields nothing.
 fn open_expression_index(
     inner: &str,
     base: u32,
@@ -2541,13 +2542,66 @@ fn open_expression_index(
         .rfind(|token| !matches!(token.kind, TokenType::Eol | TokenType::Eof))
         .filter(|token| token.kind == TokenType::Var && token.span.end() as usize == inner.len())?;
     let before = inner.get(..var.span.start() as usize)?;
-    ["0", "0)", "0))", "0)))", "0:0", "\"", "\")"]
-        .iter()
-        .any(|rest| accepts(&format!("{before}{rest}")))
-        .then(|| Token {
-            span: Span::new(var.span.start() + base, var.span.end() + base),
-            ..var
-        })
+    let closers = expression_closers(before)?;
+    accepts(&format!("{before}$x{closers}")).then(|| Token {
+        span: Span::new(var.span.start() + base, var.span.end() + base),
+        ..var
+    })
+}
+
+/// What an expression that stops after an operand still needs: its open
+/// quote, parentheses and ternary arms, innermost first. `None` inside a
+/// braced operand or a command substitution.
+fn expression_closers(text: &str) -> Option<String> {
+    let mut open: Vec<char> = Vec::new();
+    let mut chars = text.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
+        let quoted = open.last() == Some(&'"');
+        match c {
+            '\\' => {
+                chars.next();
+            }
+            '"' if quoted => {
+                open.pop();
+            }
+            '[' => {
+                let end = tcl_lexer::command_substitution_end(text, at)?;
+                while chars.next_if(|(next, _)| *next < end).is_some() {}
+            }
+            '$' => {
+                // A `::` in a name is not a ternary's colon.
+                while chars
+                    .next_if(|(_, next)| next.is_alphanumeric() || matches!(next, '_' | ':'))
+                    .is_some()
+                {}
+            }
+            '{' if !quoted => {
+                let mut depth = 1;
+                while depth > 0 {
+                    match chars.next()?.1 {
+                        '\\' => {
+                            chars.next();
+                        }
+                        '{' => depth += 1,
+                        '}' => depth -= 1,
+                        _ => {}
+                    }
+                }
+            }
+            '"' | '(' | '?' if !quoted => open.push(c),
+            ')' if !quoted => while open.pop().is_some_and(|c| c != '(') {},
+            ':' if !quoted && open.last() == Some(&'?') => {
+                open.pop();
+            }
+            _ => {}
+        }
+    }
+    let closers = open.iter().rev().map(|c| match c {
+        '(' => ")",
+        '?' => ":0",
+        _ => "\"",
+    });
+    Some(closers.collect())
 }
 
 /// Capture the substitutions a braced expression operand evaluates, including

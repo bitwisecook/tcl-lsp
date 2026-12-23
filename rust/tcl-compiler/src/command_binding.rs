@@ -6283,6 +6283,102 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     }
 }
 
+/// The final name segments of the commands that text anywhere in `source`
+/// would rebind if it ran as a script: in a bracket, a quoted script or a
+/// value that is evaluated later.
+///
+/// [`ModuleCommandMutations`] names only the subjects of the code it can place
+/// and otherwise widens to every name. This is the evidence for a consumer
+/// that must not widen so far, yet must respect a rebinding the file spells
+/// out. It does not ask whether the text runs, or where.
+#[must_use]
+pub fn written_rebindings(
+    source: &str,
+    registry: &CommandRegistry,
+) -> std::collections::HashSet<String> {
+    let mut script = String::new();
+    let mut seen = std::collections::HashSet::new();
+    let separates = |c: char| c.is_whitespace() || matches!(c, ';' | '{' | '}' | '"' | '[' | ']');
+    let mut start = 0;
+    for word in source.split(separates) {
+        let at = start;
+        start += word.len()
+            + source[at + word.len()..]
+                .chars()
+                .next()
+                .map_or(0, char::len_utf8);
+        if registry.get(word).is_none() {
+            continue;
+        }
+        let command = written_command(&source[at..]);
+        if seen.contains(&command) {
+            continue;
+        }
+        let arguments: Vec<&str> = command.split_whitespace().skip(1).collect();
+        let rebinds = registry
+            .resolve_invocation(word, &arguments, registry.own_surface_query())
+            .is_some_and(|invocation| {
+                invocation.state_transitions().facts().iter().any(|fact| {
+                    matches!(
+                        fact.transition,
+                        StateTransition::CommandBinding(_) | StateTransition::Namespace(_)
+                    )
+                })
+            });
+        if rebinds {
+            script.push_str(&command);
+            script.push('\n');
+        }
+        seen.insert(command);
+    }
+    if script.is_empty() {
+        return std::collections::HashSet::new();
+    }
+    let module = lower_recovered_procedure_body(&script, "::", registry);
+    let mutations = scan_module_command_mutations(&module, registry);
+    mutations
+        .names
+        .iter()
+        .chain(&mutations.rebound)
+        .map(|name| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned())
+        .collect()
+}
+
+/// The command written at the start of `text`, up to the end of its line or
+/// of the script around it, with whatever it leaves open closed. A command
+/// names what it rebinds early, so a long line is not read to its end.
+fn written_command(text: &str) -> String {
+    const LONGEST: usize = 256;
+    let mut command = String::new();
+    let mut open: Vec<char> = Vec::new();
+    let mut chars = text.chars().take(LONGEST);
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => match chars.next() {
+                Some('\n') | None => command.push(' '),
+                Some(escaped) => command.extend(['\\', escaped]),
+            },
+            '\n' => break,
+            '{' | '[' => {
+                open.push(if c == '{' { '}' } else { ']' });
+                command.push(c);
+            }
+            '"' if open.is_empty() && command.ends_with(char::is_whitespace) => {
+                open.push(c);
+                command.push(c);
+            }
+            '}' | ']' | '"' if open.last() == Some(&c) => {
+                open.pop();
+                command.push(c);
+            }
+            ';' | '}' | ']' | '"' if open.is_empty() => break,
+            _ => command.push(c),
+        }
+    }
+    command.extend(open.iter().rev());
+    command
+}
+
 /// Whether `ir_module` may set the variable that changes how `registry`'s
 /// release spells a computed double
 /// ([`tcl_dialect::NumberSyntax::precision_variable`]): its source names the
