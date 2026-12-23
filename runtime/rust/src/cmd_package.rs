@@ -679,7 +679,10 @@ fn ifneeded(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let version = version_text(&version);
     if argv.len() == 5 {
-        let index = Some(interp.current_script()).filter(|path| !path.is_empty());
+        let index = interp
+            .current_script()
+            .map(obj_bytes)
+            .filter(|path| !path.is_empty());
         let loader = Loader {
             script: obj_bytes(argv[4]),
             index,

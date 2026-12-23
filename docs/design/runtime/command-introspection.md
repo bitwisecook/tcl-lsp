@@ -313,10 +313,16 @@ The numeric form returns the command words that entered that frame:
 as `Frame::words` (owned byte copies of the invoking argv), which is
 what C's `CallFrame.objv` holds.
 
-``info script`` reads the interpreter's current script name — the
-`source` stack's top, empty when nothing is being sourced.
-``info script filename`` sets it and returns the new value, matching
-C's setter form.
+``info script`` returns the interpreter's current filename object, or an empty
+value before any file or override is selected. The setter retains and returns
+its input object. Main-file and `source` evaluation save the previous object
+and restore it on every Tcl completion. Coroutines share the filename with
+their interpreter. Each child interpreter keeps its own filename.
+
+A directly evaluated file uses the retained object when it enters a command
+substitution. Path normalisation updates that object's internal representation
+and preserves its original spelling. The enclosing file frame retains its
+physical source location.
 
 ## 6. ``info default``
 

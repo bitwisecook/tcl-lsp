@@ -346,6 +346,17 @@ fn validation_precedes_array_traces_at_the_same_boundaries_as_tcl() {
 }
 
 #[test]
+fn array_default_set_returns_empty() {
+    let sheet =
+        "set ::out [list [array default s a 40] [array default g a] [set a(k)] [info exists a(k)]]";
+    let expected = "{} 40 40 0";
+    assert_eq!(runtime_result(sheet), expected);
+    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, sheet)) {
+        assert_eq!(oracle, expected);
+    }
+}
+
+#[test]
 fn validation_errors_preserve_tcl_9_structured_codes() {
     let sheet = "set ::out {}\n\
         proc probe {label script} {\n\
@@ -361,6 +372,26 @@ fn validation_errors_preserve_tcl_9_structured_codes() {
          {for-bad-list {TCL VALUE LIST BRACE}} \
          {default-bad-option {TCL LOOKUP INDEX option bogus}}";
 
+    assert_eq!(runtime_result(sheet), expected);
+    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, sheet)) {
+        assert_eq!(oracle, expected);
+    }
+}
+
+#[test]
+fn qualified_array_members_and_ambiguous_prefix_match_the_ensemble() {
+    let sheet = r#"
+::tcl::array::set probe {k value}
+::tcl::array::default set probe fallback
+set status [catch {array n probe}]
+set code $::errorCode
+set before [list [::tcl::array::exists probe] [::tcl::array::get probe] \
+    [::tcl::array::names probe] [::tcl::array::size probe] \
+    [::tcl::array::default get probe]]
+::tcl::array::unset probe
+set ::out [list $status $code $before [array exists probe]]
+"#;
+    let expected = "1 {TCL LOOKUP SUBCOMMAND n} {1 {k value} k 1 fallback} 0";
     assert_eq!(runtime_result(sheet), expected);
     if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, sheet)) {
         assert_eq!(oracle, expected);
