@@ -2735,9 +2735,9 @@
   {
     "key": "C329",
     "github_issue": 3166,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "iRules cross-event reads missed in condition command substitutions and loop conditions",
-    "evidence": "notes/release-2.2.8/validation/chunk-14-3010/REPORT.md E1/E2"
+    "evidence": "notes/release-2.2.8/validation/chunk-14-3010/REPORT.md E1/E2 2026-12-23: verified on clean merged `rust` `f93ef5f4b8` (PR #3298), 73 rows, CLI equal to settled LSP. [Replay](notes/release-2.2.8/validation/chunk-02-irules-3166-3167/README.md)"
   },
   {
     "key": "C330",
@@ -3095,5 +3095,19 @@
     "status": "reproduced",
     "title": "tcl opt forwards a stale value past a command substitution in an array index",
     "evidence": "Filed by chunk 02 with pinned Tcl results. Miscompile, also in v2.2.7. (2.2.8), chunk 02 (A00.98). Fix on `claude/2.2.8-02-3295-array-index`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3295)"
+  },
+  {
+    "key": "C381",
+    "github_issue": 3336,
+    "status": "reproduced",
+    "title": "Miscompile: O100 forwards a quoted `foreach` list that opens on a brace as literal text",
+    "evidence": "Filed by chunk 02 from the independent review of #3295. Miscompile, also in v2.2.7. (2.2.8), chunk 04 with #3306 (A00.107). [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3336)"
+  },
+  {
+    "key": "C382",
+    "github_issue": 3337,
+    "status": "reproduced",
+    "title": "False W220 (and a missed W210) for a variable read in the array index of a `return` value",
+    "evidence": "Filed by chunk 02 from the independent review of #3295. No program changes meaning. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3337)"
   }
 ]

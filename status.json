@@ -2610,8 +2610,8 @@
     "owner": "unassigned"
   },
   "3166": {
-    "status": "reproduced",
-    "note": "Filed from 2.2.8 independent validation; see findings.json. (2.2.8) by Q00.45. PR #3298 open.",
+    "status": "verified complete",
+    "note": "Filed from 2.2.8 independent validation; see findings.json. (2.2.8) by Q00.45. PR #3298 open. 2026-12-23: verified on clean merged `rust` `f93ef5f4b8` (PR #3298), 73 rows, CLI equal to settled LSP. [Replay](notes/release-2.2.8/validation/chunk-02-irules-3166-3167/README.md)",
     "owner": "2.2.8 chunk 02"
   },
   "3167": {
@@ -2878,5 +2878,15 @@
     "status": "reproduced",
     "owner": "2.2.8 chunk 02",
     "note": "Filed by chunk 02 with pinned Tcl results. Miscompile, also in v2.2.7. (2.2.8), chunk 02 (A00.98). Fix on `claude/2.2.8-02-3295-array-index`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3295)"
+  },
+  "3336": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 04",
+    "note": "Filed by chunk 02 from the independent review of #3295. Miscompile, also in v2.2.7. (2.2.8), chunk 04 with #3306 (A00.107). [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3336)"
+  },
+  "3337": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 from the independent review of #3295. No program changes meaning. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3337)"
   }
 }

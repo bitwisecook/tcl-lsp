@@ -1,0 +1,653 @@
+[
+ {
+  "fixture": "3166-flow-and.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-bare.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-call.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-class.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-dict.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-elem.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-elif.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-feloop.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-for.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-foreach.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-hdr.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-ifq.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-llen.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-nested.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-quo.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-quoted.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-setsub.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-sm.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-stmtloop.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-sw.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-swsub.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-tern.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-while.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-flow-whsub.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-returned-static.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-and.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-bare.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-call.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-class.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-dict.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-elem.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-elif.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-feloop.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-for.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-foreach.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-hdr.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-ifq.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-llen.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-nested.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-quo.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-quoted.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-setsub.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-sm.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-stmtloop.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-sw.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-swsub.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-tern.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-while.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unread-whsub.tcl",
+  "cli": [],
+  "lsp": [],
+  "opt": [
+   "O126"
+  ],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-and.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-bare.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-call.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-class.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-dict.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-elem.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-elif.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-feloop.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-for.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-foreach.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-hdr.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-ifq.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-llen.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-nested.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-quo.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-quoted.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-setsub.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-sm.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-stmtloop.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-sw.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-swsub.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-tern.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-while.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ },
+ {
+  "fixture": "3166-unset-whsub.tcl",
+  "cli": [
+   "W210"
+  ],
+  "lsp": [
+   "W210"
+  ],
+  "opt": [],
+  "ok": true
+ }
+]

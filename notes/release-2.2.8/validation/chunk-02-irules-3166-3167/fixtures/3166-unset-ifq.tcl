@@ -1,0 +1,3 @@
+when HTTP_REQUEST {
+    if "$v == 1" {log local0. o}
+}
