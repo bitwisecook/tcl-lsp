@@ -417,6 +417,141 @@ fn a_store_does_not_sink_away_from_another_read() {
     }
 }
 
+/// Runs `source` and its `opt` rewrite under every release, asserts they
+/// behave alike, and returns each rewrite with its release.
+fn rewrites_that_behave_alike(source: &str, options: &[&str]) -> Vec<(&'static str, String)> {
+    tclshs_from("8.4")
+        .into_iter()
+        .map(|(series, tclsh)| {
+            let dialect = format!("tcl{series}");
+            let mut args = vec!["opt", "--source", source, "--dialect", &dialect];
+            args.extend(options);
+            let optimised = statements_of(&run_tcl(&args));
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            (series, optimised)
+        })
+        .collect()
+}
+
+/// #3244: a store whose `$n` reads were all propagated stays when a
+/// substitution in a quoted word or a braced body reads it by name.
+#[test]
+fn a_propagated_store_stays_for_a_by_name_read_in_a_nested_word() {
+    let kept = [
+        r#"puts "v=[set N]"; puts $N"#,
+        r#"puts "$N [set N]""#,
+        "if {$x} {puts [set N]; puts $N}",
+        r#"if {$x} {puts "$N [set N]"}"#,
+        "if {$x} {puts [info exists N]; puts $N}",
+        "if {$x} {puts [expr {[set N] + 1}]; puts $N}",
+        "if {$x} {puts [eval {set N}]; puts $N}",
+        "if {$x} {puts [subst {[set N]}]; puts $N}",
+        "if {$x} {puts [string trim \"]\" {]}][set N]; puts $N}",
+        "if {$x} {puts [set \"N\"]; puts $N}",
+        "if {$x} {foreach i {1} {puts [set N]}; puts $N}",
+        "catch {puts $N; error [set N]} m; puts $m",
+        "foreach i {1} {puts [set N]; puts $N}",
+        "set i 0; while {$i < 1} {puts [set N]; puts $N; incr i}",
+        "switch $x 1 {puts [set N]; puts $N}",
+        "switch $x {1 {puts [set N]; puts $N}}",
+        "switch -glob -- $x 1* {puts [set N]; puts $N}",
+        "switch -glob -- $x 1* {puts $N} default {puts [set N]}",
+        "switch -glob -- $x 1* {if {[info exists N]} {puts $N}}",
+        "switch -regexp -- $x 1 {puts [set N]; puts $N}",
+    ];
+    let dropped = [
+        r#"puts "N=$N""#,
+        "if {$x} {puts $N}",
+        r#"if {$x} {puts "N is $N"}"#,
+        r#"puts "[string length abc] N $N""#,
+        r#"switch -glob -- $x 1* {puts $N} default {puts "N $N"}"#,
+    ];
+    let programs: Vec<String> = kept
+        .iter()
+        .chain(&dropped)
+        .enumerate()
+        .map(|(index, body)| body.replace('N', &format!("n{index}")))
+        .collect();
+    let mut source = String::new();
+    for (index, body) in programs.iter().enumerate() {
+        let _ = writeln!(
+            source,
+            "proc p{index} {{x}} {{\nset n{index} 41\nputs a\n{body}\n}}"
+        );
+        let _ = writeln!(source, "p{index} 0\np{index} 1");
+    }
+    for (series, optimised) in rewrites_that_behave_alike(&source, &["--profile", "full"]) {
+        for (index, body) in programs.iter().enumerate() {
+            assert_eq!(
+                optimised.contains(&format!("set n{index} 41")),
+                index < kept.len(),
+                "tclsh{series}: {body}\n{optimised}"
+            );
+        }
+    }
+}
+
+/// #3087: O125 moves no store past a write in a substitution, to the store's
+/// variable in a nested decision's header or to a variable its value reads.
+#[test]
+fn a_store_does_not_sink_past_a_write_in_a_nested_substitution() {
+    let kept = [
+        "set N $c; if {$c} {if {[incr c] > 1} {puts $N}}",
+        "set N $c; if {$c} {set y [incr c]; puts $N}",
+        "set N [expr {$c * 2}]; if {$c} {if {[set c 9] > 1} {puts $N}}",
+        "set N $c; if {$c} {while {[incr c] < 5} {}; puts $N}",
+        "set N $c; if {$c} {switch -- [incr c] 2 {puts $N} default {puts -$N}}",
+        "set N $c; if {$c} {catch {set y [incr c]}; puts $N}",
+    ];
+    // Moved, but no further than the decision whose header writes.
+    let above = [
+        "set N $c; if {$c} {if {[set N 9] > 5} {puts $N}}",
+        "set N $c; if {$c} {if {$c < 9} {if {[set N 9] > 5} {puts $N}}}",
+        "set N $c; if {$c == 7} {puts seven} elseif {$c} {if {[set N 9] > 5} {puts $N}}",
+        "set N $c; if {$c} {if {$c == 7} {puts seven} elseif {[incr N] > 2} {puts $N}}",
+    ];
+    let below = [
+        "set N $c; if {$c} {if {$c > 2} {puts $N}}",
+        "set N $c; if {$c} {if {[string length $c] > 0} {puts $N}}",
+        "set N $c; if {$c} {set y [incr z]; if {$c > 2} {puts $N}}",
+    ];
+    let programs: Vec<String> = kept
+        .iter()
+        .chain(&above)
+        .chain(&below)
+        .enumerate()
+        .map(|(index, body)| body.replace('N', &format!("n{index}")))
+        .collect();
+    let mut source = String::new();
+    for (index, body) in programs.iter().enumerate() {
+        let _ = writeln!(source, "proc p{index} {{c}} {{set z 0; {body}}}");
+        let _ = writeln!(source, "p{index} 0\np{index} 1\np{index} 3");
+    }
+    let options = ["--profile", "off", "--enable", "O125"];
+    for (series, optimised) in rewrites_that_behave_alike(&source, &options) {
+        for (index, body) in programs.iter().enumerate() {
+            let line = optimised
+                .lines()
+                .find(|line| line.starts_with(&format!("proc p{index} ")))
+                .expect("each procedure keeps its line");
+            let beside_the_read = line.contains(&format!("; puts $n{index}"))
+                && !line.contains(&format!("{{set z 0; set n{index}"));
+            if index < kept.len() {
+                assert!(line.contains(body.as_str()), "tclsh{series}: {line}");
+            } else {
+                let sinks_to_the_read = index >= kept.len() + above.len();
+                assert_eq!(beside_the_read, sinks_to_the_read, "tclsh{series}: {line}");
+            }
+        }
+    }
+}
+
 /// #2822: a read-modify-write inside a substitution observes an earlier
 /// store to the selected element, even when the key is computed.
 #[test]
