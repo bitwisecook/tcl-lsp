@@ -20,47 +20,48 @@
 //! C ref `tclVar.c` (`Tcl_ArrayObjCmd`). Operates on the array variables the
 //! frame/namespace var tables already hold (`a(key)`).
 //!
-use tcl_cmd_core::array::search;
+use tcl_cmd_core::array::{self, search};
+use tcl_cmd_core::{VarMiss, VarOp};
+use tcl_registry::release_compilation::{compiles_array_set, CompileWord};
 use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 
-use crate::interp::{error_code_list, new_string, obj_bytes, Code, Interp};
+use crate::frame::VarError;
+use crate::interp::{new_string, obj_bytes, Code, Interp};
 use crate::obj::TclObj;
 
 /// Register `array`.
 pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"array", array_cmd);
-    interp.register_builtin(b"::tcl::array::for", qualified_array_for);
+    interp.register_builtin(b"::tcl::array::for", |i, a| qualified_member(i, a, "for"));
     interp.register_builtin(b"::tcl::array::anymore", |i, a| {
-        qualified_member(i, a, b"anymore")
+        qualified_member(i, a, "anymore")
     });
     interp.register_builtin(b"::tcl::array::default", |i, a| {
-        qualified_member(i, a, b"default")
+        qualified_member(i, a, "default")
     });
     interp.register_builtin(b"::tcl::array::donesearch", |i, a| {
-        qualified_member(i, a, b"donesearch")
+        qualified_member(i, a, "donesearch")
     });
     interp.register_builtin(b"::tcl::array::exists", |i, a| {
-        qualified_member(i, a, b"exists")
+        qualified_member(i, a, "exists")
     });
-    interp.register_builtin(b"::tcl::array::get", |i, a| qualified_member(i, a, b"get"));
+    interp.register_builtin(b"::tcl::array::get", |i, a| qualified_member(i, a, "get"));
     interp.register_builtin(b"::tcl::array::names", |i, a| {
-        qualified_member(i, a, b"names")
+        qualified_member(i, a, "names")
     });
     interp.register_builtin(b"::tcl::array::nextelement", |i, a| {
-        qualified_member(i, a, b"nextelement")
+        qualified_member(i, a, "nextelement")
     });
-    interp.register_builtin(b"::tcl::array::set", |i, a| qualified_member(i, a, b"set"));
-    interp.register_builtin(b"::tcl::array::size", |i, a| {
-        qualified_member(i, a, b"size")
-    });
+    interp.register_builtin(b"::tcl::array::set", |i, a| qualified_member(i, a, "set"));
+    interp.register_builtin(b"::tcl::array::size", |i, a| qualified_member(i, a, "size"));
     interp.register_builtin(b"::tcl::array::startsearch", |i, a| {
-        qualified_member(i, a, b"startsearch")
+        qualified_member(i, a, "startsearch")
     });
     interp.register_builtin(b"::tcl::array::statistics", |i, a| {
-        qualified_member(i, a, b"statistics")
+        qualified_member(i, a, "statistics")
     });
     interp.register_builtin(b"::tcl::array::unset", |i, a| {
-        qualified_member(i, a, b"unset")
+        qualified_member(i, a, "unset")
     });
 }
 
@@ -104,7 +105,7 @@ fn subcommand_names(interp: &Interp) -> &'static [&'static [u8]] {
 /// lookup and callback spelling.
 fn array_trace_target_index(interp: &Interp, argv: &[*mut TclObj], sub: &[u8]) -> Option<usize> {
     let canonical = core::str::from_utf8(sub).ok()?;
-    if search::legacy_trace_before_arity(canonical, interp.runtime_version()) {
+    if array::traces_before_arity(interp.runtime_version()) {
         return argv.get(2).map(|_| 2);
     }
     let words: Vec<InvocationWord<'_>> = std::iter::once(InvocationWord::Literal(canonical))
@@ -136,61 +137,96 @@ fn array_for_variables(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<[Vec
 }
 
 fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'static str, Code> {
-    tcl_cmd_core::array::default_option(&obj_bytes(argv[2]))
-        .map_err(|error| interp.report_cmd_error(error))
-}
-
-fn unknown_subcommand(interp: &mut Interp, sub: &[u8]) -> Code {
-    let names = subcommand_names(interp);
-    let message =
-        tcl_cmd_core::ensemble::unknown_subcommand_message(names, sub, true, b"::tcl::array");
-    if interp.runtime_version().has_array_ensemble() {
-        let code = error_code_list(&[b"TCL", b"LOOKUP", b"SUBCOMMAND", sub]);
-        interp.error_with_code(&message, &code)
-    } else {
-        interp.set_error(&message)
-    }
+    array::default_option(&obj_bytes(argv[2])).map_err(|error| interp.report_cmd_error(error))
 }
 
 fn array_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() < 2 {
-        return interp.wrong_args(b"array subcommand ?arg ...?");
-    }
-    let word = obj_bytes(argv[1]);
     // Resolve the subcommand first — exact match, else a unique prefix — so
     // `array e a` reaches `exists` *and* fires its `array` trace under the
     // canonical name, as C does.
+    let release = interp.runtime_version();
+    let word = argv.get(1).map(|&word| obj_bytes(word));
+    let invoked = String::from_utf8_lossy(&obj_bytes(argv[0])).into_owned();
     let names = subcommand_names(interp);
-    let sub: &[u8] = match tcl_cmd_core::ensemble::resolve_subcommand(names, &word, true) {
-        Some(index) => names[index],
-        None => return unknown_subcommand(interp, &word),
-    };
-    if argv.len() == 2
-        && search::legacy_trace_before_arity(
-            &String::from_utf8_lossy(sub),
-            interp.runtime_version(),
-        )
+    let sub = match array::resolve_member(names, &invoked, word.as_deref(), argv.len() - 1, release)
     {
-        return interp.wrong_args(b"array option arrayName ?arg ...?");
-    }
-    array_member(interp, argv, sub)
-}
-
-fn qualified_array_for(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let &[head, variables, array, body] = argv else {
-        return interp.wrong_args(b"::tcl::array::for {key value} arrayName script");
+        Ok(index) => core::str::from_utf8(names[index]).expect("ASCII member names"),
+        Err(error) => return interp.report_cmd_error(error),
     };
-    array_member(interp, &[head, head, variables, array, body], b"for")
+    let literal = interp
+        .compiled_exception_words(argv)
+        .filter(|literal| literal[1]);
+    // `TclCompileEnsemble` invokes the implementation of a literal `default`
+    // by its own name; the other members' counts are checked as it compiles.
+    let invoked = if sub == "default" && literal.is_some() && argv.len() >= 4 {
+        "::tcl::array::default".to_owned()
+    } else {
+        format!("{invoked} {sub}")
+    };
+    let call = MemberCall {
+        sub,
+        invoked: &invoked,
+        compiled: sub == "set" && compiles_set(interp, literal, argv, 2),
+    };
+    array_member(interp, argv, &call)
 }
 
-fn qualified_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
+fn qualified_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &'static str) -> Code {
+    let invoked = String::from_utf8_lossy(&obj_bytes(argv[0])).into_owned();
+    let literal = interp.compiled_exception_words(argv);
+    let call = MemberCall {
+        sub,
+        invoked: &invoked,
+        compiled: sub == "set" && compiles_set(interp, literal, argv, 1),
+    };
     let mut args = Vec::with_capacity(argv.len() + 1);
     args.push(argv[0]);
     args.extend_from_slice(argv);
-    array_member(interp, &args, sub)
+    array_member(interp, &args, &call)
 }
 
-fn array_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
+/// Whether the release compiles this `array set`, whose operands start at
+/// `first`, with the procedure body that holds it.
+fn compiles_set(
+    interp: &Interp,
+    literal: Option<Vec<bool>>,
+    argv: &[*mut TclObj],
+    first: usize,
+) -> bool {
+    let Some(literal) = literal else {
+        return false;
+    };
+    let texts: Vec<String> = argv[first..]
+        .iter()
+        .map(|&word| String::from_utf8_lossy(&obj_bytes(word)).into_owned())
+        .collect();
+    let words: Vec<CompileWord<'_>> = texts
+        .iter()
+        .zip(&literal[first..])
+        .map(|(text, &literal)| CompileWord { text, literal })
+        .collect();
+    compiles_array_set(interp.runtime_version(), &words, interp.compiles_locals())
+}
+
+/// A resolved `array` member, as the script called it.
+struct MemberCall<'a> {
+    sub: &'static str,
+    /// The command words an argument-count error prints.
+    invoked: &'a str,
+    /// Whether the release compiles this `array set`.
+    compiled: bool,
+}
+
+fn array_member(interp: &mut Interp, argv: &[*mut TclObj], call: &MemberCall<'_>) -> Code {
+    let sub = call.sub.as_bytes();
+    let release = interp.runtime_version();
+    let mut misuse = array::arity_error(call.sub, argv.len() - 2, release)
+        .map(|operands| array::wrong_args(call.invoked, operands));
+    if !array::traces_before_arity(release) {
+        if let Some(error) = misuse.take() {
+            return interp.report_cmd_error(error);
+        }
+    }
     let trace_target_index = array_trace_target_index(interp, argv, sub);
     let mut for_variables = None;
     let mut default_option = None;
@@ -205,7 +241,12 @@ fn array_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
                 Err(code) => return code,
             },
             b"default" => match array_default_option(interp, argv) {
-                Ok(option) => default_option = Some(option),
+                Ok(option) => {
+                    default_option = Some(option);
+                    // The option checks its own count after the trace.
+                    misuse = array::default_arity_error(option, argv.len() - 4)
+                        .map(|operands| array::wrong_args(call.invoked, operands));
+                }
                 Err(code) => return code,
             },
             _ => {}
@@ -214,32 +255,35 @@ fn array_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
             return interp.set_error(b"array subcommand has incomplete registry metadata");
         };
         let name = obj_bytes(*name_obj);
-        return interp.with_array_trace_target(&name, |interp, target| {
-            array_cmd_after_trace(
+        return interp.with_array_trace_target(&name, |interp, target| match misuse {
+            Some(error) => interp.report_cmd_error(error),
+            None => array_cmd_after_trace(
                 interp,
                 argv,
-                sub,
+                call,
                 for_variables,
                 default_option,
                 Some(target),
-            )
+            ),
         });
     }
-    array_cmd_after_trace(interp, argv, sub, for_variables, default_option, None)
+    match misuse {
+        Some(error) => interp.report_cmd_error(error),
+        None => array_cmd_after_trace(interp, argv, call, for_variables, default_option, None),
+    }
 }
 
 fn array_cmd_after_trace(
     interp: &mut Interp,
     argv: &[*mut TclObj],
-    sub: &[u8],
+    call: &MemberCall<'_>,
     for_variables: Option<[Vec<u8>; 2]>,
     default_option: Option<&'static str>,
     target: Option<&tcl_runtime_api::ArrayTarget>,
 ) -> Code {
-    let sub_str = String::from_utf8_lossy(sub);
     if let Some(result) = search::dispatch(
         interp,
-        &sub_str,
+        call.sub,
         &argv[2..],
         target,
         interp.runtime_version(),
@@ -255,7 +299,7 @@ fn array_cmd_after_trace(
     // The read-side + `unset` are the shared `tcl_cmd_core::array` core (over
     // this runtime's `VarStore`/`Frames`/`ValueOps`); a fresh-or-borrowed result
     // object is retained by `set_result`.
-    if let Some(result) = tcl_cmd_core::array::dispatch_at(interp, &sub_str, &argv[2..], target) {
+    if let Some(result) = array::dispatch_at(interp, call.sub, &argv[2..], target) {
         return match result {
             Ok(result) => {
                 if let Some(miss) = result.read_miss {
@@ -274,13 +318,11 @@ fn array_cmd_after_trace(
     }
     // Per-runtime: `set` (per-element write traces), `default` (TIP 508), `for`
     // (Family-B iteration), and the unknown-subcommand message.
-    match sub {
-        b"set" => array_set(interp, argv),
-        b"for" => array_for(interp, argv, for_variables),
-        b"default" => array_default(interp, argv, default_option),
-        // Unreachable: every `SUBCOMMANDS` name is handled above or by the
-        // shared core.
-        other => unknown_subcommand(interp, other),
+    match call.sub {
+        "set" => array_set(interp, argv, call.compiled),
+        "for" => array_for(interp, argv, for_variables),
+        "default" => array_default(interp, argv, default_option),
+        other => unreachable!("array {other} belongs to the shared core"),
     }
 }
 
@@ -292,9 +334,6 @@ fn array_default(
     prepared_option: Option<&'static str>,
 ) -> Code {
     // argv: array default <subcmd> arrayName ?value?
-    if !(4..=5).contains(&argv.len()) {
-        return interp.wrong_args(b"array default option arrayName ?value?");
-    }
     let sub = match prepared_option {
         Some(option) => option,
         None => match array_default_option(interp, argv) {
@@ -305,9 +344,6 @@ fn array_default(
     let name = obj_bytes(argv[3]);
     match sub {
         "set" => {
-            if argv.len() != 5 {
-                return interp.wrong_args(b"array default set arrayName value");
-            }
             // A default is part of the array: setting one outside the
             // activation is a store confinement refuses.
             if interp.store_escapes(&name) {
@@ -328,9 +364,6 @@ fn array_default(
             }
         }
         "get" => {
-            if argv.len() != 4 {
-                return interp.wrong_args(b"array default get arrayName");
-            }
             // Missing var or scalar both error (C: `!varPtr || undefined || !isArray`).
             if !interp.var_is_array(&name) {
                 return not_array(interp, &name);
@@ -346,9 +379,6 @@ fn array_default(
             }
         }
         "exists" => {
-            if argv.len() != 4 {
-                return interp.wrong_args(b"array default exists arrayName");
-            }
             // An undefined variable has no default — not an error (C).
             if !interp.var_exists(&name) {
                 interp.set_result_bytes(b"0");
@@ -364,9 +394,6 @@ fn array_default(
             Code::Ok
         }
         "unset" => {
-            if argv.len() != 4 {
-                return interp.wrong_args(b"array default unset arrayName");
-            }
             if interp.store_escapes(&name) {
                 return interp.confined_store_error(&name);
             }
@@ -397,9 +424,6 @@ fn array_for(
 ) -> Code {
     use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
-    if argv.len() != 5 {
-        return interp.wrong_args(b"array for {key value} arrayName script");
-    }
     let [kvar, vvar] = match prepared_variables {
         Some(variables) => variables,
         None => match array_for_variables(interp, argv) {
@@ -477,18 +501,42 @@ fn not_array(interp: &mut Interp, name: &[u8]) -> Code {
     interp.set_error(&m)
 }
 
-/// `array set arrayName {key value …}` — store each pair as an element.
-fn array_set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() != 4 {
-        return interp.wrong_args(b"array set arrayName list");
+/// Make `name` an array. Confined stores refuse one outside the activation
+/// before it is made. C names the element whose store fails, or the command
+/// where it makes the array apart from any store.
+fn make_array(interp: &mut Interp, name: &[u8], key: Option<&[u8]>) -> Result<(), Code> {
+    if interp.store_escapes(name) {
+        return Err(interp.confined_store_error(name));
     }
+    interp.ensure_array(name).map_err(|error| match error {
+        VarError::IsScalar | VarError::DetachedElement if key.is_some() => {
+            interp.report_variable_miss(VarOp::Set, name, key, VarMiss::NotArray)
+        }
+        VarError::IsScalar | VarError::DetachedElement => {
+            let mut m = b"can't array set \"".to_vec();
+            m.extend_from_slice(name);
+            m.extend_from_slice(b"\": variable isn't array");
+            interp.error_with_code(&m, b"TCL WRITE ARRAY")
+        }
+        error => crate::builtins::var_error(interp, name, error),
+    })
+}
+
+/// `array set arrayName {key value …}` — store each pair as an element.
+fn array_set(interp: &mut Interp, argv: &[*mut TclObj], compiled: bool) -> Code {
     let name = obj_bytes(argv[2]);
-    // An array-element name (`foo(bar)`) can't be the target of `array set`.
-    if crate::frame::split_array_ref(&name).1.is_some() {
-        let mut m = b"can't set \"".to_vec();
-        m.extend_from_slice(&name);
-        m.extend_from_slice(b"\": variable isn't array");
-        return interp.set_error(&m);
+    let linked = compiled && !obj_bytes(argv[3]).is_empty();
+    if let Some((message, code)) =
+        array::set_target_error_bytes(&name, linked, interp.runtime_version(), |base| {
+            interp.parent_namespace_exists(base)
+        })
+    {
+        return interp.error_with_code(&message, &code);
+    }
+    if compiled {
+        if let Err(code) = make_array(interp, &name, None) {
+            return code;
+        }
     }
     // Read the *element objects* (not a re-split into fresh strings) so each
     // value keeps its `Tcl_Obj` identity through the array — C shares objs by
@@ -504,16 +552,11 @@ fn array_set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             "list must have an even number of elements",
         ));
     }
-    // Confined stores refuse the array outside the activation before it is
-    // made, as they refuse each element store below.
-    if interp.store_escapes(&name) {
-        return interp.confined_store_error(&name);
-    }
-    // `array set a {}` still materialises an empty array (and a scalar `a`
-    // errors `variable isn't array`), so ensure the array up front — the loop
-    // below never runs for an empty value list.
-    if let Err(e) = interp.ensure_array(&name) {
-        return crate::builtins::var_error(interp, &name, e);
+    // Ensure the array up front: `array set a {}` still materialises an empty
+    // array, and the loop below never runs for it.
+    let first = kvs.first().map(|&key| obj_bytes(key));
+    if let Err(code) = make_array(interp, &name, first.as_deref()) {
+        return code;
     }
     for pair in kvs.chunks_exact(2) {
         // `var_set_elem` retains the live value obj (no fresh allocation).
