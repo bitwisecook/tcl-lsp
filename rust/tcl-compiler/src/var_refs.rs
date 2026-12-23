@@ -29,6 +29,7 @@
 //! [`VarReferenceScanner::scan_script`]) can legitimately disagree about
 //! the same text.
 
+use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, VecDeque};
 
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType};
@@ -1009,7 +1010,8 @@ fn scan_var_read_role_names(
             return;
         }
         let cmd_name = &words[0].text;
-        let args: Vec<&str> = words[1..].iter().map(|w| w.text.as_str()).collect();
+        let names: Vec<Cow<'_, str>> = words[1..].iter().map(|w| w.name(config)).collect();
+        let args: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
         let mut read_idx: Vec<usize> =
             registry.arg_indices_for_role(cmd_name, &args, ArgRole::VarRead);
         // A read-modify-write command (`incr` / `append` / `lappend`) reads
@@ -1090,6 +1092,20 @@ struct ScannedWord {
     /// The word as the segmenter spells it.
     spelt: String,
     braced: bool,
+}
+
+impl ScannedWord {
+    /// The word's text, as Tcl reads its escapes where that leaves a plain
+    /// name: `a b` for `a\ b`.
+    fn name(&self, config: LexerConfig) -> Cow<'_, str> {
+        if self.braced || crate::naming::is_dynamic_word(&self.spelt) {
+            return Cow::Borrowed(&self.text);
+        }
+        config
+            .read_escapes(&self.text)
+            .filter(|read| crate::naming::array_key_is_literal(read))
+            .unwrap_or(Cow::Borrowed(&self.text))
+    }
 }
 
 /// Extract variable names from Tcl words without caching.

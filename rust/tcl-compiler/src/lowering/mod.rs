@@ -1604,14 +1604,17 @@ impl<'r> Lowerer<'r> {
             for index in self.registry.arg_indices_for_role(seg.name(), &args, role) {
                 let word = index + 1;
                 let literal = seg.single_token_word.get(word) == Some(&true)
-                    && seg.argv.get(word).is_some_and(|token| token.kind == TokenType::Esc);
+                    && seg
+                        .argv
+                        .get(word)
+                        .is_some_and(|token| token.kind == TokenType::Esc);
                 if !literal {
                     continue;
                 }
                 let Some(name) = self.config.read_escapes(args[index]) else {
                     continue;
                 };
-                if name != args[index] && !name.contains(['$', '[', '\\']) {
+                if name != args[index] && crate::naming::array_key_is_literal(&name) {
                     decoded.get_or_insert_with(|| seg.clone()).texts[word] = name.into_owned();
                 }
             }
