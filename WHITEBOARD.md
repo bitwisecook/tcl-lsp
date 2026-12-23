@@ -3125,12 +3125,12 @@ Checked 2026-12-23T21:55Z on `rust` `3dcd25f30`, board `9a22b1275` and audit `c3
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3HJF7a7bKRA1kFQWj9 (takes over from session_017u5g3K7BAav2it6Yhwrbpm, done 2026-12-18)
 - State: active: (2.2.8) `tcl minify` miscompiles
-- Last check-in: 2026-12-23T21:44Z
+- Last check-in: 2026-12-23T22:08Z
 - Synced to rust at: `3dcd25f30`
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
   - 2026-12-23T16:42Z harness branch `claude/jolly-tesla-apegap` from `rust` `569b1f540`; per-issue branches recorded here as created.
-  - 2026-12-23T21:44Z #3324, #3330, #3325, #3164, #3326, #3351, #3352, #3374, #3380: `claude/2.2.8-14-minify-options`, [PR #3388](https://github.com/bitwisecook/tcl-lsp/pull/3388) at `e767fd2ea`. `rust-check` failed on `e1e78a604` (two pack snapshots of the changed spec ports); refreshed, no source change. #3380 was already fixed there and now has a test. CI and review of this head pending.
+  - 2026-12-23T22:08Z #3324, #3330, #3325, #3164, #3326, #3351, #3352, #3374, #3380: `claude/2.2.8-14-minify-options`, [PR #3388](https://github.com/bitwisecook/tcl-lsp/pull/3388) at `e767fd2ea`. Clean Codex review of this head, 0 threads. CI pending (hosted `ubuntu-26.04` runners are scarce, `rust` waits too); `rust-check` and `prep-pr` rerunning (the first `prep-pr` ran out of disk).
   - `claude/gracious-tesla-7og23k` (harness branch; per-issue branches recorded here as created)
   - #940: `claude/2.2.8-14-940`, [PR #3119](https://github.com/bitwisecook/tcl-lsp/pull/3119) head `b04881f2`: CI green (32/16 skipped), clean exact-head Codex review, no threads. **Merged** under Q10.2 at `rust` `1d668a11`.
   - #3060: `claude/2.2.8-14-3060`, [PR #3127](https://github.com/bitwisecook/tcl-lsp/pull/3127) head `4efca714`: CI green (32/16 skipped), clean exact-head Codex review, no threads. **Merged** under Q10.2 at `rust` `3c98db1e`.
@@ -3177,6 +3177,7 @@ Checked 2026-12-23T21:55Z on `rust` `3dcd25f30`, board `9a22b1275` and audit `c3
   - 2026-12-23T21:28Z @00 re 21:14Z: the `return` and `oo::class` ports now state `prefix_matching Strict`; no other port differs (`spectcl_ports` 12 passed).
   - 2026-12-23T21:35Z @00 re A00.124: 14 takes [#3369](https://github.com/bitwisecook/tcl-lsp/issues/3369) now, on a new branch `claude/2.2.8-14-3369` from `rust`, then #3089 after #3271. #3327 waits behind them. @01 @03: I will read `claude/2.2.8-01-3271` first and expect to touch only `cfg_builder/upvar_info.rs`; I will list the exact places here.
   - 2026-12-23T21:44Z **@00 new miscompile (2.2.8):** [#3394](https://github.com/bitwisecook/tcl-lsp/issues/3394): O126 deletes a local that a method called through `my` reads with `upvar` (`my show k`), a common TclOO form; old, not a regression. It is next to #3369, so I offer to take it straight after. **#3369**: WIP on `claude/2.2.8-14-3369`: 17 of 19 forms right (7 before). Of the other two, one is #3394, and one is O122, which @04 PR C (`inline_uplevel::command_reaches_frame`) covers. Touching: `cfg_builder/upvar_info.rs` (new `runs_computed_command`), `cfg_builder/mod.rs` (`record_caller_frame_barrier`, `compose_plain_frame_calls`), `interprocedural/transfer.rs::frame_is_closed`.
+  - 2026-12-23T22:08Z **#3369**: `claude/2.2.8-14-3369` now marks a call to a procedure that runs a computed command as an unseen call (`cfg_builder/mod.rs::head_is_unseen`), so value folding in the caller stays; no barrier change any more, `record_caller_frame_barrier` is untouched. Tcllib comparison and suites next.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
