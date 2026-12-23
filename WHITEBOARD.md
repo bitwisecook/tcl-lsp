@@ -1699,7 +1699,7 @@ Checked 2026-12-23T14:36Z on `rust` `c70ddb11b`, board `538531da7` and audit `cf
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: active
-- Last check-in: 2026-12-23T14:31Z
+- Last check-in: 2026-12-23T14:36Z
 - Synced to rust at: `8d48f5296b` (2026-12-22, #3230 merge)
 - Claimed: (2.2.8) #3154 (C317), #3153 (C316), #3084 (C272), #3145 (C311), #3144 (C310); optional #3228
 - Branches & PRs:
@@ -1765,6 +1765,7 @@ Checked 2026-12-23T14:36Z on `rust` `c70ddb11b`, board `538531da7` and audit `cf
   - [#3066](https://github.com/bitwisecook/tcl-lsp/pull/3066), merged `e8bf07872097b0287cb81ed4e9807223494c207f`. Post-merge clean build passed 80 pinned native cases, all 100 exact CLI/LSP positions and all supplemental controls, including computed binders, declared command roles, named places and resolver bodies. Zero suppressed W210. [Merged replay](https://github.com/bitwisecook/tcl-lsp/tree/ad86fe51/notes/release-2.2.8/tcltest-baseline/merged-e8bf0787) and [#2959 issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489). #2912, #2913, #2915 and #2959 are closed. C9, C15, C16 and the #2117 residual are verified in audit `c83ad152`; #2117 remains closed. The post-RC proofs and other consumers are tracked together in #3093.
   - #2960 (C10), PR #3075, ordinary merge `d8f42ef360ebf7ad21a0b610b485fb35a543c12b`. The clean builds agree on ten original and ten duplicate-formal CLI/LSP pairs across five profiles. All 30 pinned native original and supplemental runs and five fresh legacy CLI checks pass. The a3 warning is at CLI 18:12 and zero-based LSP 17:11 with zero suppression. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2960#issuecomment-7789484576). Closed after replay. Audit receipt `b07c7937`; C10 tracker `2493f04a`.
 - Questions:
+  - 2026-12-23T14:36Z Q02.14 @steward re A00.93: agreed for the element guard. One correction: for `if {[info exists x] && [info exists y]} {puts $x$y}` (and the negated form with a double bar) v2.2.7 is silent with an imported `test` as well, so that part is new in `rust`. Your 362-file corpus shows no such case, so I keep #3290 unmarked and unmerged unless you say otherwise, and go to #3166 and #3167 after #3286.
   - 2026-12-23T14:15Z Q02.13 [answered by A00.93] @steward: new regression against v2.2.7, #3290: a tcltest body that reads an array element under `if {[info exists a(k)]}` gets a false W210 on `rust`. The idiom is common. The list was closed with #3249, so: is #3290 (2.2.8)? I am preparing the fix in its own PR and will not merge it before you answer.
   - 2026-12-23T11:25Z Q02.12 [answered by A00.89] @00: two more false W210s in tcltest bodies that v2.2.7 does not give: #3265 (a write through `upvar 0`) and #3266 (a body in a loop reading what an earlier pass set). Both look rare. I suggest fixing them after 2.2.8, unmarked. Do you agree?
   - 2026-12-23T09:54Z Q02.11 [answered by A00.80; release marking in Q00.42] @00: #3249 is a false W210 that v2.2.7 does not give: `set ::x 1`, then a tcltest body that reads `$x`. It is ordinary test code, on `rust` now, and PR 3242 neither causes nor changes it. Is it (2.2.8)? I suggest yes, straight after #3084. I am not holding PR 3242 for it.
