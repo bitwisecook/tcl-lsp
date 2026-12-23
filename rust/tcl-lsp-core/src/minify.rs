@@ -126,10 +126,10 @@
 //! elimination (leaving the now-unused `set` is harmless, just
 //! larger).
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult, ProcDef, Scope, ScopeKind};
 use tcl_compiler::analyses::{ConstValue, LatticeValue};
@@ -145,6 +145,8 @@ use tcl_compiler::{BinOp, ExprNode, UnaryOp, parse_expr_for_profile};
 use tcl_dialect::model::{Family, SurfaceQuery, surface_nearness};
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType, close_quote_offset};
 use tcl_registry::abbrev::{KeywordTable, PrefixMatching};
+
+use tcl_registry::hover::OptionValue;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
 /// Depth cap for [`minify_body`]'s recursion over nested control-flow
@@ -907,6 +909,10 @@ struct RenameBarriers {
     /// command or a computed command name is present, so proc names
     /// are observable data.
     procs: bool,
+    /// The literal variable names each scope's commands spell, with the span of
+    /// the word: a new name must not take one, and a rename must reach every
+    /// word that spells the old one.
+    spelled: FxHashMap<String, FxHashMap<String, Vec<Span>>>,
 }
 
 impl RenameBarriers {
@@ -971,16 +977,23 @@ fn static_subcommand_word<'s>(
 ///   — another proc's parameter list) bars every scope.
 /// * A **dynamic** subcommand word on a command that has any flagged
 ///   subcommand is assumed to be the worst-case subcommand.
+/// * Code or a variable name that is not written in place bars what it can
+///   reach ([`add_computed_word_barriers`]).
 fn find_rename_barriers(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
-    identities: &tcl_compiler::realm::CommandBindingRealm,
+    env: MinifyEnv<'_>,
     include_global: bool,
 ) -> RenameBarriers {
+    let MinifyEnv {
+        registry,
+        identities,
+        ..
+    } = env;
     let mut out = RenameBarriers::default();
     let scope_at =
         |offset: u32| scope_label_at_offset(&analysis.global_scope, offset, "::", include_global);
+    add_computed_word_barriers(source, analysis, env, &scope_at, &mut out);
     // A carrier, not a consumer: this holds the set `build_declared_surface`
     // returns only to hand it to `DocumentCommandSurface` below, and never
     // spells `DeclaredSurface` itself (`rust/xtask/src/retired_api_gate.rs`
@@ -1033,28 +1046,33 @@ fn find_rename_barriers(
             .subcommands
             .iter()
             .filter(|s| {
-                s.traits.intersects(var_subs) || s.traits.contains(Traits::REFLECTS_COMMAND_NAMES)
+                s.creates_scope_alias
+                    || s.traits.intersects(var_subs)
+                    || s.traits.contains(Traits::REFLECTS_COMMAND_NAMES)
             })
             .collect();
         if flagged.is_empty() {
             continue;
         }
-        let (reflects_vars, reflects_cmds) = match static_subcommand_word(source, inv) {
-            Some(word) => {
-                let hit = flagged.iter().find(|s| s.name == word);
-                (
-                    hit.is_some_and(|s| s.traits.intersects(var_subs)),
-                    hit.is_some_and(|s| s.traits.contains(Traits::REFLECTS_COMMAND_NAMES)),
-                )
-            }
+        let possible: Vec<&tcl_registry::SubCommand> = match static_subcommand_word(source, inv) {
+            Some(word) => spec
+                .resolve_subcommand(word)
+                .into_iter()
+                .filter(|sub| flagged.iter().any(|s| s.name == sub.name))
+                .collect(),
             // Dynamic subcommand word — assume the worst flagged one.
-            None => (
-                flagged.iter().any(|s| s.traits.intersects(var_subs)),
-                flagged
-                    .iter()
-                    .any(|s| s.traits.contains(Traits::REFLECTS_COMMAND_NAMES)),
-            ),
+            None => flagged,
         };
+        let reflects_vars = possible.iter().any(|s| s.traits.intersects(var_subs));
+        let reflects_cmds = possible
+            .iter()
+            .any(|s| s.traits.contains(Traits::REFLECTS_COMMAND_NAMES));
+        // `dict with` binds a local for each key the dictionary holds.
+        if possible.iter().any(|s| s.creates_scope_alias)
+            && let Some(label) = scope_at(inv.range.start())
+        {
+            out.scopes.insert(label);
+        }
         if reflects_cmds {
             out.procs = true;
         }
@@ -1073,6 +1091,130 @@ fn find_rename_barriers(
         }
     }
     out
+}
+
+/// Bar renames that a word not written in place can observe.
+///
+/// A script, expression or variable name that a command receives through a
+/// substitution, an escape or `{*}` can use any name of its scope, and any
+/// global or procedure name. So can one in quotes: the rename pass edits only
+/// the words it can read as code.
+fn add_computed_word_barriers(
+    source: &str,
+    analysis: &AnalysisResult,
+    env: MinifyEnv<'_>,
+    scope_at: &impl Fn(u32) -> Option<String>,
+    out: &mut RenameBarriers,
+) {
+    let calls: BTreeSet<u32> = analysis
+        .command_invocations
+        .iter()
+        .map(|inv| inv.range.start())
+        .collect();
+    for_each_command(source, env, Reach::EveryScript, &mut |sm, command, base| {
+        let roles = WordRoles::of(sm, command, env);
+        let offset = base + command[0].tokens[0].span.start();
+        let mut names = NameWords::default();
+        for &index in &roles.variable_names {
+            if let Some(arg) = command.get(index) {
+                names.add(sm, arg);
+            }
+        }
+        let scripts = roles.scripts.iter().chain(&roles.lambdas);
+        let clauses = roles.clause_list.map(|(index, _)| index);
+        let computed_script = roles.hides_code
+            || scripts
+                .chain(&clauses)
+                .filter_map(|&index| command.get(index))
+                .any(|arg| !arg.is_braced && (arg.is_quoted || literal_text(sm, arg).is_none()));
+        let computed_expr = roles
+            .exprs
+            .iter()
+            .filter_map(|&index| command.get(index))
+            .any(|arg| !arg.is_braced && literal_text(sm, arg).is_none());
+        let runs_computed_code = computed_script || computed_expr;
+        // A word that names a command to run, where no call was recorded.
+        let unread_call = roles
+            .scripts
+            .iter()
+            .filter(|&&index| command.get(index).is_some_and(|arg| !arg.is_braced))
+            .chain(&roles.command_prefixes)
+            .filter_map(|&index| command.get(index))
+            .any(|arg| {
+                let start = base + arg.tokens[0].span.start();
+                let end = base + arg.tokens[arg.tokens.len() - 1].span.end();
+                calls.range(start..end.max(start + 1)).next().is_none()
+            });
+        out.procs |= runs_computed_code || unread_call;
+        out.global_variables |= runs_computed_code || names.computed || names.qualified;
+        let Some(label) = scope_at(offset) else {
+            return;
+        };
+        if runs_computed_code || names.computed {
+            out.scopes.insert(label.clone());
+        }
+        let spelled = out.spelled.entry(label).or_default();
+        for (name, word) in names.literal {
+            let word = Span::new(base + word.start(), base + word.end());
+            spelled.entry(name).or_default().push(word);
+        }
+    });
+}
+
+/// The text of a word that is one literal with no escape in it.
+fn literal_text<'a>(sm: &SourceMap<'a>, arg: &Arg) -> Option<&'a str> {
+    let [token] = arg.tokens.as_slice() else {
+        return None;
+    };
+    matches!(token.kind, TokenType::Esc | TokenType::Str)
+        .then(|| sm.token_text(*token))
+        .filter(|text| arg.is_braced || !text.contains('\\'))
+}
+
+/// What the variable-name words of one command can name.
+#[derive(Default)]
+struct NameWords {
+    /// Each literal name, and the word that spells it.
+    literal: Vec<(String, Span)>,
+    /// A word can name any variable.
+    computed: bool,
+    /// A word can name any namespace variable, but no local (`${ns}::x`).
+    qualified: bool,
+}
+
+impl NameWords {
+    fn add(&mut self, sm: &SourceMap, arg: &Arg) {
+        let word = Span::new(
+            arg.tokens[0].span.start(),
+            arg.tokens[arg.tokens.len() - 1].span.end() + 1,
+        );
+        if let Some(text) = literal_text(sm, arg) {
+            self.literal
+                .extend(text.split_ascii_whitespace().map(|name| (name.to_owned(), word)));
+            return;
+        }
+        // Only the text before an array index names the variable.
+        let mut dynamic = false;
+        let mut qualified = false;
+        for &token in &arg.tokens {
+            if token.kind != TokenType::Esc {
+                dynamic = true;
+                continue;
+            }
+            let text = sm.token_text(token);
+            let (name, index) = text.split_once('(').map_or((text, false), |(n, _)| (n, true));
+            dynamic |= name.contains('\\');
+            qualified |= name.contains("::");
+            if index {
+                if !dynamic && !qualified {
+                    self.literal.push((name.to_owned(), word));
+                }
+                break;
+            }
+        }
+        self.qualified |= dynamic && qualified;
+        self.computed |= dynamic && !qualified;
+    }
 }
 
 /// Next short name avoiding existing and claimed names.
@@ -1289,13 +1431,19 @@ fn compact_names(
             source_binding_files: None,
         },
     );
-    let mut barriers = find_rename_barriers(source, &analysis, registry, &identities, isolated);
+    let env = MinifyEnv {
+        dialect,
+        registry,
+        identities: &identities,
+    };
+    let mut barriers = find_rename_barriers(source, &analysis, env, isolated);
     barriers.all_variable_scopes |= unseen_code_may_run(&cu);
     let rmw_targets = rmw_target_var_names(&cu, registry);
     let builtin_names: FxHashSet<&str> = registry.command_names().collect();
 
     let scope_ctx = ScopeCtx {
         source,
+        dialect,
         analysis: &analysis,
         isolated,
         barriers: &barriers,
@@ -1328,6 +1476,7 @@ fn compact_names(
             .all_procs
             .keys()
             .map(|name| tcl_syntax::naming::key_tail(name).to_owned())
+            .chain(analysis.command_invocations.iter().map(|inv| inv.name.clone()))
             .collect();
         let mut proc_keys: Vec<&String> = analysis.all_procs.keys().collect();
         proc_keys.sort();
@@ -1382,6 +1531,7 @@ fn compact_names(
 #[derive(Clone, Copy)]
 struct ScopeCtx<'a> {
     source: &'a str,
+    dialect: &'static tcl_dialect::DialectProfile,
     analysis: &'a AnalysisResult,
     isolated: bool,
     barriers: &'a RenameBarriers,
@@ -1416,6 +1566,7 @@ fn scope_has_substituted_array_index(source: &str, scope: &Scope) -> bool {
 fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut ScopeOut<'_>) {
     let ScopeCtx {
         source,
+        dialect,
         analysis,
         isolated,
         barriers,
@@ -1448,7 +1599,11 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
             proc_def.map_or_default(|pd| pd.params.iter().map(|p| p.name.as_str()).collect());
 
         let mut var_gen = NameGenerator::new();
-        let existing: FxHashSet<String> = scope.variables.keys().cloned().collect();
+        let mut existing: FxHashSet<String> = scope.variables.keys().cloned().collect();
+        let spelled = barriers.spelled.get(scope_label);
+        existing.extend(spelled.into_iter().flat_map(FxHashMap::keys).cloned());
+        let body = scope.body_span.map_or(source, |span| slice(source, span));
+        existing.extend(dollar_names(body, dialect).map(ToOwned::to_owned));
         let mut var_map: BTreeMap<String, String> = BTreeMap::new();
 
         let mut var_names: Vec<&String> = scope.variables.keys().collect();
@@ -1515,6 +1670,14 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
             else {
                 continue;
             };
+            let sites = spelled.and_then(|names| names.get(var_name.as_str()));
+            if !sites.into_iter().flatten().all(|word| {
+                offsets
+                    .iter()
+                    .any(|offset| (word.start() as usize..word.end() as usize).contains(offset))
+            }) {
+                continue;
+            }
             out.edits.extend(
                 offsets
                     .into_iter()
@@ -1666,25 +1829,19 @@ fn collect_live_names(
         out.extend(fu.ssa.var_names().iter().cloned());
     }
 
-    // Textual `$name` / `${name}` references.
-    let bytes = source.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'$' {
-            let (end, name) = parse_var_ref(
-                source,
-                i,
-                (dialect.grammar.braced_var, dialect.grammar.var_syntax),
-            );
-            if let Some(name) = name {
-                out.insert(name.to_owned());
-                i = end.max(i + 1);
-                continue;
-            }
-        }
-        i += 1;
-    }
+    out.extend(dollar_names(source, dialect).map(ToOwned::to_owned));
     out
+}
+
+/// Every `$name` / `${name}` written in `source`, inside data and quotes too.
+fn dollar_names<'a>(
+    source: &'a str,
+    dialect: &'static tcl_dialect::DialectProfile,
+) -> impl Iterator<Item = &'a str> {
+    let syntax = (dialect.grammar.braced_var, dialect.grammar.var_syntax);
+    source
+        .match_indices('$')
+        .filter_map(move |(at, _)| parse_var_ref(source, at, syntax).1)
 }
 
 /// Aliases are defined in the global frame. A nested namespace or call
@@ -3004,8 +3161,83 @@ struct WordRoles {
     exprs: Vec<usize>,
     /// The words that spell variable names.
     variable_names: Vec<usize>,
+    command_prefixes: Vec<usize>,
+    /// The command can run code that no other field here lists: it substitutes
+    /// a string (`subst`), its clause list is not readable, or a `{*}` word
+    /// supplies code or a variable name.
+    hides_code: bool,
     /// The scripts run in another interpreter.
     runs_elsewhere: bool,
+}
+
+/// The roles whose word spells a variable name, or a list of them.
+const VARIABLE_NAME_ROLES: [ArgRole; 4] = [
+    ArgRole::VarWrite,
+    ArgRole::VarRead,
+    ArgRole::VarCell,
+    ArgRole::LoopVarList,
+];
+
+/// The indices of the words that spell variable names, counting the command
+/// name: those with such a role, the names a clause binds (`try … on error
+/// {msg opts}`), and the values of options that name a variable.
+fn variable_name_indices(registry: &CommandRegistry, head: &str, post: &[&str]) -> Vec<usize> {
+    let mut out: Vec<usize> = VARIABLE_NAME_ROLES
+        .into_iter()
+        .flat_map(|role| registry.arg_indices_for_role(head, post, role))
+        .collect();
+    out.extend(registry.case_action_bindings(head, post).into_iter().flatten());
+    if let Some(plan) = registry.clause_plan(head, post) {
+        for clause in &plan.clauses {
+            out.extend(clause.operands(ArgRole::LoopVarList));
+        }
+    }
+    if let Some(spec) = registry.get(head) {
+        let subcommand = post.first().and_then(|word| spec.resolve_subcommand(word));
+        let skip = usize::from(subcommand.is_some());
+        let args = &post[skip..];
+        for word in spec.option_words(subcommand.map(|sub| sub.name), args) {
+            if let OptionValue::Takes(value) = &word.option.value
+                && VARIABLE_NAME_ROLES.contains(&value.role)
+            {
+                let values = word.option.value_indices(args, word.index);
+                out.extend(values.iter().map(|index| index + skip));
+            }
+        }
+    }
+    out.iter_mut().for_each(|index| *index += 1);
+    out
+}
+
+/// Whether a `{*}` word of the command, or a word after it, takes a role that
+/// holds code or a variable name for some number of expanded words.
+fn expansion_fills_role(
+    registry: &CommandRegistry,
+    head: &str,
+    post: &[&str],
+    cmd_args: &[Arg],
+) -> bool {
+    let Some(at) = cmd_args
+        .iter()
+        .skip(1)
+        .position(|arg| arg.tokens[0].kind == TokenType::Expand)
+    else {
+        return false;
+    };
+    (0..=3).any(|count| {
+        let mut words = post[..at].to_vec();
+        words.extend(std::iter::repeat_n("x", count));
+        words.extend(&post[at + 1..]);
+        VARIABLE_NAME_ROLES
+            .into_iter()
+            .chain([ArgRole::Body, ArgRole::Expr, ArgRole::LambdaLiteral])
+            .any(|role| {
+                registry
+                    .arg_indices_for_role(head, &words, role)
+                    .into_iter()
+                    .any(|index| index >= at)
+            })
+    })
 }
 
 impl WordRoles {
@@ -3055,15 +3287,13 @@ impl WordRoles {
             scripts,
             lambdas: lambda_indices,
             exprs: expr_indices,
-            variable_names: [
-                ArgRole::VarWrite,
-                ArgRole::VarRead,
-                ArgRole::VarCell,
-                ArgRole::LoopVarList,
-            ]
-            .into_iter()
-            .flat_map(|role| role_indices(registry, head, &post_refs, role))
-            .collect(),
+            variable_names: variable_name_indices(registry, head, &post_refs),
+            command_prefixes: role_indices(registry, head, &post_refs, ArgRole::CommandPrefix),
+            hides_code: (case_list_spec.is_some() && case_invocation.is_none())
+                || registry
+                    .get(head)
+                    .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION))
+                || expansion_fills_role(registry, head, &post_refs, cmd_args),
             runs_elsewhere: registry.get(head).is_some_and(|spec| {
                 let body = post_refs
                     .first()
