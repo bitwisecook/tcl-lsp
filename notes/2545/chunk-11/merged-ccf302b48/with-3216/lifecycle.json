@@ -1,0 +1,215 @@
+{
+  "product": "ccf302b4859fba6281be98b86c87d04e4480dc10",
+  "comparisons": [
+    {
+      "fixture": "info_frame_lifecycle_methods.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info_frame_lifecycle_methods.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info_frame_lifecycle_methods.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info_frame_lifecycle_methods.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info_frame_lifecycle_methods.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info_frame_lifecycle_methods.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info_frame_lifecycle_methods.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info_frame_lifecycle_methods.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info_frame_lifecycle_methods.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "info_frame_lifecycle_methods.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n1 <constructor> ::C 0\n1 control ::C 0\n1 <destructor> ::C 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    }
+  ]
+}

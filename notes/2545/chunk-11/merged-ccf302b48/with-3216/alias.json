@@ -1,0 +1,215 @@
+{
+  "product": "ccf302b4859fba6281be98b86c87d04e4480dc10",
+  "comparisons": [
+    {
+      "fixture": "aliased-definition-frame.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-frame.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "legacy\n",
+        "stderr": "invalid command name \"oo::class\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"C\"\ninvalid command name \"o\"\n",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "legacy\n",
+        "stderr": "invalid command name \"oo::class\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"C\"\ninvalid command name \"o\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "invalid command name \"oo::class\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"C\"\ninvalid command name \"o\"\n",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-frame.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-frame.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "legacy\n",
+        "stderr": "invalid command name \"oo::class\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"C\"\ninvalid command name \"o\"\n",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "legacy\n",
+        "stderr": "invalid command name \"oo::class\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"C\"\ninvalid command name \"o\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "invalid command name \"oo::class\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"C\"\ninvalid command name \"o\"\n",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-frame.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "literal source 4 1\ndynamic source 6 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "literal source 4 1\ndynamic source 6 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "literal source 4 1\ndynamic source 6 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-frame.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "literal proc 1 0\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "literal proc 1 0\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "literal proc 1 0\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-frame.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "literal source 4 1\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "literal source 4 1\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "literal source 4 1\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-frame.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "literal proc 1 0\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "literal proc 1 0\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "literal proc 1 0\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-frame.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "literal source 4 1\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "literal source 4 1\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "literal source 4 1\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-frame.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "literal proc 1 0\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "literal proc 1 0\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "literal proc 1 0\ndynamic proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    }
+  ]
+}

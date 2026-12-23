@@ -1,0 +1,165 @@
+{
+  "product": "ccf302b4859fba6281be98b86c87d04e4480dc10",
+  "comparisons": [
+    {
+      "fixture": "ordered-locals.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "ordered-locals.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "ordered-locals.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "ordered-locals.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "ordered-locals.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "ordered-locals.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "ordered-locals.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "ordered-locals.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "ordered-locals.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "ordered-locals.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    }
+  ]
+}

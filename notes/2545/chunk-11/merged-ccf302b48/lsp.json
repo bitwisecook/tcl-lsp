@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/w2545/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-23T09:40:36Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/optimiser/code_sinking.rs",
+    "newest_source_mtime": "2026-12-23T04:29:58Z"
+  },
+  "warnings": [],
+  "server_dir": "/home/user/w2545/rust/tcl-vm/tests/data/tclsh_parity",
+  "file": "array_ensemble.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "array_ensemble.tcl",
+        "line0": 20,
+        "col0": 23,
+        "end_line0": 20,
+        "end_col0": 32,
+        "text": "array for",
+        "line1": 21,
+        "col1": 24,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'array for' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "file": "array_ensemble.tcl",
+        "line0": 22,
+        "col0": 25,
+        "end_line0": 22,
+        "end_col0": 30,
+        "text": "$pair",
+        "line1": 23,
+        "col1": 26,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'pair' is read before it is set"
+      }
+    ]
+  }
+}

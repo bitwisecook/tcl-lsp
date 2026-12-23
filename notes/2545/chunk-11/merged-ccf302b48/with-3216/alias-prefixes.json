@@ -1,0 +1,215 @@
+{
+  "product": "ccf302b4859fba6281be98b86c87d04e4480dc10",
+  "comparisons": [
+    {
+      "fixture": "aliased-definition-prefixes.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "",
+        "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create C\"\n    (file \"/home/user/audit/notes/3008/chunk-11/review-71a302c8d/aliased-definition-prefixes.tcl\" line 1)\n",
+        "status": 1
+      },
+      "tclvm": {
+        "stdout": "",
+        "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create C\"\n    (file \"/home/user/audit/notes/3008/chunk-11/review-71a302c8d/aliased-definition-prefixes.tcl\" line 1)\n",
+        "status": 1
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "error: invalid command name \"oo::class\"\n",
+        "status": 1
+      },
+      "match": false
+    },
+    {
+      "fixture": "aliased-definition-prefixes.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "",
+        "stderr": "invalid command name \"oo::class\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"C\"\ninvalid command name \"object\"\n",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "",
+        "stderr": "invalid command name \"oo::class\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"C\"\ninvalid command name \"object\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "invalid command name \"oo::class\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"C\"\ninvalid command name \"object\"\n",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-prefixes.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "",
+        "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create C\"\n    (file \"/home/user/audit/notes/3008/chunk-11/review-71a302c8d/aliased-definition-prefixes.tcl\" line 1)\n",
+        "status": 1
+      },
+      "tclvm": {
+        "stdout": "",
+        "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create C\"\n    (file \"/home/user/audit/notes/3008/chunk-11/review-71a302c8d/aliased-definition-prefixes.tcl\" line 1)\n",
+        "status": 1
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "error: invalid command name \"oo::class\"\n",
+        "status": 1
+      },
+      "match": false
+    },
+    {
+      "fixture": "aliased-definition-prefixes.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "",
+        "stderr": "invalid command name \"oo::class\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"C\"\ninvalid command name \"object\"\n",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "",
+        "stderr": "invalid command name \"oo::class\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"C\"\ninvalid command name \"object\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "invalid command name \"oo::class\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"oo::define\"\ninvalid command name \"C\"\ninvalid command name \"object\"\n",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-prefixes.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "plain source 3 1\nfixedClassBody source 8 1\nchainedBody source 13 1\nfixedBody proc 1 0\ndynamicBody source 17 1\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "plain source 3 1\nfixedClassBody source 8 1\nchainedBody source 13 1\nfixedBody proc 1 0\ndynamicBody source 17 1\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "plain source 3 1\nfixedClassBody source 8 1\nchainedBody source 13 1\nfixedBody proc 1 0\ndynamicBody source 17 1\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-prefixes.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "plain proc 1 0\nfixedClassBody proc 1 0\nchainedBody proc 1 0\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "plain proc 1 0\nfixedClassBody proc 1 0\nchainedBody proc 1 0\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "plain proc 1 0\nfixedClassBody proc 1 0\nchainedBody proc 1 0\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-prefixes.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "plain source 5 1\nfixedClassBody source 9 1\nchainedBody source 13 1\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "plain source 5 1\nfixedClassBody source 9 1\nchainedBody source 13 1\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "plain source 5 1\nfixedClassBody source 9 1\nchainedBody source 13 1\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-prefixes.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "plain proc 1 0\nfixedClassBody proc 1 0\nchainedBody proc 1 0\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "plain proc 1 0\nfixedClassBody proc 1 0\nchainedBody proc 1 0\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "plain proc 1 0\nfixedClassBody proc 1 0\nchainedBody proc 1 0\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-prefixes.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "plain source 5 1\nfixedClassBody source 9 1\nchainedBody source 13 1\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "plain source 5 1\nfixedClassBody source 9 1\nchainedBody source 13 1\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "plain source 5 1\nfixedClassBody source 9 1\nchainedBody source 13 1\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "aliased-definition-prefixes.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "plain proc 1 0\nfixedClassBody proc 1 0\nchainedBody proc 1 0\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "plain proc 1 0\nfixedClassBody proc 1 0\nchainedBody proc 1 0\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "plain proc 1 0\nfixedClassBody proc 1 0\nchainedBody proc 1 0\nfixedBody proc 1 0\ndynamicBody proc 1 0\nforwardedBody proc 1 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    }
+  ]
+}

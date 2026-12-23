@@ -1,0 +1,215 @@
+{
+  "product": "ccf302b4859fba6281be98b86c87d04e4480dc10",
+  "comparisons": [
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "file",
+      "reference": {
+        "stdout": "",
+        "stderr": "invalid command name \"coroutine\"\n    while executing\n\"$create $coroutine_name $start\"\n    (file \"/home/user/audit/notes/3008/chunk-11/prep-eb3dc1800/coroutine-source.tcl\" line 14)\n",
+        "status": 1
+      },
+      "tclvm": {
+        "stdout": "",
+        "stderr": "invalid command name \"coroutine\"\n    while executing\n\"$create $coroutine_name $start\"\n    (file \"/home/user/audit/notes/3008/chunk-11/prep-eb3dc1800/coroutine-source.tcl\" line 14)\n",
+        "status": 1
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "error: invalid command name \"coroutine\"\n",
+        "status": 1
+      },
+      "match": false
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "8.4.20",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "",
+        "stderr": "invalid command name \"coroutine\"\ninvalid command name \"c\"\n",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "",
+        "stderr": "invalid command name \"coroutine\"\ninvalid command name \"c\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "invalid command name \"coroutine\"\ninvalid command name \"c\"\n",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "file",
+      "reference": {
+        "stdout": "",
+        "stderr": "invalid command name \"coroutine\"\n    while executing\n\"$create $coroutine_name $start\"\n    (file \"/home/user/audit/notes/3008/chunk-11/prep-eb3dc1800/coroutine-source.tcl\" line 14)\n",
+        "status": 1
+      },
+      "tclvm": {
+        "stdout": "",
+        "stderr": "invalid command name \"coroutine\"\n    while executing\n\"$create $coroutine_name $start\"\n    (file \"/home/user/audit/notes/3008/chunk-11/prep-eb3dc1800/coroutine-source.tcl\" line 14)\n",
+        "status": 1
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "error: invalid command name \"coroutine\"\n",
+        "status": 1
+      },
+      "match": false
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "8.5.19",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "",
+        "stderr": "invalid command name \"coroutine\"\ninvalid command name \"c\"\n",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "",
+        "stderr": "invalid command name \"coroutine\"\ninvalid command name \"c\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "invalid command name \"coroutine\"\ninvalid command name \"c\"\n",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "file",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "8.6.18",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "file",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "9.0.5",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "file",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": false
+    },
+    {
+      "fixture": "coroutine-source.tcl",
+      "patchlevel": "9.1.0",
+      "entry": "stdin",
+      "reference": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "tclvm": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "eval 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "match": true
+    }
+  ]
+}
