@@ -152,18 +152,23 @@ $::x` at the top level, and past a command a sourced file defines that reads
 write trace prints. The native-integer proof took a top-level caller's range
 from `set d 2` though `set ::d …` later rewrote `d`.
 
-## Open — a read inside some nested or cross-frame bodies is not recorded
+## Open — a write inside some nested bodies is not recorded
 
 `ir_helpers::variable_read_effects_from_commands` and the SSA's own use
 scan see a nested command's read or write only where the lowering places a
 synthetic statement for it: a condition's `<cond>`, a value word's or a
 `return` word's own word effects (`<word-effects>`), and a host statement's
 own uses.
-The following positions can leave reads or writes unrecorded and produce
-an incorrect rewrite. The examples below reproduce under `tclsh` 9.0.4;
-each comparison describes the original and optimised program's output:
+A read is not lost with it: `script_mentions::ScriptMentions` records every name
+a quoted, nested or computed script may read, and SSA keeps the store that
+feeds it (#3162, #3132, #3159, #3131). Two reads escape it: the text a
+variable holds for an unbraced `expr $s` (#3296), and an `upvar 2` in a
+procedure an `apply` body calls (#3297).
 
-- **Some script bodies nested in a substitution** (#2323) —
+The following position can leave a write unrecorded and produce an incorrect
+rewrite. The example reproduces under `tclsh` 9.0.4:
+
+- **Some script bodies nested in a substitution** (#3271) —
   `set x 1; puts [foreach v 1 {incr x}]; puts $x` prints `1` after
   optimisation where tclsh prints `2`. This does not apply to every nested
   body: `set x 1; puts [eval {info exists x}]; set x 2` keeps its first
@@ -180,22 +185,12 @@ each comparison describes the original and optimised program's output:
   b c} m]` where `b` may be an array. A script that is run-time data
   (`[catch $script]`, `[catch "incr $name"]`) may write any name, so it
   puts a barrier ahead of the statement, as the statement form does.
-- **An `uplevel 0 {…}` body** (#2261) — that is the *current* frame, not a
-  nested one, so its reads and writes are the caller's, but nothing records
-  them:
-  `proc p {} {set x 1; uplevel 0 {puts $x}; set x 2; puts $x}` prints `1`
-  then `2`; with `set x 1` removed as dead (O109) the rewrite raises
-  `can't read "x": no such variable`.
 
-Why it has not been done: each position needs the lowering to model a body
-it does not open a synthetic statement for at all, which is more than a
-scan-order fix — the bodies a substitution runs other than those of `catch`
-and `try` are tracked as #2323, and `uplevel 0` (#2261) on its own. Extend
-the synthetic-statement placement (or, for `uplevel 0`, model the body as
-reading and writing the *current* frame rather than a nested one) when one
-of these is the motivating case. A `foreach` or `lmap` list word's own
-substitution is placed like a `switch` or `catch` header's
-(`<word-effects>` ahead of the loop, #2262).
+Why it has not been done: the lowering would have to model a body it does not
+open a synthetic statement for at all, which is more than a scan-order fix; the
+bodies a substitution runs other than those of `catch` and `try` are tracked as
+#3271. A `foreach` or `lmap` list word's own substitution is placed like a
+`switch` or `catch` header's (`<word-effects>` ahead of the loop, #2262).
 
 ## Open — a statement's nested writes are evaluated for an assignment or an `expr` only
 

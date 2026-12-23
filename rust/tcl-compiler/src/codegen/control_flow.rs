@@ -25,7 +25,8 @@ use std::borrow::Cow;
 
 use tcl_bytecode::ErrorStackContext;
 use tcl_registry::completion::CompletionCode;
-use tcl_registry::hooks::{InlineCodegenHookId, LoweringHookId};
+use tcl_registry::hooks::{CodegenHookId, InlineCodegenHookId, LoweringHookId};
+use tcl_registry::private_tcl_namespaces::classify_private_tcl_namespace_call;
 use tcl_registry::release_compilation::CompileWord;
 use tcl_registry::{CommandRegistry, Traits, TryClauseKind, TryControlInvocation};
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
@@ -243,6 +244,16 @@ impl CodegenCtx<'_> {
             .map(|&(text, braced)| ReleaseWord { text, braced })
             .collect();
         let arg_refs: Vec<&str> = args.iter().map(|&(text, _)| text).collect();
+        if let Some(identity) = self.release_compiles_array_set(command, &words) {
+            let binding = self.command_binding_identity(command, identity);
+            let shape = self.invocation_shape(&arg_refs, |index| args[index].1);
+            self.require_invocation_binding(&binding, &shape);
+            return Some(tcl_bytecode::ReleaseCompiled {
+                script_word: None,
+                frame_local_words: 0,
+                in_procedure_only: true,
+            });
+        }
         // As the inline specialisations: the registry's hook for this
         // invocation, its binding retained so a later redefinition recompiles.
         let resolved =
@@ -333,6 +344,45 @@ impl CodegenCtx<'_> {
             frame_local_words,
             in_procedure_only,
         })
+    }
+
+    /// The command an `array set` runs, by either name of it, where the
+    /// release compiles it with a procedure body (`TclCompileArraySetCmd`).
+    fn release_compiles_array_set<'c>(
+        &self,
+        command: &'c str,
+        words: &[ReleaseWord<'_>],
+    ) -> Option<&'c str> {
+        let query = self.registry.own_surface_query();
+        let identity = command.strip_prefix("::").unwrap_or(command);
+        let private = classify_private_tcl_namespace_call(command, self.registry, query)
+            .filter(|call| call.suggestion.is_some());
+        let (ensemble, member, operands) = if let Some(call) = &private {
+            (call.public_command, call.tail.as_str(), words)
+        } else {
+            let (member, operands) = words.split_first()?;
+            (identity, member.simple().then_some(member.text)?, operands)
+        };
+        let member = self
+            .registry
+            .get(ensemble)?
+            .resolve_subcommand_for_dialect(member, query)?;
+        if member.codegen_hook_selection(query.as_ref()).stamp() != Some(CodegenHookId::ArraySet) {
+            return None;
+        }
+        let operands: Vec<CompileWord<'_>> = operands
+            .iter()
+            .map(|word| CompileWord {
+                text: word.text,
+                literal: word.simple(),
+            })
+            .collect();
+        tcl_registry::release_compilation::compiles_array_set(
+            self.vm_release(),
+            &operands,
+            !self.inside_same_frame_eval(),
+        )
+        .then_some(identity)
     }
 
     /// Whether this compiled loop still needs a procedure activation. A

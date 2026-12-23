@@ -195,12 +195,6 @@ enum SearchResult {
     Empty,
 }
 
-/// Tcl 8.4 and 8.5 locate the array before checking the member's arity.
-#[must_use]
-pub fn legacy_trace_before_arity(member: &str, release: TclVersion) -> bool {
-    release < TclVersion::V8_6 && SearchRequest::from_member(member).is_some()
-}
-
 /// Dispatch the search and statistics members. Tcl 8.4 and 8.5 ignore surplus
 /// arguments to statistics. The other members enforce their exact arities.
 pub fn dispatch<O, V>(
@@ -224,13 +218,8 @@ where
             (name, None)
         }
         _ => {
-            let suffix = if request.takes_handle() {
-                " searchId"
-            } else {
-                ""
-            };
-            let message = format!("wrong # args: should be \"array {member} arrayName{suffix}\"");
-            return Some(Err(CmdError::with_error_code(message, "TCL WRONGARGS")));
+            let invoked = format!("array {member}");
+            return Some(Err(super::wrong_args(&invoked, super::operands(member))));
         }
     };
     let name = ops.as_str(name);
