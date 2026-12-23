@@ -157,7 +157,7 @@ guard.
 | Walker | Cap | Notes |
 |---|---|---|
 | `word_parts` nested array index (`$a($b($c(…)))`) | `MAX_INDEX_DEPTH` = 64 | past the cap a nested `$` is scanned as an ordinary character |
-| `structural_index`'s scanners (`BracketIndex::scan_cmd_sub`; `BraceIndex`'s `scan_script`/`scan_quoted`; `scan_complete`/`scan_complete_quoted` behind `script_is_complete`) | `MAX_NESTED_BRACKET_DEPTH` = 128 | `script_is_complete` is called on raw text from `tcl-lsp-server::compute_base_analysis`; `command_boundaries` needs no cap because its `[…]` skip (`ranges::command_substitution_end`) is iterative |
+| `structural_index`'s scanners (`BracketIndex::scan_cmd_sub`; `BraceIndex`'s `scan_script`/`scan_quoted`) and `completeness`'s parser behind `script_is_complete` | `MAX_NESTED_BRACKET_DEPTH` and `completeness::MAX_DEPTH`, both 128 | `script_is_complete` is called on raw text from `tcl-lsp-server::compute_base_analysis`; `command_boundaries` needs no cap because its `[…]` skip (`ranges::command_substitution_end`) is iterative |
 | `tcl-syntax` Pratt expression parser | `MAX_EXPR_DEPTH` = 256 | |
 | `tcl-syntax::mro` TclOO linearisation | `MAX_MRO_DEPTH` = 1024, `MAX_MRO_VISITS` = 200,000 | depth *and* a total-visit budget: a mixin/superclass graph can be wide as well as deep |
 | `tcl-explorer::cst` | `MAX_DEPTH` = 256 | |
