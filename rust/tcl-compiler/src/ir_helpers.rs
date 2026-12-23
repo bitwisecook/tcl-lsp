@@ -2165,20 +2165,36 @@ fn walk_frame_scripts(
             None => out.opaque = true,
         }
     }
+    if !unresolved {
+        walk_template_regions(words, (lookup, args, shift), context, depth, out);
+    }
+}
+
+/// Descend the command regions of the `subst` template a command evaluates.
+fn walk_template_regions(
+    words: &[CommandWord],
+    (lookup, args, shift): (&str, &[&str], usize),
+    context: &SubstitutionWalkContext<'_>,
+    depth: u32,
+    out: &mut EvaluatedCommandSubstitutions,
+) {
+    let registry = context.registry;
+    if !registry.get(lookup).is_some_and(|spec| {
+        spec.traits
+            .contains(tcl_registry::Traits::PERFORMS_SUBSTITUTION)
+    }) {
+        return;
+    }
     let source = |index: usize| {
+        let written = index
+            .checked_sub(shift)
+            .and_then(|index| words.get(index + 1));
         crate::value_transfer::SourceWord::of(
             args.get(index).copied(),
-            written(index).is_some_and(|word| word.braced_literal),
+            written.is_some_and(|word| word.braced_literal),
         )
     };
-    let performs = !unresolved
-        && registry.get(lookup).is_some_and(|spec| {
-            spec.traits
-                .contains(tcl_registry::Traits::PERFORMS_SUBSTITUTION)
-        });
-    if performs
-        && let Some(plan) =
-            crate::value_transfer::literal_template_plan(registry, lookup, args, source)
+    if let Some(plan) = crate::value_transfer::literal_template_plan(registry, lookup, args, source)
     {
         for region in &plan.script_regions {
             walk_frame_script(&region.script.script, ScriptRun::Body, context, depth, out);
