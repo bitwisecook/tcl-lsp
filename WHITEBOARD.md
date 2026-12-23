@@ -72,6 +72,20 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 
 A missing rewrite is lost optimisation, not a wrong program. Fix wrong output first.
 
+## Lane E measurements
+
+Unmodified `work` at `e9dc18bc9f`, over the LSP.
+
+| Suite | Pass | Fail |
+| --- | --- | --- |
+| `rust`'s LSP end-to-end tests, two modules left out (index persistence, issue report) | 1,397 | 496 |
+| of those failures, tests added on `rust` since the split | | 185 |
+| `rust`'s in-crate class, realm and refactoring tests, driven over the LSP | 31 | 37 |
+
+- 302 of the 496 are older than the split, and most have the same body in `work`'s own suite, so they were failing on `work` before this catch-up. `work`'s own suite fails about 200.
+- `work` renames only when it can prove the whole command world. One unknown command in any participating file blocks a rename that `rust` does by name. That is behind the largest cluster (23 tests).
+- Extract Variable is never offered on `work`, so "not offered" on its examples proves nothing.
+
 ## F5 extraction
 
 - Boundary, as in #3090: tcl-lsp keeps the schema (`tcl-bigip-schema` here, `tcl_registry::bigip` on `rust`) and the iRules language support. The configuration, archive, query, control and report code goes.
@@ -112,3 +126,4 @@ Board items there with no issue number still need a row here: QSS.3 (two minifie
 ## Log
 
 - 2026-12-23: board opened with the first measurements.
+- 2026-12-23: lane E measured in the editor; statuses in `ISSUES.md`.

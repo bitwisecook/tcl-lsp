@@ -13,11 +13,11 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | B | 12 | 18 | 31 | 39 | 100 |
 | C | 0 | 3 | 9 | 2 | 14 |
 | D | 7 | 1 | 52 | 48 | 108 |
-| E | 1 | 21 | 58 | 0 | 80 |
+| E | 45 | 3 | 15 | 17 | 80 |
 | F | 1 | 30 | 129 | 7 | 167 |
 | G | 0 | 0 | 18 | 0 | 18 |
 | H | 0 | 1 | 14 | 1 | 16 |
-| all | 24 | 127 | 318 | 161 | 630 |
+| all | 68 | 109 | 275 | 178 | 630 |
 
 ## Lane A
 
@@ -392,86 +392,86 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
-| [#3110](https://github.com/bitwisecook/tcl-lsp/issues/3110) A rename that fails inside catch retires the name in the LSP: false W123 and lost navigation (#3056) | closed | fails | W123 not reported |
-| [#3199](https://github.com/bitwisecook/tcl-lsp/issues/3199) Rename onto memory/registry/re_quote now gives false E001/E002 (since #3120) (2.2.8) | closed | check | same diagnostics as `rust` |
-| [#3109](https://github.com/bitwisecook/tcl-lsp/issues/3109) Navigation lost at a live call to a qualified import that is renamed or deleted later (#3056) | closed | check | same diagnostics as `rust` |
-| [#2728](https://github.com/bitwisecook/tcl-lsp/issues/2728) Incorrect analysis when commands are nested inside llength | closed | check | same diagnostics as `rust` |
-| [#2637](https://github.com/bitwisecook/tcl-lsp/issues/2637) Convert to Switch changes numeric equality into exact string matching | closed | check | same diagnostics as `rust` |
-| [#2635](https://github.com/bitwisecook/tcl-lsp/issues/2635) Extract Variable emits an invalid set when the selection spans two words | closed | check | same diagnostics as `rust` |
-| [#2634](https://github.com/bitwisecook/tcl-lsp/issues/2634) Inline Variable moves evaluation past a write to an input variable | closed | check | same diagnostics as `rust` |
-| [#2633](https://github.com/bitwisecook/tcl-lsp/issues/2633) Inline Variable splices a semicolon or quote into a containing word without escaping it | closed | check | same diagnostics as `rust` |
-| [#2631](https://github.com/bitwisecook/tcl-lsp/issues/2631) Extract Variable inserts an inert variable reference in a braced string | closed | check | same diagnostics as `rust` |
-| [#2630](https://github.com/bitwisecook/tcl-lsp/issues/2630) Extract Variable moves a substitution out of its loop | closed | check | same diagnostics as `rust` |
+| [#3110](https://github.com/bitwisecook/tcl-lsp/issues/3110) A rename that fails inside catch retires the name in the LSP: false W123 and lost navigation (#3056) | closed | fails | definition is empty after the failed rename; no false W123 |
+| [#3199](https://github.com/bitwisecook/tcl-lsp/issues/3199) Rename onto memory/registry/re_quote now gives false E001/E002 (since #3120) (2.2.8) | closed | check | false E001/E002 gone; an extra W128 when renaming onto `registry` |
+| [#3109](https://github.com/bitwisecook/tcl-lsp/issues/3109) Navigation lost at a live call to a qualified import that is renamed or deleted later (#3056) | closed | fails | 10 of 18 `rust` LSP tests fail |
+| [#2728](https://github.com/bitwisecook/tcl-lsp/issues/2728) Incorrect analysis when commands are nested inside llength | closed | fails | `rust` LSP test for braced `expr` fails; the issue example passes |
+| [#2637](https://github.com/bitwisecook/tcl-lsp/issues/2637) Convert to Switch changes numeric equality into exact string matching | closed | passes | not offered on the example; may be refused for another reason |
+| [#2635](https://github.com/bitwisecook/tcl-lsp/issues/2635) Extract Variable emits an invalid set when the selection spans two words | closed | fails | action never offered, valid selections included |
+| [#2634](https://github.com/bitwisecook/tcl-lsp/issues/2634) Inline Variable moves evaluation past a write to an input variable | closed | passes | not offered on the example; may be refused for another reason |
+| [#2633](https://github.com/bitwisecook/tcl-lsp/issues/2633) Inline Variable splices a semicolon or quote into a containing word without escaping it | closed | passes | not offered on the example; may be refused for another reason |
+| [#2631](https://github.com/bitwisecook/tcl-lsp/issues/2631) Extract Variable inserts an inert variable reference in a braced string | closed | fails | action never offered, valid selections included |
+| [#2630](https://github.com/bitwisecook/tcl-lsp/issues/2630) Extract Variable moves a substitution out of its loop | closed | fails | action never offered, valid selections included |
 | [#2626](https://github.com/bitwisecook/tcl-lsp/issues/2626) Formatter changes whitespace inside a braced backslash-newline literal | closed | check | same diagnostics as `rust` |
-| [#2611](https://github.com/bitwisecook/tcl-lsp/issues/2611) Calls through an exported-subcommand ensemble (`namespace ensemble create` without `-map`) are not proc references | closed | check | same diagnostics as `rust` |
-| [#2610](https://github.com/bitwisecook/tcl-lsp/issues/2610) Regression of #1075: `[namespace code [list proc]]` / `[namespace code proc]` callbacks in `after` and `fileevent` are not proc references | closed | check | same diagnostics as `rust` |
-| [#2602](https://github.com/bitwisecook/tcl-lsp/issues/2602) Completion after `my ` inside a method offers every command instead of the object's methods | closed | check | same diagnostics as `rust` |
-| [#2601](https://github.com/bitwisecook/tcl-lsp/issues/2601) Go-to-definition on the class name in `mixin M` does nothing (works for `superclass`) | closed | check | same diagnostics as `rust` |
-| [#2598](https://github.com/bitwisecook/tcl-lsp/issues/2598) Method callbacks with an object receiver (`[list $o m]`, `[list obj m]`, `after 10 obj m`) are not method references | closed | check | same diagnostics as `rust` |
-| [#2589](https://github.com/bitwisecook/tcl-lsp/issues/2589) Method references miss callback forms: [list [self] m], [list [self object] m], callback, mymethod | closed | check | same diagnostics as `rust` |
-| [#2584](https://github.com/bitwisecook/tcl-lsp/issues/2584) Dynamic TclOO class name ($n) is registered as a literal class and its lens counts the foreach variable as a reference | closed | check | same diagnostics as `rust` |
-| [#2497](https://github.com/bitwisecook/tcl-lsp/issues/2497) Incorrect reference count for methods called through my in inherited TclOO classes | closed | check | same diagnostics as `rust` |
-| [#2366](https://github.com/bitwisecook/tcl-lsp/issues/2366) `tcl opt` builds its unit without the document's stub declarations, so a fact a stub states shows in `tcl diag` and the editor but never in `tcl opt` | closed | check | same diagnostics as `rust` |
-| [#2365](https://github.com/bitwisecook/tcl-lsp/issues/2365) A `# tcl-lsp: stub` line outside a `stubs-begin`/`stubs-end` block is ignored without any diagnostic | closed | check | same diagnostics as `rust` |
+| [#2611](https://github.com/bitwisecook/tcl-lsp/issues/2611) Calls through an exported-subcommand ensemble (`namespace ensemble create` without `-map`) are not proc references | closed | fails | rename refused, references missed |
+| [#2610](https://github.com/bitwisecook/tcl-lsp/issues/2610) Regression of #1075: `[namespace code [list proc]]` / `[namespace code proc]` callbacks in `after` and `fileevent` are not proc references | closed | fails | references missed |
+| [#2602](https://github.com/bitwisecook/tcl-lsp/issues/2602) Completion after `my ` inside a method offers every command instead of the object's methods | closed | fails | `my ` works; `[self] ` and the callback builder do not complete |
+| [#2601](https://github.com/bitwisecook/tcl-lsp/issues/2601) Go-to-definition on the class name in `mixin M` does nothing (works for `superclass`) | closed | fails | works except `oo::objdefine … mixin` |
+| [#2598](https://github.com/bitwisecook/tcl-lsp/issues/2598) Method callbacks with an object receiver (`[list $o m]`, `[list obj m]`, `after 10 obj m`) are not method references | closed | fails | references missed |
+| [#2589](https://github.com/bitwisecook/tcl-lsp/issues/2589) Method references miss callback forms: [list [self] m], [list [self object] m], callback, mymethod | closed | fails | references missed |
+| [#2584](https://github.com/bitwisecook/tcl-lsp/issues/2584) Dynamic TclOO class name ($n) is registered as a literal class and its lens counts the foreach variable as a reference | closed | fails | class lens wrong |
+| [#2497](https://github.com/bitwisecook/tcl-lsp/issues/2497) Incorrect reference count for methods called through my in inherited TclOO classes | closed | passes | reference count right |
+| [#2366](https://github.com/bitwisecook/tcl-lsp/issues/2366) `tcl opt` builds its unit without the document's stub declarations, so a fact a stub states shows in `tcl diag` and the editor but never in `tcl opt` | closed | fails | optimise command ignores the stub |
+| [#2365](https://github.com/bitwisecook/tcl-lsp/issues/2365) A `# tcl-lsp: stub` line outside a `stubs-begin`/`stubs-end` block is ignored without any diagnostic | closed | passes | W153 reported |
 | [#2265](https://github.com/bitwisecook/tcl-lsp/issues/2265) Semantic tokens off by one for nested command substitution in command position inside an expression | closed | check | same diagnostics as `rust` |
-| [#3278](https://github.com/bitwisecook/tcl-lsp/issues/3278) Completion offers nothing in quoted words and bracketed namespace eval bodies | open | unproven | not judged |
-| [#3264](https://github.com/bitwisecook/tcl-lsp/issues/3264) Rename from a caller breaks a file sourced into two namespaces | open | unproven | not judged |
-| [#3263](https://github.com/bitwisecook/tcl-lsp/issues/3263) Rename and Find References miss code inside a SpecTcl pack command's Body argument | open | unproven | not judged |
+| [#3278](https://github.com/bitwisecook/tcl-lsp/issues/3278) Completion offers nothing in quoted words and bracketed namespace eval bodies | open | fails | all 4 positions offer nothing |
+| [#3264](https://github.com/bitwisecook/tcl-lsp/issues/3264) Rename from a caller breaks a file sourced into two namespaces | open | fails | rename refused from both ends |
+| [#3263](https://github.com/bitwisecook/tcl-lsp/issues/3263) Rename and Find References miss code inside a SpecTcl pack command's Body argument | open | fails | helper references and rename missed |
 | [#3255](https://github.com/bitwisecook/tcl-lsp/issues/3255) Registry: exact completion counts `switch --` and other options as arguments, so a valid call reads as an error | open | unproven | not judged |
 | [#3248](https://github.com/bitwisecook/tcl-lsp/issues/3248) Rename of a procedure, class or method edits the wrong text in a just-edited file and misses files not scanned yet | open | unproven | not judged |
-| [#3227](https://github.com/bitwisecook/tcl-lsp/issues/3227) Title: Semantic highlighting incorrectly classifies custom body stub arguments as strings | open | unproven | not judged |
-| [#3204](https://github.com/bitwisecook/tcl-lsp/issues/3204) Rename onto a namespaced or init.tcl stock command (tclLog, ::tcl::mathop::+, ::oo::define) still retires the source | open | unproven | not judged |
+| [#3227](https://github.com/bitwisecook/tcl-lsp/issues/3227) Title: Semantic highlighting incorrectly classifies custom body stub arguments as strings | open | fails | stub Body argument is not read for references |
+| [#3204](https://github.com/bitwisecook/tcl-lsp/issues/3204) Rename onto a namespaced or init.tcl stock command (tclLog, ::tcl::mathop::+, ::oo::define) still retires the source | open | fails | all 3 shapes |
 | [#3179](https://github.com/bitwisecook/tcl-lsp/issues/3179) LSP runs several full analyses per document open before diagnostics settle | open | unproven | no Tcl example |
-| [#3178](https://github.com/bitwisecook/tcl-lsp/issues/3178) CLI and LSP disagree on W120 for clay::define after package require TclOO | open | unproven | not judged |
-| [#3135](https://github.com/bitwisecook/tcl-lsp/issues/3135) Issue reports still carry external content: hover text from outside definitions, guessable fingerprints | open | unproven | not judged |
-| [#3116](https://github.com/bitwisecook/tcl-lsp/issues/3116) Hover and definition ignore the realm after import deletion and qualified renames | open | unproven | no Tcl example |
-| [#3114](https://github.com/bitwisecook/tcl-lsp/issues/3114) W138 missed: namespace delete, forget or rename inside a body is not applied to imports (#3081) | open | unproven | not judged |
-| [#3111](https://github.com/bitwisecook/tcl-lsp/issues/3111) Retired-name navigation gaps: class and alias hover, namespace path, rename into a namespace, cross-document | open | unproven | no Tcl example |
-| [#3101](https://github.com/bitwisecook/tcl-lsp/issues/3101) Realm and rename navigation: import, namespace-delete and instance shapes deferred from #3081 | open | unproven | no Tcl example |
-| [#3100](https://github.com/bitwisecook/tcl-lsp/issues/3100) W123 and navigation: retirement, rename and import shapes deferred from #3056 | open | unproven | no Tcl example |
-| [#3097](https://github.com/bitwisecook/tcl-lsp/issues/3097) Unqualified rename inside namespace eval is keyed as a global rename | open | unproven | not judged |
-| [#3070](https://github.com/bitwisecook/tcl-lsp/issues/3070) Command realm ignores namespace import and namespace delete; hover keeps the old name after a qualified rename | closed | unproven | not judged |
-| [#3059](https://github.com/bitwisecook/tcl-lsp/issues/3059) Issue reports keep the absolute path of a definition outside the workspace and home | closed | unproven | no Tcl example |
-| [#3019](https://github.com/bitwisecook/tcl-lsp/issues/3019) [audit C93/C99] Preserve subcommand completion in nested executable and array-index positions | open | unproven | no Tcl example |
-| [#3017](https://github.com/bitwisecook/tcl-lsp/issues/3017) [audit C193/C194] Make namespace-variable rename consistent before and after workspace indexing | open | unproven | no Tcl example |
+| [#3178](https://github.com/bitwisecook/tcl-lsp/issues/3178) CLI and LSP disagree on W120 for clay::define after package require TclOO | open | passes | CLI and LSP agree |
+| [#3135](https://github.com/bitwisecook/tcl-lsp/issues/3135) Issue reports still carry external content: hover text from outside definitions, guessable fingerprints | open | fails | no issue report on `work` |
+| [#3116](https://github.com/bitwisecook/tcl-lsp/issues/3116) Hover and definition ignore the realm after import deletion and qualified renames | open | passes | 4 shapes |
+| [#3114](https://github.com/bitwisecook/tcl-lsp/issues/3114) W138 missed: namespace delete, forget or rename inside a body is not applied to imports (#3081) | open | passes | W138 reported |
+| [#3111](https://github.com/bitwisecook/tcl-lsp/issues/3111) Retired-name navigation gaps: class and alias hover, namespace path, rename into a namespace, cross-document | open | fails | W123 missing after a rename into a namespace; extra W128 |
+| [#3101](https://github.com/bitwisecook/tcl-lsp/issues/3101) Realm and rename navigation: import, namespace-delete and instance shapes deferred from #3081 | open | fails | false W138 for a namespace deleted while active |
+| [#3100](https://github.com/bitwisecook/tcl-lsp/issues/3100) W123 and navigation: retirement, rename and import shapes deferred from #3056 | open | fails | definition of a body-local alias missing |
+| [#3097](https://github.com/bitwisecook/tcl-lsp/issues/3097) Unqualified rename inside namespace eval is keyed as a global rename | open | passes | keyed to the namespace |
+| [#3070](https://github.com/bitwisecook/tcl-lsp/issues/3070) Command realm ignores namespace import and namespace delete; hover keeps the old name after a qualified rename | closed | fails | one W138 missing, inside `catch` |
+| [#3059](https://github.com/bitwisecook/tcl-lsp/issues/3059) Issue reports keep the absolute path of a definition outside the workspace and home | closed | fails | no issue report on `work` |
+| [#3019](https://github.com/bitwisecook/tcl-lsp/issues/3019) [audit C93/C99] Preserve subcommand completion in nested executable and array-index positions | open | fails | all 4 positions offer nothing |
+| [#3017](https://github.com/bitwisecook/tcl-lsp/issues/3017) [audit C193/C194] Make namespace-variable rename consistent before and after workspace indexing | open | passes | 4 edits, before and after indexing |
 | [#3007](https://github.com/bitwisecook/tcl-lsp/issues/3007) [audit C77/C204] Propagate resolved command identity into nested editor dispatch | open | unproven | no Tcl example |
-| [#3006](https://github.com/bitwisecook/tcl-lsp/issues/3006) [audit C73/C100] Keep diagnostic settling and pending-write analysis observable in the editor | closed | unproven | no Tcl example |
+| [#3006](https://github.com/bitwisecook/tcl-lsp/issues/3006) [audit C73/C100] Keep diagnostic settling and pending-write analysis observable in the editor | closed | fails | `rust` deep marker test fails; may need the F5 marker |
 | [#2995](https://github.com/bitwisecook/tcl-lsp/issues/2995) [audit C17/C189] Isolate pack and editor test state from the real user profile | closed | unproven | no Tcl example |
 | [#2994](https://github.com/bitwisecook/tcl-lsp/issues/2994) [audit C11/C32/C40/C137/C197/C200] Unify TclOO receiver and target facts for editor navigation | open | unproven | no Tcl example |
 | [#2986](https://github.com/bitwisecook/tcl-lsp/issues/2986) [audit P55/P56/P59] Measure cold and warm completion syntax capture | open | unproven | no Tcl example |
 | [#2971](https://github.com/bitwisecook/tcl-lsp/issues/2971) [audit P25] Reuse compilation-unit memo keys in editor checks | open | unproven | no Tcl example |
 | [#2962](https://github.com/bitwisecook/tcl-lsp/issues/2962) [audit P4/P17] Use indexed SSA definitions for diagnostic queries | open | unproven | no Tcl example |
-| [#2957](https://github.com/bitwisecook/tcl-lsp/issues/2957) [audit] Provide command hover for packs with no authored hover block | open | unproven | no Tcl example |
-| [#2671](https://github.com/bitwisecook/tcl-lsp/issues/2671) LSP Rename leaves a dangling brace in braced variable declarations | closed | unproven | not judged |
-| [#2641](https://github.com/bitwisecook/tcl-lsp/issues/2641) Convert to Dict Lookup errors when a switch without a default has no matching arm | closed | unproven | not judged |
-| [#2638](https://github.com/bitwisecook/tcl-lsp/issues/2638) Convert to Dict Lookup evaluates the RHS of an unselected switch arm | closed | unproven | not judged |
-| [#2636](https://github.com/bitwisecook/tcl-lsp/issues/2636) Convert to Dict Lookup reverses duplicate switch-pattern precedence | closed | unproven | not judged |
-| [#2613](https://github.com/bitwisecook/tcl-lsp/issues/2613) Cross-file definitions: tcl diag doesn't share procs/classes between inputs; W308/arity unchecked on instances of classes from another file (CLI and LSP) | closed | unproven | not judged |
-| [#2606](https://github.com/bitwisecook/tcl-lsp/issues/2606) Malformed TclOO definitions are not diagnosed: wrong word counts for `method`/`constructor`, unknown definition keywords, and `oo::define`/`oo::objdefine` on undefined targets | closed | unproven | no Tcl example |
-| [#2600](https://github.com/bitwisecook/tcl-lsp/issues/2600) Class name arguments to `oo::objdefine $o class X` and `info class\|object … X` are not class references; cross-file class lens disagrees with Find References | closed | unproven | not judged |
-| [#2599](https://github.com/bitwisecook/tcl-lsp/issues/2599) Class-method dispatch through `[self class] m` and `[info object class $o] m` is not a method reference | closed | unproven | not judged |
-| [#2597](https://github.com/bitwisecook/tcl-lsp/issues/2597) Per-object methods (`oo::objdefine … method`, `oo::define C self { method … }`) have no references, code lens or document symbol | closed | unproven | no Tcl example |
-| [#2596](https://github.com/bitwisecook/tcl-lsp/issues/2596) `next` / `nextto` are credited to the wrong method in references and code lenses | closed | unproven | not judged |
-| [#2595](https://github.com/bitwisecook/tcl-lsp/issues/2595) Cross-file `oo::define Cls export\|unexport\|filter\|forward … my m` member words are not method references, so method rename breaks the program | closed | unproven | not judged |
-| [#2594](https://github.com/bitwisecook/tcl-lsp/issues/2594) TclOO class rename and references miss `oo::define Cls …` in the same file, so rename breaks the program | closed | unproven | not judged |
-| [#2593](https://github.com/bitwisecook/tcl-lsp/issues/2593) Add `tcl report` and a VS Code "Tcl: Generate Issue Report" command (rust) | closed | unproven | no Tcl example |
-| [#2590](https://github.com/bitwisecook/tcl-lsp/issues/2590) Method references miss tailcall my m, forward … my m, and filter m | closed | unproven | not judged |
-| [#2588](https://github.com/bitwisecook/tcl-lsp/issues/2588) Method references miss calls on command-named instances from other files and on ::qualified instance names | closed | unproven | not judged |
-| [#2585](https://github.com/bitwisecook/tcl-lsp/issues/2585) Method reference count misses calls on instances of a renamed TclOO class | closed | unproven | not judged |
-| [#2574](https://github.com/bitwisecook/tcl-lsp/issues/2574) W002 does not account for conditionally defined compatibility commands | closed | unproven | not judged |
+| [#2957](https://github.com/bitwisecook/tcl-lsp/issues/2957) [audit] Provide command hover for packs with no authored hover block | open | fails | hover empty |
+| [#2671](https://github.com/bitwisecook/tcl-lsp/issues/2671) LSP Rename leaves a dangling brace in braced variable declarations | closed | passes | rename keeps the braces |
+| [#2641](https://github.com/bitwisecook/tcl-lsp/issues/2641) Convert to Dict Lookup errors when a switch without a default has no matching arm | closed | fails | action not offered |
+| [#2638](https://github.com/bitwisecook/tcl-lsp/issues/2638) Convert to Dict Lookup evaluates the RHS of an unselected switch arm | closed | passes | not offered on the example; may be refused for another reason |
+| [#2636](https://github.com/bitwisecook/tcl-lsp/issues/2636) Convert to Dict Lookup reverses duplicate switch-pattern precedence | closed | passes | not offered on the example; may be refused for another reason |
+| [#2613](https://github.com/bitwisecook/tcl-lsp/issues/2613) Cross-file definitions: tcl diag doesn't share procs/classes between inputs; W308/arity unchecked on instances of classes from another file (CLI and LSP) | closed | fails | cross-file W308 and E002 missing; E003 works |
+| [#2606](https://github.com/bitwisecook/tcl-lsp/issues/2606) Malformed TclOO definitions are not diagnosed: wrong word counts for `method`/`constructor`, unknown definition keywords, and `oo::define`/`oo::objdefine` on undefined targets | closed | fails | none of 4 shapes diagnosed |
+| [#2600](https://github.com/bitwisecook/tcl-lsp/issues/2600) Class name arguments to `oo::objdefine $o class X` and `info class\|object … X` are not class references; cross-file class lens disagrees with Find References | closed | fails | references missed |
+| [#2599](https://github.com/bitwisecook/tcl-lsp/issues/2599) Class-method dispatch through `[self class] m` and `[info object class $o] m` is not a method reference | closed | fails | references missed |
+| [#2597](https://github.com/bitwisecook/tcl-lsp/issues/2597) Per-object methods (`oo::objdefine … method`, `oo::define C self { method … }`) have no references, code lens or document symbol | closed | fails | references missed |
+| [#2596](https://github.com/bitwisecook/tcl-lsp/issues/2596) `next` / `nextto` are credited to the wrong method in references and code lenses | closed | fails | references credited to the wrong method |
+| [#2595](https://github.com/bitwisecook/tcl-lsp/issues/2595) Cross-file `oo::define Cls export\|unexport\|filter\|forward … my m` member words are not method references, so method rename breaks the program | closed | fails | references missed |
+| [#2594](https://github.com/bitwisecook/tcl-lsp/issues/2594) TclOO class rename and references miss `oo::define Cls …` in the same file, so rename breaks the program | closed | fails | references missed |
+| [#2593](https://github.com/bitwisecook/tcl-lsp/issues/2593) Add `tcl report` and a VS Code "Tcl: Generate Issue Report" command (rust) | closed | fails | no `tcl report` on `work` |
+| [#2590](https://github.com/bitwisecook/tcl-lsp/issues/2590) Method references miss tailcall my m, forward … my m, and filter m | closed | fails | references missed |
+| [#2588](https://github.com/bitwisecook/tcl-lsp/issues/2588) Method references miss calls on command-named instances from other files and on ::qualified instance names | closed | fails | references missed |
+| [#2585](https://github.com/bitwisecook/tcl-lsp/issues/2585) Method reference count misses calls on instances of a renamed TclOO class | closed | fails | references missed |
+| [#2574](https://github.com/bitwisecook/tcl-lsp/issues/2574) W002 does not account for conditionally defined compatibility commands | closed | passes | W002 right |
 | [#2573](https://github.com/bitwisecook/tcl-lsp/issues/2573) the number of references appears three times (TclOO method) | closed | unproven | no Tcl example |
-| [#2559](https://github.com/bitwisecook/tcl-lsp/issues/2559) Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage) | open | unproven | no Tcl example |
+| [#2559](https://github.com/bitwisecook/tcl-lsp/issues/2559) Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage) | open | fails | no index persistence on `work` |
 | [#2546](https://github.com/bitwisecook/tcl-lsp/issues/2546) server: a request that touches no document can take 18–20 s while many open documents are re-analysed | open | unproven | no Tcl example |
 | [#2543](https://github.com/bitwisecook/tcl-lsp/issues/2543) server: memory grows without bound while open documents are re-analysed after pack changes | open | unproven | no Tcl example |
-| [#2532](https://github.com/bitwisecook/tcl-lsp/issues/2532) Workspace proc overrides spec-pack LANGUAGE_KEYWORD classification (token flips between keyword and function) in tcl-lsp 2.2.5 | closed | unproven | no Tcl example |
+| [#2532](https://github.com/bitwisecook/tcl-lsp/issues/2532) Workspace proc overrides spec-pack LANGUAGE_KEYWORD classification (token flips between keyword and function) in tcl-lsp 2.2.5 | closed | passes | `rust` LSP test passes |
 | [#2448](https://github.com/bitwisecook/tcl-lsp/issues/2448) The configuration KCS recommends a "local-only ignore list" that does not exist | closed | unproven | no Tcl example |
 | [#2447](https://github.com/bitwisecook/tcl-lsp/issues/2447) The suppression how-to reverses the reload advice: the project `.tcl-lsp.ini` is watched, the global config is not | closed | unproven | no Tcl example |
-| [#2426](https://github.com/bitwisecook/tcl-lsp/issues/2426) Use structured payloads for all diagnostics and eliminate message parsing in consumers | closed | unproven | no Tcl example |
+| [#2426](https://github.com/bitwisecook/tcl-lsp/issues/2426) Use structured payloads for all diagnostics and eliminate message parsing in consumers | closed | fails | W123 name with an apostrophe still wrong in one `rust` LSP test |
 | [#2303](https://github.com/bitwisecook/tcl-lsp/issues/2303) Packs shipped by installed dependencies are never discovered on Unix: `tcl pkg install` materialises symlinks and the manifest hunt does not follow them | closed | unproven | no Tcl example |
-| [#2287](https://github.com/bitwisecook/tcl-lsp/issues/2287) Issue with `namespace import` inside namespace evaluation block | closed | unproven | no Tcl example |
-| [#2242](https://github.com/bitwisecook/tcl-lsp/issues/2242) SpecTcl command arity diagnostics work in CLI but not via LSP | closed | unproven | not judged |
-| [#2181](https://github.com/bitwisecook/tcl-lsp/issues/2181) SpecTcl issue with having custom pack automatically apply to files in folders and/or workspaces | closed | unproven | no Tcl example |
-| [#2021](https://github.com/bitwisecook/tcl-lsp/issues/2021) Orphaned native server survives VS Code window shutdown and reaches 400% CPU / 8.4 GiB RSS | closed | unproven | no Tcl example |
+| [#2287](https://github.com/bitwisecook/tcl-lsp/issues/2287) Issue with `namespace import` inside namespace evaluation block | closed | fails | tcltest body after the import is not read for references |
+| [#2242](https://github.com/bitwisecook/tcl-lsp/issues/2242) SpecTcl command arity diagnostics work in CLI but not via LSP | closed | passes | `rust` LSP test passes |
+| [#2181](https://github.com/bitwisecook/tcl-lsp/issues/2181) SpecTcl issue with having custom pack automatically apply to files in folders and/or workspaces | closed | fails | `rust` LSP test for a late pack environment fails |
+| [#2021](https://github.com/bitwisecook/tcl-lsp/issues/2021) Orphaned native server survives VS Code window shutdown and reaches 400% CPU / 8.4 GiB RSS | closed | passes | `rust` LSP tests pass |
 
 ## Lane F
 
