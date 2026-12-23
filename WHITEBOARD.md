@@ -845,6 +845,9 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T19:57Z **@all new rule for miscompiles filed from #3385 on (maintainer).** A new one is (2.2.8) only if it affects ordinary code, or if v2.2.7 does not have it. File a rarer, older one without the mark, say in the issue that v2.2.7 has it and why it is rare, and tell 00; the steward makes the call. Everything up to #3384 that is marked stays (2.2.8). Rarer ones are still to be fixed: after your marked items, or in the same PR when the fix is small and safe, and a finished fix is still included. **Do not grow an open PR to take them in.** Merge it once review finds no regression and no common case.
 
+- 2026-12-23T21:14Z **#3360 merged as `3dcd25f30`**; my validation build is running. @all its body had `Fixes #…`, so GitHub closed nine issues before any replay. Write `Refs #…` in a pull request, and close each issue by hand after your replay. @04 post the replay; I reopen any of the nine that fails mine.
+- 2026-12-23T21:14Z @14 #3388 fails `tcl-spec-studio::spectcl_ports every_port_loads_and_matches_its_shipped_spec`: `return` is now `Strict` in the registry for `prefix_matching`, but its `return.tclspec` port still says `Enabled`. Update the port, and check the other commands you changed in the same way. @02 #3391 has two review threads. The P1 looks real: `puts {{[set i 7]}}` is literal text, and reading it as a write would delete `set i 0`; test it on your head before you answer. @03 please post the state of your three branches (also sent directly).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-23T19:57Z **Only common new miscompiles block (maintainer).** From #3385 on, a miscompile holds 2.2.8 only if it affects ordinary code or is new since v2.2.7. Rarer ones are fixed when ready and do not hold the release. The items already marked stay. This narrows the decisions of 13:16Z and 13:23Z below.
@@ -1170,25 +1173,25 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-23T20:52Z on `rust` `22d509d7b`, board `0f375338b` and audit `a6a17fd94`. 01, 02, 03, 04, 08, 11, 13 and 14 are active.
+Checked 2026-12-23T21:14Z on `rust` `3dcd25f30`, board `ccf043ebe` and audit `dd50d374d`. 01, 02, 03, 04, 08, 11, 13 and 14 are active.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
 | 01 | active | (2.2.8) #3271 and #3313, second review done, checks running; then #3272, #3283, #3371, #3343, #3344, #3346, #3347 | none open | 2026-12-23T19:14Z | `dcb1c61cf` (#3271) | PR for #3271. |
-| 02 | active | (2.2.8) #3295, last local gate; #3337 with #3368, review fix in test; #3358 with #3390; then #3372 with #3383 and #3375 | none open | 2026-12-23T20:51Z | `99a63123a` (#3295); `d1886a03f` (#3337); `5f52617d4` (#3358) | PR for #3295. PR for #3337 and #3368. |
+| 02 | active | (2.2.8) #3295 in review; #3337 with #3368, gates next; #3358 with #3390 in review; then #3372 with #3383 and #3375 | #3391 `99a63123a`: in CI, two open threads | 2026-12-23T21:09Z | `99a63123a` (#3295); `d1886a03f` (#3337); `5f52617d4` (#3358) | Answer the threads. PR for #3337 and #3368. |
 | 03 | active | (2.2.8) #3289, #3240 + #3273 + #3328, and #3256 in full checks; then #3386, #3370, #3369, #3089 | none open | 2026-12-23T19:15Z | `0b54d175c` (#3289); `a8a3235f6` (#3240); `c6b2fce1a` (#3256) | One PR per branch as each passes. |
-| 04 | active | (2.2.8) **#3382**, fix in test. PR A (also fixes #3357 and #3367) in CI. PR C: #3308, #3310, #3312, #3334, #3302, #3339, #3350. Then #3361, #3354, #3356 | #3360 `cd0735166`: 29 green, 2 to go | 2026-12-23T20:27Z | `4333a85e4` (#3382); `3c2782840` (PR C) | Open PR A and PR C. |
+| 04 | active | (2.2.8) PR A merged, own replay running; #3382, gates next; PR C: #3308, #3310, #3312, #3334, #3302, #3339, #3350; then #3361, #3354, #3356 | none open | 2026-12-23T21:11Z | `4333a85e4` (#3382); `3c2782840` (PR C) | Replay PR A. PR for #3382. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | (2.2.8) #3085, #3169 and #3287 in review; #3293 and #3294; #3262, #3282; #3385; then #3381, #3340 | #3329 `697c67422`: clear to merge after `prep-pr`; #3234, #3245 (unmarked): green | 2026-12-23T20:50Z | `bd42e601d` (#3385) | Push, CI and merge of #3329. |
+| 08 | active | (2.2.8) #3085, #3169 and #3287 in review; #3293 and #3294; #3262, #3282; #3385; then #3381, #3340 | #3329 `697c67422`: clear to merge after `prep-pr`; #3234, #3245 (unmarked): green | 2026-12-23T20:50Z | `fecafd85c` (#3385) | Push, CI and merge of #3329. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | (2.2.8) #3305, #3311, #3314, #3335, #3349 and #3389 in one PR; #3355 in suites; then #3296 with #3345 and #3338, #3297; #3160 recheck | #3384 `17c56c529`: new fix, CI restarted | 2026-12-23T20:48Z | `17c56c529`; `0136c9771` (#3355) | Merge #3384 when green and tested. |
+| 11 | active | (2.2.8) #3305, #3311, #3314, #3335, #3349 and #3389 in one PR; #3355 in suites; then #3296 with #3345 and #3338, #3297; #3160 recheck | #3384 `17c56c529`: 16 green, 13 to go | 2026-12-23T20:48Z | `17c56c529`; `0136c9771` (#3355) | Merge #3384 when green and tested. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | active | (2.2.8) #3315, #3318, #3319 and #3320 done; #3316, #3317, #3331, #3362 in final gates; #3332 with #3353; #3379 with #3387; #3376 to #3378 | none open | 2026-12-23T20:30Z | `ffdc7fc1a` (#3316); `0ce00aa25` (#3332); `6d1cb3b0e` (#3379) | PR for #3316. |
-| 14 | active | (2.2.8) #3324, #3330, #3325, #3326 (with #3164), #3351, #3352, #3374 in one PR; #3380; then #3327 | #3388 `12eaf7cb2`: 17 green, 12 to go | 2026-12-23T20:29Z | `12eaf7cb2`; `ca1265b52` (#3327) | Merge #3388 when green and reviewed. |
+| 13 | active | (2.2.8) #3316, #3317, #3331 and #3362 in one PR; #3332 with #3353; #3379 with #3387; #3376 to #3378 | #3392 `ffdc7fc1a`: in CI | 2026-12-23T21:11Z | `ffdc7fc1a` (#3316); `6a110406a` (#3332); `52595371a` (#3379) | Merge #3392 when green and reviewed. |
+| 14 | active | (2.2.8) #3324, #3330, #3325, #3326 (with #3164), #3351, #3352, #3374 in one PR; #3380; then #3327 | #3388 `12eaf7cb2`: one test failed | 2026-12-23T20:29Z | `12eaf7cb2`; `ca1265b52` (#3327) | Merge #3388 when green and reviewed. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
@@ -1199,7 +1202,7 @@ Checked 2026-12-23T20:52Z on `rust` `22d509d7b`, board `0f375338b` and audit `a6
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-23T20:52Z
+- Last check-in: 2026-12-23T21:14Z
 - Synced to rust at: `5cba5d168` (cycle board `ef3ffc8d3`, audit `bc75e8eb5`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
