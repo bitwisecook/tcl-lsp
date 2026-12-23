@@ -1056,6 +1056,17 @@ pub(crate) struct CommandWord {
 }
 
 impl CommandWord {
+    /// A word whose value is exactly `text`.
+    pub(crate) fn braced(text: String) -> Self {
+        Self {
+            raw: text.clone(),
+            text,
+            substituted: false,
+            expanded: false,
+            braced_literal: true,
+        }
+    }
+
     /// Project this source word into the registry's value-conservative
     /// invocation vocabulary. Expansion takes precedence because it changes
     /// argv shape even when the wrapped value is otherwise literal.
@@ -2401,6 +2412,55 @@ pub(crate) fn condition_substituted_reads(
         reads.extend(scanner.scan_word(text, registry));
     }
     reads
+}
+
+/// The words of the command `stmt` dispatches, as an embedded command's are
+/// recovered; `None` for a statement that is not a written command.
+pub(crate) fn statement_command_words(stmt: &Statement) -> Option<Vec<CommandWord>> {
+    let (Statement::Call {
+        command,
+        args,
+        tokens,
+        ..
+    }
+    | Statement::Barrier {
+        command,
+        args,
+        tokens,
+        ..
+    }) = stmt
+    else {
+        return None;
+    };
+    if tokens
+        .as_ref()
+        .is_some_and(|tokens| tokens.synthetic.is_some())
+    {
+        return None;
+    }
+    let word = |index: usize, text: &String| {
+        let source = tokens
+            .as_ref()
+            .and_then(|tokens| tokens.words().get(index))
+            .map(crate::registry_invocation::invocation_word);
+        CommandWord {
+            text: text.clone(),
+            raw: text.clone(),
+            substituted: source.is_some_and(|word| word.literal().is_none()),
+            expanded: matches!(source, Some(InvocationWord::Expanded)),
+            braced_literal: index > 0
+                && tokens
+                    .as_ref()
+                    .is_some_and(|tokens| tokens.arg_is_braced_literal(index - 1)),
+        }
+    };
+    Some(
+        std::iter::once(command)
+            .chain(args)
+            .enumerate()
+            .map(|(index, text)| word(index, text))
+            .collect(),
+    )
 }
 
 /// Map one segmented command onto its per-word [`CommandWord`] facts.
