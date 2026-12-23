@@ -36,7 +36,7 @@ use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::{CommandRegistry, EffectiveRegistrySemantics, Traits};
 
 use crate::cfg::{AliasObservations, Block, BlockId, CfgModule, Function, LoopNode, Terminator};
-use crate::command_binding::ModuleCommandBindings;
+use crate::command_binding::{ModuleCommandBindings, ResolvedCommandTarget};
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement};
 use crate::ir_helpers::CommandWord;
@@ -944,14 +944,9 @@ impl<'a> CfgBuilder<'a> {
             if self.widen_oo_dispatch && is_oo_dispatch {
                 combined.has_unresolvable_target = true;
                 combined.write_names = WriteNames::Unspelled;
-                combined.frame_barrier =
-                    combined
-                        .frame_barrier
-                        .union(crate::dynamic_names::DynamicNameBarrier {
-                            writes: true,
-                            destroys: false,
-                            reads: false,
-                        });
+                combined.frame_barrier = combined
+                    .frame_barrier
+                    .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
             }
             return;
         }
@@ -1692,12 +1687,22 @@ impl<'a> CfgBuilder<'a> {
             return true;
         };
         let own = tcl_syntax::naming::normalise_qualified_name(head);
+        let runs_computed_command = |target: &ResolvedCommandTarget| {
+            self.upvar_procs
+                .get(&target.command)
+                .is_some_and(|info| info.runs_computed_command)
+        };
         bindings.targets(head, namespace).iter().any(|target| {
             if !target.registry_backed {
-                return self
-                    .upvar_procs
-                    .get(&target.command)
-                    .is_some_and(|info| info.runs_computed_command);
+                return runs_computed_command(target);
+            }
+            if args.first().is_some_and(|name| {
+                bindings
+                    .named_procedures(target, name, namespace)
+                    .iter()
+                    .any(runs_computed_command)
+            }) {
+                return true;
             }
             if target.prepended.is_empty()
                 && tcl_syntax::naming::normalise_qualified_name(&target.command) == own

@@ -190,6 +190,99 @@ fn a_store_the_parser_rejects_is_kept() {
     behave_alike("8.4", &programs);
 }
 
+/// #3369: a command whose name is computed may be `uplevel` or `upvar`, so a
+/// caller's store may be read through it.
+#[test]
+fn a_computed_command_reads_its_callers_locals() {
+    let look = "{puts [info exists k]}";
+    let mut programs: Vec<String> = [
+        format!("proc g {{}} {{set c uplevel; $c 1 {look}}}"),
+        format!("proc g {{{{c uplevel}}}} {{$c 1 {look}}}"),
+        "proc g {} {set c uplevel; set r [$c 1 {info exists k}]; puts $r}".to_owned(),
+        "proc g {} {set c uplevel; if {[$c 1 {info exists k}]} {puts y} else {puts n}}".to_owned(),
+        "proc g {} {set c upvar; $c 1 k z; puts [info exists z]}".to_owned(),
+        format!("proc g {{}} {{set c up; ${{c}}level 1 {look}}}"),
+        format!("proc g {{}} {{[string range auplevel 1 end] 1 {look}}}"),
+        format!("proc g {{}} {{set c uplevel; uplevel 0 {{$c 1 {look}}}}}"),
+        format!("proc g {{}} {{set c uplevel; eval {{$c 1 {look}}}}}"),
+        format!("proc h {{}} {{set c uplevel; $c 2 {look}}}\nproc g {{}} {{h}}"),
+        format!("proc h {{}} {{uplevel 1 {{$c 1 {look}}}}}\nproc g {{}} {{set c uplevel; h}}"),
+        format!(
+            "proc h {{n}} {{set c uplevel; if {{$n}} {{h 0; set c 0}} else {{$c 3 {look}}}}}\n\
+             proc g {{}} {{h 1}}"
+        ),
+    ]
+    .iter()
+    .flat_map(|callee| {
+        [
+            format!("{callee}\nproc f {{n}} {{set k $n; g; return x}}\nputs [catch {{f 2}} m]$m\n"),
+            format!(
+                "{callee}\nproc f {{n}} {{set k $n; set r [g]; return x}}\n\
+                 puts [catch {{f 2}} m]$m\n"
+            ),
+        ]
+    })
+    .collect();
+    programs.push(
+        "proc g {} {set c uplevel; $c 1 {set k 7}}\n\
+         proc f {} {set k 1; g; return $k}\nputs [f]\n"
+            .to_owned(),
+    );
+    behave_alike("8.4", &programs);
+}
+
+/// #3394: a method called through `my` may link or read a local of the method
+/// that calls it.
+#[test]
+fn a_method_called_through_my_reads_its_callers_locals() {
+    let programs: Vec<String> = [
+        ("show {v} {upvar 1 $v z; puts $z}", "my show k"),
+        ("show {} {upvar 1 k z; puts [info exists z]}", "my show"),
+        ("show {} {uplevel 1 {puts [info exists k]}}", "my show"),
+        (
+            "show {} {set c uplevel; $c 1 {puts [info exists k]}}",
+            "my show",
+        ),
+        ("show {} {upvar 1 k z; return $z}", "set r [my show]; puts $r"),
+        ("show {v} {upvar 1 $v z; unset z}", "my show k; puts [info exists k]"),
+    ]
+    .iter()
+    .map(|(method, call)| {
+        format!(
+            "oo::class create A {{\nmethod {method}\nmethod f {{n}} {{set k $n; {call}; return x}}\n}}\n\
+             puts [catch {{[A new] f 2}} m]$m\n"
+        )
+    })
+    .collect();
+    behave_alike("8.6", &programs);
+}
+
+/// #3393: the iRules `call` runs a procedure that may read a local through
+/// the name it is passed.
+#[test]
+fn a_procedure_run_by_call_reads_its_callers_locals() {
+    for (procedure, call, kept) in [
+        ("p {n} {upvar 1 $n x; log local0. $x}", "call p d", true),
+        ("p {} {upvar 1 d x; log local0. $x}", "call p", true),
+        (
+            "p {} {set c uplevel; $c 1 {log local0. $d}}",
+            "call p",
+            true,
+        ),
+        (
+            "p {n} {upvar 1 $n x; return $x}",
+            "log local0. [call p d]",
+            true,
+        ),
+        ("p {n} {log local0. $n}", "call p d", false),
+    ] {
+        let source =
+            format!("proc {procedure}\nwhen HTTP_REQUEST {{\n    set d 0\n    {call}\n}}\n");
+        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "f5-irules"]);
+        assert_eq!(optimised.contains("set d 0"), kept, "{source}\n{optimised}");
+    }
+}
+
 /// A script that only writes a variable, or runs in another frame, reads no
 /// store here.
 #[test]

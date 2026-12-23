@@ -186,6 +186,7 @@ impl PartialEq for BindingBaseline {
                 == other.semantics.unresolved_command_handlers()
             && self.semantics.autoloaded_library_commands()
                 == other.semantics.autoloaded_library_commands()
+            && self.semantics.procedure_invokers() == other.semantics.procedure_invokers()
             && self.declared == other.declared
             && self.execution_trace == other.execution_trace
             && self.proven_sources == other.proven_sources
@@ -1451,13 +1452,7 @@ impl ModuleCommandBindings {
                         .iter()
                         .map(crate::registry_invocation::invocation_word),
                 );
-                visit(
-                    &target,
-                    tcl_registry::InvocationWords::structured(
-                        tcl_registry::InvocationWord::Literal(&target.command),
-                        &arguments,
-                    ),
-                );
+                self.visit_invocation(&target, &arguments, namespace, &mut visit);
             }
             return;
         }
@@ -1469,14 +1464,64 @@ impl ModuleCommandBindings {
                 .chain(args.iter())
                 .map(|word| tcl_registry::InvocationWord::Literal(word.as_str()))
                 .collect();
+            self.visit_invocation(&target, &arguments, namespace, &mut visit);
+        }
+    }
+
+    /// Visit `target` run with `arguments`, then each procedure it runs where
+    /// it is a command that runs the procedure its first argument names (the
+    /// iRules `call PROC ?args?`).
+    fn visit_invocation<F>(
+        &self,
+        target: &ResolvedCommandTarget,
+        arguments: &[tcl_registry::InvocationWord<'_>],
+        namespace: &str,
+        visit: &mut F,
+    ) where
+        F: for<'w> FnMut(&'w ResolvedCommandTarget, tcl_registry::InvocationWords<'w>),
+    {
+        visit(
+            target,
+            tcl_registry::InvocationWords::structured(
+                tcl_registry::InvocationWord::Literal(&target.command),
+                arguments,
+            ),
+        );
+        let Some((tcl_registry::InvocationWord::Literal(name), rest)) = arguments.split_first()
+        else {
+            return;
+        };
+        for procedure in self.named_procedures(target, name, namespace) {
             visit(
-                &target,
+                &procedure,
                 tcl_registry::InvocationWords::structured(
-                    tcl_registry::InvocationWord::Literal(&target.command),
-                    &arguments,
+                    tcl_registry::InvocationWord::Literal(&procedure.command),
+                    rest,
                 ),
             );
         }
+    }
+
+    /// The module's procedures `target` runs by the name `name`, its first
+    /// argument, where it is a command that does so.
+    pub(crate) fn named_procedures(
+        &self,
+        target: &ResolvedCommandTarget,
+        name: &str,
+        namespace: &str,
+    ) -> BTreeSet<ResolvedCommandTarget> {
+        if !target.registry_backed
+            || !self
+                .baseline
+                .semantics
+                .procedure_invokers()
+                .contains(&nqn(&target.command))
+        {
+            return BTreeSet::new();
+        }
+        let mut procedures = self.targets(name, namespace);
+        procedures.retain(|procedure| !procedure.registry_backed && procedure.prepended.is_empty());
+        procedures
     }
 
     /// Visit every effective terminal invocation selected for parsed embedded
@@ -1513,13 +1558,7 @@ impl ModuleCommandBindings {
                     .iter()
                     .map(crate::ir_helpers::CommandWord::invocation_word),
             );
-            visit(
-                &target,
-                tcl_registry::InvocationWords::structured(
-                    tcl_registry::InvocationWord::Literal(&target.command),
-                    &arguments,
-                ),
-            );
+            self.visit_invocation(&target, &arguments, namespace, &mut visit);
         }
     }
 
