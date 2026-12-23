@@ -758,6 +758,7 @@ fn push_command_substitution_text<'a>(text: &'a str, out: &mut Vec<CommandSurfac
 fn expression_substitution_text(operand: &ExprNode) -> Option<&str> {
     match operand {
         ExprNode::Command { text, .. }
+        | ExprNode::Var { text, .. }
         | ExprNode::Raw { text }
         | ExprNode::CompiledWord {
             text,
@@ -1628,6 +1629,8 @@ enum Reach {
     Protected,
 }
 
+/// Recovers the commands `text`'s substitutions run, in evaluation order,
+/// the ones in the index of a `$name(index)` included (#3295).
 fn walk_text(
     text: &str,
     context: &SubstitutionWalkContext<'_>,
@@ -1641,11 +1644,31 @@ fn walk_text(
         return;
     }
     let source_map = SourceMap::new(text);
-    let Ok(tokens) = tcl_lexer::Lexer::with_config(text, context.config).tokenise_all() else {
+    // Only a quoted word or an index keeps a leading brace, as plain text.
+    let lexer = tcl_lexer::Lexer::with_config(text, context.config);
+    let lexer = if text.starts_with('{') {
+        lexer.as_quoted_body()
+    } else {
+        lexer
+    };
+    let Ok(tokens) = lexer.tokenise_all() else {
         out.opaque = true;
         return;
     };
-    for token in tokens.iter().filter(|token| token.kind == TokenType::Cmd) {
+    for token in &tokens {
+        if token.kind == TokenType::Var {
+            let start = token.span.start();
+            let extent = tcl_lexer::var_ref_extent(text.as_bytes(), start as usize, context.config);
+            if let Some(index) = extent.and_then(|extent| extent.index) {
+                let base = u32::try_from(index.start)
+                    .ok()
+                    .and_then(|start| base?.checked_add(start));
+                walk_text(&text[index], context, depth + 1, reach, base, out);
+            }
+        }
+        if token.kind != TokenType::Cmd {
+            continue;
+        }
         let inner = source_map.token_text(*token);
         let origin = base.filter(|_| !context.conditional && reach == Reach::Statement);
         let observed = context
