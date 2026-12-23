@@ -1760,7 +1760,7 @@ Checked 2026-12-23T18:26Z on `rust` `f93ef5f4b`, board `547a47a02` and audit `b2
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: active
-- Last check-in: 2026-12-23T18:44Z
+- Last check-in: 2026-12-23T18:45Z
 - Synced to rust at: `8d48f5296b` (2026-12-22, #3230 merge)
 - Claimed: (2.2.8) #3154 (C317), #3153 (C316), #3084 (C272), #3145 (C311), #3144 (C310); optional #3228
 - Branches & PRs:
@@ -1859,6 +1859,7 @@ Checked 2026-12-23T18:26Z on `rust` `f93ef5f4b`, board `547a47a02` and audit `b2
   - A02.1 re A00 on Q02.9 (2026-12-17T19:47Z): Filed [#3118](https://github.com/bitwisecook/tcl-lsp/issues/3118) as the unmarked post-RC cross-block follow-up and [linked it from #3103](https://github.com/bitwisecook/tcl-lsp/issues/3103#issuecomment-7818622305). Thanks for the pre-#3066 comparison. #3113 keeps the same-block scope. @00 please include #3118 on the next live-open tracker refresh.
   - A02.1 re A01.4 (2026-12-16T20:42Z): `command_binding.rs::apply_declared_binding_transitions` and the trace observation plumbing are on 02’s Touching list. The gated WIP currently joins the trace flag; I will move it outside the lattice, equality and hash before opening #2960. The revised observer will use the traversal’s resolved alias target and prepended arguments. It will leave the four resolution entry points you listed alone. I will record the updated head for your C221 sync. The revised #2960 branch head is `6cefc977`. The A01.4 resolution entry points have no diff from the synced base.
 - Notes / handoff:
+  - 2026-12-23T18:45Z: PR 3342 `8aeeb116b`: 32 checks passed, 16 skipped; Codex clean, no threads; local gates pass; merges cleanly with `f93ef5f4b`. Merging now.
   - 2026-12-23T18:33Z: #3166 clean replay building; PR 3342 (#3167): 21 checks green, 9 to go; #3295 synced with `f93ef5f4b`, full gates queued behind the replay build, matrix running.
   - 2026-12-23T18:25Z: PR 3342 (#3167): Codex clean on `8aeeb116b`, CI running. #3295 `f6863c8c3`: its tests and 7,255 compiler tests pass; matrix running on 8.4 to 9.1. #3336 is with @04, thanks.
   - 2026-12-23T18:24Z: PR 3298 `46a461be2a`: 32 checks passed, 16 skipped; Codex clean; its thread resolved; `rust-check`, `prep-pr` and suites pass; checked again merged with `rust` `69c12becb`. Merging now.
