@@ -5718,6 +5718,15 @@ impl ModuleCommandMutations {
         !self.import_shadowed(proc_name) && !self.rebound.contains(&nqn(proc_name))
     }
 
+    /// Whether no rebinding the module writes can give `proc_name` to another
+    /// command, so a call the procedure makes to itself runs its own body
+    /// again. A computed subject (`proc [namespace current]::f …`) may be this
+    /// name; a `package require` or a computed head is not one.
+    #[must_use]
+    pub(crate) fn keeps_proc_binding(&self, proc_name: &str) -> bool {
+        self.observed_proc_binding(proc_name) && !self.has_unnameable_rebinding_subject()
+    }
+
     /// Whether a `rename` or `interp alias` in the module names a command
     /// whose last component is `tail` in a namespace other than the global
     /// one — a candidate for shadowing the relative head `tail` in whichever
