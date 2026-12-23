@@ -53,7 +53,7 @@ use crate::segmenter::{
 use crate::tcl_expr_eval::{
     ConditionReading, FoldPolicy, PlaceFact, condition_edge_facts, constant_condition,
 };
-use crate::var_refs::{command_subst_texts_with_config, scan_var_ref_forms_with_config};
+use crate::var_refs::{command_subst_texts_with_config, scan_var_ref_forms_braced_with_config};
 use crate::var_scoping::{
     global_scope_alias_local_indices, is_scope_alias_call, scope_alias_local_indices,
 };
@@ -380,8 +380,9 @@ impl<'a> Guards<'a> {
 
     /// Record that the variables `text` substitutes hold a variable's name.
     fn named_by(&self, text: &str, namespace: &str, uses: &mut Uses) {
-        for form in scan_var_ref_forms_with_config(text, self.analyser.lexer_config()) {
-            let (own, fallback) = identities(&form, false, namespace);
+        let config = self.analyser.lexer_config();
+        for (form, literal) in scan_var_ref_forms_braced_with_config(text, config) {
+            let (own, fallback) = identities(&form, literal, namespace);
             uses.named_by.extend(std::iter::once(own).chain(fallback));
         }
     }
@@ -710,8 +711,8 @@ impl<'a> Guards<'a> {
         let Some(rest) = constraint.strip_prefix(prefix) else {
             return false;
         };
-        let forms = scan_var_ref_forms_with_config(computed, self.analyser.lexer_config());
-        let [form] = forms.as_slice() else {
+        let forms = scan_var_ref_forms_braced_with_config(computed, self.analyser.lexer_config());
+        let [(form, literal)] = forms.as_slice() else {
             return true;
         };
         let bare = computed
@@ -720,7 +721,7 @@ impl<'a> Guards<'a> {
         if bare != form || index.is_deferred(definer.scope) {
             return true;
         }
-        let (own, fallback) = identities(form, false, &definer.namespace);
+        let (own, fallback) = identities(form, *literal, &definer.namespace);
         let mut values = FxHashSet::default();
         for name in std::iter::once(own).chain(fallback) {
             for id in self.writers_before(&name, definer.outer) {
@@ -1082,7 +1083,6 @@ impl<'a> Guards<'a> {
         let lambdas = role(ArgRole::LambdaLiteral);
         let never = self.never_run(spec, head, &args);
         let list = spec.and_then(|_| self.case_list(head, &args));
-        let rules = WordValueRules::of_profile(self.registry.profile());
         let mut passed = Uses::default();
         for (index, text) in command.texts.iter().enumerate().skip(1) {
             // Of an enclosing command, only the words beside its scripts decide
@@ -1095,11 +1095,7 @@ impl<'a> Guards<'a> {
                 }
                 Some(Skip::Body(word)) if index == word || body => continue,
                 Some(Skip::Body(_)) if spec.is_none() => {
-                    for word in rules.split_list_tolerant(text) {
-                        if is_constraint_name(&word) {
-                            self.use_name(&word, namespace, at, &mut passed);
-                        }
-                    }
+                    self.list_uses(text, namespace, at, &mut passed);
                 }
                 _ => {}
             }
@@ -1115,9 +1111,15 @@ impl<'a> Guards<'a> {
                 };
                 uses.reaches_frame |= takes_names;
                 self.named_by(text, namespace, uses);
-            } else if takes_names && is_constraint_name(text) {
+            } else if takes_names {
                 let global = globals.contains(&(index - 1));
-                Self::link_uses(text, namespace, global, own_only, uses);
+                Self::link_uses(
+                    self.name_word(command, index),
+                    namespace,
+                    global,
+                    own_only,
+                    uses,
+                );
             }
             if spec.is_none() && braced {
                 self.script_uses(text, namespace, at, depth + 1, &mut passed);
@@ -1137,6 +1139,16 @@ impl<'a> Guards<'a> {
         }
         if spec.is_none() {
             uses.pass((Rc::clone(namespace), head.clone()), passed);
+        }
+    }
+
+    /// Record the variables the list `text` may name.
+    fn list_uses(&self, text: &str, namespace: &str, at: u32, uses: &mut Uses) {
+        let rules = WordValueRules::of_profile(self.registry.profile());
+        for word in rules.split_list_tolerant(text) {
+            if is_constraint_name(&word) {
+                self.use_name(&word, namespace, at, uses);
+            }
         }
     }
 
@@ -1166,10 +1178,16 @@ impl<'a> Guards<'a> {
         }
     }
 
-    /// Record the variable a command given the name `text` links to: the
+    /// Record the variable a command given a name links to: the
     /// `global` one, the namespace's `own_only`, or either.
-    fn link_uses(text: &str, namespace: &str, global: bool, own_only: bool, uses: &mut Uses) {
-        let (own, fallback) = identities(text, false, namespace);
+    fn link_uses(
+        (name, literal): (Cow<'_, str>, bool),
+        namespace: &str,
+        global: bool,
+        own_only: bool,
+        uses: &mut Uses,
+    ) {
+        let (own, fallback) = identities(&name, literal, namespace);
         if global {
             uses.add(fallback.unwrap_or(own), true);
             return;
@@ -1260,34 +1278,45 @@ impl<'a> Guards<'a> {
             .collect()
     }
 
-    /// The variables `head args` destroys or may write.
-    fn defined_variables(&self, role: Role, known: bool, head: &str, args: &[&str]) -> Vec<String> {
+    /// The variables `command` destroys or may write, each with whether its
+    /// name is literal.
+    fn defined_variables(
+        &self,
+        role: Role,
+        known: bool,
+        command: &SegmentedCommand,
+    ) -> Vec<(String, bool)> {
+        let head = &command.texts[0];
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let spelled = |index: usize| {
+            let (name, literal) = self.name_word(command, index + 1);
+            (name.into_owned(), literal)
+        };
         let named = |role| {
-            let indices = self.registry.arg_indices_for_role(head, args, role);
-            indices.into_iter().map(|index| args[index].to_owned())
+            let indices = self.registry.arg_indices_for_role(head, &args, role);
+            indices.into_iter().map(spelled)
         };
         if role == Role::Destroyer {
             named(ArgRole::VarWrite).collect()
         } else if role == Role::Reducer {
             // With a pattern, it may leave any element.
-            let removed = args.split_last().filter(|(_, before)| {
-                let written = self.written(head, args);
-                written.contains(&before.len())
-            });
-            removed
-                .map(|(name, _)| (*name).to_owned())
-                .into_iter()
-                .collect()
+            let last = args.len().checked_sub(1);
+            let written = self.written(head, &args);
+            let removed = last.filter(|last| written.contains(last));
+            removed.map(spelled).into_iter().collect()
         } else if known {
             let rules = WordValueRules::of_profile(self.registry.profile());
             named(ArgRole::LoopVarList)
-                .flat_map(|names| rules.split_word_names(&names).unwrap_or_default())
+                .flat_map(|(names, literal)| {
+                    let each = rules.split_word_names(&names).unwrap_or_default();
+                    each.into_iter().map(move |name| (name, literal))
+                })
                 .chain(named(ArgRole::VarWrite))
                 .collect()
         } else {
             // A command of the document's own may write any it is given.
             let words = args.iter().filter(|word| is_constraint_name(word));
-            words.map(ToString::to_string).collect()
+            words.map(|word| ((*word).to_owned(), true)).collect()
         }
     }
 
@@ -1362,8 +1391,8 @@ impl<'a> Guards<'a> {
             } else {
                 Cow::Owned(text.replace(['[', ']'], " "))
             };
-            for form in scan_var_ref_forms_with_config(&text, config) {
-                self.use_name(&form, namespace, at, uses);
+            for (form, literal) in scan_var_ref_forms_braced_with_config(&text, config) {
+                self.use_variable((&form, literal), namespace, at, uses);
             }
         }
         if kinds.commands {
@@ -1376,8 +1405,8 @@ impl<'a> Guards<'a> {
     /// What `text`, a word or an expression, uses by substituting.
     fn text_uses(&self, text: &str, namespace: &Rc<str>, at: u32, depth: u32, uses: &mut Uses) {
         let config = self.analyser.lexer_config();
-        for form in scan_var_ref_forms_with_config(text, config) {
-            self.use_name(&form, namespace, at, uses);
+        for (form, literal) in scan_var_ref_forms_braced_with_config(text, config) {
+            self.use_variable((&form, literal), namespace, at, uses);
         }
         for script in command_subst_texts_with_config(text, config) {
             self.script_uses(&script, namespace, at, depth + 1, uses);
@@ -1513,9 +1542,7 @@ impl<'a> Guards<'a> {
                     .is_none()
                     .then(|| (Rc::clone(namespace), spelled.to_owned())),
             };
-            let named = (!args.is_empty()).then(|| self.name_word(&command, 1));
-            let named = named.as_ref().map(|(word, literal)| (&**word, *literal));
-            self.define(spec, spelled, &texts, named, definer, out);
+            self.define(spec, &command, definer, out);
             let shifts_frame =
                 spec.is_some_and(|spec| spec.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME));
             let scripts = self.scripts(spec, &command, &words).into_iter();
@@ -1582,25 +1609,23 @@ impl<'a> Guards<'a> {
         }
     }
 
-    /// Index `definer`, `head args`, under what it defines: `named`, for a
-    /// procedure or a constraint.
+    /// Index `definer`, `command`, under what it defines.
     fn define(
         &self,
         spec: Option<&CommandSpec>,
-        head: &str,
-        args: &[&str],
-        named: Option<(&str, bool)>,
+        command: &SegmentedCommand,
         definer: Definer,
         out: &mut Index,
     ) {
         if matches!(definer.role, Role::Procedure | Role::Constraint(_)) {
-            if let Some(word) = named {
-                out.define(word, definer);
+            if command.texts.len() > 1 {
+                let (word, literal) = self.name_word(command, 1);
+                out.define((&word, literal), definer);
             }
             return;
         }
-        for word in self.defined_variables(definer.role, spec.is_some(), head, args) {
-            out.define_variable(&word, definer.clone());
+        for (word, literal) in self.defined_variables(definer.role, spec.is_some(), command) {
+            out.define_variable((&word, literal), definer.clone());
         }
     }
 
@@ -1755,10 +1780,10 @@ impl Index {
         self.definers.push(definer);
     }
 
-    fn define_variable(&mut self, word: &str, mut definer: Definer) {
+    fn define_variable(&mut self, (word, literal): (&str, bool), mut definer: Definer) {
         let id = self.definers.len();
-        let (own, fallback) = identities(word, false, &definer.namespace);
-        if is_dynamic_word(base(word)) {
+        let (own, fallback) = identities(word, literal, &definer.namespace);
+        if !literal && is_dynamic_word(base(word)) {
             return;
         }
         if definer.replaces && is_qualified(word.as_bytes()) {

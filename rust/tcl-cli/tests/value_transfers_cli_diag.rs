@@ -2132,6 +2132,21 @@ fn w210_guards_read_names_as_tcl_does_3144() {
         key("set k j", "{a(j)}", false),
         guarded_after("TC \\x63 [info exists x]", false),
         guarded_after("TC c 1; TC c\\  [info exists x]", true),
+        guarded_after("set h(k) 1; set {h($k)} [info exists x]; TC c $h(k)", true),
+        guarded_after(
+            "set {h($k)} 1; set h(k) [info exists x]; TC c ${h($k)}",
+            true,
+        ),
+        guarded_after("set {h($k)} [info exists x]; TC c ${h($k)}", false),
+        guarded_after(
+            "set k k; set h(z) 1; set h($k) [info exists x]; TC c $h(k)",
+            false,
+        ),
+        guarded_after("set {$q} [info exists x]; TC c [set {$q}]", false),
+        guarded_after(
+            "proc have {} {global \\x78; info exists x}; TC c [have]",
+            false,
+        ),
     ]);
 }
 
