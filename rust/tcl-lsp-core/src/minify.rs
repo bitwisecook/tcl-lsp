@@ -1760,10 +1760,13 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         } else {
             None
         };
-        let param_names: FxHashSet<&str> =
+        let names: FxHashSet<&str> =
             proc_def.map_or_default(|pd| pd.params.iter().map(|p| p.name.as_str()).collect());
 
-        let param_offsets = proc_def.map_or_default(|pd| param_name_offsets(source, pd));
+        let params = ParamNames {
+            offsets: proc_def.map_or_default(|pd| param_name_offsets(source, pd)),
+            names,
+        };
 
         let mut var_gen = NameGenerator::new();
         let spelled = barriers.spelled.get(scope_label);
@@ -1775,7 +1778,6 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         let mut var_names: Vec<&String> = scope.variables.keys().collect();
         var_names.sort();
         for var_name in var_names {
-            let var_def = &scope.variables[var_name];
             if var_name.len() <= 1
                 || var_name.contains("::")
                 || proc_def.is_some_and(|proc_def| {
@@ -1784,58 +1786,9 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
             {
                 continue;
             }
-            // A local that aliases a namespace / global cell (`global v`,
-            // `variable v`, `namespace upvar …`) shares that cell's public
-            // name — renaming the local spelling would detach it from the
-            // cell.  (Scopes containing the aliasing command are already
-            // barred; this guards the same variable observed from a scope
-            // that is not.)
-            if var_def.link_target.is_some()
-                || kept.is_some_and(|names| names.contains(var_name))
-                || (scope.kind == ScopeKind::Global
-                    && tcl_registry::special_vars::special_var(var_name).is_some())
-            {
-                continue;
-            }
-            // Element sites carry the array suffix, which the scalar edit
-            // pass cannot rewrite. Keep the same array name at name-word sites.
-            if !var_def.array_indices.is_empty()
-                || std::iter::once(var_def.definition_span)
-                    .chain(var_def.references.iter().copied())
-                    .any(|span| {
-                        tcl_syntax::naming::split_array_name(slice(source, span))
-                            .1
-                            .is_some()
-                    })
-            {
-                continue;
-            }
-            // Rename the declaration, substitutions and later name words
-            // together. A partially rewritten variable would split the cell.
-            let is_param = param_names.contains(var_name.as_str());
-            let written = param_offsets.get(var_name.as_str());
-            if is_param && written.is_none() {
-                continue;
-            }
-            let declaration = (!is_param).then_some(var_def.definition_span);
-            let Some(mut offsets) = declaration
-                .into_iter()
-                .chain(var_def.references.iter().copied())
-                .map(|span| compacted_variable_name_offset(source, span, var_name))
-                .collect::<Option<Vec<_>>>()
-            else {
+            let Some(offsets) = rename_offsets(ctx, scope, scope_label, var_name, &params) else {
                 continue;
             };
-            // A word the analyser records no reference for (`incr x`) keeps
-            // its name, so the variable does too.
-            let sites = spelled.and_then(|names| names.get(var_name.as_str()));
-            if !sites.into_iter().flatten().all(|word| {
-                offsets
-                    .iter()
-                    .any(|offset| (word.start() as usize..word.end() as usize).contains(offset))
-            }) {
-                continue;
-            }
             let claimed: FxHashSet<String> = var_map.values().cloned().collect();
             let Some(short) = next_unused_name(&mut var_gen, &existing, &claimed) else {
                 continue;
@@ -1843,7 +1796,6 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
             if short.len() >= var_name.len() {
                 continue;
             }
-            offsets.extend(written.filter(|_| is_param).into_iter().flatten());
             out.edits.extend(
                 offsets
                     .into_iter()
@@ -1863,6 +1815,77 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         let label = child_scope_label(scope_label, &child.name);
         process_scope(ctx, child, &label, out);
     }
+}
+
+/// The parameters of a procedure: their names, and where its parameter list
+/// spells each one.
+struct ParamNames<'a> {
+    names: FxHashSet<&'a str>,
+    offsets: FxHashMap<&'a str, Vec<usize>>,
+}
+
+/// Where every use of `var_name` in `scope` spells it, or `None` when it must
+/// keep its name. A partially rewritten variable would split the cell.
+fn rename_offsets(
+    ctx: ScopeCtx<'_>,
+    scope: &Scope,
+    scope_label: &str,
+    var_name: &str,
+    params: &ParamNames<'_>,
+) -> Option<Vec<usize>> {
+    let ScopeCtx {
+        source, barriers, ..
+    } = ctx;
+    let var_def = &scope.variables[var_name];
+    // A local that aliases a namespace / global cell (`global v`, `variable v`,
+    // `namespace upvar …`) shares that cell's public name — renaming the local
+    // spelling would detach it from the cell.  (Scopes containing the aliasing
+    // command are already barred; this guards the same variable observed from a
+    // scope that is not.)
+    if var_def.link_target.is_some()
+        || barriers
+            .kept
+            .get(scope_label)
+            .is_some_and(|names| names.contains(var_name))
+        || (scope.kind == ScopeKind::Global
+            && tcl_registry::special_vars::special_var(var_name).is_some())
+    {
+        return None;
+    }
+    let is_param = params.names.contains(var_name);
+    let declaration = (!is_param).then_some(var_def.definition_span);
+    let spans = || {
+        std::iter::once(var_def.definition_span)
+            .chain(var_def.references.iter().copied())
+            .map(|span| tcl_syntax::naming::split_array_name(slice(source, span)))
+    };
+    // Element sites carry the array suffix, which the scalar edit pass cannot
+    // rewrite. Keep the same array name at name-word sites.
+    if !var_def.array_indices.is_empty() || spans().any(|(_, index)| index.is_some()) {
+        return None;
+    }
+    let mut offsets = declaration
+        .into_iter()
+        .chain(var_def.references.iter().copied())
+        .map(|span| compacted_variable_name_offset(source, span, var_name))
+        .collect::<Option<Vec<_>>>()?;
+    // A word the analyser records no reference for (`incr x`) keeps its name,
+    // so the variable does too.
+    let sites = barriers
+        .spelled
+        .get(scope_label)
+        .and_then(|names| names.get(var_name));
+    let covered = |word: &Span| {
+        let word = word.as_range();
+        offsets.iter().any(|offset| word.contains(offset))
+    };
+    if !sites.into_iter().flatten().all(covered) {
+        return None;
+    }
+    if is_param {
+        offsets.extend(params.offsets.get(var_name)?);
+    }
+    Some(offsets)
 }
 
 /// Find the literal name within a scalar name word or substitution. Leave
@@ -2237,8 +2260,7 @@ fn for_each_command(
     reach: Reach,
     visit: &mut impl FnMut(&SourceMap, &[Arg], ScriptPlace),
 ) {
-    let mut stack: Vec<(std::ops::Range<usize>, u32, Option<(u32, u32)>)> =
-        vec![(0..source.len(), 0, None)];
+    let mut stack = vec![(0..source.len(), 0, None)];
     while let Some((range, depth, frame)) = stack.pop() {
         if MAX_MINIFY_DEPTH.exceeded(depth) {
             continue;
