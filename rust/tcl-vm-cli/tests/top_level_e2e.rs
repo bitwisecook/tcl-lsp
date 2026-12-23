@@ -2900,3 +2900,63 @@ puts [list [a] [b] [c] [catch d m] $m]
         (expected, "", 0),
     );
 }
+
+#[test]
+fn a_switch_evaluates_its_subject_once() {
+    let script = r"proc id x {set x}
+proc a {} {set n 0; switch -- [incr n] 5 {return five} 2 {return two} 1 {return one}}
+proc b {} {set n 0; switch -- x[incr n] x5 {return five} x2 {return two} x1 {return one}}
+proc c {} {switch -- [error boo] {default {return ran}}}
+proc d {} {set n 0; switch -- [incr n] {default {}}; set n}
+proc e {} {foreach i {1 2} {switch -- [break] {default {return bad}}}; return ok}
+puts [list [a] [b] [catch c m] $m [d] [e]]
+";
+    let expected = "one one 1 boo 1 ok\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn an_element_keyed_by_an_element_is_read() {
+    let script = r"proc id x {set x}
+proc a {} {set a(x) 1; set b(1) hit; switch -- $b($a(x)) {hit {return y} default {return none}}}
+proc b {} {set a(x) 1; set b(1) hit; set r $b($a(x)); list $r [id $b($a(x))] [string length $b($a(x))]}
+puts [list [a] [b]]
+";
+    let expected = "y {hit hit 3}\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_replayed_command_keeps_its_last_brace() {
+    let script = r"proc p {} {
+    set o v
+    rename set set_
+    proc set args {uplevel 1 [linsert $args 0 set_]}
+    set r a${o}
+    rename set {}
+    rename set_ set
+    set r
+}
+puts [catch p m]:$m
+proc r {} {set {p q} 1; error a${p q}}
+catch r
+puts [lindex [split $errorInfo \n] 2]
+";
+    let expected = concat!("0:av\n", "\"error a${p q}\"\n",);
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}

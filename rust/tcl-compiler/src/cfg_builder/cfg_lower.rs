@@ -1055,9 +1055,7 @@ impl CfgBuilder<'_> {
         }
 
         // With no arm to test it, the subject is still evaluated, once.
-        if arms.is_empty()
-            && !self.faithful_exceptions
-            && recorded_word_value(subject, *subject_braced, &self.config).is_none()
+        if arms.is_empty() && recorded_word_value(subject, *subject_braced, &self.config).is_none()
         {
             let target = self.bid(&default_block);
             self.block_mut(&dispatch).terminator = Some(Terminator::Branch {
