@@ -964,7 +964,7 @@ impl CodegenCtx<'_> {
         if value.contains("\\[")
             || value.contains("\\]")
             || value.contains("{*}")
-            || has_command_separator(value)
+            || has_command_separator(value, self.word_config())
         {
             return None;
         }

@@ -781,11 +781,26 @@ fn cmd_subst_is_pure_and_has_separator_free_functions() {
 
     // `has_command_separator`: a `;`/newline outside quotes/braces is a
     // separator; inside braces it is not.
-    assert!(has_command_separator("set x 1; set y 2"));
-    assert!(has_command_separator("set x 1\nset y 2"));
-    assert!(has_command_separator("[set x 1; list a]"));
-    assert!(!has_command_separator("{set x 1; set y 2}"));
-    assert!(!has_command_separator("\"set x 1; set y 2\""));
+    assert!(has_command_separator(
+        "set x 1; set y 2",
+        tcl_lexer::LexerConfig::default()
+    ));
+    assert!(has_command_separator(
+        "set x 1\nset y 2",
+        tcl_lexer::LexerConfig::default()
+    ));
+    assert!(has_command_separator(
+        "[set x 1; list a]",
+        tcl_lexer::LexerConfig::default()
+    ));
+    assert!(!has_command_separator(
+        "{set x 1; set y 2}",
+        tcl_lexer::LexerConfig::default()
+    ));
+    assert!(!has_command_separator(
+        "\"set x 1; set y 2\"",
+        tcl_lexer::LexerConfig::default()
+    ));
 }
 
 #[test]

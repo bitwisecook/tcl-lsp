@@ -340,44 +340,43 @@ fn word_sites(tokens: Option<&CommandTokens>, parts: &[(String, bool)]) -> Vec<O
         })
 }
 
-/// Return `true` if `text` contains `;` or newline outside quotes/braces.
+/// Return `true` if `text` contains a `;` or newline that ends a command.
 ///
 /// Used to detect multi-command scripts in `[...]` substitutions so
 /// they can be deferred to runtime `EVAL_STK` instead of being
-/// inlined as a single command call.
+/// inlined as a single command call. A quote or brace groups only at the start
+/// of a word; elsewhere it is ordinary text.
 #[must_use]
-pub fn has_command_separator(text: &str) -> bool {
+pub fn has_command_separator(text: &str, config: LexerConfig) -> bool {
     let inner = if text.starts_with('[') && text.ends_with(']') {
         &text[1..text.len() - 1]
     } else {
         text
     };
     let bytes = inner.as_bytes();
-    let mut in_quotes = false;
-    let mut brace_depth: i32 = 0;
+    let n = bytes.len();
+    let mut word_start = true;
     let mut i = 0;
-    while i < bytes.len() {
-        let ch = bytes[i];
-        if ch == b'\\' && i + 1 < bytes.len() {
-            i += 2; // skip escaped character
-            continue;
-        }
-        if ch == b'[' && brace_depth == 0 {
-            i = skip_cmd_subst(inner, i);
-            continue;
-        }
-        if ch == b'"' && brace_depth == 0 {
-            in_quotes = !in_quotes;
-        } else if !in_quotes {
-            if ch == b'{' {
-                brace_depth += 1;
-            } else if ch == b'}' && brace_depth > 0 {
-                brace_depth -= 1;
-            } else if (ch == b';' || ch == b'\n') && brace_depth == 0 {
-                return true;
+    while i < n {
+        let at_start = std::mem::take(&mut word_start);
+        i = match bytes[i] {
+            b';' | b'\n' => return true,
+            b'\\' => {
+                word_start = bytes.get(i + 1) == Some(&b'\n');
+                i + 2
             }
-        }
-        i += 1;
+            b'[' => skip_cmd_subst(inner, i),
+            b'$' => skip_var_ref(bytes, i, config),
+            b'"' if at_start => parse_quoted_part(inner, i, config).1,
+            b'{' if at_start => {
+                word_start = bytes[i..].starts_with(b"{*}");
+                parse_braced_part(inner, bytes, n, i).1
+            }
+            byte => {
+                word_start = is_word_sep(byte);
+                i + 1
+            }
+        };
     }
     false
 }
@@ -566,7 +565,7 @@ pub fn is_single_command_body(body: &str, config: tcl_lexer::LexerConfig) -> boo
     if body.trim().is_empty() {
         return true;
     }
-    if has_command_separator(body) || body.contains("{*}") {
+    if has_command_separator(body, config) || body.contains("{*}") {
         return false;
     }
     let segments = crate::segmenter::segment_commands_with_offset_and_config(body, 0, config);
@@ -1710,7 +1709,7 @@ impl CodegenCtx<'_> {
     ) {
         let start = self.instructions.len();
         self.emit_inline_cmd_subst_with_tokens_unstamped(text, tokens, site);
-        if has_command_separator(text) {
+        if has_command_separator(text, self.word_config()) {
             self.stamp_substitution_script(start);
         } else {
             self.stamp_substitution_error_info(start, text, tokens, site);
@@ -1845,7 +1844,7 @@ impl CodegenCtx<'_> {
         // fall back to runtime eval — checked *before* the `{*}` form below so a
         // body that has both (`[set y 1; list {*}$a]`) runs as two commands
         // rather than being mis-parsed as one expanded command.
-        if has_command_separator(text) {
+        if has_command_separator(text, self.word_config()) {
             self.emit_cmd_subst_script(text, site);
             return;
         }
@@ -2893,27 +2892,48 @@ mod tests {
 
     #[test]
     fn separator_semicolon() {
-        assert!(has_command_separator("set x 1; set y 2"));
+        assert!(has_command_separator(
+            "set x 1; set y 2",
+            LexerConfig::default()
+        ));
     }
 
     #[test]
     fn separator_newline() {
-        assert!(has_command_separator("set x 1\nset y 2"));
+        assert!(has_command_separator(
+            "set x 1\nset y 2",
+            LexerConfig::default()
+        ));
     }
 
     #[test]
     fn separator_in_braces_ignored() {
-        assert!(!has_command_separator("{set x 1; set y 2}"));
+        assert!(!has_command_separator(
+            "{set x 1; set y 2}",
+            LexerConfig::default()
+        ));
     }
 
     #[test]
     fn separator_in_quotes_ignored() {
-        assert!(!has_command_separator("\"set x 1; set y 2\""));
+        assert!(!has_command_separator(
+            "\"set x 1; set y 2\"",
+            LexerConfig::default()
+        ));
+    }
+
+    #[test]
+    fn a_quote_or_brace_inside_a_word_groups_nothing() {
+        let separates = |text| has_command_separator(text, LexerConfig::default());
+        assert!(separates("id x\"a; id z"));
+        assert!(separates("id $\"a; id z"));
+        assert!(separates("id x{a; id z}"));
+        assert!(!separates("id {*}{a;b} ${o;p} $a(x;y) x\\;y"));
     }
 
     #[test]
     fn no_separator() {
-        assert!(!has_command_separator("set x 1"));
+        assert!(!has_command_separator("set x 1", LexerConfig::default()));
     }
 
     // parse_cmd_parts.

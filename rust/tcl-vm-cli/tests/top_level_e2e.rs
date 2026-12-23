@@ -2510,3 +2510,22 @@ foreach p {a b c d e e2 h h2 h3 j j2} {puts "$p [catch $p m]:$m"}
         (expected, "", 0),
     );
 }
+
+#[test]
+fn a_quote_inside_a_word_hides_no_separator() {
+    let script = r#"proc id x {set x}
+proc a {} {set r [string length $"a; string length zz]}
+proc b {} {id [id x"a; id z]}
+proc c {} {set r [string length "a[string length "x;y"];"]}
+proc d {} {set {o;p} v; set r [string length ${o;p}]}
+proc e {} {catch {id x"a; id z} m; set m}
+foreach p {a b c d e} {puts "$p [catch $p m]:$m"}
+"#;
+    let expected = concat!("a 0:2\n", "b 0:z\n", "c 0:3\n", "d 0:1\n", "e 0:z\n",);
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
