@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**440 of 519 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 451 findings.
+**440 of 519 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 455 findings.
 
 0 issues have no individual review yet. 76 issues assigned here were open at the latest GitHub check.
 
@@ -489,6 +489,10 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C387 Miscompile: O109 deletes a store that is read only in `return [proc [expr {…}]]`. [Issue #3368](https://github.com/bitwisecook/tcl-lsp/issues/3368). (2.2.8), A00.113. One PR with #3337, branch `claude/2.2.8-02-3337`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3368)
 - [reproduced] C388 Miscompile: an iRules variable read in a later event inside `[catch {…}]` in a condition, or in `after`, is deleted. [Issue #3358](https://github.com/bitwisecook/tcl-lsp/issues/3358). (2.2.8), A00.108. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3358)
 - [reproduced] C389 Miscompile: `set \x6e 5` is not seen as writing `n`. [Issue #3372](https://github.com/bitwisecook/tcl-lsp/issues/3372). (2.2.8), A00.113. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3372)
+- [verified complete] C390 TclVM miscompile: `append`, `lappend`, `lset` and `dict set` run brackets and keep backslashes in literal words. [Issue #3315](https://github.com/bitwisecook/tcl-lsp/issues/3315). PR #3365 merged at `rust` `22d509d7b5be3dd8c11fa4982e7e469b9f9ea487`. Clean merge build: 35 of 35 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on five dialects. [Receipts](notes/3315/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3315#issuecomment-8007730850). Issue closed.
+- [verified complete] C391 TclVM 8.4 miscompile: `||`, `&&` and `?:` inside a math function evaluate the operand they should skip. [Issue #3318](https://github.com/bitwisecook/tcl-lsp/issues/3318). PR #3365 merged at `rust` `22d509d7b5be3dd8c11fa4982e7e469b9f9ea487`. Clean merge build: 10 of 10 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on five dialects. [Receipts](notes/3315/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3318#issuecomment-8007732026). Issue closed.
+- [verified complete] C392 TclVM 8.4 miscompile: a procedure loses the result of a `switch` that ends it. [Issue #3319](https://github.com/bitwisecook/tcl-lsp/issues/3319). PR #3365 merged at `rust` `22d509d7b5be3dd8c11fa4982e7e469b9f9ea487`. Clean merge build: all 5 runs of its program match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on five dialects. [Receipts](notes/3315/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3319#issuecomment-8007733158). Issue closed.
+- [verified complete] C393 TclVM: errorInfo loses the message when `switch` in a `foreach` reads an unset variable. [Issue #3320](https://github.com/bitwisecook/tcl-lsp/issues/3320). PR #3365 merged at `rust` `22d509d7b5be3dd8c11fa4982e7e469b9f9ea487`. Clean merge build: all 5 runs of its program match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on five dialects. [Receipts](notes/3315/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3320#issuecomment-8007734190). Issue closed.
 
 ## Added since the initial inventory (148)
 

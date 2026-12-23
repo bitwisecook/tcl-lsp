@@ -1,0 +1,389 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/home/user/tcl-lsp/target/replay/debug/tcl",
+    "mtime": "2026-12-23T20:28:21Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/ssa.rs",
+    "newest_source_mtime": "2026-12-23T20:00:18Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.4",
+      "command": "/home/user/tcl-lsp/target/replay/debug/tcl diag --json --dialect tcl8.4 /home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "exit_code": 0,
+      "files": [
+        "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl8.5",
+      "command": "/home/user/tcl-lsp/target/replay/debug/tcl diag --json --dialect tcl8.5 /home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "exit_code": 0,
+      "files": [
+        "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl8.6",
+      "command": "/home/user/tcl-lsp/target/replay/debug/tcl diag --json --dialect tcl8.6 /home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "exit_code": 0,
+      "files": [
+        "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl9.0",
+      "command": "/home/user/tcl-lsp/target/replay/debug/tcl diag --json --dialect tcl9.0 /home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "exit_code": 0,
+      "files": [
+        "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl9.1",
+      "command": "/home/user/tcl-lsp/target/replay/debug/tcl diag --json --dialect tcl9.1 /home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "exit_code": 0,
+      "files": [
+        "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.4",
+      "line1": 1,
+      "col1": 32,
+      "line0": 0,
+      "col0": 31,
+      "severity": "info",
+      "code": "I230",
+      "message": "Condition '1' is always true; the alternate branch is unreachable",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.4",
+      "line1": 1,
+      "col1": 53,
+      "line0": 0,
+      "col0": 52,
+      "severity": "info",
+      "code": "I231",
+      "message": "Switch arm condition '1 eq {a}' is always false; this arm is unreachable",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.4",
+      "line1": 1,
+      "col1": 88,
+      "line0": 0,
+      "col0": 87,
+      "severity": "hint",
+      "code": "W211",
+      "message": "Variable 'x' is set but never used",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.5",
+      "line1": 1,
+      "col1": 32,
+      "line0": 0,
+      "col0": 31,
+      "severity": "info",
+      "code": "I230",
+      "message": "Condition '1' is always true; the alternate branch is unreachable",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.5",
+      "line1": 1,
+      "col1": 53,
+      "line0": 0,
+      "col0": 52,
+      "severity": "info",
+      "code": "I231",
+      "message": "Switch arm condition '1 eq {a}' is always false; this arm is unreachable",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.5",
+      "line1": 1,
+      "col1": 88,
+      "line0": 0,
+      "col0": 87,
+      "severity": "hint",
+      "code": "W211",
+      "message": "Variable 'x' is set but never used",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.6",
+      "line1": 1,
+      "col1": 32,
+      "line0": 0,
+      "col0": 31,
+      "severity": "info",
+      "code": "I230",
+      "message": "Condition '1' is always true; the alternate branch is unreachable",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.6",
+      "line1": 1,
+      "col1": 53,
+      "line0": 0,
+      "col0": 52,
+      "severity": "info",
+      "code": "I231",
+      "message": "Switch arm condition '1 eq {a}' is always false; this arm is unreachable",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.6",
+      "line1": 1,
+      "col1": 88,
+      "line0": 0,
+      "col0": 87,
+      "severity": "hint",
+      "code": "W211",
+      "message": "Variable 'x' is set but never used",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl9.0",
+      "line1": 1,
+      "col1": 32,
+      "line0": 0,
+      "col0": 31,
+      "severity": "info",
+      "code": "I230",
+      "message": "Condition '1' is always true; the alternate branch is unreachable",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl9.0",
+      "line1": 1,
+      "col1": 53,
+      "line0": 0,
+      "col0": 52,
+      "severity": "info",
+      "code": "I231",
+      "message": "Switch arm condition '1 eq {a}' is always false; this arm is unreachable",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl9.0",
+      "line1": 1,
+      "col1": 88,
+      "line0": 0,
+      "col0": 87,
+      "severity": "hint",
+      "code": "W211",
+      "message": "Variable 'x' is set but never used",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl9.1",
+      "line1": 1,
+      "col1": 32,
+      "line0": 0,
+      "col0": 31,
+      "severity": "info",
+      "code": "I230",
+      "message": "Condition '1' is always true; the alternate branch is unreachable",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl9.1",
+      "line1": 1,
+      "col1": 53,
+      "line0": 0,
+      "col0": 52,
+      "severity": "info",
+      "code": "I231",
+      "message": "Switch arm condition '1 eq {a}' is always false; this arm is unreachable",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl9.1",
+      "line1": 1,
+      "col1": 88,
+      "line0": 0,
+      "col0": 87,
+      "severity": "hint",
+      "code": "W211",
+      "message": "Variable 'x' is set but never used",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    }
+  ],
+  "summary": [
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.4",
+      "exit_code": 0,
+      "diagnostics": 3,
+      "suppressed": 0,
+      "shown_after_filter": 3
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.5",
+      "exit_code": 0,
+      "diagnostics": 3,
+      "suppressed": 0,
+      "shown_after_filter": 3
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 0,
+      "diagnostics": 3,
+      "suppressed": 0,
+      "shown_after_filter": 3
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl9.0",
+      "exit_code": 0,
+      "diagnostics": 3,
+      "suppressed": 0,
+      "shown_after_filter": 3
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 0,
+      "diagnostics": 3,
+      "suppressed": 0,
+      "shown_after_filter": 3
+    }
+  ],
+  "oracle": [
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.4",
+      "tclsh": "/root/.local/bin/tclsh8.4",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "<1>\n",
+      "stderr": "",
+      "verdict": "RUNS_OK (non-error diagnostics)"
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.5",
+      "tclsh": "/root/.local/bin/tclsh8.5",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "<1>\n",
+      "stderr": "",
+      "verdict": "RUNS_OK (non-error diagnostics)"
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl8.6",
+      "tclsh": "/root/.local/bin/tclsh8.6",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "<1>\n",
+      "stderr": "",
+      "verdict": "RUNS_OK (non-error diagnostics)"
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl9.0",
+      "tclsh": "/root/.local/bin/tclsh9.0",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "<1>\n",
+      "stderr": "",
+      "verdict": "RUNS_OK (non-error diagnostics)"
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3319-1.tcl",
+      "dialect": "tcl9.1",
+      "tclsh": "/root/.local/bin/tclsh9.1",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "<1>\n",
+      "stderr": "",
+      "verdict": "RUNS_OK (non-error diagnostics)"
+    }
+  ]
+}

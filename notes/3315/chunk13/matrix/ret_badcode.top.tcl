@@ -1,0 +1,5 @@
+proc x {} {return RAN}
+set c [catch {return -code bogus x} e]
+puts "$c <$e>"
+set c [catch {return -level -1 x} e]
+puts "$c <$e>"

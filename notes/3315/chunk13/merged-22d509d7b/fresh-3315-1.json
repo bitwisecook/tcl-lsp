@@ -1,0 +1,163 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/home/user/tcl-lsp/target/replay/debug/tcl",
+    "mtime": "2026-12-23T20:28:21Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/ssa.rs",
+    "newest_source_mtime": "2026-12-23T20:00:18Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.4",
+      "command": "/home/user/tcl-lsp/target/replay/debug/tcl diag --json --dialect tcl8.4 /home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "exit_code": 0,
+      "files": [
+        "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl8.5",
+      "command": "/home/user/tcl-lsp/target/replay/debug/tcl diag --json --dialect tcl8.5 /home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "exit_code": 0,
+      "files": [
+        "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl8.6",
+      "command": "/home/user/tcl-lsp/target/replay/debug/tcl diag --json --dialect tcl8.6 /home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "exit_code": 0,
+      "files": [
+        "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl9.0",
+      "command": "/home/user/tcl-lsp/target/replay/debug/tcl diag --json --dialect tcl9.0 /home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "exit_code": 0,
+      "files": [
+        "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl9.1",
+      "command": "/home/user/tcl-lsp/target/replay/debug/tcl diag --json --dialect tcl9.1 /home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "exit_code": 0,
+      "files": [
+        "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [],
+  "summary": [
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "dialect": "tcl8.4",
+      "exit_code": 0,
+      "diagnostics": 0,
+      "suppressed": 0,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "dialect": "tcl8.5",
+      "exit_code": 0,
+      "diagnostics": 0,
+      "suppressed": 0,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 0,
+      "diagnostics": 0,
+      "suppressed": 0,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "dialect": "tcl9.0",
+      "exit_code": 0,
+      "diagnostics": 0,
+      "suppressed": 0,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 0,
+      "diagnostics": 0,
+      "suppressed": 0,
+      "shown_after_filter": 0
+    }
+  ],
+  "oracle": [
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "dialect": "tcl8.4",
+      "tclsh": "/root/.local/bin/tclsh8.4",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "[x]\n",
+      "stderr": "",
+      "verdict": "AGREE_CLEAN"
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "dialect": "tcl8.5",
+      "tclsh": "/root/.local/bin/tclsh8.5",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "[x]\n",
+      "stderr": "",
+      "verdict": "AGREE_CLEAN"
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "dialect": "tcl8.6",
+      "tclsh": "/root/.local/bin/tclsh8.6",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "[x]\n",
+      "stderr": "",
+      "verdict": "AGREE_CLEAN"
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "dialect": "tcl9.0",
+      "tclsh": "/root/.local/bin/tclsh9.0",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "[x]\n",
+      "stderr": "",
+      "verdict": "AGREE_CLEAN"
+    },
+    {
+      "file": "/home/user/audit/notes/3315/chunk13/merged-22d509d7b/3315-1.tcl",
+      "dialect": "tcl9.1",
+      "tclsh": "/root/.local/bin/tclsh9.1",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "[x]\n",
+      "stderr": "",
+      "verdict": "AGREE_CLEAN"
+    }
+  ]
+}

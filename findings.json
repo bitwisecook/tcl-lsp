@@ -3158,5 +3158,33 @@
     "status": "reproduced",
     "title": "Miscompile: `set \\x6e 5` is not seen as writing `n`",
     "evidence": "(2.2.8), A00.113. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3372)"
+  },
+  {
+    "key": "C390",
+    "github_issue": 3315,
+    "status": "verified complete",
+    "title": "TclVM miscompile: `append`, `lappend`, `lset` and `dict set` run brackets and keep backslashes in literal words",
+    "evidence": "PR #3365 merged at `rust` `22d509d7b5be3dd8c11fa4982e7e469b9f9ea487`. Clean merge build: 35 of 35 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on five dialects. [Receipts](notes/3315/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3315#issuecomment-8007730850). Issue closed."
+  },
+  {
+    "key": "C391",
+    "github_issue": 3318,
+    "status": "verified complete",
+    "title": "TclVM 8.4 miscompile: `||`, `&&` and `?:` inside a math function evaluate the operand they should skip",
+    "evidence": "PR #3365 merged at `rust` `22d509d7b5be3dd8c11fa4982e7e469b9f9ea487`. Clean merge build: 10 of 10 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on five dialects. [Receipts](notes/3315/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3318#issuecomment-8007732026). Issue closed."
+  },
+  {
+    "key": "C392",
+    "github_issue": 3319,
+    "status": "verified complete",
+    "title": "TclVM 8.4 miscompile: a procedure loses the result of a `switch` that ends it",
+    "evidence": "PR #3365 merged at `rust` `22d509d7b5be3dd8c11fa4982e7e469b9f9ea487`. Clean merge build: all 5 runs of its program match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on five dialects. [Receipts](notes/3315/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3319#issuecomment-8007733158). Issue closed."
+  },
+  {
+    "key": "C393",
+    "github_issue": 3320,
+    "status": "verified complete",
+    "title": "TclVM: errorInfo loses the message when `switch` in a `foreach` reads an unset variable",
+    "evidence": "PR #3365 merged at `rust` `22d509d7b5be3dd8c11fa4982e7e469b9f9ea487`. Clean merge build: all 5 runs of its program match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on five dialects. [Receipts](notes/3315/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3320#issuecomment-8007734190). Issue closed."
   }
 ]
