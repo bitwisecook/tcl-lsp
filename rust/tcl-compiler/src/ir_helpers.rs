@@ -721,13 +721,6 @@ pub(crate) struct EvaluatedCommandSubstitutionSurfaces<'a> {
     pub target: bool,
 }
 
-impl<'a> EvaluatedCommandSubstitutionSurfaces<'a> {
-    /// The source words and operands, without the function calls.
-    pub fn words(&self) -> impl Iterator<Item = &'a str> + '_ {
-        self.surfaces.iter().filter_map(CommandSurface::word)
-    }
-}
-
 /// The variable-name word of an assignment statement, when Tcl substitutes it
 /// (a braced name is literal text).
 fn substituted_target_word(stmt: &Statement) -> Option<&str> {
