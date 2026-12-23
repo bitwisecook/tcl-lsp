@@ -26,6 +26,7 @@ use std::borrow::Cow;
 use tcl_bytecode::ErrorStackContext;
 use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::{CodegenHookId, InlineCodegenHookId, LoweringHookId};
+use tcl_registry::private_tcl_namespaces::classify_private_tcl_namespace_call;
 use tcl_registry::release_compilation::CompileWord;
 use tcl_registry::{CommandRegistry, Traits, TryClauseKind, TryControlInvocation};
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
@@ -347,26 +348,28 @@ impl CodegenCtx<'_> {
 
     /// The command an `array set` runs, by either name of it, where the
     /// release compiles it with a procedure body (`TclCompileArraySetCmd`).
-    fn release_compiles_array_set(
+    fn release_compiles_array_set<'c>(
         &self,
-        command: &str,
+        command: &'c str,
         words: &[ReleaseWord<'_>],
-    ) -> Option<&'static str> {
-        let (identity, operands) = match command.strip_prefix("::").unwrap_or(command) {
-            "array" => {
-                let (sub, operands) = words.split_first()?;
-                let query = self.registry.own_surface_query();
-                let member = self
-                    .registry
-                    .get("array")?
-                    .resolve_subcommand_for_dialect(sub.text, query)?;
-                let sets = member.codegen_hook_selection(query.as_ref()).stamp()
-                    == Some(CodegenHookId::ArraySet);
-                (sub.simple() && sets).then_some(("array", operands))?
-            }
-            "tcl::array::set" => ("tcl::array::set", words),
-            _ => return None,
+    ) -> Option<&'c str> {
+        let query = self.registry.own_surface_query();
+        let identity = command.strip_prefix("::").unwrap_or(command);
+        let private = classify_private_tcl_namespace_call(command, self.registry, query)
+            .filter(|call| call.suggestion.is_some());
+        let (ensemble, member, operands) = if let Some(call) = &private {
+            (call.public_command, call.tail.as_str(), words)
+        } else {
+            let (member, operands) = words.split_first()?;
+            (identity, member.simple().then_some(member.text)?, operands)
         };
+        let member = self
+            .registry
+            .get(ensemble)?
+            .resolve_subcommand_for_dialect(member, query)?;
+        if member.codegen_hook_selection(query.as_ref()).stamp() != Some(CodegenHookId::ArraySet) {
+            return None;
+        }
         let operands: Vec<CompileWord<'_>> = operands
             .iter()
             .map(|word| CompileWord {
