@@ -45,13 +45,18 @@ impl CfgBuilder<'_> {
         links
     }
 
-    /// The links the call `stmt` makes under a name other than the command's.
-    pub(super) fn renamed_links(&self, stmt: &Statement) -> Vec<Statement> {
+    /// The links the call `stmt` makes under a name other than the command's,
+    /// or in a script it runs in this frame (`eval global g`).
+    pub(super) fn call_links(&self, stmt: &Statement) -> Vec<Statement> {
         let mut links = Vec::new();
         if self.faithful_exceptions
             && let Some(words) = crate::ir_helpers::statement_command_words(stmt)
         {
             self.extend_links(&mut links, &words, true, stmt.span());
+            let resolve = self.embedded_head_resolver();
+            let scripts =
+                crate::ir_helpers::commands_of_scripts(&words, self.registry, Some(&resolve));
+            links.extend(self.substituted_links(scripts.all_commands(), stmt.span()));
         }
         links
     }

@@ -818,8 +818,11 @@ fn accumulate_state(
                 command_namespace,
             );
         }
+        let scripts = crate::ir_helpers::statement_command_words(stmt)
+            .map(|words| crate::ir_helpers::commands_of_scripts(&words, registry, None))
+            .unwrap_or_default();
         let embedded = substitutions.get(stmt);
-        for words in embedded.all_commands() {
+        for words in embedded.all_commands().chain(scripts.all_commands()) {
             let Some(head) = words
                 .first()
                 .and_then(crate::ir_helpers::CommandWord::literal)

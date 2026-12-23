@@ -1913,7 +1913,7 @@ impl<'a> CfgBuilder<'a> {
     ) -> InvalidatedStatement {
         let direct_rebound = self.direct_rebound_effects(&stmt).unwrap_or_default();
         let mut links = self.substituted_links(embedded.all_commands(), stmt.span());
-        links.extend(self.renamed_links(&stmt));
+        links.extend(self.call_links(&stmt));
         let call_unseen = self.call_is_unseen(&stmt) || direct_rebound.runs_script;
         let span = stmt.span();
         let extras = self.embedded_subst_extras(&stmt, embedded, embedded_effects);
