@@ -2198,8 +2198,8 @@
     "note": "Tracks C182. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 reproduced both products on fresh `32922c361` across all seven C Tcl builds. The Tcl 8.4/8.5 255-digit and wrap controls differ; Tcl 8.6+ matches. [Current baseline](notes/3016/chunk-12/README.md)."
   },
   "3017": {
-    "status": "investigating",
-    "note": "Tracks C193, C194. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Tracks C193, C194. [PR 3245](https://github.com/bitwisecook/tcl-lsp/pull/3245) is open and passes its local gates. Merge is held until after 2.2.8. See [receipt](notes/3017/README.md)."
   },
   "3018": {
     "status": "investigating",
