@@ -325,6 +325,8 @@ fn assignment_safe_to_delete_with_effect(stmt: &Statement, effect: EffectCtx<'_>
 ///   creates an absent cell.
 struct RaiseProof<'a> {
     fu: &'a FunctionUnit,
+    /// The document's text, for a statement the parser rejects.
+    source: &'a str,
     /// Who else observes the function's stores; a name another frame or
     /// name reaches may be unset there.
     observers: super::StoreObservers<'a>,
@@ -443,6 +445,7 @@ impl<'a> RaiseProof<'a> {
         });
         Self {
             fu,
+            source: ctx.source,
             observers: super::StoreObservers::of(fu, registry, Some(&ctx.interproc)),
             module_traced: ctx.ir_module.map(|m| &m.traced_variables),
             deferred_reads: ctx.ir_module.and_then(|module| {
@@ -490,6 +493,7 @@ impl<'a> RaiseProof<'a> {
         if self.fu.cfg.rebound_command_bindings.contains(&stmt.span())
             || self.fu.sccp.raised.contains(&(block, idx))
             || !self.assignment_target_cannot_raise(block, idx, stmt)
+            || self.is_malformed(stmt)
         {
             return false;
         }
@@ -532,6 +536,21 @@ impl<'a> RaiseProof<'a> {
             }
             _ => folded(),
         }
+    }
+
+    /// Whether Tcl rejects the command as it parses it: text follows a word's
+    /// close-brace or close-quote (`set {a b}(c) 1`).
+    fn is_malformed(&self, stmt: &Statement) -> bool {
+        let span = full_rewrite_span(self.source, self.fu.abs_span(stmt.span()));
+        self.source
+            .get(span.start() as usize..span.end() as usize)
+            .and_then(|text| tcl_lexer::first_parse_cut(text, self.calls.config))
+            .is_some_and(|cut| {
+                matches!(
+                    cut.message,
+                    tcl_lexer::EXTRA_AFTER_CLOSE_BRACE | tcl_lexer::EXTRA_AFTER_CLOSE_QUOTE
+                )
+            })
     }
 
     /// An element assignment checks its base and evaluates an unbraced index

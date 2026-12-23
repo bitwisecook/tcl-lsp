@@ -1617,6 +1617,16 @@ pub(crate) fn err_with_code(message: impl Into<String>, code: &str) -> Completio
 }
 
 impl Vm {
+    /// The command words `Tcl_WrongNumArgs` prints for the builtin now called
+    /// with `args`, as the script spelled them.
+    pub(crate) fn invoked_usage(&self, args: &[Value]) -> Option<String> {
+        self.pending
+            .ensemble_usage
+            .as_ref()
+            .and_then(|usage| usage.prefix(args))
+            .or_else(|| self.invoked_name().map(str::to_owned))
+    }
+
     /// A command core's error as this VM's completion, its error code the one
     /// the emulated release sets ([`TclVersion::release_error_code`]).
     pub(crate) fn cmd_error(&self, error: CmdError) -> Completion<Value> {
