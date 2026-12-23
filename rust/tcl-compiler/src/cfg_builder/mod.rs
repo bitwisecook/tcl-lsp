@@ -245,6 +245,8 @@ struct MutableBlock {
 #[derive(Default)]
 struct ResolvedUpvarEffects {
     defs: Vec<String>,
+    /// The [`Self::defs`] of the callees that can reach their `upvar`.
+    reached_defs: BTreeSet<String>,
     alias_observations: AliasObservations,
     opaque_arguments: bool,
     /// [`Self::opaque_arguments`] from every cause but an embedded command
@@ -526,6 +528,8 @@ pub(crate) struct CfgBuilder<'a> {
     command_binding_sites: Vec<CommandBindingSite>,
     rebound_command_bindings: FxHashSet<Span>,
     diagnostic_call_frames: FxHashMap<Span, crate::cfg::DiagnosticCallFrame>,
+    callee_writes: FxHashMap<Span, BTreeSet<String>>,
+    caught_steps: FxHashMap<Span, Vec<crate::cfg::CaughtStep>>,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -690,6 +694,8 @@ impl<'a> CfgBuilder<'a> {
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
             diagnostic_call_frames: FxHashMap::default(),
+            callee_writes: FxHashMap::default(),
+            caught_steps: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
@@ -975,6 +981,9 @@ impl<'a> CfgBuilder<'a> {
         if info.caller_frame_unspelled_writes() {
             combined.write_names = WriteNames::Unspelled;
         }
+        if info.first_exit != upvar_info::FirstExit::BeforeWrites {
+            combined.reached_defs.extend(effects.defs.iter().cloned());
+        }
         for name in effects.defs {
             if !combined.defs.contains(&name) {
                 combined.defs.push(name);
@@ -1098,6 +1107,17 @@ impl<'a> CfgBuilder<'a> {
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
         self.record_caller_frame_barrier(&direct_effects, &embedded_effects, embedded.opaque);
         self.record_alias_observed(&stmt, &embedded, &direct_effects, &embedded_effects);
+        let mut reached = direct_effects
+            .reached_defs
+            .iter()
+            .chain(&embedded_effects.reached_defs)
+            .peekable();
+        if reached.peek().is_some() {
+            self.callee_writes
+                .entry(stmt.span())
+                .or_default()
+                .extend(reached.cloned());
+        }
         let invalidated =
             self.upvar_invalidated(stmt, &embedded, &direct_effects, &embedded_effects);
         self.record_rebound_barrier(invalidated.rebound_barrier);
@@ -1396,6 +1416,219 @@ impl<'a> CfgBuilder<'a> {
             effects.push(Statement::unseen_call_marker(span));
         }
         effects
+    }
+
+    /// Record against `stmt`, a `catch` or `try` kept opaque, what its
+    /// scripts do to the names the procedures they reach write here.
+    fn record_caught_steps(&mut self, stmt: &Statement) {
+        let mut reached = false;
+        let steps = match stmt {
+            Statement::Catch { body, .. } => self.caught_steps_of(body, &mut reached),
+            _ => self.caught_try_steps(stmt, &mut reached),
+        };
+        if reached {
+            self.caught_steps.insert(stmt.span(), steps);
+        }
+    }
+
+    /// What an opaque `try` does: its body, then a handler that can catch the
+    /// code the body leaves with, then its `finally` script.
+    fn caught_try_steps(
+        &self,
+        stmt: &Statement,
+        reached: &mut bool,
+    ) -> Vec<crate::cfg::CaughtStep> {
+        use crate::cfg::CaughtStep;
+        use tcl_registry::completion::CompletionCode;
+        let Statement::Try {
+            body,
+            handlers,
+            finally_body,
+            ..
+        } = stmt
+        else {
+            return Vec::new();
+        };
+        let mut steps = self.caught_steps_of(body, reached);
+        let leaves = steps.last() == Some(&CaughtStep::Leave);
+        let code = if leaves {
+            self.leaving_code(body)
+        } else {
+            Some(CompletionCode::Ok)
+        };
+        CaughtStep::stay(&mut steps);
+        let chain = self.handler_chain(handlers);
+        let runs = |index: usize| {
+            // A `-` handler runs the next one's script.
+            let mut from = handlers[index..].iter();
+            from.find(|handler| !handler.fallthrough)
+                .map(|handler| &handler.body)
+        };
+        let certain = code.and_then(|code| chain.first_taking(code));
+        let possible: Vec<usize> = (0..handlers.len())
+            .filter(|&index| match code {
+                // A completed body may as well have failed on the way.
+                Some(code) if leaves => {
+                    !chain.misses(index, code) && certain.is_none_or(|certain| index <= certain)
+                }
+                _ => true,
+            })
+            .collect();
+        let handled = !possible.is_empty();
+        if handled {
+            steps.push(CaughtStep::Arms {
+                arms: possible
+                    .into_iter()
+                    .filter_map(runs)
+                    .map(|script| self.caught_steps_of(script, reached))
+                    .collect(),
+                exhaustive: certain.is_some(),
+            });
+        }
+        if let Some(finally) = finally_body {
+            steps.extend(self.caught_steps_of(finally, reached));
+        }
+        if leaves && !handled {
+            steps.push(CaughtStep::Leave);
+        }
+        steps
+    }
+
+    /// The completion code `script`, which certainly leaves, leaves with, when
+    /// the registry can say.
+    fn leaving_code(&self, script: &Script) -> Option<tcl_registry::completion::CompletionCode> {
+        let leaves = |stmt: &&Statement| {
+            flow_facts_stmt_with_classes(stmt, &self.command_classes).1 != Completion::Normal
+        };
+        let stmt = script.statements.iter().find(leaves)?;
+        let (command, tokens) = match stmt {
+            Statement::Return { .. } => {
+                return Some(tcl_registry::completion::CompletionCode::Return);
+            }
+            Statement::Call {
+                command, tokens, ..
+            }
+            | Statement::Barrier {
+                command, tokens, ..
+            } => (command, tokens.as_ref()?),
+            _ => return None,
+        };
+        let target = self
+            .command_bindings
+            .resolved_embedded_head(command, &self.invocation_namespace)
+            .filter(|target| target.prepended.is_empty())?;
+        let words: Vec<_> = tokens
+            .word_exprs
+            .iter()
+            .skip(1)
+            .map(crate::registry_invocation::invocation_word)
+            .collect();
+        let words = tcl_registry::InvocationArguments::structured(&words);
+        match self
+            .registry
+            .exact_invocation_completion_words(&target.command, words, None)?
+        {
+            tcl_registry::registry::ExactInvocationCompletion::Tcl(code) => Some(code),
+            tcl_registry::registry::ExactInvocationCompletion::ProcessExit => None,
+        }
+    }
+
+    /// What `script` does to the names the procedures it reaches write here,
+    /// in the order it runs.
+    fn caught_steps_of(&self, script: &Script, reached: &mut bool) -> Vec<crate::cfg::CaughtStep> {
+        use crate::cfg::CaughtStep;
+        let mut steps = Vec::new();
+        for stmt in &script.statements {
+            if let Some(names) = destroyed_names(stmt, self.registry) {
+                steps.push(CaughtStep::Destroy(names));
+            }
+            if let Some(writes) = self.callee_writes.get(&stmt.span()) {
+                *reached = true;
+                steps.push(CaughtStep::Call(Box::new(stmt.clone()), writes.clone()));
+            }
+            steps.extend(self.caught_nested_steps(stmt, reached));
+            if steps.last() == Some(&CaughtStep::Leave) {
+                break;
+            }
+            if self.loop_leaves(stmt)
+                || flow_facts_stmt_with_classes(stmt, &self.command_classes).1 != Completion::Normal
+            {
+                steps.push(CaughtStep::Leave);
+                break;
+            }
+        }
+        steps
+    }
+
+    /// Whether `stmt` is a loop that certainly runs and whose body then leaves
+    /// past it.
+    fn loop_leaves(&self, stmt: &Statement) -> bool {
+        let (body, runs) = match stmt {
+            Statement::For { body, .. } => (body, self.for_runs_at_least_once(stmt)),
+            Statement::While {
+                body, condition, ..
+            } => (
+                body,
+                holds(condition, &crate::tcl_expr_eval::Env::default()),
+            ),
+            Statement::Foreach { body, .. } => (
+                body,
+                foreach_runs_at_least_once(
+                    stmt,
+                    tcl_syntax::word_rules::WordValueRules::from_config(&self.config),
+                ),
+            ),
+            _ => return false,
+        };
+        runs && flow_facts_script_with_classes(body, &self.command_classes).1
+            == Completion::ProcExit
+            && escaping_loop_jumps_with_classes(body, 0, &self.command_classes) == (false, false)
+    }
+
+    /// [`Self::caught_steps_of`] the scripts `stmt` holds. A loop that may run
+    /// is taken to, and a nested `catch` ends only its own script.
+    fn caught_nested_steps(
+        &self,
+        stmt: &Statement,
+        reached: &mut bool,
+    ) -> Vec<crate::cfg::CaughtStep> {
+        use crate::cfg::CaughtStep;
+        let mut of = |script: &Script| self.caught_steps_of(script, reached);
+        let exhaustive = match stmt {
+            Statement::Try { .. } => return self.caught_try_steps(stmt, reached),
+            Statement::UpFrame { .. } => return Vec::new(),
+            Statement::For {
+                init, next, body, ..
+            } => {
+                let mut steps = of(init);
+                CaughtStep::stay(&mut steps);
+                let mut ran = of(body);
+                let leaves = ran.last() == Some(&CaughtStep::Leave);
+                CaughtStep::stay(&mut ran);
+                steps.extend(ran);
+                let continues = tcl_registry::completion::CompletionCode::Continue;
+                let mut next = of(next);
+                CaughtStep::stay(&mut next);
+                if leaves && self.leaving_code(body) != Some(continues) {
+                    next = vec![CaughtStep::Arms {
+                        arms: vec![next],
+                        exhaustive: false,
+                    }];
+                }
+                steps.extend(next);
+                return steps;
+            }
+            Statement::If { else_body, .. } => Some(else_body.is_some()),
+            Statement::Switch { default_body, .. } => Some(default_body.is_some()),
+            _ => None,
+        };
+        let bodies = crate::ir_helpers::nested_bodies(stmt);
+        let mut arms: Vec<_> = bodies.into_iter().map(of).collect();
+        if let Some(exhaustive) = exhaustive {
+            return vec![CaughtStep::Arms { arms, exhaustive }];
+        }
+        arms.iter_mut().for_each(CaughtStep::stay);
+        arms.into_iter().flatten().collect()
     }
 
     /// The statement that states the names a statement keeps its scripts in
@@ -2678,6 +2911,8 @@ impl<'a> CfgBuilder<'a> {
         func.command_binding_sites = std::mem::take(&mut self.command_binding_sites);
         func.rebound_command_bindings = std::mem::take(&mut self.rebound_command_bindings);
         func.diagnostic_call_frames = std::mem::take(&mut self.diagnostic_call_frames);
+        func.callee_writes = std::mem::take(&mut self.callee_writes);
+        func.caught_steps = std::mem::take(&mut self.caught_steps);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
@@ -3605,6 +3840,7 @@ impl<'a> CfgBuilder<'a> {
         ) {
             self.block_mut(current).statements.push(effect);
         }
+        self.record_caught_steps(stmt);
         let mut catch_defs: Vec<String> = result_var.iter().chain(options_var).cloned().collect();
         dedup_preserve_order(&mut catch_defs);
         // Preserve ``tokens`` on the synthetic ``Statement::Call``
@@ -3679,6 +3915,7 @@ impl<'a> CfgBuilder<'a> {
             ) {
                 self.block_mut(current).statements.push(effect);
             }
+            self.record_caught_steps(stmt);
             self.block_mut(current).statements.push(Statement::Call {
                 span: *span,
                 command: "try".into(),
@@ -3696,6 +3933,17 @@ impl<'a> CfgBuilder<'a> {
 
         self.lower_try(stmt, current)
     }
+}
+
+/// The names a statement that destroys variables names, `None` for any other.
+pub(crate) fn destroyed_names(stmt: &Statement, registry: &CommandRegistry) -> Option<Vec<String>> {
+    let Statement::Call { command, args, .. } = stmt else {
+        return None;
+    };
+    registry
+        .get(command)
+        .is_some_and(|spec| spec.traits.contains(Traits::DESTROYS_VARIABLE))
+        .then(|| args.clone())
 }
 
 // Public API
@@ -3810,6 +4058,14 @@ fn collect_procedure_upvars(
         alias_trace,
     );
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
+    let classes = CfgCommandClasses::from_registry(registry);
+    if !info.is_empty()
+        && upvar_info::leaves_before_writing(procedure, registry, |statement| {
+            flow_facts_stmt_with_classes(statement, &classes).1 != Completion::Normal
+        })
+    {
+        info.first_exit = upvar_info::FirstExit::BeforeWrites;
+    }
     info
 }
 
@@ -5412,7 +5668,6 @@ impl CfgBuilder<'_> {
     /// Conservative: a condition referencing an unbound variable (or
     /// a command-substitution condition) evaluates to `None` → not guaranteed.
     pub(crate) fn for_runs_at_least_once(&self, stmt: &Statement) -> bool {
-        use crate::tcl_expr_eval::{TclValue, eval_tcl_expr};
         let Statement::For {
             init, condition, ..
         } = stmt
@@ -5438,13 +5693,19 @@ impl CfgBuilder<'_> {
                 }
             }
         }
-        match eval_tcl_expr(condition, &env) {
-            Some(TclValue::Int(i)) => i != 0,
-            Some(TclValue::Float(f)) => f != 0.0,
-            // A bignum is canonical (beyond i64), hence never zero.
-            Some(TclValue::Big(_)) => true,
-            None => false,
-        }
+        holds(condition, &env)
+    }
+}
+
+/// Whether `condition` is known to be true in `env`.
+fn holds(condition: &ExprNode, env: &crate::tcl_expr_eval::Env) -> bool {
+    use crate::tcl_expr_eval::TclValue;
+    match crate::tcl_expr_eval::eval_tcl_expr(condition, env) {
+        Some(TclValue::Int(i)) => i != 0,
+        Some(TclValue::Float(f)) => f != 0.0,
+        // A bignum is canonical (beyond i64), hence never zero.
+        Some(TclValue::Big(_)) => true,
+        None => false,
     }
 }
 
