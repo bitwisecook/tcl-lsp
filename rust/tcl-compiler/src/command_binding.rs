@@ -1502,6 +1502,17 @@ impl ModuleCommandBindings {
         }
     }
 
+    /// Whether `target` is a command that runs the procedure its first
+    /// argument names.
+    pub(crate) fn invokes_named_procedure(&self, target: &ResolvedCommandTarget) -> bool {
+        target.registry_backed
+            && self
+                .baseline
+                .semantics
+                .procedure_invokers()
+                .contains(&nqn(&target.command))
+    }
+
     /// The module's procedures `target` runs by the name `name`, its first
     /// argument, where it is a command that does so.
     pub(crate) fn named_procedures(
@@ -1510,13 +1521,7 @@ impl ModuleCommandBindings {
         name: &str,
         namespace: &str,
     ) -> BTreeSet<ResolvedCommandTarget> {
-        if !target.registry_backed
-            || !self
-                .baseline
-                .semantics
-                .procedure_invokers()
-                .contains(&nqn(&target.command))
-        {
+        if !self.invokes_named_procedure(target) {
             return BTreeSet::new();
         }
         let mut procedures = self.targets(name, namespace);

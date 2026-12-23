@@ -1672,7 +1672,8 @@ impl<'a> CfgBuilder<'a> {
     /// unresolved-command handler — that declares it runs code
     /// ([`CODE_RUNNING_TRAITS`]), which the graph never lowers. So is a
     /// procedure of the module that runs a computed command
-    /// ([`UpvarInfo::runs_computed_command`]). A head whose namespace the
+    /// ([`UpvarInfo::runs_computed_command`]), and a procedure that a command
+    /// runs by a name the module does not hold. A head whose namespace the
     /// builder does not know is taken to.
     fn head_is_unseen(&self, bindings: &ModuleCommandBindings, head: &str, args: &[&str]) -> bool {
         let verdict = bindings.resolve_head(
@@ -1696,13 +1697,10 @@ impl<'a> CfgBuilder<'a> {
             if !target.registry_backed {
                 return runs_computed_command(target);
             }
-            if args.first().is_some_and(|name| {
-                bindings
-                    .named_procedures(target, name, namespace)
-                    .iter()
-                    .any(runs_computed_command)
-            }) {
-                return true;
+            if bindings.invokes_named_procedure(target) {
+                let name = args.first().copied().unwrap_or_default();
+                let procedures = bindings.named_procedures(target, name, namespace);
+                return procedures.is_empty() || procedures.iter().any(runs_computed_command);
             }
             if target.prepended.is_empty()
                 && tcl_syntax::naming::normalise_qualified_name(&target.command) == own

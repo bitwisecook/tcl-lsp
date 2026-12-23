@@ -125,6 +125,20 @@ pub fn build_connection_scope<S: std::hash::BuildHasher>(
         }
     }
 
+    let written: Vec<String> = summaries
+        .values()
+        .flat_map(|summary| &summary.defs)
+        .filter(|name| !name.starts_with("static::"))
+        .cloned()
+        .collect();
+    for (qname, fu) in when_procedures {
+        if reads_unlisted_names(fu)
+            && let Some(summary) = summaries.get_mut(when_event_name(qname))
+        {
+            summary.uses_before_def.extend(written.iter().cloned());
+        }
+    }
+
     let mut cross_defs: HashSet<String> = HashSet::new();
     let mut cross_imports: HashSet<String> = HashSet::new();
     let mut racy_statics: HashSet<String> = HashSet::new();
@@ -282,6 +296,14 @@ fn entry_reads(fu: &FunctionUnit) -> HashSet<String> {
     names
 }
 
+/// Whether the event may read a variable no list of its reads names: through a
+/// computed name, a script in a callee, or code the module cannot see.
+fn reads_unlisted_names(fu: &FunctionUnit) -> bool {
+    fu.dynamic_names.reads
+        || fu.cfg.alias_observations.has_opaque_scope_alias
+        || !fu.unseen_effects.sites().is_empty()
+}
+
 fn extract_event_summary(event: &str, fu: &FunctionUnit) -> EventVarSummary {
     let mut defs: HashSet<String> = HashSet::new();
     let mut uses_v0: HashSet<String> = HashSet::new();
@@ -350,6 +372,8 @@ fn extract_event_summary(event: &str, fu: &FunctionUnit) -> EventVarSummary {
     }
 
     uses_v0.extend(entry_reads(fu));
+    // A callee's `upvar` may read these (`call show v`, #3393).
+    uses_v0.extend(fu.cfg.alias_observations.names.iter().cloned());
 
     EventVarSummary {
         event: event.to_string(),

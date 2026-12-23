@@ -257,8 +257,8 @@ fn a_method_called_through_my_reads_its_callers_locals() {
     behave_alike("8.6", &programs);
 }
 
-/// #3393: the iRules `call` runs a procedure that may read a local through
-/// the name it is passed.
+/// #3393: the iRules `call` runs a procedure that may read a local, in the same
+/// event or a later one.
 #[test]
 fn a_procedure_run_by_call_reads_its_callers_locals() {
     for (procedure, call, kept) in [
@@ -274,12 +274,21 @@ fn a_procedure_run_by_call_reads_its_callers_locals() {
             "log local0. [call p d]",
             true,
         ),
+        (
+            "p {n} {upvar 1 $n x; log local0. $x}",
+            "set p p; call $p d",
+            true,
+        ),
+        ("p {n} {log local0. $n}", "call lib::p d", true),
         ("p {n} {log local0. $n}", "call p d", false),
     ] {
-        let source =
-            format!("proc {procedure}\nwhen HTTP_REQUEST {{\n    set d 0\n    {call}\n}}\n");
-        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "f5-irules"]);
-        assert_eq!(optimised.contains("set d 0"), kept, "{source}\n{optimised}");
+        for next in ["", "}\nwhen HTTP_RESPONSE {\n"] {
+            let source = format!(
+                "proc {procedure}\nwhen HTTP_REQUEST {{\n    set d 0\n{next}    {call}\n}}\n"
+            );
+            let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "f5-irules"]);
+            assert_eq!(optimised.contains("set d 0"), kept, "{source}\n{optimised}");
+        }
     }
 }
 
