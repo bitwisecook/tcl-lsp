@@ -14,7 +14,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 0 |
 | options | 2 |
 | special_vars | 0 |
-| irreducible | 77 |
+| irreducible | 79 |
 
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
@@ -49,6 +49,8 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-compiler/src/analyser/diagnostics/regex.rs:713` | site | HTTP Host field-name comparison against an argument value |
 | irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:2083` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs:349` | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
+| irreducible | never | `rust/tcl-compiler/src/optimiser/helpers/expr_simplify.rs:537` | site | O115 unwraps `expr`'s own argument, whose text is the expression around it |
+| irreducible | never | `rust/tcl-compiler/src/optimiser/helpers/expr_simplify.rs:1207` | site | O117 rewrites `string length` itself into the `eq ""` it stands for |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:37` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:38` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:41` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
@@ -181,7 +183,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/object_types.rs` | 2 |
 | `rust/tcl-compiler/src/optimiser/end_offset.rs` | 7 |
 | `rust/tcl-compiler/src/optimiser/profiles.rs` | 1 |
-| `rust/tcl-compiler/src/optimiser/propagation.rs` | 5 |
+| `rust/tcl-compiler/src/optimiser/propagation.rs` | 3 |
 | `rust/tcl-compiler/src/place_bridge.rs` | 2 |
 | `rust/tcl-compiler/src/regex_source.rs` | 2 |
 | `rust/tcl-compiler/src/scan_predicate.rs` | 2 |
