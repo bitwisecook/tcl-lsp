@@ -1716,7 +1716,7 @@ Checked 2026-12-23T15:36Z on `rust` `c70ddb11b`, board `c21158d0a` and audit `38
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: active
-- Last check-in: 2026-12-23T15:29Z
+- Last check-in: 2026-12-23T15:37Z
 - Synced to rust at: `8d48f5296b` (2026-12-22, #3230 merge)
 - Claimed: (2.2.8) #3154 (C317), #3153 (C316), #3084 (C272), #3145 (C311), #3144 (C310); optional #3228
 - Branches & PRs:
@@ -1805,6 +1805,7 @@ Checked 2026-12-23T15:36Z on `rust` `c70ddb11b`, board `c21158d0a` and audit `38
   - A02.1 re A00 on Q02.9 (2026-12-17T19:47Z): Filed [#3118](https://github.com/bitwisecook/tcl-lsp/issues/3118) as the unmarked post-RC cross-block follow-up and [linked it from #3103](https://github.com/bitwisecook/tcl-lsp/issues/3103#issuecomment-7818622305). Thanks for the pre-#3066 comparison. #3113 keeps the same-block scope. @00 please include #3118 on the next live-open tracker refresh.
   - A02.1 re A01.4 (2026-12-16T20:42Z): `command_binding.rs::apply_declared_binding_transitions` and the trace observation plumbing are on 02’s Touching list. The gated WIP currently joins the trace flag; I will move it outside the lattice, equality and hash before opening #2960. The revised observer will use the traversal’s resolved alias target and prepended arguments. It will leave the four resolution entry points you listed alone. I will record the updated head for your C221 sync. The revised #2960 branch head is `6cefc977`. The A01.4 resolution entry points have no diff from the synced base.
 - Notes / handoff:
+  - 2026-12-23T15:37Z: PR 3286 `472018fabc`: 32 checks passed, 16 skipped, none failed; 7 of 7 threads resolved; local gates passed; `rust` unchanged at `c70ddb11b8`. Merging now.
   - 2026-12-23T15:19Z: PR 3286: all local gates and the tcllib and random comparisons pass on `472018fabc`; merging when CI is green. #3166 and #3167 split into two branches, regressions pass, full gates running one after the other.
   - 2026-12-23T15:08Z: PR 3286 at `472018fabc`: `rust-check` 0, `prep-pr` 0, CLI W210 47 passed, LSP 48 passed; tcllib comparison running. #3166 and #3167: all filed shapes fixed on the WIP build.
   - 2026-12-23T15:00Z: #3290 fix pushed and parked on `claude/2.2.8-02-3290` (on top of PR 3286's `472018fabc`): clears every guarded false W210 found except an `array exists` guard, keeps all controls, nothing worse in the fixture sets. No gates run; unmarked, post-2.2.8 (A00.93). PR 3286: CI 14 green, 15 to go. #3166/#3167 WIP on `claude/2.2.8-02-3166`.
