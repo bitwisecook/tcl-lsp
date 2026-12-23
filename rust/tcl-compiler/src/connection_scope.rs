@@ -45,11 +45,11 @@ use std::collections::{HashMap, HashSet};
 use tcl_registry::events::EventRegistry;
 
 use crate::compilation_unit::FunctionUnit;
-use crate::def_use::UseKind;
+use crate::def_use::{UseKind, UseSite};
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::ir::{Statement, when_event_name};
 use crate::naming::split_element_ref;
-use crate::ssa::ValueKey;
+use crate::ssa::{UseClass, ValueKey};
 
 /// Variable summary for a single ``when`` event handler.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -260,12 +260,14 @@ fn entry_reads(fu: &FunctionUnit) -> HashSet<String> {
     let mut names = HashSet::new();
     for chain in fu.def_use.chains.values() {
         let (name, version) = &chain.key;
-        if name.starts_with("::")
-            || chain
-                .uses
-                .iter()
-                .all(|site| site.kind == UseKind::PhiIncoming)
-        {
+        // `return {$v}` ends the event with the characters `$v`: no script runs
+        // them later, as one may a statement's braced word.
+        let is_read = |site: &UseSite| match site.kind {
+            UseKind::PhiIncoming => false,
+            UseKind::Terminator => site.class != UseClass::Quoted,
+            UseKind::Operand | UseKind::VariableName => true,
+        };
+        if name.starts_with("::") || !chain.uses.iter().any(is_read) {
             continue;
         }
         if fu
@@ -407,6 +409,23 @@ mod tests {
             .filter(|(qn, _)| qn.starts_with("::when::"))
             .map(|(qn, fu)| (qn.clone(), fu.clone()))
             .collect()
+    }
+
+    #[test]
+    fn a_returned_braced_word_reads_nothing_3166() {
+        let scope = |result: &str| {
+            let cu = cu(&format!(
+                "when HTTP_REQUEST {{ set static::n 1; set v 1 }}\n\
+                 when HTTP_RESPONSE {{ return {result} }}"
+            ));
+            build_connection_scope(&when_procs(&cu))
+        };
+        let quoted = scope("{$static::n$v}");
+        assert!(quoted.cross_event_imports.is_empty(), "{quoted:?}");
+        assert!(quoted.racy_static_defs.is_empty(), "{quoted:?}");
+        let read = scope("$static::n$v");
+        assert!(read.cross_event_imports.contains("v"), "{read:?}");
+        assert!(read.racy_static_defs.contains("static::n"), "{read:?}");
     }
 
     #[test]
