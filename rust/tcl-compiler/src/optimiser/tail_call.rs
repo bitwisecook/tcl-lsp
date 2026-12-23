@@ -49,6 +49,7 @@ use crate::def_use::UseKind;
 use crate::ir::{Procedure, Script, Statement};
 use crate::naming::normalise_qualified_name;
 use tcl_registry::Traits;
+use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::LoweringHookId;
 
 use super::helpers::spans::full_rewrite_span;
@@ -203,7 +204,10 @@ fn emit_loop_conversion(
     }
     // A last parameter named `args` collects its words in a list, which a
     // plain assignment of the one word does not.
-    if proc.params.last().is_some_and(|param| param == "args")
+    if proc
+        .params
+        .last()
+        .is_some_and(|param| crate::signature_scan::arity::is_variadic_formal_name(param))
         || !cu
             .procedures
             .get(qname)
@@ -397,7 +401,7 @@ pub(super) fn procedures_needing_their_frames(
             || (registry
                 .get(command.head)
                 .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Return))
-                && !returns_or_raises(command.words))
+                && !returns_or_raises(command, registry))
     };
     let runs_a_computed_command = |body: &Script| {
         let mut found = false;
@@ -610,6 +614,8 @@ struct FoundCommand<'a> {
     words: &'a [&'a str],
     /// The words written in braces.
     braced: &'a [&'a str],
+    /// A `{*}` gives some of its words.
+    expanded: bool,
     /// It stands in a `[…]` of its own.
     substituted: bool,
 }
@@ -619,18 +625,20 @@ fn is_computed(head: &str) -> bool {
     head.contains(['$', '['])
 }
 
-/// Whether a `return` with these words gives its caller a value or an error,
-/// from any depth of calls alike.
-fn returns_or_raises(words: &[&str]) -> bool {
-    words
-        .as_chunks()
-        .0
-        .iter()
-        .all(|[option, value]| match *option {
-            "-code" => matches!(*value, "ok" | "error" | "0" | "1"),
-            "-errorcode" | "-errorinfo" => true,
-            _ => false,
-        })
+/// Whether the `return` gives its caller a value or an error, from any depth of
+/// calls alike.
+fn returns_or_raises(command: &FoundCommand<'_>, registry: &tcl_registry::CommandRegistry) -> bool {
+    use tcl_registry::value_transfer::completion::ReturnDecoding;
+    let words = tcl_registry::InvocationArguments::literals(command.words);
+    !command.expanded
+        && match registry.return_completion(words) {
+            ReturnDecoding::Completes(returned) => {
+                returned.level <= 1
+                    && matches!(returned.code, CompletionCode::Ok | CompletionCode::Error)
+            }
+            ReturnDecoding::Rejects => true,
+            ReturnDecoding::Unknown(_) => false,
+        }
 }
 
 /// Whether `wanted` holds of a command anywhere in `script`. Every braced word
@@ -672,6 +680,10 @@ fn runs_a_command_at(
                 head,
                 words: &words,
                 braced: &braced,
+                expanded: command
+                    .expand_word
+                    .as_ref()
+                    .is_some_and(|words| words.contains(&true)),
                 substituted,
             };
             wanted(&found)

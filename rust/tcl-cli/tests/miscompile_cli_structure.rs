@@ -567,3 +567,49 @@ fn an_ordinary_recursion_becomes_a_loop() {
         ],
     );
 }
+
+/// #3302: a `return` whose options reach past its caller, or are not known,
+/// counts the calls a loop would merge.
+#[test]
+fn a_return_that_climbs_frames_stays_a_call() {
+    assert_rewrites(
+        "8.5",
+        &[
+            (
+                "proc f {n o} {if {$n == 0} {return {*}$o}; return [f [expr {$n-1}] $o]}\nputs [catch {f 2 {-code break x}} m]$m\n",
+                "1invoked \"break\" outside of a loop\n",
+                "",
+            ),
+            (
+                "proc f {n o} {if {$n == 0} {return -code $o x}; return [f [expr {$n-1}] $o]}\nputs [catch {f 2 break} m]$m\n",
+                "1invoked \"break\" outside of a loop\n",
+                "",
+            ),
+            (
+                "proc f {n o} {if {$n == 0} {return -level 2 $o}; return [f [expr {$n-1}] $o]}\nputs [catch {f 2 y} m]$m\n",
+                "0y\n",
+                "",
+            ),
+            (
+                "proc f {n o} {if {$n == 0} {return -code 03 $o}; return [f [expr {$n-1}] $o]}\nputs [catch {f 2 y} m]$m\n",
+                "1invoked \"break\" outside of a loop\n",
+                "",
+            ),
+            (
+                "proc f {n o} {if {$n == 0} {return -options $o v}; return [f [expr {$n-1}] $o]}\nputs [catch {f 2 {-code 4}} m]$m\n",
+                "1invoked \"continue\" outside of a loop\n",
+                "",
+            ),
+            (
+                "proc f {n o} {if {$n == 0} {return -code return $o}; return [f [expr {$n-1}] $o]}\nputs [catch {f 2 y} m]$m\n",
+                "0y\n",
+                "",
+            ),
+            (
+                "proc f {n o} {if {$n == 0} {return -code error -errorcode {A B} $o}; return [f [expr {$n-1}] $o]}\nputs [catch {f 2 y} m]$m$errorCode\n",
+                "1yA B\n",
+                "while {1}",
+            ),
+        ],
+    );
+}
