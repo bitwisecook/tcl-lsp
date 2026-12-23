@@ -165,6 +165,10 @@ struct TailSite {
 /// raises a hard runtime error.  `[list …]` evaluates each argument
 /// and builds a proper list before `lassign` distributes it.
 fn make_reassignment(params: &[String], args: &[String]) -> String {
+    let params: Vec<String> = params
+        .iter()
+        .map(|name| super::propagation::render_propagation_word(name))
+        .collect();
     if params.len() == 1 {
         format!("set {} {}", params[0], args[0])
     } else {
@@ -323,9 +327,10 @@ fn one_frame_serves_every_call(ctx: &PassContext<'_>, fu: &FunctionUnit, proc: &
         && !reads_an_earlier_local(ctx.source, fu, proc, registry)
 }
 
-/// Whether `proc` runs a `global`, `variable` or the like other than as a
-/// command of its body itself: a call that skips it has a local of that name,
-/// where the loop still has the link an earlier call made.
+/// Whether a call of `proc` may skip a `global`, `variable` or the like that
+/// another call runs: it has a local of that name, where the loop still has the
+/// link an earlier call made. Links are taken only as commands of the body
+/// itself with no `return` before them.
 fn links_a_variable_on_some_path(
     proc: &Procedure,
     registry: &tcl_registry::CommandRegistry,
@@ -337,16 +342,45 @@ fn links_a_variable_on_some_path(
         let command = statement.canonical_command_or_source();
         crate::var_scoping::is_scope_alias_call(registry, command, args)
     };
-    let mut everywhere = 0_usize;
-    crate::ir::for_each_statement(&proc.body, &mut |statement| {
-        everywhere += usize::from(links(statement));
-    });
-    everywhere != proc.body.statements.iter().filter(|s| links(s)).count()
+    let count = |script: &Script, wanted: &dyn Fn(&Statement) -> bool| {
+        let mut found = 0_usize;
+        crate::ir::for_each_statement(script, &mut |statement| {
+            found += usize::from(wanted(statement));
+        });
+        found
+    };
+    let statements = &proc.body.statements;
+    let always_reached = statements
+        .iter()
+        .take_while(|&statement| {
+            let alone = Script {
+                statements: vec![statement.clone()],
+                ..Script::default()
+            };
+            count(&alone, &|statement| {
+                leaves_the_procedure(statement) && !links(statement)
+            }) == 0
+        })
+        .filter(|statement| links(statement))
+        .count();
+    always_reached != count(&proc.body, &links)
+}
+
+/// Whether `statement` itself may end its procedure without an error.
+fn leaves_the_procedure(statement: &Statement) -> bool {
+    matches!(
+        statement,
+        Statement::Return { .. } | Statement::Barrier { .. }
+    )
 }
 
 /// The procedures of `cu` whose calls need a frame each, by the span of their
-/// definitions: one that reaches another frame, asks its depth, traces a
-/// variable or returns more than a value, or that names such a procedure.
+/// definitions: one that reaches another frame, asks its depth, runs a computed
+/// command, traces a variable, is traced itself, or returns with a level or a
+/// code other than an error's, or that names such a procedure.
+///
+/// A name the module renames or aliases counts as one. A rebinding whose name
+/// is computed does not: a `package require` alone may be one.
 ///
 /// This reads the whole module, so it is asked of the assembled rewrites and
 /// not by the pass, which a caller may run on one procedure at a time.
@@ -355,13 +389,30 @@ pub(super) fn procedures_needing_their_frames(
     registry: &tcl_registry::CommandRegistry,
 ) -> Vec<tcl_lexer::Span> {
     let needs = |command: &FoundCommand<'_>| {
-        let traits = registry.invocation_traits(command.head, command.words, None);
-        traits.contains(Traits::ESTABLISHES_VARIABLE_TRACE)
+        // A condition is read as a script here too, and starts with a `$`.
+        (command.substituted && is_computed(command.head))
+            || crate::inline_uplevel::possible_traits(command.head, command.words, registry)
+                .contains(Traits::ESTABLISHES_VARIABLE_TRACE)
             || crate::inline_uplevel::command_reaches_frame(command.head, command.words, registry)
             || (registry
                 .get(command.head)
                 .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Return))
-                && command.words.len() > 1)
+                && !returns_or_raises(command.words))
+    };
+    let runs_a_computed_command = |body: &Script| {
+        let mut found = false;
+        crate::ir::for_each_statement(body, &mut |statement| {
+            found |= matches!(statement, Statement::Call { command, .. }
+                | Statement::Barrier { command, .. } if is_computed(command));
+        });
+        found
+    };
+    let traced = |qname: &str| {
+        cu.ir_module.has_dynamic_trace
+            || cu
+                .ir_module
+                .traced_commands
+                .contains(qname.trim_start_matches("::"))
     };
     let procedures = &cu.ir_module.procedures;
     let mut sensitive: HashSet<&str> = HashSet::new();
@@ -370,6 +421,8 @@ pub(super) fn procedures_needing_their_frames(
     for (qname, procedure) in procedures {
         let body = procedure.body_source.as_deref().unwrap_or_default();
         if procedure.body_source.is_none()
+            || traced(qname)
+            || runs_a_computed_command(&procedure.body)
             || crate::cfg_builder::upvar_info::reaches_caller_frame(
                 &procedure.body,
                 &procedure.params,
@@ -389,7 +442,7 @@ pub(super) fn procedures_needing_their_frames(
     loop {
         let (reached, rest): (Vec<_>, Vec<_>) = pending.into_iter().partition(|(_, words)| {
             words.iter().any(|word| {
-                names.contains(*word) || !cu.command_mutations.trusts_proc_binding(word)
+                names.contains(*word) || !cu.command_mutations.observed_proc_binding(word)
             })
         });
         pending = rest;
@@ -427,6 +480,31 @@ fn reads_an_earlier_local(
         .iter()
         .any(|name| is_local(name))
     {
+        return true;
+    }
+    // What a script in a `[catch {…}]` reads is in no chain.
+    let locals: HashSet<&str> = fu
+        .ssa
+        .var_names()
+        .iter()
+        .map(String::as_str)
+        .filter(|name| is_local(name))
+        .collect();
+    let names_a_local = |text: &&str| {
+        text.split(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .any(|word| locals.contains(word))
+    };
+    if runs_a_command(
+        proc.body_source.as_deref().unwrap_or_default(),
+        registry,
+        &|command| {
+            command.substituted
+                && !registry
+                    .get(command.head)
+                    .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Expr))
+                && command.braced.iter().any(names_a_local)
+        },
+    ) {
         return true;
     }
     // The versions that may hold what the frame held at entry.
@@ -530,8 +608,25 @@ fn loop_only_variables(source: &str, proc: &Procedure) -> HashSet<String> {
 struct FoundCommand<'a> {
     head: &'a str,
     words: &'a [&'a str],
+    /// The words written in braces.
+    braced: &'a [&'a str],
     /// It stands in a `[…]` of its own.
     substituted: bool,
+}
+
+/// Whether a command's name is known only when it runs.
+fn is_computed(head: &str) -> bool {
+    head.contains(['$', '['])
+}
+
+/// Whether a `return` with these words gives its caller a value or an error,
+/// from any depth of calls alike.
+fn returns_or_raises(words: &[&str]) -> bool {
+    words.chunks_exact(2).all(|option| match option[0] {
+        "-code" => matches!(option[1], "ok" | "error" | "0" | "1"),
+        "-errorcode" | "-errorinfo" => true,
+        _ => false,
+    })
 }
 
 /// Whether `wanted` holds of a command anywhere in `script`. Every braced word
@@ -562,9 +657,17 @@ fn runs_a_command_at(
                 return false;
             };
             let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            let braced: Vec<&str> = command
+                .argv
+                .iter()
+                .zip(&command.texts)
+                .filter(|(token, _)| token.kind == tcl_lexer::TokenType::Str)
+                .map(|(_, text)| text.as_str())
+                .collect();
             let found = FoundCommand {
                 head,
                 words: &words,
+                braced: &braced,
                 substituted,
             };
             wanted(&found)

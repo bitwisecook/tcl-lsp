@@ -40,7 +40,8 @@ use crate::ir::{Script, Statement};
 /// 1. Slice `source[body_span]`.
 /// 2. Strip one leading `{` and one trailing `}`.
 /// 3. Strip a single leading `\n` or `\r\n`.
-/// 4. Rstrip spaces / tabs / CR / LF.
+/// 4. Rstrip spaces / tabs / CR / LF, a line continuation that nothing follows
+///    included, but not a space that a backslash makes part of a word.
 /// 5. Compute the target indent from `stmt_span`'s column (bytes
 ///    between the start of its line and `stmt_span.start()`).
 /// 6. Compute the minimum common leading whitespace of non-empty
@@ -217,12 +218,18 @@ fn reindented_body(source: &str, body: &Script, body_span: Span, stmt_span: Span
     text_start += text.len() - unbroken.len();
 
     // Right-trim whitespace.
-    let mut trimmed = unbroken.trim_end_matches([' ', '\t', '\r', '\n']);
-    // A space after a backslash is a character of the last word.
-    if (trimmed.len() - trimmed.trim_end_matches('\\').len()) % 2 == 1
-        && unbroken[trimmed.len()..].starts_with([' ', '\t', '\r'])
-    {
-        trimmed = &unbroken[..=trimmed.len()];
+    let blank = [' ', '\t', '\r', '\n'];
+    let mut trimmed = unbroken.trim_end_matches(blank);
+    while (trimmed.len() - trimmed.trim_end_matches('\\').len()) % 2 == 1 {
+        let after = &unbroken[trimmed.len()..];
+        if after.starts_with('\n') || after.starts_with("\r\n") {
+            // A continued line that is the last ends the command.
+            trimmed = trimmed[..trimmed.len() - 1].trim_end_matches(blank);
+        } else {
+            // A space after a backslash is a character of the last word.
+            trimmed = &unbroken[..trimmed.len() + usize::from(!after.is_empty())];
+            break;
+        }
     }
     if trimmed.is_empty() {
         return String::new();

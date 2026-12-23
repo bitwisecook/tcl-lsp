@@ -312,9 +312,29 @@ pub fn command_reaches_frame(command: &str, words: &[&str], registry: &CommandRe
     {
         return true;
     }
-    registry
-        .invocation_traits(command, words, None)
-        .intersects(FRAME_REACH_TRAITS)
+    possible_traits(command, words, registry).intersects(FRAME_REACH_TRAITS)
+}
+
+/// The traits of a call, with those of every subcommand its first word may
+/// abbreviate (`info lev`) or, where it is computed, name.
+#[must_use]
+pub fn possible_traits(
+    command: &str,
+    words: &[&str],
+    registry: &CommandRegistry,
+) -> tcl_registry::Traits {
+    let traits = registry.invocation_traits(command, words, None);
+    let (Some(spec), Some(first)) = (registry.get(command), words.first()) else {
+        return traits;
+    };
+    if spec.subcommand(first).is_some() {
+        return traits;
+    }
+    let computed = first.contains(['$', '[']);
+    spec.subcommands
+        .iter()
+        .filter(|sub| computed || (!first.is_empty() && sub.name.starts_with(first)))
+        .fold(traits, |traits, sub| traits | sub.traits)
 }
 
 /// True if *script* can complete with a `return` / `break` / `continue`

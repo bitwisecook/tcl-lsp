@@ -560,7 +560,7 @@ struct CoupleCtx<'a> {
     observers: super::StoreObservers<'a>,
     rmw_hidden: std::collections::HashSet<String>,
     module: &'a crate::ir::Module,
-    /// The final command, whose result is the function's.
+    /// The commands whose result is read.
     result_spans: &'a [tcl_lexer::Span],
 }
 

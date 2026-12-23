@@ -444,3 +444,125 @@ fn a_try_body_keeps_the_result_its_handler_reads() {
         ],
     );
 }
+
+/// #3339: a line continuation that ends a body ends its last command.
+#[test]
+fn a_continuation_at_the_end_of_a_body_goes() {
+    assert_rewrites(
+        "8.4",
+        &[
+            ("proc f {} {if {1} {puts a \\\n}}\nf\n", "a\n", ""),
+            (
+                "proc f {} {if {1} {puts a \\\n}; puts b}\nf\n",
+                "a\nb\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3302: a skipped link, a read inside `catch`, an abbreviated `info`, a trace
+/// on the procedure, a computed command and a name that needs braces.
+#[test]
+fn a_loop_gives_what_each_call_gave() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "set x G\nproc f {n} {if {$n == 0} {set x 5; return $x}; global x; return [f [expr {$n-1}]]}\nputs [f 2],$x\n",
+                "5,G\n",
+                "",
+            ),
+            (
+                "namespace eval N {variable x G; proc f {n} {if {$n == 0} {set x 5; return $x}; variable x; return [f [expr {$n-1}]]}}\nputs [N::f 2],$N::x\n",
+                "5,G\n",
+                "",
+            ),
+            (
+                "proc f {n} {if {$n == 0} {return [catch {puts $z}]}; set z 1; f [expr {$n-1}]}\nputs [f 3]\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc f {n} {if {$n == 0} {return [catch {expr {$z}}]}; set z 1; f [expr {$n-1}]}\nputs [f 3]\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc f {n} {if {$n == 0} {if {[catch {if {$z} {}}]} {return un}; return set}; set z 1; f [expr {$n-1}]}\nputs [f 3]\n",
+                "un\n",
+                "",
+            ),
+            (
+                "proc f {n} {if {$n == 0} {return [info lev]}; f [expr {$n-1}]}\nputs [f 3]\n",
+                "4\n",
+                "",
+            ),
+            (
+                "proc lv {} {info lev}\nproc f {n} {if {$n == 0} {return [lv]}; f [expr {$n-1}]}\nputs [f 3]\n",
+                "5\n",
+                "",
+            ),
+            (
+                "proc f {n} {if {$n == 0} {return [lsort [info loc]]}; set z 1; f [expr {$n-1}]}\nputs [f 3]\n",
+                "n\n",
+                "",
+            ),
+            (
+                "proc w args {puts enter}\nproc f {n} {if {$n == 0} {return z}; return [f [expr {$n-1}]]}\ntrace add execution f enter w\nf 2\n",
+                "enter\nenter\nenter\n",
+                "",
+            ),
+            (
+                "proc f {{{a b}} n} {if {$n == 0} {return ${a b}}; f 1 [expr {$n-1}]}\nputs [f 9 2]\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc up {} {uplevel 1 {set k 5}}\nproc f {n} {set c up; if {$n == 0} {return [info exists k]}; $c; return [f [expr {$n-1}]]}\nputs [f 2]\n",
+                "0\n",
+                "",
+            ),
+            (
+                "proc f {n w} {if {$n == 0} {return [info $w]}; return [f [expr {$n-1}] $w]}\nputs [f 2 level]\n",
+                "3\n",
+                "",
+            ),
+            (
+                "proc f {n} {if {$n == 0} {return -code break}; return [f [expr {$n-1}]]}\nforeach i {1 2} {puts $i[catch {f 2} m]$m}\n",
+                "11invoked \"break\" outside of a loop\n21invoked \"break\" outside of a loop\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// A loop is still written where nothing tells the calls apart.
+#[test]
+fn an_ordinary_recursion_becomes_a_loop() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "package require Tcl\nproc gcd {a b} {if {$b == 0} {return $a}; return [gcd $b [expr {$a % $b}]]}\nputs [gcd 12 18]\n",
+                "6\n",
+                "while {1}",
+            ),
+            (
+                "proc fact {n {a 1}} {if {$n < 0} {return -code error \"bad n\"}; if {$n == 0} {return $a}; return [fact [expr {$n-1}] [expr {$a*$n}]]}\nputs [fact 5][catch {fact -1} m]$m\n",
+                "1201bad n\n",
+                "while {1}",
+            ),
+            (
+                "set g 0\nproc f {n} {global g; incr g; if {$n == 0} {return $g}; return [f [expr {$n-1}]]}\nputs [f 2]\n",
+                "3\n",
+                "while {1}",
+            ),
+            (
+                "package require Tcl\nproc walk {l {acc {}}} {if {[llength $l] == 0} {return $acc}; set h [lindex $l 0]; return [walk [lrange $l 1 end] [concat $h $acc]]}\nputs [walk {a b c}]\n",
+                "c b a\n",
+                "while {1}",
+            ),
+        ],
+    );
+}

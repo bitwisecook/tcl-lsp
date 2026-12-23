@@ -3363,7 +3363,7 @@ fn is_value_safe_bare_word(value: &str) -> bool {
 /// `return {Hello World}` instead of bailing. The quoter never fails —
 /// it always yields a word that re-evaluates to the literal `value` —
 /// so this is total.
-fn render_propagation_word(value: &str) -> String {
+pub(super) fn render_propagation_word(value: &str) -> String {
     if is_value_safe_bare_word(value) {
         value.to_owned()
     } else {
