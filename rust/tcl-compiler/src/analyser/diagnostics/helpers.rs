@@ -828,6 +828,216 @@ fn add_nested_unbind_may_defs(
     }
 }
 
+/// Whether a call whose summary takes `step` certainly leaves a name that was
+/// `prior` set, or says nothing of it.
+fn certainly_binds(
+    step: crate::value_transfer::ExistenceStep,
+    prior: tcl_registry::value_transfer::Existence,
+) -> bool {
+    use tcl_registry::value_transfer::Existence;
+    matches!(step.apply(prior), Existence::Bound(_) | Existence::Pending)
+}
+
+/// The names a `catch` or `try` kept opaque leaves written by a procedure its
+/// scripts reach, unless they stopped first (#3084).
+struct CaughtWrites<'a> {
+    module: Option<&'a crate::interprocedural::ModuleProcedures<'a>>,
+    function: &'a str,
+    registry: &'a tcl_registry::CommandRegistry,
+}
+
+impl CaughtWrites<'_> {
+    /// Fold `steps` into `held`, and say whether the script gets past them.
+    fn follow(&self, steps: &[crate::cfg::CaughtStep], held: &mut HashSet<String>) -> bool {
+        use crate::cfg::CaughtStep;
+        for step in steps {
+            match step {
+                CaughtStep::Leave => return false,
+                CaughtStep::Destroy(names) => held.retain(|name| !names.contains(name)),
+                CaughtStep::Call(call, writes) => self.call(call, writes, held),
+                CaughtStep::Arms { arms, exhaustive } => {
+                    let mut left: Option<HashSet<String>> = (!exhaustive).then(|| held.clone());
+                    for arm in arms {
+                        let mut after = held.clone();
+                        if self.follow(arm, &mut after) {
+                            left = Some(match left {
+                                Some(left) => left.intersection(&after).cloned().collect(),
+                                None => after,
+                            });
+                        }
+                    }
+                    let Some(left) = left else {
+                        return false;
+                    };
+                    *held = left;
+                }
+            }
+        }
+        true
+    }
+
+    fn call(
+        &self,
+        call: &crate::ir::Statement,
+        writes: &std::collections::BTreeSet<String>,
+        held: &mut HashSet<String>,
+    ) {
+        use tcl_registry::value_transfer::{BindingKind, Existence};
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        let steps = self.module.map_or_else(Vec::new, |module| {
+            let view = (&config, self.registry.profile());
+            crate::value_transfer::summary_steps(module, self.function, call, view)
+        });
+        for name in writes {
+            let step = steps.iter().find(|(place, _)| place == name);
+            if step.is_none_or(|(_, step)| certainly_binds(*step, Existence::Unbound)) {
+                held.insert(name.clone());
+            } else if step.is_some_and(|(_, step)| {
+                !certainly_binds(*step, Existence::Bound(BindingKind::Either))
+            }) {
+                held.remove(name);
+            }
+        }
+    }
+}
+
+/// The exception edges into the end of a flattened `catch` or `try` body, by
+/// handler block and name, that no longer count as leaving the name unset: a
+/// procedure the body reaches writes the name through `upvar`. Whether the
+/// body failed before that write is not known, so the name is not proven unset
+/// where the region ends (#3084). A write the body may undo is no such write.
+fn caught_callee_writes(
+    fu: &crate::compilation_unit::FunctionUnit,
+    considered: &HashSet<BlockId>,
+    steps: &CallStepMap,
+    registry: &tcl_registry::CommandRegistry,
+) -> FxHashMap<(BlockId, crate::ssa::Symbol), FxHashSet<BlockId>> {
+    let mut caught: FxHashMap<_, FxHashSet<BlockId>> = FxHashMap::default();
+    if fu.cfg.callee_writes.is_empty() {
+        return caught;
+    }
+    let successors = |block: &BlockId| {
+        fu.cfg
+            .blocks
+            .get(block)
+            .map_or_default(crate::cfg::Block::successors)
+    };
+    for entry in &fu.cfg.region_entries {
+        let handler = entry.handler;
+        let failures: FxHashSet<BlockId> = fu
+            .cfg
+            .exception_edges
+            .iter()
+            .filter(|(from, to)| *to == handler && !successors(from).contains(&handler))
+            .map(|&(from, _)| from)
+            .collect();
+        let reach = |from: Vec<BlockId>| {
+            let mut reached = FxHashSet::default();
+            let mut pending = from;
+            while let Some(block) = pending.pop() {
+                if block != handler
+                    && considered.contains(&block)
+                    && crate::loops::dominates(&fu.ssa, entry.first, block)
+                    && reached.insert(block)
+                {
+                    pending.extend(successors(&block));
+                }
+            }
+            reached
+        };
+        let body = reach(vec![entry.first]);
+        let statements: Vec<(BlockId, usize, &crate::ssa::SsaStatement)> = body
+            .iter()
+            .filter_map(|&block| Some((block, fu.ssa.blocks.get(&block)?)))
+            .flat_map(|(block, sblock)| {
+                let statements = sblock.statements.iter().enumerate();
+                statements.map(move |(index, statement)| (block, index, statement))
+            })
+            .collect();
+        let writers: Vec<_> = statements
+            .iter()
+            .filter_map(|&(block, index, statement)| {
+                let names = fu.cfg.callee_writes.get(&statement.statement.span())?;
+                Some((block, index, statement, names))
+            })
+            .collect();
+        if writers.is_empty() {
+            continue;
+        }
+        let destroyed: Vec<_> = statements
+            .iter()
+            .filter_map(|&(block, index, statement)| {
+                let names = crate::cfg_builder::destroyed_names(&statement.statement, registry)?;
+                Some((block, index, names))
+            })
+            .collect();
+        for (block, index, statement, names) in writers {
+            let after = if destroyed.is_empty() {
+                FxHashSet::default()
+            } else {
+                reach(successors(&block))
+            };
+            for (&symbol, &version) in &statement.defs {
+                let name = fu.ssa.var_name(symbol);
+                let binds = steps
+                    .get(&(name.to_owned(), version))
+                    .is_none_or(|(step, ..)| {
+                        certainly_binds(*step, tcl_registry::value_transfer::Existence::Unbound)
+                    });
+                let undone = destroyed.iter().any(|(at, later, destroyed)| {
+                    (after.contains(at) || (*at == block && *later > index))
+                        && destroyed.iter().any(|destroyed| destroyed == name)
+                });
+                if names.contains(name) && binds && !undone {
+                    caught
+                        .entry((handler, symbol))
+                        .or_default()
+                        .extend(&failures);
+                }
+            }
+        }
+    }
+    caught
+}
+
+/// `phi` without the operands of the blocks in `failures`.
+fn drop_failures(phi: &crate::ssa::Phi, failures: Option<&FxHashSet<BlockId>>) -> crate::ssa::Phi {
+    let mut phi = phi.clone();
+    if let Some(failures) = failures {
+        phi.incoming.retain(|pred, _| !failures.contains(pred));
+    }
+    phi
+}
+
+/// Record the may-definitions of `s`, which states what the arms or scripts
+/// of another statement may write.
+fn add_arm_may_defs(
+    fu: &crate::compilation_unit::FunctionUnit,
+    block: BlockId,
+    s: &crate::ssa::SsaStatement,
+    caught: &CaughtWrites<'_>,
+    may_defs: &mut MayDefMap,
+) {
+    // A base the statement refreshes only for an element it may write reads
+    // its prior version for liveness alone: it stays the definition it is here.
+    let refreshed = crate::ssa::refreshed_bases(&s.statement, caught.registry);
+    let mut held = HashSet::default();
+    if crate::ssa::is_effect_marker(&s.statement)
+        && let Some(steps) = fu.cfg.caught_steps.get(&s.statement.span())
+    {
+        caught.follow(steps, &mut held);
+    }
+    for symbol in &s.may_defs {
+        let name = fu.ssa.var_name(*symbol);
+        if refreshed.iter().any(|base| base == name) || held.contains(name) {
+            continue;
+        }
+        if let (Some(&version), Some(&prior)) = (s.defs.get(symbol), s.uses.get(symbol)) {
+            may_defs.insert((name.to_owned(), version), (block, prior));
+        }
+    }
+}
+
 /// Build the `(name, version) → Phi` index, the `(name, version) → block`
 /// index, and the set of `unset`-killed versions for [`phi_can_undef`],
 /// restricted to `considered` (executable) blocks.
@@ -836,6 +1046,7 @@ pub(super) fn build_phi_undef_index(
     considered: &HashSet<BlockId>,
     registry: Option<&tcl_registry::CommandRegistry>,
     steps: &CallStepMap,
+    module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
 ) -> UndefIndexMaps {
     use crate::compilation_unit::ExistencePoint;
     use crate::ir::Statement;
@@ -845,14 +1056,22 @@ pub(super) fn build_phi_undef_index(
     let mut phi_block: PhiBlockMap = FxHashMap::default();
     let mut killed: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
     let mut may_defs: MayDefMap = FxHashMap::default();
+    let commands = registry.unwrap_or_else(|| tcl_registry::default_registry());
+    let caught_failures = caught_callee_writes(fu, considered, steps, commands);
+    let caught_writes = CaughtWrites {
+        module,
+        function: &fu.name,
+        registry: commands,
+    };
     for &bn in considered {
         let Some(sblock) = ssa.blocks.get(&bn) else {
             continue;
         };
         for phi in &sblock.phis {
             let phi_name = ssa.var_name(phi.name).to_owned();
-            phi_def.insert((phi_name.clone(), phi.version), phi.clone());
-            phi_block.insert((phi_name, phi.version), bn);
+            let phi = drop_failures(phi, caught_failures.get(&(bn, phi.name)));
+            phi_block.insert((phi_name.clone(), phi.version), bn);
+            phi_def.insert((phi_name, phi.version), phi);
         }
         for (index, s) in sblock.statements.iter().enumerate() {
             // A definition the existence rung holds unbound where it is
@@ -867,22 +1086,7 @@ pub(super) fn build_phi_undef_index(
                 }
             }
             if crate::ssa::has_arm_may_defs(&s.statement) {
-                // A base the statement refreshes only for an element it may
-                // write reads its prior version for liveness alone: it stays
-                // the definition it is here.
-                let refreshed = crate::ssa::refreshed_bases(
-                    &s.statement,
-                    registry.unwrap_or_else(|| tcl_registry::default_registry()),
-                );
-                for symbol in &s.may_defs {
-                    if refreshed.iter().any(|base| base == ssa.var_name(*symbol)) {
-                        continue;
-                    }
-                    if let (Some(&version), Some(&prior)) = (s.defs.get(symbol), s.uses.get(symbol))
-                    {
-                        may_defs.insert((ssa.var_name(*symbol).to_owned(), version), (bn, prior));
-                    }
-                }
+                add_arm_may_defs(fu, bn, s, &caught_writes, &mut may_defs);
             }
             // A version a nested `[unset x]` makes holds its prior one where
             // the unbind never runs, so it is undefined exactly when that one
@@ -1497,7 +1701,7 @@ pub(super) fn build_undef_suppression(
         phi_block,
         killed,
         may_defs,
-    } = build_phi_undef_index(fu, considered, registry, &call_steps);
+    } = build_phi_undef_index(fu, considered, registry, &call_steps, module);
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
     // guard + suppression set still apply in the emitter loop.
