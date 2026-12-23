@@ -45,8 +45,11 @@ use std::collections::{HashMap, HashSet};
 use tcl_registry::events::EventRegistry;
 
 use crate::compilation_unit::FunctionUnit;
+use crate::def_use::UseKind;
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::ir::{Statement, when_event_name};
+use crate::naming::split_element_ref;
+use crate::ssa::ValueKey;
 
 /// Variable summary for a single ``when`` event handler.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -92,21 +95,17 @@ pub struct ConnectionScope {
 /// should be the subset of `CompilationUnit::procedures` whose
 /// qualified names start with ``::when::``.
 ///
-/// **Branch-condition vars.**  A branch condition is a terminator, not an
-/// SSA statement, so its reads are not in any statement's uses. Each
-/// condition's variables, read under `config`, count as uses before a local
-/// definition when the block reaches the condition with no local version of
-/// them (#3010).
+/// The def-use chains supply an event's reads, so a branch condition's count
+/// too, command substitutions included (#3010, #3166).
 #[must_use]
 pub fn build_connection_scope<S: std::hash::BuildHasher>(
     when_procedures: &HashMap<String, FunctionUnit, S>,
-    config: tcl_lexer::LexerConfig,
 ) -> ConnectionScope {
     let registry = EventRegistry::build();
     let mut summaries: HashMap<String, EventVarSummary> = HashMap::new();
     for (qname, fu) in when_procedures {
         let event = when_event_name(qname).to_string();
-        let summary = extract_event_summary(&event, fu, config);
+        let summary = extract_event_summary(&event, fu);
         // Multiple ``when EVENT`` handlers for the same event
         // get merged — union the def / use / unset sets.
         if let Some(prev) = summaries.get(&event) {
@@ -235,11 +234,53 @@ fn scan_expr_info_exists(node: &crate::expr_ast::ExprNode, out: &mut HashSet<Str
     }
 }
 
-fn extract_event_summary(
-    event: &str,
-    fu: &FunctionUnit,
-    config: tcl_lexer::LexerConfig,
-) -> EventVarSummary {
+/// The variables a statement, condition or `return` of the event may find as
+/// the event began: no definition in it reaches the read on some path.
+fn entry_reads(fu: &FunctionUnit) -> HashSet<String> {
+    let mut entry: HashSet<ValueKey> = HashSet::new();
+    let from_entry = |entry: &HashSet<ValueKey>, symbol, version| {
+        let version = fu.ssa.binding_version(symbol, version);
+        version == 0 || entry.contains(&(symbol, version))
+    };
+    loop {
+        let before = entry.len();
+        for phi in fu.ssa.blocks.values().flat_map(|block| &block.phis) {
+            if phi
+                .incoming
+                .values()
+                .any(|&version| from_entry(&entry, phi.name, version))
+            {
+                entry.insert((phi.name, phi.version));
+            }
+        }
+        if entry.len() == before {
+            break;
+        }
+    }
+    let mut names = HashSet::new();
+    for chain in fu.def_use.chains.values() {
+        let (name, version) = &chain.key;
+        if name.starts_with("::")
+            || chain
+                .uses
+                .iter()
+                .all(|site| site.kind == UseKind::PhiIncoming)
+        {
+            continue;
+        }
+        if fu
+            .ssa
+            .var_symbol(name)
+            .is_none_or(|symbol| from_entry(&entry, symbol, *version))
+        {
+            names.extend(split_element_ref(name).map(|(array, _)| array.to_owned()));
+            names.insert(name.clone());
+        }
+    }
+    names
+}
+
+fn extract_event_summary(event: &str, fu: &FunctionUnit) -> EventVarSummary {
     let mut defs: HashSet<String> = HashSet::new();
     let mut uses_v0: HashSet<String> = HashSet::new();
     let mut unsets: HashSet<String> = HashSet::new();
@@ -263,13 +304,6 @@ fn extract_event_summary(
                 }
                 if !(name.starts_with("static::") && is_unset) {
                     defs.insert(name.to_owned());
-                }
-            }
-
-            for (&sym, ver) in &stmt.uses {
-                let name = fu.ssa.var_name(sym);
-                if *ver == 0 && !name.starts_with("::") {
-                    uses_v0.insert(name.to_owned());
                 }
             }
 
@@ -317,25 +351,7 @@ fn extract_event_summary(
     // a variable with no local version at the block's exit is read before any
     // local definition: `if {$mode == 1}` imports `mode` from another event
     // just as `log local0. $mode` does.
-    for (id, block) in &fu.cfg.blocks {
-        let Some(crate::cfg::Terminator::Branch { condition, .. }) = &block.terminator else {
-            continue;
-        };
-        let exit = fu.ssa.blocks.get(id).map(|ssa| &ssa.exit_versions);
-        for name in condition.vars_with_config(config) {
-            if name.starts_with("::") {
-                continue;
-            }
-            let version = fu
-                .ssa
-                .var_symbol(&name)
-                .and_then(|sym| exit.and_then(|versions| versions.get(&sym)).copied())
-                .unwrap_or(0);
-            if version == 0 {
-                uses_v0.insert(name);
-            }
-        }
-    }
+    uses_v0.extend(entry_reads(fu));
 
     EventVarSummary {
         event: event.to_string(),
@@ -400,7 +416,7 @@ mod tests {
     #[test]
     fn build_connection_scope_empty_when_no_when_procs() {
         let cu = cu("proc foo {} {}");
-        let cs = build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default());
+        let cs = build_connection_scope(&when_procs(&cu));
         assert!(cs.summaries.is_empty());
         assert!(cs.cross_event_defs.is_empty());
         assert!(cs.cross_event_imports.is_empty());
@@ -417,7 +433,7 @@ mod tests {
             when HTTP_REQUEST { log local0. \"$ip\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default());
+        let cs = build_connection_scope(&when_procs(&cu));
         // ``ip`` is in cross_event_imports / cross_event_defs.
         assert!(cs.cross_event_defs.contains("ip"));
         assert!(cs.cross_event_imports.contains("ip"));
@@ -438,7 +454,7 @@ mod tests {
             }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default());
+        let cs = build_connection_scope(&when_procs(&cu));
         assert!(cs.cross_event_defs.contains("mode"));
         assert!(cs.cross_event_imports.contains("mode"));
         let server = &cs.summaries["SERVER_CONNECTED"];
@@ -457,7 +473,7 @@ mod tests {
             when HTTP_RESPONSE { log local0. \"$static::counter\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default());
+        let cs = build_connection_scope(&when_procs(&cu));
         assert!(cs.racy_static_defs.contains("static::counter"));
     }
 
@@ -470,7 +486,7 @@ mod tests {
             when HTTP_REQUEST { log local0. \"$static::config\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default());
+        let cs = build_connection_scope(&when_procs(&cu));
         assert!(!cs.racy_static_defs.contains("static::config"));
     }
 
@@ -481,7 +497,7 @@ mod tests {
         // qualified spelling and mistakes the unset for a live def.
         let unsets_for = |source: &str| {
             let cu = cu(source);
-            build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default())
+            build_connection_scope(&when_procs(&cu))
                 .summaries
                 .get("HTTP_REQUEST")
                 .expect("HTTP_REQUEST summary")
@@ -507,7 +523,7 @@ mod tests {
             when HTTP_REQUEST { log local0. \"$a $b\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default());
+        let cs = build_connection_scope(&when_procs(&cu));
         let s = cs
             .summaries
             .get("CLIENT_ACCEPTED")
