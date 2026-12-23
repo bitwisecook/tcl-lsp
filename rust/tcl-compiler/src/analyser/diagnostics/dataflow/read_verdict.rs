@@ -278,7 +278,8 @@ impl Analyser {
                 if binding != 0
                     && !frame.supp.can_undef.contains(&key)
                     && !frame.supp.killed.contains(&key)
-                    && !frame.supp.may_defs.contains_key(&key)
+                    && (!frame.supp.may_defs.contains_key(&key)
+                        || frame.supp.binding_arms.contains(&key))
                     && (entry == OrderedEntry::SelectedScript
                         || defining.is_none_or(|(at, _)| {
                             !truthy_output_writer(&body.statements[at].statement, registry)

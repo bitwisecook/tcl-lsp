@@ -1417,6 +1417,7 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
     ssa: &SsaFunction,
+    shared: &mut Option<TaintLattice>,
 ) -> TaintLattice {
     let ctx = ctx.at(stmt.span().start());
     match stmt {
@@ -1468,40 +1469,19 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
             if interproc_call_taints_global(command, defined_name, ctx) {
                 return TaintLattice::tainted();
             }
-            if is_sanitiser(ctx.registry, command, &arg_refs) {
-                return TaintLattice::clean();
-            }
-            if let Some(t) = source_colour(
-                ctx.registry,
-                command,
-                &arg_refs,
-                ctx.dialect,
-                ctx.instance_classes,
-                ctx.source_position,
-            ) {
-                return t;
-            }
-            if let Some(t) = interproc_call_taint(command, args, uses, taints, ctx) {
-                return t;
-            }
-            // Propagate from arguments.
-            let mut t = TaintLattice::clean();
-            for arg in args {
-                t = t.join(word_taint(arg, uses, taints, ctx));
-            }
-            t
+            *shared.get_or_insert_with(|| {
+                call_result_taint((command, args, &arg_refs), uses, taints, ctx)
+            })
         }
 
         // Barrier has unknown semantics — propagate taint conservatively
         // from its arguments so attacker-influenced data flowing through
         // an opaque command taints any output variables it defines.
-        Statement::Barrier { args, .. } => {
-            let mut t = TaintLattice::clean();
-            for arg in args {
-                t = t.join(word_taint(arg, uses, taints, ctx));
-            }
-            t
-        }
+        Statement::Barrier { args, .. } => *shared.get_or_insert_with(|| {
+            args.iter().fold(TaintLattice::clean(), |t, arg| {
+                t.join(word_taint(arg, uses, taints, ctx))
+            })
+        }),
 
         // `AssignConst` and any unhandled statement variant (e.g.
         // structured control flow that survives in some code paths) are
@@ -1510,6 +1490,33 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
         // propagate taint through.
         _ => TaintLattice::clean(),
     }
+}
+
+/// The taint a call gives each place it writes that its own facts say nothing
+/// more of.
+fn call_result_taint<S: std::hash::BuildHasher>(
+    (command, args, arg_refs): (&str, &[String], &[&str]),
+    uses: &HashMap<Symbol, u32>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+    ctx: TaintCtx<'_>,
+) -> TaintLattice {
+    if is_sanitiser(ctx.registry, command, arg_refs) {
+        return TaintLattice::clean();
+    }
+    source_colour(
+        ctx.registry,
+        command,
+        arg_refs,
+        ctx.dialect,
+        ctx.instance_classes,
+        ctx.source_position,
+    )
+    .or_else(|| interproc_call_taint(command, args, uses, taints, ctx))
+    .unwrap_or_else(|| {
+        args.iter().fold(TaintLattice::clean(), |t, arg| {
+            t.join(word_taint(arg, uses, taints, ctx))
+        })
+    })
 }
 
 /// Apply rendered-property-derived colours to a taint lattice.
@@ -1982,8 +1989,11 @@ fn propagate_statement_taints(
         changed |= propagate_cell_read_taints(taints, ssa, bn, index);
         let ssa_stmt = &*ssa.cell_view(bn, index, ssa_stmt);
         let stmt = &ssa_stmt.statement;
+        // A statement may write thousands of places; its words are read once.
+        let mut shared = None;
         for (&var, &ver) in &ssa_stmt.defs {
-            let mut inferred = evaluate_taint_def(stmt, var, &ssa_stmt.uses, &*taints, ctx, ssa);
+            let mut inferred =
+                evaluate_taint_def(stmt, var, &ssa_stmt.uses, &*taints, ctx, ssa, &mut shared);
             // A name an opaque `switch`'s arms may write keeps the taint it had
             // when no arm runs.
             if crate::ssa::has_arm_may_defs(stmt)

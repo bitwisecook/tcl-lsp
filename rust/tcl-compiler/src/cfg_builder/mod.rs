@@ -531,6 +531,8 @@ pub(crate) struct CfgBuilder<'a> {
     diagnostic_call_frames: FxHashMap<Span, crate::cfg::DiagnosticCallFrame>,
     callee_writes: FxHashMap<Span, BTreeSet<String>>,
     caught_steps: FxHashMap<Span, Vec<crate::cfg::CaughtStep>>,
+    /// [`crate::cfg::Function::arm_unbinds`].
+    arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -697,6 +699,7 @@ impl<'a> CfgBuilder<'a> {
             diagnostic_call_frames: FxHashMap::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
+            arm_unbinds: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
@@ -1393,6 +1396,7 @@ impl<'a> CfgBuilder<'a> {
         barrier_reason: &str,
     ) -> Vec<Statement> {
         let (mut barrier, mut unseen) = (false, false);
+        let mut unbinds = BTreeSet::new();
         for script in scripts {
             crate::ir::for_each_statement(script, &mut |inner| {
                 let own: &[String] = match inner {
@@ -1416,7 +1420,22 @@ impl<'a> CfgBuilder<'a> {
                         _ => {}
                     }
                 }
+                unbinds.extend(destroyed_names(inner, self.registry).unwrap_or_default());
+                unbinds.extend(
+                    self.callee_writes
+                        .get(&inner.span())
+                        .into_iter()
+                        .flatten()
+                        .cloned(),
+                );
+                unbinds.extend(crate::ir_helpers::destroyed_by_commands(
+                    self.substitutions_of(inner).all_commands(),
+                    self.registry,
+                ));
             });
+        }
+        if !unbinds.is_empty() {
+            self.arm_unbinds.insert(span, unbinds);
         }
         let mut effects = Vec::new();
         if !written.is_empty() {
@@ -2945,6 +2964,7 @@ impl<'a> CfgBuilder<'a> {
         func.diagnostic_call_frames = std::mem::take(&mut self.diagnostic_call_frames);
         func.callee_writes = std::mem::take(&mut self.callee_writes);
         func.caught_steps = std::mem::take(&mut self.caught_steps);
+        func.arm_unbinds = std::mem::take(&mut self.arm_unbinds);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
