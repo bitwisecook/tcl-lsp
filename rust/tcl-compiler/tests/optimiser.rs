@@ -399,9 +399,13 @@ fn instcombine_reassociation_and_identity_annihilator() {
 
 #[test]
 fn instcombine_boolean_simplifications() {
-    // tclsh sweep: x && 0 == 0, x || 1 == 1 (annihilators).
-    assert!(optimised("set v [expr {$x && 0}]", TCL).contains("set v 0"));
-    assert!(optimised("set v [expr {$x || 1}]", TCL).contains("set v 1"));
+    // tclsh sweep: x && 0 == 0, x || 1 == 1 (annihilators), for an `$x` that
+    // is a number. Reading an unset `x`, or a word such as `abc`, raises.
+    assert!(optimised(&int_x("set v [expr {$x && 0}]"), TCL).contains("set v 0"));
+    assert!(optimised(&int_x("set v [expr {$x || 1}]"), TCL).contains("set v 1"));
+    for unproven in ["set v [expr {$x && 0}]", "set v [expr {$x || 1}]"] {
+        assert!(optimised(unproven, TCL).contains(unproven));
+    }
 
     // Boolean canonicalisation: x && 1 → !!x, x || 0 → !!x (tclsh sweep == ).
     let and1 = optimised("set v [expr {$x && 1}]", TCL);
