@@ -277,7 +277,7 @@ static CONFIGURE_OPTIONS: &[OptionSpec] = &[
         surface: Some(SpecSurface::TCL90_PLUS),
         aliases: &[],
         lifecycle: Lifecycle::UNSPECIFIED,
-        min_abbrev: None,
+        min_abbrev: Some(3),
         effect: None,
     },
 ];

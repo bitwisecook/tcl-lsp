@@ -624,9 +624,11 @@ pub fn minify_tcl_aggressive_with(
     let (renamed, cmd_aliases) =
         alias_repeated_commands(&renamed, dialect, &mut claimed_names, registry);
     symbol_map.command_aliases = cmd_aliases;
-    let (renamed, arg_aliases) = alias_repeated_arguments(&renamed, dialect, &mut claimed_names, registry);
+    let (renamed, arg_aliases) =
+        alias_repeated_arguments(&renamed, dialect, &mut claimed_names, registry);
     symbol_map.argument_aliases = arg_aliases;
-    let (renamed, str_aliases) = alias_string_literals(&renamed, dialect, &mut claimed_names, registry);
+    let (renamed, str_aliases) =
+        alias_string_literals(&renamed, dialect, &mut claimed_names, registry);
     symbol_map.string_aliases = str_aliases;
 
     // Emit unique-prefix keyword abbreviations.
@@ -1781,15 +1783,18 @@ fn alias_repeated_commands(
         identities: &identities,
     };
     let mut heads: HashSet<usize> = HashSet::new();
-    for_each_command(source, env, Reach::SameInterpreter, &mut |_, command, base| {
-        heads.insert((base + command[0].tokens[0].span.start()) as usize);
-    });
+    for_each_command(
+        source,
+        env,
+        Reach::SameInterpreter,
+        &mut |_, command, base| {
+            heads.insert((base + command[0].tokens[0].span.start()) as usize);
+        },
+    );
     let found = analysis
         .command_invocations
         .iter()
-        .filter(|inv| {
-            !inv.indirect && inv.name.len() > 2 && !registry.is_byte_compiled(&inv.name)
-        })
+        .filter(|inv| !inv.indirect && inv.name.len() > 2 && !registry.is_byte_compiled(&inv.name))
         .map(|inv| (inv.range.start() as usize, inv.name.clone()))
         .filter(|(start, name)| heads.contains(start) && source[*start..].starts_with(name))
         .collect();
@@ -1838,8 +1843,10 @@ fn abbreviate_keywords(
     let surface = crate::document_context_for_profile(dialect).authoring_query();
     let mut edits: Vec<Edit> = Vec::new();
     for_each_command(source, env, Reach::EveryScript, &mut |sm, command, base| {
-        let words: Vec<CommandWord<'_>> =
-            command.iter().map(|arg| CommandWord::new(sm, arg)).collect();
+        let words: Vec<CommandWord<'_>> = command
+            .iter()
+            .map(|arg| CommandWord::new(sm, arg))
+            .collect();
         abbreviate_command(
             &words,
             registry,
@@ -1929,8 +1936,7 @@ fn nested_scripts(
         let inner = inner_range(sm, tok);
         let text = sm.token_text(tok);
         match roles.role(i) {
-            Some(WordRole::Script)
-                if reach == Reach::SameInterpreter && roles.runs_elsewhere => {}
+            Some(WordRole::Script) if reach == Reach::SameInterpreter && roles.runs_elsewhere => {}
             Some(WordRole::Script) => out.push(inner),
             Some(WordRole::Clauses(spec)) => {
                 for clause in case_list_bodies(text, spec) {
@@ -2063,9 +2069,7 @@ fn abbreviate_command(
     // when `myfmt` is not `format` would rewrite live text.
     // `base` makes the head's offset document-absolute even inside a
     // nested script, so this is the positioned read.
-    let head_name = identities
-        .head_words(head_text, base + head.start)
-        .resolved;
+    let head_name = identities.head_words(head_text, base + head.start).resolved;
     let Some(spec) = registry.get(head_name) else {
         return;
     };
@@ -2212,24 +2216,29 @@ fn alias_repeated_arguments(
         identities: &identities,
     };
     let mut found: Vec<(usize, String)> = Vec::new();
-    for_each_command(source, env, Reach::SameInterpreter, &mut |sm, command, base| {
-        let names = WordRoles::of(sm, command, env).variable_names;
-        for (i, arg) in command.iter().enumerate().skip(1) {
-            if arg.is_quoted || names.contains(&i) {
-                continue;
-            }
-            for &tok in arg.tokens.iter().filter(|tok| tok.kind == TokenType::Esc) {
-                let val = sm.token_text(tok);
-                if val.len() < 3
-                    || val.contains([' ', '\t', '\n', '"', '{', '}', '[', ']', '$', '\\', ';'])
-                    || is_clause_keyword(val)
-                {
+    for_each_command(
+        source,
+        env,
+        Reach::SameInterpreter,
+        &mut |sm, command, base| {
+            let names = WordRoles::of(sm, command, env).variable_names;
+            for (i, arg) in command.iter().enumerate().skip(1) {
+                if arg.is_quoted || names.contains(&i) {
                     continue;
                 }
-                found.push(((base + tok.span.start()) as usize, val.to_owned()));
+                for &tok in arg.tokens.iter().filter(|tok| tok.kind == TokenType::Esc) {
+                    let val = sm.token_text(tok);
+                    if val.len() < 3
+                        || val.contains([' ', '\t', '\n', '"', '{', '}', '[', ']', '$', '\\', ';'])
+                        || is_clause_keyword(val)
+                    {
+                        continue;
+                    }
+                    found.push(((base + tok.span.start()) as usize, val.to_owned()));
+                }
             }
-        }
-    });
+        },
+    );
     let (order, uses) = group_uses(found);
     let analysis = Analyser::new().analyse(source, dialect.name).clone();
     alias_by_uses(source, &order, &uses, claimed, &analysis.global_scope)
@@ -2477,22 +2486,27 @@ fn collect_string_literals(
         identities: &identities,
     };
     let mut segments: Vec<(usize, String)> = Vec::new();
-    for_each_command(source, env, Reach::SameInterpreter, &mut |sm, command, base| {
-        for arg in command.iter().skip(1).filter(|arg| arg.is_quoted) {
-            for &tok in arg.tokens.iter().filter(|tok| tok.kind == TokenType::Esc) {
-                let start = base as usize + inner_range(sm, tok).start;
-                let text = sm.token_text(tok);
-                if !source[start..].starts_with(text) {
-                    continue;
+    for_each_command(
+        source,
+        env,
+        Reach::SameInterpreter,
+        &mut |sm, command, base| {
+            for arg in command.iter().skip(1).filter(|arg| arg.is_quoted) {
+                for &tok in arg.tokens.iter().filter(|tok| tok.kind == TokenType::Esc) {
+                    let start = base as usize + inner_range(sm, tok).start;
+                    let text = sm.token_text(tok);
+                    if !source[start..].starts_with(text) {
+                        continue;
+                    }
+                    let runs = tcl_lexer::split_backslash_escapes_in(text, dialect.grammar.escapes)
+                        .into_iter()
+                        .filter(|run| !run.is_escape && run.end - run.start >= 2)
+                        .map(|run| (start + run.start, text[run.start..run.end].to_owned()));
+                    segments.extend(runs);
                 }
-                let runs = tcl_lexer::split_backslash_escapes_in(text, dialect.grammar.escapes)
-                    .into_iter()
-                    .filter(|run| !run.is_escape && run.end - run.start >= 2)
-                    .map(|run| (start + run.start, text[run.start..run.end].to_owned()));
-                segments.extend(runs);
             }
-        }
-    });
+        },
+    );
     segments.sort();
     segments
 }

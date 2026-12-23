@@ -216,6 +216,9 @@ fn every_minimal_prefix_round_trips_to_its_keyword() {
         for name in &names {
             let Some(spec) = reg.get(name) else { continue };
             let table = spec.subcommand_table(dialect, None, None);
+            if spec.prefix_matching == PrefixMatching::Strict {
+                continue;
+            }
             for keyword in table.names() {
                 let short = table
                     .minimal_unique_prefix(keyword)
@@ -231,5 +234,64 @@ fn every_minimal_prefix_round_trips_to_its_keyword() {
                 );
             }
         }
+    }
+}
+
+/// Options and methods the command compares as whole words (#3324).
+///
+/// tclsh-proof (8.4.20–9.1.0): `puts -nonew a` → `can not find channel named
+/// "-nonew"`; `unset -nocomp x` → `can't unset "-nocomp": no such variable`;
+/// `return -c error m` in a procedure → `m` with no error (8.5+);
+/// `oo::object crea x` → `unknown method "crea": must be create, destroy or
+/// new` (8.6+).
+#[test]
+fn words_compared_in_full_have_no_abbreviation() {
+    let reg = static_context_for("tcl9.0").commands();
+    for (command, subcommand, option) in [
+        ("puts", None, "-nonewline"),
+        ("read", None, "-nonewline"),
+        ("unset", None, "-nocomplain"),
+        ("return", None, "-code"),
+        ("exec", None, "-keepnewline"),
+        ("source", None, "-encoding"),
+        ("socket", None, "-server"),
+        ("chan", Some("puts"), "-nonewline"),
+        ("chan", Some("read"), "-nonewline"),
+        ("file", Some("delete"), "-force"),
+        ("namespace", Some("import"), "-force"),
+        ("binary", Some("encode"), "-maxlen"),
+    ] {
+        let spec = reg.get(command).expect(command);
+        let table = match subcommand {
+            None => spec.option_table(None, None, None),
+            Some(name) => spec
+                .resolve_subcommand(name)
+                .expect(name)
+                .option_table(None, None, None),
+        };
+        assert!(
+            table.names().any(|name| name == option),
+            "{command} {option}"
+        );
+        assert_eq!(
+            table.minimal_unique_prefix(option),
+            None,
+            "{command} {subcommand:?} {option}"
+        );
+    }
+    for (command, method) in [
+        ("oo::object", "create"),
+        ("oo::class", "new"),
+        ("my", "variable"),
+    ] {
+        let table = reg
+            .get(command)
+            .expect(command)
+            .subcommand_table(None, None, None);
+        assert_eq!(
+            table.minimal_unique_prefix(method),
+            None,
+            "{command} {method}"
+        );
     }
 }
