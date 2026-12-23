@@ -40,6 +40,17 @@ pub(crate) enum Stop {
     Malformed,
 }
 
+impl Stop {
+    /// A syntax error, which keeps the incomplete flag raised before it.
+    const fn malformed(incomplete: bool) -> Self {
+        if incomplete {
+            Self::Incomplete
+        } else {
+            Self::Malformed
+        }
+    }
+}
+
 /// Where `ParseTokens` stops, besides the end of the script.
 #[derive(Clone, Copy)]
 enum Until {
@@ -132,7 +143,7 @@ impl Scan<'_> {
         let mut separated = true;
         loop {
             match self.at(i) {
-                Some(byte) if !matches!(byte, b'\n' | b';') && !(nested && byte == b']') => {}
+                Some(byte) if !(matches!(byte, b'\n' | b';') || nested && byte == b']') => {}
                 ended => {
                     return Ok(Command {
                         term: i,
@@ -142,7 +153,7 @@ impl Scan<'_> {
                 }
             }
             if !separated {
-                return Err(self.failed(incomplete));
+                return Err(Stop::malformed(incomplete));
             }
             let word = i;
             i = self.word(i, nested, depth, &mut incomplete)?;
@@ -172,15 +183,6 @@ impl Scan<'_> {
             b'"' => self.quoted(start + 1, depth, incomplete),
             b'{' => self.braced(start),
             _ => self.tokens(start, Until::Word { nested }, depth, incomplete),
-        }
-    }
-
-    /// The failure a syntax error reports: C keeps the flag raised so far.
-    fn failed(&self, incomplete: bool) -> Stop {
-        if incomplete {
-            Stop::Incomplete
-        } else {
-            Stop::Malformed
         }
     }
 
@@ -336,7 +338,7 @@ impl Scan<'_> {
         match self.at(close) {
             None => Err(Stop::Incomplete),
             Some(b')') => Ok(close + 1),
-            Some(_) => Err(self.failed(*incomplete)),
+            Some(_) => Err(Stop::malformed(*incomplete)),
         }
     }
 }
