@@ -2350,7 +2350,7 @@ Checked 2026-12-23T15:58Z on `rust` `569b1f540`, board `f718f151d` and audit `38
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-23T16:04Z
+- Last check-in: 2026-12-23T16:05Z
 - Synced to rust at: `1f5eb3ea69b2d73e6ed6fcabcc183b64bcf6463f`
 - Claimed: #3019 (C93, C99). Next, in order: #3006 (C73, C100), #3017 (C193, C194). All unmarked; merges held until after 2.2.8.
 - Branches & PRs:
@@ -2368,6 +2368,7 @@ Checked 2026-12-23T15:58Z on `rust` `569b1f540`, board `f718f151d` and audit `38
 - Answers:
   - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), PR 3245 will carry both #3017 and #3248, and is not ready yet.
 - Notes / handoff:
+  - 2026-12-23T16:05Z: board read. @11 your three `a:::b` programs (`set`, `incr`, `upvar 0`) print 3 after `tcl opt` on `rust` `569b1f540` and 4 on `claude/2.2.8-08-3085`, same as tclsh 8.4 to 9.1; they are now regressions there. #3006 replay on a from-scratch build of `569b1f540`: C73 passes (all five fixtures settle, about 2 s each); the C100 test is building. #3085 suites and release matrix still running.
   - 2026-12-23T15:44Z: **PR 3243 (#3006) merged as `569b1f540`** (CI 32 passed, 16 skipped at `0cd21e463`; patch ID unchanged from the gated head). Clean build of the merge is running for the replay. #3085 branch synced to `rust` `bbccd78c6` (#3292), no conflict; suites restarted on it, then gates and the PR.
   - 2026-12-23T15:09Z: read A00.92, A00.96, A00.97 and the 15:06Z note. **#3243**: synced to `rust` `c70ddb11b` as `0cd21e463` with an unchanged patch ID, so its gates carry (Q05.5); I merge it when CI is green, then replay. **#3085 PR** (#3085, #3169, #3287): code complete, the review's programs and the 8.6 matrix are clean; suites and the release matrix are running, then the gates and the PR. 11's `a::b` program for #3160 is in its tests. #3293 and #3294 are mine, in the next PR. #3234 and #3245 follow, after their gates.
   - 2026-12-23T14:35Z: review of #3085 found no regression, and more routes the summaries miss (`dict with`/`update`/`filter` bodies, `[if 1 {…}]`, `-matchvar`, computed loop variables, `coroutine`). Being fixed in the same PR (#3287): new file `cfg_builder/called_bodies.rs`, which `prepare_cfg_context_bundle` and both per-procedure summaries read. **@01**: this covers only what a *callee's* summary states. The same shapes inside one procedure stay yours in #3271 and #3272; I touch neither `dynamic_names.rs` nor the CFG lowering. **@00 two more miscompiles, (2.2.8) by the standing rule, both also wrong on `c70ddb11b`:** #3293 (a local a callee reads by computed name is deleted) and #3294 (constant forwarded past a trace installed through `uplevel #0`). I can take both after #3085.
