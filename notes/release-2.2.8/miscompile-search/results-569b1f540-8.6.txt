@@ -1,0 +1,82 @@
+paren       0 opt  8.6 ok  v227=ok
+paren       1 opt  8.6 BAD v227=BAD want='yes' got='no' O110
+paren       2 min  8.6 BAD v227=BAD want='ok' got='bad' 
+paren       3 min  8.6 BAD v227=BAD want='0' got='1' 
+paren       4 opt  8.6 BAD v227=BAD want='1' got='' O110
+o122        0 opt  8.6 BAD v227=BAD want='0' got='3 2 1 0' O122
+o122        1 opt  8.6 BAD v227=BAD want='0' got='1' O122
+o122        2 opt  8.6 BAD v227=BAD want='4' got='1' O122
+o122        3 opt  8.6 BAD v227=BAD want='0' got='3210' O122
+o115        0 opt  8.6 BAD v227=BAD want='2' got=' ERR wrong # args: should be "puts ?-nonewline? ?channelId? ' O115
+o115        1 opt  8.6 BAD v227=BAD want='2' got='1' O115
+o115        2 opt  8.6 BAD v227=BAD want='yes' got=' ERR extra characters after close-brace' O115
+o115        3 mina 8.6 BAD v227=BAD want='yes' got=' ERR extra characters after close-brace' 
+strexpr     0 opt  8.6 BAD v227=BAD want='b c' got=' ERR can not find channel named "b"' O101
+strexpr     1 opt  8.6 BAD v227=BAD want=';3' got=' ERR wrong # args: should be "puts ?-nonewline? ?channelId? ' O101
+strexpr     2 opt  8.6 BAD v227=BAD want='' got=' ERR wrong # args: should be "puts ?-nonewline? ?channelId? ' O101
+strexpr     3 opt  8.6 BAD v227=BAD want='a b' got=' ERR can not find channel named "a"' O101
+foreach1    0 opt  8.6 BAD v227=BAD want='l=10\nok' got=' ERR invalid command name "10"' O102,O109
+foreach1    1 opt  8.6 BAD v227=BAD want='ok' got=' ERR invalid command name "abc"' O102,O109
+foreach1    2 opt  8.6 BAD v227=BAD want='10\nok' got=' ERR invalid command name "10"' O102,O109
+foreachq    0 opt  8.6 BAD v227=BAD want='a\n$b\n[c]' got='RAN\na\n1\nz' O100
+foreachq    1 opt  8.6 BAD v227=BAD want='a\n{b' got=' ERR missing close-brace' O100
+brace       0 opt  8.6 BAD v227=BAD want='x{' got=' ERR missing close-brace' O100,O109
+brace       1 opt  8.6 ok  v227=ok
+result      0 opt  8.6 BAD v227=BAD want='<>' got='<2>' O112
+result      1 opt  8.6 BAD v227=BAD want='<>' got='<2>' O112
+result      2 opt  8.6 ok  v227=ok
+result      3 opt  8.6 ok  v227=BAD
+o104        0 opt  8.6 BAD v227=BAD want='<h0 >' got='<h0>' O104
+o104        1 opt  8.6 BAD v227=BAD want='1 {h0 }' got='1 h0' O104
+o104        2 opt  8.6 ok  v227=ok
+chain       0 opt  8.6 ok  v227=ok
+chain       1 opt  8.6 ok  v227=ok
+for         0 opt  8.6 BAD v227=BAD want='done' got=' ERR can\'t read "i": no such variable' O107,O109
+for         1 opt  8.6 ok  v227=ok
+o107        0 opt  8.6 ok  v227=ok
+o107        1 opt  8.6 ok  v227=ok
+catch       0 opt  8.6 BAD v227=BAD want='103\n1' got='E:can\'t read "b": no such variable\n1' O109
+catch       1 opt  8.6 BAD v227=BAD want='10\n1' got='E:can\'t read "b": no such variable\n1' O109
+catch       2 opt  8.6 BAD v227=BAD want='10' got=' ERR can\'t read "b": no such variable' O109
+catch       3 opt  8.6 ok  v227=ok
+catch       4 opt  8.6 ok  v227=ok
+catch       5 opt  8.6 BAD v227=BAD want='<3\n0' got='1' O108,O109
+foreache    0 opt  8.6 BAD v227=BAD want='08' got=' ERR can\'t read "l": no such variable' O109
+foreache    1 opt  8.6 ok  v227=ok
+incr84      0 opt  8.6 ok  v227=ok
+evalhdr     0 opt  8.6 ok  v227=ok
+foreach3281 0 opt  8.6 BAD v227=BAD want='5,1' got=' ERR can\'t read "a": no such variable' O109
+subst       0 opt  8.6 BAD v227=BAD want='5\n6' got='5\n5' O102,O109
+vappend     0 vm   8.6 BAD v227=- want='[x]' got='RAN' 
+vappend     1 vm   8.6 BAD v227=- want='1' got='2' 
+vappend     2 vm   8.6 BAD v227=- want='A' got='\\x41' 
+vappend     3 vm   8.6 BAD v227=- want='{[x]} {a b}' got='RAN {a\\ b}' 
+vappend     4 vm   8.6 BAD v227=- want='{[x]} 2' got='RAN 2' 
+vappend     5 vm   8.6 BAD v227=- want='k {[x]}' got='k RAN' 
+vappend     6 vm   8.6 BAD v227=- want='5' got='6' 
+vcatch      0 vm   8.6 BAD v227=- want='1\n2\n3\ndone' got='done' 
+vcatch      1 vm   8.6 BAD v227=- want='1\n2\ndone' got='done' 
+vcatchret   0 vm   8.6 BAD v227=- want='2 5' got='2 $x' 
+vcatchret   1 vm   8.6 BAD v227=- want='E:boom' got='E:$x' 
+v84int      0 vm   8.6 ok  v227=-
+v84int      1 vm   8.6 ok  v227=-
+verrinfo    0 vm   8.6 BAD v227=- want='can\'t read "q": no such variable\n    while executi' got='(procedure "p" line 1)\n    invoked from within\n"p"' 
+vquote      0 vm   8.6 ok  v227=-
+rtail       1 vm   8.6 ok  v227=-
+rexpr       2 vm   8.6 ok  v227=-
+rpow        1 vm   8.6 BAD v227=- want='010' got='8' 
+mabbr       0 mina 8.6 BAD v227=BAD want='1:oops' got='0:oops' 
+mabbr       1 mina 8.6 BAD v227=BAD want='1:oops:A B' got=' ERR can\'t read "::errorCode": no such variable' 
+mabbr       2 mina 8.6 BAD v227=BAD want='ok' got=' ERR can\'t unset "-n": no such variable' 
+mabbr       3 mina 8.6 BAD v227=BAD want='ab' got=' ERR can not find channel named "-"' 
+mabbr       4 mina 8.6 BAD v227=BAD want='<>' got=' ERR can not find channel named "-"' 
+mabbr       5 mina 8.6 BAD v227=BAD want='hi' got=' ERR bad option "-k": must be -ignorestderr, -keepnewline, o' 
+mabbr       6 mina 8.6 BAD v227=BAD want='1' got=' ERR unknown method "v": must be <cloned>, destroy, eval, m,' 
+mabbr       7 mina 8.6 BAD v227=BAD want='::oo::object' got=' ERR unknown method "c": must be create, destroy or new' 
+mbody       0 minc 8.6 BAD v227=BAD want='2' got='0' 
+mbody       1 minc 8.6 BAD v227=BAD want='1' got='0' 
+mname       0 minc 8.6 BAD v227=BAD want='2' got=' ERR can\'t read "long": no such variable' 
+mjim        0 minc 8.6 ok  v227=ok
+minvalid    0 min  8.6 BAD v227=BAD want=' ERR missing )' got=' ERR can\'t read "a(b"": no such variable' 
+minvalid    1 min  8.6 BAD v227=BAD want=' ERR invalid character "."' got='1.5' 
+minvalid    2 min  8.6 BAD v227=BAD want=' ERR extra characters after close-brace' got=' ERR missing "' 
