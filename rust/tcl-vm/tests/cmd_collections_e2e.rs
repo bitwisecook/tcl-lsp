@@ -173,13 +173,13 @@ fn array_arity_errors() {
 /// The sentence and the exact-then-unique-prefix scan are
 /// `tcl_cmd_core::ensemble`'s, so `array e a` abbreviates as it does in tclsh.
 ///
-/// tclsh 9.0.4 (the verdicts, not the shortened list):
+/// tclsh 9.0.4:
 ///   array e a  -> 1     ;  array ex a -> 1
 ///   array s a  -> unknown or ambiguous subcommand "s": must be …
 ///   array {} a -> unknown or ambiguous subcommand "": must be …
 #[test]
 fn array_bad_subcommand() {
-    const MUST: &str = "must be anymore, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset";
+    const MUST: &str = "must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset";
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -205,6 +205,15 @@ fn array_bad_subcommand() {
     assert_eq!(run("set a(x) 1\narray e a").1, "1");
     assert_eq!(run("set a(x) 1\narray ex a").1, "1");
     assert_eq!(run("set a(x) 1\narray na a").1, "x");
+}
+
+#[test]
+fn array_default_accepts_an_alias_to_an_undefined_element() {
+    let (ok, result, _) = run("upvar #0 a(k) elem\n\
+         set assigned [array default set elem fallback]\n\
+         list $assigned [array exists elem] [array default get elem]");
+    assert!(ok, "{result}");
+    assert_eq!(result, "{} 1 fallback");
 }
 
 /// `array for {k v} arrayName body` iterates the element pairs (Tcl 9.0). The

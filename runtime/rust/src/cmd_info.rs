@@ -29,7 +29,7 @@
 
 use crate::interp::{new_string, obj_bytes, Code, Interp};
 use crate::list;
-use crate::obj::TclObj;
+use crate::obj::{Owned, TclObj};
 
 /// Register `info` and `::tcl::unsupported::representation`.
 pub fn install(interp: &mut Interp) {
@@ -231,15 +231,19 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         b"script" => {
             if argv.len() > 3 {
-                return interp.wrong_args(b"info script ?filename?");
+                let mut usage = obj_bytes(argv[0]);
+                usage.extend_from_slice(b" script ?filename?");
+                return interp.wrong_args(&usage);
             }
             if argv.len() == 3 {
-                // Set the current script name and return it (C's `info script F`).
-                let name = obj_bytes(argv[2]);
-                interp.set_current_script(&name);
-                interp.set_result_bytes(&name);
+                // SAFETY: The command's argv holds the filename through dispatch.
+                let filename = unsafe { Owned::retain_live(argv[2]) };
+                interp.set_current_script(filename);
+            }
+            if let Some(filename) = interp.current_script() {
+                interp.set_result(filename);
             } else {
-                interp.set_result_bytes(&interp.current_script());
+                interp.set_result_bytes(b"");
             }
             Code::Ok
         }
@@ -555,8 +559,14 @@ fn glob_match(pat: &[u8], name: &[u8]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use tcl_platform::{Capabilities, Clock, Env, Filesystem, Host, HostError, StdIo};
+
     use crate::counters;
     use crate::interp::{Code, Interp};
+    use crate::mem_fs::MemFs;
 
     fn leak_free(body: impl FnOnce(&mut Interp)) {
         counters::reset();
@@ -582,6 +592,264 @@ mod tests {
             String::from_utf8_lossy(src)
         );
         i.result_bytes()
+    }
+
+    struct SourceHost {
+        base: Rc<dyn Host>,
+        cwd: RefCell<String>,
+        fs: MemFs,
+    }
+
+    impl Host for SourceHost {
+        fn capabilities(&self) -> Capabilities {
+            Capabilities::FILESYSTEM
+        }
+
+        fn clock(&self) -> &dyn Clock {
+            self.base.clock()
+        }
+
+        fn stdio(&self) -> &dyn StdIo {
+            self.base.stdio()
+        }
+
+        fn env(&self) -> &dyn Env {
+            self
+        }
+
+        fn filesystem(&self) -> Option<&dyn Filesystem> {
+            Some(&self.fs)
+        }
+    }
+
+    impl Env for SourceHost {
+        fn get(&self, key: &str) -> Option<String> {
+            self.base.env().get(key)
+        }
+
+        fn set(&self, key: &str, value: &str) {
+            self.base.env().set(key, value);
+        }
+
+        fn unset(&self, key: &str) {
+            self.base.env().unset(key);
+        }
+
+        fn vars(&self) -> Vec<(String, String)> {
+            self.base.env().vars()
+        }
+
+        fn cwd(&self) -> Result<String, HostError> {
+            Ok(self.cwd.borrow().clone())
+        }
+
+        fn chdir(&self, path: &str) -> Result<(), HostError> {
+            self.cwd.replace(path.to_owned());
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn info_script_paths_follow_the_working_directory_and_keep_empty_names() {
+        let script = br"proc capture {} {
+    set isPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
+    set ::initial [list $isPath [dict get [info frame 0] file] [info script]]
+}
+capture
+set spelling relative.tcl
+info script $spelling
+set before [dict get [info frame 0] file]
+cd /after
+set after [dict get [info frame 0] file]
+set empty {}
+info script $empty
+set emptyFile [dict get [info frame 0] file]
+set emptyIsPath [string match {value is a path *} [::tcl::unsupported::representation $empty]]
+list $::initial $before $after $emptyFile $emptyIsPath $spelling";
+        for release in [
+            tcl_dialect::TclVersion::V8_6,
+            tcl_dialect::TclVersion::V9_0,
+            tcl_dialect::TclVersion::V9_1,
+        ] {
+            let host = SourceHost {
+                base: Interp::new().host(),
+                cwd: RefCell::new("/before".to_owned()),
+                fs: MemFs::new(),
+            };
+            let mut interp = Interp::with_host(Rc::new(host));
+            interp.set_runtime_version(release);
+            let completion = interp.eval_script_file_completion(script, b"main.tcl");
+            assert!(completion.is_ok(), "{release:?}: {completion:?}");
+            assert_eq!(
+                completion.result,
+                b"{1 /before/main.tcl main.tcl} /before/relative.tcl /after/relative.tcl {} 1 relative.tcl",
+                "{release:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn compiled_source_keeps_the_normalised_filename_on_the_caller_object() {
+        let script = br"proc capture {} {
+    set isPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
+    list $isPath [dict get [info frame 0] file] [info script]
+}
+capture";
+        for release in [
+            tcl_dialect::TclVersion::V8_6,
+            tcl_dialect::TclVersion::V9_0,
+            tcl_dialect::TclVersion::V9_1,
+        ] {
+            let host = SourceHost {
+                base: Interp::new().host(),
+                cwd: RefCell::new("/before".to_owned()),
+                fs: MemFs::new(),
+            };
+            host.fs.insert("/compiled.tcl", script.to_vec());
+            let mut interp = Interp::with_host(Rc::new(host));
+            interp.set_runtime_version(release);
+            let result = run(
+                &mut interp,
+                br"set filename [join {/compiled tcl} .]
+set observed [source $filename]
+set callerIsPath [string match {value is a path *} [::tcl::unsupported::representation $filename]]
+set absent [join {./absent tcl} .]
+catch {source -encoding badEncoding $absent} missingMessage
+set missingCode $::errorCode
+set missingIsPath [string match {value is a path *} [::tcl::unsupported::representation $absent]]
+set existing [join {./compiled tcl} .]
+catch {source -encoding badEncoding $existing} encodingMessage
+set encodingCode $::errorCode
+set encodingIsPath [string match {value is a path *} [::tcl::unsupported::representation $existing]]
+list $observed $callerIsPath $missingMessage $missingCode $missingIsPath $encodingMessage $encodingCode $encodingIsPath",
+            );
+            let expected = concat!(
+                "{1 /compiled.tcl /compiled.tcl} 1 ",
+                "{couldn't read file \"./absent.tcl\": no such file or directory} ",
+                "{POSIX ENOENT {no such file or directory}} 1 ",
+                "{unknown encoding \"badEncoding\"} {TCL LOOKUP ENCODING badEncoding} 1",
+            );
+            assert_eq!(result, expected.as_bytes(), "{release:?}");
+        }
+    }
+
+    #[test]
+    fn info_script_retains_the_filename_object_and_restores_it_after_source() {
+        for release in [
+            tcl_dialect::TclVersion::V8_6,
+            tcl_dialect::TclVersion::V9_0,
+            tcl_dialect::TclVersion::V9_1,
+        ] {
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                let source = br"set item word
+                    set spelling [list $item 123]
+                    info script $spelling
+                    set wasList [string match {value is a list *} [::tcl::unsupported::representation [info script]]]
+                    list $wasList [info script]";
+                assert_eq!(run(i, source), b"1 {word 123}", "{release:?}");
+                assert_eq!(
+                    i.eval_sourced(
+                        b"list [info script] [info script transient]",
+                        b"physical.tcl"
+                    ),
+                    Code::Ok
+                );
+                assert_eq!(i.result_bytes(), b"physical.tcl transient");
+                assert_eq!(
+                    i.eval_sourced(b"info script changed; error witness", b"physical.tcl"),
+                    Code::Error
+                );
+                assert_eq!(i.result_bytes(), b"witness");
+                let restored = br"set stillList [string match {value is a list *} [::tcl::unsupported::representation [info script]]]
+                    list $stillList [info script]";
+                assert_eq!(run(i, restored), b"1 {word 123}", "{release:?}");
+            });
+        }
+    }
+
+    #[test]
+    fn info_script_is_shared_with_coroutines() {
+        // Native coroutine threads can replace and release each other's
+        // filename objects, so per-thread allocation counters do not balance.
+        let mut interp = Interp::new();
+        let source = br"info script parent
+            proc inner {} {set started [info script]; info script child; yield $started; info script}
+            set started [coroutine c inner]
+            set caller [info script]
+            info script outer
+            set resumed [c]
+            list $started $caller $resumed [info script]";
+        assert_eq!(run(&mut interp, source), b"parent child outer outer");
+    }
+
+    #[test]
+    fn info_script_is_isolated_from_child_interpreters() {
+        leak_free(|i| {
+            let source = br"info script parent
+                interp create child
+                set childBefore [interp eval child {info script}]
+                set childAfter [interp eval child {info script independent}]
+                list $childBefore $childAfter [info script]";
+            assert_eq!(run(i, source), b"{} independent parent");
+        });
+    }
+
+    #[test]
+    fn info_script_override_keeps_literal_method_source_provenance() {
+        const SOURCE: &[u8] = br"info script counterfeit.tcl
+            oo::class create C104 {method test {} {return [info frame 0]}}
+            set frame [[C104 new] test]
+            set path {}
+            switch [dict exists $frame file] {
+                1 {set path [file tail [dict get $frame file]]}
+            }
+            list [dict get $frame type] $path [info script]";
+        for release in [
+            tcl_dialect::TclVersion::V8_6,
+            tcl_dialect::TclVersion::V9_0,
+            tcl_dialect::TclVersion::V9_1,
+        ] {
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(run(i, SOURCE), b"proc {} counterfeit.tcl", "{release:?}");
+            });
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(i.eval_sourced(SOURCE, b"physical.tcl"), Code::Ok);
+                assert_eq!(
+                    i.result_bytes(),
+                    b"source physical.tcl counterfeit.tcl",
+                    "{release:?}"
+                );
+            });
+        }
+    }
+
+    #[test]
+    fn direct_source_substitution_normalises_the_original_script_filename() {
+        const SOURCE: &[u8] = br"set item word
+            set spelling [list $item 123]
+            set setterList [string match {value is a list *} [::tcl::unsupported::representation [info script $spelling]]]
+            set getterPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
+            set inputPath [string match {value is a path *} [::tcl::unsupported::representation $spelling]]
+            set frame [info frame 0]
+            list $setterList $getterPath $inputPath [info script] [file tail [dict get $frame file]]";
+        for release in [
+            tcl_dialect::TclVersion::V8_6,
+            tcl_dialect::TclVersion::V9_0,
+            tcl_dialect::TclVersion::V9_1,
+        ] {
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                let completion = i.eval_script_file_completion(SOURCE, b"physical.tcl");
+                assert_eq!(completion.code, tcl_runtime_api::Code::Ok, "{release:?}");
+                assert_eq!(
+                    completion.result, b"1 1 1 {word 123} {word 123}",
+                    "{release:?}"
+                );
+            });
+        }
     }
 
     /// `info` is a `TclMakeEnsemble` command, so both the prefix

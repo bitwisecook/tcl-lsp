@@ -2403,8 +2403,8 @@ pub struct OrderedCallerScripts {
     pub body: Option<usize>,
     /// Runs after setup or body completion.
     pub cleanup: Option<usize>,
-    /// An explicit guard can skip all selected scripts.
-    pub guarded: bool,
+    /// The word that states the guard, which can skip all selected scripts.
+    pub guard: Option<usize>,
 }
 
 /// Resolve the sequence only when the source words prove the argument layout.
