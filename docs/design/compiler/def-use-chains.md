@@ -59,7 +59,7 @@ and in which frame, is the callee's business.
 | `UseClass` | Meaning | Who honours it |
 |---|---|---|
 | `Substituted` | A genuine read here | everyone |
-| `Quoted` | Carried only by a brace-quoted word nothing evaluates in this frame | liveness / dead-store only |
+| `Quoted` | Carried only by a brace-quoted word nothing evaluates in this frame, or named by a script the CFG does not lower (`script_mentions::ScriptMentions`) | liveness / dead-store only |
 
 The class is carried on the `SsaStatement` as the `quoted_uses` subset of
 `uses`, and `build_def_use_chains` copies it onto each `UseSite`.
@@ -153,7 +153,8 @@ than lowered.
      statement's `quoted_uses`.
    - When the CFG was supplied, `add_terminator_uses` records a
      `UseKind::Terminator` use for each name a `Terminator::Branch`
-     condition or a `Terminator::Return` value reads.
+     condition or a `Terminator::Return` value reads, and a `Quoted` one
+     for each name a script inside it mentions.
 
 3. **Version 0**: If a use references version 0 (read-before-set), the
    chain is lazily created with `DefKind::Parameter` in the entry block.

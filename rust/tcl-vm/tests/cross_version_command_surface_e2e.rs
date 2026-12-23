@@ -2118,7 +2118,9 @@ fn vendor_pins_admit_no_subcommand_their_release_lacks() {
         let plain = resolve(vendor.vm_runtime_version.dialect_name());
         let mut answered = 0;
         for cmd in GATED_ENSEMBLES {
-            let src = format!("set r \"[catch {{{cmd} zzbogus}} m]:$m\"\nset r\n");
+            // Before 8.6 `array` wants an array name before it reads the option.
+            let operand = if cmd == "array" { " a" } else { "" };
+            let src = format!("set r \"[catch {{{cmd} zzbogus{operand}}} m]:$m\"\nset r\n");
             let at_vendor = profile_output(&src, vendor);
             let at_release = profile_output(&src, plain);
             let Some(vendor_table) = refusal_table(&at_vendor) else {
