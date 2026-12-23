@@ -2299,6 +2299,24 @@ fn w210_a_bracketed_script_runs_with_its_command_3144() {
             true,
         ),
         ("TC c 1; expr {1 ? 5 : [TC c [info exists ::x]]}", true),
+        ("TC c [expr {1 || [info exists x]}]", true),
+        ("TC c [expr {0 || [info exists x]}]", false),
+        (
+            "set y [info exists x]; TC c [expr {(0 && $y) || $y}]",
+            false,
+        ),
+        (
+            "proc p {} {if {1 || [info exists ::x]} {return 1}}; TC c [p]",
+            true,
+        ),
+        (
+            "set i [info exists x]; array set a {0 0 1 1}; TC c $a($i)",
+            false,
+        ),
+        (
+            "set i 1; set j [info exists x]; array set a {0 0 1 1}; TC c $a($i)",
+            true,
+        ),
         (
             "TC c [info exists x]; if {[info exists q]} {} elseif {[TC c 1]} {}",
             false,

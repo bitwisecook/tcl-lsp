@@ -30,7 +30,7 @@ use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_lexer::{LexerConfig, Span, Token, TokenType};
+use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::clause_grammar::{ClauseTiming, LoopPhase};
 use tcl_registry::spec::{CaseListSpec, CommandSpec};
 use tcl_registry::substitution::SubstitutionKinds;
@@ -1199,6 +1199,7 @@ impl<'a> Guards<'a> {
         let substituted = spec.and_then(|_| self.registry.substitutions_performed(head, &args));
         let role = |role| self.registry.arg_indices_for_role(head, &args, role);
         let lambdas = role(ArgRole::LambdaLiteral);
+        let expressions = spec.map_or_default(|_| role(ArgRole::Expr));
         let never = self.never_run(spec, head, &args);
         let list = spec.and_then(|_| self.case_list(head, &args));
         let mut passed = Uses::default();
@@ -1246,12 +1247,38 @@ impl<'a> Guards<'a> {
                 self.lambda_uses(text, at, depth + 1, uses);
             } else if let Some(kinds) = substituted.filter(|_| braced) {
                 self.template_uses(text, kinds, (namespace, at), depth, uses);
+            } else if braced && expressions.contains(&(index - 1)) {
+                if !never.contains(&(index - 1)) {
+                    self.expression_uses(text, namespace, at, depth, uses);
+                }
             } else if !braced || evaluated.contains(&(index - 1)) {
                 self.text_uses(text, namespace, at, depth, uses);
             }
         }
         if spec.is_none() {
             uses.pass((Rc::clone(namespace), head.clone()), passed);
+        }
+    }
+
+    /// Record what the expression `text` uses, but for the operands a constant
+    /// keeps it from evaluating.
+    fn expression_uses(
+        &self,
+        text: &str,
+        namespace: &Rc<str>,
+        at: u32,
+        depth: u32,
+        uses: &mut Uses,
+    ) {
+        let expr = crate::parse_expr_for_profile(text, self.registry.profile());
+        let operands = Operands::of(&expr, Reached::Always, self.registry);
+        let skips = |(_, reached): &(_, Reached)| *reached == Reached::Never;
+        if operands.too_deep || !operands.found.iter().any(skips) {
+            self.text_uses(text, namespace, at, depth, uses);
+            return;
+        }
+        for (operand, _) in operands.found.iter().filter(|found| !skips(found)) {
+            self.text_uses(&expr_text(operand), namespace, at, depth, uses);
         }
     }
 
@@ -1523,6 +1550,11 @@ impl<'a> Guards<'a> {
         let config = self.analyser.lexer_config();
         for (form, literal) in self.references(text) {
             self.use_variable((&form, literal), namespace, at, uses);
+            // The key's own substitutions choose the element.
+            let key = form.split_once('(').filter(|_| !literal);
+            if let Some((_, key)) = key.filter(|_| !MAX_BRACKET_TEXT_DEPTH.exceeded(depth)) {
+                self.text_uses(key, namespace, at, depth + 1, uses);
+            }
         }
         for script in command_subst_texts_with_config(text, config) {
             self.script_uses(&script, namespace, at, depth + 1, uses);
@@ -1787,17 +1819,22 @@ impl<'a> Guards<'a> {
                 texts.len()
             } else if expression {
                 let first = expressions.first() == Some(&(index - 1));
-                let expr = crate::parse_expr_for_profile(text, self.registry.profile());
-                let walk = Substituted {
-                    config,
-                    policy: FoldPolicy::from_registry(self.registry),
-                };
                 let runs = if first || always.contains(&(index - 1)) {
                     Reached::Always
                 } else {
                     Reached::Maybe
                 };
-                walk.visit(&expr, runs, false, 0, &mut reached);
+                let expr = crate::parse_expr_for_profile(text, self.registry.profile());
+                for (operand, runs) in Operands::of(&expr, runs, self.registry).found {
+                    let text = match operand {
+                        ExprNode::Command { text, .. } => Some(text.as_str()),
+                        ExprNode::String { text, .. } => quoted_string_body(text),
+                        _ => None,
+                    };
+                    let texts =
+                        text.map_or_default(|text| command_subst_texts_with_config(text, config));
+                    reached.extend(texts.into_iter().map(|text| (text, runs)));
+                }
                 0
             } else {
                 usize::from((1..index).all(|index| self.name_word(command, index).1))
@@ -2087,24 +2124,37 @@ enum Reached {
     Never,
 }
 
-/// Finds the bracketed scripts of an expression.
-struct Substituted {
-    config: LexerConfig,
+/// The operands of an expression that are not operations, in the order they
+/// are written.
+struct Operands<'e> {
+    found: Vec<(&'e ExprNode, Reached)>,
     policy: FoldPolicy,
+    /// Some are missing: they are nested too deep.
+    too_deep: bool,
 }
 
-impl Substituted {
-    /// Add the scripts of `expr`, itself `reached`, in the order they are
-    /// written. Answers its truth if that is `wanted` and constant.
+impl<'e> Operands<'e> {
+    /// Those of `expr`, itself `reached`.
+    fn of(expr: &'e ExprNode, reached: Reached, registry: &CommandRegistry) -> Self {
+        let mut operands = Self {
+            found: Vec::new(),
+            policy: FoldPolicy::from_registry(registry),
+            too_deep: false,
+        };
+        operands.visit(expr, reached, false, 0);
+        operands
+    }
+
+    /// Answers the truth of `expr` if that is `wanted` and constant.
     fn visit(
-        &self,
-        expr: &ExprNode,
+        &mut self,
+        expr: &'e ExprNode,
         reached: Reached,
         wanted: bool,
         depth: u32,
-        scripts: &mut Vec<(String, Reached)>,
     ) -> Option<bool> {
         if MAX_EXPR_NODE_DEPTH.exceeded(depth) {
+            self.too_deep = true;
             return None;
         }
         // An operand is evaluated if `chosen`, or perhaps if that is unknown.
@@ -2114,9 +2164,8 @@ impl Substituted {
             None if reached == Reached::Never => Reached::Never,
             None => Reached::Maybe,
         };
-        let mut operand = |expr: &ExprNode, reached, wanted| {
-            self.visit(expr, reached, wanted, depth + 1, scripts)
-        };
+        let mut operand =
+            |expr: &'e ExprNode, reached, wanted| self.visit(expr, reached, wanted, depth + 1);
         match expr {
             ExprNode::Unary {
                 op: UnaryOp::Not | UnaryOp::WordNot,
@@ -2154,17 +2203,7 @@ impl Substituted {
                     operand(arg, reached, false);
                 }
             }
-            ExprNode::Command { text, .. } => {
-                let texts = command_subst_texts_with_config(text, self.config);
-                scripts.extend(texts.into_iter().map(|text| (text, reached)));
-            }
-            ExprNode::String { text, .. } => {
-                if let Some(body) = quoted_string_body(text) {
-                    let texts = command_subst_texts_with_config(body, self.config);
-                    scripts.extend(texts.into_iter().map(|text| (text, reached)));
-                }
-            }
-            _ => {}
+            _ => self.found.push((expr, reached)),
         }
         wanted
             .then(|| constant_condition(expr, self.policy))
