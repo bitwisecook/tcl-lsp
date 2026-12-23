@@ -1394,7 +1394,7 @@ impl CfgBuilder<'_> {
     /// 9.0 dropped a live 8.x handler — found in review). Which handler a
     /// completion reaches, which can never run and which scripts a `-` handler
     /// shares are the chain's answers; nothing here reads the list again.
-    fn handler_chain(&self, handlers: &[crate::ir::TryHandler]) -> HandlerChain {
+    pub(super) fn handler_chain(&self, handlers: &[crate::ir::TryHandler]) -> HandlerChain {
         HandlerChain::new(
             handlers.iter().map(|handler| HandlerLink {
                 matches: handler.kind,
