@@ -776,6 +776,16 @@ fn sink_rhs_clobbered_by_decision(
         .any(|body| script_redefines_sink_read(body, sink, 0, names, registry))
 }
 
+/// The names `text` spells other than as `$name` or `${name}`, which only
+/// read.
+fn named_without_dollar(text: &str) -> impl Iterator<Item = &str> {
+    let in_name = |c: char| c.is_alphanumeric() || c == '_' || c == ':';
+    text.split(move |c| !in_name(c)).filter(move |name| {
+        let before = &text[..name.as_ptr() as usize - text.as_ptr() as usize];
+        !name.is_empty() && !before.ends_with('$') && !before.ends_with("${")
+    })
+}
+
 /// Whether `sink` reads `name`, or an element of it: `[array set a …]` writes
 /// `a` whole, and `set x $a(k)` reads one element.
 fn sink_reads_variable(
@@ -875,7 +885,7 @@ fn stmt_redefines_sink_read(
     }
     // A substitution writes too: `set y [incr c]`, or a nested header's
     // `[set c 9]` (#3087). A word that could be a script it runs
-    // (`[eval {set c 9}]`) counts when it mentions a variable `sink` reads.
+    // (`[eval {set c 9}]`) counts when it names a variable `sink` reads.
     let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
     let writes =
         crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry);
@@ -888,8 +898,8 @@ fn stmt_redefines_sink_read(
             .flatten()
             .filter_map(crate::ir_helpers::CommandWord::literal)
             .filter(|word| word.contains(char::is_whitespace))
-            .flat_map(|word| word.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == ':')))
-            .any(|name| !name.is_empty() && read(name))
+            .flat_map(named_without_dollar)
+            .any(read)
     {
         return true;
     }

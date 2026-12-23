@@ -523,6 +523,7 @@ fn a_store_does_not_sink_past_a_write_in_a_nested_substitution() {
         "set N $c; if {$c} {if {$c > 2} {puts $N}}",
         "set N $c; if {$c} {if {[string length $c] > 0} {puts $N}}",
         "set N $c; if {$c} {set y [incr z]; if {$c > 2} {puts $N}}",
+        "set N $c; if {$c} {if {$c > 2} {puts $N; puts [expr {1 + $c}]}}",
     ];
     let programs: Vec<String> = kept
         .iter()
