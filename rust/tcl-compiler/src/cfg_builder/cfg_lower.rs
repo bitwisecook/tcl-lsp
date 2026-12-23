@@ -503,23 +503,19 @@ impl CfgBuilder<'_> {
         );
         if let Some(step_tail) = step_tail {
             if rotate {
-                self.block_mut(&header).terminator = Some(Terminator::Branch {
-                    condition: literal_true_expr(),
-                    true_target: body_id,
-                    false_target: end_id,
-                    span: None,
-                    condition_base: None,
-                });
-                // A step that always jumps never tests the condition again.
-                self.block_mut(&step_tail)
+                let test = self
+                    .block_mut(&header)
                     .terminator
-                    .get_or_insert_with(|| Terminator::Branch {
-                        condition: condition.clone(),
+                    .replace(Terminator::Branch {
+                        condition: literal_true_expr(),
                         true_target: body_id,
                         false_target: end_id,
-                        span: Some(*condition_span),
-                        condition_base: *condition_base,
+                        span: None,
+                        condition_base: None,
                     });
+                // A step that always jumps never tests the condition again.
+                let step_end = &mut self.block_mut(&step_tail).terminator;
+                *step_end = step_end.take().or(test);
             } else {
                 self.ensure_goto(&step_tail, &header, Some(*next_span));
             }
