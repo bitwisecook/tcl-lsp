@@ -1088,12 +1088,33 @@ pub fn vars_in_expr(
     expr.vars_with_grammar(grammar).into_iter().collect()
 }
 
-fn collect_ref_forms(text: &str, out: &mut Vec<(String, bool)>, config: LexerConfig) {
+/// Which text [`collect_ref_forms`] reads, and whether an array index's own
+/// reads are forms too.
+#[derive(Clone, Copy)]
+enum RefForms {
+    /// Command words, an index kept only as its element's suffix.
+    Script,
+    /// Command words inside a [`RefForms::Value`].
+    ValueScript,
+    /// A substituted word's text, where `{` groups nothing.
+    Value,
+}
+
+fn collect_ref_forms(
+    text: &str,
+    out: &mut Vec<(String, bool)>,
+    config: LexerConfig,
+    mode: RefForms,
+) {
     if text.is_empty() {
         return;
     }
     let source_map = SourceMap::new(text);
-    let Ok(tokens) = Lexer::with_config(text, config).tokenise_all() else {
+    let mut lexer = Lexer::with_config(text, config);
+    if matches!(mode, RefForms::Value) {
+        lexer = lexer.as_quoted_body();
+    }
+    let Ok(tokens) = lexer.tokenise_all() else {
         return;
     };
     for tok in &tokens {
@@ -1111,6 +1132,12 @@ fn collect_ref_forms(text: &str, out: &mut Vec<(String, bool)>, config: LexerCon
                 if !form.is_empty() {
                     out.push((form.to_owned(), braced));
                 }
+                if !braced
+                    && !matches!(mode, RefForms::Script)
+                    && let Some((_, index)) = crate::naming::split_element_ref(form)
+                {
+                    collect_ref_forms(index, out, config, RefForms::Value);
+                }
             }
             // `ExprSugar` is `JimTcl`'s `$(…)`. Its body is an *expression*
             // rather than a nested script, but either way the reference forms
@@ -1118,7 +1145,11 @@ fn collect_ref_forms(text: &str, out: &mut Vec<(String, bool)>, config: LexerCon
             TokenType::Cmd | TokenType::ExprSugar => {
                 let inner = source_map.token_text(*tok);
                 if !inner.is_empty() {
-                    collect_ref_forms(inner, out, config);
+                    let inner_mode = match mode {
+                        RefForms::Script => RefForms::Script,
+                        RefForms::Value | RefForms::ValueScript => RefForms::ValueScript,
+                    };
+                    collect_ref_forms(inner, out, config, inner_mode);
                 }
             }
             _ => {}
@@ -1158,7 +1189,26 @@ pub fn scan_var_ref_forms_braced_with_config(
     config: LexerConfig,
 ) -> Vec<(String, bool)> {
     let mut out = Vec::new();
-    collect_ref_forms(text, &mut out, config.nested().normalized());
+    collect_ref_forms(
+        text,
+        &mut out,
+        config.nested().normalized(),
+        RefForms::Script,
+    );
+    out
+}
+
+/// Every reference a substituted word reads, given its text without the
+/// quotes: [`scan_var_ref_forms_braced_with_config`]'s forms, and those in the
+/// index of each `$name(index)`.
+pub(crate) fn substituted_ref_forms(text: &str, config: LexerConfig) -> Vec<(String, bool)> {
+    let mut out = Vec::new();
+    collect_ref_forms(
+        text,
+        &mut out,
+        config.nested().normalized(),
+        RefForms::Value,
+    );
     out
 }
 
