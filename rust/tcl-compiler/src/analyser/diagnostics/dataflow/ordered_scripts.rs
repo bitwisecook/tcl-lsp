@@ -69,7 +69,11 @@ struct Facts {
 impl Facts {
     /// The spelling `name` is kept under.
     fn place<'n>(&self, name: &'n str) -> &'n str {
-        if self.root { root_spelling(name) } else { name }
+        if self.root {
+            crate::naming::root_variable_spelling(name)
+        } else {
+            name
+        }
     }
 
     fn widen_places(&mut self) {
@@ -652,14 +656,18 @@ impl Reads<'_> {
             return None;
         }
         // The expression may name a root variable either way.
-        let qualified =
-            |name: &String| (facts.root && !name.contains("::")).then(|| format!("::{name}"));
+        let twin = |name: &str| {
+            facts
+                .root
+                .then(|| crate::cell_reads::root_twin(name))
+                .flatten()
+        };
         let env = facts
             .values
             .iter()
             .flat_map(|(name, value)| {
                 std::iter::once(name.clone())
-                    .chain(qualified(name))
+                    .chain(twin(name))
                     .map(|name| (name, EnvValue::Str(value.clone())))
             })
             .collect();
@@ -2376,18 +2384,6 @@ fn globalless(name: &str) -> &str {
     name.strip_prefix("::").unwrap_or(name)
 }
 
-/// `name` as the root frame spells it without `::`, unless that names another
-/// variable.
-fn root_spelling(name: &str) -> &str {
-    let base = crate::naming::split_element_ref(name).map_or(name, |(base, _)| base);
-    let relative = base.trim_start_matches(':');
-    if base.starts_with("::") && !relative.is_empty() && !relative.contains("::") {
-        &name[base.len() - relative.len()..]
-    } else {
-        name
-    }
-}
-
 fn keep_first(
     first: &mut std::collections::HashMap<String, Span>,
     found: std::collections::HashMap<String, Span>,
@@ -2424,7 +2420,7 @@ fn prior_script_writes(
                 !statement.defs.keys().any(|&symbol| {
                     let written = fu.ssa.var_name(symbol);
                     let written = if fu.cfg.root_frame {
-                        root_spelling(written)
+                        crate::naming::root_variable_spelling(written)
                     } else {
                         written
                     };
