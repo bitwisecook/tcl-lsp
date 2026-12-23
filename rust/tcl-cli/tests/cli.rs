@@ -5700,6 +5700,10 @@ fn irules_opt_keeps_a_proc_called_in_an_argument_substitution_3010() {
 /// operand an event evaluates (#3167). A braced word runs nothing.
 #[test]
 fn irules_opt_keeps_a_proc_called_from_any_evaluated_word_3167() {
+    let opt = |source: &str| {
+        let args = ["opt", "--dialect", "f5-irules", "--source", source];
+        String::from_utf8(run_tcl(&args)).expect("utf-8 output")
+    };
     let source =
         |body: &str| format!("proc p {{}} {{ return 1 }}\nwhen HTTP_REQUEST {{\n    {body}\n}}\n");
     for body in [
