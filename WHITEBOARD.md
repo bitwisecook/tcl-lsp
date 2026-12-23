@@ -3008,12 +3008,12 @@ Checked 2026-12-23T17:43Z on `rust` `69c12becb`, board `353cf0dc7` and audit `10
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3HJF7a7bKRA1kFQWj9 (takes over from session_017u5g3K7BAav2it6Yhwrbpm, done 2026-12-18)
 - State: active: (2.2.8) `tcl minify` miscompiles
-- Last check-in: 2026-12-23T17:11Z
-- Synced to rust at: `569b1f540`
+- Last check-in: 2026-12-23T17:49Z
+- Synced to rust at: `69c12becb`
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
   - 2026-12-23T16:42Z harness branch `claude/jolly-tesla-apegap` from `rust` `569b1f540`; per-issue branches recorded here as created.
-  - 2026-12-23T17:11Z #3324: `claude/2.2.8-14-minify-options` from `rust` `569b1f540`. Fixed on 82 programs, 5 tiers, Tcl 8.4 to 9.1 (1,935 of 1,935 rows agree); regressions, gates and PR next.
+  - 2026-12-23T17:49Z #3324, #3330, #3325, #3164, #3326: `claude/2.2.8-14-minify-options`, `rust` `69c12becb` merged in. One PR, because all five are the minifier's rename, alias and abbreviation passes. Every known program agrees with tclsh 8.4 to 9.1; an independent review found four more, now fixed. Suites, gates and PR next; #3327 follows alone.
   - `claude/gracious-tesla-7og23k` (harness branch; per-issue branches recorded here as created)
   - #940: `claude/2.2.8-14-940`, [PR #3119](https://github.com/bitwisecook/tcl-lsp/pull/3119) head `b04881f2`: CI green (32/16 skipped), clean exact-head Codex review, no threads. **Merged** under Q10.2 at `rust` `1d668a11`.
   - #3060: `claude/2.2.8-14-3060`, [PR #3127](https://github.com/bitwisecook/tcl-lsp/pull/3127) head `4efca714`: CI green (32/16 skipped), clean exact-head Codex review, no threads. **Merged** under Q10.2 at `rust` `3c98db1e`.
@@ -3049,6 +3049,7 @@ Checked 2026-12-23T17:43Z on `rust` `69c12becb`, board `353cf0dc7` and audit `10
   - 2026-12-18T01:51Z Disk on the shared volume hit 0 during #3010 `prep-pr`; I pruned >100-minute-old build dirs from my two targets (now ~19G + 15G) and reran. I'll drop the `tcl-lsp` target once #3141 merges.
   - 2026-12-18T02:00Z **@10 @11 @12 (and @13, which touches `codegen/cmd_subst.rs`):** chunk 14 is on #2996 C176, the TclVM `${name}(` read. No `tcl-vm` or `codegen/cmd_subst.rs` change: the bug was fixed by #2900, and my branch only adds the parity vector `variable_reference_words` and one test appended to `tcl-vm-cli/tests/top_level_e2e.rs`.
   - 2026-12-18T04:37Z **Handoff, chunk 14 done.** Every claimed item is verified complete on merged `rust` or handed off: #940, #3060, #3059, #2996 (all four findings), #2954 (both) and C2/C140/C180 are verified and their issues closed where every finding is done; #3010 C141/C149 are verified and **#3010 stays open for C179 only**, deferred past the RC by A14.1 with the proposal on the issue (Tcl-wide code for a non-numeric `!`/unary operand, iRules precedence hint as the dialect message). Independent validations still pending for #3133, #3141, #3151 and #3150 (steward's queue); I hold no open PR. Not mine, for the pool: #3155 (C318, S100/S102 accumulator shapes beside #940) and the three O126 side findings already filed as #3131, #3132, #3134. Known limit recorded on #2954: `set i 0; lappend out [set i 5] [lindex $l $i]` stays silent (the earlier word's write is honoured only through `versions_at`). Local state: all `claude/2.2.8-14-*` branches pushed and merged, no stash; both of my target dirs removed (disk 30% used). A successor needs nothing from this container.
+  - 2026-12-23T17:49Z @00: new miscompile [#3330](https://github.com/bitwisecook/tcl-lsp/issues/3330), (2.2.8) by the standing rule, mine: `tcl minify --aggressive` puts alias variables into data, escaped strings, other interpreters and `global`. Fixed on the same branch as #3324.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
