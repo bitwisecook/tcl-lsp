@@ -25,6 +25,7 @@
 //! from the document, through the variables and procedures their values use.
 //! A guard that says nothing about the variable leaves the read alone.
 
+use std::borrow::Cow;
 use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
@@ -32,6 +33,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::clause_grammar::{ClauseTiming, LoopPhase};
 use tcl_registry::spec::{CaseListSpec, CommandSpec};
+use tcl_registry::substitution::SubstitutionKinds;
 use tcl_registry::symbol_def::DefinedSymbolKind;
 use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
@@ -397,15 +399,16 @@ impl<'a> Guards<'a> {
         }
         let mut uses = Uses::default();
         self.text_uses(text, &namespace, at, 0, &mut uses);
+        let at_use = if self.is_deferred(at) { u32::MAX } else { at };
         // `-constraints $c` is guarded by whatever constraints `c` may name.
         for variable in &uses.names.clone() {
-            for word in self.constraints_in(variable) {
+            for word in self.constraints_in(variable, at_use) {
                 if self.constraint(&word, holds, name, at) == Says::MayBeSet {
                     return Says::MayBeSet;
                 }
             }
         }
-        let rests_on = self.closure(vec![(Rc::new(uses), u32::MAX)], None);
+        let rests_on = self.closure(vec![(Rc::new(uses), at_use)], None);
         if rests_on.concern(name) {
             Says::MayBeSet
         } else {
@@ -688,11 +691,13 @@ impl<'a> Guards<'a> {
         uses
     }
 
-    /// The constraints a command that sets `variable` spells.
-    fn constraints_in(&self, variable: &str) -> Vec<String> {
+    /// The constraints a command spells whose value `variable` may hold at
+    /// `at`.
+    fn constraints_in(&self, variable: &str, at: u32) -> Vec<String> {
         let index = self.index();
-        let words = index.writers(variable).flat_map(|id| self.words_of(id));
-        words
+        let writers = self.writers_before(variable, at).into_iter();
+        writers
+            .flat_map(|id| self.words_of(id))
             .filter(|word| index.constraints.contains_key(word))
             .collect()
     }
@@ -946,9 +951,9 @@ impl<'a> Guards<'a> {
                 .contains(Traits::CURRENT_FRAME_INTROSPECTION);
         let inner = self.inner_namespace(namespace, head, &args);
         let evaluated = self.evaluated(spec, head, &args);
-        let lambdas = self
-            .registry
-            .arg_indices_for_role(head, &args, ArgRole::LambdaLiteral);
+        let substituted = spec.and_then(|_| self.registry.substitutions_performed(head, &args));
+        let role = |role| self.registry.arg_indices_for_role(head, &args, role);
+        let lambdas = role(ArgRole::LambdaLiteral);
         let never = self.never_run(spec, head, &args);
         let list = spec.and_then(|_| self.case_list(head, &args));
         let rules = WordValueRules::of_profile(self.registry.profile());
@@ -999,6 +1004,8 @@ impl<'a> Guards<'a> {
                 }
             } else if spec.is_some() && braced && lambdas.contains(&(index - 1)) {
                 self.lambda_uses(text, at, depth + 1, uses);
+            } else if let Some(kinds) = substituted.filter(|_| braced) {
+                self.template_uses(text, kinds, (namespace, at), depth, uses);
             } else if !braced || evaluated.contains(&(index - 1)) {
                 self.text_uses(text, namespace, at, depth, uses);
             }
@@ -1086,11 +1093,8 @@ impl<'a> Guards<'a> {
     /// The words of `head args` it evaluates though braces quote them, other
     /// than its scripts.
     fn evaluated(&self, spec: Option<&CommandSpec>, head: &str, args: &[&str]) -> Vec<usize> {
-        let Some(spec) = spec else {
+        if spec.is_none() {
             return Vec::new();
-        };
-        if spec.traits.contains(Traits::PERFORMS_SUBSTITUTION) {
-            return (0..args.len()).collect();
         }
         [ArgRole::Expr, ArgRole::CommandPrefix, ArgRole::OpaqueScript]
             .into_iter()
@@ -1178,6 +1182,35 @@ impl<'a> Guards<'a> {
         }
         uses.commands.extend(found.commands);
         uses.passed.extend(found.passed);
+    }
+
+    /// What a command that makes the substitutions `kinds` in `text` uses.
+    fn template_uses(
+        &self,
+        text: &str,
+        kinds: SubstitutionKinds,
+        (namespace, at): (&Rc<str>, u32),
+        depth: u32,
+        uses: &mut Uses,
+    ) {
+        let config = self.analyser.lexer_config();
+        let scripts = command_subst_texts_with_config(text, config);
+        if kinds.variables {
+            // Without command substitution, a bracket is only text.
+            let text = if kinds.commands {
+                Cow::Borrowed(text)
+            } else {
+                Cow::Owned(text.replace(['[', ']'], " "))
+            };
+            for form in scan_var_ref_forms_with_config(&text, config) {
+                self.use_name(&form, namespace, at, uses);
+            }
+        }
+        if kinds.commands {
+            for script in scripts {
+                self.script_uses(&script, namespace, at, depth + 1, uses);
+            }
+        }
     }
 
     /// What `text`, a word or an expression, uses by substituting.
@@ -1568,7 +1601,7 @@ impl Index {
             declared < at
                 && !self.by_variable.get(name).into_iter().flatten().any(|&id| {
                     let definer = &self.definers[id];
-                    definer.role == Role::Destroyer && definer.start() > declared
+                    definer.role == Role::Destroyer && (declared..at).contains(&definer.start())
                 })
         })
     }

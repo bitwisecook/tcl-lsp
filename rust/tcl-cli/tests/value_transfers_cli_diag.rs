@@ -2117,6 +2117,22 @@ fn guarded_after(setup: &str, warns: bool) -> (String, Vec<(u64, u64)>) {
 }
 
 #[test]
+fn w210_a_computed_constraint_names_what_reaches_the_test_3144() {
+    let source = |before: &str, after: &str| {
+        format!(
+            "package require tcltest\n\
+             ::tcltest::testConstraint c 1; ::tcltest::testConstraint hasx [info exists x]\n\
+             {before}\n::tcltest::test t d -constraints $g -body {{\nputs $x}}\n{after}\n"
+        )
+    };
+    check_w210(&[
+        (source("set g c", "set g hasx"), vec![(5, 6)]),
+        (source("set g hasx; set g c", ""), vec![(5, 6)]),
+        (source("set g hasx", "set g c"), vec![]),
+    ]);
+}
+
+#[test]
 fn w210_constraints_ignore_words_and_values_they_do_not_rest_on_3144() {
     let warns = [
         // A word of the command around it is not a variable.
@@ -2134,6 +2150,11 @@ fn w210_constraints_ignore_words_and_values_they_do_not_rest_on_3144() {
         "set msg [info exists x]; TC c [expr {![catch {expr 1} msg]}]",
         "foreach n {x y} {if {[info exists $n]} {puts $n}}; foreach n {1} {TC c $n}",
         "set x 1; TC c [info exists x]; catch {unset x}",
+        // A removal after the read changes nothing it read.
+        "set y [info exists ::x]; namespace eval n {variable y 1; TC c $y; unset y}",
+        // Text `subst` is told to leave alone.
+        "TC c [string equal [subst -novariables {$x}] {$x}]",
+        "TC c [string equal [subst -nocommands {[info exists x]}] {[info exists x]}]",
         // A computed name is another constraint's.
         "TC c 1; foreach v {x y} {TC has$v [info exists $v]}",
         "TC c 1; foreach v {x y} {TC $v [info exists $v]}",
@@ -2162,6 +2183,7 @@ fn w210_constraints_follow_other_constraints_wrappers_and_held_names_3144() {
         "set ok 1; foreach v {x y} {if {![info exists $v]} {set ok 0}}; TC c $ok",
         "proc has n {info exists ::$n}; TC c [has x]",
         "foreach {n v} {c x} {TC $n [info exists $v]}",
+        "TC c [subst -novariables {[info exists x]}]",
         // An arm named like a command.
         "proc have op {switch -- $op {set {info exists ::x} default {return 0}}}; TC c [have set]",
         "set y 0; switch -- set {set {set y [info exists x]}}; TC c $y",
