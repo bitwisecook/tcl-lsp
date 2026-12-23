@@ -1403,6 +1403,33 @@ fn reduce_binary(
         .or_else(|| reduce_logical(op, left, right, lit_left, lit_right, bool_context, numeric))
 }
 
+/// Whether both operands read one variable. An array element's `name` is its
+/// array's, so two elements are one only where they are written alike and the
+/// index runs no command, which may give another index each time.
+fn reads_one_variable(left: &ExprNode, right: &ExprNode) -> bool {
+    let (
+        ExprNode::Var {
+            text: left_text,
+            name: left_name,
+            ..
+        },
+        ExprNode::Var {
+            text: right_text,
+            name: right_name,
+            ..
+        },
+    ) = (left, right)
+    else {
+        return false;
+    };
+    left_name == right_name
+        && if left_text.contains('(') || right_text.contains('(') {
+            left_text == right_text && !left_text.contains('[')
+        } else {
+            true
+        }
+}
+
 /// `$x <cmp> $x` collapses to 0/1 when both sides are the same variable.
 ///
 /// Only fires for pure variable references because commands or literal
@@ -1417,10 +1444,7 @@ fn reduce_self_comparison(
     right: &ExprNode,
     numeric: NumericCtx<'_>,
 ) -> Option<ExprNode> {
-    let (ExprNode::Var { name: l, .. }, ExprNode::Var { name: r, .. }) = (left, right) else {
-        return None;
-    };
-    if l != r {
+    if !reads_one_variable(left, right) {
         return None;
     }
     let k = match op {

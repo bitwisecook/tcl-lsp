@@ -36,6 +36,14 @@ pub fn is_qualified(name: &[u8]) -> bool {
     name.windows(2).any(|w| w == b"::")
 }
 
+/// Whether `var` names a namespace variable: a rooted (`::counter`) or
+/// relative (`a::b`) qualified name, which every other scope can see and
+/// write. An array index is not part of the name (`y(a::b)` is the local `y`).
+#[must_use]
+pub fn names_namespace_variable(var: &str) -> bool {
+    is_qualified(normalise_var_name(var).as_bytes())
+}
+
 /// The TextMate-compatible variable-name body used by the generated editor
 /// grammars. A namespace separator is a run of *two or more* colons, matching
 /// [`qualifier_segments`] exactly; keeping the rendered fragment beside the
@@ -1276,6 +1284,26 @@ pub fn split_element_ref_bytes(name: &[u8]) -> Option<(&[u8], &[u8])> {
     Some((&name[..open], &name[open + 1..name.len() - 1]))
 }
 
+/// [`split_element_ref`] of a name word that still substitutes, as written.
+///
+/// Tcl finds the `(` and the final `)` among the word's plain characters. One
+/// written with a backslash belongs to a substitution, so the word's halves
+/// are known only once the whole word is built.
+///
+/// ```
+/// use tcl_syntax::naming::split_written_element_ref;
+/// assert_eq!(split_written_element_ref("a($i)"), Some(("a", "$i")));
+/// assert_eq!(split_written_element_ref(r"a\($i)"), None);
+/// assert_eq!(split_written_element_ref(r"a($i\)"), None);
+/// assert_eq!(split_written_element_ref(r"a\\($i)"), Some((r"a\\", "$i")));
+/// ```
+#[must_use]
+pub fn split_written_element_ref(word: &str) -> Option<(&str, &str)> {
+    let escapes_next =
+        |text: &str| text.bytes().rev().take_while(|byte| *byte == b'\\').count() % 2 == 1;
+    split_element_ref(word).filter(|(array, key)| !escapes_next(array) && !escapes_next(key))
+}
+
 /// The key of an array element in a variable-name word as written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ElementKey<'a> {
@@ -1733,6 +1761,16 @@ pub mod conformance {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_relative_qualified_name_is_a_namespace_variable_3169() {
+        for name in ["ns::n", "::n", "::ns::n", "$ns::n", "ns::a(k)"] {
+            assert!(names_namespace_variable(name), "{name}");
+        }
+        for name in ["n", "a(ns::k)", "a:b"] {
+            assert!(!names_namespace_variable(name), "{name}");
+        }
+    }
+
     #[test]
     fn a_computed_key_leaves_a_bareword_array_fixed() {
         use super::{ElementKey, element_key};
