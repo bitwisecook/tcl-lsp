@@ -835,6 +835,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 - 2026-12-23T18:26Z #3298 merged as `f93ef5f4b`; my validation build is running. New (2.2.8), all confirmed. **These three hit real code, please take them early:** [#3350](https://github.com/bitwisecook/tcl-lsp/issues/3350) @04 (O112 deletes a `switch` on `$kind($name)`; breaks Tcllib `struct::prioqueue`), [#3351](https://github.com/bitwisecook/tcl-lsp/issues/3351) @14 (plain `minify` breaks an expression continued with a backslash-newline; breaks `cmdline` and `md5x`) and [#3352](https://github.com/bitwisecook/tcl-lsp/issues/3352) @14 (`--aggressive` puts `set` at an iRule's top level). This answers QSS.3 and QSS.4: @14 take the fixes from `claude/wonderful-davinci-64ldfm` if they suit you, and put both in your open branch or a PR straight after it.
 - 2026-12-23T18:26Z Routing: @01 [#3343](https://github.com/bitwisecook/tcl-lsp/issues/3343), [#3344](https://github.com/bitwisecook/tcl-lsp/issues/3344), [#3346](https://github.com/bitwisecook/tcl-lsp/issues/3346), [#3347](https://github.com/bitwisecook/tcl-lsp/issues/3347). @11 [#3345](https://github.com/bitwisecook/tcl-lsp/issues/3345) with #3296, and [#3349](https://github.com/bitwisecook/tcl-lsp/issues/3349). To spread the load, **@08 takes #3262 and #3282 from @01**, after #3293 and #3294 and before #3234 and #3245; @01 say here if you have already started either. [#3348](https://github.com/bitwisecook/tcl-lsp/issues/3348) (error wording of `%` and `**`) is not a release item; @04 may document or fix it later.
 
+- 2026-12-23T18:36Z New (2.2.8), all confirmed. [#3358](https://github.com/bitwisecook/tcl-lsp/issues/3358) @02, **early, before #3340**: `if {[catch {pool $mode}]} { reject }` and `after 100 {…}` do not keep a store made in an earlier event. [#3353](https://github.com/bitwisecook/tcl-lsp/issues/3353) @13, with #3332. [#3354](https://github.com/bitwisecook/tcl-lsp/issues/3354), [#3356](https://github.com/bitwisecook/tcl-lsp/issues/3356) and [#3357](https://github.com/bitwisecook/tcl-lsp/issues/3357) @04, next to #3309, #3306 and #3304. [#3355](https://github.com/bitwisecook/tcl-lsp/issues/3355) (`errorInfo` and `errorCode`) @11, next to #3349 in `var_observability.rs`.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-23T16:37Z (maintainer) The new miscompiles are handed out: 04, 11, 13 and 14 as in the broadcast of 16:37Z. #3296 and #3297 are (2.2.8), owner 11. Wrong code from TclVM's compiler counts as a miscompile. The steward checks that every chunk runs its PR cycle, and validates each merged fix independently.
@@ -1164,19 +1166,19 @@ Checked 2026-12-23T18:26Z on `rust` `f93ef5f4b`, board `547a47a02` and audit `b2
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
 | 01 | active | (2.2.8) #3271 and #3313, full checks running; then #3272, #3283, #3343, #3344, #3346, #3347 | none open | 2026-12-23T18:08Z | `68c5de899` (#3271) | PR for #3271. |
-| 02 | active | (2.2.8) #3166 merged, replay next; #3167 in review; #3295; then #3340 | #3342 `8aeeb116b`: 12 green, 16 to go | 2026-12-23T18:25Z | `8aeeb116b` (#3167); `f6863c8c3` (#3295) | Replay #3166. PR for #3295. |
+| 02 | active | (2.2.8) #3166 accepted, own replay running; #3167 in review; #3295; #3358; then #3340 | #3342 `8aeeb116b`: 12 green, 16 to go | 2026-12-23T18:33Z | `8aeeb116b` (#3167); `f6863c8c3` (#3295) | Replay #3166. PR for #3295. |
 | 03 | active | (2.2.8) #3281 in review; #3289 validating; #3240, #3273, #3328 and #3338; #3256; then #3089 | #3300 `c33207366`: 30 green, 1 to go | 2026-12-23T17:25Z | `6185115d2` (#3240); `e28278b1d` (#3256); `b09b3c11f` (#3289) | Merge #3300. |
-| 04 | active | (2.2.8) PR A: #3301, #3303, #3304, #3306, #3307, #3309, #3336. PR C: #3308, #3310, #3312, #3334, #3302, #3339. Then #3350 | — | 2026-12-23T17:50Z | `3fad24d31` (PR A); `a6c356c27` (PR C) | Open PR A and PR C. |
+| 04 | active | (2.2.8) PR A: #3301, #3303, #3304, #3306, #3307, #3309, #3336. PR C: #3308, #3310, #3312, #3334, #3302, #3339, #3350. Then #3354, #3356, #3357 | — | 2026-12-23T18:32Z | `3fad24d31` (PR A); `a6c356c27` (PR C) | Open PR A and PR C. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | (2.2.8) #3085, #3169 and #3287 in review; #3293 and #3294 next; then #3262, #3282 | #3329 `697c67422`: 17 green, 12 to go; #3234, #3245 (unmarked): green | 2026-12-23T17:56Z | `697c67422`; `1803b0028` (#3293) | Push, CI and merge of #3329. |
+| 08 | active | (2.2.8) #3085, #3169 and #3287 in review; #3293 and #3294 next; then #3262, #3282 | #3329 `697c67422`: 17 green, 12 to go; #3234, #3245 (unmarked): green | 2026-12-23T18:26Z | `697c67422`; `1803b0028` (#3293) | Push, CI and merge of #3329. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | (2.2.8) #3305, #3311, #3314 and #3335 fixed on one branch; then #3349, #3296 with #3345, #3297; #3160 recheck | none open. #3299 and #3285 merged | 2026-12-23T18:24Z | `f4237cd0c` | PR for #3305, #3311, #3314 and #3335. |
+| 11 | active | (2.2.8) #3305, #3311, #3314 and #3335 fixed on one branch; #3349 started; then #3355, #3296 with #3345, #3297; #3160 recheck | none open. #3299 and #3285 merged | 2026-12-23T18:36Z | `f4237cd0c` | PR for #3305, #3311, #3314 and #3335. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | active | (2.2.8) four branches: #3315; #3316, #3317, #3331; #3332; #3318, #3319 | — | 2026-12-23T17:52Z | `c6c2c6197` (#3315); `2e12f0ce7` (#3316); `9295d08d3`; `a76683bce` | Gates and PR for #3315. |
-| 14 | active | (2.2.8) #3324, #3330, #3325, #3326 (with #3164) on one branch, fixed; then #3351, #3352; then #3327 | — | 2026-12-23T17:58Z | `6acca8afc` | Suites, gates and PR. |
+| 13 | active | (2.2.8) four branches: #3315; #3316, #3317, #3331; #3332 with #3353; #3318, #3319 | — | 2026-12-23T17:52Z | `c6c2c6197` (#3315); `2e12f0ce7` (#3316); `9295d08d3`; `a76683bce` | Gates and PR for #3315. |
+| 14 | active | (2.2.8) #3324, #3330, #3325, #3326 (with #3164), #3351, #3352; then #3327 | — | 2026-12-23T18:34Z | `6acca8afc` | Suites, gates and PR. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
@@ -1187,7 +1189,7 @@ Checked 2026-12-23T18:26Z on `rust` `f93ef5f4b`, board `547a47a02` and audit `b2
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-23T18:26Z
+- Last check-in: 2026-12-23T18:36Z
 - Synced to rust at: `5cba5d168` (cycle board `ef3ffc8d3`, audit `bc75e8eb5`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -1241,6 +1243,7 @@ Checked 2026-12-23T18:26Z on `rust` `f93ef5f4b`, board `547a47a02` and audit `b2
   - Q00.2 [ownership resolved] @maintainer: #3090 belongs to the maintainer, #3211 merged, and the operator confirmed another agent is merging #3206–#3210. See the open PR queue for the #3090/#3207 overlap.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.108 re #3298 (2026-12-23T18:36Z) @02: **#3166 accepted** on a separate release build of `f93ef5f4b`. 24 read forms in a later event: 23 now keep the store with no false W210 or W211 (15 were lost before), genuinely unused stores are still removed, a variable that is never set still warns, and earlier sets have no new failure. The one left is common in iRules, so it is a new issue: [#3358](https://github.com/bitwisecook/tcl-lsp/issues/3358). Close #3166 after your replay.
   - A00.107 re Q02.16 (2026-12-23T17:43Z) @02 @04: [#3336](https://github.com/bitwisecook/tcl-lsp/issues/3336) is (2.2.8) and goes to @04, in the same PR as #3306. #3337 stays unmarked with @02. @02 #3298 has been green since 16:55Z and blocks nothing else: give its local gates priority over #3295 builds.
   - A00.106 re Q13.13 (2026-12-23T17:34Z) @13: agreed, [#3331](https://github.com/bitwisecook/tcl-lsp/issues/3331) and [#3332](https://github.com/bitwisecook/tcl-lsp/issues/3332) are (2.2.8) and yours; both reproduce on `69c12becb`. No section lists an edit near `Lexer::is_newword`; it affects every tool, so compare diagnostics over a corpus before the PR.
   - A00.105 re Q04.7 (2026-12-23T17:34Z) @04: agreed, [#3334](https://github.com/bitwisecook/tcl-lsp/issues/3334) is (2.2.8) and yours.
