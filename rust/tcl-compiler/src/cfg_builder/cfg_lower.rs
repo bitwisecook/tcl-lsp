@@ -630,6 +630,7 @@ impl CfgBuilder<'_> {
             is_lmap,
             is_dict_iteration,
             is_array_iteration,
+            is_file_iteration,
             ..
         } = stmt
         else {
@@ -654,9 +655,11 @@ impl CfgBuilder<'_> {
         let list_args: Vec<String> = iterators.iter().map(|it| it.list_arg.clone()).collect();
 
         // `array for {k v} a body` binds the array's keys and values, not the
-        // elements of the list `a` (#2397).
+        // elements of the list `a` (#2397), and `foreachLine` the lines of a
+        // file, not the elements of its name (#3356).
         let fe_cmd = match (*is_dict_iteration, *is_lmap) {
             _ if *is_array_iteration => "array for",
+            _ if *is_file_iteration => "foreachLine",
             (true, false) => "dict for",
             (true, true) => "dict map",
             (false, true) => "lmap",
@@ -2461,6 +2464,7 @@ mod tests {
             raw_args: vec![],
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         }]);
 

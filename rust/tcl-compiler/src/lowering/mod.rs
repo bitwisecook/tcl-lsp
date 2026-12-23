@@ -3378,6 +3378,7 @@ impl<'r> Lowerer<'r> {
                 raw_args: args.to_vec(),
                 is_dict_iteration: false,
                 is_array_iteration: true,
+                is_file_iteration: false,
                 raw_tokens: Some(self.cmd_tokens(seg)),
             };
         }

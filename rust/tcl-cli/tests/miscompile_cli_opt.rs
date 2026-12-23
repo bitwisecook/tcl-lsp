@@ -583,3 +583,123 @@ fn an_operand_that_is_nan_keeps_its_error() {
         ],
     );
 }
+
+/// #3354: a folded build chain writes its name as one word.
+#[test]
+fn a_folded_chain_quotes_its_name() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc f {} {set {my var} 1; append {my var} 2; puts ${my var}}\nf\n",
+                "12\n",
+                "",
+            ),
+            (
+                "proc f {} {set {my var} 1; lappend {my var} 3; puts ${my var}}\nf\n",
+                "1 3\n",
+                "",
+            ),
+            (
+                "proc f {} {set {a;b} 1; append {a;b} 2; puts ${a;b}}\nf\n",
+                "12\n",
+                "",
+            ),
+            (
+                "proc f {} {set {a$b} 1; append {a$b} 2; puts ${a$b}}\nf\n",
+                "12\n",
+                "",
+            ),
+            (
+                "proc f {} {set \"my var\" 1; append \"my var\" 2; puts ${my var}}\nf\n",
+                "12\n",
+                "",
+            ),
+            (
+                "proc f {} {set my\\ var 1; append my\\ var 2; puts ${my var}}\nf\n",
+                "12\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3357: a quoted `expr` that calls a function is not its own text.
+#[test]
+fn a_quoted_math_call_is_evaluated() {
+    assert_rewrites(
+        "8.6",
+        &[
+            (
+                "namespace eval tcl::mathfunc {proc sum3 {a b c} {expr {$a+$b+$c}}}\nputs [expr \"sum3(1,2,3)\"]\n",
+                "6\n",
+                "",
+            ),
+            (
+                "puts [catch {expr \"nofunc(1)\"} m]:$m\n",
+                "1:invalid command name \"tcl::mathfunc::nofunc\"\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3367: `[expr $c]` evaluates the text of `c`.
+#[test]
+fn an_unbraced_expr_keeps_its_second_reading() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc p {c} {if {[expr $c]} {puts yes} else {puts no}}\np {1==1}\n",
+                "yes\n",
+                "",
+            ),
+            (
+                "proc p {c} {puts [expr {[expr $c]}]}\np {1==1}\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc p {c} {puts [expr {[expr \"$c\"]}]; puts [expr {[expr $c + 1]}]}\np {1*2}\n",
+                "2\n3\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3356: `foreachLine` reads lines from the file it names.
+#[test]
+fn a_line_loop_does_not_iterate_the_file_name() {
+    assert_rewrites(
+        "9.0",
+        &[
+            (
+                "set h [open one.txt w]; puts $h hello; close $h\nproc g {} {foreachLine line one.txt {puts $line}}\ng\n",
+                "hello\n",
+                "",
+            ),
+            (
+                "set h [open one.txt w]; puts $h hello; close $h\nproc g {} {set line x; foreachLine line one.txt {append line 1; puts $line}; puts $line}\ng\n",
+                "hello1\n\n",
+                "",
+            ),
+            (
+                "set h [open one.txt w]; puts $h hello; close $h\nproc g {} {set line x; foreachLine line one.txt {}; puts $line}\ng\n",
+                "\n",
+                "",
+            ),
+            (
+                "set h [open one.txt w]; puts -nonewline $h \"\"; close $h\nproc g {} {set line x; foreachLine line one.txt {}; puts $line}\ng\n",
+                "\n",
+                "",
+            ),
+            (
+                "set h [open one.txt w]; puts $h \"a\\nb\"; close $h\nproc g {} {set n 0; foreachLine line one.txt {incr n; if {$line eq \"a\"} continue; break}; puts $n$line}\ng\n",
+                "2b\n",
+                "",
+            ),
+        ],
+    );
+}

@@ -750,6 +750,7 @@ impl Lowerer<'_> {
             raw_args: args.to_vec(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: Some(cmd_tokens),
         }
     }
@@ -771,10 +772,8 @@ impl Lowerer<'_> {
     /// semantics of `foreachLine` are different: it reads lines from
     /// a file rather than iterating a Tcl list.
     ///
-    /// **Downstream codegen / runtime-emission consumers MUST NOT
-    /// treat this IR as a real list-iteration `foreach`.**  A codegen
-    /// consumer must detect `raw_args[0] == "foreachLine"` (or
-    /// equivalent) before treating this as a list iteration.
+    /// `is_file_iteration` records that: `list_arg` is the file's name, not a
+    /// list to read values from, and codegen calls the command.
     pub(super) fn lower_foreach_line(
         &mut self,
         seg: &SegmentedCommand,
@@ -799,13 +798,6 @@ impl Lowerer<'_> {
             return self.barrier(seg, "foreachLine with dynamic body");
         }
 
-        // Single iterator binding the loop variable.  `list_arg`
-        // semantically carries "the iteration source" — for plain
-        // `foreach` that's the list; for `foreachLine` it's the
-        // filename (the runtime reads lines from it).  Downstream
-        // dataflow doesn't care: the lattice-propagation matters,
-        // not the literal value.  See the type-level doc-comment
-        // above for the runtime-semantics caveat.
         let cmd_tokens = self.cmd_tokens(seg);
         let Some(vars) = parse_var_list_names(&args[0], WordValueRules::from_config(&self.config))
         else {
@@ -828,6 +820,7 @@ impl Lowerer<'_> {
             raw_args: args.to_vec(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: true,
             raw_tokens: Some(cmd_tokens),
         }
     }
@@ -1381,6 +1374,7 @@ impl Lowerer<'_> {
                     raw_args: args.to_vec(),
                     is_dict_iteration: true,
                     is_array_iteration: false,
+                    is_file_iteration: false,
                     raw_tokens: Some(self.cmd_tokens(seg)),
                 }
             }

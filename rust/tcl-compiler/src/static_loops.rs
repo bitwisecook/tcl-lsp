@@ -942,6 +942,7 @@ fn loop_words(stmt: &Statement) -> Result<(LoweringHookId, Vec<(String, bool)>),
             raw_args,
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             ..
         } => {
             let mut words: Vec<(String, bool)> = Vec::new();

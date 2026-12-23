@@ -81,6 +81,7 @@ use crate::ssa::SsaStatement;
 
 use super::helpers::literals::render_static_string_word;
 use super::helpers::spans::{full_rewrite_span, statement_delete_rewrite_range};
+use super::propagation::render_propagation_word;
 use super::{Optimisation, PassContext};
 
 /// Run the chain-fold pass over the whole compilation unit.
@@ -483,6 +484,10 @@ fn classify_write(stmt: &Statement, chains: Chains<'_>) -> Option<Write> {
             // Value words are argv index `vararg + 1 ..` (argv[0] is the
             // command, argv[1] is the variable).
             let var_word = args.first()?.clone();
+            // The name is written again, from its value.
+            if tokens.argv_kinds.get(1) == Some(&TokenType::Esc) && var_word.contains('\\') {
+                return None;
+            }
             let var = normalise_var_name(&var_word).to_owned();
             let value_words = &args[1..];
             let mut values = Vec::with_capacity(value_words.len());
@@ -662,7 +667,7 @@ fn try_fold_chain_at(
         code,
         fold_msg,
         last_span,
-        format!("set {var_word} {rendered}"),
+        format!("set {} {rendered}", render_propagation_word(&var_word)),
     );
     fold.group = Some(group);
     ctx.report(fold);
