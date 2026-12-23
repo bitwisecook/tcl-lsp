@@ -2267,6 +2267,191 @@ set d {}; dict set d k {[x]}; dict append d k "\n"; show $d
 }
 
 #[test]
+fn a_math_function_operand_is_evaluated_only_when_reached() {
+    let script = r#"proc q {{r 1}} {puts called; return $r}
+proc lazy {x} {
+    puts [list [expr {int($x || [q])}] [expr {int(!$x && [q])}] [expr {int($x ? 5 : [q])}]]
+    puts [list [expr {round(1.5 + ($x || [q]))}] [expr {hypot(int($x || [q]), 0)}]]
+    if {int($x || [q])} {puts taken}
+    puts [expr {int([q 3]) + int("[q 4]")}]
+}
+proc depth {n} {return [expr {int($n == 0 ? 1 : [depth [expr {$n-1}]] + 1)}]}
+lazy 1
+puts [depth 3]
+set x 1
+puts [expr {int($x || [q])}]
+puts [list [catch {expr {int($x || [error no])}} m] $m [catch {expr {int(0 || [error no])}} m] $m]
+"#;
+    let expected = concat!(
+        "1 0 5\n",
+        "3 1.0\n",
+        "taken\n",
+        "called\n",
+        "called\n",
+        "7\n",
+        "4\n",
+        "1\n",
+        "0 1 1 no\n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_switch_keeps_its_result_when_an_arm_substitutes_a_catch() {
+    let script = r#"proc empty {} {foreach i {} {}; if {1} {}; switch -- 1 {a {puts [catch {} e]} default {set x 1}}}
+proc loop {} {foreach i {1 2} {set y $i}; if {1} {}; switch -- a {a {set z [string length [catch {} e]]} default {set x 1}}}
+proc late {} {foreach i {} {}; switch -- b {a {set x [catch {error no} e]} default {set x 2}}}
+puts <[empty]>[loop][late]
+"#;
+    let expected = concat!("<1>12\n",);
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn an_unset_switch_subject_logs_the_switch() {
+    let script = r#"proc jump {} {
+    foreach n 7 {switch -- $q {a {puts a} default {puts b}}}
+}
+proc table {} {
+    puts -nonewline {}
+    switch -- $q {a {puts a} b {puts b} c {puts c}}
+}
+proc element {} {switch -- $a(k) {a {puts a} default {puts b}}}
+proc body {} {
+    switch -- a {a {
+        puts $q
+    } default {puts b}}
+}
+foreach p {jump table element body} {catch $p; puts $errorInfo}
+"#;
+    let expected = concat!(
+        "can't read \"q\": no such variable\n",
+        "    while executing\n",
+        "\"switch -- $q {a {puts a} default {puts b}}\"\n",
+        "    (procedure \"jump\" line 2)\n",
+        "    invoked from within\n",
+        "\"jump\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+        "can't read \"q\": no such variable\n",
+        "    while executing\n",
+        "\"switch -- $q {a {puts a} b {puts b} c {puts c}}\"\n",
+        "    (procedure \"table\" line 3)\n",
+        "    invoked from within\n",
+        "\"table\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+        "can't read \"a(k)\": no such variable\n",
+        "    while executing\n",
+        "\"switch -- $a(k) {a {puts a} default {puts b}}\"\n",
+        "    (procedure \"element\" line 1)\n",
+        "    invoked from within\n",
+        "\"element\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+        "can't read \"q\": no such variable\n",
+        "    while executing\n",
+        "\"puts $q\"\n",
+        "    (procedure \"body\" line 3)\n",
+        "    invoked from within\n",
+        "\"body\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn name_words_are_built_once_whatever_they_escape_or_brace() {
+    let script = r#"proc x {} {puts RAN; return z}
+proc a1 {} {set i K; set a(K) 1; set r [incr a\($i)]; list $r [array names a] [info locals]}
+proc a2 {} {set i K; set r [incr a($i\)]; list $r [array names a]}
+proc a3 {} {set i K; set a\($i) 1; append a\($i) 2; lappend a\($i) 3; incr b\($i); list [array get a] [array get b] [lsort [info locals]]}
+proc a4 {} {set i K; set a($i\) 1; append a($i\) 2; lappend a($i\) 3; incr b($i\); list [array get a] [array get b] [lsort [info locals]]}
+proc a5 {} {set k K; set a(K) 1; unset a\($k); array names a}
+proc g1 {} {global {$k} \$j}
+proc g2 {} {global "a b"}
+proc g3 {} {upvar 0 q b\ c}
+proc g4 {} {set a 1; global b\tc}
+proc g5 {} {upvar 0 q "b\nc" r s}
+proc i1 {} {set n 5; eval {incr ::g({$i}) 1000; incr ::g({[x]}) $n}; incr ::g({$k}) $n; lsort [array names ::g]}
+proc s1 {} {set {a([x])} 2; return [set {a([x])}]}
+proc s2 {} {set i K; set {a($i)} 2; set q [set {a($i)}]; set q}
+proc s3 {} {set {::zq($k)} 4; set q [set {::zq($k)}]; return $q}
+proc f1 {} {foreach {b\x41 c} {1 2} {}; lsort [info locals]}
+proc f2 {} {foreach "b\\x41 \$c" {1 2} {}; lsort [info locals]}
+proc f3 {} {foreach {a\ b "c d" {$e}} {1 2 3} {}; lsort [info locals]}
+proc u1 {} {set o -nocomplain; catch {unset $o nosuch} m; set m}
+proc u2 {} {set v 1; catch {unset \-nocomplain nosuch v} m; list $m [info exists v]}
+proc u3 {} {set v 1; catch {unset -nocomplain \-- v} m; list $m [info exists v]}
+proc u4 {} {set o --; set v 1; catch {unset -nocomplain $o v} m; list $m [info exists v]}
+foreach p {a1 a2 a3 a4 a5 g1 g2 g3 g4 g5 i1 s1 s2 s3 f1 f2 f3 u1 u2 u3 u4} {puts "$p [catch $p m] <$m>"}
+set i K; set n 5
+incr g2({$i}) 1000; incr g2({[x]}) $n; puts [lsort [array names g2]]
+"#;
+    let expected = concat!(
+        "a1 0 <2 K {i a r}>\n",
+        "a2 0 <1 K>\n",
+        "a3 0 <{K {12 3}} {K 1} {a b i}>\n",
+        "a4 0 <{K {12 3}} {K 1} {a b i}>\n",
+        "a5 0 <>\n",
+        "g1 0 <>\n",
+        "g2 0 <>\n",
+        "g3 0 <>\n",
+        "g4 0 <>\n",
+        "g5 0 <>\n",
+        "i1 1 <can't read \"i\": no such variable>\n",
+        "s1 0 <2>\n",
+        "s2 0 <2>\n",
+        "s3 0 <4>\n",
+        "f1 0 <bA c>\n",
+        "f2 0 <{$c} bA>\n",
+        "f3 0 <{$e} {a b} {c d}>\n",
+        "u1 0 <>\n",
+        "u2 0 <{} 0>\n",
+        "u3 0 <{} 0>\n",
+        "u4 0 <{} 0>\n",
+        "RAN\n",
+        "{{K}} {{z}}\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn dict_for_decodes_its_variable_names() {
+    let script = r#"proc p {} {dict for {b\x41 c} {1 2} {}; lsort [info locals]}
+puts [p]
+"#;
+    let expected = concat!("bA c\n",);
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
 fn an_inline_catch_takes_loop_control_and_the_value_of_a_return() {
     let script = r#"proc show args {puts [join $args |]}
 proc statements {} {

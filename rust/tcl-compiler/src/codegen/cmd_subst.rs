@@ -33,6 +33,7 @@ use crate::word_subst::whole_word_command_site;
 
 use super::emitter::bytecoded::applicable_codegen_binding;
 use super::helpers::{SubstPart, parse_subst_template};
+use super::statements::has_unescaped_subst;
 use super::values::{is_qualified, parse_simple_var_ref, split_array_ref};
 use super::{CodegenCtx, INDEX_END, Op, Operand, bytecode_imm, end_relative_imm, str_class_id};
 
@@ -1865,10 +1866,19 @@ impl CodegenCtx<'_> {
                 self.emit_inline_info_exists(args);
             }
             Some((InlineCodegenHookId::Set, _))
+                if let [(name, true)] = args
+                    && !self.in_direct_command()
+                    && has_unescaped_subst(name)
+                    && let Some(target) = self.local_store_target(name, true) =>
+            {
+                self.used_inline_cmd_subst = true;
+                self.load_target(&target);
+            }
+            Some((InlineCodegenHookId::Set, _))
                 if matches!(args, [(name, braced)]
                     if !self.in_direct_command()
                         && !tcl_syntax::naming::word_is_dynamic(name, *braced)
-                        && !name.contains('\\')) =>
+                        && !name.contains(['\\', '$', '['])) =>
             {
                 // `TclCompileSetCmd`: the one-word form is a load.
                 self.used_inline_cmd_subst = true;
@@ -1953,13 +1963,26 @@ impl CodegenCtx<'_> {
     fn emit_inline_incr(&mut self, args: &[(String, bool)], name_site: Option<Span>) {
         let (var_name, braced) = &args[0];
         if let Some(target) = self.local_store_target(var_name, *braced) {
-            let amount = args.get(1);
-            self.emit_incr(
-                &target.name,
-                target.key_is_literal,
-                amount.map(|(text, _)| text.as_str()),
-                amount.is_some_and(|(_, braced)| *braced),
-            );
+            match args.get(1) {
+                Some((amount, braced)) if self.parse_int_operand(amount).is_none() => {
+                    let (var, op) = match split_array_ref(&target.name) {
+                        Some((base, _)) => {
+                            self.push_var_ref(&target.name, target.key_is_literal);
+                            (base, Op::INCR_ARRAY1)
+                        }
+                        None => (target.name.as_str(), Op::INCR_SCALAR1),
+                    };
+                    self.emit_cmd_subst_arg(amount, *braced);
+                    let slot = bytecode_imm(self.lvt.intern(var));
+                    self.emit_comment(op, vec![Operand::Imm(slot)], &format!("var \"{var}\""));
+                }
+                amount => self.emit_incr(
+                    &target.name,
+                    target.key_is_literal,
+                    amount.map(|(text, _)| text.as_str()),
+                    false,
+                ),
+            }
         } else {
             // A computed name may select a scalar or an array element. The
             // stack opcode resolves the cell from the evaluated word.
@@ -2687,7 +2710,14 @@ impl CodegenCtx<'_> {
                 vec![Operand::Imm(slot)],
                 &format!("var \"{}\"", rest[0].0),
             );
-        } else if (sub == "names" || sub == "size") && !rest.is_empty() {
+        } else if (sub == "names" || sub == "size")
+            && u16::try_from(rest.len()).is_ok_and(|count| {
+                self.registry
+                    .get("array")
+                    .and_then(|spec| spec.subcommand(sub))
+                    .is_some_and(|sub| sub.arity.accepts(count))
+            })
+        {
             let sc_end = self.fresh_label("subcmd_end");
             self.emit_comment(
                 Op::START_CMD,

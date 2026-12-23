@@ -96,11 +96,7 @@ type DictPathFrame = (StringPairs, String, Option<usize>);
 /// `rename`, rather than reconstructing `dict <subcommand>`.
 fn member_op(vm: &mut Vm, sub: &str, args: &[Value]) -> Completion<Value> {
     let invoked = vm
-        .pending
-        .ensemble_usage
-        .as_ref()
-        .and_then(|usage| usage.prefix(args))
-        .or_else(|| vm.invoked_name().map(str::to_owned))
+        .invoked_usage(args)
         .unwrap_or_else(|| format!("::tcl::dict::{sub}"));
     dict_op(vm, sub, args, &invoked)
 }

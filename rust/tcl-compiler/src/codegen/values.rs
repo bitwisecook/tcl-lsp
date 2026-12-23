@@ -822,7 +822,7 @@ impl CodegenCtx<'_> {
     /// ```
     ///
     /// So the halves are pushed separately — the resolved base verbatim, the
-    /// live key through the substituting path — and joined into the one word
+    /// live key as [`push_array_key`](Self::push_array_key) builds it — and joined into the one word
     /// the command takes. A fully resolved name (the scalar case, and any
     /// braced or escape-only target) is a single verbatim push as before.
     fn invoke_incr_fallback(
@@ -837,7 +837,7 @@ impl CodegenCtx<'_> {
             Some((base, elem)) if !key_is_literal => {
                 self.push_lit_exact(base);
                 self.push_lit_exact("(");
-                self.push_lit(elem);
+                self.push_array_key(elem);
                 self.push_lit_exact(")");
                 self.emit(Op::STR_CONCAT1, vec![Operand::Imm(4)]);
             }

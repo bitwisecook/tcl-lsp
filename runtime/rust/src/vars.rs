@@ -887,6 +887,16 @@ pub(crate) fn set_array_default(
     Ok(())
 }
 
+/// Whether the namespace a variable of this name would live in exists.
+pub(crate) fn parent_namespace_exists(
+    frames: &FrameStack,
+    ns: &Namespaces,
+    current_ns: NsId,
+    name: &[u8],
+) -> bool {
+    !matches!(resolve(frames, ns, current_ns, name), Resolved::NoNamespace)
+}
+
 /// Ensure `name` is an (possibly empty) array, creating an empty one if it is
 /// unset — `array set name {}` with an empty value list still materialises the
 /// array (C's `TclArraySet`). A scalar `name` errors `IsScalar`. Resolves

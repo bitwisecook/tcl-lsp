@@ -25,10 +25,11 @@
 use super::cmd_subst::{has_command_separator, is_pure_cmd_subst, parse_cmd_parts};
 use super::helpers::{SubstPart, parse_subst_template};
 use super::values::{is_qualified, needs_stk_var_ref, parse_simple_var_ref, split_array_ref};
-use super::{CodegenCtx, Op, Operand};
+use super::{CodegenCtx, Op, Operand, bytecode_imm};
 use crate::ir::{Statement, WordExpr};
 use crate::word_subst::whole_word_command_tokens;
 use tcl_registry::hooks::InlineCodegenHookId;
+use tcl_syntax::naming::split_written_element_ref;
 
 /// Tag used to identify `startCommand` instructions wrapping generic
 /// invokes so the peephole pass can selectively remove them.
@@ -113,6 +114,15 @@ impl CodegenCtx<'_> {
         deferred_end_label: Option<&str>,
     ) {
         if !stmt.is_executable_invocation() {
+            return;
+        }
+        // A definition point for analysis is no command: a boundary for it
+        // would part the command before it from its result `pop`.
+        if deferred_end_label.is_none()
+            && stmt
+                .synthetic_marker()
+                .is_some_and(|marker| marker != crate::ir::SyntheticMarker::EmptyClause)
+        {
             return;
         }
         // An empty `for` clause is blanked `nop`s inside the `for` command, not
@@ -274,7 +284,7 @@ impl CodegenCtx<'_> {
         if has_unescaped_subst(name) {
             // Live key: keep the key's source spelling so `push_array_key`
             // substitutes it, but resolve the escape-only base as Tcl does.
-            let name = match split_array_ref(name) {
+            let name = match split_written_element_ref(name) {
                 Some((base, elem)) => format!(
                     "{}({elem})",
                     tcl_lexer::backslash_subst_in(base, self.escapes)
@@ -300,13 +310,29 @@ impl CodegenCtx<'_> {
             return None;
         }
         if !braced && has_unescaped_subst(word) {
-            let (base, _) = split_array_ref(word)?;
+            let (base, _) = split_written_element_ref(word)?;
             if has_unescaped_subst(base) {
                 return None;
             }
         }
         let target = self.store_target(word, braced);
         (!is_qualified(&target.name)).then_some(target)
+    }
+
+    /// Load the compiled local `target` names.
+    pub(super) fn load_target(&mut self, target: &StoreTarget) {
+        match split_array_ref(&target.name) {
+            Some((base, _)) if target.key_is_literal => {
+                let slot = self.lvt.intern(base);
+                self.push_var_ref(&target.name, true);
+                self.emit_comment(
+                    Op::LOAD_ARRAY1,
+                    vec![Operand::Imm(bytecode_imm(slot))],
+                    &format!("var \"{base}\""),
+                );
+            }
+            _ => self.load_var(&target.name),
+        }
     }
 
     /// Emit `Statement::AssignConst` / `AssignValue` / `AssignExpr`
