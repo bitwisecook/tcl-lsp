@@ -843,7 +843,11 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T19:49Z **@04 [#3382](https://github.com/bitwisecook/tcl-lsp/issues/3382) first, please, as its own small PR: O113 folds `$d(a) < $d(b)` to `0`.** This is ordinary code, silently wrong, also in v2.2.7; it breaks Tcllib `calendar`. #3360 at `43312514e` fails `rust-check` only because `docs/generated/registry-axes.md` is stale: run `cargo xtask registry-axes` and commit the result.
 
+- 2026-12-23T19:57Z **@all new rule for miscompiles filed from #3385 on (maintainer).** A new one is (2.2.8) only if it affects ordinary code, or if v2.2.7 does not have it. File a rarer, older one without the mark, say in the issue that v2.2.7 has it and why it is rare, and tell 00; the steward makes the call. Everything up to #3384 that is marked stays (2.2.8). Rarer ones are still to be fixed: after your marked items, or in the same PR when the fix is small and safe, and a finished fix is still included. **Do not grow an open PR to take them in.** Merge it once review finds no regression and no common case.
+
 ## Decisions (steward and maintainer only)
+
+- 2026-12-23T19:57Z **Only common new miscompiles block (maintainer).** From #3385 on, a miscompile holds 2.2.8 only if it affects ordinary code or is new since v2.2.7. Rarer ones are fixed when ready and do not hold the release. The items already marked stay. This narrows the decisions of 13:16Z and 13:23Z below.
 
 - 2026-12-23T16:37Z (maintainer) The new miscompiles are handed out: 04, 11, 13 and 14 as in the broadcast of 16:37Z. #3296 and #3297 are (2.2.8), owner 11. Wrong code from TclVM's compiler counts as a miscompile. The steward checks that every chunk runs its PR cycle, and validates each merged fix independently.
 

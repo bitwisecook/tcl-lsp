@@ -201,7 +201,7 @@ Rules
 
 This is a restart. The chunk's original release issues, #2065, #973, #1956, #1655, #2914 and #2143, and the later ones in section 01, are finished or handed on: do not redo them, but keep their regressions passing. Read section 01's handoff on the board first. You take over the section from a paused Codex Cloud session.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** After the four below: #3271, #3272, #3282, #3283, #3262.
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. After the four below: #3271, #3272, #3282, #3283, #3262.
 
 Scope. All four are (2.2.8), moved from chunk 03 by the maintainer on 23 December. They are optimiser miscompiles in which a renamed or aliased builtin's variable reads and writes are missed. v2.2.7 has them too. Each issue has a repro and the results on the pinned Tcl releases.
 - #3237: O109 deletes the store before a direct call that reaches `incr` through two renames, or through an alias declared later.
@@ -262,7 +262,7 @@ Rules
 
 This is a restart. The chunk's original release issues (#2117, #2912, #2913, #2915, #2954, #2959, #2960, #2658, #3098, #3102-#3105, #3121-#3123) are merged and closed: do not redo them, but keep their regressions passing. Read section 02's handoff on the board for the owners and pushed branches.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** After #3249, which is also (2.2.8): #3166 and #3167. The items below that are closed need nothing more.
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. After #3249, which is also (2.2.8): #3166 and #3167. The items below that are closed need nothing more.
 
 Scope (in order). Items 1-3 are (2.2.8): the maintainer marked them on 22 December because shipped v2.2.7 is silent on all five repros. Repros and both builds' results: `notes/release-2.2.8/v227-comparison/README.md`.
 1. (2.2.8) False W210 in ordinary procs, both exposed by #3092/#3130:
@@ -320,7 +320,7 @@ Rules
 
 This is a restart. The chunk's original release issues are merged and closed: do not redo them, but keep their regressions passing. Read section 03's handoff on the board first.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** #3244 and #3087 merged in #3277. Next, in order: #3281, #3240, #3273, #3089, #3256.
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. #3244 and #3087 merged in #3277. Next, in order: #3281, #3240, #3273, #3089, #3256.
 
 Scope (in order). All are (2.2.8), marked by the maintainer on 23 December. Section 03 lists any branch already started: continue it and never rewrite it. Compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl.
 1. (2.2.8) #3244: O109 deletes a store that a `switch` arm reads by name, and the rest of #3087 (O125 past a write in a nested decision header).
@@ -374,7 +374,7 @@ Rules
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** Do these before the scope below, most of which is done: the open (2.2.8) issues that name chunk 04 on the board. They are `tcl opt` rewrites that change results: `(a ? b : c) ? d : e` loses its parentheses (`tcl minify` shares the renderer), O115 on nested `expr`, O101 on a string result with spaces, O100 on a list or brace value, O112 on a procedure's last command, O104 with a trailing space, and O122 when a local or `info level` is read. #3003 and #3014 are unmarked.
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. Do these before the scope below, most of which is done: the open (2.2.8) issues that name chunk 04 on the board. They are `tcl opt` rewrites that change results: `(a ? b : c) ? d : e` loses its parentheses (`tcl minify` shares the renderer), O115 on nested `expr`, O101 on a string result with spaces, O100 on a list or brace value, O112 on a procedure's last command, O104 with a trailing space, and O122 when a local or `info level` is read. #3003 and #3014 are unmarked.
 
 Scope (in order)
 1. (2.2.8) #2933 C231: O100 and O103 forward an increment result from a different dispatch path. It reproduces on Tcl 8.4, 9.0 and 9.1, and the registry candidate declines when the possible stores disagree. Evidence: `notes/2933/README.md`.
@@ -570,7 +570,7 @@ Rules
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** Do these before the scope below: #3085 and #3169.
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. Do these before the scope below: #3085 and #3169.
 
 Scope (in order)
 1. #3019 (C93, C99): preserve subcommand completion in nested executable positions and array-index substitutions. Keep all four #2733 contexts and both screenshot positions passing. See `notes/release-2.2.8/2733/README.md`.
@@ -732,7 +732,7 @@ Rules
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`). Compare against all pinned C Tcl releases, and keep `cargo xtask command-backing --check` honest.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** Do these before the scope below: #3162, #3132, #3159, #3131, #3161, #3163, then recheck #3160. After those: #3296, #3297, and the open (2.2.8) store and loop issues that name chunk 11 on the board.
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. Do these before the scope below: #3162, #3132, #3159, #3131, #3161, #3163, then recheck #3160. After those: #3296, #3297, and the open (2.2.8) store and loop issues that name chunk 11 on the board.
 
 Scope (in order)
 1. (2.2.8) #3026 (C233, C236): implement `array startsearch` and its relatives, and `array statistics`, in both runtimes. All eight references finish the search, reject the retired handle and report 2 entries in 4 buckets. Controls: `notes/2936/controls/array-search-members.tcl` and `array-statistics.tcl`.
@@ -840,7 +840,7 @@ Rules
 
 Use the `bytecode-compare` skill against the pinned tclsh disassembly for 8.4–9.1.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** The scope below is done. Do the open (2.2.8) issues that name chunk 13 on the board: TclVM compiles these wrongly on 8.4 to 9.1: `catch {break}` and `catch {continue}` leave the loop, `catch {return $x} e` stores the text `$x`, a braced word given to `append`, `lappend`, `lset` or `dict set` is substituted, and `append` keeps `\n` as two characters. Agree shared runtime files with chunk 11.
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. The scope below is done. Do the open (2.2.8) issues that name chunk 13 on the board: TclVM compiles these wrongly on 8.4 to 9.1: `catch {break}` and `catch {continue}` leave the loop, `catch {return $x} e` stores the text `$x`, a braced word given to `append`, `lappend`, `lset` or `dict set` is substituted, and `append` keeps `\n` as two characters. Agree shared runtime files with chunk 11.
 
 Scope (in order)
 1. #3009 (C26, C126, C127, C129, C130, C131, C133, C166): recheck bytecode layout, command markers and replay against C Tcl:
@@ -895,7 +895,7 @@ Rules
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** The scope below is done. Do the open (2.2.8) issues that name chunk 14 on the board: `tcl minify --aggressive` shortens options that do not accept a short form (`return -code`, `puts -nonewline`, `unset -nocomplain`), `--compact` renames a local that a body in a variable or a computed name reads, and invalid input becomes different code. #3164 is related. Chunk 04 owns the expression renderer.
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. The scope below is done. Do the open (2.2.8) issues that name chunk 14 on the board: `tcl minify --aggressive` shortens options that do not accept a short form (`return -code`, `puts -nonewline`, `unset -nocomplain`), `--compact` renames a local that a body in a variable or a computed name reads, and invalid input becomes different code. #3164 is related. Chunk 04 owns the expression renderer.
 
 Scope (in order)
 1. #2996 (C23, C135, C136, C176): keep bare and braced variable scanning consistent across parser consumers through the shared `tcl-syntax` name scanner:
