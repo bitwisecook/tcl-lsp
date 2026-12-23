@@ -2137,6 +2137,15 @@ fn w210_guards_read_names_as_tcl_does_3144() {
             "set {h($k)} 1; set h(k) [info exists x]; TC c ${h($k)}",
             true,
         ),
+        // An escaped `$` substitutes nothing.
+        guarded_after("TC c 1; TC \\$other [info exists x]", true),
+        guarded_after("set o c; TC c 1; TC $o [info exists x]", false),
+        guarded_after(
+            "set h(\\$k) 1; set h(k) [info exists x]; TC c $h(\\$k)",
+            true,
+        ),
+        guarded_after("set h(\\$k) [info exists x]; TC c $h(\\$k)", false),
+        guarded_after("set n {$q}; TC c 1; TC $n [info exists x]", true),
         guarded_after("set {h($k)} [info exists x]; TC c ${h($k)}", false),
         guarded_after(
             "set k k; set h(z) 1; set h($k) [info exists x]; TC c $h(k)",

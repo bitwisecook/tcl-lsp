@@ -316,7 +316,9 @@ impl<'a> Guards<'a> {
     /// the guard tests, though nothing shows `name` set before it.
     pub(super) fn may_rest_on(&self, guard: Span, name: &str) -> bool {
         let spelled = self.slice(guard);
-        let text = self.unescaped(unbraced(spelled), spelled.starts_with('{'));
+        let text = unbraced(spelled);
+        let constant = self.constant(text).filter(|_| !spelled.starts_with('{'));
+        let text = constant.unwrap_or(Cow::Borrowed(text));
         let read = Read {
             names: self.read_at(name, guard.start()),
             local: self.is_own_local(name),
@@ -380,8 +382,7 @@ impl<'a> Guards<'a> {
 
     /// Record that the variables `text` substitutes hold a variable's name.
     fn named_by(&self, text: &str, namespace: &str, uses: &mut Uses) {
-        let config = self.analyser.lexer_config();
-        for (form, literal) in scan_var_ref_forms_braced_with_config(text, config) {
+        for (form, literal) in self.references(text) {
             let (own, fallback) = identities(&form, literal, namespace);
             uses.named_by.extend(std::iter::once(own).chain(fallback));
         }
@@ -395,22 +396,39 @@ impl<'a> Guards<'a> {
             .trim_end_matches(|c: char| c.is_whitespace() || c == '\\')
     }
 
-    /// The name word `index` of `command` spells, and whether braces make it
-    /// literal.
+    /// The name word `index` of `command` spells, and whether it is literal:
+    /// one that nothing is substituted in.
     fn name_word<'t>(&self, command: &'t SegmentedCommand, index: usize) -> (Cow<'t, str>, bool) {
         let text = &command.texts[index];
-        let braced = is_braced(command, index);
-        (self.unescaped(text, braced), braced)
+        if is_braced(command, index) {
+            return (Cow::Borrowed(text), true);
+        }
+        self.constant(text)
+            .map_or((Cow::Borrowed(text), false), |name| (name, true))
     }
 
-    /// `text` with its escapes read, unless braces or a substitution keep it
-    /// from being a constant.
-    fn unescaped<'t>(&self, text: &'t str, braced: bool) -> Cow<'t, str> {
-        if braced || text.contains(['$', '[']) {
-            return Cow::Borrowed(text);
-        }
+    /// The variables `text` refers to, each with whether its name is literal.
+    fn references(&self, text: &str) -> Vec<(String, bool)> {
         let config = self.analyser.lexer_config();
-        config.read_escapes(text).unwrap_or(Cow::Borrowed(text))
+        scan_var_ref_forms_braced_with_config(text, config)
+            .into_iter()
+            .map(|(name, braced)| match self.constant(&name) {
+                Some(constant) if !braced => (constant.into_owned(), true),
+                _ => (name, braced),
+            })
+            .collect()
+    }
+
+    /// What the unbraced `text` is, if it substitutes nothing.
+    fn constant<'t>(&self, text: &'t str) -> Option<Cow<'t, str>> {
+        let config = self.analyser.lexer_config();
+        if text.contains(['$', '['])
+            && !(scan_var_ref_forms_braced_with_config(text, config).is_empty()
+                && command_subst_texts_with_config(text, config).is_empty())
+        {
+            return None;
+        }
+        config.read_escapes(text)
     }
 
     /// What the constraint expression `text` being `holds` says of `read`.
@@ -711,7 +729,7 @@ impl<'a> Guards<'a> {
         let Some(rest) = constraint.strip_prefix(prefix) else {
             return false;
         };
-        let forms = scan_var_ref_forms_braced_with_config(computed, self.analyser.lexer_config());
+        let forms = self.references(computed);
         let [(form, literal)] = forms.as_slice() else {
             return true;
         };
@@ -728,7 +746,7 @@ impl<'a> Guards<'a> {
                 if !self.is_literal(id) {
                     return true;
                 }
-                values.extend(self.words_of(id));
+                values.extend(self.words_of(id).into_iter().map(|(word, _)| word));
             }
         }
         values.is_empty() || values.contains(rest)
@@ -757,16 +775,22 @@ impl<'a> Guards<'a> {
         Some((command, operands))
     }
 
-    /// The words of the lists `definer` spells.
-    fn words_of(&self, id: usize) -> Vec<String> {
+    /// The words of the lists `definer` spells, each with whether it is
+    /// literal.
+    fn words_of(&self, id: usize) -> Vec<(String, bool)> {
         let rules = WordValueRules::of_profile(self.registry.profile());
         let Some((command, operands)) = self.operands(id) else {
             return Vec::new();
         };
         operands
             .into_iter()
-            .flat_map(|index| rules.split_list_tolerant(&command.args()[index]))
-            .map(|word| word.trim_matches(['[', ']', '"']).to_owned())
+            .flat_map(|index| {
+                let (list, literal) = self.name_word(&command, index + 1);
+                let words = rules.split_list_tolerant(&list).into_iter();
+                words
+                    .map(|word| (word.trim_matches(['[', ']', '"']).to_owned(), literal))
+                    .collect::<Vec<_>>()
+            })
             .collect()
     }
 
@@ -787,7 +811,10 @@ impl<'a> Guards<'a> {
             .registry
             .arg_indices_for_role(head, &args, ArgRole::LoopVarList)
             .is_empty();
-        (copies || loops) && operands.iter().all(|&index| !is_dynamic_word(args[index]))
+        (copies || loops)
+            && operands
+                .iter()
+                .all(|&index| self.name_word(&command, index + 1).1)
     }
 
     /// The variables whose names the variable `holder` may hold at `at`.
@@ -796,11 +823,12 @@ impl<'a> Guards<'a> {
         let mut uses = Uses::default();
         for id in self.writers_before(holder, at) {
             let definer = &index.definers[id];
-            for word in self.words_of(id) {
-                if is_dynamic_word(&word) {
+            for (word, literal) in self.words_of(id) {
+                if !literal && is_dynamic_word(&word) {
                     self.named_by(&word, &definer.namespace, &mut uses);
-                } else if is_constraint_name(&word) {
-                    self.use_name(&word, &definer.namespace, definer.start(), &mut uses);
+                } else if literal || is_constraint_name(&word) {
+                    let name = (&*word, literal);
+                    self.use_variable(name, &definer.namespace, definer.start(), &mut uses);
                 }
             }
         }
@@ -819,11 +847,10 @@ impl<'a> Guards<'a> {
             if let Some((command, operands)) = whole
                 && let [value] = operands.as_slice()
             {
-                found.push(command.args()[*value].clone());
+                found.push(self.name_word(&command, *value + 1).0.into_owned());
             } else {
-                let mut words = self.words_of(id);
-                words.retain(|word| index.constraints.contains_key(word));
-                found.append(&mut words);
+                let words = self.words_of(id).into_iter().map(|(word, _)| word);
+                found.extend(words.filter(|word| index.constraints.contains_key(word)));
             }
         }
         found
@@ -1100,10 +1127,11 @@ impl<'a> Guards<'a> {
                 _ => {}
             }
             let braced = is_braced(command, index);
-            uses.reaches_frame |= body && is_dynamic_word(text) && !braced;
-            if spec.is_none() && is_constraint_name(text) {
-                self.use_name(text, namespace, at, &mut passed);
-            } else if !braced && is_dynamic_word(text) && (spec.is_none() || takes_names) {
+            let (name, literal) = self.name_word(command, index);
+            uses.reaches_frame |= body && !literal;
+            if spec.is_none() && is_constraint_name(&name) {
+                self.use_name(&name, namespace, at, &mut passed);
+            } else if !literal && (spec.is_none() || takes_names) {
                 let uses = if spec.is_none() {
                     &mut passed
                 } else {
@@ -1113,13 +1141,7 @@ impl<'a> Guards<'a> {
                 self.named_by(text, namespace, uses);
             } else if takes_names {
                 let global = globals.contains(&(index - 1));
-                Self::link_uses(
-                    self.name_word(command, index),
-                    namespace,
-                    global,
-                    own_only,
-                    uses,
-                );
+                Self::link_uses((name, literal), namespace, global, own_only, uses);
             }
             if spec.is_none() && braced {
                 self.script_uses(text, namespace, at, depth + 1, &mut passed);
@@ -1391,7 +1413,7 @@ impl<'a> Guards<'a> {
             } else {
                 Cow::Owned(text.replace(['[', ']'], " "))
             };
-            for (form, literal) in scan_var_ref_forms_braced_with_config(&text, config) {
+            for (form, literal) in self.references(&text) {
                 self.use_variable((&form, literal), namespace, at, uses);
             }
         }
@@ -1405,7 +1427,7 @@ impl<'a> Guards<'a> {
     /// What `text`, a word or an expression, uses by substituting.
     fn text_uses(&self, text: &str, namespace: &Rc<str>, at: u32, depth: u32, uses: &mut Uses) {
         let config = self.analyser.lexer_config();
-        for (form, literal) in scan_var_ref_forms_braced_with_config(text, config) {
+        for (form, literal) in self.references(text) {
             self.use_variable((&form, literal), namespace, at, uses);
         }
         for script in command_subst_texts_with_config(text, config) {
@@ -1771,7 +1793,7 @@ impl Index {
             tails.push(id);
             let name = qualify(holder, tail);
             self.procedures.entry(name).or_default().push(id);
-        } else if !literal && word.contains(['$', '[']) {
+        } else if !literal {
             self.dynamic.push((word.to_owned(), id));
         } else {
             let constraints = self.constraints.entry(word.to_owned()).or_default();
