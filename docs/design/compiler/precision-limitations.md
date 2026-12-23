@@ -179,6 +179,17 @@ the statement form does. A name read in a script other than a protected one is
 live and never read before set, because the script's own command may bind it
 (`dict with`).
 
+Inside a substitution these writes are still missed, and a rewrite can be wrong:
+
+- a name the nested command binds itself: a loop variable, a handler variable,
+  a key `dict with` unpacks (#3343);
+- a script whose word cannot be located: an expanded word, a computed `subst`
+  option, a template an alias prepends or that is malformed (#3344);
+- the text an unbraced `expr $c` or `while $c` evaluates (#3345);
+- a variable a nested `global` or `upvar` links (#3346);
+- what a procedure, a lambda or a script in another frame writes when it is
+  called from a nested script (#3347).
+
 A `foreach` or `lmap` list word's own substitution is placed like a
 `switch` or `catch` header's (`<word-effects>` ahead of the loop, #2262).
 
