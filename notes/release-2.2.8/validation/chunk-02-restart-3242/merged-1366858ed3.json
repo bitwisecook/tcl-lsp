@@ -1,0 +1,1118 @@
+[
+ {
+  "fixture": "3084-issue.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "no unset read",
+  "cli": [
+   [
+    2,
+    36
+   ]
+  ],
+  "lsp": [
+   [
+    2,
+    36
+   ]
+  ]
+ },
+ {
+  "fixture": "3084-issue.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "no unset read",
+  "cli": [
+   [
+    2,
+    36
+   ]
+  ],
+  "lsp": [
+   [
+    2,
+    36
+   ]
+  ]
+ },
+ {
+  "fixture": "3084-issue.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "no unset read",
+  "cli": [
+   [
+    2,
+    36
+   ]
+  ],
+  "lsp": [
+   [
+    2,
+    36
+   ]
+  ]
+ },
+ {
+  "fixture": "3084-issue.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "no unset read",
+  "cli": [
+   [
+    2,
+    36
+   ]
+  ],
+  "lsp": [
+   [
+    2,
+    36
+   ]
+  ]
+ },
+ {
+  "fixture": "3084-issue.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "no unset read",
+  "cli": [
+   [
+    2,
+    36
+   ]
+  ],
+  "lsp": [
+   [
+    2,
+    36
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control-proc.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    5,
+    58
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    58
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control-proc.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    5,
+    58
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    58
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control-proc.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    5,
+    58
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    58
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control-proc.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    5,
+    58
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    58
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control-proc.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    5,
+    58
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    58
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control-replaced.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    4,
+    54
+   ]
+  ],
+  "lsp": [
+   [
+    4,
+    54
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control-replaced.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    4,
+    54
+   ]
+  ],
+  "lsp": [
+   [
+    4,
+    54
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control-replaced.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    4,
+    54
+   ]
+  ],
+  "lsp": [
+   [
+    4,
+    54
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control-replaced.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    4,
+    54
+   ]
+  ],
+  "lsp": [
+   [
+    4,
+    54
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control-replaced.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    4,
+    54
+   ]
+  ],
+  "lsp": [
+   [
+    4,
+    54
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    3,
+    54
+   ]
+  ],
+  "lsp": [
+   [
+    3,
+    54
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    3,
+    54
+   ]
+  ],
+  "lsp": [
+   [
+    3,
+    54
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    3,
+    54
+   ]
+  ],
+  "lsp": [
+   [
+    3,
+    54
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    3,
+    54
+   ]
+  ],
+  "lsp": [
+   [
+    3,
+    54
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-control.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "---- errorInfo: can't read \"x\": no such variable",
+  "cli": [
+   [
+    3,
+    54
+   ]
+  ],
+  "lsp": [
+   [
+    3,
+    54
+   ]
+  ]
+ },
+ {
+  "fixture": "3144-issue.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3144-issue.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3144-issue.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3144-issue.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3144-issue.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3145-control-body.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "---- errorInfo: can't read \"nope\": no such variable",
+  "cli": [
+   [
+    5,
+    31
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    31
+   ]
+  ]
+ },
+ {
+  "fixture": "3145-control-body.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "---- errorInfo: can't read \"nope\": no such variable",
+  "cli": [
+   [
+    5,
+    31
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    31
+   ]
+  ]
+ },
+ {
+  "fixture": "3145-control-body.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "---- errorInfo: can't read \"nope\": no such variable",
+  "cli": [
+   [
+    5,
+    31
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    31
+   ]
+  ]
+ },
+ {
+  "fixture": "3145-control-body.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "---- errorInfo: can't read \"nope\": no such variable",
+  "cli": [
+   [
+    5,
+    31
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    31
+   ]
+  ]
+ },
+ {
+  "fixture": "3145-control-body.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "---- errorInfo: can't read \"nope\": no such variable",
+  "cli": [
+   [
+    5,
+    31
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    31
+   ]
+  ]
+ },
+ {
+  "fixture": "3145-control-word.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "can't read \"nope\": no such variable",
+  "cli": [
+   [
+    5,
+    12
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    12
+   ]
+  ]
+ },
+ {
+  "fixture": "3145-control-word.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "can't read \"nope\": no such variable",
+  "cli": [
+   [
+    5,
+    12
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    12
+   ]
+  ]
+ },
+ {
+  "fixture": "3145-control-word.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "can't read \"nope\": no such variable",
+  "cli": [
+   [
+    5,
+    12
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    12
+   ]
+  ]
+ },
+ {
+  "fixture": "3145-control-word.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "can't read \"nope\": no such variable",
+  "cli": [
+   [
+    5,
+    12
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    12
+   ]
+  ]
+ },
+ {
+  "fixture": "3145-control-word.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "can't read \"nope\": no such variable",
+  "cli": [
+   [
+    5,
+    12
+   ]
+  ],
+  "lsp": [
+   [
+    5,
+    12
+   ]
+  ]
+ },
+ {
+  "fixture": "3145-if.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3145-if.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3145-if.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3145-if.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3145-if.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3145-issue.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3145-issue.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3145-issue.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3145-issue.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3145-issue.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-control.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "can't read \"g2\": no such variable",
+  "cli": [
+   [
+    3,
+    14
+   ]
+  ],
+  "lsp": [
+   [
+    3,
+    14
+   ]
+  ]
+ },
+ {
+  "fixture": "3153-control.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "can't read \"g2\": no such variable",
+  "cli": [
+   [
+    3,
+    14
+   ]
+  ],
+  "lsp": [
+   [
+    3,
+    14
+   ]
+  ]
+ },
+ {
+  "fixture": "3153-control.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "can't read \"g2\": no such variable",
+  "cli": [
+   [
+    3,
+    14
+   ]
+  ],
+  "lsp": [
+   [
+    3,
+    14
+   ]
+  ]
+ },
+ {
+  "fixture": "3153-control.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "can't read \"g2\": no such variable",
+  "cli": [
+   [
+    3,
+    14
+   ]
+  ],
+  "lsp": [
+   [
+    3,
+    14
+   ]
+  ]
+ },
+ {
+  "fixture": "3153-control.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "can't read \"g2\": no such variable",
+  "cli": [
+   [
+    3,
+    14
+   ]
+  ],
+  "lsp": [
+   [
+    3,
+    14
+   ]
+  ]
+ },
+ {
+  "fixture": "3153-ensemble.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-ensemble.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-ensemble.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-ensemble.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-ensemble.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-issue.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-issue.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-issue.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-issue.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-issue.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-trace.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-trace.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-trace.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-trace.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3153-trace.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3154-control.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "can't read \"subStart\": no such variable",
+  "cli": [
+   [
+    4,
+    14
+   ]
+  ],
+  "lsp": [
+   [
+    4,
+    14
+   ]
+  ]
+ },
+ {
+  "fixture": "3154-control.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "can't read \"subStart\": no such variable",
+  "cli": [
+   [
+    4,
+    14
+   ]
+  ],
+  "lsp": [
+   [
+    4,
+    14
+   ]
+  ]
+ },
+ {
+  "fixture": "3154-control.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "can't read \"subStart\": no such variable",
+  "cli": [
+   [
+    4,
+    14
+   ]
+  ],
+  "lsp": [
+   [
+    4,
+    14
+   ]
+  ]
+ },
+ {
+  "fixture": "3154-control.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "can't read \"subStart\": no such variable",
+  "cli": [
+   [
+    4,
+    14
+   ]
+  ],
+  "lsp": [
+   [
+    4,
+    14
+   ]
+  ]
+ },
+ {
+  "fixture": "3154-control.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "can't read \"subStart\": no such variable",
+  "cli": [
+   [
+    4,
+    14
+   ]
+  ],
+  "lsp": [
+   [
+    4,
+    14
+   ]
+  ]
+ },
+ {
+  "fixture": "3154-issue.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3154-issue.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3154-issue.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3154-issue.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "3154-issue.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "control.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "can't read \"nope\": no such variable",
+  "cli": [
+   [
+    1,
+    17
+   ]
+  ],
+  "lsp": [
+   [
+    1,
+    17
+   ]
+  ]
+ },
+ {
+  "fixture": "control.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "can't read \"nope\": no such variable",
+  "cli": [
+   [
+    1,
+    17
+   ]
+  ],
+  "lsp": [
+   [
+    1,
+    17
+   ]
+  ]
+ },
+ {
+  "fixture": "control.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "can't read \"nope\": no such variable",
+  "cli": [
+   [
+    1,
+    17
+   ]
+  ],
+  "lsp": [
+   [
+    1,
+    17
+   ]
+  ]
+ },
+ {
+  "fixture": "control.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "can't read \"nope\": no such variable",
+  "cli": [
+   [
+    1,
+    17
+   ]
+  ],
+  "lsp": [
+   [
+    1,
+    17
+   ]
+  ]
+ },
+ {
+  "fixture": "control.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "can't read \"nope\": no such variable",
+  "cli": [
+   [
+    1,
+    17
+   ]
+  ],
+  "lsp": [
+   [
+    1,
+    17
+   ]
+  ]
+ },
+ {
+  "fixture": "corpus-09_long_code.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "no unset read",
+  "cli": [
+   [
+    407,
+    9
+   ],
+   [
+    532,
+    1
+   ]
+  ],
+  "lsp": [
+   [
+    407,
+    9
+   ],
+   [
+    532,
+    1
+   ]
+  ]
+ },
+ {
+  "fixture": "corpus-09_long_code.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "no unset read",
+  "cli": [
+   [
+    407,
+    9
+   ],
+   [
+    532,
+    1
+   ]
+  ],
+  "lsp": [
+   [
+    407,
+    9
+   ],
+   [
+    532,
+    1
+   ]
+  ]
+ },
+ {
+  "fixture": "corpus-09_long_code.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "FATAL: can't read \"a\": no such variable",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "corpus-09_long_code.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "FATAL: can't read \"a\": no such variable",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "corpus-09_long_code.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "FATAL: can't read \"a\": no such variable",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "corpus-split.tcl",
+  "dialect": "tcl8.4",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "corpus-split.tcl",
+  "dialect": "tcl8.5",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "corpus-split.tcl",
+  "dialect": "tcl8.6",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "corpus-split.tcl",
+  "dialect": "tcl9.0",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ },
+ {
+  "fixture": "corpus-split.tcl",
+  "dialect": "tcl9.1",
+  "tclsh": "no unset read",
+  "cli": [],
+  "lsp": []
+ }
+]

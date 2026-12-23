@@ -1615,7 +1615,7 @@
     "github_issue": 3008,
     "status": "verified complete",
     "title": "tclvm resolves the default unknown handler in the current namespace and calls it as `unknown`, where C calls `::unknown`",
-    "evidence": "Found by group 12 while drafting #2292. notes/2292/group12/witness/w/abs_unknown.tcl and unknown_level0.tcl, outputs in witness/out (tclvm-after b33b97d6 vs tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0): with `proc ::unknown` and `proc ns::unknown` both defined, an unknown command inside `namespace eval ns` and inside `ns::p` prints `global:nosuch 1` / `global:nosuch 2` in tclsh on every release and `ns:nosuch \u2026` in tclvm; `info level 0` in the handler is `::unknown nosuch 1` in tclsh and `unknown nosuch 1` in tclvm, errorInfo `(procedure \"unknown\")`. VM exec.rs ~6412 and ~6702 look `unknown` up relative to the current namespace; runtime/rust resolves it from the global namespace (interp.rs ~8945) but also pushes `unknown` as the first word. Owner: unassigned (group 12 found it, 2026-12-08). Fresh rust 76e4e124c reproduced the absolute-dispatch and stack differences during the #2937 baseline. All 45 CLI and settled LSP pairs agreed for the original scripts. [Recheck on #3008](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7714516961). [Scoped candidate #3216](https://github.com/bitwisecook/tcl-lsp/pull/3216) publishes 1f10e4919 with both gate receipts and its eight-release replay. [Candidate and residual evidence](notes/3008/chunk-11/README.md). PR #3216 merged at c9e1e0db9 with green CI and clean review. The clean merged build selects and names ::unknown as C does in both runtimes, on the shared control and on the original witnesses from 8.5. On 8.4 abs_unknown.tcl stops at namespace unknown, which 8.4 lacks. [Merged replay](notes/3008/chunk-11/merged-c9e1e0db9/README.md)."
+    "evidence": "Found by group 12 while drafting #2292. notes/2292/group12/witness/w/abs_unknown.tcl and unknown_level0.tcl, outputs in witness/out (tclvm-after b33b97d6 vs tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0): with `proc ::unknown` and `proc ns::unknown` both defined, an unknown command inside `namespace eval ns` and inside `ns::p` prints `global:nosuch 1` / `global:nosuch 2` in tclsh on every release and `ns:nosuch …` in tclvm; `info level 0` in the handler is `::unknown nosuch 1` in tclsh and `unknown nosuch 1` in tclvm, errorInfo `(procedure \"unknown\")`. VM exec.rs ~6412 and ~6702 look `unknown` up relative to the current namespace; runtime/rust resolves it from the global namespace (interp.rs ~8945) but also pushes `unknown` as the first word. Owner: unassigned (group 12 found it, 2026-12-08). Fresh rust 76e4e124c reproduced the absolute-dispatch and stack differences during the #2937 baseline. All 45 CLI and settled LSP pairs agreed for the original scripts. [Recheck on #3008](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7714516961). [Scoped candidate #3216](https://github.com/bitwisecook/tcl-lsp/pull/3216) publishes 1f10e4919 with both gate receipts and its eight-release replay. [Candidate and residual evidence](notes/3008/chunk-11/README.md). PR #3216 merged at c9e1e0db9 with green CI and clean review. The clean merged build selects and names ::unknown as C does in both runtimes, on the shared control and on the original witnesses from 8.5. On 8.4 abs_unknown.tcl stops at namespace unknown, which 8.4 lacks. [Merged replay](notes/3008/chunk-11/merged-c9e1e0db9/README.md)."
   },
   {
     "key": "C172",
@@ -2602,16 +2602,16 @@
   {
     "key": "C310",
     "github_issue": 3144,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: test body guarded by a computed constraint (new with #3113)",
-    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `testConstraint hasx [info exists x]; test t1 {d} -constraints hasx -body {puts $x}`: 504254ba W210 3:54; earlier clean; tclsh clean."
+    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `testConstraint hasx [info exists x]; test t1 {d} -constraints hasx -body {puts $x}`: 504254ba W210 3:54; earlier clean; tclsh clean. 2026-12-23: verified on clean merged `rust` `1366858ed3` (PR #3242), Tcl 8.4 to 9.1, CLI equal to settled LSP: the guarded body is silent; unguarded, re-registered and procedure-local controls report W210 at the read. [Replay](notes/release-2.2.8/validation/chunk-02-restart-3242/README.md)"
   },
   {
     "key": "C311",
     "github_issue": 3145,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive on eager words of the second and later test in a block (#3102 partial)",
-    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `set i 1; test t1 {d} -body {}; test u$i {d} -body {}`: W210 i 5:7 on all three builds; tclsh clean."
+    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `set i 1; test t1 {d} -body {}; test u$i {d} -body {}`: W210 i 5:7 on all three builds; tclsh clean. 2026-12-23: verified on clean merged `rust` `1366858ed3` (PR #3242), Tcl 8.4 to 9.1, CLI equal to settled LSP: the eager words of later tests are silent in a loop and an `if`; an unset name in a later body or word still warns. [Replay](notes/release-2.2.8/validation/chunk-02-restart-3242/README.md)"
   },
   {
     "key": "C312",
@@ -2644,16 +2644,16 @@
   {
     "key": "C316",
     "github_issue": 3153,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: regexp-bound while variable when the file has interp alias, trace or ensemble create (#3092/#3130)",
-    "evidence": "Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). `while {[regexp {(a)} $s m g1]} {puts $g1; break}` plus `interp alias`: ed81f841 W210 g1 3:14; e8bf0787 and 504254ba clean; with `trace add variable` 504254ba also warns; tclsh prints a."
+    "evidence": "Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). `while {[regexp {(a)} $s m g1]} {puts $g1; break}` plus `interp alias`: ed81f841 W210 g1 3:14; e8bf0787 and 504254ba clean; with `trace add variable` 504254ba also warns; tclsh prints a. 2026-12-23: verified on clean merged `rust` `1366858ed3` (PR #3242), Tcl 8.4 to 9.1, CLI equal to settled LSP: silent with `interp alias`, `trace add variable` and `namespace ensemble create`; an unbound name in the same loop still warns; `09_long_code.tcl` 186:21 is gone. [Replay](notes/release-2.2.8/validation/chunk-02-restart-3242/README.md)"
   },
   {
     "key": "C317",
     "github_issue": 3154,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: foreach ... break binders after regexp -indices in a while condition (new with #3092)",
-    "evidence": "Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). `foreach {subStart subEnd} $submatch break` in a regexp while body: 504254ba and ed81f841 W210 5:20/5:30; e8bf0787 clean; tclsh prints 1 1. tcllib textutil/split.tcl:76-77."
+    "evidence": "Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). `foreach {subStart subEnd} $submatch break` in a regexp while body: 504254ba and ed81f841 W210 5:20/5:30; e8bf0787 clean; tclsh prints 1 1. tcllib textutil/split.tcl:76-77. 2026-12-23: verified on clean merged `rust` `1366858ed3` (PR #3242), Tcl 8.4 to 9.1, CLI equal to settled LSP: silent; a read before the `foreach` still warns; tcllib `split.tcl` 76:13 and 77:55 are gone. [Replay](notes/release-2.2.8/validation/chunk-02-restart-3242/README.md)"
   },
   {
     "key": "C318",
@@ -2969,5 +2969,54 @@
     "status": "reproduced",
     "title": "O109 deletes a store a switch arm reads by name when another read is $name",
     "evidence": "Reproduced on `rust` `96d9e2729` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3244)"
+  },
+  {
+    "key": "C363",
+    "github_issue": 3249,
+    "status": "reproduced",
+    "title": "W210 false positive: `set ::x` before or in a tcltest body does not count for a later `$x`",
+    "evidence": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. (2.2.8) marking asked in Q00.42; new since v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3249)"
+  },
+  {
+    "key": "C364",
+    "github_issue": 3250,
+    "status": "reproduced",
+    "title": "W210 false negative: a constraint that names a variable but does not depend on it hides the read",
+    "evidence": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3250)"
+  },
+  {
+    "key": "C365",
+    "github_issue": 3251,
+    "status": "reproduced",
+    "title": "W210 false negative: some later `testConstraint` calls are not seen to replace an earlier one",
+    "evidence": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3251)"
+  },
+  {
+    "key": "C366",
+    "github_issue": 3252,
+    "status": "reproduced",
+    "title": "W210 false negative: a quoted `\"unset\"` or `\"::tcltest::testConstraint\"` silences later tests",
+    "evidence": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3252)"
+  },
+  {
+    "key": "C367",
+    "github_issue": 3253,
+    "status": "reproduced",
+    "title": "W210 false negative: `namespace eval` and an earlier `[info exists x]` together silence a later test",
+    "evidence": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3253)"
+  },
+  {
+    "key": "C368",
+    "github_issue": 3254,
+    "status": "reproduced",
+    "title": "W210 false positive: `set` with a backslash-escaped variable name does not count as setting it",
+    "evidence": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3254)"
+  },
+  {
+    "key": "C369",
+    "github_issue": 3255,
+    "status": "reproduced",
+    "title": "Registry: exact completion counts `switch --` and other options as arguments, so a valid call reads as an error",
+    "evidence": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3255)"
   }
 ]

@@ -2515,14 +2515,14 @@
     "note": "Filed or triaged by the steward. C309. New with #3113 (false negative); maintainer asked."
   },
   "3144": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed or triaged by the steward. C310. New with #3113 (false positive); maintainer asked."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed or triaged by the steward. C310. New with #3113 (false positive); maintainer asked. 2026-12-23: verified on clean merged `rust` `1366858ed3` (PR #3242). [Replay](notes/release-2.2.8/validation/chunk-02-restart-3242/README.md)"
   },
   "3145": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed or triaged by the steward. C311. In #3102's claimed area; maintainer asked."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed or triaged by the steward. C311. In #3102's claimed area; maintainer asked. 2026-12-23: verified on clean merged `rust` `1366858ed3` (PR #3242). [Replay](notes/release-2.2.8/validation/chunk-02-restart-3242/README.md)"
   },
   "3146": {
     "status": "reproduced",
@@ -2545,14 +2545,14 @@
     "note": "Filed by the steward from the independent validation of #3130. C315. Regression vs 2.2.7 (false negative); maintainer asked."
   },
   "3153": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed by the steward from the independent validation of #3130. C316. Regression vs 2.2.7 (false positive); maintainer asked."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by the steward from the independent validation of #3130. C316. Regression vs 2.2.7 (false positive); maintainer asked. 2026-12-23: verified on clean merged `rust` `1366858ed3` (PR #3242). [Replay](notes/release-2.2.8/validation/chunk-02-restart-3242/README.md)"
   },
   "3154": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed by the steward from the independent validation of #3130. C317. Regression vs 2.2.7 (false positive); maintainer asked."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by the steward from the independent validation of #3130. C317. Regression vs 2.2.7 (false positive); maintainer asked. 2026-12-23: verified on clean merged `rust` `1366858ed3` (PR #3242). [Replay](notes/release-2.2.8/validation/chunk-02-restart-3242/README.md)"
   },
   "3155": {
     "status": "reproduced",
@@ -2788,5 +2788,40 @@
     "status": "reproduced",
     "owner": "2.2.8 chunk 03",
     "note": "Reproduced on `rust` `96d9e2729` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3244)"
+  },
+  "3249": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. (2.2.8) marking asked in Q00.42; new since v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3249)"
+  },
+  "3250": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3250)"
+  },
+  "3251": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3251)"
+  },
+  "3252": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3252)"
+  },
+  "3253": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3253)"
+  },
+  "3254": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3254)"
+  },
+  "3255": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3255)"
   }
 }
