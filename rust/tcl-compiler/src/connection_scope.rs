@@ -40,15 +40,18 @@
 //!   ``set::ip [IP::client_addr]`` in `CLIENT_ACCEPTED` that's
 //!   read in `HTTP_REQUEST` is not falsely flagged as unused.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
+use tcl_registry::CommandRegistry;
 use tcl_registry::events::EventRegistry;
 
+use crate::cfg::Terminator;
 use crate::compilation_unit::FunctionUnit;
 use crate::def_use::{UseKind, UseSite};
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::ir::{Statement, when_event_name};
 use crate::naming::split_element_ref;
+use crate::script_mentions::ScriptMentions;
 use crate::ssa::{UseClass, ValueKey};
 
 /// Variable summary for a single ``when`` event handler.
@@ -76,7 +79,7 @@ pub struct ConnectionScope {
     /// Per-event summaries keyed by event name.
     pub summaries: HashMap<String, EventVarSummary>,
     /// Variables defined in one event AND used-before-def in a
-    /// different event.  Suppresses dead-store / unused-var
+    /// different event, or in one that runs again on the connection.  Suppresses dead-store / unused-var
     /// diagnostics on the producer side.
     pub cross_event_defs: HashSet<String>,
     /// Variables used-before-def in one event AND defined in a
@@ -96,10 +99,13 @@ pub struct ConnectionScope {
 /// qualified names start with ``::when::``.
 ///
 /// The def-use chains supply an event's reads, so a branch condition's count
-/// too, command substitutions included (#3010, #3166).
+/// too, command substitutions included (#3010, #3166). They name only what the
+/// event itself writes when a nested script does the reading, so those scripts
+/// are asked about every variable some event writes (#3358).
 #[must_use]
 pub fn build_connection_scope<S: std::hash::BuildHasher>(
     when_procedures: &HashMap<String, FunctionUnit, S>,
+    commands: &CommandRegistry,
 ) -> ConnectionScope {
     let registry = EventRegistry::build();
     let mut summaries: HashMap<String, EventVarSummary> = HashMap::new();
@@ -126,6 +132,30 @@ pub fn build_connection_scope<S: std::hash::BuildHasher>(
     }
 
     let mut cross_defs: HashSet<String> = HashSet::new();
+    let written: HashSet<String> = summaries
+        .values()
+        .flat_map(|summary| summary.defs.iter().cloned())
+        .collect();
+    for (qname, fu) in when_procedures {
+        let scripts = script_reads(fu, &written, commands);
+        // A timer's script finds the last value any event stored.
+        cross_defs.extend(scripts.timers);
+        if let Some(summary) = summaries.get_mut(when_event_name(qname)) {
+            summary.uses_before_def.extend(scripts.entry);
+        }
+    }
+    // An event that runs again on the connection finds what it, or an event
+    // after it, stored the time before (#3390).
+    for (event, reader) in &summaries {
+        if event == "RULE_INIT" || registry.is_once_per_connection(event) {
+            continue;
+        }
+        for var in &reader.uses_before_def {
+            if written.contains(var) {
+                cross_defs.insert(var.clone());
+            }
+        }
+    }
     let mut cross_imports: HashSet<String> = HashSet::new();
     let mut racy_statics: HashSet<String> = HashSet::new();
 
@@ -264,7 +294,9 @@ fn entry_reads(fu: &FunctionUnit) -> HashSet<String> {
         // them later, as one may a statement's braced word.
         let is_read = |site: &UseSite| match site.kind {
             UseKind::PhiIncoming => false,
-            UseKind::Terminator => site.class != UseClass::Quoted,
+            UseKind::Terminator => {
+                site.class != UseClass::Quoted || !returns_braced_word(fu, &site.block)
+            }
             UseKind::Operand | UseKind::VariableName => true,
         };
         if name.starts_with("::") || !chain.uses.iter().any(is_read) {
@@ -280,6 +312,58 @@ fn entry_reads(fu: &FunctionUnit) -> HashSet<String> {
         }
     }
     names
+}
+
+fn returns_braced_word(fu: &FunctionUnit, block: &str) -> bool {
+    fu.cfg
+        .block_id(block)
+        .and_then(|id| fu.cfg.blocks.get(&id))
+        .is_some_and(|block| {
+            matches!(
+                block.terminator,
+                Some(Terminator::Return { braced: true, .. })
+            )
+        })
+}
+
+/// What the scripts an event's commands take may read, of the variables some
+/// event writes.
+#[derive(Default)]
+struct ScriptReads {
+    /// Read as the event runs, where it has not written them itself.
+    entry: BTreeSet<String>,
+    /// Read by a script left to a timer.
+    timers: BTreeSet<String>,
+}
+
+fn script_reads(
+    fu: &FunctionUnit,
+    written: &HashSet<String>,
+    commands: &CommandRegistry,
+) -> ScriptReads {
+    let mut found = ScriptReads::default();
+    let names = || written.iter().map(String::as_str);
+    for (id, block) in &fu.cfg.blocks {
+        // A name with a version here has its reads in the def-use chains.
+        let unversioned = |name: &str| {
+            let versions = fu.ssa.blocks.get(id).map(|block| &block.exit_versions);
+            fu.ssa
+                .var_symbol(name)
+                .is_none_or(|symbol| versions.is_none_or(|held| !held.contains_key(&symbol)))
+        };
+        let mut running =
+            ScriptMentions::of_terminator(block.terminator.as_ref(), commands).among(names());
+        for stmt in &block.statements {
+            let now = ScriptMentions::of_statement(stmt, commands).among(names());
+            let ever = ScriptMentions::of_statement_and_timers(stmt, commands).among(names());
+            found.timers.extend(ever.difference(&now).cloned());
+            running.extend(now);
+        }
+        found
+            .entry
+            .extend(running.into_iter().filter(|name| unversioned(name)));
+    }
+    found
 }
 
 fn extract_event_summary(event: &str, fu: &FunctionUnit) -> EventVarSummary {
@@ -398,9 +482,13 @@ mod tests {
         // ::When`.  Without the load, `when` would fall through
         // to `lower_default` and no `::when::*` procedures would
         // be registered for the connection-scope builder to walk.
+        CompilationUnit::build_for(source, &registry(), false)
+    }
+
+    fn registry() -> CommandRegistry {
         let mut registry = CommandRegistry::build_default();
         registry.load_irules();
-        CompilationUnit::build_for(source, &registry, false)
+        registry
     }
 
     fn when_procs(cu: &CompilationUnit) -> HashMap<String, FunctionUnit> {
@@ -418,7 +506,7 @@ mod tests {
                 "when HTTP_REQUEST {{ set static::n 1; set v 1 }}\n\
                  when HTTP_RESPONSE {{ return {result} }}"
             ));
-            build_connection_scope(&when_procs(&cu))
+            build_connection_scope(&when_procs(&cu), &registry())
         };
         let quoted = scope("{$static::n$v}");
         assert!(quoted.cross_event_imports.is_empty(), "{quoted:?}");
@@ -431,7 +519,7 @@ mod tests {
     #[test]
     fn build_connection_scope_empty_when_no_when_procs() {
         let cu = cu("proc foo {} {}");
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), &registry());
         assert!(cs.summaries.is_empty());
         assert!(cs.cross_event_defs.is_empty());
         assert!(cs.cross_event_imports.is_empty());
@@ -448,7 +536,7 @@ mod tests {
             when HTTP_REQUEST { log local0. \"$ip\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), &registry());
         // ``ip`` is in cross_event_imports / cross_event_defs.
         assert!(cs.cross_event_defs.contains("ip"));
         assert!(cs.cross_event_imports.contains("ip"));
@@ -469,7 +557,7 @@ mod tests {
             }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), &registry());
         assert!(cs.cross_event_defs.contains("mode"));
         assert!(cs.cross_event_imports.contains("mode"));
         let server = &cs.summaries["SERVER_CONNECTED"];
@@ -488,7 +576,7 @@ mod tests {
             when HTTP_RESPONSE { log local0. \"$static::counter\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), &registry());
         assert!(cs.racy_static_defs.contains("static::counter"));
     }
 
@@ -501,7 +589,7 @@ mod tests {
             when HTTP_REQUEST { log local0. \"$static::config\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), &registry());
         assert!(!cs.racy_static_defs.contains("static::config"));
     }
 
@@ -512,7 +600,7 @@ mod tests {
         // qualified spelling and mistakes the unset for a live def.
         let unsets_for = |source: &str| {
             let cu = cu(source);
-            build_connection_scope(&when_procs(&cu))
+            build_connection_scope(&when_procs(&cu), &registry())
                 .summaries
                 .get("HTTP_REQUEST")
                 .expect("HTTP_REQUEST summary")
@@ -538,7 +626,7 @@ mod tests {
             when HTTP_REQUEST { log local0. \"$a $b\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), &registry());
         let s = cs
             .summaries
             .get("CLIENT_ACCEPTED")

@@ -70,6 +70,20 @@ impl ScriptMentions {
         found
     }
 
+    /// [`Self::of_statement`], with the scripts an iRules `after` leaves to a
+    /// timer: they run in the connection's scope.
+    pub(crate) fn of_statement_and_timers(stmt: &Statement, registry: &CommandRegistry) -> Self {
+        let mut found = Self::default();
+        if stmt.is_executable_invocation() {
+            let reader = Reader {
+                timers: true,
+                ..Reader::of(registry)
+            };
+            found.add_statement(stmt, &reader, 0);
+        }
+        found
+    }
+
     /// The mentions of the scripts a block's terminator runs.
     pub(crate) fn of_terminator(
         terminator: Option<&Terminator>,
@@ -328,6 +342,8 @@ impl Evaluated {
 struct Reader<'a> {
     registry: &'a CommandRegistry,
     config: LexerConfig,
+    /// A script left to a timer counts.
+    timers: bool,
 }
 
 impl<'a> Reader<'a> {
@@ -335,6 +351,7 @@ impl<'a> Reader<'a> {
         Self {
             registry,
             config: LexerConfig::for_profile(registry.profile()),
+            timers: false,
         }
     }
 
@@ -379,7 +396,8 @@ impl<'a> Reader<'a> {
             .first()
             .and_then(|word| spec.resolve_subcommand(word))
             .map_or(spec.body_kind, |sub| sub.body_kind);
-        if kind != BodyKind::Structural {
+        if kind != BodyKind::Structural || self.timers && spec.traits.contains(Traits::DEFERS_BODY)
+        {
             let bodies = of_role(ArgRole::Body);
             // The arms of a case list the source does not spell out.
             if bodies.is_empty() && spec.case_list.is_some() {

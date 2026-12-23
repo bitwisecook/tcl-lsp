@@ -25,7 +25,9 @@ For each event, walk SSA blocks and record:
 - `uses_before_def`: variables some path reads before the handler writes them: a
   read of version 0, or of a version whose phis reach version 0, as at the head
   of `while {$n < 3} {incr n}`. The reads come from the def-use chains, so one in
-  a condition, or in a `[…]` inside it, counts as one in a statement does
+  a condition, or in a `[…]` inside it, counts as one in a statement does. A
+  script inside a command (`[catch {pool $v}]`) is asked instead which of the
+  variables any event writes it may read (`script_mentions.rs`)
 - `unsets`: variables explicitly unset
 
 When an iRule defines multiple `when` blocks for the same event (possibly
@@ -41,6 +43,12 @@ and unsets are unioned — producing a single combined summary per event name.
 - `CLIENT_ACCEPTED` defines `{conn_start, count}`
 - `HTTP_REQUEST` uses-before-def `{count, conn_start}`
 - Intersection: `{conn_start, count}` — these flow across events
+
+A store is also kept, without the consumer-side W210 suppression, when:
+- an event that is not once per connection may read it as it begins: the same
+  event, or an earlier one, runs again for the next request
+- a script `after` leaves to a timer may read it, whichever event stores it and
+  in whatever order
 
 **Step 3 — Result:**
 
