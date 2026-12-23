@@ -2207,6 +2207,14 @@ fn w210_a_bracketed_script_runs_with_its_command_3144() {
         ("set x 1; TC c [info exists x]; set i [unset x]", true),
         ("TC c [info exists x]; set i [TC c 1]", true),
         ("set y [info exists ::x]; set i [set y 1]; TC c $y", true),
+        (
+            "TC c [info exists ::x]; ::tcltest::test a d -body {} -result [TC c 1]",
+            true,
+        ),
+        (
+            "set y [info exists ::x]; ::tcltest::test a d -body {} -result [set y 1]; TC c $y",
+            true,
+        ),
         ("TC c [info exists x]; set i {[unset x]}", false),
         (
             "TC c [info exists x]; expr {[info exists q] ? [unset x] : 1}",

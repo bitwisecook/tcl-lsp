@@ -1425,9 +1425,6 @@ impl<'a> Guards<'a> {
             };
             let spelled = self.slice(*head);
             let spec = self.builtin(spelled, head.start());
-            if spec.is_some_and(|spec| spec.ordered_caller_scripts.is_some()) {
-                continue;
-            }
             let texts: Vec<&str> = command.args().iter().map(String::as_str).collect();
             let command_span = Span::new(head.start(), end);
             let role = self.role(spec, spelled, args, &texts);
@@ -1594,6 +1591,10 @@ impl<'a> Guards<'a> {
         command: &SegmentedCommand,
         words: &[Span],
     ) -> Vec<(usize, Span)> {
+        // The replay owns a test's scripts: only its words run here.
+        if spec.is_some_and(|spec| spec.ordered_caller_scripts.is_some()) {
+            return Vec::new();
+        }
         let head = &command.texts[0];
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
         let list = spec.and_then(|_| self.case_list(head, &args));
