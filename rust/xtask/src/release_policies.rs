@@ -291,14 +291,23 @@ fn render_policy(rows: &Observations, text: &mut String) -> Result<()> {
     for (field, key) in [
         ("namespace_var_global_fallback", "namespace-fallback"),
         ("regex_z_anchor", "regex-z-anchor"),
-        ("regex_keeps_initial_subject", "regex-initial-subject"),
-        (
-            "leave_traces_keep_command_result",
-            "leave-trace-command-result",
-        ),
     ] {
         writeln!(text, "{field}: {},", boolean(rows, key)?)?;
     }
+    let subject = if boolean(rows, "regex-initial-subject")? {
+        "RequestedStart"
+    } else {
+        "ResumePoint"
+    };
+    let leave_result = if boolean(rows, "leave-trace-command-result")? {
+        "Command"
+    } else {
+        "PreviousCallback"
+    };
+    writeln!(
+        text,
+        "regex_subject: crate::RegexSubjectStart::{subject}, leave_trace_result: crate::LeaveTraceResult::{leave_result},"
+    )?;
     writeln!(text, "compiled_locals: CompiledLocalPolicy {{")?;
     for (field, key) in [
         ("borrow_frame_slots", "compiled-borrowed-frame-slots"),

@@ -448,6 +448,17 @@ pub(super) fn about_answer<O: ValueOps, E: RegexEngine>(ops: &mut O, re: &E::Reg
     ops.new_list(vec![count, names])
 }
 
+fn no_match<O: NativeIndexOps>(ops: &mut O, inline: bool) -> RegexpResult<O::Value> {
+    if inline {
+        RegexpResult::Inline(ops.new_list(Vec::new()))
+    } else {
+        RegexpResult::Count {
+            assign: None,
+            count: 0,
+        }
+    }
+}
+
 fn regexp_selected_run<O: NativeIndexOps, E: RegexEngine, Err>(
     ops: &mut O,
     rest: &[&[u8]],
@@ -522,15 +533,7 @@ where
         }
         let Some(matches) = answer.match_vector() else {
             if all_count <= 1 {
-                // No match at all (first time through).
-                return Ok(if inline {
-                    RegexpResult::Inline(ops.new_list(Vec::new()))
-                } else {
-                    RegexpResult::Count {
-                        assign: None,
-                        count: 0,
-                    }
-                });
+                return Ok(no_match(ops, inline));
             }
             break;
         };

@@ -104,7 +104,10 @@ impl TclVersion {
     /// subject at each resume point.
     #[must_use]
     pub const fn regex_keeps_initial_subject(self) -> bool {
-        self.release_policy().regex_keeps_initial_subject
+        matches!(
+            self.release_policy().regex_subject,
+            crate::RegexSubjectStart::RequestedStart
+        )
     }
 
     /// Whether each `leave` and `leavestep` callback gets the command's own
@@ -112,7 +115,10 @@ impl TclVersion {
     /// 8.5.19, 8.6.18, 9.0.4 and 9.1.0 pass on the previous callback's result.
     #[must_use]
     pub const fn leave_traces_keep_command_result(self) -> bool {
-        self.release_policy().leave_traces_keep_command_result
+        matches!(
+            self.release_policy().leave_trace_result,
+            crate::LeaveTraceResult::Command
+        )
     }
 
     /// Whether an ARE quantifier with a minimum of zero over a capturing atom

@@ -36,12 +36,10 @@ pub struct ReleasePolicyFacts {
     pub namespace_var_global_fallback: bool,
     /// Whether the lowercase end-of-string regex anchor is accepted.
     pub regex_z_anchor: bool,
-    /// Whether every search of a `-all` command reads the subject from the
-    /// original `-start` rather than from the resume point.
-    pub regex_keeps_initial_subject: bool,
-    /// Whether each `leave` and `leavestep` callback gets the command's own
-    /// result rather than the previous callback's.
-    pub leave_traces_keep_command_result: bool,
+    /// Where each search of a `-all` command starts its subject.
+    pub regex_subject: crate::RegexSubjectStart,
+    /// The result each `leave` and `leavestep` callback receives.
+    pub leave_trace_result: crate::LeaveTraceResult,
     /// Selection of an optional upvar level word.
     pub upvar_level_presence: crate::FrameLevelPresence,
     /// Selection of an optional uplevel level word.
