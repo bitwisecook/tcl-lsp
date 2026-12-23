@@ -339,6 +339,7 @@
 5	tcl-cli::explorer_gui	test	tcl-cli	explorer_gui
 5	tcl-cli::pkg_build	test	tcl-cli	pkg_build
 5	tcl-cli::pkg_verbs	test	tcl-cli	pkg_verbs
+5	tcl-cli::rebound_builtin_variables_cli_opt	test	tcl-cli	rebound_builtin_variables_cli_opt
 5	tcl-cli::report	test	tcl-cli	report
 5	tcl-cli::sarif	test	tcl-cli	sarif
 5	tcl-cli::spec_verbs	test	tcl-cli	spec_verbs

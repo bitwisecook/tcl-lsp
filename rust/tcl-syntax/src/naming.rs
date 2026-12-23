@@ -1037,6 +1037,33 @@ pub fn root_unrooted_key(key: &str) -> String {
     format!("::{key}")
 }
 
+/// The variable `name` as the global frame spells it without a leading
+/// separator, where `::x` and `x` are one variable. A name in another
+/// namespace, or one that is already relative, is returned as written.
+///
+/// ```
+/// use tcl_syntax::naming::root_variable_spelling;
+///
+/// assert_eq!(root_variable_spelling("::x"), "x");
+/// assert_eq!(root_variable_spelling(":::x"), "x");
+/// assert_eq!(root_variable_spelling("::a(k::j)"), "a(k::j)");
+/// assert_eq!(root_variable_spelling("x"), "x");
+/// assert_eq!(root_variable_spelling(":x"), ":x");
+/// assert_eq!(root_variable_spelling("::q::x"), "::q::x");
+/// assert_eq!(root_variable_spelling("::x::"), "::x::");
+/// ```
+#[must_use]
+pub fn root_variable_spelling(name: &str) -> &str {
+    let base = split_element_ref(name).map_or(name, |(base, _)| base);
+    let bytes = base.as_bytes();
+    match qualifier_segments(bytes).as_slice() {
+        [simple] if bytes.starts_with(b"::") && !ends_with_separator(bytes) => {
+            &name[base.len() - simple.len()..]
+        }
+        _ => name,
+    }
+}
+
 /// Candidate qualified names for Tcl's real bareword command/procedure
 /// resolution, in priority order: the current namespace first, then global.
 ///

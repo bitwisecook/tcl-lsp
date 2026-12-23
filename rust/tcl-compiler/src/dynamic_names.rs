@@ -756,6 +756,35 @@ fn scan_script_text(
     scan_text(text, commands, barrier, depth, config);
 }
 
+/// The computed-name facts the invocation `words` raises itself, its nested
+/// substitutions left to the walk that recovered it.
+pub(crate) fn invocation_barrier(
+    words: &[crate::ir_helpers::CommandWord],
+    registry: &CommandRegistry,
+    declared: &DeclaredFrameEffects,
+    config: LexerConfig,
+) -> DynamicNameBarrier {
+    let mut barrier = DynamicNameBarrier::default();
+    if let Some((command, args)) = words.split_first()
+        && !command.substituted
+    {
+        let texts: Vec<String> = args.iter().map(|word| word.raw.clone()).collect();
+        let braced: Vec<bool> = args.iter().map(|word| word.braced_literal).collect();
+        let words = CommandWords {
+            args: &texts,
+            braced: Some(&braced),
+        };
+        scan_command(
+            &command.text,
+            &words,
+            Commands { registry, declared },
+            &mut barrier,
+            (0, config),
+        );
+    }
+    barrier
+}
+
 /// Raise the flags a frame-crossing command imposes on the frame it is
 /// *written in*.
 ///
