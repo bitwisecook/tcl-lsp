@@ -2179,6 +2179,11 @@ fn w210_a_guard_calls_the_definition_in_force_3144() {
             false,
         ),
         (format!("{top}; {asks}; TC c [top]; {constant}"), false),
+        (format!("{top}; {constant}; TC c [top]; {asks}"), true),
+        (
+            format!("{top}; {constant}; catch {{{asks}; TC c [top]}}"),
+            false,
+        ),
     ];
     check_w210(&cases.map(|(setup, warns)| guarded_after(&setup, warns)));
 }

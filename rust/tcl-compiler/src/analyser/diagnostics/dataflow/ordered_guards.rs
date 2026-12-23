@@ -1440,9 +1440,7 @@ impl<'a> Guards<'a> {
             if spec.is_some() && certain {
                 self.declare(spelled, command.args(), namespace, head.start(), out);
             }
-            let outer = scope
-                .filter(|&scope| !certain || out.scopes[scope].certain == Certain::Eager)
-                .map_or(head.start(), |scope| out.scopes[scope].outer);
+            let outer = out.outer(scope, certain, head.start());
             let runs_in = if role == Role::Procedure {
                 &inner_namespace
             } else {
@@ -1726,6 +1724,18 @@ impl Index {
         scope.is_some_and(|scope| self.scopes[scope].local)
     }
 
+    /// Where the command that decides whether one at `start` of `scope` runs,
+    /// and what runs with it, starts: `start` itself, if it is `certain` and
+    /// so is all around it.
+    fn outer(&self, scope: Option<usize>, certain: bool, start: u32) -> u32 {
+        scope
+            .map(|scope| &self.scopes[scope])
+            .filter(|scope| {
+                !certain || scope.certain != Certain::All || scope.outer != scope.command.start()
+            })
+            .map_or(start, |scope| scope.outer)
+    }
+
     /// Whether the command `texts`, at `place` in `scope`, is certain to run.
     fn is_certain(&self, scope: Option<usize>, place: usize, texts: &[&str]) -> bool {
         scope.is_none_or(|scope| match self.scopes[scope].certain {
@@ -1765,22 +1775,26 @@ impl Index {
             .unwrap_or_default()
     }
 
-    /// Those of [`Self::called`] a certain definition before `at` has not
-    /// replaced.
+    /// Those of [`Self::called`] that may be in force at `at`: defined by
+    /// then, and not replaced by a certain definition since.
     fn called_at(&self, call: &Call, at: u32) -> Vec<usize> {
-        let mut called = self.called(call);
+        let called = self.called(call);
+        if at == u32::MAX {
+            return called;
+        }
         let replaced = called
             .iter()
             .map(|&id| &self.definers[id])
-            .filter(|definer| at != u32::MAX && definer.certain && definer.start() < at)
+            .filter(|definer| definer.certain && definer.outer < at)
             .map(Definer::start)
             .max();
-        called.retain(|&id| {
-            let definer = &self.definers[id];
+        let in_force = |id: &usize| {
+            let definer = &self.definers[*id];
             self.is_deferred(definer.scope)
-                || replaced.is_none_or(|replaced| replaced <= definer.start())
-        });
-        called
+                || (definer.outer <= at
+                    && replaced.is_none_or(|replaced| replaced <= definer.start()))
+        };
+        called.into_iter().filter(in_force).collect()
     }
 
     /// Whether `call` runs a procedure that registers a computed name.
