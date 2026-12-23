@@ -1,0 +1,115 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! `tcl opt` does not evaluate a call as the builtin or procedure its name
+//! had before `coroutine NAME` or `interp create NAME` took it (#3262).
+
+mod common;
+
+#[path = "common/reports.rs"]
+mod reports;
+
+#[path = "common/rewrite.rs"]
+mod rewrite;
+
+use common::tclshs_from;
+use reports::run_tclsh;
+use rewrite::{opt_under, rewrite_behaves_alike};
+
+/// Each program succeeds, and its rewrite behaves alike, on every release from
+/// the one it names.
+fn assert_rewrites_behave_alike(programs: &[(&str, &str)]) {
+    for (first, source) in programs {
+        for (series, tclsh) in tclshs_from(first) {
+            let ran = run_tclsh(&tclsh, source);
+            assert!(
+                ran.is_some_and(|(success, _)| success),
+                "{series}: {source}"
+            );
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+}
+
+#[test]
+fn a_coroutine_takes_over_a_command_name_3262() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.6",
+            "proc gen2 {args} {set a [yield]; while 1 {set a [yield \"coro:$a\"]}}\ncoroutine llength gen2\nputs [llength abc]\n",
+        ),
+        (
+            "8.6",
+            "proc gen2 {args} {set a [yield]; while 1 {set a [yield \"coro:$a\"]}}\ncoroutine ::llength gen2\nputs [llength abc]\n",
+        ),
+        (
+            "8.6",
+            "proc gen2 {args} {set a [yield]; while 1 {set a [yield \"coro:$a\"]}}\nset n llength\ncoroutine $n gen2\nputs [llength abc]\n",
+        ),
+        (
+            "8.6",
+            "proc gen2 {args} {set a [yield]; while 1 {set a [yield \"coro:$a\"]}}\nproc mk {} {coroutine llength gen2}\nmk\nputs [llength abc]\n",
+        ),
+        (
+            "8.6",
+            "proc gen2 {args} {set a [yield]; while 1 {set a [yield \"coro:$a\"]}}\nuplevel #0 {coroutine llength gen2}\nputs [llength abc]\n",
+        ),
+        (
+            "8.6",
+            "proc gen2 {args} {set a [yield]; while 1 {set a [yield \"coro:$a\"]}}\nset x [coroutine llength gen2]\nputs [llength abc]\n",
+        ),
+        (
+            "8.6",
+            "proc gen2 {args} {set a [yield]; while 1 {set a [yield \"coro:$a\"]}}\nif {[info exists tcl_version]} {coroutine llength gen2}\nputs [llength abc]\n",
+        ),
+        (
+            "8.6",
+            "proc pr {x} {return 1}\nproc gen3 {args} {set a [yield]; while 1 {set a [yield \"coro:$a\"]}}\ncoroutine pr gen3\nputs [pr abc]\n",
+        ),
+    ]);
+}
+
+#[test]
+fn a_child_interpreter_takes_over_a_command_name_3262() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.4",
+            "set n llength\ninterp create $n\nputs [catch {llength abc}]\nputs [catch {set y [llength {a b}]}]\n",
+        ),
+        (
+            "8.4",
+            "interp create llength\nset r [catch {set y [llength {a b}]} m]\nputs $r\n",
+        ),
+        (
+            "8.4",
+            "proc f {x} {return $x}\ninterp create f\nset r [catch {set y [f 1]} m]\nputs $r\n",
+        ),
+    ]);
+}
+
+#[test]
+fn a_name_no_builtin_has_leaves_the_builtins_alone() {
+    for source in [
+        "proc body {} {yield}\ncoroutine co body\nputs [llength {a b}]\n",
+        "interp create kid\nputs [llength {a b}]\n",
+        "interp create {kid llength}\nputs [llength {a b}]\n",
+    ] {
+        let report = opt_under(source, "8.6");
+        assert!(!report.contains("[llength"), "{source}\n{report}");
+    }
+}

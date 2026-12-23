@@ -256,24 +256,24 @@ fn interp_create_state_transitions(arguments: InvocationArguments<'_>) -> StateT
     let mut transitions = StateTransitions::default();
     // A one-element path is the child's command in this interpreter; a longer
     // one names a command of another child.
-    if let Some(name) = &interpreter
-        && name
-            .literal()
+    let command = interpreter.clone().filter(|path| {
+        path.literal()
             .is_some_and(|path| !path.is_empty() && !path.contains(char::is_whitespace))
-    {
-        transitions.push(StateTransition::CommandBinding(
-            CommandBindingTransition::Define {
-                name: name.clone(),
-                kind: CommandBindingDefinitionKind::Command,
-            },
-        ));
-    }
+    });
     transitions.push(StateTransition::Interpreter(
         InterpreterTransition::Create {
             interpreter,
             safety,
         },
     ));
+    if let Some(name) = command {
+        transitions.push(StateTransition::CommandBinding(
+            CommandBindingTransition::Define {
+                name,
+                kind: CommandBindingDefinitionKind::Command,
+            },
+        ));
+    }
     transitions
 }
 
@@ -1059,6 +1059,20 @@ mod tests {
                 safety: ChildInterpreterSafety::Safe,
             }) if path == "child"
         ));
+    }
+
+    /// Only a one-element path names a command of the creating interpreter.
+    #[test]
+    fn create_binds_the_command_of_a_direct_child() {
+        for (path, binds) in [("child", true), ("child grandchild", false), ("", false)] {
+            let transitions =
+                INTERP_CREATE_TRANSITIONS.resolve(InvocationArguments::literals(&["create", path]));
+            assert_eq!(
+                transitions.command_bindings().next().is_some(),
+                binds,
+                "{path:?}"
+            );
+        }
     }
 
     /// The creation `Tcl_InterpObjCmd` performs for `interp create WORDS…`:

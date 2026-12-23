@@ -247,6 +247,7 @@
 4	tcl-cli::irules_regexp_about	test	tcl-cli	irules_regexp_about
 4	tcl-cli::regex_correctness	test	tcl-cli	regex_correctness
 4	tcl-cli::script_reads_cli_opt	test	tcl-cli	script_reads_cli_opt
+4	tcl-cli::command_takeover_cli_opt	test	tcl-cli	command_takeover_cli_opt
 4	tcl-cli::unnamed_observers_cli_opt	test	tcl-cli	unnamed_observers_cli_opt
 4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli
 4	tcl-cli::tcltest_corpus_cli	test	tcl-cli	tcltest_corpus_cli
