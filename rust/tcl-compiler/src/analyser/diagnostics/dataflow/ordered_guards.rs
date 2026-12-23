@@ -103,6 +103,8 @@ enum Certain {
     All,
     /// Its first command: a `catch` script's.
     First,
+    /// All of it, before the command it is a word of: a bracketed script's.
+    Eager,
     Nothing,
 }
 
@@ -1434,18 +1436,12 @@ impl<'a> Guards<'a> {
                 .registry
                 .call_traits(spelled, &texts)
                 .contains(Traits::DECLARES_NAMESPACE);
-            let certain = scope.is_none_or(|scope| {
-                let scope = &out.scopes[scope];
-                scope.certain == Certain::All
-                    || (scope.certain == Certain::First
-                        && place == 0
-                        && !texts.iter().any(|text| is_dynamic_word(text)))
-            });
+            let certain = out.is_certain(scope, place, &texts);
             if spec.is_some() && certain {
                 self.declare(spelled, command.args(), namespace, head.start(), out);
             }
             let outer = scope
-                .filter(|_| !certain)
+                .filter(|&scope| !certain || out.scopes[scope].certain == Certain::Eager)
                 .map_or(head.start(), |scope| out.scopes[scope].outer);
             let runs_in = if role == Role::Procedure {
                 &inner_namespace
@@ -1481,12 +1477,16 @@ impl<'a> Guards<'a> {
             for ((word, script), evaluated) in scripts {
                 let inner = out.scopes.len();
                 let procedure = evaluated && role == Role::Procedure;
-                let runs = match spec {
-                    Some(_) if certain && evaluated && declares_namespace => Certain::All,
-                    Some(_) if certain && evaluated && protected.contains(&(word - 1)) => {
-                        Certain::First
-                    }
-                    _ => Certain::Nothing,
+                let runs = if !certain {
+                    Certain::Nothing
+                } else if !evaluated {
+                    self.substituted_certainty(words[word])
+                } else if spec.is_some() && declares_namespace {
+                    Certain::All
+                } else if protected.contains(&(word - 1)) {
+                    Certain::First
+                } else {
+                    Certain::Nothing
                 };
                 out.scopes.push(Scope {
                     command: command_span,
@@ -1505,6 +1505,16 @@ impl<'a> Guards<'a> {
                 };
                 self.index_script(script, Some(inner), within, depth + 1, out);
             }
+        }
+    }
+
+    /// How much of a bracketed script of `word`, of a command certain to run,
+    /// is. A braced word is an expression, which may not reach it.
+    fn substituted_certainty(&self, word: Span) -> Certain {
+        if self.slice(word).starts_with('{') {
+            Certain::Nothing
+        } else {
+            Certain::Eager
         }
     }
 
@@ -1714,6 +1724,15 @@ impl Index {
     /// Whether `scope` is in the frame of a procedure's body.
     fn is_local(&self, scope: Option<usize>) -> bool {
         scope.is_some_and(|scope| self.scopes[scope].local)
+    }
+
+    /// Whether the command `texts`, at `place` in `scope`, is certain to run.
+    fn is_certain(&self, scope: Option<usize>, place: usize, texts: &[&str]) -> bool {
+        scope.is_none_or(|scope| match self.scopes[scope].certain {
+            Certain::All | Certain::Eager => true,
+            Certain::First => place == 0 && !texts.iter().any(|text| is_dynamic_word(text)),
+            Certain::Nothing => false,
+        })
     }
 
     /// Whether a procedure runs `scope`.

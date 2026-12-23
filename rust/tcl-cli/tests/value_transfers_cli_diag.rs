@@ -2197,6 +2197,26 @@ fn w210_only_what_a_removal_names_is_removed_3144() {
 }
 
 #[test]
+fn w210_a_bracketed_script_runs_with_its_command_3144() {
+    let cases = [
+        ("set x 1; TC c [info exists x]; set i [unset x]", true),
+        ("TC c [info exists x]; set i [TC c 1]", true),
+        ("set y [info exists ::x]; set i [set y 1]; TC c $y", true),
+        ("TC c [info exists x]; set i {[unset x]}", false),
+        (
+            "TC c [info exists x]; expr {[info exists q] ? [unset x] : 1}",
+            false,
+        ),
+        (
+            "TC c [info exists x]; if {[info exists q]} {set i [unset x]}",
+            false,
+        ),
+        ("TC c [lindex [list [set y [info exists x]] $y] 1]", false),
+    ];
+    check_w210(&cases.map(|(setup, warns)| guarded_after(setup, warns)));
+}
+
+#[test]
 fn w210_a_computed_constraint_names_what_reaches_the_test_3144() {
     let source = |before: &str, after: &str| {
         format!(
