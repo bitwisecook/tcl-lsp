@@ -5203,7 +5203,8 @@ pub(crate) fn evaluate_branch<S: std::hash::BuildHasher>(
     fold: BranchFold<'_>,
 ) -> Option<bool> {
     // A substituted condition word reads as the word written as the
-    // expression, which agrees with C whenever its value is a number.
+    // expression, which agrees with C whenever each value it reads is one
+    // operand ([`reads_only_plain_operands`]).
     let written = condition
         .substituted_word_source()
         .map(|word| tcl_syntax::expr::parser::parse_expr_with_grammar(&word, &fold.grammar));
@@ -5214,14 +5215,48 @@ pub(crate) fn evaluate_branch<S: std::hash::BuildHasher>(
         .map(|(&sym, &ver)| (sym, ver))
         .collect();
     let config = tcl_lexer::LexerConfig::from_grammar(fold.grammar);
+    let mut reads: Vec<ValueKey> = Vec::new();
     for name in condition.vars_element_qualified_with_config(config) {
         if let Some(sym) = ssa.var_symbol(&name) {
-            uses.entry(sym).or_insert(0);
+            reads.push((sym, *uses.entry(sym).or_insert(0)));
         }
+    }
+    if written.is_some()
+        && !reads_only_plain_operands(condition, reads.iter().filter_map(|key| values.get(key)))
+    {
+        return None;
     }
     let resolved = with_whole_variable_operands(condition, config);
     fold.driver
         .evaluate_condition(resolved.as_ref().unwrap_or(condition), &uses, values, ssa)
+}
+
+/// Whether every known value the substituted condition word reads is one
+/// operand once its text stands in the expression: a number, or a boolean word
+/// that is the whole condition. `if $m==1` with `m` holding `1 + 0` compares
+/// `1 + 0==1`, not the string `1 + 0`.
+fn reads_only_plain_operands<'a>(
+    condition: &ExprNode,
+    mut values: impl Iterator<Item = &'a LatticeValue>,
+) -> bool {
+    let whole = matches!(condition, ExprNode::Var { .. });
+    let plain = |value: &ConstValue| match value {
+        ConstValue::Int(_) | ConstValue::Float(_) | ConstValue::Bool(_) => true,
+        ConstValue::String(text) => {
+            tcl_syntax::number::NumberSyntax::every(|syntax| {
+                tcl_syntax::number::parse_whole_with(
+                    text,
+                    tcl_syntax::number::ParseFlags::for_syntax(syntax),
+                )
+                .is_some()
+            }) || (whole && tcl_syntax::boolean::is_boolean_full_word(text))
+        }
+    };
+    values.all(|value| match value {
+        LatticeValue::Const(value) => plain(value),
+        LatticeValue::ConstSet(set) => set.iter().all(plain),
+        LatticeValue::Unknown | LatticeValue::Overdefined => true,
+    })
 }
 
 /// `condition` with every `Raw` *operand* the variable-name owner proves is

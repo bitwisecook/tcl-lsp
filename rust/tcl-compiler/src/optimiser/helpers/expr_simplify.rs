@@ -521,8 +521,8 @@ pub struct SubstitutionResult {
 /// new text plus book-keeping.
 ///
 /// Numeric literals (parseable as integer or float) are
-/// substituted verbatim; anything else is wrapped in `"…"` with
-/// backslashes and quotes escaped.
+/// substituted verbatim; anything else is a `"…"` operand
+/// ([`quoted_text`](super::literals::quoted_text)).
 #[must_use]
 pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
     expr: &str,
@@ -553,8 +553,7 @@ pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
                 if is_numeric_literal(value) {
                     pieces.push(value.clone());
                 } else {
-                    let escaped = value.replace('\\', r"\\").replace('"', "\\\"");
-                    pieces.push(format!("\"{escaped}\""));
+                    pieces.push(format!("\"{}\"", super::literals::quoted_text(value)));
                 }
                 changed = true;
                 substituted.insert(name);
@@ -583,7 +582,7 @@ pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
 /// substituting a constant into `expr` text. Delegates to
 /// [`is_numeric_string`] — the same Tcl-number grammar, not a locally
 /// re-implemented Rust-`str::parse` approximation.
-fn is_numeric_literal(text: &str) -> bool {
+pub fn is_numeric_literal(text: &str) -> bool {
     is_numeric_string_in_every_release(text)
 }
 
@@ -666,10 +665,18 @@ fn simplify_node_once(
     let lowered = match node {
         ExprNode::Binary { op, left, right } => {
             let child_bool = matches!(op, BinOp::And | BinOp::Or | BinOp::WordAnd | BinOp::WordOr);
+            let child = |operand: &ExprNode| {
+                let simplified = simplify_node_once(operand, child_bool, numeric, depth + 1);
+                if op_reads_spelling(*op) && drops_the_computation(operand, &simplified) {
+                    operand.clone()
+                } else {
+                    simplified
+                }
+            };
             ExprNode::Binary {
                 op: *op,
-                left: Box::new(simplify_node_once(left, child_bool, numeric, depth + 1)),
-                right: Box::new(simplify_node_once(right, child_bool, numeric, depth + 1)),
+                left: Box::new(child(left)),
+                right: Box::new(child(right)),
             }
         }
         ExprNode::Unary { op, operand } => {
@@ -713,6 +720,38 @@ fn simplify_node_once(
         return rewritten;
     }
     lowered
+}
+
+/// Whether `op` compares its operands as strings, so an operand's spelling
+/// matters and not only its number.
+fn op_reads_spelling(op: BinOp) -> bool {
+    matches!(
+        op,
+        BinOp::StrEq
+            | BinOp::StrNe
+            | BinOp::StrLt
+            | BinOp::StrGt
+            | BinOp::StrLe
+            | BinOp::StrGe
+            | BinOp::In
+            | BinOp::Ni
+    )
+}
+
+/// Whether a rewrite left a bare operand where `node` computed a value.
+/// `$x + 0` spells its number canonically and `$x` keeps the spelling it was
+/// given: with `x` holding `0x10`, only the first is `eq "16"`.
+fn drops_the_computation(node: &ExprNode, rewritten: &ExprNode) -> bool {
+    let computes = |node: &ExprNode| {
+        matches!(
+            node,
+            ExprNode::Unary { .. } | ExprNode::Binary { .. } | ExprNode::Ternary { .. }
+        )
+    };
+    computes(node)
+        && !computes(rewritten)
+        && int_literal_value(rewritten)
+            .is_none_or(|value| render_expr(rewritten) != value.to_string())
 }
 
 /// **O110 constant reassociation.** Combine the integer-literal constants
@@ -1033,21 +1072,9 @@ pub fn try_strlen_simplify_expr(
     if lit.trim() != "0" {
         return (expr.to_owned(), false);
     }
-    let Some(inner) = cmd.strip_prefix('[').and_then(|s| s.strip_suffix(']')) else {
+    let Some(operand) = string_length_operand(cmd, dialect) else {
         return (expr.to_owned(), false);
     };
-    let inner = inner.trim();
-    let Some(rest) = inner.strip_prefix("string length") else {
-        return (expr.to_owned(), false);
-    };
-    let rest = rest.trim();
-    if rest.is_empty() {
-        return (expr.to_owned(), false);
-    }
-    // Preserve `{…}` / `"…"` wrapping when deciding how to emit
-    // the operand: if the user wrote `string length "foo bar"`,
-    // keep the quoting.
-    let operand = rest.to_owned();
     let new_op = match op {
         BinOp::Eq | BinOp::StrEq => "eq",
         BinOp::Ne | BinOp::StrNe => "ne",
@@ -1055,6 +1082,36 @@ pub fn try_strlen_simplify_expr(
     };
     let new_text = format!("{operand} {new_op} \"\"");
     (new_text, true)
+}
+
+/// The word `[string length WORD]` measures, as written, when an expression
+/// can take the same text as one operand: a variable, a command substitution,
+/// or a quoted or braced string. A composite word (`x$a`) is no operand.
+fn string_length_operand(
+    command: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Option<String> {
+    let script = command.strip_prefix('[')?.strip_suffix(']')?;
+    let config = tcl_lexer::LexerConfig::for_profile(dialect);
+    let mut commands = crate::segmenter::segment_commands_with_offset_and_config(script, 0, config);
+    let command = commands.pop()?;
+    if !commands.is_empty()
+        || command.is_partial
+        || command.expand_word.is_some()
+        || command.texts.len() != 3
+        || command.texts[0] != "string"
+        || command.texts[1] != "length"
+    {
+        return None;
+    }
+    let start = command.argv[2].span.start() as usize;
+    let word = script.get(start..)?.trim_end();
+    let operand = match word.as_bytes().first()? {
+        b'"' => true,
+        b'$' | b'[' | b'{' => command.single_token_word[2],
+        _ => false,
+    };
+    operand.then(|| word.to_owned())
 }
 
 /// Promote numeric `==` / `!=` against a quoted-string
@@ -1239,7 +1296,7 @@ fn reduce_binary(
         .or_else(|| reduce_mod(op, left, lit_right, numeric))
         .or_else(|| reduce_shift(op, left, lit_right, numeric))
         .or_else(|| reduce_bitwise(op, left, right, lit_left, lit_right, numeric))
-        .or_else(|| reduce_logical(op, left, right, lit_left, lit_right, bool_context))
+        .or_else(|| reduce_logical(op, left, right, lit_left, lit_right, bool_context, numeric))
 }
 
 /// `$x <cmp> $x` collapses to 0/1 when both sides are the same variable.
@@ -1463,8 +1520,9 @@ fn reduce_bitwise(
 
 /// Logical reductions for `&&` / `||` (O110).
 ///
-/// Absorbing cases collapse to a constant boolean: `x && 0 → 0`,
-/// `x || 1 → 1`. The identity cases (`x && 1`, `x || 0`) are subtler —
+/// Absorbing cases collapse to a constant boolean: `0 && x → 0` always, since
+/// `x` never runs, and `x && 0 → 0` only when `x` cannot raise
+/// ([`evaluates_as_boolean`]). `||` is the dual. The identity cases (`x && 1`, `x || 0`) are subtler —
 /// Tcl's `&&`/`||` return the normalised boolean (`0`/`1`), **not** the
 /// operand value (`expr {2 && 1}` is `1`, not `2`), so the operand can be
 /// returned bare only when its result is already a `0`/`1` boolean or is
@@ -1477,12 +1535,14 @@ fn reduce_logical(
     lit_left: Option<i64>,
     lit_right: Option<i64>,
     bool_context: bool,
+    numeric: NumericCtx<'_>,
 ) -> Option<ExprNode> {
     // `x && y` where y is a non-`1` literal keeps absorbing behaviour;
     // the `WordAnd`/`WordOr` spellings share the same semantics.
     match op {
         BinOp::And | BinOp::WordAnd => {
-            if lit_right == Some(0) || lit_left == Some(0) {
+            if lit_left == Some(0) || (lit_right == Some(0) && evaluates_as_boolean(left, numeric))
+            {
                 return Some(make_int_literal(0));
             }
             if lit_right == Some(1) {
@@ -1494,7 +1554,10 @@ fn reduce_logical(
             None
         }
         BinOp::Or | BinOp::WordOr => {
-            if lit_right == Some(1) || lit_left == Some(1) {
+            if lit_left.is_some_and(|value| value != 0)
+                || (lit_right.is_some_and(|value| value != 0)
+                    && evaluates_as_boolean(left, numeric))
+            {
                 return Some(make_int_literal(1));
             }
             if lit_right == Some(0) {
@@ -1506,6 +1569,32 @@ fn reduce_logical(
             None
         }
         _ => None,
+    }
+}
+
+/// Whether evaluating `node` as an operand of `&&` / `||` always succeeds, so
+/// that dropping it hides no error: a number, or a comparison of operands that
+/// are fixed strings or proven numbers.
+fn evaluates_as_boolean(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
+    let fixed = |operand: &ExprNode| {
+        node_provably_numeric(operand, numeric)
+            || matches!(operand, ExprNode::String { text, .. } if fixed_operand_text(text).is_some())
+    };
+    match node {
+        ExprNode::Binary {
+            op:
+                BinOp::Eq
+                | BinOp::Ne
+                | BinOp::Lt
+                | BinOp::Gt
+                | BinOp::Le
+                | BinOp::Ge
+                | BinOp::StrEq
+                | BinOp::StrNe,
+            left,
+            right,
+        } => fixed(left) && fixed(right),
+        _ => node_provably_numeric(node, numeric),
     }
 }
 

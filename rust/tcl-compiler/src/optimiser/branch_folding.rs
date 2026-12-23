@@ -43,7 +43,7 @@
 //! them would produce misleading rewrites of user-visible source
 //! text.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
 use crate::cfg::Terminator;
@@ -52,11 +52,12 @@ use crate::expr_ast::{BinOp, ExprNode};
 use crate::sccp::{BranchFactKind, ConstantBranch};
 
 use super::helpers::expr_simplify::{
-    OperandTypes, instcombine_expr_typed, operand_types, substitute_expr_constants,
-    try_eq_ne_string_compare_simplify_expr, try_fold_expr, try_strength_reduce_expr_typed,
-    try_strlen_simplify_expr, try_unwrap_expr_in_expr,
+    OperandTypes, instcombine_expr_typed, is_numeric_literal, operand_types,
+    substitute_expr_constants, try_eq_ne_string_compare_simplify_expr, try_fold_expr,
+    try_strength_reduce_expr_typed, try_strlen_simplify_expr, try_unwrap_expr_in_expr,
 };
-use super::propagation::sccp_constants_for;
+use super::helpers::literals::quoted_text;
+use super::propagation::{render_propagation_word, sccp_constants_for, simple_var_ref};
 use super::{Optimisation, PassContext};
 
 /// Run the branch-folding pass — both
@@ -130,7 +131,9 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         else {
             continue;
         };
-        if is_switch_dispatch_cond(condition) {
+        // An opaque branch (`foreach`'s "another element?") spans its whole
+        // command, which is no expression text.
+        if is_switch_dispatch_cond(condition) || matches!(condition, ExprNode::Raw { .. }) {
             continue;
         }
         // Terminator span is relative to the unit's `base_offset`; absolutise
@@ -155,21 +158,14 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
 
         // Unwrap one level of braces so the substituter sees the
         // bare expression body; we re-wrap before reporting.
-        let (inner, braced) = if let Some(body) = cond_text
+        let Some(inner) = cond_text
             .strip_prefix('{')
             .and_then(|s| s.strip_suffix('}'))
-        {
-            (body, true)
-        } else {
-            (cond_text, false)
+        else {
+            propagate_into_condition_word(ctx, cond_text, span, &constants);
+            continue;
         };
-        let rewrap = |text: &str| {
-            if braced {
-                format!("{{{text}}}")
-            } else {
-                text.to_owned()
-            }
-        };
+        let rewrap = |text: &str| format!("{{{text}}}");
 
         // O115: a branch condition that is itself a redundant `[expr {…}]`
         // wrapper (`if {[expr {$x}]} …`) unwraps to its inner expression.
@@ -179,11 +175,8 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         // `rename`/`interp alias`-ing `expr` cannot affect it) — this
         // specific rewrite assumes the embedded `[expr {…}]` substring is
         // a genuine command substitution dispatching to builtin `expr`,
-        // so it alone needs the trust gate. A bare condition word runs its
-        // substitution once, before the command does, so `while [expr {…}]`
-        // tests one value and must keep it.
-        if braced
-            && let Some(unwrapped) = try_unwrap_expr_in_expr(inner, ctx.dialect)
+        // so it alone needs the trust gate.
+        if let Some(unwrapped) = try_unwrap_expr_in_expr(inner, ctx.dialect)
             && ctx.command_mutations.trusts("expr")
         {
             ctx.report(Optimisation::new(
@@ -215,7 +208,11 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
                 DiagCode::O101,
                 "Fold constant expression",
                 span,
-                rewrap(&folded),
+                if is_numeric_literal(&folded) {
+                    rewrap(&folded)
+                } else {
+                    rewrap(&format!("\"{}\"", quoted_text(&folded)))
+                },
             ));
             continue;
         }
@@ -226,6 +223,45 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             continue;
         };
         ctx.report(Optimisation::new(code, message, span, rewrap(&final_text)));
+    }
+}
+
+/// A condition that is not one braced word (`if $flag`, `while $x>0`) is
+/// substituted before the command parses it, so `$x` stands for expression
+/// text and not for an operand: with `x` holding `5+3`, `$x%8` is `5+3%8`.
+/// No operand rewrite applies, and the result must stay one word. A constant
+/// can still take the place of a word that is one variable, and a condition
+/// left with numbers and operators alone can fold.
+fn propagate_into_condition_word(
+    ctx: &mut PassContext<'_>,
+    word: &str,
+    span: tcl_lexer::Span,
+    constants: &HashMap<String, String>,
+) {
+    if let Some(value) =
+        simple_var_ref(word).and_then(|name| constants.get(crate::naming::normalise_var_name(name)))
+    {
+        ctx.report(Optimisation::new(
+            DiagCode::O100,
+            "Propagate constants into branch expression",
+            span,
+            render_propagation_word(value),
+        ));
+        return;
+    }
+    let substituted = substitute_expr_constants(word, constants, ctx.dialect);
+    if !substituted.changed || substituted.text.contains(['$', '[', '\\', '"', '{']) {
+        return;
+    }
+    if let Some(folded) = try_fold_expr(&substituted.text, ctx.rewrite_folds())
+        && is_numeric_literal(&folded)
+    {
+        ctx.report(Optimisation::new(
+            DiagCode::O101,
+            "Fold constant expression",
+            span,
+            render_propagation_word(&folded),
+        ));
     }
 }
 
