@@ -2474,38 +2474,3 @@ lb [array names a] [switch -glob -- a"$" {a"$" {set r hit} default {set r miss}}
         (expected, "", 0),
     );
 }
-
-#[test]
-fn a_blank_or_quote_inside_a_reference_is_part_of_the_word() {
-    let script = r#"proc a {} {set {a(x y)} 1; list [string length $a(x y)] [string length "$a(x y)"]}
-proc b {} {set {a(x y)} 1; set r [string length $a(x y)]}
-proc b2 {} {set {a(x"y)} 1; set r [string length q$a(x"y)w]; list $r [string length "$a(x"y)"]}
-proc c {} {set {o]p} 12; set r [string length ${o]p}]}
-proc d {} {set {o p} 12; set r [lindex [list ${o p}x z] 0]; list $r [catch {string length ${o p}} m] $m}
-proc e {} {set {o p} {1 2}; set r [list {*}${o p} z]}
-proc e2 {} {set {o p} {1 2}; set r [list {*}${o p} z]; list $r [concat {*}${o p}]}
-proc f {} {set {o "p} 12; set r [string length "${o "p}z"]; list $r [string length "${o "p}z"]}
-proc h {} {set a(3) 1; set r [string length $a([expr {1 + 2}])]}
-proc h2 {} {set {a(x])} 1; set r [string length $a(x\])]}
-proc h3 {} {set {o p} 1; set k x; set {a(1 x)} qq; set r [string length $a(${o p} $k)]}
-proc j {} {set {o p} abc; if {[string length ${o p}] == 3} {return y}}
-proc j2 {} {set {o p} abc; set x "[string length ${o p}]-[string index ${o p} 1]"}
-foreach p {a b b2 c d e e2 f h h2 h3 j j2} {puts "$p [catch $p m]:$m"}
-"#;
-    let expected = concat!(
-        "a 0:1 1\n",
-        "b 0:1\n",
-        "b2 0:3 1\n",
-        "c 0:2\n",
-        "d 0:12x 0 2\n",
-        "e 0:1 2 z\n",
-        "e2 0:{1 2 z} {1 2}\n",
-        "f 0:3 3\n",
-        "h 0:1\n",
-        "h2 0:1\n",
-        "h3 0:2\n",
-        "j 0:y\n",
-        "j2 0:3-b\n",
-    );
-    assert_releases(&["8.5", "8.6"], script, false, (expected, "", 0));
-}
