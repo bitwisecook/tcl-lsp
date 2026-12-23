@@ -784,9 +784,9 @@
   {
     "key": "C73",
     "github_issue": 3006,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "The tcl-probe settle wait times out for BIG-IP model diagnostics",
-    "evidence": "Fresh LSP publishes current-version findings and acknowledges idle, while the probe waits for a deep-diagnostics timing message that the model branch does not emit. Two test-first cases fail on the original probe. The candidate passes all five fresh F5 fixtures with matching publication versions and results, including the three empty arrays. Keep the ordinary Tcl timing and idle guards. All 53 probe unit tests pass. The full integration suite exposes one existing E003 position assertion failure, reproduced on the stock probe and tracked as C75. PR gate remains pending. PR #3243 logs the settle line after F5 model publication. All five fixtures settle. Merge is held until after 2.2.8. See notes/3006/README.md."
+    "evidence": "Verified complete on merged `rust` `569b1f540` (PR #3243). All five F5 fixtures settle in about 2 s with the expected diagnostics on a from-scratch build. [Receipts](notes/3006/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3006#issuecomment-7999995241). History: Fresh LSP publishes current-version findings and acknowledges idle, while the probe waits for a deep-diagnostics timing message that the model branch does not emit. Two test-first cases fail on the original probe. The candidate passes all five fresh F5 fixtures with matching publication versions and results, including the three empty arrays. Keep the ordinary Tcl timing and idle guards. All 53 probe unit tests pass. The full integration suite exposes one existing E003 position assertion failure, reproduced on the stock probe and tracked as C75. PR gate remains pending. PR #3243 logs the settle line after F5 model publication. All five fixtures settle."
   },
   {
     "key": "C74",
@@ -1069,9 +1069,9 @@
   {
     "key": "C100",
     "github_issue": 3006,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Completion can miss a pending write propagated through a peer analysis",
-    "evidence": "Salsa 0.28.7 can cancel a cold analysis owner with PendingWrite and report PropagatedPanic to a completion waiting on the same memo. A diagnostic evidence write can do this with the completion document unchanged. C98 retries direct pending writes. The staged peer test uses WillBlockOn and DidSetCancellationFlag, checks the first response and retains warm memo reuse. Only retry if the same held snapshot confirms a pending write. No deterministic product red run yet. See notes/C93/c98/peer-pending-write/review.md. PR #3243 retries once when the held snapshot confirms a pending write. The deterministic peer test fails on the base and passes. Merge is held until after 2.2.8. See notes/3006/README.md."
+    "evidence": "Verified complete on merged `rust` `569b1f540` (PR #3243). The deterministic peer test passes on the merge and fails without the retry. [Receipts](notes/3006/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3006#issuecomment-7999995241). History: Salsa 0.28.7 can cancel a cold analysis owner with PendingWrite and report PropagatedPanic to a completion waiting on the same memo. A diagnostic evidence write can do this with the completion document unchanged. C98 retries direct pending writes. The staged peer test uses WillBlockOn and DidSetCancellationFlag, checks the first response and retains warm memo reuse. Only retry if the same held snapshot confirms a pending write. No deterministic product red run yet. See notes/C93/c98/peer-pending-write/review.md. PR #3243 retries once when the held snapshot confirms a pending write. The deterministic peer test fails on the base and passes."
   },
   {
     "key": "P61",
