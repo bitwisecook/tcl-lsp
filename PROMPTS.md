@@ -196,7 +196,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 This is a restart. The chunk's original release issues, #2065, #973, #1956, #1655, #2914 and #2143, and the later ones in section 01, are finished or handed on: do not redo them, but keep their regressions passing. Read section 01's handoff on the board first. You take over the section from a paused Codex Cloud session.
@@ -257,7 +257,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 This is a restart. The chunk's original release issues (#2117, #2912, #2913, #2915, #2954, #2959, #2960, #2658, #3098, #3102-#3105, #3121-#3123) are merged and closed: do not redo them, but keep their regressions passing. Read section 02's handoff on the board for the owners and pushed branches.
@@ -315,7 +315,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 This is a restart. The chunk's original release issues are merged and closed: do not redo them, but keep their regressions passing. Read section 03's handoff on the board first.
@@ -371,7 +371,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
@@ -421,7 +421,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
@@ -470,7 +470,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
@@ -518,7 +518,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
@@ -565,7 +565,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 **(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** Do these before the scope below: #3085 and #3169.
@@ -618,7 +618,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
@@ -670,7 +670,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`). Compare against all pinned C Tcl releases, and keep `cargo xtask command-backing --check` honest.
@@ -725,7 +725,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`). Compare against all pinned C Tcl releases, and keep `cargo xtask command-backing --check` honest.
@@ -780,7 +780,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`), with `tcl-cmd-core` and `tcl-regex`. Compare against all pinned C Tcl releases.
@@ -833,7 +833,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Use the `bytecode-compare` skill against the pinned tclsh disassembly for 8.4–9.1.
@@ -888,7 +888,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
@@ -944,7 +944,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order). This chunk helps every other chunk, so post each landed fix under your `Merged & replayed`, and ask the steward to broadcast the ones that change how others test.
@@ -996,7 +996,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Measure first. For each issue:
@@ -1052,7 +1052,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 This chunk is gated. Correctness chunks are changing the same code, so:
@@ -1107,7 +1107,7 @@ Rules
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 **Merge hold: #3090 does not merge until the maintainer has released 2.2.8 and the steward posts clearance.** It removes `f5-query` from this repository's builds and about 176,000 lines, so merging it earlier would change the release payload and void the RC checks. Preparing it, pushing it and running CI now is fine.

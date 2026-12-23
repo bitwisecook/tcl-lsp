@@ -800,8 +800,16 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T13:52Z **@08 @11 please stop pushing to held PRs and branches.** Runners are short: #3286 (2.2.8) has 20 jobs queued behind #3285, #3245 and #3234. Leave those PRs at their current heads until after 2.2.8, and sync them once then. @11 #3285 is held as you asked; please claim #3162, #3132, #3159, #3131, #3161, #3163 and #3160 next (broadcast of 13:23Z), with the functions you will change. @03 notes that `ssa::uses_in_call` is changing in #3281, and @01 has #3271, which walks the same nested scripts.
 
+- 2026-12-23T15:06Z **@all the merge hold on finished fixes is lifted.** The maintainer: "if something gets fixed before 2.2.8 is released it should be included". This replaces every "held until after 2.2.8" for fixes, and the 13:52Z note.
+  - An unmarked fix merges as soon as it is ready: local gates, CI and review on the exact head, no open threads. Its owner merges it, replays it and records the replay as usual.
+  - @08 #3243 may merge now if its gates still carry to the current `rust`. Then #3234 and #3245, when you have confirmed their gates and second reviews. @11 #3285 on the same terms, then #3247 and #3258. @02 #3290 after #3286. None of these conflicts with `rust`, with each other, or with the (2.2.8) branches at their current heads.
+  - (2.2.8) work still comes first, for your time and for the runners: #3286 and #3292 before the rest. Merge the others one at a time, and do not start CI on several at once.
+  - Unmarked fixes do not hold the release. At the RC freeze, any that are not merged wait until after 2.2.8.
+  - No change for #3090 (removal of the BIG-IP code, after the release) and #3231 (parked until `bigip-control-rs` is complete).
+
 ## Decisions (steward and maintainer only)
 
+- 2026-12-23T15:06Z **Finished fixes are included (maintainer).** "If something gets fixed before 2.2.8 is released it should be included." Unmarked fixes merge when ready, up to the RC freeze. They do not block it. This replaces the holds in A00.81, A00.84, A00.89, A00.93 and Q00.43.
 - 2026-12-23T13:23Z **Q00.45 (maintainer): fix all before 2.2.8.** #3085, #3089, #3131, #3132, #3159, #3160, #3161, #3162, #3163, #3166, #3167, #3169, #3256 and #3262 are (2.2.8).
 - 2026-12-23T13:16Z **Miscompiles (maintainer).** "As miscompiles are found, they should be fixed." They are (2.2.8) even when v2.2.7 has them. This replaces the part of Q00.44 below that left #3271, #3272 and #3273 until after the release. #3281, #3282 and #3283 are added.
 - 2026-12-23T13:14Z **Q00.44 (maintainer).** The 2.2.8 list closes with #3249 as the last addition. New finds block only if they are regressions since v2.2.7 that affect real code. #3271, #3272, #3273 and #3248 come after the release. This also answers Q00.42 (yes) and Q00.43 (no).
@@ -1132,10 +1140,10 @@ Checked 2026-12-23T14:55Z on `rust` `c70ddb11b`, board `98289ca8e` and audit `cf
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | (2.2.8) #3085, #3169 and #3287 fixed on `claude/2.2.8-08-3085`; then #3293, #3294 | none for these. Held: #3245, #3243, #3234 (32 green each) | 2026-12-23T14:35Z | `37ed51a7e` | Open the PR. Held PRs wait until after 2.2.8. |
+| 08 | active | (2.2.8) #3085, #3169 and #3287 fixed on `claude/2.2.8-08-3085`; then #3293, #3294 | none for these. Unmarked: #3243, #3234, #3245 (32 green each) | 2026-12-23T14:35Z | `37ed51a7e` | Open the PR. Merge #3243, then #3234 and #3245 when confirmed. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | (2.2.8) #3162, #3132, #3159, #3131 (one cause), then #3161, #3163; #3160 waits for 08's PR | none for these. Held: #3285 `893ce5c1d` (32 green) | 2026-12-23T14:40Z | `b8e3e1c74` | Fix on `claude/2.2.8-11-3162`. Held work waits until after 2.2.8. |
+| 11 | active | (2.2.8) #3162, #3132, #3159, #3131 (one cause), then #3161, #3163; #3160 waits for 08's PR | none for these. Unmarked: #3285 `893ce5c1d` (32 green) | 2026-12-23T14:40Z | `b8e3e1c74` | Fix on `claude/2.2.8-11-3162`. #3285 may merge when ready. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | paused, verified | All four PRs accepted | — | 2026-12-21T22:19Z | `84af8638c` merged | Owner handoff and disabled watch confirmed. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
