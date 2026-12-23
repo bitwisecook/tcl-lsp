@@ -625,11 +625,13 @@ pub fn minify_tcl_aggressive_with(
     let mut claimed_names = collect_symbol_shorts(&symbol_map);
     claimed_names.extend(collect_live_names(&renamed, dialect, registry));
     // A computed name (`set ::$n 1`) is built from words the script holds.
-    claimed_names.extend(
-        renamed
-            .split(|c: char| !c.is_alphanumeric() && c != '_')
-            .map(ToOwned::to_owned),
-    );
+    if uses_computed_names(&renamed, dialect, registry) {
+        claimed_names.extend(
+            renamed
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
+                .map(ToOwned::to_owned),
+        );
+    }
     let (renamed, cmd_aliases) =
         alias_repeated_commands(&renamed, dialect, &mut claimed_names, registry);
     symbol_map.command_aliases = cmd_aliases;
@@ -1126,27 +1128,8 @@ fn add_computed_word_barriers(
             let base = place.base;
             let roles = WordRoles::of(sm, command, env);
             let offset = base + command[0].tokens[0].span.start();
-            let mut names = NameWords::default();
-            for &index in &roles.variable_names {
-                if let Some(arg) = command.get(index) {
-                    names.add(sm, arg);
-                }
-            }
-            let scripts = roles.scripts.iter().chain(&roles.lambdas);
-            let clauses = roles.clause_list.map(|(index, _)| index);
-            let computed_script = roles.hides_code
-                || scripts
-                    .chain(&clauses)
-                    .filter_map(|&index| command.get(index))
-                    .any(|arg| {
-                        !arg.is_braced && (arg.is_quoted || literal_text(sm, arg).is_none())
-                    });
-            let computed_expr = roles
-                .exprs
-                .iter()
-                .filter_map(|&index| command.get(index))
-                .any(|arg| !arg.is_braced && literal_text(sm, arg).is_none());
-            let runs_computed_code = computed_script || computed_expr;
+            let names = NameWords::of(sm, command, &roles);
+            let runs_computed_code = runs_computed_code(sm, command, &roles);
             // A word that names a command to run, where no call was recorded.
             let unread_call = roles
                 .scripts
@@ -1176,6 +1159,44 @@ fn add_computed_word_barriers(
     );
 }
 
+/// Whether the command runs a script or an expression that is not written in
+/// place.
+fn runs_computed_code(sm: &SourceMap, command: &[Arg], roles: &WordRoles) -> bool {
+    let word = |&index: &usize| command.get(index).filter(|arg| !arg.is_braced);
+    let clauses = roles.clause_list.map(|(index, _)| index);
+    let mut scripts = roles.scripts.iter().chain(&roles.lambdas).chain(&clauses);
+    roles.hides_code
+        || scripts.any(|index| {
+            word(index).is_some_and(|arg| arg.is_quoted || literal_text(sm, arg).is_none())
+        })
+        || roles
+            .exprs
+            .iter()
+            .filter_map(word)
+            .any(|arg| literal_text(sm, arg).is_none())
+}
+
+/// Whether `source` can use a variable whose name it does not spell in place.
+fn uses_computed_names(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    registry: &CommandRegistry,
+) -> bool {
+    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let env = MinifyEnv {
+        dialect,
+        registry,
+        identities: &identities,
+    };
+    let mut found = false;
+    for_each_command(source, env, Reach::EveryScript, &mut |sm, command, _| {
+        let roles = WordRoles::of(sm, command, env);
+        let names = NameWords::of(sm, command, &roles);
+        found |= names.computed || names.qualified || runs_computed_code(sm, command, &roles);
+    });
+    found
+}
+
 /// The text of a word that is one literal with no escape in it.
 fn literal_text<'a>(sm: &SourceMap<'a>, arg: &Arg) -> Option<&'a str> {
     let [token] = arg.tokens.as_slice() else {
@@ -1198,6 +1219,14 @@ struct NameWords {
 }
 
 impl NameWords {
+    fn of(sm: &SourceMap, command: &[Arg], roles: &WordRoles) -> Self {
+        let mut out = Self::default();
+        for arg in roles.variable_names.iter().filter_map(|&i| command.get(i)) {
+            out.add(sm, arg);
+        }
+        out
+    }
+
     fn add(&mut self, sm: &SourceMap, arg: &Arg) {
         let word = Span::new(
             arg.tokens[0].span.start(),
@@ -1457,7 +1486,6 @@ fn compact_names(
     };
     let mut barriers = find_rename_barriers(source, &analysis, env, isolated);
     barriers.all_variable_scopes |= unseen_code_may_run(&cu);
-    let rmw_targets = rmw_target_var_names(&cu, registry);
     let builtin_names: FxHashSet<&str> = registry.command_names().collect();
 
     let scope_ctx = ScopeCtx {
@@ -1466,7 +1494,6 @@ fn compact_names(
         analysis: &analysis,
         isolated,
         barriers: &barriers,
-        rmw_targets: &rmw_targets,
         jim_formals: crate::document_context_for_profile(dialect)
             .authoring_query()
             .core
@@ -1551,7 +1578,7 @@ fn compact_names(
 
 /// Read-only context for the recursive scope rename walk: the document
 /// `source`, the analyser result, the `isolated` flag, and the precomputed
-/// rename-barrier / read-modify-write-target sets.
+/// rename barriers.
 #[derive(Clone, Copy)]
 struct ScopeCtx<'a> {
     source: &'a str,
@@ -1559,7 +1586,6 @@ struct ScopeCtx<'a> {
     analysis: &'a AnalysisResult,
     isolated: bool,
     barriers: &'a RenameBarriers,
-    rmw_targets: &'a FxHashSet<String>,
     jim_formals: bool,
 }
 
@@ -1585,6 +1611,24 @@ fn scope_has_substituted_array_index(source: &str, scope: &Scope) -> bool {
     })
 }
 
+/// Every variable name a scope defines, spells or reads as `$name`, defined or
+/// not: a new name must not capture one.
+fn names_in_use(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    scope: &Scope,
+    spelled: Option<&FxHashMap<String, Vec<Span>>>,
+) -> FxHashSet<String> {
+    let body = scope.body_span.map_or(source, |span| slice(source, span));
+    scope
+        .variables
+        .keys()
+        .chain(spelled.into_iter().flat_map(FxHashMap::keys))
+        .cloned()
+        .chain(dollar_names(body, dialect).map(ToOwned::to_owned))
+        .collect()
+}
+
 /// Recursively rename variables (and params) in a scope, mirroring
 /// `_process_scope`.
 fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut ScopeOut<'_>) {
@@ -1594,7 +1638,6 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         analysis,
         isolated,
         barriers,
-        rmw_targets,
         jim_formals,
     } = ctx;
     let rename_scope = (scope.kind == ScopeKind::Proc
@@ -1623,11 +1666,8 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
             proc_def.map_or_default(|pd| pd.params.iter().map(|p| p.name.as_str()).collect());
 
         let mut var_gen = NameGenerator::new();
-        let mut existing: FxHashSet<String> = scope.variables.keys().cloned().collect();
         let spelled = barriers.spelled.get(scope_label);
-        existing.extend(spelled.into_iter().flat_map(FxHashMap::keys).cloned());
-        let body = scope.body_span.map_or(source, |span| slice(source, span));
-        existing.extend(dollar_names(body, dialect).map(ToOwned::to_owned));
+        let existing = names_in_use(source, dialect, scope, spelled);
         let mut var_map: BTreeMap<String, String> = BTreeMap::new();
 
         let mut var_names: Vec<&String> = scope.variables.keys().collect();
@@ -1664,24 +1704,6 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
             {
                 continue;
             }
-            // Skip variables that are the bare write-target of a mutating
-            // command (`incr` / `append` / `lappend`): the analyser records
-            // those as definitions, not reads, so `VarDef.references` (reads
-            // only) misses the target argument. Renaming the `set` / `$var`
-            // sites but not the `incr var` site would mutate a different
-            // variable than is read, corrupting the program. Keeping the name
-            // unchanged everywhere is semantics-preserving (at the cost of less
-            // compaction for that one name).
-            if rmw_targets.contains(var_name.as_str()) {
-                continue;
-            }
-            let claimed: FxHashSet<String> = var_map.values().cloned().collect();
-            let Some(short) = next_unused_name(&mut var_gen, &existing, &claimed) else {
-                continue;
-            };
-            if short.len() >= var_name.len() {
-                continue;
-            }
             // Rename the declaration, substitutions and later name words
             // together. A partially rewritten variable would split the cell.
             let declaration =
@@ -1694,12 +1716,21 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
             else {
                 continue;
             };
+            // A word the analyser records no reference for (`incr x`) keeps
+            // its name, so the variable does too.
             let sites = spelled.and_then(|names| names.get(var_name.as_str()));
             if !sites.into_iter().flatten().all(|word| {
                 offsets
                     .iter()
                     .any(|offset| (word.start() as usize..word.end() as usize).contains(offset))
             }) {
+                continue;
+            }
+            let claimed: FxHashSet<String> = var_map.values().cloned().collect();
+            let Some(short) = next_unused_name(&mut var_gen, &existing, &claimed) else {
+                continue;
+            };
+            if short.len() >= var_name.len() {
                 continue;
             }
             out.edits.extend(
@@ -1758,43 +1789,6 @@ fn unseen_code_may_run(cu: &CompilationUnit) -> bool {
         .chain(cu.methods.values())
         .chain(cu.body_units.values())
         .any(|fu| fu.unseen_effects.view(Policy::Sound).may_run())
-}
-
-/// Variable names that are the bare target of a read-modify-write
-/// command (`incr` / `append` / `lappend` / `lset` — the registry's
-/// `rmw_first_arg_variable` set; a whole-value `set` is rename-safe) or
-/// of a variable-destroying command (`unset` —
-/// [`Traits::DESTROYS_VARIABLE`]). The analyser records these as
-/// definitions, not reads, so [`AnalysisResult`]'s `VarDef.references`
-/// (reads plus re-definition sites) can miss the target argument. The
-/// name compaction excludes them so it cannot rename the `set` / `$var`
-/// sites while leaving the `incr var` / `unset var` target untouched
-/// (which would corrupt the program).
-fn rmw_target_var_names(cu: &CompilationUnit, registry: &CommandRegistry) -> FxHashSet<String> {
-    let mut names = FxHashSet::default();
-    let mut units: Vec<&FunctionUnit> = vec![&cu.top_level];
-    units.extend(cu.procedures.values());
-    for fu in units {
-        for block in fu.cfg.blocks.values() {
-            for stmt in &block.statements {
-                match stmt {
-                    Statement::Incr { name, .. } => {
-                        names.insert(name.clone());
-                    }
-                    Statement::Call { command, defs, .. }
-                        if registry.rmw_first_arg_variable(command)
-                            || registry
-                                .get(command)
-                                .is_some_and(|s| s.traits.contains(Traits::DESTROYS_VARIABLE)) =>
-                    {
-                        names.extend(defs.iter().cloned());
-                    }
-                    _ => {}
-                }
-            }
-        }
-    }
-    names
 }
 
 // Aggressive-tier aliasing (command / argument / string-literal)
@@ -3319,7 +3313,9 @@ fn variable_name_indices(registry: &CommandRegistry, head: &str, post: &[&str]) 
             }
         }
     }
-    out.iter_mut().for_each(|index| *index += 1);
+    for index in &mut out {
+        *index += 1;
+    }
     out
 }
 
