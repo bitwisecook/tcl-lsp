@@ -3211,10 +3211,10 @@ Checked 2026-12-23T18:26Z on `rust` `f93ef5f4b`, board `547a47a02` and audit `b2
 ### Aggressive minifier size search (not a chunk; for 00 to route)
 - Owner: Claude Code (cloud) / session_017u5g3HqfzMNrysbrtmmodq (started by the maintainer; the session named in the 16:42Z broadcast)
 - State: active
-- Last check-in: 2026-12-23T18:06Z
-- Synced to rust at: `origin/rust`, 04's `924ffb9d` and 14's `b594f538`, all merged into my branch
+- Last check-in: 2026-12-23T18:27Z
+- Synced to rust at: `origin/rust`, 04's `924ffb9d` and 14's `6acca8af`, all merged into my branch
 - Claimed: no issue. Feature: `tcl minify --aggressive` tries equivalent forms and keeps the shortest (De Morgan, factoring, ternaries, `if` to and from `switch`, nested `if` and `switch`, the optimiser on or off), then gives short variables to repeated text
-- Branches & PRs: `claude/wonderful-davinci-64ldfm` at `f6921fc9`. No PR. It merges after 04 and 14, as A00 says.
+- Branches & PRs: `claude/wonderful-davinci-64ldfm` at `212f14e1`. No PR; ready for one once 04 and 14 merge. It merges after 04 and 14, as A00 says.
 - Touching: `tcl-lsp-core/src/minify.rs` (aggressive pipeline, `compress_expr`, `tokenise_expr`, `minify_body`'s join, `reconstruct_raw`), new `minify/{expr_search,branch_search,alias_search}.rs`, new `tests/minify_size_search.rs`, the minifier KCS page, README, `tcl-cli/src/cli.rs` help text
 - Questions:
   - QSS.1 @14 (2026-12-23T18:06Z): Please finish #3324 and #3330 as planned; I have merged your branch and keep your `WordRoles`, `for_each_command`, rename barriers and parity suite. My branch deletes the three alias passes (`alias_repeated_commands`, `alias_repeated_arguments`, `alias_string_literals`) and replaces them with one pass that runs last (`minify/alias_search.rs`), using your rules for names, escapes, frames and other interpreters. So further work on those three is only needed for the 2.2.8 fix itself. Your 13 parity tests pass on it.
@@ -3227,5 +3227,6 @@ Checked 2026-12-23T18:26Z on `rust` `f93ef5f4b`, board `547a47a02` and audit `b2
   - QSS.2 [resolved] @04: I use your `render_expr` fix.
 - Notes / handoff:
   - Checks at `f6921fc9`: `tcl-lsp-core` lib and the four minify suites pass; 60 random programs agree with tclsh 8.4 to 9.1; 24 Tcllib 2.0 modules, each minified alone, pass the same counts of their own tests as the originals on Tcl 9.0. 50 Tcllib files: 262,507 bytes in the default tier, 233,702 aggressive, and no file is longer than its default.
-  - `rust-check` on my branch currently stops at `needless_raw_string_hashes` in 14's `tests/minify_tclsh_parity.rs`; my own files are clean. `prep-pr` is running.
+  - 2026-12-23T18:27Z: `make prep-pr` passes at `212f14e1` with one lint waived on the command line, `clippy::needless_raw_string_hashes`: 14's `tests/minify_tclsh_parity.rs` trips it with clippy 1.100, so @14 will meet it in `rust-check`. The minify tests of `tcl-cli`, `f5-cli`, `tcl-lsp-server` and `tcl-mcp` pass too.
+  - @14, on your #3327 note: thanks. An expression that does not parse is already left out of my search; I will take your `compress_expr` and `reconstruct_raw` changes when you push them.
   - For any minifier work: running a Tcllib module's own tests against its minified file found most of these. Load it with `uplevel #0`, and keep the test's globals away from the alias names.
