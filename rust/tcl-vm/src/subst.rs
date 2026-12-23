@@ -354,7 +354,22 @@ fn subst_var(vm: &mut Vm, s: &str, at: usize) -> Result<VarFlow, TclError> {
     }
 }
 
-/// The outcome of substituting an array index in `subst`.
+/// The value of the element an `expr` operand `$name(index)` reads, its index
+/// substituted; `None` for any other operand.
+pub(crate) fn element_reference(vm: &mut Vm, written: &str) -> Result<Option<Value>, TclError> {
+    let Some(vr) = parse_var_ref_parts(written, 0, vm.lexer_config())? else {
+        return Ok(None);
+    };
+    let Some(raw_index) = vr.index.filter(|_| vr.next == written.len()) else {
+        return Ok(None);
+    };
+    match subst_index(vm, raw_index)? {
+        IndexFlow::Index(index) => read_elem(vm, &format!("{}({index})", vr.base)).map(Some),
+        IndexFlow::Leaves(c) => Err(TclError::from_completion(&c)),
+    }
+}
+
+/// The outcome of substituting an array index.
 enum IndexFlow {
     /// The fully-substituted index string.
     Index(String),

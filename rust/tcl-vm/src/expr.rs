@@ -997,6 +997,13 @@ impl ExprOps for ExprEval<'_> {
         }
     }
 
+    fn reference(&mut self, written: &str) -> Result<Value, TclError> {
+        if let Some(value) = crate::subst::element_reference(self.vm, written)? {
+            return Ok(value);
+        }
+        self.var(tcl_syntax::naming::var_reference(written))
+    }
+
     fn command(&mut self, script: &str) -> Result<Value, TclError> {
         // A command substitution inside an expression yields the command's result
         // *only* when it completes normally; otherwise the completion must
