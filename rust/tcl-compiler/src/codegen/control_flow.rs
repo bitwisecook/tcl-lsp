@@ -28,6 +28,9 @@ use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::{CodegenHookId, InlineCodegenHookId, LoweringHookId};
 use tcl_registry::private_tcl_namespaces::classify_private_tcl_namespace_call;
 use tcl_registry::release_compilation::CompileWord;
+use tcl_registry::value_transfer::completion::{
+    ReturnCompletion, ReturnDecoding, ReturnWord, decode_return,
+};
 use tcl_registry::{CommandRegistry, Traits, TryClauseKind, TryControlInvocation};
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
@@ -172,32 +175,6 @@ fn is_two_plain_names(vars_text: &str) -> Option<[String; 2]> {
         }
     }
     Some([a, b])
-}
-
-/// Normalise a parsed `return -code C -level L` into the `(code, level)`
-/// immediates `returnImm` carries, exactly as C's `TclMergeReturnOptions`
-/// hands them to `CompileReturnInternal`.
-///
-/// Two rules do all the work (`tclResult.c:866-974`):
-///
-/// 1. `-level` defaults to **1**, not 0 — a plain `return` is `(0, 1)`, and
-///    `(0, 0)` means something else entirely (`TclProcessReturn` at level 0
-///    with code OK falls through to the next instruction).
-/// 2. `-code return` is rewritten to `-code ok -level L+1`, so `TCL_RETURN`
-///    never reaches the operand: `return -code return` is `(0, 2)`, and
-///    `return -code return -level 3` is `(0, 4)`.
-///
-/// Every other code rides its own operand with the level untouched:
-/// `-code error` → `(1, 1)`, `-code break` → `(3, 1)`, `-code continue` →
-/// `(4, 1)`, `-code N` → `(N, 1)`.
-fn merge_return_operands(code: Option<i32>, level: Option<i32>) -> (i32, i32) {
-    let mut ret_code = code.unwrap_or(0);
-    let mut ret_level = level.unwrap_or(1);
-    if ret_code == 2 {
-        ret_level = ret_level.saturating_add(1);
-        ret_code = 0;
-    }
-    (ret_code, ret_level)
 }
 
 // CodegenCtx methods
@@ -1489,10 +1466,9 @@ impl CodegenCtx<'_> {
                 self.store_var(&body_args[0].0);
             }
             Some(InlineCodegenHookId::Return)
-                if let Some((code, level)) = self.inline_return_operands(body_args) =>
+                if let Some(completion) = self.inline_return(body_args) =>
             {
-                let result = body_args.last().filter(|_| body_args.len() % 2 == 1);
-                self.emit_catch_return(result, code, level);
+                self.emit_catch_return(body_args, completion);
             }
             // The inline form throws with empty options, so only the
             // one-word `error msg` takes it; `error msg info code` keeps its
@@ -1560,54 +1536,41 @@ impl CodegenCtx<'_> {
         }
     }
 
-    /// The code and level of a `return` `TclCompileReturnCmd` compiles to
-    /// `returnImm`: only literal `-code` and `-level` pairs before the result.
-    /// Any other option, or a value the command rejects, is left to run.
-    fn inline_return_operands(&self, args: &[(String, bool)]) -> Option<(i32, i32)> {
-        let options = &args[..args.len() & !1];
-        let mut code = None;
-        let mut level = None;
-        for [(option, option_braced), (value, value_braced)] in options.as_chunks::<2>().0 {
-            let literal = |text: &str, braced: bool| {
-                braced || !(text.contains('\\') || tcl_syntax::naming::is_dynamic_word(text))
-            };
-            if !literal(option, *option_braced) || !literal(value, *value_braced) {
-                return None;
+    /// What a `return` with these words completes with, where
+    /// `TclCompileReturnCmd` compiles it to `returnImm`: only literal `-code`
+    /// and `-level` pairs before the result. Any other option, or a value the
+    /// command rejects, is left to run.
+    fn inline_return(&self, args: &[(String, bool)]) -> Option<ReturnCompletion> {
+        let profile = self
+            .dialect
+            .unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
+        let decoding = decode_return(Some(profile), args.len(), |at| {
+            let (text, braced) = &args[at];
+            if *braced || !(text.contains('\\') || tcl_syntax::naming::is_dynamic_word(text)) {
+                ReturnWord::Text(text)
+            } else {
+                ReturnWord::Unknown
             }
-            let number = || {
-                self.parse_int_operand(value)
-                    .and_then(|number| i32::try_from(number).ok())
-            };
-            match option.as_str() {
-                "-code" => {
-                    code = Some(match value.as_str() {
-                        "ok" => 0,
-                        "error" => 1,
-                        "return" => 2,
-                        "break" => 3,
-                        "continue" => 4,
-                        _ => number()?,
-                    });
-                }
-                "-level" if self.vm_release().has_return_options_dictionary() => {
-                    level = Some(number().filter(|level| *level >= 0)?);
-                }
-                _ => return None,
-            }
+        });
+        match decoding {
+            ReturnDecoding::Completes(completion) if !completion.other_options => Some(completion),
+            _ => None,
         }
-        Some(merge_return_operands(code, level))
     }
 
     /// Compile the result word and `returnImm` of a `return` in a catch body.
-    fn emit_catch_return(&mut self, result: Option<&(String, bool)>, code: i32, level: i32) {
-        match result {
+    fn emit_catch_return(&mut self, args: &[(String, bool)], completion: ReturnCompletion) {
+        match completion.result.map(|at| &args[at]) {
             Some((value, braced)) => self.emit_cmd_subst_arg(value, *braced),
             None => self.push_lit(""),
         }
         self.push_lit("");
         self.emit(
             Op::RETURN_IMM,
-            vec![Operand::Imm(code), Operand::Imm(level)],
+            vec![
+                Operand::Imm(i32::try_from(completion.code.as_int()).unwrap_or(i32::MAX)),
+                Operand::Imm(i32::try_from(completion.level).unwrap_or(i32::MAX)),
+            ],
         );
     }
 
