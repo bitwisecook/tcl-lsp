@@ -202,6 +202,19 @@ wherever the question is "may I rewrite this use". `UseKind` is matched
 exhaustively everywhere it is consumed, so a new variant cannot be added
 without every consumer deciding.
 
+#### A command that reads and writes one variable
+
+Tcl substitutes every word of a command before the command writes. A name
+that a call both substitutes and defines is therefore a read of the version
+before it: in `regsub b $n X n` the last `set n` before the call stays live,
+and so does the one before `foreach {a b} [list $b $a] {…}` (issue #3281).
+`uses_in_call` and `uses_in_barrier` record such a read in `reads_own_def`;
+without that record the definition hides it.
+
+For a command kept opaque (`foreach n $n $body`) only the words Tcl
+substitutes count. A braced word is a script the command runs after it has
+bound its variables, so a read there is of the new version.
+
 ### A builtin reached under another name
 
 The registry answers for a command by its spelling, and a `rename` or an
