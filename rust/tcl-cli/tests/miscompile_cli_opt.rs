@@ -21,23 +21,37 @@
 
 mod common;
 
-#[path = "common/rewrite.rs"]
-mod rewrite;
+use common::{run_tcl, run_tclsh_file, tclshs_from};
+use std::path::Path;
 
-use common::{run_tclsh, tclshs_from};
-use rewrite::rewrite_behaves_alike;
-
-/// Under every release from `since`, `source` prints `expected` and so does
-/// its rewrite, which holds `rewritten` (empty where nothing need fire).
+/// Under every release from `since`, `source` prints `expected` and its
+/// rewrite does all that `source` does. The rewrite holds `rewritten` (empty
+/// where nothing need fire).
 fn assert_rewrites(since: &str, cases: &[(&str, &str, &str)]) {
     for (series, tclsh) in tclshs_from(since) {
+        let tclsh = Path::new(&tclsh);
         for (source, expected, rewritten) in cases {
+            let original = run_tclsh_file(tclsh, source).expect("run original");
+            assert!(original.success(), "tclsh{series}:\n{source}");
             assert_eq!(
-                run_tclsh(&tclsh, source),
-                Some((true, (*expected).to_owned())),
+                String::from_utf8_lossy(&original.stdout),
+                *expected,
                 "tclsh{series}:\n{source}"
             );
-            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            let optimised = run_tcl(&[
+                "opt",
+                "--source",
+                source,
+                "--profile",
+                "full",
+                "--dialect",
+                &format!("tcl{series}"),
+            ]);
+            assert_eq!(
+                run_tclsh_file(tclsh, &optimised).expect("run rewrite"),
+                original,
+                "tclsh{series}:\n{source}\n=>\n{optimised}"
+            );
             assert!(
                 optimised.contains(rewritten),
                 "tcl{series}: expected `{rewritten}` in\n{optimised}"
