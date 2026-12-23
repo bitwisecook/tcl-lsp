@@ -244,6 +244,7 @@
 4	tcl-cli::bin/tcl	bin	tcl-cli	tcl
 4	tcl-cli::cli	test	tcl-cli	cli
 4	tcl-cli::irules_regexp_about	test	tcl-cli	irules_regexp_about
+4	tcl-cli::miscompile_cli_structure	test	tcl-cli	miscompile_cli_structure
 4	tcl-cli::regex_correctness	test	tcl-cli	regex_correctness
 4	tcl-cli::script_reads_cli_opt	test	tcl-cli	script_reads_cli_opt
 4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli

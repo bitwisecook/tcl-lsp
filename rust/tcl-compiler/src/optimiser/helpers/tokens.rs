@@ -175,6 +175,7 @@ fn reindented_body(source: &str, body: &Script, body_span: Span, stmt_span: Span
     if body_range.end > source.len() || body_range.start > body_range.end {
         return String::new();
     }
+    let mut text_start = body_range.start;
     let raw = &source[body_range];
     // The structured lowerer admits quoted scripts only when the word is
     // literal. Keep its value verbatim and terminate any final comment before
@@ -192,7 +193,6 @@ fn reindented_body(source: &str, body: &Script, body_span: Span, stmt_span: Span
     // character rather than on its closer, so a trailing `}` is the outer
     // closer only when the whole text is one braced word: `{for … {}}` ending
     // at the inner `}` keeps it (#2383).
-    let mut text_start = body_range.start;
     if let Some(inner) = tcl_syntax::word_rules::whole_braced_word(text) {
         text = inner;
         text_start += 1;

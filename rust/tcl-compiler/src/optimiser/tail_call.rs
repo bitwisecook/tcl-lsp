@@ -31,7 +31,10 @@
 //!   parameter reassignment. Fires when every self-call in the
 //!   proc body is in tail position (the total count of self-calls
 //!   equals the number of tail-position calls) and every one of
-//!   them passes exactly one argument per parameter.
+//!   them passes exactly one argument per parameter. Each call had
+//!   a frame of its own and the loop has one, so nothing may tell
+//!   them apart: no local keeps a value into the next iteration's
+//!   reads, and no command asks about or reaches its frame.
 //! - **O123** (hint-only) — "Accumulator-eligible non-tail
 //!   self-recursion". Fires when there is at least one non-tail
 //!   self-call inside an expression body (e.g., `return [expr
@@ -41,9 +44,11 @@
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 
-use crate::compilation_unit::CompilationUnit;
+use crate::compilation_unit::{CompilationUnit, FunctionUnit};
+use crate::def_use::UseKind;
 use crate::ir::{Procedure, Script, Statement};
 use crate::naming::normalise_qualified_name;
+use tcl_registry::Traits;
 
 use super::helpers::spans::full_rewrite_span;
 use super::{Optimisation, PassContext};
@@ -110,7 +115,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             // param, `lassign` for multiple).  Multi-param
             // bodies need `lassign` (Tcl 8.5+).
             if proc.params.len() <= 1 || lassign_supported(ctx.dialect) {
-                emit_loop_conversion(ctx, proc, &sites);
+                emit_loop_conversion(ctx, cu, (qname, proc), &sites);
             }
         }
 
@@ -174,7 +179,8 @@ fn make_reassignment(params: &[String], args: &[String]) -> String {
 /// argument counts don't line up with parameter counts.
 fn emit_loop_conversion(
     ctx: &mut PassContext<'_>,
-    proc: &crate::ir::Procedure,
+    cu: &CompilationUnit,
+    (qname, proc): (&str, &Procedure),
     sites: &[TailSite],
 ) {
     let Some(body_source) = &proc.body_source else {
@@ -188,6 +194,16 @@ fn emit_loop_conversion(
     // reaches its caller's frame sees a different frame once its recursion
     // is a loop (#2522).
     if !always_leaves(&proc.body, sites) || reaches_caller_frame(ctx, proc) {
+        return;
+    }
+    // A last parameter named `args` collects its words in a list, which a
+    // plain assignment of the one word does not.
+    if proc.params.last().is_some_and(|param| param == "args")
+        || !cu
+            .procedures
+            .get(qname)
+            .is_some_and(|fu| one_frame_serves_every_call(ctx, cu, fu, proc))
+    {
         return;
     }
     // Every tail-call site must pass exactly `params.len()` args
@@ -266,6 +282,208 @@ fn reaches_caller_frame(ctx: &PassContext<'_>, proc: &Procedure) -> bool {
         .registry
         .unwrap_or_else(|| tcl_registry::default_registry());
     crate::inline_uplevel::body_has_frame_reach(&proc.body, registry)
+        || proc.body_source.as_ref().is_some_and(|body| {
+            runs_a_command(body, registry, &|command| {
+                crate::inline_uplevel::command_reaches_frame(command.head, command.words, registry)
+            })
+        })
+}
+
+/// Whether the calls of `proc` behave the same in one shared frame as in a
+/// frame each (#3302).
+fn one_frame_serves_every_call(
+    ctx: &PassContext<'_>,
+    cu: &CompilationUnit,
+    fu: &FunctionUnit,
+    proc: &Procedure,
+) -> bool {
+    let frame_readers: HashSet<String> = cu
+        .ir_module
+        .procedures
+        .iter()
+        .filter(|(_, callee)| {
+            crate::cfg_builder::upvar_info::reaches_caller_frame(&callee.body, &callee.params)
+        })
+        .flat_map(|(qname, _)| self_name_variants(qname))
+        .collect();
+    let registry = ctx
+        .registry
+        .unwrap_or_else(|| tcl_registry::default_registry());
+    fu.dynamic_names.is_clear()
+        && !crate::inline_uplevel::body_has_loop_escape(&proc.body)
+        && !proc.body_source.as_ref().is_none_or(|body| {
+            runs_a_command(body, registry, &|command| {
+                (command.substituted && matches!(command.head, "break" | "continue"))
+                    || frame_readers.contains(command.head)
+            })
+        })
+        && !reads_an_earlier_local(ctx.source, fu, proc, registry)
+}
+
+/// Whether a local other than a parameter may be read before the call that
+/// reads it has written it: in one frame the read would find what an earlier
+/// call left there.
+fn reads_an_earlier_local(
+    source: &str,
+    fu: &FunctionUnit,
+    proc: &Procedure,
+    registry: &tcl_registry::CommandRegistry,
+) -> bool {
+    let loop_variables = loop_only_variables(source, proc);
+    let is_local = |name: &str| {
+        !name.contains("::")
+            && !proc.params.iter().any(|param| param == name)
+            && !loop_variables.contains(name)
+    };
+    if super::elimination::collect_rmw_hidden_reads(fu, registry)
+        .iter()
+        .any(|name| is_local(name))
+    {
+        return true;
+    }
+    // The versions that may hold what the frame held at entry.
+    let blocks = || fu.ssa.blocks.values();
+    let mut earlier: HashSet<_> = blocks()
+        .flat_map(|block| &block.statements)
+        .filter(|statement| !surely_writes(&statement.statement, registry))
+        .flat_map(|statement| &statement.defs)
+        .map(|(&symbol, &version)| (symbol, version))
+        .collect();
+    loop {
+        let before = earlier.len();
+        for phi in blocks().flat_map(|block| &block.phis) {
+            if phi
+                .incoming
+                .values()
+                .any(|&version| version == 0 || earlier.contains(&(phi.name, version)))
+            {
+                earlier.insert((phi.name, phi.version));
+            }
+        }
+        if earlier.len() == before {
+            break;
+        }
+    }
+    let earlier: HashSet<(&str, u32)> = earlier
+        .iter()
+        .map(|&(symbol, version)| (fu.ssa.var_name(symbol), version))
+        .collect();
+    fu.def_use.chains.values().any(|chain| {
+        let (name, version) = &chain.key;
+        is_local(name)
+            && (*version == 0 || earlier.contains(&(name.as_str(), *version)))
+            && chain
+                .uses
+                .iter()
+                .any(|site| site.kind != UseKind::PhiIncoming)
+    })
+}
+
+/// Whether `statement` always gives each variable it writes a whole new value
+/// or links it anew. An element write leaves the array's other elements; a
+/// `regexp` that does not match, or a `foreach` over nothing, writes nothing.
+fn surely_writes(statement: &Statement, registry: &tcl_registry::CommandRegistry) -> bool {
+    match statement {
+        Statement::AssignConst { name, .. }
+        | Statement::AssignExpr { name, .. }
+        | Statement::AssignValue { name, .. }
+        | Statement::Incr { name, .. } => !name.contains('('),
+        Statement::Call { .. } | Statement::Barrier { .. } => registry
+            .get(statement.canonical_command_or_source())
+            .is_some_and(|spec| spec.traits.contains(Traits::CREATES_SCOPE_ALIAS)),
+        _ => false,
+    }
+}
+
+/// The `foreach` variables of `proc` that nothing outside their loops names.
+fn loop_only_variables(source: &str, proc: &Procedure) -> HashSet<String> {
+    let mut loops: Vec<(String, std::ops::Range<usize>)> = Vec::new();
+    crate::ir::for_each_statement(&proc.body, &mut |statement| {
+        if let Statement::Foreach {
+            span, iterators, ..
+        } = statement
+        {
+            let variables = iterators.iter().flat_map(|iterator| &iterator.vars);
+            loops.extend(variables.map(|name| (name.clone(), span.as_range())));
+        }
+    });
+    let Some(text) = source.get(proc.span.as_range()) else {
+        return HashSet::new();
+    };
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    let confined = |name: &str| {
+        !name.is_empty()
+            && text.match_indices(name).all(|(at, _)| {
+                let start = proc.span.start() as usize + at;
+                text[..at].ends_with(is_word)
+                    || text[at + name.len()..].starts_with(is_word)
+                    || loops
+                        .iter()
+                        .any(|(variable, span)| variable == name && span.contains(&start))
+            })
+    };
+    loops
+        .iter()
+        .filter(|(name, _)| confined(name))
+        .map(|(name, _)| name.clone())
+        .collect()
+}
+
+/// A command as [`runs_a_command`] finds it.
+struct FoundCommand<'a> {
+    head: &'a str,
+    words: &'a [&'a str],
+    /// It stands in a `[…]` of its own.
+    substituted: bool,
+}
+
+/// Whether `wanted` holds of a command anywhere in `script`. Every braced word
+/// is read as a script too: any of them may be one.
+fn runs_a_command(
+    script: &str,
+    registry: &tcl_registry::CommandRegistry,
+    wanted: &dyn Fn(&FoundCommand<'_>) -> bool,
+) -> bool {
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    runs_a_command_at((script, false), config, wanted, 0)
+}
+
+fn runs_a_command_at(
+    (script, substituted): (&str, bool),
+    config: tcl_lexer::LexerConfig,
+    wanted: &dyn Fn(&FoundCommand<'_>) -> bool,
+    depth: u32,
+) -> bool {
+    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return true;
+    }
+    let nested = |script: (&str, bool)| runs_a_command_at(script, config, wanted, depth + 1);
+    crate::segmenter::segment_commands_with_offset_and_config(script, 0, config)
+        .iter()
+        .any(|command| {
+            let Some((head, words)) = command.texts.split_first() else {
+                return false;
+            };
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            let found = FoundCommand {
+                head,
+                words: &words,
+                substituted,
+            };
+            wanted(&found)
+                || command
+                    .argv
+                    .iter()
+                    .zip(&command.texts)
+                    .any(|(token, text)| {
+                        if token.kind == tcl_lexer::TokenType::Str {
+                            return nested((text, false));
+                        }
+                        crate::var_refs::command_subst_texts_with_config(text, config)
+                            .iter()
+                            .any(|inner| nested((inner, true)))
+                    })
+        })
 }
 
 /// Whether every path through `script` ends in a `return` or one of the
