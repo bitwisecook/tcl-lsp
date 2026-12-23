@@ -2003,18 +2003,19 @@ fn uses_in_call(
         found,
     );
     let vars_found = &mut found.substituted;
-    if tokens
+    // Every word is substituted before the command writes, so a name it both
+    // substitutes and defines is read first: `regsub b $n X n` (#3281). A
+    // write by a `[…]` in its words is in `reads` as well, handled below.
+    reads_own_def.extend(
+        defs.iter()
+            .filter(|name| vars_found.contains(*name))
+            .cloned(),
+    );
+    if !tokens
         .as_ref()
         .is_some_and(CommandTokens::has_argument_expansion)
-    {
-        // Every word substitution runs before the expanded invocation writes.
-        reads_own_def.extend(
-            defs.iter()
-                .filter(|name| vars_found.contains(*name))
-                .cloned(),
-        );
-    } else if let Some(value) =
-        canonical_set_value(command, canonical_command.as_deref(), args, defs, registry)
+        && let Some(value) =
+            canonical_set_value(command, canonical_command.as_deref(), args, defs, registry)
     {
         for v in set_value_reads(value, scanner, registry) {
             if defs.iter().any(|d| d.as_str() == v) {
