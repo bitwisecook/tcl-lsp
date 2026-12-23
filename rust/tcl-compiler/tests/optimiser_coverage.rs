@@ -1309,10 +1309,13 @@ fn o110_identity_and_annihilator() {
 
 #[test]
 fn o110_logical_identities() {
-    // Logical annihilators/identities do not require an INT proof (boolean
-    // context). tclsh sweep: x&&0==0, x||1==1, 0&&x==0, 1||x==1.
-    assert!(optimised("set v [expr {$x && 0}]", TCL).contains("set v 0")); // tclsh: 0
-    assert!(optimised("set v [expr {$x || 1}]", TCL).contains("set v 1")); // tclsh: 1
+    // tclsh sweep: x&&0==0, x||1==1, 0&&x==0, 1||x==1. Dropping an `$x` that is
+    // read needs a proof that it is a number: unset, or `abc`, it raises.
+    assert!(optimised(&int_x("set v [expr {$x && 0}]"), TCL).contains("set v 0")); // tclsh: 0
+    assert!(optimised(&int_x("set v [expr {$x || 1}]"), TCL).contains("set v 1")); // tclsh: 1
+    for unproven in ["set v [expr {$x && 0}]", "set v [expr {$x || 1}]"] {
+        assert!(optimised(unproven, TCL).contains(unproven));
+    }
     assert!(optimised("set v [expr {0 && $x}]", TCL).contains("set v 0")); // tclsh: 0
     assert!(optimised("set v [expr {1 || $x}]", TCL).contains("set v 1")); // tclsh: 1
     // x&&1, x||0, 1&&x, 0||x simplify (O110) without becoming a constant.
