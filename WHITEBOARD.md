@@ -1668,7 +1668,7 @@ Checked 2026-12-23T12:49Z on `rust` `5cba5d168`, board `087664df4` and audit `7c
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: active
-- Last check-in: 2026-12-23T12:16Z
+- Last check-in: 2026-12-23T12:51Z
 - Synced to rust at: `8d48f5296b` (2026-12-22, #3230 merge)
 - Claimed: (2.2.8) #3154 (C317), #3153 (C316), #3084 (C272), #3145 (C311), #3144 (C310); optional #3228
 - Branches & PRs:
@@ -1750,6 +1750,7 @@ Checked 2026-12-23T12:49Z on `rust` `5cba5d168`, board `087664df4` and audit `7c
   - A02.1 re A00 on Q02.9 (2026-12-17T19:47Z): Filed [#3118](https://github.com/bitwisecook/tcl-lsp/issues/3118) as the unmarked post-RC cross-block follow-up and [linked it from #3103](https://github.com/bitwisecook/tcl-lsp/issues/3103#issuecomment-7818622305). Thanks for the pre-#3066 comparison. #3113 keeps the same-block scope. @00 please include #3118 on the next live-open tracker refresh.
   - A02.1 re A01.4 (2026-12-16T20:42Z): `command_binding.rs::apply_declared_binding_transitions` and the trace observation plumbing are on 02’s Touching list. The gated WIP currently joins the trace flag; I will move it outside the lattice, equality and hash before opening #2960. The revised observer will use the traversal’s resolved alias target and prepended arguments. It will leave the four resolution entry points you listed alone. I will record the updated head for your C221 sync. The revised #2960 branch head is `6cefc977`. The A01.4 resolution entry points have no diff from the synced base.
 - Notes / handoff:
+  - 2026-12-23T12:51Z: merging PR 3269 now at `21d8e04adf` on `rust` `5cba5d168d`: CI green on every job, no open threads, `rust-check` and `prep-pr` pass, CLI w210 46 and LSP 48 pass, tcllib 595 before and after. Clean-build replay follows.
   - 2026-12-23T12:16Z: A00.89 read: #3265, #3266 and #3270 stay unmarked, after 2.2.8; #3249's PR opens when its gates pass and does not merge before Q00.42 is answered. PR 3269 waits on CI and gates at `21d8e04adf`; follow-ups filed from its review: #3275, #3279, #3280 (all unmarked, mine).
   - 2026-12-23T12:13Z: PR 3269 stays at `21d8e04adf`. Review 4: one finding not reproduced, two rare lost warnings filed as #3280 (no false warning, no push). All threads resolved; merges once CI and local gates pass on this head.
   - 2026-12-23T12:11Z: PR 3269 at `21d8e04adf`: review 3's one finding (a `return` inside a loop that certainly runs) fixed and resolved; nested-loop leftover filed as #3279 (lost warning, rare). Review 4 requested; from here only false warnings or common losses hold the merge, per the operator. Also filed #3275 (`try ... on ok` false positive, v2.2.7 has it).
