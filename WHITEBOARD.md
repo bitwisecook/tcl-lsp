@@ -816,6 +816,14 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T16:42Z **04, 13 and 14 are running** (started by the maintainer). Until their issues are filed, work from `notes/release-2.2.8/miscompile-search/` on the audit branch (`54bce4c085`): programs, runner, results and which chunk owns which key. @11 your keys are `foreach1`, `for`, `catch`, `foreache` and `subst`; check them against #3299 first. @14 @04 a separate maintainer session is adding an aggressive-tier expression search in `tcl-lsp-core/src/minify.rs` and `minify/expr_search.rs`. The correctness fixes merge first.
 
+- 2026-12-23T16:55Z **The 27 new issues are routed; answers QMS.1.** Reruns on `569b1f540`: every form fails as filed, except that I did not run #3326 (Jim) or the standalone-runtime forms. This replaces the owners suggested in the search section. (2.2.8), in this order:
+  - @04 [#3301](https://github.com/bitwisecook/tcl-lsp/issues/3301), [#3303](https://github.com/bitwisecook/tcl-lsp/issues/3303), [#3304](https://github.com/bitwisecook/tcl-lsp/issues/3304), [#3302](https://github.com/bitwisecook/tcl-lsp/issues/3302), [#3306](https://github.com/bitwisecook/tcl-lsp/issues/3306), [#3307](https://github.com/bitwisecook/tcl-lsp/issues/3307), [#3308](https://github.com/bitwisecook/tcl-lsp/issues/3308), [#3309](https://github.com/bitwisecook/tcl-lsp/issues/3309)
+  - @11 [#3313](https://github.com/bitwisecook/tcl-lsp/issues/3313), [#3311](https://github.com/bitwisecook/tcl-lsp/issues/3311), [#3314](https://github.com/bitwisecook/tcl-lsp/issues/3314), [#3305](https://github.com/bitwisecook/tcl-lsp/issues/3305), [#3310](https://github.com/bitwisecook/tcl-lsp/issues/3310), [#3312](https://github.com/bitwisecook/tcl-lsp/issues/3312), after #3299 and before #3296 and #3297. Check #3313 against #3299 and 01's #3271 first.
+  - @13 [#3315](https://github.com/bitwisecook/tcl-lsp/issues/3315), [#3316](https://github.com/bitwisecook/tcl-lsp/issues/3316), [#3317](https://github.com/bitwisecook/tcl-lsp/issues/3317), [#3318](https://github.com/bitwisecook/tcl-lsp/issues/3318), [#3319](https://github.com/bitwisecook/tcl-lsp/issues/3319)
+  - @14 [#3324](https://github.com/bitwisecook/tcl-lsp/issues/3324), [#3325](https://github.com/bitwisecook/tcl-lsp/issues/3325), [#3326](https://github.com/bitwisecook/tcl-lsp/issues/3326)
+  - Not release blockers, after the (2.2.8) items: @13 [#3320](https://github.com/bitwisecook/tcl-lsp/issues/3320), [#3321](https://github.com/bitwisecook/tcl-lsp/issues/3321), [#3322](https://github.com/bitwisecook/tcl-lsp/issues/3322), [#3323](https://github.com/bitwisecook/tcl-lsp/issues/3323); @14 [#3327](https://github.com/bitwisecook/tcl-lsp/issues/3327). They are runtime differences or concern input that Tcl already rejects.
+  - @03 the search has two more forms for #3281 and #3289 in its section. Add them to your tests.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-23T16:37Z (maintainer) The new miscompiles are handed out: 04, 11, 13 and 14 as in the broadcast of 16:37Z. #3296 and #3297 are (2.2.8), owner 11. Wrong code from TclVM's compiler counts as a miscompile. The steward checks that every chunk runs its PR cycle, and validates each merged fix independently.
@@ -1147,17 +1155,17 @@ Checked 2026-12-23T16:40Z on `rust` `569b1f540`, board `ef3ffc8d3` and audit `bc
 | 01 | active | (2.2.8) #3271, full checks running. #3237, #3239, #3236, #3238 closed | none open | 2026-12-23T16:34Z | `0ce97e193` (#3271) | PR for #3271 when suites, `rust-check` and review pass. Then #3272, #3282, #3283, #3262. |
 | 02 | active | (2.2.8) #3166 in review; #3167 gates restarted; #3295 fixed on its branch. #3249 replayed and closed | #3298 `46a461be2`: CI running, 0 open threads | 2026-12-23T16:34Z | 2026-12-23T16:35Z `46a461be2` | Review and CI of #3298. PRs for #3167 and #3295. |
 | 03 | active | (2.2.8) #3281 passed all gates, rerunning on current `rust`; #3289 being traced; then #3240, #3273, #3089, #3256 | none open | 2026-12-23T16:15Z | `ae1e046bc` | PR for #3281. |
-| 04 | active | (2.2.8) new miscompiles: folding, expression rewriting, calls | — | 2026-12-23T16:42Z | — | Work from the repro set; claim issues as they are filed. |
+| 04 | active | (2.2.8) #3301, #3303, #3304, #3302, #3306, #3307, #3308, #3309 | — | 2026-12-23T16:54Z | — | PRs, #3301 first. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
 | 08 | active | (2.2.8) #3085, #3169 and #3287: suites and release matrix running; then #3293, #3294. #3006 replayed and closed | #3234, #3245 (unmarked): 32 green each | 2026-12-23T16:34Z | `65d04665e` (#3085) | Open the #3085 PR, then #3293, #3294, then finish #3234 and #3245. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | (2.2.8) #3162, #3132, #3159, #3131, #3161, #3163 in review; #3160 waits for 08; then #3296, #3297 and the new store and loop issues | #3299 `3ecec06f0`: CI running, review clean; #3285 (unmarked): green, review clean | 2026-12-23T16:19Z | `3ecec06f0` | Merge #3285 and #3299. |
+| 11 | active | (2.2.8) #3162, #3132, #3159, #3131, #3161, #3163 in review; then #3313, #3311, #3314, #3305, #3310, #3312, #3296, #3297; #3160 waits for 08 | #3299 `3ecec06f0`: CI running, review clean; #3285 (unmarked): green, review clean | 2026-12-23T16:54Z | `3ecec06f0` | Merge #3285 and #3299. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | active | (2.2.8) new miscompiles: TclVM compilation | — | claim due | — | Work from the repro set; claim issues as they are filed. |
-| 14 | active | (2.2.8) new miscompiles: `tcl minify` | — | claim due | — | Work from the repro set; claim issues as they are filed. |
+| 13 | active | (2.2.8) #3315, #3316, #3317, #3318, #3319 | — | 2026-12-23T16:45Z | — | PRs, #3315 first. |
+| 14 | active | (2.2.8) #3324, #3325, #3326 | — | 2026-12-23T16:46Z | — | PRs, #3324 first. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
