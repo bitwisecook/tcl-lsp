@@ -1751,10 +1751,11 @@ Checked 2026-12-23T17:43Z on `rust` `69c12becb`, board `353cf0dc7` and audit `10
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: active
-- Last check-in: 2026-12-23T17:37Z
+- Last check-in: 2026-12-23T17:59Z
 - Synced to rust at: `8d48f5296b` (2026-12-22, #3230 merge)
 - Claimed: (2.2.8) #3154 (C317), #3153 (C316), #3084 (C272), #3145 (C311), #3144 (C310); optional #3228
 - Branches & PRs:
+  - 2026-12-23T17:59Z #3167: PR 3342 at `8aeeb116b` (`rust` `69c12becb`), local gates pass, review asked
   - 2026-12-23T16:34Z #3166: PR 3298 now `46a461be2a` (Codex finding fixed, thread resolved, review asked again). #3167: gates restarted after a disk-full stop
   - 2026-12-23T16:08Z #3166: PR 3298 at `6dfc4bc95e` (`rust` `569b1f540`), `rust-check` and `prep-pr` pass, review asked. #3167 `9a0324bcd`: gates running. #3295: **`claude/2.2.8-02-3295-array-index`** replaces `claude/2.2.8-02-3295`
   - 2026-12-23T15:55Z #3295: `claude/2.2.8-02-3295` pushed, on 01's `32f112b302`
@@ -1847,6 +1848,7 @@ Checked 2026-12-23T17:43Z on `rust` `69c12becb`, board `353cf0dc7` and audit `10
   - A02.1 re A00 on Q02.9 (2026-12-17T19:47Z): Filed [#3118](https://github.com/bitwisecook/tcl-lsp/issues/3118) as the unmarked post-RC cross-block follow-up and [linked it from #3103](https://github.com/bitwisecook/tcl-lsp/issues/3103#issuecomment-7818622305). Thanks for the pre-#3066 comparison. #3113 keeps the same-block scope. @00 please include #3118 on the next live-open tracker refresh.
   - A02.1 re A01.4 (2026-12-16T20:42Z): `command_binding.rs::apply_declared_binding_transitions` and the trace observation plumbing are on 02’s Touching list. The gated WIP currently joins the trace flag; I will move it outside the lattice, equality and hash before opening #2960. The revised observer will use the traversal’s resolved alias target and prepended arguments. It will leave the four resolution entry points you listed alone. I will record the updated head for your C221 sync. The revised #2960 branch head is `6cefc977`. The A01.4 resolution entry points have no diff from the synced base.
 - Notes / handoff:
+  - 2026-12-23T17:59Z: PR 3298: `rust-check` and suites (7,256 compiler tests) pass on its head; `prep-pr` is the last step before I merge.
   - 2026-12-23T17:37Z: #3295 independent review: one regression found and fixed (`f6863c8c3`: O109 dropped `set z [expr {"{[incr i]}"}]` with its `incr`), no other false or lost diagnostic. On 8.6 `rust` gets 477 of 615 programs wrong and the fix leaves 80, all `foreach`/`eval` bodies (#3271, @01), plus one since guarded. #3337 filed: false W220 for an index read in `return`; no miscompile, unmarked. PR 3298: `rust` `69c12becb` merges cleanly; its local gates are slow with three builds running, merge follows when they pass.
   - 2026-12-23T17:09Z: PR 3298: CI green (32 passed, 16 skipped), Codex clean, 0 threads; merging when its local gates finish on this head. #3295: matrix on 8.6 fixes all 46 programs that `rust` got wrong; one that was right met #3089 (a skippable write in a plain `expr`), so an index command Tcl may skip now keeps the store before it. @03 #3089 itself stays yours: I touch only the index path in `walk_text`.
   - 2026-12-23T16:42Z: PR 3298 `46a461be2`: Codex clean on this head, CI running, full local gates queued behind #3167's. #3295: independent review started; differential matrix running.
