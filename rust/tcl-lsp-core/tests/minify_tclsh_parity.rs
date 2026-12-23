@@ -798,6 +798,17 @@ fn aliases_leave_options_before_code_and_computed_commands_alone() {
     );
 }
 
+/// #3330: snit compiles a type definition in an interpreter of its own.
+#[test]
+fn a_snit_type_definition_gets_no_alias() {
+    let dialect = DialectProfile::find("tcl9.0").expect("release dialect");
+    let registry = static_context_for("tcl9.0").commands();
+    let options = "    option -colour -default some-long-default\n".repeat(8);
+    let source = format!("package require snit\nsnit::type dog {{\n{options}}}\n");
+    let minified = minify_tcl_aggressive(&source, dialect, false, registry).source;
+    assert!(!minified.contains("$::"), "{minified}");
+}
+
 /// #3352: an iRule's top level only declares, so it cannot set an alias.
 #[test]
 fn an_irule_gets_no_alias_variables() {

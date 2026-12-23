@@ -3577,7 +3577,11 @@ impl WordRoles {
                     .get(head)
                     .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION))
                 || expansion_fills_role(registry, head, &post_refs, cmd_args),
-            runs_elsewhere: body_interpreter != tcl_registry::BodyInterpreter::Current,
+            runs_elsewhere: body_interpreter != tcl_registry::BodyInterpreter::Current
+                || registry
+                    .get(head)
+                    .and_then(|spec| spec.definition_body)
+                    .is_some_and(|grammar| grammar.family.evaluates_definition_apart()),
             same_frame: body_kind == tcl_registry::BodyKind::Plain,
         }
     }
