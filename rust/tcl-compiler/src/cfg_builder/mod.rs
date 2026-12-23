@@ -5565,9 +5565,9 @@ fn switch_escaping_jumps_with_classes(
 /// True when `text` is a static, non-empty Tcl list literal.
 ///
 /// Conservative: any `$` / `[` (a possible substitution) of an unbraced word
-/// disqualifies it, so a runtime-computed list is never claimed non-empty.  `foreach` stores a braced
-/// list with its outer braces stripped (`{1 2 3}` → `1 2 3`), so a literal
-/// splits directly.
+/// disqualifies it, so a runtime-computed list is never claimed non-empty.
+/// `foreach` stores a braced list with its outer braces stripped (`{1 2 3}` →
+/// `1 2 3`), so a literal splits directly.
 fn list_literal_nonempty(
     text: &str,
     braced: bool,
