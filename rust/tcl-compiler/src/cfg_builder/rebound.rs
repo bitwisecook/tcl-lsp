@@ -80,7 +80,10 @@ pub(super) fn rebound_command(
             && target.prepended.is_empty()
             && tcl_syntax::naming::normalise_qualified_name(&target.command) == known
     };
-    if targets.iter().all(is_known) {
+    if targets
+        .iter()
+        .all(|target| is_known(target) || bindings.is_unbound_fallback(written, namespace, target))
+    {
         return None;
     }
     let uncertain =
