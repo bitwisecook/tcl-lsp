@@ -155,7 +155,7 @@ impl ReleaseWord<'_> {
 /// Parse a `dict for`/`dict map` variable-list word by the Tcl list grammar
 /// and return the two loop-variable names when it is exactly a two-element
 /// list of *plain* names — not qualified (`::`), not an array element (`(`),
-/// and not needing list quoting (whitespace/empty). Returns `None` (inline
+/// and not needing list quoting (whitespace/empty/backslash). Returns `None` (inline
 /// emitter bails to the runtime invoke) otherwise, so a 1-element list like
 /// `{{a b}}` errors at runtime instead of being miscompiled as two vars, and a
 /// spaced name like `{{a b} v}` keeps its runtime semantics.
@@ -163,7 +163,10 @@ fn is_two_plain_names(vars_text: &str) -> Option<[String; 2]> {
     let elems = super::helpers::split_list_simple(vars_text);
     let [a, b] = <[String; 2]>::try_from(elems).ok()?;
     for v in [&a, &b] {
-        if v.is_empty() || is_qualified(v) || v.contains('(') || v.chars().any(char::is_whitespace)
+        if v.is_empty()
+            || is_qualified(v)
+            || v.contains(['(', '\\'])
+            || v.chars().any(char::is_whitespace)
         {
             return None;
         }
@@ -792,7 +795,8 @@ impl CodegenCtx<'_> {
         let end_lbl = self.fresh_label("dict_for_end");
 
         // Load the dict value, then begin the iterator under a catch range.
-        self.emit_value(dict_text, true);
+        let dict_braced = self.cmd_arg_braced.get(1).copied().unwrap_or(false);
+        self.emit_value_word(dict_text, dict_braced);
         let begin_idx = self.emit(
             Op::BEGIN_CATCH4,
             vec![Operand::Imm(
@@ -911,7 +915,8 @@ impl CodegenCtx<'_> {
             self.emit_comment(Op::STORE_SCALAR1, vec![Operand::Imm(0)], &result_name);
         self.emit(Op::POP, vec![]);
 
-        self.emit_value(dict_text, true);
+        let dict_braced = self.cmd_arg_braced.get(1).copied().unwrap_or(false);
+        self.emit_value_word(dict_text, dict_braced);
         let begin_idx = self.emit(
             Op::BEGIN_CATCH4,
             vec![Operand::Imm(
@@ -1000,7 +1005,7 @@ impl CodegenCtx<'_> {
     /// inline, matching C Tcl: bind each keyed value into its target local under
     /// a (VM-dead) catch range, run the straight-line body, then write the
     /// locals back into the dict (`dictUpdateStart`/`dictUpdateEnd`). `rest` is
-    /// `[dictvar, k1, v1, …, body]`. Returns `false` (runtime-invoke fallback)
+    /// `[dictvar, k1, v1, …, body]`, the words after `update`. Returns `false` (runtime-invoke fallback)
     /// unless proc context, a plain-local dict var and targets, and a
     /// straight-line body whose final statement yields a value.
     pub fn emit_dict_update(&mut self, rest: &[String]) -> bool {
@@ -1013,7 +1018,7 @@ impl CodegenCtx<'_> {
         }
         let body_text = rest.last().expect("rest is non-empty");
         let mid = &rest[1..rest.len() - 1]; // (key, targetvar) pairs, even length
-        let keys: Vec<String> = mid.iter().step_by(2).cloned().collect();
+        let key_count = mid.len() / 2;
         let vars: Vec<String> = mid.iter().skip(1).step_by(2).cloned().collect();
         if vars.iter().any(|v| is_qualified(v) || v.contains('(')) {
             return false;
@@ -1049,10 +1054,10 @@ impl CodegenCtx<'_> {
         let catch_mark = self.catch_depth;
 
         // Push the key list.
-        for k in &keys {
-            self.emit_value_interpolated(k);
+        for (i, key) in mid.iter().enumerate().step_by(2) {
+            self.emit_word_arg(i + 2, key);
         }
-        self.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(keys.len()))]);
+        self.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(key_count))]);
 
         // Prologue: read the dict, bind each keyed value to its target local.
         let start_idx = self.emit_comment(
@@ -1348,14 +1353,14 @@ impl CodegenCtx<'_> {
         // `*` and `$args`, changing the callee's argv (notably Tcltest's
         // `catch {Configure {*}$args}`).
         if self.recognises_expand_syntax() && body.contains("{*}") {
-            let expanded = parse_cmd_parts_expand(body);
+            let expanded = parse_cmd_parts_expand(body, self.word_config());
             if expanded.iter().any(|(_, _, expand)| *expand) {
                 self.emit_expanded_cmd_subst(&expanded);
                 self.seen_generic_invoke = true;
                 return;
             }
         }
-        let body_parts = parse_cmd_parts(body);
+        let body_parts = parse_cmd_parts(body, self.word_config());
         if body_parts.is_empty() {
             self.push_lit("");
             return;
@@ -1815,7 +1820,7 @@ impl CodegenCtx<'_> {
 
     /// Compile one command of a try/on handler body.
     fn emit_try_handler_command(&mut self, body_text: &str) {
-        let parts = parse_cmd_parts(body_text);
+        let parts = parse_cmd_parts(body_text, self.word_config());
         if parts.is_empty() {
             self.push_lit("");
             return;

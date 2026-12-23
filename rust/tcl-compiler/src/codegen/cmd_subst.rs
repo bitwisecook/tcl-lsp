@@ -24,7 +24,7 @@
 
 use tcl_bytecode::EnteredCommandSite;
 use tcl_cmd_core::index::IndexCompiler;
-use tcl_lexer::Span;
+use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::hooks::InlineCodegenHookId;
 
 use crate::ir::{CommandTokens, WordExpr};
@@ -33,6 +33,7 @@ use crate::word_subst::whole_word_command_site;
 
 use super::emitter::bytecoded::applicable_codegen_binding;
 use super::helpers::{SubstPart, parse_subst_template};
+use super::statements::has_unescaped_subst;
 use super::values::{is_qualified, parse_simple_var_ref, split_array_ref};
 use super::{CodegenCtx, INDEX_END, Op, Operand, bytecode_imm, end_relative_imm, str_class_id};
 
@@ -411,15 +412,27 @@ fn skip_cmd_subst(text: &str, i: usize) -> usize {
     tcl_lexer::command_substitution_end(text, i).unwrap_or(text.len())
 }
 
+/// Skip past the variable reference whose `$` is at *i*, or past that `$`
+/// where it starts none. A blank or quote inside `$a(…)` or `${…}` is part of
+/// the reference.
+fn skip_var_ref(bytes: &[u8], i: usize, config: LexerConfig) -> usize {
+    tcl_lexer::var_ref_extent(bytes, i, config)
+        .filter(tcl_lexer::VarRefExtent::is_complete)
+        .map_or(i + 1, |extent| extent.end)
+}
+
 /// Parse one quoted-string `"..."` part starting at *i* (which
 /// points at the opening `"`).  Returns `(part_text, new_i)`.
-fn parse_quoted_part(text: &str, bytes: &[u8], n: usize, mut i: usize) -> (String, usize) {
+fn parse_quoted_part(text: &str, mut i: usize, config: LexerConfig) -> (String, usize) {
+    let bytes = text.as_bytes();
+    let n = bytes.len();
     i += 1;
     let start = i;
     while i < n && bytes[i] != b'"' {
         i = match bytes[i] {
             b'\\' => (i + 2).min(n),
             b'[' => skip_cmd_subst(text, i),
+            b'$' => skip_var_ref(bytes, i, config),
             _ => i + 1,
         };
     }
@@ -456,14 +469,18 @@ fn parse_braced_part(text: &str, bytes: &[u8], n: usize, mut i: usize) -> (Strin
     (part, i)
 }
 
-/// Parse one bare word or `[cmd]`-substitution-rooted word starting
+/// Parse one word that starts with neither a quote nor a brace, starting
 /// at *i*.  Bare-word handling reads non-whitespace bytes;
 /// `[cmd]` mid-word is consumed as an opaque substitution.
-fn parse_bareword_part(text: &str, bytes: &[u8], n: usize, mut i: usize) -> (String, usize) {
+fn parse_bareword_part(text: &str, mut i: usize, config: LexerConfig) -> (String, usize) {
+    let bytes = text.as_bytes();
+    let n = bytes.len();
     let start = i;
     while i < n && !is_word_sep(bytes[i]) {
         if bytes[i] == b'[' {
             i = skip_cmd_subst(text, i);
+        } else if bytes[i] == b'$' {
+            i = skip_var_ref(bytes, i, config);
         } else if bytes[i] == b'\\' {
             // A backslash escapes the next character, and an escaped blank is
             // *word content*, not a separator: `a\ b` is one word whose value
@@ -569,7 +586,7 @@ pub(super) fn lone_spelled_expression(args: &[(String, bool)]) -> bool {
 /// `braced=true` means the text was a `{...}` literal — the caller
 /// should not interpolate it.  Strips the outer `[...]` if present.
 #[must_use]
-pub fn parse_cmd_parts(text: &str) -> Vec<(String, bool)> {
+pub fn parse_cmd_parts(text: &str, config: LexerConfig) -> Vec<(String, bool)> {
     let text = text.trim();
     let text = if text.starts_with('[') && text.ends_with(']') {
         text[1..text.len() - 1].trim()
@@ -588,7 +605,7 @@ pub fn parse_cmd_parts(text: &str) -> Vec<(String, bool)> {
         }
         match bytes[i] {
             b'"' => {
-                let (part, new_i) = parse_quoted_part(text, bytes, n, i);
+                let (part, new_i) = parse_quoted_part(text, i, config);
                 parts.push((part, false));
                 i = new_i;
             }
@@ -597,21 +614,8 @@ pub fn parse_cmd_parts(text: &str) -> Vec<(String, bool)> {
                 parts.push((part, true));
                 i = new_i;
             }
-            b'[' => {
-                let start = i;
-                i = skip_cmd_subst(text, i);
-                // Continue past trailing non-ws (e.g. ``[ns current]::foo``).
-                while i < n && !is_word_sep(bytes[i]) {
-                    if bytes[i] == b'[' {
-                        i = skip_cmd_subst(text, i);
-                    } else {
-                        i += 1;
-                    }
-                }
-                parts.push((text[start..i].to_owned(), false));
-            }
             _ => {
-                let (part, new_i) = parse_bareword_part(text, bytes, n, i);
+                let (part, new_i) = parse_bareword_part(text, i, config);
                 parts.push((part, false));
                 i = new_i;
             }
@@ -671,7 +675,7 @@ pub(super) fn names_builtin(cmd: &str, name: &str) -> bool {
 /// word content (`{*}` then a space / end) is a literal braced `*`, not an
 /// expansion — matching Tcl's `{*}` rule.
 #[must_use]
-pub fn parse_cmd_parts_expand(text: &str) -> Vec<(String, bool, bool)> {
+pub fn parse_cmd_parts_expand(text: &str, config: LexerConfig) -> Vec<(String, bool, bool)> {
     let text = text.trim();
     let text = if text.starts_with('[') && text.ends_with(']') {
         text[1..text.len() - 1].trim()
@@ -696,27 +700,15 @@ pub fn parse_cmd_parts_expand(text: &str) -> Vec<(String, bool, bool)> {
         }
         let (part, braced, new_i) = match bytes[i] {
             b'"' => {
-                let (p, ni) = parse_quoted_part(text, bytes, n, i);
+                let (p, ni) = parse_quoted_part(text, i, config);
                 (p, false, ni)
             }
             b'{' => {
                 let (p, ni) = parse_braced_part(text, bytes, n, i);
                 (p, true, ni)
             }
-            b'[' => {
-                let start = i;
-                let mut j = skip_cmd_subst(text, i);
-                while j < n && !is_word_sep(bytes[j]) {
-                    if bytes[j] == b'[' {
-                        j = skip_cmd_subst(text, j);
-                    } else {
-                        j += 1;
-                    }
-                }
-                (text[start..j].to_owned(), false, j)
-            }
             _ => {
-                let (p, ni) = parse_bareword_part(text, bytes, n, i);
+                let (p, ni) = parse_bareword_part(text, i, config);
                 (p, false, ni)
             }
         };
@@ -833,7 +825,7 @@ impl CodegenCtx<'_> {
                     // A decoded fragment is finished text, never source — see
                     // `push_word_value`, whose fragment rule this is.
                     SubstPart::Lit(text) => self.push_lit_exact(text),
-                    SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
+                    SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd) => self.emit_cmd_subst_arg(cmd, false),
                     SubstPart::Var(name) => self.load_var(name),
                 }
@@ -869,7 +861,7 @@ impl CodegenCtx<'_> {
             // An earlier word can rebind this nested command before it
             // starts. Releases that revalidate running bytecode need a
             // continuation for the nested word, including an inline expr.
-            let inner_parts = parse_cmd_parts(arg);
+            let inner_parts = parse_cmd_parts(arg, self.word_config());
             let needs_sc = !inner_parts.is_empty()
                 && (self.vm_release().revalidates_running_bytecode()
                     || (self.is_proc
@@ -887,16 +879,7 @@ impl CodegenCtx<'_> {
             // Interpolated string — delegate to emit_value with interpolation
             self.emit_value(arg, true);
         } else if !braced && arg.contains('\\') {
-            // Decoded once here, so the result is the value. The two arms this
-            // replaces both pushed `processed` the same way, so the distinction
-            // their comment drew was written down but never made; the marker
-            // test in `push_word_value` makes it, and only it. A decode that
-            // *re-creates* a `${` / `[` (`"\$\{x}"`) therefore keeps the
-            // substituting push it already had — that vector is wrong on both
-            // sides of this change (the escaped-marker double-decode the VM's
-            // `subst_word` records as living in the compiler's literal
-            // emission), and closing it is not this fix.
-            self.push_escaped_word(arg, false);
+            self.push_escaped_word(arg);
         } else {
             // A de-quoted or plain arg is the finished value, so it must not be
             // re-substituted: `[string index "{}" 0]` answered empty because
@@ -1097,7 +1080,7 @@ impl CodegenCtx<'_> {
             // the decoded `\{\}` is read back as a braced literal and stripped
             // to nothing: `set w [dict get [dict create k \{\}] k]` then
             // measures 0 where both oracles say 2.
-            self.push_escaped_word(word, false);
+            self.push_escaped_word(word);
         } else if braced {
             // A braced word is already de-braced here, so its content is the
             // finished value: push it verbatim or the VM's `subst_word` strips
@@ -1212,7 +1195,7 @@ impl CodegenCtx<'_> {
         if self.plain_command_dispatch || !(value.starts_with("[list ") && value.ends_with(']')) {
             return false;
         }
-        let parts = parse_cmd_parts(value);
+        let parts = parse_cmd_parts(value, self.word_config());
         if parts.first().map(|(n, _)| n.as_str()) != Some("list") {
             return false;
         }
@@ -1342,7 +1325,7 @@ impl CodegenCtx<'_> {
                     // A decoded fragment is finished text, never source — see
                     // `push_word_value`, whose fragment rule this is.
                     SubstPart::Lit(text) => self.push_lit_exact(text),
-                    SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
+                    SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
                     SubstPart::Var(name) => {
                         self.load_var(name);
@@ -1374,7 +1357,7 @@ impl CodegenCtx<'_> {
             for part in &parts {
                 match part {
                     SubstPart::Lit(text) => self.push_lit_exact(text),
-                    SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
+                    SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
                     SubstPart::Var(name) => self.load_var(name),
                 }
@@ -1553,7 +1536,7 @@ impl CodegenCtx<'_> {
         }
         match source_local_name {
             NestedLocalName::Direct(name) => {
-                parts[2].0 = name;
+                parts[2] = (name, true);
                 false
             }
             // The specialised emitters place their final name value on the
@@ -1643,7 +1626,7 @@ impl CodegenCtx<'_> {
                 self.emit_inline_lindex(&inline_args, tokens);
             }
             InlineCodegenHookId::InfoExists if inline_args.len() == 2 && local_name.is_some() => {
-                inline_args[1].0 = local_name.expect("guard proved a source local name");
+                inline_args[1] = (local_name.expect("guard proved a source local name"), true);
                 self.emit_inline_info_exists(&inline_args);
             }
             InlineCodegenHookId::Array
@@ -1651,7 +1634,7 @@ impl CodegenCtx<'_> {
                     && inline_args[0].0 == "exists"
                     && local_name.is_some() =>
             {
-                inline_args[1].0 = local_name.expect("guard proved a source local name");
+                inline_args[1] = (local_name.expect("guard proved a source local name"), true);
                 self.emit_inline_array(&inline_args);
             }
             InlineCodegenHookId::String => {
@@ -1756,7 +1739,7 @@ impl CodegenCtx<'_> {
     /// run-time expansion has been emitted as the expanded generic form.
     fn cmd_subst_parts(&mut self, text: &str) -> Option<(Vec<(String, bool)>, bool)> {
         if self.recognises_expand_syntax() && text.contains("{*}") {
-            let expand_parts = parse_cmd_parts_expand(text);
+            let expand_parts = parse_cmd_parts_expand(text, self.word_config());
             if expand_parts.iter().any(|(_, _, expand)| *expand) {
                 let words = expand_parts
                     .iter()
@@ -1768,7 +1751,7 @@ impl CodegenCtx<'_> {
                 return None;
             }
         }
-        Some((parse_cmd_parts(text), false))
+        Some((parse_cmd_parts(text, self.word_config()), false))
     }
 
     /// An inline `[expr word]`. A simple word is the expression and compiles
@@ -1828,6 +1811,30 @@ impl CodegenCtx<'_> {
         );
     }
 
+    /// The one-word `set` as a load (`TclCompileSetCmd`), for a name known at
+    /// compile time.
+    fn try_inline_set_load(&mut self, args: &[(String, bool)]) -> bool {
+        let [(name, braced)] = args else {
+            return false;
+        };
+        if self.in_direct_command()
+            || name.contains('\\')
+            || tcl_syntax::naming::word_is_dynamic(name, *braced)
+        {
+            return false;
+        }
+        if has_unescaped_subst(name) {
+            let Some(target) = self.local_store_target(name, *braced) else {
+                return false;
+            };
+            self.load_target(&target);
+        } else {
+            self.load_var(name);
+        }
+        self.used_inline_cmd_subst = true;
+        true
+    }
+
     fn emit_inline_cmd_subst_with_tokens_unstamped(
         &mut self,
         text: &str,
@@ -1873,16 +1880,7 @@ impl CodegenCtx<'_> {
             Some((InlineCodegenHookId::InfoExists, _)) if args.len() == 2 => {
                 self.emit_inline_info_exists(args);
             }
-            Some((InlineCodegenHookId::Set, _))
-                if matches!(args, [(name, braced)]
-                    if !self.in_direct_command()
-                        && !tcl_syntax::naming::word_is_dynamic(name, *braced)
-                        && !name.contains('\\')) =>
-            {
-                // `TclCompileSetCmd`: the one-word form is a load.
-                self.used_inline_cmd_subst = true;
-                self.load_var(&args[0].0);
-            }
+            Some((InlineCodegenHookId::Set, _)) if self.try_inline_set_load(args) => {}
             Some((InlineCodegenHookId::String, binding)) if args.len() >= 2 => {
                 if let Some(canonical) = self.canonical_subcommand_args(cmd, args) {
                     self.emit_inline_string(cmd, &binding, &canonical);
@@ -1961,47 +1959,26 @@ impl CodegenCtx<'_> {
 
     fn emit_inline_incr(&mut self, args: &[(String, bool)], name_site: Option<Span>) {
         let (var_name, braced) = &args[0];
-        let name_needs_evaluation =
-            !*braced && (tcl_syntax::naming::is_dynamic_word(var_name) || var_name.contains('\\'));
-        if self.compiles_locals() && !name_needs_evaluation && !is_qualified(var_name) {
-            let slot = bytecode_imm(self.lvt.intern(var_name));
-            if args.len() == 1 {
-                self.emit_comment(
-                    Op::INCR_SCALAR1_IMM,
-                    vec![Operand::Imm(slot), Operand::Imm(1)],
-                    &format!("var \"{var_name}\""),
-                );
-            } else {
-                let amt_str = &args[1].0;
-                if let Some(amt) = self.parse_int_operand(amt_str) {
-                    if (-128..=127).contains(&amt) {
-                        self.emit_comment(
-                            Op::INCR_SCALAR1_IMM,
-                            vec![
-                                Operand::Imm(slot),
-                                Operand::Imm(
-                                    i32::try_from(amt)
-                                        .expect("incr literal fits in i32 after range check"),
-                                ),
-                            ],
-                            &format!("var \"{var_name}\""),
-                        );
-                    } else {
-                        self.push_lit(amt_str);
-                        self.emit_comment(
-                            Op::INCR_SCALAR1,
-                            vec![Operand::Imm(slot)],
-                            &format!("var \"{var_name}\""),
-                        );
-                    }
-                } else {
-                    self.emit_cmd_subst_arg(amt_str, args[1].1);
-                    self.emit_comment(
-                        Op::INCR_SCALAR1,
-                        vec![Operand::Imm(slot)],
-                        &format!("var \"{var_name}\""),
-                    );
+        if let Some(target) = self.local_store_target(var_name, *braced) {
+            match args.get(1) {
+                Some((amount, braced)) if self.parse_int_operand(amount).is_none() => {
+                    let (var, op) = match split_array_ref(&target.name) {
+                        Some((base, _)) => {
+                            self.push_var_ref(&target.name, target.key_is_literal);
+                            (base, Op::INCR_ARRAY1)
+                        }
+                        None => (target.name.as_str(), Op::INCR_SCALAR1),
+                    };
+                    self.emit_cmd_subst_arg(amount, *braced);
+                    let slot = bytecode_imm(self.lvt.intern(var));
+                    self.emit_comment(op, vec![Operand::Imm(slot)], &format!("var \"{var}\""));
                 }
+                amount => self.emit_incr(
+                    &target.name,
+                    target.key_is_literal,
+                    amount.map(|(text, _)| text.as_str()),
+                    false,
+                ),
             }
         } else {
             // A computed name may select a scalar or an array element. The
@@ -2042,31 +2019,30 @@ impl CodegenCtx<'_> {
 
     fn emit_inline_info_exists(&mut self, args: &[(String, bool)]) {
         self.used_inline_cmd_subst = true;
-        let var_name = &args[1].0;
-        if self.compiles_locals()
-            && !is_qualified(var_name)
-            && let Some((base, key)) = split_array_ref(var_name)
-        {
+        let (word, braced) = &args[1];
+        let Some(target) = self.local_store_target(word, *braced) else {
+            self.emit_cmd_subst_arg(word, *braced);
+            self.emit(Op::EXIST_STK, vec![]);
+            return;
+        };
+        if let Some((base, _)) = split_array_ref(&target.name) {
             // `TclCompileInfoExistsCmd` names the array's compiled local and
             // pushes the key.
             let slot = bytecode_imm(self.lvt.intern(base));
-            self.push_array_key(key);
+            self.push_var_ref(&target.name, target.key_is_literal);
             self.emit_comment(
                 Op::EXIST_ARRAY,
                 vec![Operand::Imm(slot)],
                 &format!("var \"{base}\""),
             );
-        } else if self.compiles_locals() && !is_qualified(var_name) {
-            let slot = bytecode_imm(self.lvt.intern(var_name));
+        } else {
+            let slot = bytecode_imm(self.lvt.intern(&target.name));
             self.emit_comment(
                 Op::EXIST_SCALAR,
                 vec![Operand::Imm(slot)],
-                &format!("var \"{var_name}\""),
+                &format!("var \"{}\"", target.name),
             );
             self.emit(Op::NOP, vec![]);
-        } else {
-            self.push_lit_exact(var_name);
-            self.emit(Op::EXIST_STK, vec![]);
         }
     }
 
@@ -2944,7 +2920,7 @@ mod tests {
 
     #[test]
     fn parse_simple_cmd() {
-        let parts = parse_cmd_parts("[set x 42]");
+        let parts = parse_cmd_parts("[set x 42]", LexerConfig::default());
         assert_eq!(parts.len(), 3);
         assert_eq!(parts[0], ("set".into(), false));
         assert_eq!(parts[1], ("x".into(), false));
@@ -2953,7 +2929,7 @@ mod tests {
 
     #[test]
     fn parse_braced_arg() {
-        let parts = parse_cmd_parts("[expr {1+2}]");
+        let parts = parse_cmd_parts("[expr {1+2}]", LexerConfig::default());
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0], ("expr".into(), false));
         assert_eq!(parts[1], ("1+2".into(), true));
@@ -2961,7 +2937,7 @@ mod tests {
 
     #[test]
     fn parse_quoted_arg() {
-        let parts = parse_cmd_parts("[puts \"hello world\"]");
+        let parts = parse_cmd_parts("[puts \"hello world\"]", LexerConfig::default());
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0], ("puts".into(), false));
         assert_eq!(parts[1], ("hello world".into(), false));
@@ -2969,7 +2945,7 @@ mod tests {
 
     #[test]
     fn parse_nested_cmd() {
-        let parts = parse_cmd_parts("[set x [expr {1+2}]]");
+        let parts = parse_cmd_parts("[set x [expr {1+2}]]", LexerConfig::default());
         assert_eq!(parts.len(), 3);
         assert_eq!(parts[0], ("set".into(), false));
         assert_eq!(parts[1], ("x".into(), false));

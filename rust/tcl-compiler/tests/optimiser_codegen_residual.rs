@@ -792,7 +792,7 @@ fn cmd_subst_is_pure_and_has_separator_free_functions() {
 fn cmd_subst_parse_cmd_parts_and_expand_forms() {
     // `parse_cmd_parts` splits a substitution body into `(text, braced)` words.
     assert_eq!(
-        parse_cmd_parts("[string range $x 0 2]"),
+        parse_cmd_parts("[string range $x 0 2]", tcl_lexer::LexerConfig::default()),
         vec![
             ("string".to_string(), false),
             ("range".to_string(), false),
@@ -803,7 +803,7 @@ fn cmd_subst_parse_cmd_parts_and_expand_forms() {
     );
     // `parse_cmd_parts_expand` flags a leading `{*}` word as an expansion.
     assert_eq!(
-        parse_cmd_parts_expand("[list {*}$a b]"),
+        parse_cmd_parts_expand("[list {*}$a b]", tcl_lexer::LexerConfig::default()),
         vec![
             ("list".to_string(), false, false),
             ("$a".to_string(), false, true),

@@ -25,10 +25,11 @@
 use super::cmd_subst::{has_command_separator, is_pure_cmd_subst, parse_cmd_parts};
 use super::helpers::{SubstPart, parse_subst_template};
 use super::values::{is_qualified, needs_stk_var_ref, parse_simple_var_ref, split_array_ref};
-use super::{CodegenCtx, Op, Operand};
+use super::{CodegenCtx, Op, Operand, bytecode_imm};
 use crate::ir::{Statement, WordExpr};
 use crate::word_subst::whole_word_command_tokens;
 use tcl_registry::hooks::InlineCodegenHookId;
+use tcl_syntax::naming::split_written_element_ref;
 
 /// Tag used to identify `startCommand` instructions wrapping generic
 /// invokes so the peephole pass can selectively remove them.
@@ -88,15 +89,15 @@ pub(crate) const NO_DEDUP_TAG: &str = " #nodedup";
 
 /// A static store's name word, resolved by
 /// [`CodegenCtx::store_target`] — see that method for the rule and its oracle.
-struct StoreTarget {
+pub(super) struct StoreTarget {
     /// The variable name the store must use: the name word's *value*, with the
     /// element key still in source form when [`Self::key_is_literal`] is false.
-    name: String,
+    pub(super) name: String,
     /// Whether the element key (if this names one) is already a finished
     /// literal, so codegen pushes it verbatim instead of substituting it.
     /// True for a braced word and for any word whose only substitutions were
     /// backslash escapes; false while a live `$` / `[` remains in the key.
-    key_is_literal: bool,
+    pub(super) key_is_literal: bool,
 }
 
 impl CodegenCtx<'_> {
@@ -113,6 +114,15 @@ impl CodegenCtx<'_> {
         deferred_end_label: Option<&str>,
     ) {
         if !stmt.is_executable_invocation() {
+            return;
+        }
+        // A definition point for analysis is no command: a boundary for it
+        // would part the command before it from its result `pop`.
+        if deferred_end_label.is_none()
+            && stmt
+                .synthetic_marker()
+                .is_some_and(|marker| marker != crate::ir::SyntheticMarker::EmptyClause)
+        {
             return;
         }
         // An empty `for` clause is blanked `nop`s inside the `for` command, not
@@ -258,7 +268,7 @@ impl CodegenCtx<'_> {
     /// set i IDX ; set q\(b\) 1 ; set r(\$i) 2 ; set s($i) 3
     /// ->  array q key b ; array r key {$i} ; array s key IDX
     /// ```
-    fn store_target(&self, name: &str, name_braced: bool) -> StoreTarget {
+    pub(super) fn store_target(&self, name: &str, name_braced: bool) -> StoreTarget {
         // Braces suppressed every substitution *except* the one they permit:
         // a `\<newline>` continuation (and the whitespace after it) collapses
         // to a single space. Doing it here rather than at each push site keeps
@@ -274,7 +284,7 @@ impl CodegenCtx<'_> {
         if has_unescaped_subst(name) {
             // Live key: keep the key's source spelling so `push_array_key`
             // substitutes it, but resolve the escape-only base as Tcl does.
-            let name = match split_array_ref(name) {
+            let name = match split_written_element_ref(name) {
                 Some((base, elem)) => format!(
                     "{}({elem})",
                     tcl_lexer::backslash_subst_in(base, self.escapes)
@@ -289,6 +299,39 @@ impl CodegenCtx<'_> {
         StoreTarget {
             name: tcl_lexer::backslash_subst_in(name, self.escapes).into_owned(),
             key_is_literal: true,
+        }
+    }
+
+    /// The compiled local a name word refers to: a context that compiles
+    /// locals, a plain (non-`::`-qualified) name, and a name known at compile
+    /// time apart from an element's key.
+    pub(super) fn local_store_target(&self, word: &str, braced: bool) -> Option<StoreTarget> {
+        if !self.compiles_locals() {
+            return None;
+        }
+        if !braced && has_unescaped_subst(word) {
+            let (base, _) = split_written_element_ref(word)?;
+            if has_unescaped_subst(base) {
+                return None;
+            }
+        }
+        let target = self.store_target(word, braced);
+        (!is_qualified(&target.name)).then_some(target)
+    }
+
+    /// Load the compiled local `target` names.
+    pub(super) fn load_target(&mut self, target: &StoreTarget) {
+        match split_array_ref(&target.name) {
+            Some((base, _)) if target.key_is_literal => {
+                let slot = self.lvt.intern(base);
+                self.push_var_ref(&target.name, true);
+                self.emit_comment(
+                    Op::LOAD_ARRAY1,
+                    vec![Operand::Imm(bytecode_imm(slot))],
+                    &format!("var \"{base}\""),
+                );
+            }
+            _ => self.load_var(&target.name),
         }
     }
 
@@ -439,7 +482,7 @@ impl CodegenCtx<'_> {
         // command-name allow/deny list in this consumer.
         if decoded_here {
             // Finished above: byte-exact, with no further reading of the text.
-            self.push_escaped_word(value, true);
+            self.push_escaped_word(value);
         } else if self.try_emit_constant_fold(value) {
             // The shared fold emitted the value.
         } else if inline {
@@ -748,7 +791,7 @@ impl CodegenCtx<'_> {
                     // A decoded fragment is finished text, never source — see
                     // `push_word_value`, whose fragment rule this is.
                     SubstPart::Lit(text) => self.push_lit_exact(text),
-                    SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
+                    SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
                     SubstPart::Var(name) => self.load_var(name),
                 }
@@ -797,7 +840,7 @@ impl CodegenCtx<'_> {
             for part in &parts {
                 match part {
                     SubstPart::Lit(text) => self.push_lit_exact(text),
-                    SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
+                    SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
                     SubstPart::Var(name) => self.load_var(name),
                 }
@@ -931,7 +974,7 @@ impl CodegenCtx<'_> {
         ) {
             return None;
         }
-        let parts = parse_cmd_parts(value);
+        let parts = parse_cmd_parts(value, self.word_config());
         (!parts.is_empty()).then_some(parts)
     }
 
@@ -1081,21 +1124,23 @@ impl CodegenCtx<'_> {
         if braced {
             self.push_lit_verbatim(a);
         } else if a.contains('\\') && !has_unescaped_subst(a) {
-            // A non-braced word whose only substitution markers are
-            // backslash-escaped (`\{`, `a\{b`, `\ x`, `x\$y`). If decoding it
-            // would (re)introduce a `[` / `${` — the word carries an escaped
-            // `\[` or `\${` — leave it raw so the runtime `subst_word` decodes
-            // it in one left-to-right pass; pre-decoding here would create a
-            // bare `[` the VM then mis-reads as a command substitution and
-            // double-decodes. Otherwise it is a pure compile-time literal:
-            // backslash-substitute it so the escapes don't reach the VM raw.
-            if a.contains('[') || a.contains("${") {
-                self.push_lit(a);
-            } else {
-                self.push_escaped_word(a, false);
-            }
+            // Escapes are the word's only substitutions, so it is a literal.
+            self.push_escaped_word(a);
         } else {
             self.emit_value_interpolated_from_word(a, word);
+        }
+    }
+
+    /// Emit a word of a compiled construct through [`Self::emit_value`]: a
+    /// braced word is its own value, and one whose only substitutions are
+    /// escapes is decoded here.
+    pub(super) fn emit_value_word(&mut self, word: &str, braced: bool) {
+        if braced {
+            self.push_lit_verbatim(word);
+        } else if word.contains('\\') && !has_unescaped_subst(word) {
+            self.push_escaped_word(word);
+        } else {
+            self.emit_value(word, true);
         }
     }
 
@@ -1157,6 +1202,34 @@ impl CodegenCtx<'_> {
             return;
         }
 
+        // A braced single-token word (`{…}`, lexed as `TokenType::Str`) is a
+        // verbatim literal — e.g. a `proc` body — so it is pushed as-is and its
+        // backslashes are NOT collapsed; a non-braced word's escapes are. `argv[0]`
+        // is the command word, so arg `i` maps to `argv_kinds[i + 1]`. Stashed so
+        // a codegen hook emits its words the way the generic path below does
+        // (concat-1.4, llength-2.3). A word can hold a script whose own commands
+        // come back through here, so each call restores its caller's flags.
+        let braced_flags: Vec<bool> = (0..args.len())
+            .map(|i| {
+                tokens.is_some_and(|t| {
+                    t.argv_kinds.get(i + 1) == Some(&tcl_lexer::TokenType::Str)
+                        && t.single_token_word.get(i + 1).copied().unwrap_or(false)
+                })
+            })
+            .collect();
+        let outer_flags = std::mem::replace(&mut self.cmd_arg_braced, braced_flags);
+        self.emit_call_words(cmd, args, tokens, used_generic_invoke);
+        self.cmd_arg_braced = outer_flags;
+    }
+
+    /// [`Self::emit_call`] with the words' braced flags recorded.
+    fn emit_call_words(
+        &mut self,
+        cmd: &str,
+        args: &[String],
+        tokens: Option<&crate::ir::CommandTokens>,
+        used_generic_invoke: &mut bool,
+    ) {
         // Compiled `dict for`/`dict map {k v} DICT {body}` (the ensemble-rewrite
         // barriers `::tcl::dict::for`/`::tcl::dict::map` cfg_builder produced):
         // emit C Tcl's inline dict-iteration bytecode when the shape is
@@ -1173,24 +1246,8 @@ impl CodegenCtx<'_> {
             }
         }
 
-        // A braced single-token word (`{…}`, lexed as `TokenType::Str`) is a
-        // verbatim literal — e.g. a `proc` body — so it is pushed as-is and its
-        // backslashes are NOT collapsed; a non-braced word's escapes are. `argv[0]`
-        // is the command word, so arg `i` maps to `argv_kinds[i + 1]`. Computed
-        // once and stashed so a codegen hook can collapse its list args the same
-        // way the generic per-word path below does (concat-1.4, llength-2.3).
-        let braced_flags: Vec<bool> = (0..args.len())
-            .map(|i| {
-                tokens.is_some_and(|t| {
-                    t.argv_kinds.get(i + 1) == Some(&tcl_lexer::TokenType::Str)
-                        && t.single_token_word.get(i + 1).copied().unwrap_or(false)
-                })
-            })
-            .collect();
-
         // Try a registered per-command codegen hook before the
         // generic invoke fallback.
-        self.cmd_arg_braced = braced_flags;
         if super::emitter::bytecoded::try_bytecoded_with_tokens(
             self,
             cmd,
@@ -1198,7 +1255,6 @@ impl CodegenCtx<'_> {
             tokens,
             used_generic_invoke,
         ) {
-            self.cmd_arg_braced = Vec::new();
             return;
         }
 
@@ -1223,7 +1279,6 @@ impl CodegenCtx<'_> {
             let word = tokens.and_then(|tokens| tokens.words().get(i + 1));
             self.emit_word_from_source(a, braced, word);
         }
-        self.cmd_arg_braced = Vec::new();
         let arg_count = i32::try_from(1 + args.len())
             .expect("invoke argument count fits in i32 (bytecode limit)");
         let op = if arg_count < 256 {
