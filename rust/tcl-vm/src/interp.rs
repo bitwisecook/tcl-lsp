@@ -10209,9 +10209,16 @@ impl Vm {
             let snapshot = self
                 .var_trace_may_fire(name)
                 .then(|| self.selected_array(base).is_some());
-            let cell = self.trace_cell(name).and_then(|cell| cell.id);
+            let cell = self.trace_cell(name);
             self.fire_var_traces(name, "read")?;
-            let value = cell.map_or_else(|| self.var_get(name), |id| self.read_resolved_cell(id));
+            let value = match cell {
+                Some(VarTraceCell {
+                    id: Some(id),
+                    array,
+                    ..
+                }) => self.read_elem_cell_value(id, array),
+                _ => self.var_get(name),
+            };
             return Ok(value.ok_or_else(|| {
                 snapshot
                     .unwrap_or_else(|| self.selected_array(base).is_some())
@@ -10223,7 +10230,7 @@ impl Vm {
         let Some(id) = cell else {
             return Ok(self.var_get(name).ok_or(None));
         };
-        Ok(self.read_resolved_cell(id).ok_or_else(|| {
+        Ok(self.read_cell_value(id).ok_or_else(|| {
             Some(if self.var_is_array(name) {
                 VarMiss::IsArray
             } else {
@@ -10326,6 +10333,7 @@ impl Vm {
                     )
                 });
         let selected = cell.as_ref().and_then(|cell| cell.id);
+        let array = cell.as_ref().and_then(VarTraceCell::array_id);
         if let Some(id) = selected {
             self.var_arena.retain_operation(id);
         }
@@ -10337,7 +10345,7 @@ impl Vm {
         let value = if trace.is_ok() {
             selected.map_or_else(
                 || self.get_array_elem_from(start, name, key),
-                |id| self.read_resolved_cell(id),
+                |id| self.read_elem_cell_value(id, array),
             )
         } else {
             None
@@ -11790,6 +11798,27 @@ impl Vm {
     /// local alias, `info locals` does not).
     pub(crate) fn frame_var_names(&self, include_links: bool) -> Vec<String> {
         self.frames.last().map_or_else(Vec::new, |f| {
+            if !include_links && let Some(body) = &f.compiled_body {
+                let lvt = &body.lvt;
+                let compiled = lvt
+                    .entries()
+                    .iter()
+                    .filter(|name| lvt.is_source_local(name));
+                let dynamic = f.locals.keys().filter(|name| !lvt.is_source_local(name));
+                return compiled
+                    .chain(dynamic)
+                    .filter(|name| {
+                        matches!(
+                            f.locals
+                                .get(*name)
+                                .and_then(|id| self.var_arena.get(*id))
+                                .map(crate::vars::VarCell::state),
+                            Some(Local::Scalar(_) | Local::Array(_))
+                        )
+                    })
+                    .cloned()
+                    .collect();
+            }
             f.locals
                 .iter()
                 .filter(|(_, id)| {
@@ -12506,12 +12535,7 @@ impl Vm {
     /// name (`upvar 0 arr(key) alias`), in which case the element is read.
     #[must_use]
     pub fn get_var(&self, name: &str) -> Option<Value> {
-        let resolved = self.resolve_var_from(name, self.current_level())?;
-        let id = resolved.id?;
-        match self.var_arena.get(id)?.state() {
-            Local::Scalar(value) => Some(value.clone()),
-            _ => None,
-        }
+        self.get_var_from(self.current_level(), name)
     }
 
     /// Write a scalar with no trace firing (frame argument binding, rollback).
@@ -12928,10 +12952,7 @@ impl Vm {
     /// Frame-addressed scalar read (the storage half of [`get_var`](Self::get_var)).
     pub(crate) fn get_var_from(&self, start: usize, name: &str) -> Option<Value> {
         let id = self.resolve_var_from(name, start)?.id?;
-        match self.var_arena.get(id)?.state() {
-            Local::Scalar(value) => Some(value.clone()),
-            _ => None,
-        }
+        self.read_cell_value(id)
     }
 
     /// Frame-addressed scalar write (the storage half of
@@ -13154,7 +13175,7 @@ impl Vm {
     /// element — the `info exists` / `existStk` semantic.
     pub(crate) fn exists_var(&self, name: &str) -> bool {
         if let Some((base, key)) = elem_ref(name) {
-            return self.get_array_elem(base, key).is_some();
+            return self.array_elem_exists_from(self.current_level(), base, key);
         }
         self.has_var(name)
     }
@@ -13229,6 +13250,26 @@ impl Vm {
             Local::Scalar(value) => Some(value.clone()),
             _ => None,
         }
+    }
+
+    /// A Tcl read of an undefined element, including through an alias, can
+    /// return the enclosing array's default without defining the element.
+    fn read_cell_value(&self, id: VarId) -> Option<Value> {
+        self.read_resolved_cell(id).or_else(|| {
+            let (parent, _) = self.var_arena.element_parent(id)?;
+            if !self.var_arena.element_is_attached(id) {
+                return None;
+            }
+            self.var_arena.get(parent)?.array_default().cloned()
+        })
+    }
+
+    /// An explicit element read keeps the parent it located before running
+    /// traces. If a callback unsets the element, that same array can still
+    /// supply a default.
+    fn read_elem_cell_value(&self, id: VarId, array: Option<VarId>) -> Option<Value> {
+        self.read_resolved_cell(id)
+            .or_else(|| self.var_arena.get(array?)?.array_default().cloned())
     }
 
     /// [`read_resolved_cell`](Self::read_resolved_cell) for element `key` of an
@@ -13420,17 +13461,87 @@ impl Vm {
 
     // Arrays (link-aware via `locate`)
 
+    pub(crate) fn array_default_at(&self, target: &ArrayTarget) -> Result<Option<Value>, VarMiss> {
+        let cell = target.cell_id().and_then(|id| self.var_arena.get(id));
+        match cell.map(crate::vars::VarCell::state) {
+            Some(Local::Array(_)) => {
+                Ok(cell.and_then(crate::vars::VarCell::array_default).cloned())
+            }
+            Some(Local::Scalar(_)) => Err(VarMiss::NotArray),
+            _ => Err(VarMiss::Undefined),
+        }
+    }
+
+    pub(crate) fn unset_array_default_at(&mut self, target: &ArrayTarget) {
+        if let Some(id) = target.cell_id() {
+            self.var_arena.set_array_default(id, None);
+        }
+    }
+
+    pub(crate) fn set_array_default(
+        &mut self,
+        name: &str,
+        value: Value,
+    ) -> Result<(), Completion<Value>> {
+        let start = self.current_level();
+        self.confine_store(name, start)?;
+        let (base, key) = elem_ref(name).map_or((name, None), |(base, key)| (base, Some(key)));
+        let Some((binding, id)) = self.ensure_base_var_from(base, start) else {
+            return Err(crate::command::lookup_error(
+                format!("can't array default set \"{name}\": parent namespace doesn't exist"),
+                "VARNAME",
+                base,
+            ));
+        };
+        let state = self.var_arena.get(id).map(crate::vars::VarCell::state);
+        let not_array = || format!("can't array default set \"{name}\": variable isn't array");
+        if let Some(key) = key {
+            let error_name = if matches!(state, Some(Local::Array(_)))
+                || (matches!(state, Some(Local::Undefined))
+                    && self.var_arena.element_parent(id).is_none())
+            {
+                // Tcl's lookup creates a missing array and may briefly bind
+                // an undefined element before rejecting the spelling.
+                if let Some(element) = self.ensure_target_var_at_binding(&binding, Some(key)) {
+                    self.discard_undefined_array_shell(id, key, element);
+                }
+                name
+            } else {
+                base
+            };
+            return Err(crate::command::lookup_error(
+                not_array(),
+                "VARNAME",
+                error_name,
+            ));
+        }
+        match state {
+            Some(Local::Array(_)) => {}
+            Some(Local::Undefined) => {
+                let _ = self
+                    .var_arena
+                    .replace_state(id, Local::Array(VarTable::new()));
+            }
+            _ => return Err(err_with_code(not_array(), "TCL WRITE ARRAY")),
+        }
+        self.var_arena.set_array_default(id, Some(value));
+        Ok(())
+    }
+
     pub(crate) fn get_array_elem(&self, name: &str, key: &str) -> Option<Value> {
         self.get_array_elem_from(self.current_level(), name, key)
     }
 
     fn get_array_elem_from(&self, start: usize, name: &str, key: &str) -> Option<Value> {
         let base_id = self.resolve_var_from(name, start)?.base_id?;
-        let Local::Array(elements) = self.var_arena.get(base_id)?.state() else {
-            return None;
-        };
-        let id = self.var_arena.resolve(*elements.get(key)?)?;
-        self.read_resolved_cell(id)
+        self.read_resolved_elem(base_id, key)
+            .or_else(|| self.var_arena.get(base_id)?.array_default().cloned())
+    }
+
+    fn array_elem_exists_from(&self, start: usize, name: &str, key: &str) -> bool {
+        self.resolve_var_from(name, start)
+            .and_then(|resolved| resolved.base_id)
+            .is_some_and(|id| self.array_elem_exists_at_id(id, key))
     }
 
     /// Write an array element with no trace firing.
@@ -13464,12 +13575,12 @@ impl Vm {
         let Some((_, base_id)) = self.ensure_base_var_from(name, start) else {
             return Err(miss(VarMiss::NoSuchVariable));
         };
-        if self.var_arena.element_parent(base_id).is_some() {
-            return Err(miss(VarMiss::NotArray));
-        }
         match self.var_arena.get(base_id).map(crate::vars::VarCell::state) {
             Some(Local::Scalar(_)) => return Err(miss(VarMiss::NotArray)),
             Some(Local::Undefined) => {
+                if self.var_arena.element_parent(base_id).is_some() {
+                    return Err(miss(VarMiss::NotArray));
+                }
                 let _ = self
                     .var_arena
                     .replace_state(base_id, Local::Array(VarTable::new()));
@@ -15093,7 +15204,7 @@ impl VarStore for Vm {
     }
 
     fn exists_elem(&self, frame: FrameId, name: &str, key: &str) -> bool {
-        self.get_elem(frame, name, key).is_some()
+        self.array_elem_exists_from(frame.0, name, key)
     }
 
     fn array_keys(&self, frame: FrameId, name: &str) -> Option<Vec<String>> {
@@ -15125,10 +15236,7 @@ impl VarStore for Vm {
 
     fn array_elem_exists_at(&self, target: &ArrayTarget, key: &str) -> bool {
         target.cell_id().map_or_else(
-            || {
-                self.get_array_elem_from(target.frame().0, target.name(), key)
-                    .is_some()
-            },
+            || self.array_elem_exists_from(target.frame().0, target.name(), key),
             |id| self.array_elem_exists_at_id(id, key),
         )
     }
