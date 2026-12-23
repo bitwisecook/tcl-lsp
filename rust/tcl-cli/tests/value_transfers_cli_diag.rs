@@ -2135,6 +2135,22 @@ fn w210_guards_keep_procedure_frames_apart_3144() {
         within("proc p {} {set y [info exists x]; TC c $y", "c", false),
         within("proc p {} {set y 1; TC c $y", "c", true),
         within("proc p {} {TC c [info exists ::x]", "c", true),
+        within(
+            "proc p {} {set y [info exists x]; set y 1; TC c $y",
+            "c",
+            true,
+        ),
+        within(
+            "proc p {} {set y 1; TC c $y; set y [info exists x]",
+            "c",
+            true,
+        ),
+        within("proc p {} {TC c [info exists x]; TC c 1", "c", true),
+        within(
+            "proc p {} {set y 0; foreach i {1 2} {TC c $y; set y [info exists x]}",
+            "c",
+            false,
+        ),
     ]);
 }
 

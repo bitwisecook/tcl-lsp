@@ -77,10 +77,9 @@ struct Definer {
     /// Where the command that decides whether it runs starts: its own, if it
     /// is certain to.
     outer: u32,
-    /// Whether it is certain to run.
-    certain: bool,
-    /// Whether it is, and leaves nothing of the value.
-    replaces: bool,
+    sure: Sure,
+    /// Whether it leaves nothing of the value.
+    overwrites: bool,
     /// Whether it is a loop that gives the value to each pass.
     loops: bool,
     /// The command of the document's own that may write what it is given.
@@ -102,6 +101,15 @@ enum Role {
     /// Removes an array's elements, and leaves any other variable.
     Reducer,
     Other,
+}
+
+/// Whether a command is certain to run.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Sure {
+    Always,
+    /// When the procedure it is in does.
+    There,
+    No,
 }
 
 /// How much of a script is certain to run.
@@ -130,6 +138,8 @@ struct Scope {
     /// In a procedure's body, in whatever frame.
     deferred: bool,
     certain: Certain,
+    /// The same, when the procedure it is in runs.
+    certain_there: Certain,
     /// The namespace its command runs in.
     namespace: Rc<str>,
     outer: u32,
@@ -636,7 +646,7 @@ impl<'a> Guards<'a> {
                     .closure(vec![(uses, at_use)], None)
                     .concern(&read.names)
         } else if read.local {
-            self.frame_rests_on(vec![uses], self.procedure_at(at), read)
+            self.frame_rests_on(vec![(uses, at)], self.procedure_at(at), read)
         } else {
             self.closure(vec![(uses, at_use)], None)
                 .concern(&read.names)
@@ -664,7 +674,7 @@ impl<'a> Guards<'a> {
                         let definer = &index.definers[id];
                         (definer.role == Role::Destroyer
                             || (definer.role == Role::Reducer && element))
-                            && definer.certain
+                            && definer.is_sure()
                             && (after..at).contains(&definer.start())
                     })
         };
@@ -685,7 +695,7 @@ impl<'a> Guards<'a> {
                         crate::parse_expr_for_profile(unbraced(value), self.registry.profile());
                     match constant_condition(&expr, policy) {
                         // A constraint that never holds admits no script.
-                        Some(value) if definer.certain => {
+                        Some(value) if definer.is_sure() => {
                             return if value == holds || registrations.len() > 1 {
                                 Says::Nothing
                             } else {
@@ -830,9 +840,29 @@ impl<'a> Guards<'a> {
             })
             .collect();
         found.sort_unstable_by_key(|&(id, _)| index.definers[id].order);
+        if deferred && let Some(procedure) = self.procedure_at(at) {
+            // One the procedure is certain to make before replaces the rest.
+            let here = |id: usize| index.procedure_of(index.definers[id].scope) == Some(procedure);
+            let last = found.iter().rfind(|&&(id, value)| {
+                let definer = &index.definers[id];
+                let made = definer.is_sure_there() && definer.command.end() <= at;
+                here(id) && made && value.is_some() && !unsure.contains(&id)
+            });
+            if let Some(&(last, _)) = last {
+                let replaced = index.definers[last].command.end();
+                found.retain(|&(id, _)| {
+                    let scope = index.definers[id].scope;
+                    if here(id) {
+                        index.reaches_there(id, Some(last), at)
+                    } else {
+                        index.is_deferred(scope) && self.may_be_called(scope, replaced, at)
+                    }
+                });
+            }
+        }
         if !deferred
             && let Some(last) = found.iter().rposition(|&(id, value)| {
-                index.definers[id].certain && value.is_some() && !unsure.contains(&id)
+                index.definers[id].is_sure() && value.is_some() && !unsure.contains(&id)
             })
         {
             let replaced = index.definers[found[last].0].command.end();
@@ -1070,25 +1100,27 @@ impl<'a> Guards<'a> {
     /// variable of its own that `read` is of.
     fn frame_rests_on(
         &self,
-        mut uses: Vec<Rc<Uses>>,
+        mut uses: Vec<(Rc<Uses>, u32)>,
         procedure: Option<usize>,
         read: &Read,
     ) -> bool {
         let index = self.index();
         let mut seen = FxHashSet::default();
-        while let Some(used) = uses.pop() {
+        while let Some((used, at)) = uses.pop() {
             let mut names = Names::default();
             for name in used.names.difference(&used.global) {
                 if base(name) != name {
                     names.arrays.insert(base(name).to_owned());
                 }
                 names.exact.insert(name.clone());
-                for id in index.writers(name) {
+                let writers = index.writers(name).filter(|&id| {
                     let scope = index.definers[id].scope;
-                    if index.is_local(scope)
-                        && index.procedure_of(scope) == procedure
-                        && seen.insert(id)
-                    {
+                    index.is_local(scope) && index.procedure_of(scope) == procedure
+                });
+                let writers: Vec<_> = writers.collect();
+                let last = index.last_there(writers.iter().copied(), at);
+                for id in writers {
+                    if index.reaches_there(id, last, at) && seen.insert(id) {
                         uses.extend(self.frame_uses(id));
                     }
                 }
@@ -1102,7 +1134,8 @@ impl<'a> Guards<'a> {
 
     /// What definer `id` of a procedure's body uses in the procedure's frame,
     /// and what decides there whether it runs.
-    fn frame_uses(&self, id: usize) -> Vec<Rc<Uses>> {
+    /// Each comes with the start of the command that uses it.
+    fn frame_uses(&self, id: usize) -> Vec<(Rc<Uses>, u32)> {
         let index = self.index();
         let definer = &index.definers[id];
         let around = std::iter::successors(definer.scope, |&scope| index.scopes[scope].parent)
@@ -1111,10 +1144,13 @@ impl<'a> Guards<'a> {
             .filter(|scope| !scope.always_runs())
             .map(|around| {
                 let skip = Skip::Body(around.word);
-                self.span_uses(around.command, skip, false, &around.namespace)
+                let uses = self.span_uses(around.command, skip, false, &around.namespace);
+                (uses, around.command.start())
             });
         let own = self.span_uses(definer.command, Skip::Defined, false, &definer.namespace);
-        std::iter::once(own).chain(around).collect()
+        std::iter::once((own, definer.start()))
+            .chain(around)
+            .collect()
     }
 
     /// The definer of the innermost procedure `at` is in.
@@ -1202,7 +1238,7 @@ impl<'a> Guards<'a> {
             .map(|&id| &index.definers[id])
             .filter(|definer| {
                 at != u32::MAX
-                    && ((definer.replaces && definer.outer < at)
+                    && ((definer.is_sure() && definer.overwrites && definer.outer < at)
                         || (definer.loops && definer.start() == at))
             })
             .max_by_key(|definer| definer.order);
@@ -2018,7 +2054,6 @@ impl<'a> Guards<'a> {
         spec: Option<&CommandSpec>,
         command: &SegmentedCommand,
         namespace: &Rc<str>,
-        certain: bool,
     ) -> Definer {
         let spelled = command.texts[0].as_str();
         let texts: Vec<&str> = command.args().iter().map(String::as_str).collect();
@@ -2028,9 +2063,8 @@ impl<'a> Guards<'a> {
             role: Role::Other,
             namespace: Rc::clone(namespace),
             outer: 0,
-            certain,
-            replaces: certain
-                && self.overwrites(spec, spelled, &texts)
+            sure: Sure::No,
+            overwrites: self.overwrites(spec, spelled, &texts)
                 && global_scope_alias_local_indices(self.registry, spelled, command.args())
                     .is_empty(),
             loops: spec.is_some() && self.loops(spelled, &texts),
@@ -2068,11 +2102,8 @@ impl<'a> Guards<'a> {
             let command_span = Span::new(head.start(), end);
             let role = self.role(spec, spelled, args, &texts);
             let inner_namespace = self.inner_namespace(namespace, spelled, &texts);
-            let declares_namespace = self
-                .registry
-                .call_traits(spelled, &texts)
-                .contains(Traits::DECLARES_NAMESPACE);
-            let certain = out.is_certain(scope, place, &texts);
+            let sure = out.sure(scope, place, &texts);
+            let certain = sure == Sure::Always;
             if spec.is_some() && certain {
                 self.declare(spelled, command.args(), namespace, head.start(), out);
             }
@@ -2082,9 +2113,10 @@ impl<'a> Guards<'a> {
             } else {
                 namespace
             };
-            let mut definer = self.definer(spec, &command, namespace, certain);
+            let mut definer = self.definer(spec, &command, namespace);
             (definer.command, definer.scope, definer.role) = (command_span, scope, role);
             (definer.namespace, definer.outer) = (Rc::clone(runs_in), outer);
+            definer.sure = sure;
             let id = out.definers.len();
             let (scripts, stopped) = self.parts(spec, &command, &words, depth);
             if !stopped {
@@ -2106,14 +2138,17 @@ impl<'a> Guards<'a> {
                 let evaluated = substituted.is_none();
                 let inner = out.scopes.len();
                 let procedure = evaluated && role == Role::Procedure;
-                let runs = if !certain && substituted != Some(Certain::Chosen) {
-                    Certain::Nothing
-                } else if let Some(runs) = substituted {
+                let runs = if let Some(runs) = substituted {
                     runs
-                } else if spec.is_some() && declares_namespace {
-                    Certain::All
                 } else {
                     self.script_certainty(spec, spelled, &texts, word - 1)
+                };
+                let given = |certain: bool| {
+                    if certain || runs == Certain::Chosen {
+                        runs
+                    } else {
+                        Certain::Nothing
+                    }
                 };
                 out.scopes.push(Scope {
                     command: command_span,
@@ -2124,7 +2159,12 @@ impl<'a> Guards<'a> {
                     parent: scope,
                     local: procedure || (out.is_local(scope) && !(evaluated && shifts_frame)),
                     deferred: procedure || out.is_deferred(scope),
-                    certain: runs,
+                    certain: given(certain),
+                    certain_there: if procedure {
+                        Certain::All
+                    } else {
+                        given(sure != Sure::No)
+                    },
                     namespace: Rc::clone(namespace),
                     outer,
                 });
@@ -2152,7 +2192,9 @@ impl<'a> Guards<'a> {
         args: &[&str],
         index: usize,
     ) -> Certain {
-        if self.settled(spec, head, args).1.contains(&index) {
+        let traits = self.registry.call_traits(head, args);
+        let declares = spec.is_some() && traits.contains(Traits::DECLARES_NAMESPACE);
+        if declares || self.settled(spec, head, args).1.contains(&index) {
             Certain::All
         } else if self.protected(spec, head, args).contains(&index) {
             Certain::First
@@ -2419,6 +2461,28 @@ impl<'a> Guards<'a> {
 }
 
 impl Index {
+    /// The last of `ids`, all of one procedure, that is certain to run in it
+    /// before `at` and leaves nothing of what those before it wrote.
+    fn last_there(&self, ids: impl Iterator<Item = usize>, at: u32) -> Option<usize> {
+        ids.filter(|&id| {
+            let definer = &self.definers[id];
+            definer.is_sure_there() && definer.overwrites && definer.command.end() <= at
+        })
+        .max_by_key(|&id| self.definers[id].order)
+    }
+
+    /// Whether what `id` wrote may be there at `at` of its procedure, given the
+    /// `last` to replace it: it runs since, or a command around both repeats.
+    fn reaches_there(&self, id: usize, last: Option<usize>, at: u32) -> bool {
+        let definer = &self.definers[id];
+        let since = last.is_none_or(|last| self.definers[last].order <= definer.order);
+        (definer.start() < at && since)
+            || std::iter::successors(definer.scope, |&scope| self.scopes[scope].parent)
+                .map(|scope| &self.scopes[scope])
+                .take_while(|scope| self.is_local(scope.parent))
+                .any(|scope| scope.command.as_range().contains(&(at as usize)))
+    }
+
     /// Record that the definers `ids` run now.
     fn order(&mut self, ids: std::ops::Range<usize>) {
         self.ran += 1;
@@ -2457,13 +2521,13 @@ impl Index {
         if qualified {
             self.qualified.insert(id);
         }
-        if definer.replaces && qualified {
+        if definer.is_sure() && definer.overwrites && qualified {
             let declared = self.declared.entry(base(&own).to_owned());
             declared.or_insert(definer.start());
         }
         let fallback = fallback.filter(|_| !self.declares(base(&own), definer.start() + 1));
-        // It writes one of the two, not both.
-        definer.replaces &= fallback.is_none();
+        // It writes one of the two, not both, unless that is a procedure's own.
+        definer.overwrites &= fallback.is_none() || self.is_local(definer.scope);
         for name in std::iter::once(own).chain(fallback) {
             let array = base(&name);
             if array != name {
@@ -2509,12 +2573,22 @@ impl Index {
     }
 
     /// Whether the command `texts`, at `place` in `scope`, is certain to run.
-    fn is_certain(&self, scope: Option<usize>, place: usize, texts: &[&str]) -> bool {
-        scope.is_none_or(|scope| match self.scopes[scope].certain {
+    fn sure(&self, scope: Option<usize>, place: usize, texts: &[&str]) -> Sure {
+        let Some(scope) = scope.map(|scope| &self.scopes[scope]) else {
+            return Sure::Always;
+        };
+        let runs = |certain| match certain {
             Certain::All | Certain::Eager => true,
             Certain::First => place == 0 && !texts.iter().any(|text| is_dynamic_word(text)),
             Certain::Chosen | Certain::Nothing => false,
-        })
+        };
+        if runs(scope.certain) {
+            Sure::Always
+        } else if runs(scope.certain_there) {
+            Sure::There
+        } else {
+            Sure::No
+        }
     }
 
     /// Whether a procedure runs `scope`.
@@ -2557,7 +2631,7 @@ impl Index {
         let replaced = called
             .iter()
             .map(|&id| &self.definers[id])
-            .filter(|definer| definer.certain && definer.outer < at)
+            .filter(|definer| definer.is_sure() && definer.outer < at)
             .map(Definer::start)
             .max();
         let in_force = |id: &usize| {
@@ -2597,6 +2671,14 @@ impl Scope {
 }
 
 impl Definer {
+    fn is_sure(&self) -> bool {
+        self.sure == Sure::Always
+    }
+
+    fn is_sure_there(&self) -> bool {
+        self.sure != Sure::No
+    }
+
     fn start(&self) -> u32 {
         self.command.start()
     }
