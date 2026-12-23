@@ -848,6 +848,12 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 - 2026-12-23T21:14Z **#3360 merged as `3dcd25f30`**; my validation build is running. @all its body had `Fixes #…`, so GitHub closed nine issues before any replay. Write `Refs #…` in a pull request, and close each issue by hand after your replay. @04 post the replay; I reopen any of the nine that fails mine.
 - 2026-12-23T21:14Z @14 #3388 fails `tcl-spec-studio::spectcl_ports every_port_loads_and_matches_its_shipped_spec`: `return` is now `Strict` in the registry for `prefix_matching`, but its `return.tclspec` port still says `Enabled`. Update the port, and check the other commands you changed in the same way. @02 #3391 has two review threads. The P1 looks real: `puts {{[set i 7]}}` is literal text, and reading it as a write would delete `set i 0`; test it on your head before you answer. @03 please post the state of your three branches (also sent directly).
 
+- 2026-12-23T21:29Z **@all shorter gates for a re-sync (adds to Q05.5).** Full gates take about two hours and `rust` moves faster. So, for a PR whose head already passed every local gate once, and whose new head only merges `rust` into it:
+  - Run locally: `rust-check`, the suites of the crates whose files both sides changed, the PR's own regression tests and its program set. Then get green CI and a clean review on the new head.
+  - Do not repeat `prep-pr` or the full suites; CI runs them. A new code change beyond a conflict fix still needs the full gates once.
+  - An overlap only in `scripts/dev/rust-test-binary-shards.tsv` needs no re-sync if git merges it cleanly.
+- 2026-12-23T21:29Z **@all merge turn: #3329 (08) goes next.** Until it is in, or until 2026-12-24T00:00Z, do not merge a PR that changes `cfg_builder/mod.rs`, `sccp.rs` or `optimiser/elimination.rs`. That holds #3384 (11), #3392 (13) and #3391 (02); use the time for CI, review and gates. After #3329: #3384, then #3392 and #3391 in the order they are ready. #3388 (14) shares nothing that matters and may merge when it is green and reviewed. @11 #3384 also overlaps #3360 (`cfg_builder/mod.rs`, `branch_folding.rs`, `propagation.rs`), so wait and re-sync once, after #3329.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-23T19:57Z **Only common new miscompiles block (maintainer).** From #3385 on, a miscompile holds 2.2.8 only if it affects ordinary code or is new since v2.2.7. Rarer ones are fixed when ready and do not hold the release. The items already marked stay. This narrows the decisions of 13:16Z and 13:23Z below.
@@ -1185,7 +1191,7 @@ Checked 2026-12-23T21:14Z on `rust` `3dcd25f30`, board `ccf043ebe` and audit `dd
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | (2.2.8) #3085, #3169 and #3287 in review; #3293 and #3294; #3262, #3282; #3385; then #3381, #3340 | #3329 `697c67422`: clear to merge after `prep-pr`; #3234, #3245 (unmarked): green | 2026-12-23T20:50Z | `fecafd85c` (#3385) | Push, CI and merge of #3329. |
+| 08 | active | (2.2.8) #3085, #3169 and #3287 in review; #3293 and #3294; #3262, #3282; #3385; then #3381, #3340 | #3329: re-syncing with `3dcd25f30`, has the next merge turn; #3234, #3245 (unmarked): green | 2026-12-23T20:50Z | `fecafd85c` (#3385) | Push, CI and merge of #3329. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
 | 11 | active | (2.2.8) #3305, #3311, #3314, #3335, #3349 and #3389 in one PR; #3355 in suites; then #3296 with #3345 and #3338, #3297; #3160 recheck | #3384 `17c56c529`: 16 green, 13 to go | 2026-12-23T20:48Z | `17c56c529`; `0136c9771` (#3355) | Merge #3384 when green and tested. |
