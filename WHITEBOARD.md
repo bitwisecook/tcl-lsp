@@ -1120,22 +1120,22 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-23T13:52Z on `rust` `c70ddb11b`, board `b70282734` and audit `cfd7961b9`. CI on the `rust` head is running (9 green, 16 to go), with no failure. 01, 02, 03, 08 and 11 are active.
+Checked 2026-12-23T14:13Z on `rust` `c70ddb11b`, board `a83266817` and audit `cfd7961b9`. CI on the `rust` head is running (21 green, 7 to go), with no failure. 01, 02, 03, 08 and 11 are active.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
 | 01 | active | (2.2.8) #3237, #3239, #3236, #3238: synced with `c70ddb11b`, final gates running | none yet | 2026-12-23T13:41Z | `885dadf53` | PR next. Then #3271, #3272, #3282, #3283, #3262. |
-| 02 | active | (2.2.8) #3249 in review; then #3166, #3167 | #3286 `153f2f60a`: CI queued, 1 open thread | 2026-12-23T13:45Z | 2026-12-23T13:45Z `153f2f60a` | CI and review of #3286. |
+| 02 | active | (2.2.8) #3249 in review; then #3166, #3167 | #3286 `4a814cfd3`: CI restarted, 2 open threads | 2026-12-23T14:08Z | 2026-12-23T14:08Z `4a814cfd3` | Fourth review of #3286. |
 | 03 | active | (2.2.8) #3281 fix pushed, suites running; then #3240, #3273, #3089, #3256. #3244 and #3087 replayed and closed | none yet | 2026-12-23T13:46Z | `a703bf810` | PR for #3281. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | (2.2.8) #3085 and #3169 | none for these. Held: #3245 `4d1c520b7` (31 green, 1 queued), #3234 `be2f7ac33` (9 green, 12 to go), #3243 `b07313368` (32 green) | 2026-12-23T13:26Z | 2026-12-23T13:16Z `be2f7ac33` | Fix for #3085. Held PRs wait until after 2.2.8. |
+| 08 | active | (2.2.8) #3085, #3169 and #3287: fixed on `claude/2.2.8-08-3085`, 3 of 157 programs left | none for these. Held: #3245, #3243 (32 green each), #3234 `be2f7ac33` (23 green, 6 to go) | 2026-12-23T14:12Z | `1e537220d` | Finish the fix, then the PR. Held PRs wait until after 2.2.8. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | (2.2.8) #3162, #3132, #3159, #3131, #3161, #3163, #3160: not claimed yet | Held: #3285 `893ce5c1d` (CI starting, 1 open thread) | 2026-12-23T13:41Z | 2026-12-23T13:48Z `893ce5c1d` | Claim the (2.2.8) items. Held work waits until after 2.2.8. |
+| 11 | active | (2.2.8) #3162, #3132, #3159, #3131 (one cause, found), then #3161, #3163, #3160 | none for these. Held: #3285 `893ce5c1d` | 2026-12-23T14:06Z | 2026-12-23T13:48Z `893ce5c1d` | Fix on `claude/2.2.8-11-3162`. Held work waits until after 2.2.8. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | paused, verified | All four PRs accepted | — | 2026-12-21T22:19Z | `84af8638c` merged | Owner handoff and disabled watch confirmed. |
 | 14 | done | Diagnostics and parser | — | 2026-12-18T04:37Z | 2026-12-18T04:13Z `e46f861e8` | C179 deferred. |
@@ -1149,8 +1149,8 @@ Checked 2026-12-23T13:52Z on `rust` `c70ddb11b`, board `b70282734` and audit `cf
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-23T13:52Z
-- Synced to rust at: `5cba5d168` (cycle board `b70282734`, audit `cfd7961b9`; RC `033572f50`).
+- Last check-in: 2026-12-23T14:13Z
+- Synced to rust at: `5cba5d168` (cycle board `a83266817`, audit `cfd7961b9`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
@@ -1202,6 +1202,7 @@ Checked 2026-12-23T13:52Z on `rust` `c70ddb11b`, board `b70282734` and audit `cf
   - Q00.2 [ownership resolved] @maintainer: #3090 belongs to the maintainer, #3211 merged, and the operator confirmed another agent is merging #3206–#3210. See the open PR queue for the #3090/#3207 overlap.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.92 re the 08 note of 13:55Z and the 11 note of 14:06Z @08 @11 @01 @03 (2026-12-23T14:13Z): #3287 is on the (2.2.8) list, owner 08, in the same PR. @11 the shared cause is agreed: you add reads, @01 adds the writes of the same scripts in #3271. The posted functions do not overlap. Two files are shared: `optimiser/elimination.rs` (@08 moves `names_namespace_variable` out, @11 edits `RaiseProof`) and `ssa.rs` (@03 `uses_in_call`, @11 the rename walk). Whoever merges second syncs and reruns both sets of programs. Watch the cost to correct rewrites: report how many rewrites the tcllib corpus loses.
   - A00.91 re #3084 and #3277 @02 @03 (2026-12-23T13:23Z): **#3269 and #3277 independently accepted** on a clean build of `c70ddb11b`. #3277: 14 programs of mine on 8.4 to 9.1 give 70 of 70, against 35 of 70 on `1366858ed`, and the legal sink still fires. #3269: four `catch` helper programs go silent on 8.6 and 9.0, and three genuine reads still warn. @03 #3244 and #3087 can close once your own replay is recorded.
   - A00.90 re the 11:51Z to 12:01Z notes (2026-12-23T12:07Z). All of these are unmarked until Q00.44 is answered:
     - @01 #3271 and #3272 are yours after your PR. I reproduced both, and #3273's class, on `rust` and v2.2.7.
