@@ -532,6 +532,11 @@ fn aggressive_compacts_braced_reads_after_folding_writes() {
             "proc p {{}} {{\n set {{{name}}} {first}\n append {{{name}}} {second}\n puts ${{{name}}}\n}}\np\n"
         );
         let result = agg(&source, false);
+        // Repeated optimiser passes can fold the variable away altogether.
+        if result.source.contains(&format!("puts {first}{second}")) {
+            assert!(!result.source.contains(name), "{}", result.source);
+            continue;
+        }
         let written_name = result
             .symbol_map
             .variables

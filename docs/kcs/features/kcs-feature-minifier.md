@@ -65,11 +65,30 @@ The output is semantically equivalent to the input, **including Tcl reflection r
 
 In addition to compact mode:
 
-11. Runs optimiser rewrites first (constant folding, dead-code cleanup, etc.) before compaction/minification.
-12. Applies command/argument/string aliasing passes for repeated literals.
+11. Runs optimiser rewrites first (constant folding, dead-code cleanup, etc.) before compaction/minification. The optimiser aims for speed, so the minifier tries one pass, repeated passes and none, and keeps the shortest result.
+12. Applies command/argument/string aliasing passes for repeated literals. Only the words of commands that run are aliased or abbreviated, never braced data.
 13. Emits unique-prefix keyword abbreviations for subcommand and `-option`
     words (`string equal -nocase` becomes `string e -n`), unless
     `--no-abbreviations` is given.
+14. Searches for shorter equivalent code, even where it runs slower:
+
+| Rewrite | Before | After |
+|---|---|---|
+| De Morgan's laws, either way, on any part of a chain | `!$a\|\|!$b\|\|!$c\|\|!$d\|\|!$e` | `!($a&&$b&&$c&&$d&&$e)` |
+| Shared leading factor | `$a&&$b\|\|$a&&$c` | `$a&&($b\|\|$c)` |
+| Ternary | `!$a?$b:$c` | `$a?$c:$b` |
+| Swapped `if` branches, no `then` / `else` | `if {!$a} {f} else {g}` | `if {$a} {g} {f}` |
+| Merged `if`s | `if {$a} {if {$b} {f}}` | `if {$a&&$b} {f}` |
+| `if`s comparing one variable with constant strings | `if {$x eq "a"} {f} elseif {$x eq "b"} {g} elseif {$x eq "c"} {h}` | `switch $x {a {f} b {g} c {h}}` |
+| Small exact `switch` | `switch -- $x {a {f} default {g}}` | `if {$x=={a}} {f} {g}` |
+
+Each candidate is used only when it is shorter. The tests still run in the
+same order and stop at the same point. The search declines when it cannot
+prove that: `!($a<$b)` stays, because `$a` may be NaN; `$x == 1` never becomes
+a `switch` pattern, because `1.0` equals it too; and nothing is rewritten to a
+command the script redefines. An error a script raises keeps its place, but
+its message can name a different operator or command. Jim Tcl documents skip
+this step.
 
 Abbreviation is registry-driven — the minifier never pattern-matches a
 command name — and obeys two safety rules:
@@ -195,7 +214,7 @@ proc unsafe {} {global myvar;set myvar 42}
 
 ## Operational context
 
-The minifier entrypoints are `minify_tcl` (basic), `minify_tcl_compact` (compact, returns `(source, SymbolMap)`), and `minify_tcl_aggressive` (returns a `MinifyResult`), all in `rust/tcl-lsp-core/src/minify.rs`.  Basic minification is idempotent.  Compact mode uses the analyser's scope model to identify renameable symbols; every observability fact it consults is a `tcl-registry` trait (`CREATES_DYNAMIC_BARRIER`, `INTROSPECTS_BY_NAME`, `REFLECTS_COMMAND_NAMES`, `ALIASES_CALLER_FRAME`, `EVALUATES_IN_SHIFTED_FRAME`, `DESTROYS_VARIABLE`), never a command-name list in the minifier.  Case-list minification is driven by the registry's `CommandSpec::case_list` descriptor and the central list parser in `rust/tcl-syntax/src/list.rs`.
+The minifier entrypoints are `minify_tcl` (basic), `minify_tcl_compact` (compact, returns `(source, SymbolMap)`), and `minify_tcl_aggressive` (returns a `MinifyResult`), all in `rust/tcl-lsp-core/src/minify.rs`; the aggressive size search is in `minify/expr_search.rs` and `minify/branch_search.rs` beside it.  Basic minification is idempotent.  Compact mode uses the analyser's scope model to identify renameable symbols; every observability fact it consults is a `tcl-registry` trait (`CREATES_DYNAMIC_BARRIER`, `INTROSPECTS_BY_NAME`, `REFLECTS_COMMAND_NAMES`, `ALIASES_CALLER_FRAME`, `EVALUATES_IN_SHIFTED_FRAME`, `DESTROYS_VARIABLE`), never a command-name list in the minifier.  Case-list minification is driven by the registry's `CommandSpec::case_list` descriptor and the central list parser in `rust/tcl-syntax/src/list.rs`.
 
 ## Failure modes
 
@@ -206,6 +225,7 @@ The minifier entrypoints are `minify_tcl` (basic), `minify_tcl_compact` (compact
 ## Test anchors
 
 - `editors/vscode/src/test/commandExecution.test.ts` — editor-visible behaviour.
+- `rust/tcl-lsp-core/tests/minify_size_search.rs` — the aggressive tier's size search, run before and after in each reference `tclsh`.
 
 ## See also
 

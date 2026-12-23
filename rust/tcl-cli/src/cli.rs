@@ -611,8 +611,9 @@ pub enum Command {
         /// Write the symbol map (original -> compacted names) to FILE.
         #[arg(long = "symbol-map", value_name = "FILE")]
         symbol_map: Option<PathBuf>,
-        /// Maximum compression: run all optimiser passes, then compact +
-        /// alias + minify. NOT frame-transparent: injects helper variables
+        /// Maximum compression: run all optimiser passes, compact, alias,
+        /// minify, and take shorter equivalent code even where it runs
+        /// slower. NOT frame-transparent: injects helper variables
         /// observable via `info vars` and variable traces.
         #[arg(long)]
         aggressive: bool,

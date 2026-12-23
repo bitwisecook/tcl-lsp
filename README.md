@@ -1762,7 +1762,8 @@ tcl minify script.tcl -o minified.tcl
 tcl minify --compact script.tcl -o minified.tcl --symbol-map map.txt
 
 # Aggressive minify (optimise + static substring folding via SCCP + name
-# compaction + alias preambles; NOT frame-transparent — it introduces
+# compaction + alias preambles + a search for shorter equivalent expressions,
+# ifs and switches, even slower ones; NOT frame-transparent — it introduces
 # helper variables visible to `info vars` and traces)
 tcl minify --aggressive script.tcl -o minified.tcl --symbol-map map.txt
 

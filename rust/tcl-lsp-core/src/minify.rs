@@ -93,8 +93,10 @@
 //! The **`aggressive` tier** ([`minify_tcl_aggressive`]) applies the
 //! compiler's optimiser rewrites, compacts names, aliases repeated
 //! commands / arguments / quoted-string substrings (the last via a
-//! suffix array), then minifies whitespace, returning a
-//! [`MinifyResult`].  **Aggressive output is deliberately not
+//! suffix array), then minifies whitespace while searching for shorter
+//! equivalent expressions ([`expr_search`]) and `if` / `switch` commands
+//! ([`branch_search`]), returning a [`MinifyResult`].  Size alone decides:
+//! a shorter form is taken even when it runs slower.  **Aggressive output is deliberately not
 //! frame-transparent**: the aliasing phases inject `set alias …`
 //! preambles, which create real Tcl variables (visible to `info
 //! vars`, traces, and any pre-existing same-named variable).  The
@@ -146,6 +148,12 @@ use tcl_dialect::model::{Family, SurfaceQuery, surface_nearness};
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType, close_quote_offset};
 use tcl_registry::abbrev::{KeywordTable, PrefixMatching};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
+
+mod branch_search;
+mod expr_search;
+
+use branch_search::BranchWords;
+use expr_search::Context;
 
 /// Depth cap for [`minify_body`]'s recursion over nested control-flow
 /// bodies, `[…]` command substitutions, and `expr` bodies.
@@ -535,15 +543,7 @@ pub fn minify_tcl(
     registry: &CommandRegistry,
 ) -> String {
     let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
-    minify_body(
-        source,
-        MinifyEnv {
-            dialect,
-            registry,
-            identities: &identities,
-        },
-        0,
-    )
+    minify_body(source, MinifyEnv::new(dialect, registry, &identities), 0)
 }
 
 /// Aggressive minification: apply the compiler's optimiser
@@ -586,28 +586,79 @@ pub fn minify_tcl_aggressive_with(
     registry: &CommandRegistry,
     abbreviations: bool,
 ) -> MinifyResult {
-    let original_length = source.len();
-
-    // Apply the optimiser's semantic-preserving rewrites.
-    let profile = dialect;
-    let optimisations =
-        tcl_compiler::optimiser::optimise_with_dialect(source, registry, Some(profile));
-    let opt_count = optimisations.iter().filter(|o| !o.hint_only).count();
-    let opt_edits: Vec<Edit> = optimisations
+    // The optimiser aims for speed, so its rewrites can cost bytes. They may
+    // depend on one another without sharing a group (a dead store is dead
+    // because its reads were replaced), so a pass is taken whole or not at
+    // all. Later passes clear up what earlier ones leave unused.
+    let mut attempts = vec![(source.to_owned(), 0)];
+    for _ in 0..MAX_OPTIMISER_PASSES {
+        let (text, applied) = &attempts[attempts.len() - 1];
+        let edits = optimiser_edits(text, dialect, registry);
+        let count = applied + edits.len();
+        let optimised = apply_edits(text, edits);
+        if optimised == *text {
+            break;
+        }
+        attempts.push((optimised, count));
+    }
+    // The last pass, the first and none cover the trade; those between seldom win.
+    let last = attempts.len() - 1;
+    attempts
         .iter()
+        .enumerate()
+        .rev()
+        .filter(|(index, _)| [0, 1, last].contains(index))
+        .map(|(_, (text, applied))| {
+            let mut result = minify_optimised(text, dialect, isolated, registry, abbreviations);
+            result.optimisations_applied += applied;
+            result.original_length = source.len();
+            result
+        })
+        // Aliasing estimates its savings before the later passes run.
+        .chain(std::iter::once_with(|| {
+            let (text, symbol_map) = minify_tcl_compact(source, dialect, isolated, registry);
+            MinifyResult {
+                source: text,
+                symbol_map,
+                optimisations_applied: 0,
+                original_length: source.len(),
+            }
+        }))
+        .min_by_key(|result| result.source.len())
+        .expect("the unoptimised source is always tried")
+}
+
+/// Optimiser passes tried: as many as its own `aggressive` profile runs.
+const MAX_OPTIMISER_PASSES: usize = 5;
+
+fn optimiser_edits(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    registry: &CommandRegistry,
+) -> Vec<Edit> {
+    tcl_compiler::optimiser::optimise_with_dialect(source, registry, Some(dialect))
+        .into_iter()
         .filter(|o| !o.hint_only)
         .map(|o| {
             (
                 o.span.start() as usize,
                 (o.span.end() - o.span.start()) as usize,
-                o.replacement.clone(),
+                o.replacement,
             )
         })
-        .collect();
-    let optimised = apply_edits(source, opt_edits);
+        .collect()
+}
 
+/// The aggressive pipeline after the optimiser.
+fn minify_optimised(
+    optimised: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    isolated: bool,
+    registry: &CommandRegistry,
+    abbreviations: bool,
+) -> MinifyResult {
     // Fold static substrings (SCCP-proven constants).
-    let (folded, fold_count, static_folds) = fold_static_substrings(&optimised, dialect, registry);
+    let (folded, fold_count, static_folds) = fold_static_substrings(optimised, dialect, registry);
 
     // Compact names.
     let (renamed, mut symbol_map) = compact_names(&folded, dialect, isolated, registry);
@@ -624,7 +675,8 @@ pub fn minify_tcl_aggressive_with(
     let (renamed, cmd_aliases) =
         alias_repeated_commands(&renamed, dialect, &mut claimed_names, registry);
     symbol_map.command_aliases = cmd_aliases;
-    let (renamed, arg_aliases) = alias_repeated_arguments(&renamed, dialect, &mut claimed_names);
+    let (renamed, arg_aliases) =
+alias_repeated_arguments(&renamed, dialect, &mut claimed_names);
     symbol_map.argument_aliases = arg_aliases;
     let (renamed, str_aliases) = alias_string_literals(&renamed, dialect, &mut claimed_names);
     symbol_map.string_aliases = str_aliases;
@@ -640,21 +692,19 @@ pub fn minify_tcl_aggressive_with(
     // The identity facts come from the *renamed* text, which is what the
     // recursion below actually sees.
     let identities = tcl_compiler::realm::document_realm_bindings(&renamed, dialect, registry);
-    let minified = minify_body(
-        &renamed,
-        MinifyEnv {
-            dialect,
-            registry,
-            identities: &identities,
-        },
-        0,
-    );
+    let mut env = MinifyEnv::new(dialect, registry, &identities);
+    // Jim is a separate implementation whose evaluation rules the search has
+    // not been checked against.
+    env.size_search = core_family(dialect) != Some(Family::Jim);
+    let branches = env.size_search.then(|| BranchWords::resolve(env)).flatten();
+    env.branches = branches.as_ref();
+    let minified = minify_body(&renamed, env, 0);
 
     MinifyResult {
         source: minified,
         symbol_map,
-        optimisations_applied: opt_count + fold_count + abbrev_count,
-        original_length,
+        optimisations_applied: fold_count + abbrev_count,
+        original_length: optimised.len(),
     }
 }
 
@@ -676,15 +726,7 @@ pub fn minify_tcl_compact(
     // The identity facts come from the *renamed* text, which is what the
     // recursion below actually sees.
     let identities = tcl_compiler::realm::document_realm_bindings(&renamed, dialect, registry);
-    let minified = minify_body(
-        &renamed,
-        MinifyEnv {
-            dialect,
-            registry,
-            identities: &identities,
-        },
-        0,
-    );
+    let minified = minify_body(&renamed, MinifyEnv::new(dialect, registry, &identities), 0);
     (minified, symbol_map)
 }
 
@@ -709,9 +751,30 @@ struct MinifyEnv<'a> {
     /// its own slice, segmented at offset 0, so no document-absolute offset
     /// exists at the point of the query.
     identities: &'a tcl_compiler::realm::CommandBindingRealm,
+    /// Whether to search for shorter equivalent code, not only shorter
+    /// spelling: the aggressive tier.
+    size_search: bool,
+    /// What the size search needs to rewrite `if` and `switch`; `None` when
+    /// it is off or the script may redefine either.
+    branches: Option<&'a BranchWords>,
 }
 
 impl<'a> MinifyEnv<'a> {
+    /// The environment of a semantics- and structure-preserving minify.
+    fn new(
+        dialect: &'static tcl_dialect::DialectProfile,
+        registry: &'a CommandRegistry,
+        identities: &'a tcl_compiler::realm::CommandBindingRealm,
+    ) -> Self {
+        Self {
+            dialect,
+            registry,
+            identities,
+            size_search: false,
+            branches: None,
+        }
+    }
+
     /// The registry name a head spelling effectively resolves to.
     fn resolve<'h>(&'h self, head: &'h str) -> &'h str
     where
@@ -762,27 +825,36 @@ fn minify_body(source: &str, env: MinifyEnv<'_>, depth: u32) -> String {
     // Aggressive aliasing (an explicitly
     // behaviour-changing tier) covers the same compression ground.
     let is_irules = dialect.is_irules();
-    let mut parts: Vec<String> = Vec::new();
-    for arg_strs in &rendered {
-        if is_irules && arg_strs.len() > 1 {
-            // In iRules, `}{` is a valid word boundary — omit the
-            // space between adjacent braced args to save bytes.
-            let mut piece = arg_strs[0].clone();
-            for w in arg_strs.windows(2) {
-                let (prev, cur) = (&w[0], &w[1]);
-                if prev.ends_with('}') && cur.starts_with('{') {
-                    piece.push_str(cur);
-                } else {
-                    piece.push(' ');
-                    piece.push_str(cur);
-                }
-            }
-            parts.push(piece);
-        } else {
-            parts.push(arg_strs.join(" "));
+    rendered
+        .into_iter()
+        .map(|words| join_words(&branch_search::shortest_command(words, env), is_irules))
+        .collect::<Vec<String>>()
+        .join(";")
+}
+
+/// Join a command's words. In iRules `}{` is a valid word boundary, so the
+/// space between adjacent braced words is left out there.
+fn join_words(words: &[String], is_irules: bool) -> String {
+    let mut out = String::new();
+    for word in words {
+        if !(out.is_empty() || is_irules && out.ends_with('}') && word.starts_with('{')) {
+            out.push(' ');
         }
+        out.push_str(word);
     }
-    parts.join(";")
+    out
+}
+
+/// The language family `dialect`'s core belongs to.
+fn core_family(dialect: &tcl_dialect::DialectProfile) -> Option<Family> {
+    authoring_query(dialect)
+        .core
+        .nearest()
+        .map(|(family, _)| family)
+}
+
+fn authoring_query(dialect: &tcl_dialect::DialectProfile) -> SurfaceQuery<'static> {
+    crate::document_context_for_profile(dialect).authoring_query()
 }
 
 /// Lazy generator of short identifier names: `a`, `b`, …, `z`,
@@ -1298,11 +1370,7 @@ fn compact_names(
         isolated,
         barriers: &barriers,
         rmw_targets: &rmw_targets,
-        jim_formals: crate::document_context_for_profile(dialect)
-            .authoring_query()
-            .core
-            .nearest()
-            .is_some_and(|(family, _)| family == tcl_dialect::model::Family::Jim),
+        jim_formals: core_family(dialect) == Some(Family::Jim),
     };
     process_scope(
         scope_ctx,
@@ -2947,7 +3015,7 @@ fn render_command(sm: &SourceMap, cmd_args: &[Arg], env: MinifyEnv<'_>, depth: u
     // (`switch … { pat body … }`, Expect's `expect { … }`).  Registry
     // data, never a spelled command name.
     let case_list_spec = registry.get(head).and_then(|s| s.case_list);
-    let dialect = Some(crate::document_context_for_profile(env.dialect).authoring_query());
+    let dialect = Some(authoring_query(env.dialect));
     let case_invocation = registry.case_invocation(head, &post_refs, dialect);
     let clause_list_index = case_invocation
         .as_ref()
@@ -2967,6 +3035,15 @@ fn render_command(sm: &SourceMap, cmd_args: &[Arg], env: MinifyEnv<'_>, depth: u
                 .collect()
         });
 
+    let context = if registry
+        .get(head)
+        .is_some_and(|spec| spec.traits.contains(Traits::HAS_BOOLEAN_COND))
+    {
+        Context::Truth
+    } else {
+        Context::Value
+    };
+
     let mut out: Vec<String> = Vec::with_capacity(cmd_args.len());
     for (i, arg) in cmd_args.iter().enumerate() {
         let single_braced = arg.is_braced && arg.tokens.len() == 1;
@@ -2984,7 +3061,12 @@ fn render_command(sm: &SourceMap, cmd_args: &[Arg], env: MinifyEnv<'_>, depth: u
             out.push(minify_lambda_literal(sm, arg.tokens[0], env, depth + 1));
         } else if expr_indices.contains(&i) && single_braced {
             let inner = sm.token_text(arg.tokens[0]);
-            out.push(format!("{{{}}}", compress_expr(inner, env, depth + 1)));
+            let text = compress_expr(inner, context, env, depth + 1);
+            out.push(if env.size_search {
+                branch_search::condition_word(&text)
+            } else {
+                format!("{{{text}}}")
+            });
         } else {
             out.push(reconstruct_arg(sm, arg, env, depth));
         }
@@ -3418,15 +3500,18 @@ fn strip_expr_whitespace(text: &str, env: MinifyEnv<'_>, depth: u32) -> String {
 
 /// Compress and shrink an `expr` body: strip whitespace, then try
 /// AST transforms (De Morgan / comparison inversion / double
-/// negation) and keep whichever is shorter.
-fn compress_expr(text: &str, env: MinifyEnv<'_>, depth: u32) -> String {
+/// negation) and keep whichever is shorter. The aggressive tier searches
+/// more widely ([`expr_search`]).
+fn compress_expr(text: &str, context: Context, env: MinifyEnv<'_>, depth: u32) -> String {
     let compressed = strip_expr_whitespace(text, env, depth);
-    let shrunk = shrink_expr_ast(&compressed, env, depth);
-    if shrunk.len() < compressed.len() {
-        shrunk
+    let shrunk = if env.size_search {
+        expr_search::shortest(&compressed, context, env.dialect)
     } else {
-        compressed
-    }
+        Some(shrink_expr_ast(&compressed, env, depth))
+    };
+    shrunk
+        .filter(|candidate| candidate.len() < compressed.len())
+        .unwrap_or(compressed)
 }
 
 /// AST-based expression shrinking.
