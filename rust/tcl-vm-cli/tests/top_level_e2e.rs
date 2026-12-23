@@ -2183,3 +2183,27 @@ puts [list [info locals]]
         );
     }
 }
+
+#[test]
+fn a_bare_dollar_before_a_quote_is_word_text() {
+    let script = r#"proc lb args {puts [llength $args]:[join $args |]}
+lb x"$" y
+lb x"$"y" z
+lb $"a b" [lb q"$" r]
+set a("$") 1
+lb [array names a] [switch -glob -- a"$" {a"$" {set r hit} default {set r miss}}]
+"#;
+    let expected = concat!(
+        "2:x\"$\"|y\n",
+        "2:x\"$\"y\"|z\n",
+        "2:q\"$\"|r\n",
+        "3:$\"a|b\"|\n",
+        "2:{\"$\"}|hit\n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
