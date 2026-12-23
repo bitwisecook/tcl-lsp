@@ -665,7 +665,7 @@ impl Scan<'_> {
             .context;
         let mut linked = LinkedWrites::default();
         for target in context.3.targets(head, "::") {
-            let prepended = target.prepended.iter().map(|word| word.as_str());
+            let prepended = target.prepended.iter().map(String::as_str);
             let argv: Vec<_> = prepended
                 .map(InvocationWord::Literal)
                 .chain(words.iter().copied())

@@ -1715,6 +1715,16 @@ pub mod conformance {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn a_relative_qualified_name_is_a_namespace_variable_3169() {
+        for name in ["ns::n", "::n", "::ns::n", "$ns::n", "ns::a(k)"] {
+            assert!(names_namespace_variable(name), "{name}");
+        }
+        for name in ["n", "a(ns::k)", "a:b"] {
+            assert!(!names_namespace_variable(name), "{name}");
+        }
+    }
+
+    #[test]
     fn a_computed_key_leaves_a_bareword_array_fixed() {
         use super::{ElementKey, element_key};
 

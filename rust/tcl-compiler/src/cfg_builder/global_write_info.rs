@@ -55,7 +55,7 @@ use super::upvar_info::{
     UpvarInfo, compose_frame, ir_frame_level, lower_frame_body, selected_frame_context,
 };
 
-use super::called_bodies::{ProcedureBody, procedure_bodies, with_called_bodies};
+use super::called_bodies::{ProcedureBody, procedure_bodies, spellings, with_called_bodies};
 use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script, Statement};
 use crate::ir_helpers::{
@@ -468,8 +468,14 @@ pub(super) fn linked_locals(
 ) -> Option<BTreeSet<String>> {
     let mut state = State::default();
     let mut renamed_aliases = OuterAliasProjection::default();
+    let body = match namespace {
+        ExecutionNamespace::Exact(namespace) => {
+            with_called_bodies(body, registry, aliases, namespace)
+        }
+        ExecutionNamespace::RuntimeSelected => std::borrow::Cow::Borrowed(body),
+    };
     accumulate_state(
-        body,
+        &body,
         &mut state,
         &mut renamed_aliases,
         &mut BodySubstitutions::new(registry),
@@ -580,9 +586,7 @@ impl AppliedLambdas {
             return;
         }
         let arguments = words.arguments();
-        let spellings: Vec<&str> = (0..arguments.len())
-            .map(|index| arguments.literal_at(index).unwrap_or_default())
-            .collect();
+        let spellings = spellings(arguments);
         let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
         for index in registry.arg_indices_for_role(
             &target.command,
@@ -1257,12 +1261,6 @@ fn collect_write_targets(
     }
 }
 
-/// Record `name` as an outer-scope name the procedure writes. A
-/// `::`-qualified name also records the spelling a caller at the global
-/// frame reads the same variable by — `::hits` is `hits` there — since a
-/// call site applies the summary's names as its own definitions, and a
-/// definition of `::hits` alone leaves the caller's `hits` forwarding a
-/// stale constant across the call.
 /// Record the outer names a write to `target` reaches into `names`, and
 /// answer whether it may reach any global.
 fn record_outer_target(
@@ -1292,6 +1290,11 @@ fn record_outer_target(
     renamed_aliases.opaque_locals.contains(target) || renamed_aliases.dynamic_local_opaque
 }
 
+/// Record `name` as an outer-scope name. A `::`-qualified name also records
+/// the spelling a caller at the global frame reads the same variable by —
+/// `::hits` is `hits` there — since a call site applies the summary's names as
+/// its own definitions, and a definition of `::hits` alone leaves the caller's
+/// `hits` forwarding a stale constant across the call.
 fn insert_outer_name(names: &mut BTreeSet<String>, name: &str) {
     if let Some(relative) = name.strip_prefix("::")
         && !relative.is_empty()
@@ -1710,6 +1713,48 @@ mod tests {
 
         assert!(summaries.values().all(|info| info.opaque_global_frame));
         assert_eq!(summaries.len(), 3);
+    }
+
+    fn summary_of_c(src: &str) -> GlobalWriteInfo {
+        detect_global_write_procs(&module(src))["c"].clone()
+    }
+
+    #[test]
+    fn a_body_of_a_command_kept_whole_is_named_not_opaque_3287() {
+        for body in [
+            "dict with d {incr ::g}",
+            "dict with d {global g; incr g}",
+            "set r [if 1 {incr ::g}]",
+            "set r [switch a {a {incr ::g}}]",
+            "lsort -command {apply {{a b} {incr ::g}}} {a b}",
+            "uplevel #0 {dict with d {incr g}}",
+        ] {
+            let info = summary_of_c(&format!("proc c {{}} {{{body}}}"));
+            assert!(info.names.contains("g"), "{body}: {info:?}");
+            assert!(!info.opaque_global_frame, "{body}: {info:?}");
+        }
+    }
+
+    #[test]
+    fn a_computed_body_or_binding_is_opaque_3287() {
+        for body in [
+            "if 1 $n",
+            "lsort -command $n {a b}",
+            "lsort $n cmp {a b}",
+            "foreach $n {1 2} {}",
+            "catch {error e} $n",
+        ] {
+            let info = summary_of_c(&format!("proc c {{n}} {{{body}}}"));
+            assert!(info.opaque_global_frame, "{body}: {info:?}");
+        }
+        for body in [
+            "lsort -index $n {a b}",
+            "foreach a $n {}",
+            "catch {error $n} m",
+        ] {
+            let info = summary_of_c(&format!("proc c {{n}} {{{body}}}"));
+            assert!(!info.opaque_global_frame, "{body}: {info:?}");
+        }
     }
 
     #[test]

@@ -283,7 +283,8 @@ impl<'r> Frame<'r> {
     }
 }
 
-fn spellings<'w>(arguments: InvocationArguments<'w>) -> Vec<&'w str> {
+/// Each argument as the registry reads it, a computed one as an empty word.
+pub(super) fn spellings(arguments: InvocationArguments<'_>) -> Vec<&str> {
     (0..arguments.len())
         .map(|index| arguments.literal_at(index).unwrap_or_default())
         .collect()
