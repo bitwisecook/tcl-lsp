@@ -1874,10 +1874,10 @@ pub(crate) fn expression_substitution_tokens(
 /// them, where the script is known text: brace-quoted, or a quoted or bare
 /// word that substitutes nothing (`[catch "incr x"]`). A script that is
 /// run-time data (`[catch $script]`) is unreadable, and the walk is marked
-/// [`EvaluatedCommandSubstitutions::opaque`]. Every other body is left: it
-/// may run zero or many times, in another frame, or bind names of its own,
-/// which a flat command list cannot represent. What the walk reaches inside
-/// a protected script, or inside a word of a command `in_protected` says
+/// [`EvaluatedCommandSubstitutions::opaque`]. A body that may run zero or
+/// many times in this frame is descended in the same way (#3271); one that
+/// runs in another frame is left. What the walk reaches inside such a
+/// script, or inside a word of a command `in_protected` says
 /// is in one, is also [`EvaluatedCommandSubstitutions::protected_commands`].
 fn walk_in_frame_words(
     words: &[CommandWord],
@@ -1959,7 +1959,7 @@ fn walk_in_frame_words(
         }
     }
 
-    walk_protected_scripts(words, (lookup, &args, shift), context, depth, out);
+    walk_frame_scripts(words, (lookup, &args, shift), context, depth, out);
 }
 
 struct FrameExpressionWalk<'a> {
@@ -1991,74 +1991,109 @@ impl FrameExpressionWalk<'_> {
         }
     }
 }
-
-/// Descend the scripts the call `words` runs as protected — the ones its
-/// clause plan places at [`tcl_registry::ClauseTiming::Protected`], the body
-/// of a `catch` or a `try` — where each is known text ([`walk_in_frame_words`]
-/// says which). `callee` is the command the call reaches, its argv after any
-/// words an alias prepends, and how many those are.
-fn walk_protected_scripts(
+/// Descend the scripts a recovered command runs in this frame: a protected
+/// script, any other plain body (`if`, `foreach`, `time`), the words `eval`
+/// and `uplevel 0` join, and the command regions of a `subst` template. Any
+/// of their commands may be skipped, so each is
+/// [`EvaluatedCommandSubstitutions::protected_commands`]. A protected script
+/// that is run-time data leaves the walk
+/// [`EvaluatedCommandSubstitutions::opaque`]; any other such script is the
+/// dynamic-name scan's ([`crate::dynamic_names`]).
+fn walk_frame_scripts(
     words: &[CommandWord],
     (lookup, args, shift): (&str, &[&str], usize),
     context: &SubstitutionWalkContext<'_>,
     depth: u32,
     out: &mut EvaluatedCommandSubstitutions,
 ) {
-    let protected: Vec<usize> = context
-        .registry
-        .clause_plan(lookup, args)
-        .map_or_default(|plan| {
-            plan.clauses
-                .iter()
-                .filter(|clause| clause.timing == tcl_registry::ClauseTiming::Protected)
-                .flat_map(|clause| clause.operands(tcl_registry::ArgRole::Body))
-                .collect()
-        });
-    for index in protected {
-        let Some(source_index) = index.checked_sub(shift) else {
-            continue;
-        };
-        let Some(word) = words.get(source_index + 1) else {
-            continue;
-        };
-        // The script is the text of a brace-quoted word, or of a quoted or
-        // bare word that substitutes nothing and has no escape to read. A word
-        // that substitutes, or is expanded, is run-time data: the script may
-        // write any name, so the walk is incomplete.
-        let script = if word.braced_literal {
-            Some(word.text.as_str())
+    let registry = context.registry;
+    let protected: Vec<usize> = registry.clause_plan(lookup, args).map_or_default(|plan| {
+        plan.clauses
+            .iter()
+            .filter(|clause| clause.timing == tcl_registry::ClauseTiming::Protected)
+            .flat_map(|clause| clause.operands(tcl_registry::ArgRole::Body))
+            .collect()
+    });
+    let written = |index: usize| words.get(index.checked_sub(shift)? + 1);
+    // The script is the text of a brace-quoted word, or of a quoted or bare
+    // word that substitutes nothing and has no escape to read.
+    let script_text = |word: &CommandWord| {
+        if word.braced_literal {
+            Some(word.text.clone())
         } else {
-            word.literal().filter(|_| !word.raw.contains('\\'))
-        };
-        let Some(script) = script else {
-            out.opaque = true;
+            word.literal()
+                .filter(|_| !word.raw.contains('\\'))
+                .map(str::to_owned)
+        }
+    };
+    let joined = registry
+        .frame_effect(lookup)
+        .and_then(|effect| effect.current_frame_script_start(args, registry));
+    if let Some(start) = joined {
+        let script: Option<Vec<String>> = (start..args.len())
+            .map(|index| written(index).and_then(script_text))
+            .collect();
+        if let Some(script) = script {
+            walk_frame_script(&script.join(" "), context, depth, out);
+        }
+        return;
+    }
+    let mut bodies = registry.plain_body_arg_indices(lookup, args);
+    bodies.extend(&protected);
+    bodies.sort_unstable();
+    bodies.dedup();
+    for index in bodies {
+        let Some(word) = written(index) else {
             continue;
         };
-        out.in_frame_texts.push(script.to_owned());
-        // The script's commands run in order, each after the substitutions
-        // of its own words, and any of them may be skipped: an error before
-        // it stops the script.
-        let script_context = SubstitutionWalkContext {
-            conditional: true,
-            ..*context
-        };
-        for inner in tokenise_command_words(script, context.config) {
-            for word in inner.iter().filter(|word| !word.braced_literal) {
-                walk_text(
-                    &word.text,
-                    &script_context,
-                    depth + 1,
-                    Reach::Protected,
-                    None,
-                    out,
-                );
-            }
-            walk_in_frame_words(&inner, &script_context, (depth + 1, true), out);
-            if let Some(observe) = script_context.observe {
-                observe(&inner, script_context.conditional);
-            }
-            out.record(Reach::Protected, inner);
+        match script_text(word) {
+            Some(script) => walk_frame_script(&script, context, depth, out),
+            None => out.opaque |= protected.contains(&index),
         }
+    }
+    let source = |index: usize| {
+        crate::value_transfer::SourceWord::of(
+            args.get(index).copied(),
+            written(index).is_some_and(|word| word.braced_literal),
+        )
+    };
+    let performs = registry.get(lookup).is_some_and(|spec| {
+        spec.traits
+            .contains(tcl_registry::Traits::PERFORMS_SUBSTITUTION)
+    });
+    if performs
+        && let Some(plan) =
+            crate::value_transfer::literal_template_plan(registry, lookup, args, source)
+    {
+        for region in &plan.script_regions {
+            walk_frame_script(&region.script.script, context, depth, out);
+        }
+    }
+}
+
+/// Descend one script of known text: its commands run in order, each after
+/// the substitutions of its own words, and an error or a clause not taken
+/// skips any of them.
+fn walk_frame_script(
+    script: &str,
+    context: &SubstitutionWalkContext<'_>,
+    depth: u32,
+    out: &mut EvaluatedCommandSubstitutions,
+) {
+    out.in_frame_texts.push(script.to_owned());
+    let context = SubstitutionWalkContext {
+        conditional: true,
+        ..*context
+    };
+    for inner in tokenise_command_words(script, context.config) {
+        for word in inner.iter().filter(|word| !word.braced_literal) {
+            walk_text(&word.text, &context, depth + 1, Reach::Protected, None, out);
+        }
+        walk_in_frame_words(&inner, &context, (depth + 1, true), out);
+        if let Some(observe) = context.observe {
+            observe(&inner, context.conditional);
+        }
+        out.record(Reach::Protected, inner);
     }
 }
 
