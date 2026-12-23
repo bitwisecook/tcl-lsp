@@ -55,6 +55,7 @@ suite("Command Registration", () => {
     "tclLsp.insertTemplateSnippet",
     "tclLsp.runRuntimeValidation",
     "tclLsp.openCompilerExplorer",
+    "tclLsp.openBigipProfiler",
     "tclLsp.openSpecStudio",
     "tclLsp.openTkPreview",
     "tclLsp.insertIrule",

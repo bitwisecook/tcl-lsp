@@ -92,6 +92,7 @@ combine them when more than one form helps:
 ## Editor commands
 
 - [kcs-feature-optimiser.md](kcs-feature-optimiser.md)
+- [kcs-feature-bigip-profiler.md](kcs-feature-bigip-profiler.md)
 - [kcs-feature-compiler-explorer.md](kcs-feature-compiler-explorer.md)
 - [kcs-feature-var-escape-analysis.md](kcs-feature-var-escape-analysis.md)
 - [kcs-feature-tk-preview.md](kcs-feature-tk-preview.md)
