@@ -676,17 +676,7 @@ fn w307_precise_cmd_values(
     var_name: &str,
     registry: Option<tcl_registry::facts::FactView<'_>>,
 ) -> Option<HashSet<String>> {
-    // Narrowest function range containing `offset`.
-    let mut best = None;
-    for range in func_ranges {
-        if range.start <= offset && offset <= range.end {
-            let width = range.end - range.start;
-            if best.is_none_or(|(bw, _)| width < bw) {
-                best = Some((width, range.function));
-            }
-        }
-    }
-    let fu = best?.1;
+    let fu = w307_function_at(func_ranges, offset)?;
     // A command-head variable that is not an SSA variable of `fu` has no
     // precise per-version value here.
     let sym = fu.ssa.var_symbol(var_name)?;
@@ -731,6 +721,18 @@ fn w307_precise_cmd_values(
     let version = best_version?;
     let lv = fu.diagnostic_value_facts().values().get(&(sym, version))?;
     Some(lattice_command_values(lv)?.into_iter().collect())
+}
+
+/// The function whose range most narrowly contains `offset`.
+pub(super) fn w307_function_at<'a>(
+    func_ranges: &[W307FunctionRange<'a>],
+    offset: u32,
+) -> Option<&'a tcl_unit::api::FunctionUnit> {
+    func_ranges
+        .iter()
+        .filter(|range| range.start <= offset && offset <= range.end)
+        .min_by_key(|range| range.end - range.start)
+        .map(|range| range.function)
 }
 
 /// Conditional declaration-local value advice for this exact original head read.

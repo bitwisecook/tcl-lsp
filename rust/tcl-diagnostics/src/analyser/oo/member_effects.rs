@@ -302,9 +302,14 @@ fn apply_relation_member(
 ) {
     let list = match (slot, side) {
         (RelationSlot::Superclass, MemberSide::Instance) => &mut class_def.superclasses,
-        (RelationSlot::Mixin, MemberSide::Instance) => &mut class_def.mixins,
+        (RelationSlot::Mixin, MemberSide::Instance) => {
+            class_def.mixin_slot = tcl_model::class_def::MixinSlot::Written;
+            &mut class_def.mixins
+        }
         (RelationSlot::Filter, side) => side.filter_list(class_def),
-        (RelationSlot::Superclass | RelationSlot::Mixin, MemberSide::ClassObject) => return,
+        (RelationSlot::Superclass | RelationSlot::Mixin, MemberSide::ClassObject) => {
+            &mut class_def.class_object_relations
+        }
     };
     apply_slot_member(Some(member), args, list);
 }
@@ -569,8 +574,10 @@ fn record_declared_method(
 /// ``class_def.properties``.
 ///
 /// All property options take a value (``-get``, ``-set``,
-/// ``-kind``); there are no flag-only options.  When ``-kind``
-/// is omitted the property defaults to ``"readwrite"``.
+/// ``-kind``); there are no flag-only options.  An option describes the
+/// name before it: tclsh 9.0.5 leaves `x` readable after `property x y -kind
+/// writable`.  When ``-kind`` is omitted the property defaults to
+/// ``"readwrite"``.
 ///
 /// This records only the class-level `PropertyDef` entries; the
 /// accessor (`-get` / `-set`) bodies are collected and walked
@@ -578,50 +585,36 @@ fn record_declared_method(
 fn extract_property_defs(args: &[String], arg_tokens: &[Token], class_def: &mut ClassDef) {
     let zero = Span::new(0, 0);
 
-    // Collect property names + their per-arg index, then the
-    // trailing options, in a two-pass shape.
-    let mut names: Vec<(String, usize)> = Vec::new();
-    let mut kind = "readwrite".to_string();
-    let mut getter_defined = false;
-    let mut setter_defined = false;
-
+    let mut properties: Vec<PropertyDef> = Vec::new();
     let mut i = 0;
     while i < args.len() {
         let arg = &args[i];
-        if let Some(stripped) = arg.strip_prefix('-') {
-            // All property options take a value.
-            if i + 1 >= args.len() {
-                i += 1;
-                continue;
-            }
-            let value = &args[i + 1];
-            match stripped {
-                "kind" => kind.clone_from(value),
+        let Some(option) = arg.strip_prefix('-') else {
+            properties.push(PropertyDef {
+                name: arg.clone(),
+                name_span: arg_tokens.get(i).map_or(zero, |t| t.span),
+                kind: "readwrite".to_owned(),
+                has_getter: false,
+                has_setter: false,
+            });
+            i += 1;
+            continue;
+        };
+        if let (Some(property), Some(value)) = (properties.last_mut(), args.get(i + 1)) {
+            match option {
+                "kind" => property.kind.clone_from(value),
                 // registry-axis-ok: definition_body — property accessor keywords of the class body; until the definition-body grammar exposes property accessors
-                "get" => getter_defined = true,
+                "get" => property.has_getter = true,
                 // registry-axis-ok: definition_body — property accessor keywords of the class body; until the definition-body grammar exposes property accessors
-                "set" => setter_defined = true,
+                "set" => property.has_setter = true,
                 _ => {}
             }
-            i += 2;
-            continue;
         }
-        names.push((arg.clone(), i));
-        i += 1;
+        i += 2;
     }
 
-    for (name, idx) in names {
-        let span = arg_tokens.get(idx).map_or(zero, |t| t.span);
-        class_def.properties.insert(
-            name.clone(),
-            PropertyDef {
-                name,
-                name_span: span,
-                kind: kind.clone(),
-                has_getter: getter_defined,
-                has_setter: setter_defined,
-            },
-        );
+    for property in properties {
+        class_def.properties.insert(property.name.clone(), property);
     }
 }
 

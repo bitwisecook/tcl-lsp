@@ -473,6 +473,8 @@ static SUBCOMMANDS: &[SubCommand] = &[
         detail: "Write to a channel (default stdout).",
         synopsis: "chan puts ?-nonewline? ?channelId? string",
         mutator: true,
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: PUTS_OPTIONS,
         return_type: Some(TclType::String),
         side_effects: tcl_registry::knowledge::Knowledge::Partial(&[SideEffect {
@@ -488,6 +490,8 @@ static SUBCOMMANDS: &[SubCommand] = &[
         arity: Arity::new(1, 2),
         detail: "Read from a channel.",
         synopsis: "chan read channelId ?numChars?",
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: READ_OPTIONS,
         return_type: Some(TclType::String),
         side_effects: tcl_registry::knowledge::Knowledge::Partial(&[SideEffect {

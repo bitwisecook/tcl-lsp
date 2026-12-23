@@ -249,6 +249,8 @@ pub fn spec() -> CommandSpec {
             return_value: "A canonical 8-element Tcl list of the form \"N µs/# COUNT # RATE #/sec NETMS net-ms\": lindex $result 0 is the average time per iteration in microseconds, lindex $result 2 is the iteration count actually run, lindex $result 4 is the estimated rate per second, and lindex $result 6 is the estimated net execution time in milliseconds with measurement overhead removed; the odd indices are the fixed unit labels µs/#, #, #/sec, and net-ms. Calling timerate -calibrate instead returns an 8-element list of its own: the freshly measured per-iteration overhead in microseconds followed by the fixed label µs/#-overhead, then that calibration run's own N µs/# COUNT # RATE #/sec statistics with no trailing net-ms pair.",
         }),
         forms: FORMS,
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: const {
             &[
                 OptionSpec {

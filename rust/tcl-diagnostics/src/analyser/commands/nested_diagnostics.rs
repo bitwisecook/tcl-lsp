@@ -190,14 +190,18 @@ impl Analyser {
         }
     }
 
-    fn dispatch_nested_package_hook(
-        &mut self,
-        cmd_name: &str,
-        cmd_tok: Token,
-        args: &[String],
-        arg_tokens: &[Token],
-        scope_path: &[usize],
-    ) {
+    /// The analyser hooks whose document-wide state a substituted command
+    /// changes just as a statement does: packages, and which child
+    /// interpreters exist.
+    fn dispatch_nested_tracking_hook(&mut self, site: &DispatchSite<'_>) {
+        let &DispatchSite {
+            cmd_name,
+            cmd_tok,
+            args,
+            arg_tokens,
+            scope_path,
+            ..
+        } = site;
         match self.resolve_analyser_hook(cmd_name, args) {
             Some(tcl_registry::hooks::AnalyserHookId::PackageRequire) => {
                 self.handle_package_require(cmd_name, cmd_tok, args, arg_tokens);
@@ -207,6 +211,17 @@ impl Analyser {
             }
             Some(tcl_registry::hooks::AnalyserHookId::Catch) => {
                 self.handle_var_binding_command(cmd_tok, arg_tokens, scope_path);
+            }
+            Some(tcl_registry::hooks::AnalyserHookId::InterpCreate) => {
+                self.note_interp_creation(site);
+            }
+            Some(tcl_registry::hooks::AnalyserHookId::InterpDelete) => {
+                self.handle_interp_delete_command_original(args, cmd_tok, arg_tokens);
+            }
+            Some(tcl_registry::hooks::AnalyserHookId::InterpEval)
+                if args.len() > 2 && !args[1].is_empty() =>
+            {
+                self.check_interp_eval_target(args, arg_tokens, Some(cmd_tok));
             }
             _ => {}
         }
@@ -317,10 +332,8 @@ impl Analyser {
         // body collector descends `catch`'s script argument to reach it. Without
         // this, W120 ("requires `package require Tk`") false-positives on every
         // file using the standard guard, and the W123 conservative
-        // any-require-seen gate never engages.  Only the two `package`
-        // hooks run here — the substitution path deliberately dispatches
-        // no other handler family.
-        self.dispatch_nested_package_hook(&cmd_name, cmd_tok, args, arg_tokens, scope_path);
+        // any-require-seen gate never engages.
+        self.dispatch_nested_tracking_hook(&site);
         // A definition command (`proc`, a class definer, `oo::define`) or an
         // `apply` lambda nested inside a substitution — the feature-detection
         // idiom `if {![catch {oo::configurable create Greeter {…}}]} {…}`, or

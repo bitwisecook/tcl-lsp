@@ -216,6 +216,8 @@ pub fn spec() -> CommandSpec {
         // (T104).
         taint_network_sink_args: Some(&[0, 1]),
         forms: FORMS,
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: OPTIONS,
         ..CommandSpec::DEFAULT
     }

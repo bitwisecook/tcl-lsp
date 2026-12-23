@@ -35,6 +35,7 @@ mod linked_editing_range_fixture;
 mod lsp_providers;
 mod mathfunc_and_word_recognition;
 mod minify_residual;
+mod minify_tclsh_parity;
 #[path = "../common/rename_host.rs"]
 mod rename_host;
 mod semantic_tokens_residual;

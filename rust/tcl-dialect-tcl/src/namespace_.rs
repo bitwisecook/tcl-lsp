@@ -289,7 +289,8 @@ static WHICH_OPTIONS: &[OptionSpec] = &[
         surface: None,
         aliases: &[],
         lifecycle: Lifecycle::UNSPECIFIED,
-        min_abbrev: None,
+        // Tcl 8.4 accepts only the full spelling; later releases match a prefix.
+        min_abbrev: Some(8),
         effect: None,
     },
     OptionSpec {
@@ -299,7 +300,7 @@ static WHICH_OPTIONS: &[OptionSpec] = &[
         surface: None,
         aliases: &[],
         lifecycle: Lifecycle::UNSPECIFIED,
-        min_abbrev: None,
+        min_abbrev: Some(9),
         effect: None,
     },
 ];
@@ -1435,6 +1436,8 @@ static SUBCOMMANDS: &[SubCommand] = &[
         detail: "Specifies which commands are exported from a namespace; with no patterns and no -clear, returns the namespace's current export list.",
         synopsis: "namespace export ?-clear? ?pattern pattern ...?",
         return_type: Some(TclType::List),
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: EXPORT_OPTIONS,
         // `NamespaceExportCmd` compares `objv[1]` against `-clear` once and
         // never again, so a second `-clear` is an ordinary export *pattern*
@@ -1498,6 +1501,8 @@ static SUBCOMMANDS: &[SubCommand] = &[
         detail: "Imports commands into a namespace; with no arguments, returns the list of commands already imported into the current namespace (Tcl 8.5+).",
         synopsis: "namespace import ?-force? ?pattern pattern ...?",
         return_type: Some(TclType::List),
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: IMPORT_OPTIONS,
         // As for `export`: `NamespaceImportCmd` consumes at most one leading
         // `-force`. A second one is read as an import pattern and aborts the

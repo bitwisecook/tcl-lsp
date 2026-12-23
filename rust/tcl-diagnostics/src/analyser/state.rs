@@ -41,6 +41,7 @@ mod walk_environment;
 mod walk_records;
 
 pub(super) use realms::{CompilationUnitOverride, PrebuiltRealm, RealmBuildInputs};
+pub(crate) use walk_records::ReceiverKind;
 pub use walk_records::{CmdCommandSite, DispatchReceiver, VarCommandSite};
 pub(super) use walk_records::{
     ConstDispatchSite, InterpFrame, InterpState, ObjdefineAbortCandidate,

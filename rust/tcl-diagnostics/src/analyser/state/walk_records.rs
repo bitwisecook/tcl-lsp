@@ -212,6 +212,30 @@ impl DispatchReceiver {
     }
 }
 
+/// What a W308 receiver is known to be, which decides whether the class
+/// system's class-object built-ins (`TclOO`'s `new` / `create`) are on it.
+///
+/// tclsh 8.6.18 / 9.0.4: `info object methods $o -all` on an instance is
+/// `destroy`; on a class object it is `create destroy new`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ReceiverKind {
+    /// An instance (`$o m`, `o m`, `[C new] m`).
+    Instance,
+    /// The class object itself (`C m`).
+    ClassObject,
+    /// Either: a method body holding `my m` / `[self] m` may be class-side.
+    Either,
+}
+
+impl DispatchReceiver {
+    pub(crate) fn receiver_kind(self) -> ReceiverKind {
+        match self {
+            Self::Variable | Self::InstanceCommand => ReceiverKind::Instance,
+            Self::SelfDispatch => ReceiverKind::Either,
+        }
+    }
+}
+
 /// One entry in [`Analyser::var_command_sites`] —
 /// `(var_name, method_name?, cmd_token_span, in_method)`.
 ///
@@ -297,6 +321,8 @@ pub struct CmdCommandSite {
     pub cmd_span: Span,
     /// True when inside a class method body.
     pub in_method: bool,
+    /// Whether the head is written `{*}[…]`.
+    pub head_expanded: bool,
 }
 
 impl CmdCommandSite {

@@ -190,12 +190,23 @@ impl Lexer<'_> {
     /// `Str`, or `Expand`. The initial state before any token is
     /// emitted is `Eol`, so the first character of the source is
     /// always at a word boundary.
+    ///
+    /// A lone `$` is also a `Str`, but it is literal text inside its word
+    /// rather than a closed braced word: `x"$"` has no quoted part (#3332).
     #[inline]
     pub(super) fn is_newword(&self) -> bool {
-        matches!(
-            self.last_kind,
-            TokenType::Sep | TokenType::Eol | TokenType::Str | TokenType::Expand
-        )
+        match self.last_kind {
+            TokenType::Sep | TokenType::Eol | TokenType::Expand => true,
+            TokenType::Str => !self.follows_dollar(),
+            _ => false,
+        }
+    }
+
+    fn follows_dollar(&self) -> bool {
+        (self.pos as usize)
+            .checked_sub(1)
+            .and_then(|previous| self.source().get(previous))
+            == Some(&b'$')
     }
 
     /// Check for the `{*}` expansion prefix (Tcl 8.5+) at the
