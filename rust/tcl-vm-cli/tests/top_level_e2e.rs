@@ -2183,3 +2183,85 @@ puts [list [info locals]]
         );
     }
 }
+
+/// A braced word is its own text and an escape is decoded once, for values and
+/// for variable names, whichever opcode the command compiles to (#3315).
+#[test]
+fn typed_commands_store_the_value_of_a_literal_word() {
+    let script = r#"proc x {} {return RAN}
+proc show args {puts [join $args |]}
+proc values {} {
+    append s {[x]}; append s "\n" "\x41"; append s {\t}
+    append many {$s} {[x]} b\ c
+    lappend l {[x]} a\ b "\x41"
+    set m {1 2}; lset m 0 {[x]}; lset m 1 "\t"
+    set a(k) {}; append a(k) {[x]}; lappend a(l) {$s}
+    show $s $many $l $m $a(k) $a(l)
+}
+values
+proc names {} {
+    set i 1
+    append {a($i)} v; lappend a(\$i) w; append a($i) one; append a({$}) d; append "b\x41" n
+    set {c($i)} 5; incr {c($i)}; set c({$}) 2
+    show [lsort [array names a]] [set {a($i)}] $a(1) $bA [set {c($i)}] [incr {c($i)} 4] [lsort [array names c]]
+    show [info exists {a($i)}] [info exists {a($j)}] [info exists a(\$i)] [info exists a($i)]
+    set n(b)c$i v
+    show [info exists n] [set n(b)c1]
+    unset {a($i)}
+    show [lsort [array names a]]
+}
+names
+set m {1 2}; lset m 0 {[x]}; show $m
+foreach v {{[x]} \x41} {show $v}
+"#;
+    let expected = concat!(
+        "[x]\n",
+        "A\\t|$s[x]b c|{[x]} {a b} A|{[x]} {\t}|[x]|{$s}\n",
+        "{$i} 1 {{$}}|v w|one|n|6|10|{$i} {{$}}\n",
+        "1|0|1|1\n",
+        "0|v\n",
+        "1 {{$}}\n",
+        "{[x]} 2\n",
+        "[x]\n",
+        "A\n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn dict_writers_store_the_value_of_a_literal_word() {
+    let script = r#"proc x {} {return RAN}
+proc show args {puts [join $args |]}
+proc values {} {
+    set d {}
+    dict set d k {[x]}; dict append d k "\n"; dict lappend d l {$d} a\ b; dict set d {[x]} "\x41"
+    show $d
+    dict unset d {[x]}
+    dict update d {k} v {append v {[x]}}
+    show $d
+    dict for {k v} {{[x]} {$d}} {show $k $v}
+}
+values
+set d {}; dict set d k {[x]}; dict append d k "\n"; show $d
+"#;
+    let expected = concat!(
+        "k {[x]\n",
+        "} l {{$d} {a b}} {[x]} A\n",
+        "k {[x]\n",
+        "[x]} l {{$d} {a b}}\n",
+        "[x]|$d\n",
+        "k {[x]\n",
+        "}\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}

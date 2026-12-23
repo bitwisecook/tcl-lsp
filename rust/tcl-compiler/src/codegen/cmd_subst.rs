@@ -1544,7 +1544,7 @@ impl CodegenCtx<'_> {
         }
         match source_local_name {
             NestedLocalName::Direct(name) => {
-                parts[2].0 = name;
+                parts[2] = (name, true);
                 false
             }
             // The specialised emitters place their final name value on the
@@ -1634,7 +1634,7 @@ impl CodegenCtx<'_> {
                 self.emit_inline_lindex(&inline_args, tokens);
             }
             InlineCodegenHookId::InfoExists if inline_args.len() == 2 && local_name.is_some() => {
-                inline_args[1].0 = local_name.expect("guard proved a source local name");
+                inline_args[1] = (local_name.expect("guard proved a source local name"), true);
                 self.emit_inline_info_exists(&inline_args);
             }
             InlineCodegenHookId::Array
@@ -1642,7 +1642,7 @@ impl CodegenCtx<'_> {
                     && inline_args[0].0 == "exists"
                     && local_name.is_some() =>
             {
-                inline_args[1].0 = local_name.expect("guard proved a source local name");
+                inline_args[1] = (local_name.expect("guard proved a source local name"), true);
                 self.emit_inline_array(&inline_args);
             }
             InlineCodegenHookId::String => {
@@ -1952,48 +1952,14 @@ impl CodegenCtx<'_> {
 
     fn emit_inline_incr(&mut self, args: &[(String, bool)], name_site: Option<Span>) {
         let (var_name, braced) = &args[0];
-        let name_needs_evaluation =
-            !*braced && (tcl_syntax::naming::is_dynamic_word(var_name) || var_name.contains('\\'));
-        if self.compiles_locals() && !name_needs_evaluation && !is_qualified(var_name) {
-            let slot = bytecode_imm(self.lvt.intern(var_name));
-            if args.len() == 1 {
-                self.emit_comment(
-                    Op::INCR_SCALAR1_IMM,
-                    vec![Operand::Imm(slot), Operand::Imm(1)],
-                    &format!("var \"{var_name}\""),
-                );
-            } else {
-                let amt_str = &args[1].0;
-                if let Some(amt) = self.parse_int_operand(amt_str) {
-                    if (-128..=127).contains(&amt) {
-                        self.emit_comment(
-                            Op::INCR_SCALAR1_IMM,
-                            vec![
-                                Operand::Imm(slot),
-                                Operand::Imm(
-                                    i32::try_from(amt)
-                                        .expect("incr literal fits in i32 after range check"),
-                                ),
-                            ],
-                            &format!("var \"{var_name}\""),
-                        );
-                    } else {
-                        self.push_lit(amt_str);
-                        self.emit_comment(
-                            Op::INCR_SCALAR1,
-                            vec![Operand::Imm(slot)],
-                            &format!("var \"{var_name}\""),
-                        );
-                    }
-                } else {
-                    self.emit_cmd_subst_arg(amt_str, args[1].1);
-                    self.emit_comment(
-                        Op::INCR_SCALAR1,
-                        vec![Operand::Imm(slot)],
-                        &format!("var \"{var_name}\""),
-                    );
-                }
-            }
+        if let Some(target) = self.local_store_target(var_name, *braced) {
+            let amount = args.get(1);
+            self.emit_incr(
+                &target.name,
+                target.key_is_literal,
+                amount.map(|(text, _)| text.as_str()),
+                amount.is_some_and(|(_, braced)| *braced),
+            );
         } else {
             // A computed name may select a scalar or an array element. The
             // stack opcode resolves the cell from the evaluated word.
@@ -2033,31 +1999,30 @@ impl CodegenCtx<'_> {
 
     fn emit_inline_info_exists(&mut self, args: &[(String, bool)]) {
         self.used_inline_cmd_subst = true;
-        let var_name = &args[1].0;
-        if self.compiles_locals()
-            && !is_qualified(var_name)
-            && let Some((base, key)) = split_array_ref(var_name)
-        {
+        let (word, braced) = &args[1];
+        let Some(target) = self.local_store_target(word, *braced) else {
+            self.emit_cmd_subst_arg(word, *braced);
+            self.emit(Op::EXIST_STK, vec![]);
+            return;
+        };
+        if let Some((base, _)) = split_array_ref(&target.name) {
             // `TclCompileInfoExistsCmd` names the array's compiled local and
             // pushes the key.
             let slot = bytecode_imm(self.lvt.intern(base));
-            self.push_array_key(key);
+            self.push_var_ref(&target.name, target.key_is_literal);
             self.emit_comment(
                 Op::EXIST_ARRAY,
                 vec![Operand::Imm(slot)],
                 &format!("var \"{base}\""),
             );
-        } else if self.compiles_locals() && !is_qualified(var_name) {
-            let slot = bytecode_imm(self.lvt.intern(var_name));
+        } else {
+            let slot = bytecode_imm(self.lvt.intern(&target.name));
             self.emit_comment(
                 Op::EXIST_SCALAR,
                 vec![Operand::Imm(slot)],
-                &format!("var \"{var_name}\""),
+                &format!("var \"{}\"", target.name),
             );
             self.emit(Op::NOP, vec![]);
-        } else {
-            self.push_lit_exact(var_name);
-            self.emit(Op::EXIST_STK, vec![]);
         }
     }
 

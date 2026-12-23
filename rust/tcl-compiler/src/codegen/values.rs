@@ -445,7 +445,14 @@ impl CodegenCtx<'_> {
             self.load_var(var);
         } else if has_unescaped_subst(elem)
             && let Some(parts) = super::helpers::parse_subst_template(elem, self.word_config())
-            && parts.len() > 1
+            && (parts.len() > 1
+                || matches!(
+                    parts.as_slice(),
+                    [
+                        super::helpers::SubstPart::Lit(_)
+                            | super::helpers::SubstPart::EscapedLit(_)
+                    ]
+                ))
         {
             // Composite key with an embedded substitution (`-$opt`, `x$item`,
             // `${item}suf`, `$a([f])`): build the index string at compile time
@@ -464,12 +471,14 @@ impl CodegenCtx<'_> {
                     super::helpers::SubstPart::Var(name) => self.load_var(name),
                 }
             }
-            self.emit(
-                Op::STR_CONCAT1,
-                vec![Operand::Imm(
-                    i32::try_from(parts.len()).expect("array-key part count fits in i32"),
-                )],
-            );
+            if parts.len() > 1 {
+                self.emit(
+                    Op::STR_CONCAT1,
+                    vec![Operand::Imm(
+                        i32::try_from(parts.len()).expect("array-key part count fits in i32"),
+                    )],
+                );
+            }
         } else if has_unescaped_subst(elem) {
             // A live `$` / `[` the template parser left whole (`a([f])`): only
             // the VM’s runtime word substitution can resolve it, so this is the
@@ -729,9 +738,9 @@ impl CodegenCtx<'_> {
 
     /// Push the `incr` target's name halves. A resolved name / array base is a
     /// finished literal and goes out verbatim (see
-    /// [`push_var_ref`](CodegenCtx::push_var_ref)); an element key keeps the
-    /// substituting `push_lit` path until `key_is_literal` says it is finished
-    /// too.
+    /// [`push_var_ref`](CodegenCtx::push_var_ref)); an element key is built by
+    /// [`push_array_key`](CodegenCtx::push_array_key) unless `key_is_literal`
+    /// says it is finished too.
     fn push_incr_target(&mut self, name: &str, key_is_literal: bool) {
         match split_array_ref(name) {
             Some((base, elem)) => {
@@ -739,7 +748,7 @@ impl CodegenCtx<'_> {
                 if key_is_literal {
                     self.push_lit_exact(elem);
                 } else {
-                    self.push_lit(elem);
+                    self.push_array_key(elem);
                 }
             }
             None => self.push_lit_exact(name),

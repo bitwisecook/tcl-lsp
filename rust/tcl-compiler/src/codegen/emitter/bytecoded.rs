@@ -34,7 +34,7 @@ use crate::ir::CommandTokens;
 
 use super::super::Op;
 use super::super::Operand;
-use super::super::statements::{StoreTarget, has_unescaped_subst};
+use super::super::statements::StoreTarget;
 use super::super::values::{is_qualified, split_array_ref};
 use super::super::{CodegenCtx, SiteBinding};
 use super::super::{INDEX_END, bytecode_imm};
@@ -346,10 +346,7 @@ fn lset(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         for (i, word) in args.iter().enumerate() {
             ctx.emit_word_arg(i, word);
         }
-        ctx.emit(
-            Op::OVER,
-            vec![Operand::Imm(bytecode_imm(index_count + 1))],
-        );
+        ctx.emit(Op::OVER, vec![Operand::Imm(bytecode_imm(index_count + 1))]);
         ctx.emit(Op::LOAD_STK, vec![]);
         if index_count >= 2 {
             ctx.emit(
@@ -770,23 +767,11 @@ fn namespace_upvar_locals(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 
 // append / lappend
 
-/// The compiled local the name word `args[index]` refers to: a proc context, a
-/// plain (non-`::`-qualified) name, and a name known at compile time apart from
-/// an element's key. The name is the word's value, as
-/// [`CodegenCtx::store_target`] resolves it.
+/// The compiled local the name word `args[index]` refers to, as
+/// [`CodegenCtx::local_store_target`] resolves it.
 fn local_target(ctx: &CodegenCtx, index: usize, word: &str) -> Option<StoreTarget> {
     let braced = ctx.cmd_arg_braced.get(index).copied().unwrap_or(false);
-    if !ctx.compiles_locals() {
-        return None;
-    }
-    if !braced && has_unescaped_subst(word) {
-        let (base, _) = split_array_ref(word)?;
-        if has_unescaped_subst(base) {
-            return None;
-        }
-    }
-    let target = ctx.store_target(word, braced);
-    (!is_qualified(&target.name)).then_some(target)
+    ctx.local_store_target(word, braced)
 }
 
 /// The name of the compiled *scalar* `args[index]` refers to.

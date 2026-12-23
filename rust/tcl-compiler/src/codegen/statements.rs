@@ -292,6 +292,23 @@ impl CodegenCtx<'_> {
         }
     }
 
+    /// The compiled local a name word refers to: a context that compiles
+    /// locals, a plain (non-`::`-qualified) name, and a name known at compile
+    /// time apart from an element's key.
+    pub(super) fn local_store_target(&self, word: &str, braced: bool) -> Option<StoreTarget> {
+        if !self.compiles_locals() {
+            return None;
+        }
+        if !braced && has_unescaped_subst(word) {
+            let (base, _) = split_array_ref(word)?;
+            if has_unescaped_subst(base) {
+                return None;
+            }
+        }
+        let target = self.store_target(word, braced);
+        (!is_qualified(&target.name)).then_some(target)
+    }
+
     /// Emit `Statement::AssignConst` / `AssignValue` / `AssignExpr`
     /// / `Incr` / `ExprEval`.  Extracted from [`Self::emit_stmt`] to
     /// keep the dispatcher under threshold.
