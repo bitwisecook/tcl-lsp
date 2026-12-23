@@ -1123,9 +1123,14 @@ pub fn render_expr(node: &ExprNode) -> String {
             true_branch,
             false_branch,
         } => {
+            // `?:` groups to the right, so only a ternary condition needs its
+            // parentheses: the branches read the same with or without them.
+            let mut condition_text = render_expr(condition);
+            if matches!(**condition, ExprNode::Ternary { .. }) {
+                condition_text = format!("({condition_text})");
+            }
             format!(
-                "{} ? {} : {}",
-                render_expr(condition),
+                "{condition_text} ? {} : {}",
                 render_expr(true_branch),
                 render_expr(false_branch)
             )
@@ -1231,6 +1236,26 @@ mod tests {
             matches!(node, ExprNode::Binary { op: BinOp::Add, .. }),
             "top node must remain `+`, got {node:?}",
         );
+    }
+
+    /// #3301: `a ? b : c ? d : e` is `a ? b : (c ? d : e)`, so a ternary
+    /// condition keeps its parentheses and the branches need none.
+    #[test]
+    fn ternary_condition_of_a_ternary_is_parenthesised() {
+        use crate::expr::parser::parse_expr;
+        for (source, want) in [
+            ("($a ? $b : $c) ? $d : $e", "($a ? $b : $c) ? $d : $e"),
+            ("$a ? $b : ($c ? $d : $e)", "$a ? $b : $c ? $d : $e"),
+            ("$a ? ($b ? $c : $d) : $e", "$a ? $b ? $c : $d : $e"),
+            (
+                "(($a ? $b : $c) ? $d : $e) ? $f : $g",
+                "(($a ? $b : $c) ? $d : $e) ? $f : $g",
+            ),
+        ] {
+            let once = render_expr(&parse_expr(source, None));
+            assert_eq!(once, want, "{source}");
+            assert_eq!(render_expr(&parse_expr(&once, None)), once, "{source}");
+        }
     }
 
     #[test]

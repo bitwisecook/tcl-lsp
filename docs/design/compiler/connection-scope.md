@@ -22,7 +22,10 @@ when HTTP_REQUEST    { incr count; log ... $conn_start }
 
 For each event, walk SSA blocks and record:
 - `defs`: variables definitely assigned (any SSA version > 0)
-- `uses_before_def`: variables read at version 0 (no preceding assignment)
+- `uses_before_def`: variables some path reads before the handler writes them: a
+  read of version 0, or of a version whose phis reach version 0, as at the head
+  of `while {$n < 3} {incr n}`. The reads come from the def-use chains, so one in
+  a condition, or in a `[…]` inside it, counts as one in a statement does
 - `unsets`: variables explicitly unset
 
 When an iRule defines multiple `when` blocks for the same event (possibly
