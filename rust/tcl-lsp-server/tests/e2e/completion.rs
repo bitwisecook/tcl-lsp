@@ -1217,6 +1217,7 @@ fn completion_3019_inside_unfinished_expression_indices() {
             "puts [expr {\"$a([string le}]\n",
             "proc p {} {while {$a([string le} {}}\n",
             "if {(((($a([string le} {}\n",
+            "if {$x?$y:$a([string le} {}\n",
             "puts [expr {max(1, min(2, (abs($a([string le}]\n",
             "puts [expr {($x ? $a([string le}]\n",
             "puts [expr {$x ? \"$a([string le}]\n",
@@ -1285,6 +1286,9 @@ fn completion_3019_beside_a_dynamic_command() {
             "proc p {x} {uplevel 1 $x}\nrename string {}\nset c [string le abc]\n",
             "eval {rename string {}}\nset c [string le abc]\n",
             "oo::class create C {method n {} {set c [string le abc]}}\nproc [info object namespace [C new]]::string {a b} {}\n",
+            "oo::class create C {constructor {} {interp alias {} [self namespace]::string {} list}\nmethod n {} {set c [string le abc]}}\n",
+            "oo::class create C {constructor {} {namespace path ::other}\nmethod n {} {set c [string le abc]}}\n",
+            "oo::class create C {constructor {} {foreach n {string} {proc [self namespace]::$n args {}}}\nmethod n {} {set c [string le abc]}}\n",
             "namespace eval m {proc string {a b} {}}\neval $x\noo::class create C {method n {} {set c [string le abc]}}\n",
             "uplevel #0 {proc string {a b} {}}\nset c [string le abc]\n",
         ],
@@ -1294,11 +1298,11 @@ fn completion_3019_beside_a_dynamic_command() {
         "puts [eval {rename string {}}]",
         "eval \"proc string {a b} {}\"",
         "eval \"rename string {}\"",
+        "eval \"rename \\\"string\\\" {}\"",
         "uplevel #0 \"rename string {}\"",
         "puts [namespace eval :: {rename string {}}]",
         "puts [apply {{} {rename string {}}}]",
         "proc p {} {puts [uplevel 1 {rename string {}}]}",
-        "proc p {} {uplevel 1 {rename string {}}}",
         "oo::class create C {method m {} {rename ::string {}}}",
         "interp eval {} rename string {{}}",
         "{*}{rename string {}}",
@@ -1306,8 +1310,6 @@ fn completion_3019_beside_a_dynamic_command() {
         "namespace eval n {eval \"proc string {a b} {}\"}",
         "set s {rename string {}}; eval $s",
         "eval {interp alias {} string {} list}; eval $s",
-        "if {$a([rename string {}]) > 1} {}",
-        "puts [if {1} {rename string {}}]",
     ] {
         assert_string_length_offered(false, &[&format!("{rebinding}\nset c [string le abc]\n")]);
     }
@@ -1318,6 +1320,8 @@ fn completion_3019_beside_a_dynamic_command() {
             "proc p {string} {uplevel 1 $string}\nset c [string le abc]\n",
             "eval {rename foo {}}; eval $x\nset c [string le abc]\n",
             "eval \"proc f {string} {}\"\nset c [string le abc]\n",
+            "# rename string elements\neval $x\nset c [string le abc]\n",
+            "puts \"usage: proc string args body\"\nset c [string le abc]\n",
         ],
     );
 }

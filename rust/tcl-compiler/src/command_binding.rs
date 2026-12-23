@@ -6291,83 +6291,107 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     }
 }
 
-/// The final name segments of the commands that text anywhere in `source`
-/// would rebind if it ran as a script: in a bracket, a quoted script or a
-/// value that is evaluated later.
+/// What the text of a file would rebind if it ran, wherever it is written:
+/// in a bracket, a quoted script or a value that is evaluated later.
+#[derive(Debug, Default)]
+pub struct WrittenRebindings {
+    /// The final name segments of the commands it names.
+    pub names: std::collections::HashSet<String>,
+    /// Some name is computed, or some namespace's command lookup is changed.
+    pub unnamed: bool,
+}
+
+/// The [`WrittenRebindings`] of `source`.
 ///
 /// [`ModuleCommandMutations`] names only the subjects of the code it can place
 /// and otherwise widens to every name. This is the evidence for a consumer
 /// that must not widen so far, yet must respect a rebinding the file spells
 /// out. It does not ask whether the text runs, or where.
 #[must_use]
-pub fn written_rebindings(
-    source: &str,
-    registry: &CommandRegistry,
-) -> std::collections::HashSet<String> {
+pub fn written_rebindings(source: &str, registry: &CommandRegistry) -> WrittenRebindings {
     let mut script = String::new();
     let mut seen = std::collections::HashSet::new();
-    let separates = |c: char| c.is_whitespace() || matches!(c, ';' | '{' | '}' | '"' | '[' | ']');
-    let mut start = 0;
-    for word in source.split(separates) {
-        let at = start;
-        start += word.len()
-            + source[at + word.len()..]
-                .chars()
-                .next()
-                .map_or(0, char::len_utf8);
-        if registry.get(word).is_none() {
+    for line in source.split_inclusive('\n') {
+        if line.trim_start().starts_with('#') {
             continue;
         }
-        let command = written_command(&source[at..]);
-        if seen.contains(&command) {
-            continue;
+        let from = line.as_ptr() as usize - source.as_ptr() as usize;
+        let separates =
+            |c: char| c.is_whitespace() || matches!(c, ';' | '{' | '}' | '"' | '[' | ']');
+        for word in line.split(separates) {
+            if registry.get(word).is_none() {
+                continue;
+            }
+            let at = from + (word.as_ptr() as usize - line.as_ptr() as usize);
+            let command = written_command(&source[at..]);
+            if !seen.contains(&command) && rebinds_commands(word, &command, registry) {
+                script.push_str(&command);
+                script.push('\n');
+            }
+            seen.insert(command);
         }
-        let arguments: Vec<&str> = command.split_whitespace().skip(1).collect();
-        let rebinds = registry
-            .resolve_invocation(word, &arguments, registry.own_surface_query())
-            .is_some_and(|invocation| {
-                invocation.state_transitions().facts().iter().any(|fact| {
-                    matches!(
-                        fact.transition,
-                        StateTransition::CommandBinding(_) | StateTransition::Namespace(_)
-                    )
-                })
-            });
-        if rebinds {
-            script.push_str(&command);
-            script.push('\n');
-        }
-        seen.insert(command);
     }
     if script.is_empty() {
-        return std::collections::HashSet::new();
+        return WrittenRebindings::default();
     }
     let module = lower_recovered_procedure_body(&script, "::", registry);
     let mutations = scan_module_command_mutations(&module, registry);
-    mutations
-        .names
-        .iter()
-        .chain(&mutations.rebound)
-        .map(|name| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned())
-        .collect()
+    WrittenRebindings {
+        names: mutations
+            .names
+            .iter()
+            .chain(&mutations.rebound)
+            .map(|name| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned())
+            .collect(),
+        unnamed: mutations.has_unnameable_rebinding_subject()
+            || !mutations.opaque_namespaces.is_empty(),
+    }
+}
+
+fn rebinds_commands(head: &str, command: &str, registry: &CommandRegistry) -> bool {
+    // At least as many as the command has: a word may hold spaces.
+    let arguments: Vec<&str> = command.split_whitespace().skip(1).collect();
+    let too_few = registry
+        .get(head)
+        .is_some_and(|spec| arguments.len() < usize::from(registry.release_arity(spec).min));
+    if too_few {
+        return false;
+    }
+    registry
+        .resolve_invocation(head, &arguments, registry.own_surface_query())
+        .is_some_and(|invocation| {
+            invocation.state_transitions().facts().iter().any(|fact| {
+                matches!(
+                    fact.transition,
+                    StateTransition::CommandBinding(_) | StateTransition::Namespace(_)
+                )
+            })
+        })
 }
 
 /// The command written at the start of `text`, up to the end of its line or
 /// of the script around it, with whatever it leaves open closed. A command
-/// names what it rebinds early, so a long line is not read to its end.
+/// names what it rebinds early, so a long line is not read to its end. A
+/// braced word that holds code is emptied: its commands are read on their own.
 fn written_command(text: &str) -> String {
     const LONGEST: usize = 256;
     let mut command = String::new();
     let mut open: Vec<char> = Vec::new();
+    let mut braced = 0;
     let mut chars = text.chars().take(LONGEST);
     while let Some(c) = chars.next() {
         match c {
             '\\' => match chars.next() {
                 Some('\n') | None => command.push(' '),
+                // Only a quote once the string around it is a script.
+                Some('"') => {}
                 Some(escaped) => command.extend(['\\', escaped]),
             },
             '\n' => break,
             '{' | '[' => {
+                if open.is_empty() {
+                    braced = command.len();
+                }
                 open.push(if c == '{' { '}' } else { ']' });
                 command.push(c);
             }
@@ -6377,14 +6401,28 @@ fn written_command(text: &str) -> String {
             }
             '}' | ']' | '"' if open.last() == Some(&c) => {
                 open.pop();
+                if c == '}' && open.is_empty() {
+                    empty_code(&mut command, braced);
+                }
                 command.push(c);
             }
             ';' | '}' | ']' | '"' if open.is_empty() => break,
             _ => command.push(c),
         }
     }
+    if open.first() == Some(&'}') {
+        empty_code(&mut command, braced);
+        open.truncate(1);
+    }
     command.extend(open.iter().rev());
     command
+}
+
+/// Empty the braced word opened at `brace` when it holds code.
+fn empty_code(command: &mut String, brace: usize) {
+    if command[brace + 1..].contains(['$', '[', '{', ';']) {
+        command.truncate(brace + 1);
+    }
 }
 
 /// Whether `ir_module` may set the variable that changes how `registry`'s
@@ -6441,6 +6479,44 @@ mod tests {
         let reg = CommandRegistry::build_default();
         let cu = CompilationUnit::build_for(src, &reg, false);
         (cu, reg)
+    }
+
+    #[test]
+    fn a_rebinding_is_read_from_any_text_that_spells_it() {
+        for (source, names, unnamed) in [
+            ("puts [eval {rename string {}}]", &["string"][..], false),
+            ("eval \"rename \\\"string\\\" {}\"", &["string"], false),
+            ("eval \"proc ::n::string {a b} {}\"", &["string"], false),
+            ("set s {interp alias {} list {} foo}", &["list"], false),
+            (
+                "puts [eval [list rename string \\\n {}]]",
+                &["string"],
+                false,
+            ),
+            (
+                "puts \"caf\u{e9} [eval {rename string {}}]\"",
+                &["string"],
+                false,
+            ),
+            ("eval \"interp alias {} \\${n}::string {} foo\"", &[], true),
+            ("eval {namespace path ::other}", &[], true),
+            ("proc f {string} {rename $string {}}", &[], true),
+            ("oo::class create C {method m {} {eval $x}}", &[], false),
+            ("  # rename string {}\nset x \"a proc string\"", &[], false),
+            ("proc string", &[], false),
+            ("rename {string", &[], false),
+            ("", &[], false),
+        ] {
+            let written = written_rebindings(source, &analyse("").1);
+            for name in names {
+                assert!(written.names.contains(*name), "{source}: {written:?}");
+            }
+            assert!(
+                !names.is_empty() || !written.names.contains("string"),
+                "{source}: {written:?}"
+            );
+            assert_eq!(written.unnamed, unnamed, "{source}: {written:?}");
+        }
     }
 
     #[test]

@@ -4200,11 +4200,15 @@ fn accumulate_event_substitutions(
             .get(head)
             .is_some_and(tcl_registry::CommandSpec::runs_script_in_foreign_frame)
     };
+    // Text the binding scan could not place matters only where a computed
+    // command may run it.
     let written = std::cell::OnceCell::new();
+    let written = || {
+        written.get_or_init(|| tcl_compiler::command_binding::written_rebindings(text, registry))
+    };
     let written_elsewhere = |head: &str| {
-        written
-            .get_or_init(|| tcl_compiler::command_binding::written_rebindings(text, registry))
-            .contains(tcl_compiler::naming::key_tail(
+        !unit.command_mutations.trusts(head)
+            && written().names.contains(tcl_compiler::naming::key_tail(
                 &tcl_compiler::naming::qualify("::", head),
             ))
     };
@@ -4230,6 +4234,9 @@ fn accumulate_event_substitutions(
                 .and_then(|definition| definition.span)
                 .filter(|span| span.start() <= offset && offset < span.end());
             unplaced_from = span.filter(|_| guarded).map(tcl_lexer::Span::start);
+            if unplaced_from.is_some() && written().unnamed {
+                return false;
+            }
             if span.is_none()
                 || !*unchanged_oo_definition_namespaces.get_or_init(|| {
                     use tcl_registry::definer::TclOoDefinitionSide;

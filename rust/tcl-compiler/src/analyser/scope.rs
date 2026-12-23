@@ -2569,11 +2569,17 @@ fn expression_closers(text: &str) -> Option<String> {
                 while chars.next_if(|(next, _)| *next < end).is_some() {}
             }
             '$' => {
-                // A `::` in a name is not a ternary's colon.
-                while chars
-                    .next_if(|(_, next)| next.is_alphanumeric() || matches!(next, '_' | ':'))
-                    .is_some()
-                {}
+                // A `::` belongs to the name, a lone colon to a ternary.
+                let mut end = at + 1;
+                while let Some(next) = text[end..].chars().next() {
+                    end += match next {
+                        '_' => 1,
+                        ':' if text[end..].starts_with("::") => 2,
+                        _ if next.is_alphanumeric() => next.len_utf8(),
+                        _ => break,
+                    };
+                }
+                while chars.next_if(|(next, _)| *next < end).is_some() {}
             }
             '{' if !quoted => {
                 let mut depth = 1;
