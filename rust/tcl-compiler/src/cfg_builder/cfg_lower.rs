@@ -491,17 +491,7 @@ impl CfgBuilder<'_> {
         // exits remain sound); `loop_nodes` + the init exit versions are
         // unchanged, so the solver enumerates the loop from the same state.
         let rotate = self.faithful_exceptions && self.for_runs_at_least_once(stmt);
-        // A `break` of the step ends this loop; a `continue` belongs to the
-        // loop around it. The code generator resolves that one itself, so its
-        // loop keeps to its own blocks.
-        let outer_continue = self
-            .loop_stack
-            .last()
-            .filter(|_| self.faithful_exceptions)
-            .and_then(|(_, continue_target)| continue_target.clone());
-        self.loop_stack.push((end_block.clone(), outer_continue));
-        let step_tail = self.lower_body(owner.as_ref(), next, &step_block);
-        self.loop_stack.pop();
+        let step_tail = self.lower_for_step(owner.as_ref(), next, &step_block, &end_block);
         let rotated = rotate && step_tail.is_some();
         self.condition_owners.insert(
             *condition_span,
@@ -547,6 +537,27 @@ impl CfgBuilder<'_> {
         );
 
         Some(end_block)
+    }
+
+    /// Lower the step script of a `for`. A `break` there ends this loop; a
+    /// `continue` belongs to the loop around it. The code generator resolves
+    /// that one itself, so its loop keeps to its own blocks.
+    fn lower_for_step(
+        &mut self,
+        owner: Option<&crate::ir::CommandBindingSite>,
+        next: &crate::ir::Script,
+        step_block: &str,
+        end_block: &str,
+    ) -> Option<String> {
+        let outer_continue = self
+            .loop_stack
+            .last()
+            .filter(|_| self.faithful_exceptions)
+            .and_then(|(_, continue_target)| continue_target.clone());
+        self.loop_stack.push((end_block.to_owned(), outer_continue));
+        let tail = self.lower_body(owner, next, step_block);
+        self.loop_stack.pop();
+        tail
     }
 
     /// Record the loop `stmt`, which starts in `block_name` and leaves to

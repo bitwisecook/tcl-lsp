@@ -793,19 +793,9 @@ impl CodegenCtx<'_> {
         if !self.is_proc {
             return false;
         }
-        // The body must be a straight-line sequence of simple commands.
-        let body_ir = self.lower_inline_body(body_text);
-        if !body_ir.procedures.is_empty()
-            || !body_ir.methods.is_empty()
-            || !is_straight_line_body(&body_ir.top_level, self.registry)
-        {
-            // As `emit_dict_map`.
-            for name in &vnames {
-                self.intern_compiled_local(name);
-            }
-            self.intern_script_locals(body_text);
+        let Some(body_ir) = self.inline_dict_body(&vnames, body_text) else {
             return false;
-        }
+        };
 
         // Slot allocation mirrors C Tcl's `TclCompileDictForCmd`: the two loop
         // variables, then a spare temp, then the body's locals, and finally the
@@ -902,6 +892,61 @@ impl CodegenCtx<'_> {
         true
     }
 
+    /// The body of a `dict for` or `dict map` as straight-line commands to emit
+    /// inline. Any other body is `None`; its loop variables and the variables
+    /// it names are compiled locals all the same (`CompileDictEachCmd` compiles
+    /// any body).
+    fn inline_dict_body(
+        &mut self,
+        variables: &[String; 2],
+        body_text: &str,
+    ) -> Option<crate::ir::Module> {
+        let body = self.lower_inline_body(body_text);
+        if body.procedures.is_empty()
+            && body.methods.is_empty()
+            && is_straight_line_body(&body.top_level, self.registry)
+        {
+            return Some(body);
+        }
+        for name in variables {
+            self.intern_compiled_local(name);
+        }
+        self.intern_script_locals(body_text);
+        None
+    }
+
+    /// Emit the body of a `dict map` and store its value under the key held by
+    /// the local `key`. The last statement's trailing `pop` is taken off so
+    /// that its value stays on the stack; `None` when it left no `pop`.
+    fn emit_dict_map_body(
+        &mut self,
+        targets: InlineLoop,
+        statements: &[Statement],
+        key: (i32, &str),
+        result_name: &str,
+    ) -> Option<usize> {
+        self.in_inline_loop(targets, |ctx| {
+            let mut ugi = false;
+            for stmt in statements {
+                ctx.emit_stmt(stmt, &mut ugi);
+            }
+            if ctx.instructions.last().map(|i| i.op) != Some(Op::POP) {
+                return None;
+            }
+            ctx.instructions.pop();
+            ctx.emit_comment(Op::LOAD_SCALAR1, vec![Operand::Imm(key.0)], key.1);
+            ctx.emit(Op::OVER, vec![Operand::Imm(1)]);
+            let dict_set_idx = ctx.emit_comment(
+                Op::DICT_SET,
+                vec![Operand::Imm(1), Operand::Imm(0)],
+                result_name,
+            );
+            ctx.emit(Op::POP, vec![]);
+            ctx.emit(Op::POP, vec![]);
+            Some(dict_set_idx)
+        })
+    }
+
     /// Emit a compiled `dict map {k v} DICT { body }` inline, matching C Tcl:
     /// like `dict for` but accumulating each iteration's body result into a new
     /// dictionary (`dictSet result[k] = body-result`) which becomes the value.
@@ -917,20 +962,12 @@ impl CodegenCtx<'_> {
         if !self.is_proc {
             return false;
         }
-        let body_ir = self.lower_inline_body(body_text);
-        if !body_ir.procedures.is_empty()
-            || !body_ir.methods.is_empty()
-            || body_ir.top_level.statements.is_empty()
-            || !is_straight_line_body(&body_ir.top_level, self.registry)
-        {
-            // `CompileDictEachCmd` compiles any body, its loop variables
-            // locals of the procedure all the same.
-            for name in &vnames {
-                self.intern_compiled_local(name);
-            }
-            self.intern_script_locals(body_text);
+        let Some(body_ir) = self
+            .inline_dict_body(&vnames, body_text)
+            .filter(|body| !body.top_level.statements.is_empty())
+        else {
             return false;
-        }
+        };
 
         // Slots: the result accumulator and iterator temps are allocated after
         // the loop vars and the body's locals (interned during body emission),
@@ -979,36 +1016,18 @@ impl CodegenCtx<'_> {
         self.emit(Op::POP, vec![]);
         self.emit_comment(Op::STORE_SCALAR1, vec![Operand::Imm(v_slot)], &vnames[1]);
         self.emit(Op::POP, vec![]);
-        // Emit the body; strip the final statement's trailing `pop` so its
-        // result (the mapped value) stays on the stack. If the last statement
-        // left no `pop`, bail out — an unusual body shape we don't model.
         let targets = InlineLoop {
             body: self.fresh_label("dict_map_body"),
             next: self.fresh_label("dict_map_next"),
             exit: self.fresh_label("dict_map_break"),
         };
         let break_lbl = targets.exit.clone();
-        let dict_set_idx = self.in_inline_loop(targets, |ctx| {
-            let mut ugi = false;
-            for stmt in &body_ir.top_level.statements {
-                ctx.emit_stmt(stmt, &mut ugi);
-            }
-            if ctx.instructions.last().map(|i| i.op) != Some(Op::POP) {
-                return None;
-            }
-            ctx.instructions.pop();
-            // Accumulate: result[key] = mapped value.
-            ctx.emit_comment(Op::LOAD_SCALAR1, vec![Operand::Imm(k_slot)], &vnames[0]);
-            ctx.emit(Op::OVER, vec![Operand::Imm(1)]);
-            let dict_set_idx = ctx.emit_comment(
-                Op::DICT_SET,
-                vec![Operand::Imm(1), Operand::Imm(0)],
-                &result_name,
-            );
-            ctx.emit(Op::POP, vec![]);
-            ctx.emit(Op::POP, vec![]);
-            Some(dict_set_idx)
-        });
+        let dict_set_idx = self.emit_dict_map_body(
+            targets,
+            &body_ir.top_level.statements,
+            (k_slot, &vnames[0]),
+            &result_name,
+        );
         let Some(dict_set_idx) = dict_set_idx else {
             self.instructions.truncate(insns_mark);
             self.inline_loops.truncate(loops_mark);
@@ -1548,10 +1567,7 @@ impl CodegenCtx<'_> {
         let options = &args[..args.len() & !1];
         let mut code = None;
         let mut level = None;
-        for pair in options.chunks_exact(2) {
-            let [(option, option_braced), (value, value_braced)] = pair else {
-                return None;
-            };
+        for [(option, option_braced), (value, value_braced)] in options.as_chunks::<2>().0 {
             let literal = |text: &str, braced: bool| {
                 braced || !(text.contains('\\') || tcl_syntax::naming::is_dynamic_word(text))
             };

@@ -1820,6 +1820,30 @@ impl CodegenCtx<'_> {
         );
     }
 
+    /// The one-word `set` as a load (`TclCompileSetCmd`), for a name known at
+    /// compile time.
+    fn try_inline_set_load(&mut self, args: &[(String, bool)]) -> bool {
+        let [(name, braced)] = args else {
+            return false;
+        };
+        if self.in_direct_command()
+            || name.contains('\\')
+            || tcl_syntax::naming::word_is_dynamic(name, *braced)
+        {
+            return false;
+        }
+        if has_unescaped_subst(name) {
+            let Some(target) = self.local_store_target(name, *braced) else {
+                return false;
+            };
+            self.load_target(&target);
+        } else {
+            self.load_var(name);
+        }
+        self.used_inline_cmd_subst = true;
+        true
+    }
+
     fn emit_inline_cmd_subst_with_tokens_unstamped(
         &mut self,
         text: &str,
@@ -1865,25 +1889,7 @@ impl CodegenCtx<'_> {
             Some((InlineCodegenHookId::InfoExists, _)) if args.len() == 2 => {
                 self.emit_inline_info_exists(args);
             }
-            Some((InlineCodegenHookId::Set, _))
-                if let [(name, true)] = args
-                    && !self.in_direct_command()
-                    && has_unescaped_subst(name)
-                    && let Some(target) = self.local_store_target(name, true) =>
-            {
-                self.used_inline_cmd_subst = true;
-                self.load_target(&target);
-            }
-            Some((InlineCodegenHookId::Set, _))
-                if matches!(args, [(name, braced)]
-                    if !self.in_direct_command()
-                        && !tcl_syntax::naming::word_is_dynamic(name, *braced)
-                        && !name.contains(['\\', '$', '['])) =>
-            {
-                // `TclCompileSetCmd`: the one-word form is a load.
-                self.used_inline_cmd_subst = true;
-                self.load_var(&args[0].0);
-            }
+            Some((InlineCodegenHookId::Set, _)) if self.try_inline_set_load(args) => {}
             Some((InlineCodegenHookId::String, binding)) if args.len() >= 2 => {
                 if let Some(canonical) = self.canonical_subcommand_args(cmd, args) {
                     self.emit_inline_string(cmd, &binding, &canonical);
