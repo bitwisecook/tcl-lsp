@@ -243,3 +243,26 @@ fn a_loop_for_a_recursion_needs_no_frame_of_each_call() {
         ],
     );
 }
+
+/// #3339: a `switch` is replaced by the body Tcl would run. A quoted clause
+/// list with an escape is not that text, and an array element is a value, not
+/// its spelling.
+#[test]
+fn a_switch_is_selected_by_what_it_reads() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc p {} {set long 1; switch a \"a {puts \\$long}\"}\np\n",
+                "1\n",
+                "switch a",
+            ),
+            (
+                "proc p {name} {set kind(q) 0; switch -exact -- $kind($name) \
+                 {0 {puts zero} default {puts d}}}\np q\n",
+                "zero\n",
+                "switch -exact",
+            ),
+        ],
+    );
+}
