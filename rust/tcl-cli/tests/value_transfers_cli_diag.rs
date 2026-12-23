@@ -2333,6 +2333,13 @@ fn w210_a_bracketed_script_runs_with_its_command_3144() {
         ("TC c 1; expr {1 ? 5 : [TC c [info exists ::x]]}", true),
         // Whether the bracket runs rests on the rest of the expression.
         ("TC c 1; expr {[info exists ::x] || [TC c 0]}", false),
+        // Braces and quotes around a command's name are not part of it.
+        (
+            "TC c [info exists x]; {::tcltest::testConstraint} c 1",
+            true,
+        ),
+        ("set y [info exists x]; \"set\" y 1; TC c $y", true),
+        ("{::tcltest::testConstraint} c [info exists x]", false),
         ("TC c [expr {1 || [info exists x]}]", true),
         ("TC c [expr {0 || [info exists x]}]", false),
         (

@@ -404,6 +404,21 @@ impl<'a> Guards<'a> {
             .trim_end_matches(|c: char| c.is_whitespace() || c == '\\')
     }
 
+    /// The commands of the script `text`, which starts at `start`, each under
+    /// the name Tcl reads its first word as.
+    fn commands(&self, text: &str, start: u32) -> Vec<SegmentedCommand> {
+        let config = self.analyser.lexer_config();
+        let mut commands = segment_commands_with_offset_and_config(text, start, config);
+        for command in &mut commands {
+            if !command.texts.is_empty()
+                && let (Cow::Owned(name), true) = self.name_word(command, 0)
+            {
+                command.texts[0] = name;
+            }
+        }
+        commands
+    }
+
     /// The name word `index` of `command` spells, and whether it is literal:
     /// one that nothing is substituted in.
     fn name_word<'t>(&self, command: &'t SegmentedCommand, index: usize) -> (Cow<'t, str>, bool) {
@@ -671,7 +686,7 @@ impl<'a> Guards<'a> {
         if let Some(script) = value
             .strip_prefix('[')
             .and_then(|text| text.strip_suffix(']'))
-            && let [command] = segment_commands_with_offset_and_config(script, 0, config).as_slice()
+            && let [command] = self.commands(script, 0).as_slice()
             && let [head, body] = command.texts.as_slice()
             && self
                 .registry
@@ -879,11 +894,10 @@ impl<'a> Guards<'a> {
     /// and the command itself.
     fn operands(&self, id: usize) -> Option<(SegmentedCommand, Vec<usize>)> {
         let definer = &self.index().definers[id];
-        let config = self.analyser.lexer_config();
-        let command =
-            segment_commands_with_offset_and_config(self.slice(definer.command), 0, config)
-                .into_iter()
-                .next()?;
+        let command = self
+            .commands(self.slice(definer.command), 0)
+            .into_iter()
+            .next()?;
         let head = command.texts.first()?;
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
         let mut others = self
@@ -1174,9 +1188,8 @@ impl<'a> Guards<'a> {
         if let Some(uses) = self.cache.uses.borrow().get(&(command.start(), skip)) {
             return Rc::clone(uses);
         }
-        let config = self.analyser.lexer_config();
         let mut found = Uses::default();
-        for words in segment_commands_with_offset_and_config(self.slice(command), 0, config) {
+        for words in self.commands(self.slice(command), 0) {
             self.command_uses(
                 &words,
                 Some(skip),
@@ -1539,8 +1552,7 @@ impl<'a> Guards<'a> {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             return;
         }
-        let config = self.analyser.lexer_config();
-        for command in segment_commands_with_offset_and_config(script, 0, config) {
+        for command in self.commands(script, 0) {
             self.command_uses(&command, None, namespace, at, depth, uses);
         }
     }
@@ -1699,15 +1711,14 @@ impl<'a> Guards<'a> {
         let Some(text) = self.analyser.source.get(script.as_range()) else {
             return;
         };
-        let config = self.analyser.lexer_config();
-        let commands = segment_commands_with_offset_and_config(text, script.start(), config);
+        let commands = self.commands(text, script.start());
         for (place, command) in commands.into_iter().enumerate() {
             let end = command.span.end().min(script.end());
             let words = word_spans(&command, end);
             let [head, args @ ..] = words.as_slice() else {
                 continue;
             };
-            let spelled = self.slice(*head);
+            let spelled = command.texts[0].as_str();
             let spec = self.builtin(spelled, head.start());
             let texts: Vec<&str> = command.args().iter().map(String::as_str).collect();
             let command_span = Span::new(head.start(), end);
