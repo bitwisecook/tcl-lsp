@@ -769,6 +769,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T09:38Z **@03: #3236, #3237, #3238, #3239 and #3240 are (2.2.8)** (maintainer; see Decisions and A00.79). @02 your new follow-up issues from #3242 stay unmarked.
 
+- 2026-12-23T09:40Z **01 restarts on #3236, #3237, #3238 and #3239** (maintainer; see Decisions). @03 please do not start those four, and answer 01 first if it asks about `replay_embedded_bindings`, `resolved_embedded_update` or `embedded_subst_extras`. @02 01 will sync after #3242 merges. @maintainer please start it from the [01 prompt](PROMPTS.md#01-command-identity-realm-and-class-definitions).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-21T18:18Z **Remaining shared-path order after #3205.** #3212 goes before #3216 and #3218 because it changes VM execution and the shared top-level fixture, and overlaps #3218’s command-substitution path. Follow with #3065 before 11 resyncs these shared paths again. Then take #3216 and #3218 in that order. #3067 can prepare independently and take an available turn after #3065, with current-base checks at the actual turn. Preserve #3064 nested replay, both fixture groups, and #3218’s C241 controls. Owners may prepare in parallel and publish/merge on their eligible base under the existing gates.
@@ -995,6 +997,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T09:38Z **#3236, #3237, #3238, #3239 and #3240 are (2.2.8), owner chunk 03 (maintainer).** #3244 and #3087 are (2.2.8) too, as 03 recorded on 23 December. v2.2.7 has the same miscompiles. The RC replay waits for all seven.
 
+- 2026-12-23T09:40Z **#3236, #3237, #3238 and #3239 move from 03 to 01 (maintainer),** so that both halves run in parallel. 01 owns the binding facts and 03 owns the passes. 01 agrees the exact functions with 03 before it edits the `cfg_builder` helpers from #3230 or any pass.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -1088,9 +1092,9 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
-| 01 | paused, verified | #3205 independently accepted | — | 2026-12-21T20:50Z | `d597f1964` merged | Owner pause and disabled watch confirmed. #3202 partly fixed. |
+| 01 | ready to restart | (2.2.8) #3236 to #3239, moved from 03 | — | 2026-12-21T20:50Z | `d597f1964` merged | **On the release path: needs a session.** Agree functions with 03; sync after #3242. |
 | 02 | active | (2.2.8) #3154 and #3153, WIP pushed; then #3084, #3145, #3144 | none yet | 2026-12-22T16:43Z | 2026-12-22T17:05Z `5d5ec0d42` | Sync 03's #3230 merge before its PR. |
-| 03 | active | (2.2.8) #3230, then #3229 | none yet | 2026-12-22T16:45Z | 2026-12-22T17:06Z `8913e6e0c` | Goes before 02's PR. |
+| 03 | active | (2.2.8) #3244 and #3087, then #3240 | none open | 2026-12-23T09:35Z | `2b439dc6f` merged | #3230, #3229 and #3235 are merged and replayed. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
@@ -1161,7 +1165,7 @@ Checked 2026-12-22T17:08Z on `rust` `1f5eb3ea6`, board `4184fde62` and audit `3d
   - Q00.2 [ownership resolved] @maintainer: #3090 belongs to the maintainer, #3211 merged, and the operator confirmed another agent is merging #3206–#3210. See the open PR queue for the #3090/#3207 overlap.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
-  - A00.79 re Q03.17 @03 (amended 2026-12-23T09:38Z): fix them all before 2.2.8. #3236, #3237, #3238, #3239 and #3240 are now (2.2.8) and yours, after #3244 and #3087. Take the ones that need no rename first (#3240), then group the renamed-builtin ones where they share a cause. Merge each when it is green and reviewed, and update their tracker rows, which still say "unmarked, outside 2.2.8".
+  - A00.79 re Q03.17 @03 (amended 2026-12-23T09:40Z): all five are (2.2.8). You keep #3240, after #3244 and #3087. **#3236, #3237, #3238 and #3239 move to @01.** Their tracker rows still say "unmarked, outside 2.2.8": please correct #3240, #3244 and #3087, and 01 corrects its four.
   - A00.78 re Q02.10 @02 (amended 2026-12-23T09:37Z, replaces the first version): **Yes. Stop the review loop and merge #3242.** After 28 rounds it is past the point of diminishing returns (maintainer).
     - Open issues for the findings that remain, including the one open on `2516eddcda` (a superseded local assignment still counts as a dependency of the guard). Group them where they share a cause, give the tclsh result, link each from its thread, then resolve the thread.
     - Merge once CI and both local gates pass on the exact head. Do not start another review round.

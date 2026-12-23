@@ -199,30 +199,31 @@ Rules
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-Context
-- The codex audit session's candidates are pushed. Continue from them and do not redo them:
-  - #2065: `codex/audit-2065-qualified-realm`, head `008cf8eb0`. Its fresh replay and both gates were still running when it was pushed.
-  - #1956: `codex/audit-1956-clay-definer`, head `8a05a872e`, which contains candidate `da521072f`.
-  - #1655: `codex/audit-1655-clay-prefix`, head `8caae1b22`, which contains the focused regression at `b8534832a`.
-- Check the board for whether the codex session still holds them. If it does, ask it with `Q01.1 @all` before you push to those branches. If it has stopped, record that you are taking them over, merge `origin/rust` into each branch, and never rewrite their history.
+This is a restart. The chunk's original release issues, #2065, #973, #1956, #1655, #2914 and #2143, and the later ones in section 01, are finished or handed on: do not redo them, but keep their regressions passing. Read section 01's handoff on the board first. You take over the section from a paused Codex Cloud session.
 
-Scope (in order)
-1. (2.2.8) #2065 (C243, C244): resolve qualified procedures and globally installed bare aliases in the shared realm. Finish `008cf8eb0`: replay, gates, PR, merge and post-merge replay. Evidence: `notes/2065/README.md`.
-2. (2.2.8) #973 (C245): settled LSP keeps a deleted rename target visible. Retire deleted rename targets from settled editor diagnostics and navigation. The four index and editor regressions already fail at their expected assertions. Keep the chained-rename and local-deletion controls. Evidence: `notes/973/README.md`.
-3. (2.2.8) #1956: Tcllib class navigation. `da521072f` derives class definition handling from the registry grammar and name slot, and its fresh corpus and full checks are still due.
-4. (2.2.8) #1655 (C246): the factory prefix walk assumes return operands complete normally. Bound script evaluation is also open. It needs the #2065 resolver for the Clay shadow regression. Evidence: `notes/1956/README.md` and `notes/1655/README.md`.
-5. (2.2.8) #2914: W210 is lost with only a package load, or with only a local glob import. The local-procedure and builtin controls still warn. Evidence: `notes/2914/README.md`.
-6. (2.2.8) #2143: factory-made procedures need per-declaration source and binding-lifetime records. Hover and definition are missing, and W123 fires for the braced form. Evidence: `notes/release-2.2.8/2143/README.md`, draft at `notes/2143/group8/draft.diff`.
+Scope. All four are (2.2.8), moved from chunk 03 by the maintainer on 23 December. They are optimiser miscompiles in which a renamed or aliased builtin's variable reads and writes are missed. v2.2.7 has them too. Each issue has a repro and the results on the pinned Tcl releases.
+- #3237: O109 deletes the store before a direct call that reaches `incr` through two renames, or through an alias declared later.
+- #3239: `rename incr` onto another builtin's name keeps that builtin's variable roles.
+- #3236: a renamed `set`, `scan` or `regexp` in a command substitution is not seen as writing its variable.
+- #3238: O126 deletes the store read by a renamed `incr` whose variable name is computed.
 
-Notes
-- #1956 and #3039 need Tcllib 2.0. If the session-start hook failed to install it, record the cases as unverified. Do not install it by hand around a failed checksum.
+Work
+1. Reproduce all four on fresh `rust` with the pinned Tcl 8.4 to 9.1, and find which facts are missing before you change anything. Start from `command_binding.rs` (`resolved_embedded_head`, `observed_binding_is_the_builtin`), `cfg_builder/mod.rs` (`replay_embedded_bindings`, `resolved_embedded_update`, `embedded_subst_extras`) and `dynamic_names.rs`.
+2. Look for one shared fix: every consumer asks which builtin a written name reaches at that position, and takes the variable roles from that builtin. If the causes differ, use one PR per cause.
+3. Read what 03 did for #3230 (PR #3233) and #3229 (PR #3241), with `notes/3230/` and `notes/3229/` on the audit branch. Extend that mechanism; do not add a second one. Rerun its replay rows and require none to get worse.
+4. Compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl. Keep controls for the plain builtin spelling, a single rename, and a procedure that shadows the builtin.
+5. Rerun the W210 controls and compare the diagnostics on the corpus, because the same facts feed W210.
+
+Where the binding cannot be decided statically, the optimiser must leave the code alone.
+
+Problems and reviews: fix the problems you find, under the 23 December decisions. A defect outside your PR gets its own issue (after a duplicate search), an owner and its own PR. If a PR's review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds.
 
 Boundaries
-- You own `tcl-compiler` realm, HeadVerdict and the per-namespace command tables.
-- Chunk 02 reads HeadVerdict for tcltest (#2913, #2915). Chunks 06 and 07 use your command resolution. Chunk 03 needs the command-table entry proof for sourced code (C221).
-- Announce any API change under `Touching`, and answer those chunks first.
+- You own `tcl-compiler` realm, HeadVerdict, `command_binding.rs` and the per-namespace command tables.
+- Chunk 03 owns SSA def/use, liveness and the O102, O109, O125 and O126 passes. It is working on #3244 and #3087 in `optimiser/elimination.rs` and `optimiser/code_sinking.rs`, and on #3240. It wrote the `cfg_builder` helpers above. Agree the exact functions with @03 on the board before you edit those helpers or any pass.
+- Chunk 02's PR #3242 adds `names_rebinding_of` to `command_binding.rs` and a `callee_writes` record to `cfg_builder/mod.rs`. Sync after it merges, and list your functions under `Touching` so that 02 can check them.
 
-Done when every item is verified complete on merged `rust`, or deferred with the steward's agreement, with the evidence on its issue.
+Done when all four are merged, replayed from a clean build of merged `rust`, recorded and closed.
 ````
 
 ## 02 W210 existence and tcltest scripts
@@ -318,7 +319,8 @@ This is a restart. The chunk's original release issues are merged and closed: do
 Scope (in order). All are (2.2.8), marked by the maintainer on 23 December. Section 03 lists any branch already started: continue it and never rewrite it. Compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl.
 1. (2.2.8) #3244: O109 deletes a store that a `switch` arm reads by name, and the rest of #3087 (O125 past a write in a nested decision header).
 2. (2.2.8) #3240: O119 packs `set` statements into `foreach` and changes `incr` overflow on Tcl 8.4.
-3. (2.2.8) #3236, #3237, #3238 and #3239: renamed or aliased builtins whose variable reads and writes are missed. Look for a shared cause first.
+
+Chunk 01 has #3236, #3237, #3238 and #3239 (moved on 23 December). It extends your #3230 helpers in `cfg_builder/mod.rs`, so answer its questions first and tell it before you edit them.
 
 #3230, #3229 and #3235 are merged, replayed and closed.
 
