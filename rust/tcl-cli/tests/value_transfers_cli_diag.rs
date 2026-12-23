@@ -2353,38 +2353,6 @@ fn w210_a_bracketed_script_runs_with_its_command_3144() {
             true,
         ),
         ("TC c 1; expr {1 ? 5 : [TC c [info exists ::x]]}", true),
-        // Nothing after a command that never completes normally runs.
-        ("TC c 1; catch {return; TC c [info exists ::x]}", true),
-        (
-            "TC c 1; catch {set z [error e]; TC c [info exists ::x]}",
-            true,
-        ),
-        (
-            "TC c 0; catch {catch {error e}; TC c [info exists ::x]}",
-            false,
-        ),
-        (
-            "TC c 0; set o ok; catch {return -code $o; TC c [info exists ::x]}",
-            false,
-        ),
-        ("proc p {} {return 1; info exists ::x}; TC c [p]", true),
-        (
-            "TC c 1; catch {set z [error e][TC c [info exists ::x]]}",
-            true,
-        ),
-        (
-            "TC c 0; catch {set z [TC c [info exists ::x]][error e]}",
-            false,
-        ),
-        ("TC c [info exists ::x]; catch {TC c [error e]}", false),
-        // Words come before their command, and a name must be certain.
-        ("TC [format c [TC c 1]] [info exists ::x]", false),
-        ("TC c [info exists ::x]; TC [string map {c d} c] 1", false),
-        ("set n c; TC c [info exists ::x]; TC $n 1", true),
-        (
-            "switch -- a a {set z 1} default {set z 0}; TC c [info exists x]",
-            false,
-        ),
         ("TC c 1; foreach i {} {TC c [info exists x]}", true),
         ("TC c 1; foreach i {} j 1 {TC c [info exists x]}", false),
         // Whether the bracket runs rests on the rest of the expression.
@@ -2428,6 +2396,52 @@ fn w210_a_bracketed_script_runs_with_its_command_3144() {
             false,
         ),
         ("TC c [lindex [list [set y [info exists x]] $y] 1]", false),
+    ];
+    check_w210(&cases.map(|(setup, warns)| guarded_after(setup, warns)));
+}
+
+/// Nothing after a command that never completes normally runs.
+#[test]
+fn w210_guards_stop_where_their_script_does_3144() {
+    let cases = [
+        ("TC c 1; catch {return; TC c [info exists ::x]}", true),
+        (
+            "TC c 1; catch {set z [error e]; TC c [info exists ::x]}",
+            true,
+        ),
+        (
+            "TC c 0; catch {catch {error e}; TC c [info exists ::x]}",
+            false,
+        ),
+        (
+            "TC c 0; set o ok; catch {return -code $o; TC c [info exists ::x]}",
+            false,
+        ),
+        ("proc p {} {return 1; info exists ::x}; TC c [p]", true),
+        (
+            "TC c 1; catch {set z [error e][TC c [info exists ::x]]}",
+            true,
+        ),
+        (
+            "TC c 0; catch {set z [TC c [info exists ::x]][error e]}",
+            false,
+        ),
+        ("TC c [info exists ::x]; catch {TC c [error e]}", false),
+        ("TC c [catch {set z [error e][info exists ::x]}]", true),
+        ("TC c [catch {expr {[error e] + [info exists ::x]}}]", true),
+        (
+            "TC c 0; set y 0; catch {set z [set y [info exists ::x]][error e]}; TC c $y",
+            false,
+        ),
+        ("TC c 0; subst {[return 1][TC c [info exists ::x]]}", false),
+        // Words come before their command, and a name must be certain.
+        ("TC [format c [TC c 1]] [info exists ::x]", false),
+        ("TC c [info exists ::x]; TC [string map {c d} c] 1", false),
+        ("set n c; TC c [info exists ::x]; TC $n 1", true),
+        (
+            "switch -- a a {set z 1} default {set z 0}; TC c [info exists x]",
+            false,
+        ),
     ];
     check_w210(&cases.map(|(setup, warns)| guarded_after(setup, warns)));
 }

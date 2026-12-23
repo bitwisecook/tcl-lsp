@@ -1675,11 +1675,68 @@ impl<'a> Guards<'a> {
             return;
         }
         for command in self.commands(script, 0) {
+            // One stopped by a bracket gives no value: only what ran matters.
+            let brackets = self.brackets(&command, at);
+            if let Some(last) = self.stopping(&brackets, at, depth) {
+                for (script, _) in &brackets[..=last] {
+                    self.script_uses(script, namespace, at, depth + 1, uses);
+                }
+                break;
+            }
             self.command_uses(&command, None, namespace, at, depth, uses);
             if self.stops(&command, at, depth) {
                 break;
             }
         }
+    }
+
+    /// The bracketed scripts `command` may run before it does anything else, in
+    /// order, each with whether it is certain to if those before it complete:
+    /// those of its words, then of its first expression.
+    fn brackets(&self, command: &SegmentedCommand, at: u32) -> Vec<(String, bool)> {
+        let config = self.analyser.lexer_config();
+        let scripts = |text: &str| command_subst_texts_with_config(text, config).into_iter();
+        let mut brackets: Vec<_> = (0..command.texts.len())
+            .filter(|&index| command.texts[index].contains('[') && !is_braced(command, index))
+            .flat_map(|index| scripts(&command.texts[index]))
+            .map(|script| (script, true))
+            .collect();
+        let Some(head) = command.texts.first() else {
+            return brackets;
+        };
+        if !command.texts.iter().any(|text| text.contains('[')) || self.builtin(head, at).is_none()
+        {
+            return brackets;
+        }
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let expressions = self
+            .registry
+            .arg_indices_for_role(head, &args, ArgRole::Expr);
+        let first = expressions.first().filter(|&&index| {
+            is_braced(command, index + 1) && args.get(index).is_some_and(|text| text.contains('['))
+        });
+        if let Some(&index) = first {
+            let expr = crate::parse_expr_for_profile(args[index], self.registry.profile());
+            let operands = Operands::of(&expr, Reached::Always, self.registry);
+            for (operand, reached) in operands.found {
+                let text = match operand {
+                    _ if reached == Reached::Never => continue,
+                    ExprNode::Command { text, .. } => text,
+                    ExprNode::String { text, .. } => quoted_string_body(text).unwrap_or_default(),
+                    _ => continue,
+                };
+                let certain = reached == Reached::Always && !operands.too_deep;
+                brackets.extend(scripts(text).map(|script| (script, certain)));
+            }
+        }
+        brackets
+    }
+
+    /// The first of `brackets` that is certain to run and never completes.
+    fn stopping(&self, brackets: &[(String, bool)], at: u32, depth: u32) -> Option<usize> {
+        brackets
+            .iter()
+            .position(|(script, certain)| *certain && self.script_stops(script, at, depth + 1))
     }
 
     /// Whether nothing after `command` in its script runs: it, or a script it
@@ -1691,14 +1748,8 @@ impl<'a> Guards<'a> {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             return false;
         }
-        let config = self.analyser.lexer_config();
-        let brackets = (0..command.texts.len())
-            .filter(|&index| command.texts[index].contains('[') && !is_braced(command, index))
-            .flat_map(|index| command_subst_texts_with_config(&command.texts[index], config));
-        if brackets
-            .into_iter()
-            .any(|script| self.script_stops(&script, at, depth + 1))
-        {
+        let brackets = self.brackets(command, at);
+        if self.stopping(&brackets, at, depth).is_some() {
             return true;
         }
         let spec = self.builtin(head, at);
@@ -1706,22 +1757,6 @@ impl<'a> Guards<'a> {
             return false;
         }
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-        let first = self
-            .registry
-            .arg_indices_for_role(head, &args, ArgRole::Expr)
-            .into_iter()
-            .next()
-            .filter(|&index| is_braced(command, index + 1) && args[index].contains('['));
-        if let Some(index) = first {
-            let expr = crate::parse_expr_for_profile(args[index], self.registry.profile());
-            let operands = Operands::of(&expr, Reached::Always, self.registry).found;
-            if operands.into_iter().any(|(operand, reached)| {
-                matches!(operand, ExprNode::Command { text, .. }
-                    if reached == Reached::Always && self.script_stops(text, at, depth + 1))
-            }) {
-                return true;
-            }
-        }
         let words = segmented_command_arguments(command);
         let words = InvocationArguments::structured(&words);
         let completion = self
@@ -2060,8 +2095,17 @@ impl<'a> Guards<'a> {
     ) -> (Vec<(usize, Span, Option<Certain>)>, bool) {
         let at = words[0].start();
         let mut substituted = self.substitutions(spec, command, words);
-        let stop = substituted.iter().position(|&(_, script, runs)| {
-            runs == Certain::Eager && self.script_stops(self.slice(script), at, depth)
+        // In a template, `return` or `continue` ends only its own bracket.
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let template = spec.is_some_and(|_| {
+            let kinds = self
+                .registry
+                .substitutions_performed(&command.texts[0], &args);
+            kinds.is_some()
+        });
+        let stop = substituted.iter().position(|&(word, script, runs)| {
+            let ends = !(template && is_braced(command, word));
+            ends && runs == Certain::Eager && self.script_stops(self.slice(script), at, depth)
         });
         let mut parts = Vec::new();
         if let Some(stop) = stop {
