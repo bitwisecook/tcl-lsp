@@ -1,0 +1,55 @@
+# tclsh 9.0.5
+proc b01
+(0) push1 0
+(2) startCommand +14 1
+(11) push1 1
+(13) loadScalar1 %v0
+(15) add
+(16) invokeStk1 2
+(18) done
+proc b03
+(0) push1 0
+(2) startCommand +22 1
+(11) push1 1
+(13) push1 2
+(15) syntax +1 0
+(24) invokeStk1 2
+(26) done
+proc b04
+(0) loadScalar1 %v0
+(2) push1 0
+(4) mult
+(5) lappendScalar1 %v1
+(7) done
+proc b05
+(0) push1 0
+(2) loadScalar1 %v0
+(4) startCommand +14 1
+(13) loadScalar1 %v0
+(15) push1 1
+(17) sub
+(18) invokeStk1 3
+(20) done
+proc b07
+(0) loadScalar1 %v0
+(2) push1 0
+(4) add
+(5) storeScalar1 %v1
+(7) done
+proc b08
+(0) push1 0
+(2) startCommand +12 1
+(11) loadScalar1 %v0
+(13) tryCvtToNumeric
+(14) startCommand +14 1
+(23) loadScalar1 %v0
+(25) push1 1
+(27) add
+(28) invokeStk1 3
+(30) done
+proc b11
+(0) push1 0
+(2) push1 1
+(4) syntax +1 0
+(13) storeScalar1 %v0
+(15) done
