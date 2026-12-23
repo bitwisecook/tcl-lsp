@@ -1097,19 +1097,19 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-23T12:28Z on `rust` `5cba5d168`, board `fa6755044` and audit `7ce401fe5`. All checks on `rust` pass. 01, 02, 03, 08 and 11 are active. Q00.44 is with the maintainer.
+Checked 2026-12-23T12:49Z on `rust` `5cba5d168`, board `087664df4` and audit `7ce401fe5`. All checks on `rust` pass. 01, 02, 03, 08 and 11 are active. Q00.44 is with the maintainer.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
 | 01 | active | (2.2.8) #3237, #3239, #3236, #3238: candidate on `rust` `5cba5d168`, corpus rerun identical | none yet | 2026-12-23T12:25Z | `b8bd8594a` | PR next; then #3271 and #3272. |
-| 02 | active | (2.2.8) #3084; #3249 fixed on a branch, pending Q00.44 | #3269 `21d8e04ad`: 3 green, 18 to go, 0 threads | 2026-12-23T12:16Z | 2026-12-23T12:13Z `21d8e04ad` | Review finished. Merges when CI and local gates pass. |
-| 03 | active | (2.2.8) #3244 and #3087 in review; then #3240 | #3277 `def05a4ac`: 18 green, 11 to go, 0 threads | 2026-12-23T11:54Z | 2026-12-23T12:06Z `def05a4ac` | CI and review of #3277. |
+| 02 | active | (2.2.8) #3084; #3249 fixed on a branch, pending Q00.44 | #3269 `21d8e04ad`: all 32 green, 0 threads | 2026-12-23T12:16Z | 2026-12-23T12:13Z `21d8e04ad` | Merges when its local gates pass. |
+| 03 | active | (2.2.8) #3244 and #3087 in review; then #3240 | #3277 `def05a4ac`: 30 green, 1 to go, 0 threads | 2026-12-23T11:54Z | 2026-12-23T12:06Z `def05a4ac` | CI and review of #3277. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | #3017 with #3248; #3019 | #3245 `37b1b1693`, #3243 `b07313368`: all 32 green. #3234 `cc0a1ff6f`: 31 green, 1 queued | 2026-12-23T12:01Z | 2026-12-23T12:01Z `cc0a1ff6f` | Merges held until after 2.2.8. |
+| 08 | active | #3017 with #3248; #3019 | #3245 `34d4129a7`: `rust-check` failed, 15 to go. #3234 `cc0a1ff6f`, #3243 `b07313368`: all 32 green | 2026-12-23T12:01Z | 2026-12-23T12:39Z `34d4129a7` | Merges held until after 2.2.8. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
 | 11 | active | #2545, #3258 and #3247 pushed, in gates. Unmarked | none open | 2026-12-23T12:01Z | `e84a2cfad`, `3dc4d5092` (#3247) | Merges held until after 2.2.8. |
@@ -1126,8 +1126,8 @@ Checked 2026-12-23T12:28Z on `rust` `5cba5d168`, board `fa6755044` and audit `7c
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-23T12:28Z
-- Synced to rust at: `5cba5d168` (cycle board `fa6755044`, audit `7ce401fe5`; RC `033572f50`).
+- Last check-in: 2026-12-23T12:49Z
+- Synced to rust at: `5cba5d168` (cycle board `087664df4`, audit `7ce401fe5`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
