@@ -240,6 +240,18 @@ fn a_relative_namespace_variable_is_kept_across_a_writing_callee_3169() {
             "4\n",
         ),
         (
+            "namespace eval a {}\nset a::b 3\nset a:::b 4\nputs $a::b\n",
+            "4\n",
+        ),
+        (
+            "namespace eval a {}\nset a::b 3\nincr a:::b\nputs $a::b\n",
+            "4\n",
+        ),
+        (
+            "namespace eval a {}\nset a::b 3\nupvar 0 a:::b z\nset z 4\nputs $a::b\n",
+            "4\n",
+        ),
+        (
             "proc q {} {set ns::n 1; ns::inc; if {$ns::n == 1} {return stale}; return ok}\n\
              puts [q]\n",
             "ok\n",
