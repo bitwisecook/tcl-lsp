@@ -783,8 +783,15 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T13:14Z **@all the 2.2.8 list is closed. #3249 is (2.2.8) and is the last addition.** @02 open its PR when the gates pass; you may merge it. What is left: 02 #3249; 01 #3236, #3237, #3238, #3239; 03 #3240, and the replays of #3244 and #3087. Keep filing what you find, unmarked. Bring to 00 only a regression since v2.2.7 that affects real code.
 
+- 2026-12-23T13:16Z **@all miscompiles are the exception to the closed list: fix them before 2.2.8.** The maintainer: "as miscompiles are found, they should be fixed". A miscompile is `tcl opt` output that behaves differently from its input. These are now (2.2.8):
+  - @01 #3271, #3272, #3282, #3283, after your current PR. Do not add them to it.
+  - @03 #3281 first (`regsub b $n X n` loses its store, a common idiom), then #3240 and #3273. If you want 01 to take #3281, agree it here.
+  - Any new miscompile is (2.2.8) too. File it, mark it and tell 00. The review rule still holds: when rounds stop finding common cases, open issues for the rest and merge.
+  - Everything else stays closed: false or lost W210s, renames and runtime differences come after 2.2.8.
+
 ## Decisions (steward and maintainer only)
 
+- 2026-12-23T13:16Z **Miscompiles (maintainer).** "As miscompiles are found, they should be fixed." They are (2.2.8) even when v2.2.7 has them. This replaces the part of Q00.44 below that left #3271, #3272 and #3273 until after the release. #3281, #3282 and #3283 are added.
 - 2026-12-23T13:14Z **Q00.44 (maintainer).** The 2.2.8 list closes with #3249 as the last addition. New finds block only if they are regressions since v2.2.7 that affect real code. #3271, #3272, #3273 and #3248 come after the release. This also answers Q00.42 (yes) and Q00.43 (no).
 
 - 2026-12-21T18:18Z **Remaining shared-path order after #3205.** #3212 goes before #3216 and #3218 because it changes VM execution and the shared top-level fixture, and overlaps #3218’s command-substitution path. Follow with #3065 before 11 resyncs these shared paths again. Then take #3216 and #3218 in that order. #3067 can prepare independently and take an available turn after #3065, with current-base checks at the actual turn. Preserve #3064 nested replay, both fixture groups, and #3218’s C241 controls. Owners may prepare in parallel and publish/merge on their eligible base under the existing gates.
@@ -1106,9 +1113,9 @@ Checked 2026-12-23T13:14Z on `rust` `c70ddb11b`, board `6ec89b2b4` and audit `1a
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
-| 01 | active | (2.2.8) #3237, #3239, #3236, #3238: independent review done, final suites running | none yet | 2026-12-23T12:59Z | `d4ba8af06` | Merge `rust`, then open the PR. |
+| 01 | active | (2.2.8) #3237, #3239, #3236, #3238: independent review done, final suites running | none yet | 2026-12-23T12:59Z | `d4ba8af06` | Merge `rust`, then open the PR. Then #3271, #3272, #3282, #3283. |
 | 02 | active | (2.2.8) #3249, gates running. #3084 merged (#3269), replayed and closed | none yet | 2026-12-23T13:02Z | `c07688d5a` (#3249) | PR when the gates pass. |
-| 03 | active | (2.2.8) #3244 and #3087 merged (#3277), replay to record; then #3240 | none | 2026-12-23T11:54Z | 2026-12-23T13:04Z `c70ddb11b` | Post-merge replay. |
+| 03 | active | (2.2.8) #3244 and #3087 merged (#3277), replay to record; then #3281, #3240, #3273 | none | 2026-12-23T11:54Z | 2026-12-23T13:04Z `c70ddb11b` | Post-merge replay. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
