@@ -70,6 +70,8 @@ fn a_nested_script_write_is_seen() {
         ("time {@} 2", 2),
         ("switch a {b - a {@} default {}}", 1),
         ("switch -- a b - a {@}", 1),
+        ("switch a \"a \\{@\\}\"", 1),
+        ("switch a [list a {@}]", 1),
         ("subst {<[@]>}", 1),
         ("subst -nocommands {[@]}", 0),
         ("if 1 {foreach i 1 {if 1 {@}}}", 1),

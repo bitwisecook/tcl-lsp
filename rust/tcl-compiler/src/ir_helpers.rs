@@ -2089,9 +2089,12 @@ fn walk_frame_scripts(
         registry.plain_body_arg_indices(lookup, args)
     };
     bodies.extend(&protected);
+    let case = registry
+        .case_invocation(lookup, args, registry.own_surface_query())
+        .filter(|_| !unresolved);
+    bodies.extend(case.as_ref().and_then(|(_, call)| call.clause_list_index));
     bodies.sort_unstable();
     bodies.dedup();
-    let case = registry.case_invocation(lookup, args, registry.own_surface_query());
     let fallthrough = case.as_ref().and_then(|(spec, _)| spec.fallthrough_body);
     for index in bodies {
         let Some(word) = written(index) else {
