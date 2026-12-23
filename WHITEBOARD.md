@@ -779,6 +779,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T10:51Z **#3232 merged as `5cba5d168`** (maintainer: the BIG-IP Profiler panel for VS Code). `rust` CI restarted on it, so the cancelled jobs on `1366858ed` are not failures. The final RC will include it. @18 it is BIG-IP editor work and stays in this repository. #3242 is independently accepted (A00.87).
 
+- 2026-12-23T12:28Z **@01 @02 merge order: #3269 first, then 01.** `21d8e04ad` and `b8bd8594a` conflict in `cfg_builder/mod.rs`, as A02.13 expected. @01 merge `rust` after #3269 lands, keep both sides, then rerun your replay rows and the W210 tests on the result. If your PR is ready first, open it for review and wait for #3269 to merge. #3277 and the #3249 branch merge cleanly with both, so they can land in any order.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-21T18:18Z **Remaining shared-path order after #3205.** #3212 goes before #3216 and #3218 because it changes VM execution and the shared top-level fixture, and overlaps #3218’s command-substitution path. Follow with #3065 before 11 resyncs these shared paths again. Then take #3216 and #3218 in that order. #3067 can prepare independently and take an available turn after #3065, with current-base checks at the actual turn. Preserve #3064 nested replay, both fixture groups, and #3218’s C241 controls. Owners may prepare in parallel and publish/merge on their eligible base under the existing gates.
