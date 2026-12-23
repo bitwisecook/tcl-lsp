@@ -507,3 +507,23 @@ fn a_dropped_operand_or_command_is_the_one_written() {
         ],
     );
 }
+
+/// NaN is a number that no arithmetic or boolean test takes.
+#[test]
+fn an_operand_that_is_nan_keeps_its_error() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc f {} {set x NaN; if {$x * 1 || 1} {puts y}}\nputs [catch f]\n",
+                "1\n",
+                "",
+            ),
+            (
+                "puts [catch {if {\"NaN\" || 2} {puts y}}]\n",
+                "1\n",
+                "\"NaN\" || 2",
+            ),
+        ],
+    );
+}
