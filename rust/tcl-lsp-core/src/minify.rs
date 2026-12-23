@@ -91,13 +91,13 @@
 //! `isolated` also compacts global-scope variables.
 //!
 //! The **`aggressive` tier** ([`minify_tcl_aggressive`]) applies the
-//! compiler's optimiser rewrites, compacts names, aliases repeated
-//! commands / arguments / quoted-string substrings (the last via a
-//! suffix array), then minifies whitespace while searching for shorter
-//! equivalent expressions ([`expr_search`]) and `if` / `switch` commands
-//! ([`branch_search`]), returning a [`MinifyResult`].  Size alone decides:
-//! a shorter form is taken even when it runs slower.  **Aggressive output is deliberately not
-//! frame-transparent**: the aliasing phases inject `set alias …`
+//! compiler's optimiser rewrites, compacts names, then minifies whitespace
+//! while searching for shorter equivalent expressions ([`expr_search`]) and
+//! `if` / `switch` commands ([`branch_search`]), and last gives short
+//! variables to repeated text ([`alias_search`]), returning a
+//! [`MinifyResult`].  Size alone decides: a shorter form is taken even when it
+//! runs slower.  **Aggressive output is deliberately not
+//! frame-transparent**: aliasing injects `set alias …`
 //! preambles, which create real Tcl variables (visible to `info
 //! vars`, traces, and any pre-existing same-named variable).  The
 //! alias generators avoid every name the compiler can see — the
@@ -549,9 +549,8 @@ pub fn minify_tcl(
 }
 
 /// Aggressive minification: apply the compiler's optimiser
-/// rewrites, compact names, alias repeated commands / arguments /
-/// string substrings, then minify whitespace.  Returns a
-/// [`MinifyResult`].
+/// rewrites, compact names, minify whitespace, then alias repeated
+/// text.  Returns a [`MinifyResult`].
 ///
 /// **Not frame-transparent**: the aliasing phases
 /// inject `set alias …` preambles, which create real Tcl variables

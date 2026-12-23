@@ -970,7 +970,8 @@ pub enum IruleCommand {
         /// Write symbol map (original -> compacted names) to FILE.
         #[arg(long = "symbol-map", value_name = "FILE")]
         symbol_map: Option<PathBuf>,
-        /// Maximum compression: run all optimiser passes, then compact names and minify.
+        /// Maximum compression: run all optimiser passes, compact names, minify,
+        /// and take shorter equivalent code even where it runs slower.
         #[arg(long)]
         aggressive: bool,
         /// Treat script as self-contained — also compact global-scope variable names.
