@@ -773,11 +773,16 @@ fn aliases_leave_options_before_code_and_computed_commands_alone() {
         &[
             (
                 V8_4,
-                "proc p {opt} {\n switch -exact $opt {\n  a { set x 1 }\n  b { set x 2 }\n }\n return $x\n}\n\
-                 proc q {opt} {\n switch -exact $opt {\n  a { set x 3 }\n  b { set x 4 }\n }\n return $x\n}\n\
-                 proc r {opt} {\n switch -exact $opt {\n  a { set x 5 }\n  b { set x 6 }\n }\n return $x\n}\n\
-                 proc s {opt} {\n switch -exact $opt {\n  a { set x 7 }\n  b { set x 8 }\n }\n return $x\n}\n\
-                 puts [p a][q b][r a][s b]\n",
+                "proc p {opt} {set x 0\n\
+                 switch -exact $opt {\n  a { incr x 1 }\n  b { incr x }\n}\n\
+                 switch -exact $opt {\n  a { incr x 2 }\n  b { incr x }\n}\n\
+                 switch -exact $opt {\n  a { incr x 3 }\n  b { incr x }\n}\n\
+                 switch -exact $opt {\n  a { incr x 4 }\n  b { incr x }\n}\n\
+                 switch -exact $opt {\n  a { incr x 5 }\n  b { incr x }\n}\n\
+                 switch -exact $opt {\n  a { incr x 6 }\n  b { incr x }\n}\n\
+                 switch -exact $opt {\n  a { incr x 7 }\n  b { incr x }\n}\n\
+                 switch -exact $opt {\n  a { incr x 8 }\n  b { incr x }\n}\n\
+                 return $x}\nputs [p a][p b]\n",
             ),
             (
                 V8_4,
