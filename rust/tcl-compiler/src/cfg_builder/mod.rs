@@ -45,7 +45,7 @@ use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 use self::global_write_info::GlobalWriteInfo;
 use self::rebound::{ReboundEffects, rebound_command};
-use self::upvar_info::{FrameReach, UpvarInfo};
+use self::upvar_info::{CallerFrameReach, FrameReach, UpvarInfo};
 
 /// Registry traits by which a command declares that it runs code, or raises a
 /// barrier, where it is invoked. A head that reaches such a command through a
@@ -433,7 +433,7 @@ pub(crate) struct CfgBuilder<'a> {
     /// Whether registry-declared `TclOO` self/next dispatch must conservatively
     /// invalidate this method's caller frame. Method reachability analysis
     /// owns this decision; user-procedure summaries stay identity-pure.
-    widen_oo_dispatch: bool,
+    oo_dispatch: CallerFrameReach,
     /// Stack of `(break_target, continue_target)` block names for the
     /// enclosing loops, so `break` / `continue` in a body lower to a CFG
     /// edge.  Without this a `while 1 { … break }` exit block is
@@ -670,7 +670,7 @@ impl<'a> CfgBuilder<'a> {
             command_bindings,
             source_binding_timeline: None,
             invocation_namespace: crate::ir::ExecutionNamespace::exact("::"),
-            widen_oo_dispatch: false,
+            oo_dispatch: CallerFrameReach::None,
             loop_stack: Vec::new(),
             exception_edges: Vec::new(),
             region_entries: Vec::new(),
@@ -741,8 +741,8 @@ impl<'a> CfgBuilder<'a> {
         self
     }
 
-    fn with_oo_dispatch_widening(mut self) -> Self {
-        self.widen_oo_dispatch = true;
+    const fn with_oo_dispatch(mut self, reach: CallerFrameReach) -> Self {
+        self.oo_dispatch = reach;
         self
     }
 
@@ -937,16 +937,18 @@ impl<'a> CfgBuilder<'a> {
             // method whose reachable dispatch surface can mutate its caller.
             // A `next` chain runs its method at this body's own level, so that
             // method's caller-frame effects bypass this frame (#2607).
-            let is_oo_dispatch = self
-                .registry
-                .method_dispatch_keyword(command)
-                .is_some_and(tcl_registry::MethodDispatchKind::callee_level_one_is_dispatcher);
-            if self.widen_oo_dispatch && is_oo_dispatch {
+            let is_oo_dispatch = self.dispatches_on_own_object(command);
+            if self.oo_dispatch == CallerFrameReach::Reaches && is_oo_dispatch {
                 combined.has_unresolvable_target = true;
                 combined.write_names = WriteNames::Unspelled;
-                combined.frame_barrier = combined
-                    .frame_barrier
-                    .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
+                combined.frame_barrier =
+                    combined
+                        .frame_barrier
+                        .union(crate::dynamic_names::DynamicNameBarrier {
+                            writes: true,
+                            destroys: false,
+                            reads: false,
+                        });
             }
             return;
         }
@@ -1660,6 +1662,14 @@ impl<'a> CfgBuilder<'a> {
         }
     }
 
+    /// Whether `command` runs another method of the object, one level below
+    /// this one (`my`).
+    fn dispatches_on_own_object(&self, command: &str) -> bool {
+        self.registry
+            .method_dispatch_keyword(command)
+            .is_some_and(tcl_registry::MethodDispatchKind::callee_level_one_is_dispatcher)
+    }
+
     /// Whether the literal head `head`, called with `args` in this function's
     /// namespace under `bindings`, may reach code the module cannot name: a
     /// spelling neither the registry ships for the dialect nor the module binds,
@@ -1673,7 +1683,8 @@ impl<'a> CfgBuilder<'a> {
     /// ([`CODE_RUNNING_TRAITS`]), which the graph never lowers. So is a
     /// procedure of the module that runs a computed command
     /// ([`UpvarInfo::runs_computed_command`]), and a procedure that a command
-    /// runs by a name the module does not hold. A head whose namespace the
+    /// runs by a name the module does not hold, and `my` where a method of the
+    /// object may reach this frame. A head whose namespace the
     /// builder does not know is taken to.
     fn head_is_unseen(&self, bindings: &ModuleCommandBindings, head: &str, args: &[&str]) -> bool {
         let verdict = bindings.resolve_head(
@@ -1696,6 +1707,11 @@ impl<'a> CfgBuilder<'a> {
         bindings.targets(head, namespace).iter().any(|target| {
             if !target.registry_backed {
                 return runs_computed_command(target);
+            }
+            if self.oo_dispatch != CallerFrameReach::None
+                && self.dispatches_on_own_object(&target.command)
+            {
+                return true;
             }
             if bindings.invokes_named_procedure(target) {
                 let name = args.first().copied().unwrap_or_default();
@@ -4680,7 +4696,7 @@ pub fn build_cfg_function_with_upvars_and_config(
         registry,
         plain_command_dispatch,
         context,
-        false,
+        CallerFrameReach::None,
         None,
         config,
     )
@@ -4706,7 +4722,7 @@ pub fn build_cfg_procedure_with_upvars_and_config(
         registry,
         plain_command_dispatch,
         context,
-        false,
+        CallerFrameReach::None,
         None,
         config,
     )
@@ -4730,7 +4746,7 @@ pub(crate) fn build_cfg_function_with_prepared_context(
         registry,
         plain_command_dispatch,
         context.context.clone(),
-        false,
+        CallerFrameReach::None,
         Some(context.command_classes.clone()),
         config,
     )
@@ -4747,7 +4763,7 @@ fn build_cfg_method_function_with_upvars(
     registry: &CommandRegistry,
     plain_command_dispatch: bool,
     context: CfgContext,
-    widen_oo_dispatch: bool,
+    oo_dispatch: CallerFrameReach,
 ) -> Function {
     build_cfg_function_with_upvars_inner(
         name,
@@ -4757,7 +4773,7 @@ fn build_cfg_method_function_with_upvars(
         registry,
         plain_command_dispatch,
         context,
-        widen_oo_dispatch,
+        oo_dispatch,
         None,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     )
@@ -4773,7 +4789,7 @@ pub(crate) fn build_cfg_method_function_with_prepared_context(
     registry: &CommandRegistry,
     plain_command_dispatch: bool,
     context: &PreparedCfgContext,
-    widen_oo_dispatch: bool,
+    oo_dispatch: CallerFrameReach,
     config: tcl_lexer::LexerConfig,
 ) -> Function {
     build_cfg_function_with_upvars_inner(
@@ -4784,7 +4800,7 @@ pub(crate) fn build_cfg_method_function_with_prepared_context(
         registry,
         plain_command_dispatch,
         context.context.clone(),
-        widen_oo_dispatch,
+        oo_dispatch,
         Some(context.command_classes.clone()),
         config,
     )
@@ -4799,7 +4815,7 @@ fn build_cfg_function_with_upvars_inner(
     registry: &CommandRegistry,
     plain_command_dispatch: bool,
     context: CfgContext,
-    widen_oo_dispatch: bool,
+    oo_dispatch: CallerFrameReach,
     command_classes: Option<CfgCommandClasses>,
     config: tcl_lexer::LexerConfig,
 ) -> Function {
@@ -4824,10 +4840,8 @@ fn build_cfg_function_with_upvars_inner(
     .with_lexer_config(config)
     .with_command_surface(plain_command_dispatch)
     .with_invocation_namespace(execution_namespace)
-    .with_source_binding_timeline(timeline);
-    if widen_oo_dispatch {
-        builder = builder.with_oo_dispatch_widening();
-    }
+    .with_source_binding_timeline(timeline)
+    .with_oo_dispatch(oo_dispatch);
     builder.build_function(name, script)
 }
 
@@ -6533,7 +6547,7 @@ mod tests {
                 &registry,
                 module.plain_command_dispatch,
                 context.clone(),
-                false,
+                CallerFrameReach::None,
             )
         };
         let has_opaque_variable_barrier = |function: &Function| {

@@ -578,7 +578,7 @@ fn resolve_frame_args<'a>(
     (level, &args[taken..])
 }
 
-/// True when `body` can reach the **caller's** frame — through an `upvar`
+/// Whether `body` can reach the **caller's** frame — through an `upvar`
 /// alias (whatever the dynamism of either side of the pair), an `uplevel`
 /// script that runs there, or a level this analysis cannot place.
 ///
@@ -599,9 +599,30 @@ fn resolve_frame_args<'a>(
 /// `next` dispatch to this one — a call the CFG's upvar-callee table cannot
 /// model, because the dispatch never names its target.
 #[must_use]
-pub fn reaches_caller_frame(body: &Script, params: &[String]) -> bool {
-    let info = collect_upvar_targets(body, params);
-    !info.is_empty() || !info.unnameable_local_aliases.is_empty()
+pub fn reaches_caller_frame(body: &Script, params: &[String]) -> CallerFrameReach {
+    let mut info = collect_upvar_targets(body, params);
+    let runs_computed_command = std::mem::take(&mut info.runs_computed_command);
+    if !info.is_empty() || !info.unnameable_local_aliases.is_empty() {
+        CallerFrameReach::Reaches
+    } else if runs_computed_command {
+        CallerFrameReach::MayReach
+    } else {
+        CallerFrameReach::None
+    }
+}
+
+/// Whether a body, or what a method's dispatch may run, reaches the frame of
+/// its caller.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CallerFrameReach {
+    /// It does not.
+    #[default]
+    None,
+    /// It runs a computed command, which may be `uplevel` or `upvar`
+    /// ([`UpvarInfo::runs_computed_command`]).
+    MayReach,
+    /// It aliases, reads or writes that frame.
+    Reaches,
 }
 
 /// Collect the per-proc frame-effect summary from a proc body.
