@@ -528,6 +528,8 @@ fn a_store_stays_for_a_command_that_reads_and_writes_its_variable() {
         "set N 1; set M 2; foreach {N M} [list $M $N] break; puts $N$M",
         "if {[info commands lassign] ne {}} {set N {1 2}; lassign $N M N; puts $M$N}",
         "set N abc; regsub b [set N xbx]$N Y N; puts $N",
+        "set N {set M 3}; catch $N N; puts $N",
+        "set b break; set N 1; set M 2; foreach {N M} [list $M $N] $b; puts $N$M",
     ];
     let mut source = String::new();
     for (index, body) in bodies.iter().enumerate() {

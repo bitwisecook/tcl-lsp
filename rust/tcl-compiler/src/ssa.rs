@@ -1885,9 +1885,6 @@ fn uses_in_barrier(
     // stays live. An extra read is safe; a missing one deletes a live store.
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
     let writes = registry.arg_indices_for_role(command, &arg_strs, ArgRole::VarWrite);
-    if writes.is_empty() {
-        return;
-    }
     for idx in registry.arg_indices_for_role(command, &arg_strs, ArgRole::VarRead) {
         let Some(word) = args.get(idx).filter(|_| writes.contains(&idx)) else {
             continue;
@@ -1901,6 +1898,24 @@ fn uses_in_barrier(
             reads_own_def.insert(name);
         }
     }
+    // The words themselves are substituted before the command writes, so
+    // `catch $n n` and `foreach n $n $body` read `n` first (#3281). A braced
+    // body reads its loop variables after they are bound.
+    let defs = registry_barrier_defs(registry, command, args, tokens.as_ref());
+    if defs.is_empty() {
+        return;
+    }
+    let substituted: BTreeSet<String> = args
+        .iter()
+        .enumerate()
+        .filter(|(idx, _)| {
+            !tokens
+                .as_ref()
+                .is_some_and(|t| t.arg_is_braced_literal(*idx))
+        })
+        .flat_map(|(_, word)| scanner.scan_word(word, registry))
+        .collect();
+    reads_own_def.extend(defs.into_iter().filter(|name| substituted.contains(name)));
 }
 
 /// Variable reads of an assignment-style statement (`set` / `set =expr` /
