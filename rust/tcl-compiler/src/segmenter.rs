@@ -164,7 +164,13 @@ impl SegmentedCommand {
         let (Some(first), Some(last)) = (fragments.first(), fragments.last()) else {
             return self.span;
         };
-        let last_word = Span::new(first.token.span.start(), last.token.span.end());
+        // A `${name}` ending a longer word has a closer of its own.
+        let last_end = if last.token.kind == TokenType::Var {
+            tcl_lexer::word_span_at(source, last.token.span).end()
+        } else {
+            last.token.span.end()
+        };
+        let last_word = Span::new(first.token.span.start(), last_end);
         let last_word = tcl_lexer::word_span_at(source, last_word);
         Span::new(self.span.start(), self.span.end().max(last_word.end()))
     }
@@ -1754,13 +1760,19 @@ mod tests {
 
     #[test]
     fn execution_span_includes_a_quoted_last_word_for_replay() {
-        for src in ["error \"boom\"", "error \"boom-$x\""] {
+        for src in [
+            "error \"boom\"",
+            "error \"boom-$x\"",
+            "error boom-${x}",
+            "error \"boom-${x}\"",
+            "error $y(1)${x y}",
+        ] {
             let cmds = segment_commands(src);
             assert_eq!(cmds.len(), 1);
             assert_eq!(
                 &src[cmds[0].execution_span(src).as_range()],
                 src,
-                "execution text must retain the final quote"
+                "execution text must retain the final delimiter"
             );
         }
     }

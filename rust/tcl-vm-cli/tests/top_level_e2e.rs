@@ -2844,3 +2844,59 @@ foreach p {a b c d e} {puts "$p [catch $p m]:$m"}
         (expected, "", 0),
     );
 }
+
+#[test]
+fn an_escape_after_a_dollar_is_decoded_wherever_the_word_is() {
+    let script = r#"proc id x {set x}
+proc a {} {id $\{a}
+proc b {} {id [id $\"a]}
+proc c {} {set r $\{a}
+proc d {} {id [id "$\t"]}
+proc e {} {set r "$\n|"}
+puts [list [a] [b] [c] [d] [e]]
+"#;
+    let expected = concat!("\\$\\{a {$\"a} \\$\\{a {$\t} {$\n", "|}\n",);
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn adjacent_substitutions_in_a_nested_command_stay_one_word() {
+    let script = r"proc id x {set x}
+proc a {} {set r [[id string][id {}] length abc]}
+proc b {} {id [id [id a][id b]]}
+proc c {} {switch -- [id a][id b] {ab {return y} default {return n}}}
+proc d {} {set {o p} v; list [catch {id [id x]${o p}} m] $m}
+proc e {} {set o v; set e [catch {id a${o}} m]; list $e $m}
+puts [list [a] [b] [c] [d] [e]]
+";
+    let expected = "3 ab y {0 xv} {0 av}\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_switch_subject_with_a_computed_element_is_read() {
+    let script = r#"proc id x {set x}
+proc a {} {set i 1; set a(1) x; switch -- $a($i) {x {return x} default {return none}}}
+proc b {} {set i 1; set a(1) x; switch -- "$a($i)z" {xz {return x} default {return none}}}
+proc c {} {set a(1) x; switch -- $a([id 1]) {x {return x} default {return none}}}
+proc d {} {set {o p} v; switch -- $a(${o p}) {x {return x} default {return none}}}
+puts [list [a] [b] [c] [catch d m] $m]
+"#;
+    let expected = "x x x 1 {can't read \"a(v)\": no such variable}\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}

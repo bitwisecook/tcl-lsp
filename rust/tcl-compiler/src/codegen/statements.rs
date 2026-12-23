@@ -820,7 +820,7 @@ impl CodegenCtx<'_> {
             && !value.contains("${")
             && !value.contains('[')
         {
-            self.push_lit(&tcl_lexer::backslash_subst_in(value, self.escapes));
+            self.push_escaped_word(value);
             return;
         }
         // A whole-word command substitution compiles inline (on the explicit

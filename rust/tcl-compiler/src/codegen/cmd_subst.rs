@@ -808,6 +808,10 @@ impl CodegenCtx<'_> {
             self.push_lit_verbatim(arg);
             return;
         }
+        if arg.contains('\\') && !has_unescaped_subst(arg) {
+            self.push_escaped_word(arg);
+            return;
+        }
         // A composite unbraced arg with an embedded substitution (`$opt*`,
         // `x$y`, `${a}b`, `pre[cmd]post`) decomposes into more than one part:
         // build the string by concatenating the substituted parts rather than
@@ -877,8 +881,6 @@ impl CodegenCtx<'_> {
         } else if arg.contains('$') || arg.contains('[') {
             // Interpolated string — delegate to emit_value with interpolation
             self.emit_value(arg, true);
-        } else if !braced && arg.contains('\\') {
-            self.push_escaped_word(arg);
         } else {
             // A de-quoted or plain arg is the finished value, so it must not be
             // re-substituted: `[string index "{}" 0]` answered empty because
@@ -1033,7 +1035,11 @@ impl CodegenCtx<'_> {
     /// words that still hold substitutions wrapped for runtime handling, and
     /// otherwise push the literal (backslash-decoded).
     pub(crate) fn emit_cmd_word(&mut self, word: &str, braced: bool) {
-        if !braced && is_pure_cmd_subst(word) {
+        if !braced && word.contains('\\') && !has_unescaped_subst(word) {
+            // Decoded here, so the result is this word's value: substituted
+            // again, a decoded `\{\}` would lose its braces.
+            self.push_escaped_word(word);
+        } else if !braced && is_pure_cmd_subst(word) {
             self.emit_nested_command_word(word, None, None);
         } else if !braced && word.starts_with('$') {
             if let Some(var_name) = parse_simple_var_ref(word, self.braced_var) {
@@ -1073,13 +1079,6 @@ impl CodegenCtx<'_> {
             // pushed raw and a nested `[set be(a:$a)]` read the literal element
             // `be(a:$a)` (set-1.26).
             self.emit_value(word, true);
-        } else if !braced && word.contains('\\') {
-            // Decoded here, so the result is this word's value — the same arm,
-            // and the same rule, as `emit_cmd_subst_arg`'s. Left substituting,
-            // the decoded `\{\}` is read back as a braced literal and stripped
-            // to nothing: `set w [dict get [dict create k \{\}] k]` then
-            // measures 0 where both oracles say 2.
-            self.push_escaped_word(word);
         } else if braced {
             // A braced word is already de-braced here, so its content is the
             // finished value: push it verbatim or the VM's `subst_word` strips
