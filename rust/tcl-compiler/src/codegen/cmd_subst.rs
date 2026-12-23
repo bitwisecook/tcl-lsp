@@ -2700,7 +2700,14 @@ impl CodegenCtx<'_> {
                 vec![Operand::Imm(slot)],
                 &format!("var \"{}\"", rest[0].0),
             );
-        } else if (sub == "names" || sub == "size") && !rest.is_empty() {
+        } else if (sub == "names" || sub == "size")
+            && u16::try_from(rest.len()).is_ok_and(|count| {
+                self.registry
+                    .get("array")
+                    .and_then(|spec| spec.subcommand(sub))
+                    .is_some_and(|sub| sub.arity.accepts(count))
+            })
+        {
             let sc_end = self.fresh_label("subcmd_end");
             self.emit_comment(
                 Op::START_CMD,

@@ -66,7 +66,7 @@ pub fn try_bytecoded_with_tokens(
     used_generic_invoke: &mut bool,
 ) -> bool {
     if let Some((hook, site)) = resolved_codegen_hook(ctx, cmd, args) {
-        let emitted = dispatch_codegen_hook(hook, ctx, args, used_generic_invoke);
+        let emitted = dispatch_codegen_hook(hook, ctx, cmd, args, used_generic_invoke);
         if emitted {
             let shape = ctx.invocation_shape(args, |index| {
                 ctx.cmd_arg_braced.get(index).copied().unwrap_or(false)
@@ -158,7 +158,7 @@ pub(crate) fn applicable_codegen_binding(
     probe.current_span_is_command = ctx.current_span_is_command;
     probe.direct_commands.clone_from(&ctx.direct_commands);
     let mut used_generic_invoke = false;
-    let applies = dispatch_codegen_hook(hook, &mut probe, args, &mut used_generic_invoke);
+    let applies = dispatch_codegen_hook(hook, &mut probe, cmd, args, &mut used_generic_invoke);
     applies.then_some((site, probe.lvt))
 }
 
@@ -170,6 +170,7 @@ pub(crate) fn applicable_codegen_binding(
 pub fn dispatch_codegen_hook(
     hook: CodegenHookId,
     ctx: &mut CodegenCtx,
+    cmd: &str,
     args: &[String],
     used_generic_invoke: &mut bool,
 ) -> bool {
@@ -180,7 +181,7 @@ pub fn dispatch_codegen_hook(
         CodegenHookId::Linsert => linsert(ctx, args),
         CodegenHookId::Lset => lset(ctx, args),
         CodegenHookId::Dict => dict(ctx, args),
-        CodegenHookId::Array => array(ctx, args),
+        CodegenHookId::Array => array(ctx, cmd, args),
         CodegenHookId::Namespace => namespace_cmd(ctx, args, used_generic_invoke),
         CodegenHookId::Append => append_cmd(ctx, args),
         CodegenHookId::Lappend => lappend_cmd(ctx, args),
@@ -190,9 +191,9 @@ pub fn dispatch_codegen_hook(
         CodegenHookId::Global => global_cmd(ctx, args),
         CodegenHookId::Upvar => upvar_cmd(ctx, args),
         CodegenHookId::Set => set_cmd(ctx, args),
-        CodegenHookId::ArraySet => array_set(ctx, args),
-        CodegenHookId::ArrayExists if args.len() != 2 => array(ctx, args),
-        CodegenHookId::ArrayUnset if !matches!(args.len(), 2 | 3) => array(ctx, args),
+        CodegenHookId::ArraySet => array_set(ctx, cmd, args),
+        CodegenHookId::ArrayExists if args.len() != 2 => array(ctx, cmd, args),
+        CodegenHookId::ArrayUnset if !matches!(args.len(), 2 | 3) => array(ctx, cmd, args),
         CodegenHookId::ArrayExists | CodegenHookId::ArrayUnset => array_local(ctx, args, 2),
         CodegenHookId::Variable => variable_locals(ctx, args),
         CodegenHookId::NamespaceUpvar => namespace_upvar_locals(ctx, args),
@@ -595,17 +596,17 @@ fn namespace_cmd(ctx: &mut CodegenCtx, args: &[String], used_generic_invoke: &mu
 /// subcommand, and a word naming no subcommand through `invokeReplace` of
 /// `::array`. A subcommand with a compiler of its own ([`has_own_compiler`]) is
 /// left to it.
-fn array(ctx: &mut CodegenCtx, args: &[String]) -> bool {
+fn array(ctx: &mut CodegenCtx, cmd: &str, args: &[String]) -> bool {
     if !ctx.vm_release().has_array_ensemble() {
         return false;
     }
     let Some(sub) = array_subcommand(ctx, args) else {
-        array_invoke_replace(ctx, args, None);
+        array_invoke_replace(ctx, cmd, args, None);
         return true;
     };
     let rest = &args[1..];
     if !array_arity_accepts(sub, rest.len()) {
-        array_invoke_replace(ctx, args, Some(sub.name));
+        array_invoke_replace(ctx, cmd, args, Some(sub.name));
         return true;
     }
     if has_own_compiler(ctx, sub) {
@@ -648,8 +649,8 @@ fn array_arity_accepts(sub: &tcl_registry::SubCommand, count: usize) -> bool {
 /// in place of its word, then the implementation, and `invokeReplace` the
 /// `array <sub>` prefix with it — or `array` alone with `::array` when no
 /// subcommand resolved.
-fn array_invoke_replace(ctx: &mut CodegenCtx, args: &[String], sub: Option<&str>) {
-    ctx.push_lit("array");
+fn array_invoke_replace(ctx: &mut CodegenCtx, cmd: &str, args: &[String], sub: Option<&str>) {
+    ctx.push_lit(cmd);
     for (i, a) in args.iter().enumerate() {
         match sub {
             Some(name) if i == 0 => ctx.push_lit(name),
@@ -711,9 +712,9 @@ fn set_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 /// `array set arrayName list`: compiled in a procedure, and at the top level
 /// for an empty literal list (`TclCompileArraySetCmd`); otherwise invoked
 /// through `::tcl::array::set`.
-fn array_set(ctx: &mut CodegenCtx, args: &[String]) -> bool {
+fn array_set(ctx: &mut CodegenCtx, cmd: &str, args: &[String]) -> bool {
     if args.len() != 3 {
-        return array(ctx, args);
+        return array(ctx, cmd, args);
     }
     if ctx.compiles_locals() || (args.len() == 3 && args[2].is_empty()) {
         return array_local(ctx, args, 3);
