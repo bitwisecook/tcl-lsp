@@ -1026,8 +1026,36 @@ impl<'a> CfgBuilder<'a> {
         self.alias_observations
             .names
             .extend(effects.alias_observations.names.iter().cloned());
+        self.alias_observations
+            .names
+            .extend(effects.defs.iter().cloned());
         self.alias_observations.has_opaque_scope_alias |=
-            effects.alias_observations.has_opaque_scope_alias;
+            effects.alias_observations.has_opaque_scope_alias
+                || effects.opaque_arguments
+                || effects.has_unresolvable_target;
+    }
+
+    /// Record the locals that the scripts `called` run in this frame hand to a
+    /// callee: the body of a command kept whole, and the command a prefix
+    /// names, are in no statement of the function
+    /// ([`called_bodies::with_called_bodies`]).
+    fn observe_called_scripts(&mut self, called: &[Statement]) {
+        for stmt in called {
+            if matches!(stmt, Statement::UpFrame { .. }) {
+                continue;
+            }
+            self.alias_observations.has_opaque_scope_alias |=
+                matches!(stmt, Statement::Call { .. } | Statement::Barrier { .. })
+                    && !statement_has_literal_head(stmt);
+            let direct = self.direct_upvar_effects(stmt);
+            self.record_local_alias_observers(&direct);
+            let embedded = self.substitutions_of(stmt);
+            let embedded = self.upvar_effects_from_commands(embedded.all_commands());
+            self.record_local_alias_observers(&embedded);
+            for body in crate::ir_helpers::nested_bodies(stmt) {
+                self.observe_called_scripts(&body.statements);
+            }
+        }
     }
 
     fn diagnostic_call_frame(&self, stmt: &Statement) -> Option<crate::cfg::DiagnosticCallFrame> {
@@ -1179,12 +1207,6 @@ impl<'a> CfgBuilder<'a> {
                 .collect();
             self.alias_observations.names.extend(observed);
         }
-        self.alias_observations
-            .names
-            .extend(direct_effects.defs.iter().cloned());
-        self.alias_observations
-            .names
-            .extend(embedded_effects.defs.iter().cloned());
     }
 
     /// Whether the call statement `stmt` itself runs code the module cannot
@@ -2412,14 +2434,11 @@ impl<'a> CfgBuilder<'a> {
             ..ResolvedUpvarEffects::default()
         };
         self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &summarised, false);
-        self.record_local_alias_observers(&upvar);
-        let opaque_upvar = upvar.opaque_arguments;
         // A callee in the condition can read the cell it aliases before it
         // writes it, as one in a statement's words can
         // ([`Self::record_alias_observed`]), without a read before set.
-        self.alias_observations
-            .names
-            .extend(upvar.defs.iter().cloned());
+        self.record_local_alias_observers(&upvar);
+        let opaque_upvar = upvar.opaque_arguments;
         for name in upvar.defs {
             if !defs.contains(&name) {
                 defs.push(name);
@@ -2851,10 +2870,28 @@ impl<'a> CfgBuilder<'a> {
 
     fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
         self.is_proc_body = !top_level || self.top_level_is_proc_body;
+        let namespace = self.invocation_namespace.clone();
+        let with_called = match &namespace {
+            crate::ir::ExecutionNamespace::Exact(namespace) => called_bodies::with_called_bodies(
+                script,
+                self.registry,
+                &self.command_bindings,
+                namespace,
+            ),
+            crate::ir::ExecutionNamespace::RuntimeSelected => std::borrow::Cow::Borrowed(script),
+        };
+        self.observe_called_scripts(&with_called.statements[script.statements.len()..]);
+        self.alias_observations.has_opaque_scope_alias |=
+            global_write_info::applies_lambda_reaching_this_frame(
+                &with_called,
+                self.registry,
+                &self.command_bindings,
+                &namespace,
+            );
         self.linked_locals = (self.is_proc_body && self.global_observers)
             .then(|| {
                 global_write_info::linked_locals(
-                    script,
+                    &with_called,
                     self.registry,
                     &self.command_bindings,
                     &self.invocation_namespace,

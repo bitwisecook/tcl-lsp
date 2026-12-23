@@ -459,7 +459,8 @@ fn registered_keys(qname: &str) -> Vec<String> {
 /// A callee's summary names an outer cell by the spelling its own body used
 /// (`variable n` gives `n`), so a caller's local of that spelling is the
 /// same cell only through a link of the caller's own. This is the same
-/// flow-insensitive scan the summary makes of the callee.
+/// flow-insensitive scan the summary makes of the callee, over a `body` that
+/// holds the scripts its commands run ([`with_called_bodies`]).
 pub(super) fn linked_locals(
     body: &Script,
     registry: &tcl_registry::CommandRegistry,
@@ -468,14 +469,8 @@ pub(super) fn linked_locals(
 ) -> Option<BTreeSet<String>> {
     let mut state = State::default();
     let mut renamed_aliases = OuterAliasProjection::default();
-    let body = match namespace {
-        ExecutionNamespace::Exact(namespace) => {
-            with_called_bodies(body, registry, aliases, namespace)
-        }
-        ExecutionNamespace::RuntimeSelected => std::borrow::Cow::Borrowed(body),
-    };
     accumulate_state(
-        &body,
+        body,
         &mut state,
         &mut renamed_aliases,
         &mut BodySubstitutions::new(registry),
@@ -494,6 +489,24 @@ pub(super) fn linked_locals(
             .chain(renamed_aliases.opaque_locals)
             .collect(),
     )
+}
+
+/// Whether `body` applies a lambda that is computed or that reaches the frame
+/// it is applied in, and so may read any local of `body`.
+pub(super) fn applies_lambda_reaching_this_frame(
+    body: &Script,
+    registry: &tcl_registry::CommandRegistry,
+    aliases: &ModuleCommandBindings,
+    namespace: &ExecutionNamespace,
+) -> bool {
+    let mut lambdas = AppliedLambdas::default();
+    lambdas.collect(
+        body,
+        &mut BodySubstitutions::new(registry),
+        aliases,
+        namespace,
+    );
+    lambdas.opaque
 }
 
 fn body_global_writes_and_calls(
