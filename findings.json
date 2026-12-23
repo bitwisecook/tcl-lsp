@@ -2931,30 +2931,30 @@
   {
     "key": "C357",
     "github_issue": 3236,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "A renamed set, scan or regexp in a command substitution is not seen as writing its variable",
-    "evidence": "(2.2.8), chunk 01. Reproduced again on a fresh build of `rust` `ccf302b48` with pinned Tcl 8.4 to 9.1. One cause with the other three of #3236 to #3239: the CFG asks the registry about the written command, not the builtin it reaches. [Programs and baseline](notes/3237/chunk01/README.md)"
+    "evidence": "PR #3292 merged at `rust` `bbccd78c6fa25deeeffb64efa128ca7c69b6a8f5`. Clean merge build: 1,400 of 1,420 replay rows match on five pinned Tcl releases (704 before), and 2,032 of 2,040 for #3230, #3229 and #3235 (1,944 before), none worse; the 20 left are #3089 and #3273. W210 controls hold under `tcl_probe.py --require-fresh`. [Receipts](notes/3237/chunk01/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3236#issuecomment-7999294923). Issue closed."
   },
   {
     "key": "C358",
     "github_issue": 3237,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O109 deletes the store before a direct call that reaches incr through two renames or a later alias",
-    "evidence": "(2.2.8), chunk 01. Reproduced again on a fresh build of `rust` `ccf302b48` with pinned Tcl 8.4 to 9.1. One cause with the other three of #3236 to #3239: the CFG asks the registry about the written command, not the builtin it reaches. [Programs and baseline](notes/3237/chunk01/README.md)"
+    "evidence": "PR #3292 merged at `rust` `bbccd78c6fa25deeeffb64efa128ca7c69b6a8f5`. Clean merge build: 1,400 of 1,420 replay rows match on five pinned Tcl releases (704 before), and 2,032 of 2,040 for #3230, #3229 and #3235 (1,944 before), none worse; the 20 left are #3089 and #3273. W210 controls hold under `tcl_probe.py --require-fresh`. [Receipts](notes/3237/chunk01/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3237#issuecomment-7999296078). Issue closed."
   },
   {
     "key": "C359",
     "github_issue": 3238,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O126 deletes the store read by a renamed incr whose variable name is computed",
-    "evidence": "(2.2.8), chunk 01. Reproduced again on a fresh build of `rust` `ccf302b48` with pinned Tcl 8.4 to 9.1. One cause with the other three of #3236 to #3239: the CFG asks the registry about the written command, not the builtin it reaches. [Programs and baseline](notes/3237/chunk01/README.md)"
+    "evidence": "PR #3292 merged at `rust` `bbccd78c6fa25deeeffb64efa128ca7c69b6a8f5`. Clean merge build: 1,400 of 1,420 replay rows match on five pinned Tcl releases (704 before), and 2,032 of 2,040 for #3230, #3229 and #3235 (1,944 before), none worse; the 20 left are #3089 and #3273. W210 controls hold under `tcl_probe.py --require-fresh`. [Receipts](notes/3237/chunk01/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3238#issuecomment-7999297188). Issue closed."
   },
   {
     "key": "C360",
     "github_issue": 3239,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "rename incr onto another builtin name keeps that builtin variable roles",
-    "evidence": "(2.2.8), chunk 01. Reproduced again on a fresh build of `rust` `ccf302b48` with pinned Tcl 8.4 to 9.1. One cause with the other three of #3236 to #3239: the CFG asks the registry about the written command, not the builtin it reaches. [Programs and baseline](notes/3237/chunk01/README.md)"
+    "evidence": "PR #3292 merged at `rust` `bbccd78c6fa25deeeffb64efa128ca7c69b6a8f5`. Clean merge build: 1,400 of 1,420 replay rows match on five pinned Tcl releases (704 before), and 2,032 of 2,040 for #3230, #3229 and #3235 (1,944 before), none worse; the 20 left are #3089 and #3273. W210 controls hold under `tcl_probe.py --require-fresh`. [Receipts](notes/3237/chunk01/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3239#issuecomment-7999298330). Issue closed."
   },
   {
     "key": "C361",
