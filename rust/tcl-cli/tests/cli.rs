@@ -5749,6 +5749,47 @@ fn irules_a_store_for_the_next_request_is_kept_3390() {
     }
 }
 
+/// A store is kept for a handler that may run after it: one of a later event
+/// that fires once, or another of the same event (#3390).
+#[test]
+fn irules_a_store_a_later_handler_reads_is_kept_3390() {
+    let when = |event: &str, body: &str| format!("when {event} {{\n    {body}\n}}\n");
+    for source in [
+        when("HTTP_REQUEST", "set v 5") + &when("CLIENT_CLOSED", "log local0. $v"),
+        when("HTTP_RESPONSE", "set v 5")
+            + &when("CLIENT_CLOSED", "if {[info exists v]} { log local0. $v }"),
+        when("CLIENT_ACCEPTED priority 100", "set v a")
+            + &when("CLIENT_ACCEPTED priority 200", "pool $v"),
+        when("HTTP_REQUEST", "set v 1; SSL::renegotiate")
+            + &when(
+                "CLIENTSSL_HANDSHAKE",
+                "if {[info exists v]} { HTTP::release }",
+            ),
+        when(
+            "HTTP_REQUEST",
+            "set v 0; if {[catch {after 9 { log local0. $v }}]} { reject }",
+        ) + &when("HTTP_RESPONSE", "set v 1"),
+        when(
+            "CLIENT_ACCEPTED",
+            "set v a; catch {after 9 { log local0. $v }}; set v b",
+        ),
+    ] {
+        let out = irules_opt(&source);
+        assert!(
+            !out.contains("# O109") && !out.contains("# O126"),
+            "{source}: {out}"
+        );
+        let codes = irules_diag_codes(&source);
+        assert!(
+            !codes.iter().any(|code| code == "W211" || code == "W210"),
+            "{source}: {codes:?}"
+        );
+    }
+    let closed = when("CLIENT_CLOSED", "set v 1") + &when("CLIENT_ACCEPTED", "log local0. $v");
+    assert!(irules_opt(&closed).contains("# O126"));
+    assert!(irules_diag_codes(&closed).iter().any(|code| code == "W210"));
+}
+
 /// A script inside a command (`[catch {…}]`), or one `after` leaves to a timer,
 /// reads what another event set (#3358).
 #[test]

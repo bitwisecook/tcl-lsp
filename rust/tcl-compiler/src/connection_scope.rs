@@ -40,6 +40,7 @@
 //!   ``set::ip [IP::client_addr]`` in `CLIENT_ACCEPTED` that's
 //!   read in `HTTP_REQUEST` is not falsely flagged as unused.
 
+use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use tcl_registry::CommandRegistry;
@@ -79,11 +80,12 @@ pub struct ConnectionScope {
     /// Per-event summaries keyed by event name.
     pub summaries: HashMap<String, EventVarSummary>,
     /// Variables defined in one event AND used-before-def in a
-    /// different event, or in one that runs again on the connection.  Suppresses dead-store / unused-var
+    /// handler that may run after it: another one, or any that runs
+    /// again on the connection.  Suppresses dead-store / unused-var
     /// diagnostics on the producer side.
     pub cross_event_defs: HashSet<String>,
-    /// Variables used-before-def in one event AND defined in a
-    /// different event.  Suppresses W210 on the consumer side.
+    /// Variables used-before-def in one handler AND defined in
+    /// another that fires no later.  Suppresses W210 on the consumer side.
     pub cross_event_imports: HashSet<String>,
     /// ``static::`` vars defined in a non-RULE_INIT event and
     /// used cross-event — feeds the **IRULE4005** racy-static
@@ -108,76 +110,56 @@ pub fn build_connection_scope<S: std::hash::BuildHasher>(
     commands: &CommandRegistry,
 ) -> ConnectionScope {
     let registry = EventRegistry::build();
-    let mut summaries: HashMap<String, EventVarSummary> = HashMap::new();
+    let mut handlers: Vec<EventVarSummary> = Vec::new();
+    let mut written: HashSet<String> = HashSet::new();
     for (qname, fu) in when_procedures {
-        let event = when_event_name(qname).to_string();
-        let summary = extract_event_summary(&event, fu);
-        // Multiple ``when EVENT`` handlers for the same event
-        // get merged — union the def / use / unset sets.
-        if let Some(prev) = summaries.get(&event) {
-            let merged = EventVarSummary {
-                event: event.clone(),
-                defs: prev.defs.union(&summary.defs).cloned().collect(),
-                uses_before_def: prev
-                    .uses_before_def
-                    .union(&summary.uses_before_def)
-                    .cloned()
-                    .collect(),
-                unsets: prev.unsets.union(&summary.unsets).cloned().collect(),
-            };
-            summaries.insert(event, merged);
-        } else {
-            summaries.insert(event, summary);
-        }
+        let summary = extract_event_summary(when_event_name(qname), fu);
+        written.extend(summary.defs.iter().cloned());
+        handlers.push(summary);
     }
-
     let mut cross_defs: HashSet<String> = HashSet::new();
-    let written: HashSet<String> = summaries
-        .values()
-        .flat_map(|summary| summary.defs.iter().cloned())
-        .collect();
-    for (qname, fu) in when_procedures {
+    for (fu, handler) in when_procedures.values().zip(&mut handlers) {
         let scripts = script_reads(fu, &written, commands);
         // A timer's script finds the last value any event stored.
         cross_defs.extend(scripts.timers);
-        if let Some(summary) = summaries.get_mut(when_event_name(qname)) {
-            summary.uses_before_def.extend(scripts.entry);
-        }
+        handler.uses_before_def.extend(scripts.entry);
     }
-    // An event that runs again on the connection finds what it, or an event
-    // after it, stored the time before (#3390).
-    for (event, reader) in &summaries {
-        if event == "RULE_INIT" || registry.is_once_per_connection(event) {
-            continue;
-        }
-        for var in &reader.uses_before_def {
-            if written.contains(var) {
-                cross_defs.insert(var.clone());
-            }
-        }
-    }
+
     let mut cross_imports: HashSet<String> = HashSet::new();
     let mut racy_statics: HashSet<String> = HashSet::new();
-
-    let events: Vec<&String> = summaries.keys().collect();
-    for (i, ev_a) in events.iter().enumerate() {
-        let sum_a = &summaries[ev_a.as_str()];
-        for (j, ev_b) in events.iter().enumerate() {
-            if i == j {
-                continue;
-            }
-            let sum_b = &summaries[ev_b.as_str()];
-            // Variables defined in A and used-before-def in B.
-            for var in sum_a.defs.intersection(&sum_b.uses_before_def) {
-                if registry.variable_scope_note(ev_a, ev_b).is_none() {
-                    // No scoping concern → valid cross-event
-                    // flow.
+    for (i, writer) in handlers.iter().enumerate() {
+        for (j, reader) in handlers.iter().enumerate() {
+            let (set, read) = (writer.event.as_str(), reader.event.as_str());
+            // Two handlers of one event run in turn, by priority.
+            let first_run = i != j && !registry.fires_before(read, set);
+            let later_run = registry.may_run_again(read);
+            let unscoped = set != read && registry.variable_scope_note(set, read).is_none();
+            for var in writer.defs.intersection(&reader.uses_before_def) {
+                let is_static = var.starts_with("static::");
+                if first_run || later_run || is_static {
                     cross_defs.insert(var.clone());
-                    cross_imports.insert(var.clone());
-                    if var.starts_with("static::") && ev_a.as_str() != "RULE_INIT" {
-                        racy_statics.insert(var.clone());
-                    }
                 }
+                if first_run {
+                    cross_imports.insert(var.clone());
+                }
+                if is_static && unscoped && set != "RULE_INIT" {
+                    racy_statics.insert(var.clone());
+                }
+            }
+        }
+    }
+
+    let mut summaries: HashMap<String, EventVarSummary> = HashMap::new();
+    for handler in handlers {
+        match summaries.entry(handler.event.clone()) {
+            Entry::Vacant(slot) => {
+                slot.insert(handler);
+            }
+            Entry::Occupied(mut slot) => {
+                let merged = slot.get_mut();
+                merged.defs.extend(handler.defs);
+                merged.uses_before_def.extend(handler.uses_before_def);
+                merged.unsets.extend(handler.unsets);
             }
         }
     }
@@ -351,13 +333,16 @@ fn script_reads(
                 .var_symbol(name)
                 .is_none_or(|symbol| versions.is_none_or(|held| !held.contains_key(&symbol)))
         };
-        let mut running =
-            ScriptMentions::of_terminator(block.terminator.as_ref(), commands).among(names());
+        let terminator = block.terminator.as_ref();
+        let mut running = ScriptMentions::of_terminator(terminator, commands).among(names());
+        found
+            .timers
+            .extend(ScriptMentions::of_terminator_timers(terminator, commands).among(names()));
         for stmt in &block.statements {
-            let now = ScriptMentions::of_statement(stmt, commands).among(names());
-            let ever = ScriptMentions::of_statement_and_timers(stmt, commands).among(names());
-            found.timers.extend(ever.difference(&now).cloned());
-            running.extend(now);
+            running.extend(ScriptMentions::of_statement(stmt, commands).among(names()));
+            found
+                .timers
+                .extend(ScriptMentions::of_statement_timers(stmt, commands).among(names()));
         }
         found
             .entry

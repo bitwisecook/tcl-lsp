@@ -39,14 +39,19 @@ and unsets are unioned — producing a single combined summary per event name.
 
 **Step 2 — Cross-event set computation:**
 
-`build_connection_scope()` compares every pair of events:
+`build_connection_scope()` compares every pair of handlers. A store one makes
+and another reads as it begins is kept when the reader may run after it:
 - `CLIENT_ACCEPTED` defines `{conn_start, count}`
-- `HTTP_REQUEST` uses-before-def `{count, conn_start}`
+- `HTTP_REQUEST` uses-before-def `{count, conn_start}`, and does not fire before
+  `CLIENT_ACCEPTED`
 - Intersection: `{conn_start, count}` — these flow across events
 
-A store is also kept, without the consumer-side W210 suppression, when:
-- an event that is not once per connection may read it as it begins: the same
-  event, or an earlier one, runs again for the next request
+Two handlers of one event are such a pair, since they run in turn. A store is
+also kept, without the consumer-side W210 suppression, when:
+- its reader may run again, for the next request on the connection or after a TLS
+  renegotiation (`EventRegistry::may_run_again`), whether the store is in the
+  same handler or in a later event
+- it is a `static::` name, which outlives the connection
 - a script `after` leaves to a timer may read it, whichever event stores it and
   in whatever order
 
@@ -75,9 +80,10 @@ one `::when::*` procedure exists). Three consumers read it:
 
 ## Decision rule
 
-- A new iRules event needs no change to `connection_scope.rs` — the analysis
-  is event-name agnostic; only `EventRegistry::variable_scope_note` decides
-  whether a pair of events shares scope.
+- A new iRules event needs no change to `connection_scope.rs`. The firing order
+  and `EventRegistry::once_per_connection` decide whether a store can reach a
+  reader; an event they do not list is taken to run again, which keeps stores.
+  `EventRegistry::variable_scope_note` decides only what IRULE4005 reports.
 - An `unset` is recorded in the handler's summary; it does not remove the
   name from `cross_event_defs`.
 - Connection scope applies only to iRules. Plain Tcl procedures never use it.
