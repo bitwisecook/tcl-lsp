@@ -23879,12 +23879,15 @@ impl Backend {
             .get(uri.as_str())
             .cloned()
             .unwrap_or_else(|| vec![Self::STANDALONE_SEED.to_owned()]);
-        // The analysis the diagnostics publish will index.
-        if Self::is_standalone_view(&seeds)
-            && let Some(analysis) = self.db_file_analysis(uri).await
-        {
-            index.replace_document(uri.as_str(), &analysis);
-            return;
+        // The analysis the diagnostics publish will index. A concurrent write
+        // cancels the read, so ask again before settling for less.
+        if Self::is_standalone_view(&seeds) {
+            for _attempt in 0..8 {
+                if let Some(analysis) = self.db_file_analysis(uri).await {
+                    index.replace_document(uri.as_str(), &analysis);
+                    return;
+                }
+            }
         }
         let resource = self.resource_analyser_inputs(Some(uri)).await;
         let Some(views) = self
@@ -50004,6 +50007,16 @@ proc p {} {
                 .set
                 .insert("diagnostics".to_owned(), false);
             backend.sync_db_config().await;
+            // Before any edit: its background writes would cancel this read.
+            let sample = Uri::from_str("file:///rename-3017/pack-sample.tcl").unwrap();
+            backend
+                .db_set_source(&sample, reference, "tcl8.6".to_owned())
+                .await;
+            let indexed = backend.db_file_analysis(&sample).await.expect("analysed");
+            let mut index = core_workspace_index::WorkspaceIndex::new();
+            index.add_document(sample.as_str(), &indexed);
+            assert_eq!(index.variable_refs_of("::pkg::version", "").len(), 1);
+
             let declaring = Uri::from_str("file:///rename-3017/pack-a.tcl").unwrap();
             let peer = Uri::from_str("file:///rename-3017/pack-b.tcl").unwrap();
             register(&backend, &declaring, declaration).await;
@@ -50035,13 +50048,6 @@ proc p {} {
                     })
                     .await;
             }
-            backend
-                .db_set_source(&peer, reference, "tcl8.6".to_owned())
-                .await;
-            let indexed = backend.db_file_analysis(&peer).await.expect("analysed");
-            let mut index = core_workspace_index::WorkspaceIndex::new();
-            index.add_document(peer.as_str(), &indexed);
-            assert_eq!(index.variable_refs_of("::pkg::version", "").len(), 1);
             let changes = backend
                 .rename(RenameParams {
                     text_document_position: TextDocumentPositionParams {
