@@ -1102,6 +1102,7 @@ fn finalize_function(
     let loop_targets = build_loop_targets(
         block_order,
         loop_ctx,
+        &ctx.inline_loops,
         &ctx.label_positions,
         &labels,
         ctx.instructions.len(),
@@ -1504,18 +1505,18 @@ impl<'c> BodyTree<'c> {
 /// labels (innermost-first). Each block occupies the instruction range
 /// `[its start, the next block's start)` — `label_positions` gives the final
 /// (post-peephole) start index of every block; `labels` resolves the target
-/// labels to byte offsets. Stamp every instruction in each loop block's range.
+/// labels to byte offsets. Stamp every instruction in each loop block's range,
+/// then the bodies of the loops a block holds, the inner ones last.
 fn build_loop_targets(
     block_order: &[String],
     loop_ctx: &HashMap<String, (Option<String>, String)>,
+    inline_loops: &[super::super::InlineLoop],
     label_positions: &HashMap<String, usize>,
     labels: &HashMap<String, usize>,
     n_instructions: usize,
 ) -> HashMap<usize, (Option<i32>, Option<i32>)> {
     let mut out: HashMap<usize, (Option<i32>, Option<i32>)> = HashMap::new();
-    if loop_ctx.is_empty() {
-        return out;
-    }
+    let offset = |label: &str| labels.get(label).and_then(|&o| i32::try_from(o).ok());
     // (start index, block name) for each emitted block, in index order.
     let mut starts: Vec<(usize, &str)> = block_order
         .iter()
@@ -1527,14 +1528,23 @@ fn build_loop_targets(
             continue;
         };
         let end = starts.get(k + 1).map_or(n_instructions, |&(i, _)| i);
-        let brk_off = labels.get(brk_lbl).and_then(|&o| i32::try_from(o).ok());
-        let cont_off = cont_lbl
-            .as_ref()
-            .and_then(|l| labels.get(l))
-            .and_then(|&o| i32::try_from(o).ok());
+        let brk_off = offset(brk_lbl);
+        let cont_off = cont_lbl.as_deref().and_then(offset);
         for idx in start..end {
             out.insert(idx, (brk_off, cont_off));
         }
+    }
+    let mut bodies: Vec<_> = inline_loops
+        .iter()
+        .filter_map(|inline| {
+            let start = *label_positions.get(&inline.body)?;
+            let end = *label_positions.get(&inline.next)?;
+            Some((start..end, (offset(&inline.exit), offset(&inline.next))))
+        })
+        .collect();
+    bodies.sort_by_key(|(range, _)| std::cmp::Reverse(range.len()));
+    for (range, targets) in bodies {
+        out.extend(range.map(|idx| (idx, targets)));
     }
     out
 }

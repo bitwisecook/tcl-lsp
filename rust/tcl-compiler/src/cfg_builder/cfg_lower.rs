@@ -2166,7 +2166,11 @@ impl CfgBuilder<'_> {
                 .then_some(super::SplitRegion::Catch),
         );
         let outer_split_points = std::mem::take(&mut self.split_points);
+        // A `break` or `continue` of the body completes in the `catch`: no
+        // enclosing loop takes it.
+        let outer_loops = std::mem::take(&mut self.loop_stack);
         let raw_body_tail = self.lower_body(owner.as_ref(), body, &body_block);
+        self.loop_stack = outer_loops;
         let split_points = std::mem::replace(&mut self.split_points, outer_split_points);
         self.split_region = outer_region;
         let body_terminal = self.last_terminal_block.take();
