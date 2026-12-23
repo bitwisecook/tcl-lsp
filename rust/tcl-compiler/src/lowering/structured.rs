@@ -490,6 +490,12 @@ impl Lowerer<'_> {
                 else_span = body_tok.map(|t| t.span);
                 continue;
             };
+            // The words of the command are substituted before it tests any
+            // condition, so a later clause's `[f]` or `$x` belongs ahead of
+            // the first test, not on the path that reaches the clause.
+            if index > 0 && !super::seg_word_is_simple(seg, cond_idx + 1) {
+                return self.barrier(seg, "if with a substituted later condition");
+            }
             let cond_tok = arg_tokens.get(cond_idx);
             let static_cond = super::static_bool(&args[cond_idx]);
             let clause_dead = later_clauses_dead || matches!(static_cond, Some(false));
