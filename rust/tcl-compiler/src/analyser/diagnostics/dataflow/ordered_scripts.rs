@@ -36,7 +36,7 @@ use crate::analyser::state::Analyser;
 use crate::cfg::BlockId;
 use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
-use crate::expr_ast::{ExprNode, UnaryOp};
+use crate::expr_ast::ExprNode;
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
 use crate::naming::{bareword_resolution_candidates, qualify};
 use crate::realm::HeadVerdict;
@@ -355,28 +355,24 @@ impl Reads<'_> {
         Some(flow.stopped.swap_remove(index).1)
     }
 
+    /// Applies the existence facts a condition's edge proves.
     fn refine_existence(&self, flow: &mut Option<Facts>, edge: &[PlaceFact]) {
-        let [
-            PlaceFact {
-                place,
-                fact: FactView::Domain(DomainFact::Existence(expected)),
-                ..
-            },
-        ] = edge
-        else {
-            return;
-        };
-        let Some(facts) = flow.as_mut() else { return };
-        match (self.at(facts, place), expected) {
-            (Existence::Bound(_), Existence::Unbound)
-            | (Existence::Unbound, Existence::Bound(_)) => {
-                *flow = None;
+        for PlaceFact { place, fact, .. } in edge {
+            let FactView::Domain(DomainFact::Existence(expected)) = fact else {
+                continue;
+            };
+            let Some(facts) = flow.as_mut() else { return };
+            match (self.at(facts, place), expected) {
+                (Existence::Bound(_), Existence::Unbound)
+                | (Existence::Unbound, Existence::Bound(_)) => {
+                    *flow = None;
+                }
+                (Existence::Pending | Existence::MayBound, _) => {
+                    let place = facts.place(place).to_owned();
+                    facts.places.insert(place, *expected);
+                }
+                _ => {}
             }
-            (Existence::Pending | Existence::MayBound, _) => {
-                let place = facts.place(place).to_owned();
-                facts.places.insert(place, *expected);
-            }
-            _ => {}
         }
     }
 
@@ -573,18 +569,17 @@ impl Reads<'_> {
             .normal
             .as_ref()
             .is_none_or(|facts| facts.opaque || facts.dispatch_uncertain);
-        let bracket = predicate_bracket_offset(&expr);
+        let brackets = bracket_offsets(&expr);
         let analyser = self.analyser;
         let trusted = |head: &str| {
             !dispatch_uncertain
-                && matches!(
-                    analyser.head_identities.verdict_at(
-                        head,
-                        base + bracket.map_or(0, |start| start + 1),
-                    ),
-                    HeadVerdict::Builtin(target)
-                        if target.trim_start_matches("::") == head.trim_start_matches("::")
-                )
+                && brackets.iter().all(|start| {
+                    matches!(
+                        analyser.head_identities.verdict_at(head, base + start + 1),
+                        HeadVerdict::Builtin(target)
+                            if target.trim_start_matches("::") == head.trim_start_matches("::")
+                    )
+                })
         };
         let reading = ConditionReading {
             registry: self.registry,
@@ -652,7 +647,7 @@ impl Reads<'_> {
         Condition {
             truth: constant_condition(&expr, policy),
             first: self.first_truth(&expr, policy, flow.normal.as_ref()),
-            edges: local_predicate_edges(&expr, reading, bracket, flow.normal.as_ref()),
+            edges: local_predicate_edges(&expr, reading, flow.normal.as_ref()),
             truthy_outputs: self.truthy_outputs(&expr, base, flow),
         }
     }
@@ -1908,42 +1903,47 @@ fn completion_paths(flow: Flow) -> impl Iterator<Item = (Option<Code>, Facts)> {
         .chain(flow.stopped)
 }
 
+/// The existence facts `expr` proves of the frame's own variables.
 fn local_predicate_edges(
     expr: &ExprNode,
     reading: ConditionReading<'_>,
-    bracket: Option<u32>,
     facts: Option<&Facts>,
 ) -> EdgeFacts {
     let Some(facts) = facts.filter(|facts| !facts.opaque && !facts.dispatch_uncertain) else {
         return EdgeFacts::default();
     };
-    if bracket.is_none() {
-        return EdgeFacts::default();
-    }
-    let edges = condition_edge_facts(expr, reading);
-    if let ([on_true], [on_false]) = (&edges.on_true[..], &edges.on_false[..])
-        && on_true.place == on_false.place
-        && tcl_syntax::naming::is_bare_var_name(&on_true.place)
-        && !tcl_syntax::naming::is_qualified(facts.place(&on_true.place).as_bytes())
-    {
-        edges
-    } else {
-        EdgeFacts::default()
-    }
+    let own = |fact: &PlaceFact| {
+        let place = facts.place(&fact.place);
+        let base = crate::naming::split_element_ref(place).map_or(place, |(array, _)| array);
+        matches!(fact.fact, FactView::Domain(DomainFact::Existence(_)))
+            && tcl_syntax::naming::is_bare_var_name(base)
+            && !tcl_syntax::naming::is_qualified(base.as_bytes())
+    };
+    let mut edges = condition_edge_facts(expr, reading);
+    edges.on_true.retain(own);
+    edges.on_false.retain(own);
+    edges
 }
 
-fn predicate_bracket_offset(mut expr: &ExprNode) -> Option<u32> {
-    while let ExprNode::Unary {
-        op: UnaryOp::Not | UnaryOp::WordNot,
-        operand,
-    } = expr
-    {
-        expr = operand;
+/// Where each command substitution of `expr` starts.
+fn bracket_offsets(expr: &ExprNode) -> Vec<u32> {
+    let mut offsets = Vec::new();
+    let mut pending = vec![expr];
+    while let Some(node) = pending.pop() {
+        match node {
+            ExprNode::Command { start, .. } => offsets.push(*start),
+            ExprNode::Unary { operand, .. } => pending.push(operand),
+            ExprNode::Binary { left, right, .. } => pending.extend([&**left, &**right]),
+            ExprNode::Ternary {
+                condition,
+                true_branch,
+                false_branch,
+            } => pending.extend([&**condition, &**true_branch, &**false_branch]),
+            ExprNode::Call { args, .. } => pending.extend(args),
+            _ => {}
+        }
     }
-    match expr {
-        ExprNode::Command { start, .. } => Some(*start),
-        _ => None,
-    }
+    offsets
 }
 
 fn absolute_span(span: Span, base: u32) -> Span {
