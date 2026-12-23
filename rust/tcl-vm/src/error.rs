@@ -62,10 +62,14 @@ impl TclError {
     /// code and return options.
     #[must_use]
     pub fn from_completion(completion: &Completion<Value>) -> Self {
+        let error_code = (completion.code == Code::Error)
+            .then(|| crate::command::opt_get(&completion.options, "-errorcode"))
+            .flatten()
+            .map(|code| code.to_str().to_string());
         Self {
             message: completion.result.to_str().to_string(),
             code: (completion.code != Code::Error).then_some(completion.code),
-            error_code: None,
+            error_code,
             options: Some(completion.options.clone()),
         }
     }

@@ -1008,9 +1008,8 @@ impl ExprOps for ExprEval<'_> {
         // A command substitution inside an expression yields the command's result
         // *only* when it completes normally; otherwise the completion must
         // propagate, not be taken as the value — otherwise `expr {[error msg]}`
-        // would silently evaluate to the string "msg" (if-5.2). An error becomes a
-        // plain `TclError`; a `break`/`continue`/`return` escaping the substitution
-        // carries its code so the enclosing construct sees it.
+        // would silently evaluate to the string "msg" (if-5.2). The error carries
+        // the completion's code and options, so the enclosing construct sees it.
         let c = self.vm.eval_source(script)?;
         match c.code {
             Code::Ok => Ok(c.result),

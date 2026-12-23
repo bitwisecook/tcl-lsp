@@ -249,9 +249,9 @@ pub(crate) enum SubstStep {
 /// Advance the resumable scan from `st.cursor`, appending literal / backslash /
 /// `$…` runs (which never yield) into `st.out`, until it reaches a top-level `[`
 /// (→ `Bracket`, cursor past the `]`), the end / a `break` (→ `Done`), or an
-/// error. This is the resumable analogue of [`subst_command`]'s loop — the
-/// literal/backslash/`$` arms match it exactly; only the `[…]` arm differs (it
-/// pauses instead of calling `eval_source`).
+/// error. This is the resumable analogue of [`subst_command`]'s loop: the
+/// `[…]` arm pauses instead of calling `eval_source`, and a completion that
+/// leaves an index is read as `subst` reads it, not as a word does.
 pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
     // Clone the (immutable) template so the scan can borrow it while `st.out`
     // is mutated; restored to `st` before any pause/return.
