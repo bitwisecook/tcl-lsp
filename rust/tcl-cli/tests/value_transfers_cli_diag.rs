@@ -2271,6 +2271,11 @@ fn w210_constraints_ignore_words_and_values_they_do_not_rest_on_3144() {
         // Text `subst` is told to leave alone.
         "TC c [string equal [subst -novariables {$x}] {$x}]",
         "TC c [string equal [subst -nocommands {[info exists x]}] {[info exists x]}]",
+        // A branch a constant condition selects runs.
+        "TC c [info exists x]; if {1} {TC c 1}",
+        "set y [info exists ::x]; if {0} {} else {set y 1}; TC c $y",
+        // A braced name is not computed.
+        "TC c 1; TC {$other} [info exists x]",
         // A computed name is another constraint's.
         "TC c 1; foreach v {x y} {TC has$v [info exists $v]}",
         "TC c 1; foreach v {x y} {TC $v [info exists $v]}",
@@ -2300,6 +2305,9 @@ fn w210_constraints_follow_other_constraints_wrappers_and_held_names_3144() {
         "proc has n {info exists ::$n}; TC c [has x]",
         "foreach {n v} {c x} {TC $n [info exists $v]}",
         "TC c [subst -novariables {[info exists x]}]",
+        // A branch that may not run.
+        "TC c [info exists x]; if {0} {TC c 1}",
+        "TC c [info exists x]; if {[info exists x]} {} elseif {1} {TC c 1}",
         // An arm named like a command.
         "proc have op {switch -- $op {set {info exists ::x} default {return 0}}}; TC c [have set]",
         "set y 0; switch -- set {set {set y [info exists x]}}; TC c $y",

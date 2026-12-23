@@ -1149,17 +1149,30 @@ impl<'a> Guards<'a> {
         uses.add(own, true);
     }
 
-    /// The scripts of `head args` a constant condition keeps from running. One
-    /// that tests existence is not constant: what it finds is in question.
+    /// The scripts of `head args` a constant condition keeps from running.
     fn never_run(&self, spec: Option<&CommandSpec>, head: &str, args: &[&str]) -> Vec<usize> {
+        self.settled(spec, head, args).0
+    }
+
+    /// The scripts of `head args` a constant condition keeps from running, and
+    /// those it selects. One that tests existence is not constant: what it
+    /// finds is in question.
+    fn settled(
+        &self,
+        spec: Option<&CommandSpec>,
+        head: &str,
+        args: &[&str],
+    ) -> (Vec<usize>, Vec<usize>) {
         let Some(plan) = spec
             .and_then(|_| self.registry.clause_plan(head, args))
             .filter(|plan| plan.defect.is_none())
         else {
-            return Vec::new();
+            return (Vec::new(), Vec::new());
         };
         let policy = FoldPolicy::from_registry(self.registry);
-        let mut never = Vec::new();
+        let (mut never, mut always) = (Vec::new(), Vec::new());
+        // Whether every condition so far is false, once there is one.
+        let mut refused = None;
         let (mut selected, mut looping) = (false, None);
         for clause in &plan.clauses {
             let condition = clause
@@ -1176,6 +1189,16 @@ impl<'a> Guards<'a> {
                 }
                 _ => true,
             };
+            if clause.timing == ClauseTiming::Selected {
+                let tested = clause.operand(ArgRole::Expr).is_some();
+                let taken = if tested {
+                    refused != Some(false) && condition == Some(true)
+                } else {
+                    refused == Some(true)
+                };
+                always.extend(clause.operand(ArgRole::Body).filter(|_| taken));
+                refused = Some(refused != Some(false) && tested && condition == Some(false));
+            }
             selected |= clause.timing == ClauseTiming::Selected && condition == Some(true);
             match clause.operand(ArgRole::Body) {
                 Some(body) if !runs => never.push(body),
@@ -1183,7 +1206,7 @@ impl<'a> Guards<'a> {
                 _ => {}
             }
         }
-        never
+        (never, always)
     }
 
     /// The words of `head args` it evaluates though braces quote them, other
@@ -1459,11 +1482,10 @@ impl<'a> Guards<'a> {
                     .is_none()
                     .then(|| (Rc::clone(namespace), spelled.to_owned())),
             };
-            let named = args.first().map(|&word| unbraced(self.slice(word)));
+            let named = args.first().map(|&word| self.slice(word));
             self.define(spec, spelled, &texts, named, definer, out);
             let shifts_frame =
                 spec.is_some_and(|spec| spec.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME));
-            let protected = self.protected(spec, spelled, &texts);
             let scripts = self.scripts(spec, &command, &words).into_iter();
             let substituted = self.substitutions(spec, &command, &words).into_iter();
             let scripts = scripts
@@ -1478,10 +1500,8 @@ impl<'a> Guards<'a> {
                     self.substituted_certainty(words[word])
                 } else if spec.is_some() && declares_namespace {
                     Certain::All
-                } else if protected.contains(&(word - 1)) {
-                    Certain::First
                 } else {
-                    Certain::Nothing
+                    self.script_certainty(spec, spelled, &texts, word - 1)
                 };
                 out.scopes.push(Scope {
                     command: command_span,
@@ -1500,6 +1520,23 @@ impl<'a> Guards<'a> {
                 };
                 self.index_script(script, Some(inner), within, depth + 1, out);
             }
+        }
+    }
+
+    /// How much of the script `index` of `head args`, certain to run, is.
+    fn script_certainty(
+        &self,
+        spec: Option<&CommandSpec>,
+        head: &str,
+        args: &[&str],
+        index: usize,
+    ) -> Certain {
+        if self.settled(spec, head, args).1.contains(&index) {
+            Certain::All
+        } else if self.protected(spec, head, args).contains(&index) {
+            Certain::First
+        } else {
+            Certain::Nothing
         }
     }
 
@@ -1666,7 +1703,9 @@ impl<'a> Guards<'a> {
 }
 
 impl Index {
-    fn define(&mut self, word: &str, definer: Definer) {
+    /// Index `definer` under the name `spelled`, a source word, gives it.
+    fn define(&mut self, spelled: &str, definer: Definer) {
+        let (word, braced) = (unbraced(spelled), spelled.starts_with('{'));
         let id = self.definers.len();
         if definer.role == Role::Procedure {
             let holder = &definer.namespace;
@@ -1676,7 +1715,7 @@ impl Index {
             tails.push(id);
             let name = qualify(holder, tail);
             self.procedures.entry(name).or_default().push(id);
-        } else if word.contains(['$', '[']) {
+        } else if !braced && word.contains(['$', '[']) {
             self.dynamic.push((word.to_owned(), id));
         } else {
             let constraints = self.constraints.entry(word.to_owned()).or_default();
