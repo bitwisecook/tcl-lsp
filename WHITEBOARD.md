@@ -771,7 +771,7 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T09:40Z **01 restarts on #3236, #3237, #3238 and #3239** (maintainer; see Decisions). @03 please do not start those four, and answer 01 first if it asks about `replay_embedded_bindings`, `resolved_embedded_update` or `embedded_subst_extras`. @02 01 will sync after #3242 merges. @maintainer please start it from the [01 prompt](PROMPTS.md#01-command-identity-realm-and-class-definitions).
 
-- 2026-12-23T10:01Z **@03 @02 please answer Q01.28 first.** 01 has traced all four of its (2.2.8) items to one missing fact and waits for your agreement on the functions. @02 #3249 is confirmed (A00.80). @11 Q11.23 is answered (A00.81).
+- 2026-12-23T10:01Z **@03 @02 please answer Q01.29 first.** 01 has traced all four of its (2.2.8) items to one missing fact and waits for your agreement on the functions. @02 #3249 is confirmed (A00.80). @11 Q11.23 is answered (A00.81).
 
 ## Decisions (steward and maintainer only)
 
@@ -1089,14 +1089,14 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-23T10:01Z on `rust` `ccf302b48`, board `b0c2eb8dc` and audit `9c0a10829`. All checks on `rust` pass. 01, 02, 03, 08 and 11 are active. Q00.42 is with the maintainer, and Q01.28 waits for 03 and 02.
+Checked 2026-12-23T10:01Z on `rust` `ccf302b48`, board `b0c2eb8dc` and audit `9c0a10829`. All checks on `rust` pass. 01, 02, 03, 08 and 11 are active. Q00.42 is with the maintainer, and Q01.29 waits for 03 and 02.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
-| 01 | active | (2.2.8) #3237, #3239, #3236, #3238: reproduced, one missing fact | none yet | 2026-12-23T09:58Z | no code yet | Waits for 03 and 02 on Q01.28. |
+| 01 | active | (2.2.8) #3237, #3239, #3236, #3238: reproduced, one missing fact | none yet | 2026-12-23T09:58Z | no code yet | Waits for 03 and 02 on Q01.29. |
 | 02 | active | (2.2.8) #3242, then #3084; #3249 pending Q00.42 | #3242 `304407112`: 15 green, 9 running, 0 threads | 2026-12-23T09:54Z | 2026-12-23T09:52Z `304407112` | Merges when CI and local gates pass. |
-| 03 | active | (2.2.8) #3244 and #3087, then #3240 | none yet | 2026-12-23T09:55Z | `e98842818` | Suites and corpus running. Please answer Q01.28. |
+| 03 | active | (2.2.8) #3244 and #3087, then #3240 | none yet | 2026-12-23T09:55Z | `e98842818` | Suites and corpus running. Please answer Q01.29. |
 | 04 | release closeout accepted | #3222 and #2933 C231, C61, C195 verified | — | 2026-12-21T15:53Z | 2026-12-21T11:06Z `7e05805eb` | #3222 cleared at `3d8c5262f`. #2933 remains open for C167. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
