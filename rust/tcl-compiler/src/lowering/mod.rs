@@ -1578,6 +1578,8 @@ impl<'r> Lowerer<'r> {
                 });
                 continue;
             }
+            let decoded = self.with_decoded_variable_names(seg);
+            let seg = decoded.as_ref().unwrap_or(seg);
             if let Some(stmt) = self.lower_command(seg, namespace) {
                 self.update_const_map(seg, &stmt);
                 stmts.push(stmt);
@@ -1585,6 +1587,36 @@ impl<'r> Lowerer<'r> {
         }
         self.debug_assert_spans_in_source(&stmts);
         stmts
+    }
+
+    /// `seg` with each variable name it spells with a backslash written as Tcl
+    /// reads it: `set a\ b 1` sets `a b`, which `${a b}` reads. `None` when no
+    /// name changes. A name that still holds `$`, `[` or `\` stays as written,
+    /// since the plain text would read as a substitution.
+    fn with_decoded_variable_names(&self, seg: &SegmentedCommand) -> Option<SegmentedCommand> {
+        use tcl_registry::ArgRole;
+        if !seg.args().iter().any(|text| text.contains('\\')) {
+            return None;
+        }
+        let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+        let mut decoded = None;
+        for role in [ArgRole::VarWrite, ArgRole::VarRead, ArgRole::VarCell] {
+            for index in self.registry.arg_indices_for_role(seg.name(), &args, role) {
+                let word = index + 1;
+                let literal = seg.single_token_word.get(word) == Some(&true)
+                    && seg.argv.get(word).is_some_and(|token| token.kind == TokenType::Esc);
+                if !literal {
+                    continue;
+                }
+                let Some(name) = self.config.read_escapes(args[index]) else {
+                    continue;
+                };
+                if name != args[index] && !name.contains(['$', '[', '\\']) {
+                    decoded.get_or_insert_with(|| seg.clone()).texts[word] = name.into_owned();
+                }
+            }
+        }
+        decoded
     }
 
     /// Every statement leaving [`Self::lower_segmented`] must carry a span

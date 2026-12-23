@@ -66,6 +66,29 @@ fn word_fragments<'t>(word: &SyntaxNode<'t>) -> Vec<SyntaxToken<'t>> {
         .collect()
 }
 
+/// The plain name a word spells with character codes: `n` for `\x6e`.
+///
+/// Such a word and the name written out are one word to Tcl, and every reader
+/// of [`SegmentedCommand::texts`] that asks which variable or command it names
+/// needs the name. Any other escape, and one the releases read apart, stays as
+/// written: a consumer that knows the word's role and the target decodes it.
+fn decoded_identifier(text: &str) -> Option<String> {
+    let coded = text
+        .split('\\')
+        .skip(1)
+        .all(|rest| rest.starts_with(['x', 'u', 'U']) || rest.starts_with(|c: char| c.is_digit(8)));
+    if !coded || !text.contains('\\') {
+        return None;
+    }
+    let decoded = tcl_lexer::LexerConfig::default()
+        .reading_as(None)
+        .read_escapes(text)?;
+    decoded
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | ':' | '(' | ')'))
+        .then(|| decoded.into_owned())
+}
+
 /// Build the `SegmentedCommand` for one command node, mirroring the
 /// token-loop segmenter's field construction.
 fn command_segment(
@@ -108,12 +131,12 @@ fn command_segment(
                 WordFragment::new(token, word_piece(sm, token))
             })
             .collect();
-        texts.push(
-            fragments
-                .iter()
-                .map(|fragment| fragment.text.as_str())
-                .collect(),
-        );
+        texts.push(match fragments.as_slice() {
+            [word] if word.token.kind == TokenType::Esc => {
+                decoded_identifier(&word.text).unwrap_or_else(|| word.text.clone())
+            }
+            pieces => pieces.iter().map(|piece| piece.text.as_str()).collect(),
+        });
         fragments_by_word.push(fragments);
         single.push(frags.len() == 1);
         expand.push(!word.green().expand_markers.is_empty());
