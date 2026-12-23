@@ -9560,7 +9560,7 @@ struct SettledWorkspace {
     index: core_workspace_index::WorkspaceIndex,
     /// The source-site namespaces `index` holds each re-homed document under.
     source_seeds: HashMap<String, Vec<String>>,
-    /// The open documents' revisions when the facts were taken.
+    /// The revisions of the open documents `index` holds.
     revisions: HashMap<Uri, u64>,
 }
 
@@ -17044,7 +17044,7 @@ impl Backend {
             }));
         }
         let edits = self
-            .in_document_rename_edits(&uri, &doc, &analysis, &registry, pos, new_name)
+            .in_document_rename_edits(&uri, &doc, &analysis, pos, new_name, index)
             .await?;
         let mut changes: std::collections::HashMap<Uri, Vec<TextEdit>> =
             std::collections::HashMap::new();
@@ -17126,19 +17126,17 @@ impl Backend {
         uri: &Uri,
         doc: &DocumentState,
         analysis: &AnalysisResult,
-        registry: &Arc<tcl_registry::CommandRegistry>,
         pos: Position,
         new_name: &str,
+        index: &core_workspace_index::WorkspaceIndex,
     ) -> jsonrpc::Result<Vec<core_rename::TextEdit>> {
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
         let analysis_for_worker = analysis.clone();
         let new_name_worker = new_name.to_owned();
-        let exports = self.export_snapshot().await;
+        let exports = index.export_snapshot();
         let uri_key = uri.as_str().to_owned();
-        // The worker owns a clone of the handle: it outlives this frame, and
-        // the generation it names must outlive the worker.
-        let registry_worker = Arc::clone(registry);
+        let registry_worker = self.registry_for_dialect(&doc.dialect).await;
         crate::rt::spawn_blocking(move || {
             core_rename::rename_in_program(
                 &text,
@@ -24048,27 +24046,34 @@ impl Backend {
             for (uri, doc) in &behind {
                 self.overlay_live_facts(&mut settled, uri, doc).await;
             }
-            if !behind.is_empty() {
-                self.rehome_settled(&mut settled).await;
-            }
+            self.rehome_settled(&mut settled).await;
             return settled;
         }
     }
 
     fn revisions_in(docs: &HashMap<Uri, DocumentState>) -> HashMap<Uri, u64> {
         docs.iter()
+            .filter(|(_, doc)| !doc.outside_index())
             .map(|(uri, doc)| (uri.clone(), doc.revision))
             .collect()
     }
 
-    async fn open_revisions(&self) -> HashMap<Uri, u64> {
-        Self::revisions_in(&*self.documents.lock("open_revisions").await)
+    async fn indexed_revisions(&self) -> HashMap<Uri, u64> {
+        Self::revisions_in(&*self.documents.lock("indexed_revisions").await)
     }
 
     /// Re-home the private copy after its edited documents were overlaid: an
     /// edit may have added, moved or removed a `source` site.
+    ///
+    /// Each round places one more link of a chain of sourced files, which the
+    /// shared pass may have left unfinished. The bound is for a cycle that
+    /// nests its namespace one deeper every time round.
     async fn rehome_settled(&self, settled: &mut SettledWorkspace) {
-        for _round in 0..4 {
+        const LONGEST_CHAIN: usize = 32;
+        for _round in 0..LONGEST_CHAIN {
+            if settled.source_seeds.is_empty() && !settled.index.has_source_edges() {
+                return;
+            }
             let desired: HashMap<String, Vec<String>> = settled
                 .index
                 .source_seed_map(resolve_source_edge)
@@ -29307,16 +29312,21 @@ impl LanguageServer for Backend {
             return Ok(None);
         }
         let uri = &params.text_document_position.text_document.uri;
-        let asked = self.open_revisions().await.get(uri).copied();
+        // The request's position is into the text of the edits before it.
+        self.edits_settled().await;
+        let text = async || {
+            let docs = self.documents.lock("rename_text").await;
+            docs.get(uri).map(|doc| Arc::clone(&doc.text))
+        };
+        let asked = text().await;
         // The edits are spans into live text, so none may move under them.
-        for _attempt in 0..4 {
+        for _attempt in 0..8 {
             let settled = self.settled_workspace().await;
             let edit = self.rename_in(&params, &settled.index).await;
-            let now = self.open_revisions().await;
-            if now.get(uri).copied() != asked {
+            if text().await != asked {
                 break;
             }
-            if now == settled.revisions {
+            if self.indexed_revisions().await == settled.revisions {
                 return edit;
             }
         }
@@ -50305,6 +50315,73 @@ proc p {} {
             .expect("publication releases the rename");
         let error = answer.expect_err("the edits would misplace");
         assert_eq!(error.code, jsonrpc::ErrorCode::ContentModified);
+    }
+
+    /// A new analysis of the same text, as after a dialect directive, is no
+    /// reason to withdraw a rename.
+    #[tokio::test]
+    async fn a_rename_survives_a_reanalysis_of_the_same_text_3248() {
+        const SOURCE: &str = "proc helper {} {return 1}\nputs [helper]\n";
+        let backend = quiet_backend().await;
+        let here = Uri::from_str("file:///rename-3248/here.tcl").unwrap();
+        register(&backend, &here, SOURCE).await;
+        let rename = {
+            // Holds the rename up after it has read the text it was asked of.
+            let gate = backend.rehoming_gate.lock().await;
+            let mut rename =
+                Box::pin(backend.rename(symbol_rename_params(&here, SOURCE, "helper")));
+            let early = crate::rt::timeout(std::time::Duration::from_millis(200), &mut rename);
+            assert!(early.await.is_err(), "the rename must wait");
+            let mut docs = backend.documents.lock("test").await;
+            let doc = docs.get_mut(&here).expect("open");
+            doc.bump_analysis_generation();
+            doc.publication = DocumentPublication::Indexed;
+            drop(docs);
+            drop(gate);
+            rename
+        };
+        let changes = crate::rt::timeout(std::time::Duration::from_secs(5), rename)
+            .await
+            .expect("the gate is free")
+            .expect("the text did not change")
+            .and_then(|edit| edit.changes)
+            .unwrap_or_default();
+        assert_eq!(
+            renamed_text(SOURCE, changes.get(&here)),
+            SOURCE.replace("helper", "fresh"),
+        );
+    }
+
+    /// Every link of a chain of sourced files is placed before the rename,
+    /// whether or not an edit moved it.
+    #[tokio::test]
+    async fn a_rename_follows_a_long_source_chain_3248() {
+        const LINKS: usize = 7;
+        let uri = |n: usize| Uri::from_str(&format!("file:///rename-3248/f{n}.tcl")).unwrap();
+        for edited in [false, true] {
+            let backend = quiet_backend().await;
+            for n in 0..LINKS {
+                let link = format!("namespace eval n{n} {{source f{}.tcl}}\n", n + 1);
+                register(&backend, &uri(n), if edited && n == 0 { "" } else { &link }).await;
+            }
+            let namespace: String = (0..LINKS).map(|n| format!("::n{n}")).collect();
+            let library = "proc helper {} {return 1}\n";
+            register(&backend, &uri(LINKS), library).await;
+            let main = format!("namespace eval n0 {{source f1.tcl}}\nputs [{namespace}::helper]\n");
+            if edited {
+                edit_whole(&backend, &uri(0), &main).await;
+            } else {
+                register(&backend, &uri(0), &main).await;
+            }
+            let changes = rename_at(&backend, &uri(LINKS), library, "helper").await;
+            for (n, text) in [(LINKS, library), (0, main.as_str())] {
+                assert_eq!(
+                    renamed_text(text, changes.get(&uri(n))),
+                    text.replace("helper", "fresh"),
+                    "edited: {edited}",
+                );
+            }
+        }
     }
 
     /// An edit that moves a `source` site changes the names of the file it
