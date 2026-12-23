@@ -142,3 +142,19 @@ fn a_header_draws_no_false_report() {
         );
     }
 }
+
+/// O107 deletes commands, never a word of one.
+#[test]
+fn a_loop_that_never_runs_keeps_its_condition() {
+    for condition in ["$i < 3", "[incr i] < 3"] {
+        for (head, tail) in [("for {} {", "} {} {puts a}"), ("while {", "} {puts a}")] {
+            let source =
+                format!("proc p {{}} {{set i 0; return $i; {head}{condition}{tail}}}\np\n");
+            let optimised = opt_under(&source, "8.6");
+            assert!(
+                optimised.contains(&format!("{{{condition}}}")),
+                "{optimised}"
+            );
+        }
+    }
+}
