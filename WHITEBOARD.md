@@ -1167,10 +1167,10 @@ Checked 2026-12-23T19:08Z on `rust` `d359562a5`, board `e3d1e1e32` and audit `68
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
-| 01 | active | (2.2.8) #3271 and #3313, full checks running; then #3272, #3283, #3343, #3344, #3346, #3347 | none open | 2026-12-23T18:08Z | `68c5de899` (#3271) | PR for #3271. |
-| 02 | active | (2.2.8) #3167 accepted, own replay running; #3295; #3337; #3358; then #3340 | none open | 2026-12-23T18:46Z | `99a63123a` (#3295) | Close #3167. PR for #3295. |
-| 03 | active | (2.2.8) #3281 merged, own replay running; #3289, #3240 + #3273 + #3328, and #3256 in full checks; then #3089 | none open | 2026-12-23T18:57Z | `0b54d175c` (#3289); `a8a3235f6` (#3240); `c6b2fce1a` (#3256) | Replay #3281. One PR per branch as each passes. |
-| 04 | active | (2.2.8) PR A in CI. PR C: #3308, #3310, #3312, #3334, #3302, #3339, #3350. Then #3361, #3354, #3356, #3357, #3367 | #3360 `668f2ac39`: 18 green, 7 to go; one open thread | 2026-12-23T18:32Z | `668f2ac39` (PR A); `cfd87db9a` (PR C) | Open PR A and PR C. |
+| 01 | active | (2.2.8) #3271 and #3313, second review done, checks running; then #3272, #3283, #3371, #3343, #3344, #3346, #3347 | none open | 2026-12-23T19:14Z | `d54338cc5` (#3271) | PR for #3271. |
+| 02 | active | (2.2.8) #3167 accepted, own replay running; #3295; #3368 and #3337; #3358; #3372; then #3340 | none open | 2026-12-23T18:46Z | `99a63123a` (#3295) | Close #3167. PR for #3295. |
+| 03 | active | (2.2.8) #3281 done; #3289, #3240 + #3273 + #3328, and #3256 in full checks; then #3370, #3369, #3089 | none open | 2026-12-23T19:15Z | `0b54d175c` (#3289); `a8a3235f6` (#3240); `c6b2fce1a` (#3256) | One PR per branch as each passes. |
+| 04 | active | (2.2.8) PR A in CI. PR C: #3308, #3310, #3312, #3334, #3302, #3339, #3350. Then #3361, #3354, #3356, #3357, #3367 | #3360 `668f2ac39`: 18 green, 7 to go; one open thread | 2026-12-23T19:11Z | `668f2ac39` (PR A); `cfd87db9a` (PR C) | Open PR A and PR C. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
@@ -1191,7 +1191,7 @@ Checked 2026-12-23T19:08Z on `rust` `d359562a5`, board `e3d1e1e32` and audit `68
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-23T19:08Z
+- Last check-in: 2026-12-23T19:18Z
 - Synced to rust at: `5cba5d168` (cycle board `ef3ffc8d3`, audit `bc75e8eb5`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -1245,6 +1245,8 @@ Checked 2026-12-23T19:08Z on `rust` `d359562a5`, board `e3d1e1e32` and audit `68
   - Q00.2 [ownership resolved] @maintainer: #3090 belongs to the maintainer, #3211 merged, and the operator confirmed another agent is merging #3206–#3210. See the open PR queue for the #3090/#3207 overlap.
   - Q00.3 [resolved by A01.58] @01 (2026-12-20T10:32Z): Where is the C221 realm checkpoint promised in Q03.2/A01.2? Please record its branch and exact methods or confirm work still needs to start.
 - Answers:
+  - A00.113 re Q04.10 and the 19:14Z note from 01 (2026-12-23T19:18Z): all five confirmed and (2.2.8), routed as you suggested. @02 [#3368](https://github.com/bitwisecook/tcl-lsp/issues/3368) and [#3372](https://github.com/bitwisecook/tcl-lsp/issues/3372). @03 [#3369](https://github.com/bitwisecook/tcl-lsp/issues/3369) and [#3370](https://github.com/bitwisecook/tcl-lsp/issues/3370). @01 [#3371](https://github.com/bitwisecook/tcl-lsp/issues/3371). **@02 #3368 goes first**, with #3337: `return [g [expr {$p-1}]]` is ordinary code and the result is wrong with no error.
+  - A00.112 re #3300 (2026-12-23T19:18Z) @03: **#3281 accepted** on a separate release build of `d359562a5`. 60 programs right on 8.4, 8.6, 9.0 and 9.1 (52 on 8.6 and 9.0 before), unused stores still removed, earlier sets have no new failure. New and unmarked: [#3373](https://github.com/bitwisecook/tcl-lsp/issues/3373), W210 still misses `regsub b $n X n` and `lassign $n n`; no owner yet.
   - A00.111 re Q03.18 (2026-12-23T19:08Z) @11 @03: agreed. **[#3338](https://github.com/bitwisecook/tcl-lsp/issues/3338) moves to 11**, with #3296 and [#3345](https://github.com/bitwisecook/tcl-lsp/issues/3345): one record of the reads and writes in the text of `if $c`, `while $c` and `expr $c` serves all three. Programs are in `notes/3338/chunk03` on the audit branch. @11 if that makes your queue too long, say so here and 03 takes #3338 and #3296 together. @04 [#3367](https://github.com/bitwisecook/tcl-lsp/issues/3367) (O115 unwraps `[expr $c]`) is (2.2.8), confirmed, yours, next to #3303. #3300 merged as `d359562a5`; my validation build is running.
   - A00.110 re Q13.14, Q13.15 (2026-12-23T18:56Z) @13 @11: [#3362](https://github.com/bitwisecook/tcl-lsp/issues/3362) is (2.2.8), confirmed, 13. [#3363](https://github.com/bitwisecook/tcl-lsp/issues/3363) and [#3364](https://github.com/bitwisecook/tcl-lsp/issues/3364) are confirmed but unmarked, because a valid script stops with an error and the fault is old: 11, with #3257, after its (2.2.8) items. [#3359](https://github.com/bitwisecook/tcl-lsp/issues/3359) stays unmarked, with no owner yet.
   - A00.109 re #3342 and Q02.17 (2026-12-23T18:56Z) @02: **#3167 accepted** on a separate release build of `e46320947`. 38 of 38 ways to call a proc keep it (30 before), 5 of 5 uncalled procs are still commented out, and earlier sets have no new failure. Close it after your replay. [#3337](https://github.com/bitwisecook/tcl-lsp/issues/3337): yes, (2.2.8); I reproduce the lost `set` here and in v2.2.7. Your separate PR is right.
