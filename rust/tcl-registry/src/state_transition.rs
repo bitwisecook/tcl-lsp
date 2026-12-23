@@ -1239,6 +1239,22 @@ pub mod command_binding {
         commit: StateTransitionCommit::OnOkOnly,
     };
 
+    /// `coroutine name command …` — bind argument 0 as a command that is no
+    /// procedure, in place of any command that had the name.
+    pub const DEFINES_COMMAND: StateTransitionDescriptor = StateTransitionDescriptor {
+        composition: StateTransitionComposition::Extend,
+        resolver: Some(defines_command),
+        argument_shape: StateTransitionArgumentShape::Positional,
+        dynamic_widening: &[StateTransitionWideningRule {
+            operands: StateTransitionOperandLayout::Indices(&[0]),
+            domains: BINDING_DOMAINS,
+        }],
+        effect_coverage: DEFINING_COVERAGE,
+        // The command exists while the coroutine first runs, and an error
+        // there deletes it: the replaced command does not come back.
+        commit: StateTransitionCommit::MayCommitBeforeAbruptCompletion,
+    };
+
     /// `rename oldName newName` — move argument 0 to argument 1, or delete
     /// it when the target is empty.
     pub const RENAMES_COMMANDS: StateTransitionDescriptor = StateTransitionDescriptor {
@@ -1278,13 +1294,21 @@ pub mod command_binding {
     };
 
     fn defines_procedure(arguments: InvocationArguments<'_>) -> StateTransitions {
+        defines(arguments, CommandBindingDefinitionKind::Procedure)
+    }
+
+    fn defines_command(arguments: InvocationArguments<'_>) -> StateTransitions {
+        defines(arguments, CommandBindingDefinitionKind::Command)
+    }
+
+    fn defines(
+        arguments: InvocationArguments<'_>,
+        kind: CommandBindingDefinitionKind,
+    ) -> StateTransitions {
         let mut transitions = StateTransitions::default();
         if let Some(name) = TransitionSubject::from_argument(arguments, 0) {
             transitions.push(StateTransition::CommandBinding(
-                CommandBindingTransition::Define {
-                    name,
-                    kind: CommandBindingDefinitionKind::Procedure,
-                },
+                CommandBindingTransition::Define { name, kind },
             ));
         }
         transitions

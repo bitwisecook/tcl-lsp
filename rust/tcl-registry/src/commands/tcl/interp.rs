@@ -254,6 +254,20 @@ fn interp_create_state_transitions(arguments: InvocationArguments<'_>) -> StateT
         index += 1;
     }
     let mut transitions = StateTransitions::default();
+    // A one-element path is the child's command in this interpreter; a longer
+    // one names a command of another child.
+    if let Some(name) = &interpreter
+        && name
+            .literal()
+            .is_some_and(|path| !path.is_empty() && !path.contains(char::is_whitespace))
+    {
+        transitions.push(StateTransition::CommandBinding(
+            CommandBindingTransition::Define {
+                name: name.clone(),
+                kind: CommandBindingDefinitionKind::Command,
+            },
+        ));
+    }
     transitions.push(StateTransition::Interpreter(
         InterpreterTransition::Create {
             interpreter,

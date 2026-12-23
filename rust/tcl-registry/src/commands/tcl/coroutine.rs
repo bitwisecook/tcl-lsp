@@ -68,6 +68,7 @@ pub fn spec() -> CommandSpec {
         // (`TclNRCoroutineObjCmd`, `tclBasic.c`) — later calls to a literal
         // NAME resolve to the coroutine, not an unknown command.
         defines_command_at: Some(0),
+        state_transitions: Some(crate::state_transition::command_binding::DEFINES_COMMAND),
         // Arg 1 is the command the coroutine runs, invoked with the trailing
         // args appended. The appended count is `Unknown` (never
         // arity-checked) rather than a fixed count: after the first call,

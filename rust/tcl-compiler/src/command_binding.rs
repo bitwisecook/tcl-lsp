@@ -4507,6 +4507,10 @@ fn apply_may_binding_transition(
                     bindings.mark_opaque_binding_mutation();
                     return;
                 };
+                if *kind == CommandBindingDefinitionKind::Command {
+                    bindings.record_proc_rebound_candidates(name, namespace);
+                    bindings.rebound_names.insert(key.clone());
+                }
                 let binding = if *kind == CommandBindingDefinitionKind::Procedure {
                     if let Some((defined_name, retained_definition)) = precise_procedure
                         && defined_name == key
@@ -5966,6 +5970,19 @@ fn collect_proc_rebindings(
                         resolution,
                         opaque,
                     ) {
+                        mark_unknown_subject(rebind);
+                        return;
+                    }
+                }
+                // A coroutine or a child interpreter takes the name from any
+                // procedure that had it.
+                StateTransition::CommandBinding(CommandBindingTransition::Define {
+                    name,
+                    kind: CommandBindingDefinitionKind::Command,
+                }) => {
+                    if let Some(name) = literal_subject(name) {
+                        insert_rebound_candidates(name, namespace, rebound);
+                    } else {
                         mark_unknown_subject(rebind);
                         return;
                     }

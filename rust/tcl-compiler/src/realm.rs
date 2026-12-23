@@ -100,8 +100,8 @@ use crate::segmenter::segment_commands_with_offset_and_config;
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_registry::model::{BindingKnowledge, BindingTarget, ResolvedContext, SpecKey};
 use tcl_registry::{
-    CommandBindingTransition, CommandRegistry, CommandSpec, NamespaceTransition,
-    NamespaceTransitionTarget, TransitionSubject,
+    CommandBindingDefinitionKind, CommandBindingTransition, CommandRegistry, CommandSpec,
+    NamespaceTransition, NamespaceTransitionTarget, TransitionSubject,
 };
 use tcl_syntax::naming::is_dynamic_word;
 
@@ -991,7 +991,15 @@ fn record_segment_bindings(
             let declares_valid_procedure =
                 valid_irules_procedure_declaration(source, seg, registry);
             for transition in transitions.command_bindings() {
-                imports.rebind(map, namespace, transition, declares_valid_procedure, at);
+                let takes_the_name = declares_valid_procedure
+                    || matches!(
+                        transition,
+                        CommandBindingTransition::Define {
+                            kind: CommandBindingDefinitionKind::Command,
+                            ..
+                        }
+                    );
+                imports.rebind(map, namespace, transition, takes_the_name, at);
                 record_binding_transition(
                     map,
                     &imports.namespace_indices,
@@ -999,15 +1007,9 @@ fn record_segment_bindings(
                     transition,
                     at,
                     registry,
-                    declares_valid_procedure,
+                    takes_the_name,
                 );
-                imports.refresh_imports_of(
-                    map,
-                    namespace,
-                    transition,
-                    declares_valid_procedure,
-                    at,
-                );
+                imports.refresh_imports_of(map, namespace, transition, takes_the_name, at);
             }
         }
         for transition in transitions.namespace_transitions() {
@@ -1150,11 +1152,11 @@ fn record_binding_transition(
     transition: &CommandBindingTransition,
     at: u32,
     registry: &CommandRegistry,
-    declares_valid_procedure: bool,
+    takes_the_name: bool,
 ) {
     match transition {
         CommandBindingTransition::Define { name, .. } => {
-            if declares_valid_procedure {
+            if takes_the_name {
                 record_proc(map, namespace_indices, namespace, name, at, registry);
             }
         }
@@ -1505,11 +1507,11 @@ impl ImportScan {
         map: &mut CommandBindingRealm,
         namespace: &str,
         transition: &CommandBindingTransition,
-        declares_valid_procedure: bool,
+        takes_the_name: bool,
         at: u32,
     ) {
         match transition {
-            CommandBindingTransition::Define { name, .. } if declares_valid_procedure => {
+            CommandBindingTransition::Define { name, .. } if takes_the_name => {
                 self.occupy(namespace, name);
             }
             CommandBindingTransition::Define { .. } => {}
@@ -1589,11 +1591,11 @@ impl ImportScan {
         map: &mut CommandBindingRealm,
         namespace: &str,
         transition: &CommandBindingTransition,
-        declares_valid_procedure: bool,
+        takes_the_name: bool,
         at: u32,
     ) {
         let origin = match transition {
-            CommandBindingTransition::Define { name, .. } if declares_valid_procedure => {
+            CommandBindingTransition::Define { name, .. } if takes_the_name => {
                 static_subject(name).and_then(|name| command_slot(namespace, name))
             }
             CommandBindingTransition::Alias {
