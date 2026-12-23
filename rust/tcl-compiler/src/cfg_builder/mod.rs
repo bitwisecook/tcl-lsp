@@ -259,6 +259,9 @@ struct ResolvedUpvarEffects {
     /// callee's caller-frame script that spells the names it writes
     /// ([`UpvarInfo::caller_frame_unspelled_writes`]).
     write_names: WriteNames,
+    /// A callee runs a command whose name is computed
+    /// ([`UpvarInfo::runs_computed_command`]).
+    callee_runs_computed_command: bool,
 }
 
 /// Whether a call's caller-frame writes name only variables a script spells
@@ -978,6 +981,7 @@ impl<'a> CfgBuilder<'a> {
         combined.opaque_except_computed_heads |= effects.opaque;
         combined.has_unresolvable_target |= info.has_unresolvable_caller_target;
         combined.frame_barrier = combined.frame_barrier.union(info.caller_frame_barrier());
+        combined.callee_runs_computed_command |= info.runs_computed_command;
         if info.caller_frame_unspelled_writes() {
             combined.write_names = WriteNames::Unspelled;
         }
@@ -1825,7 +1829,10 @@ impl<'a> CfgBuilder<'a> {
         embedded: &ResolvedUpvarEffects,
         embedded_opaque: bool,
     ) {
-        if embedded_opaque {
+        if embedded_opaque
+            || direct.callee_runs_computed_command
+            || embedded.callee_runs_computed_command
+        {
             self.caller_frame_barrier = self
                 .caller_frame_barrier
                 .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
@@ -2408,6 +2415,7 @@ impl<'a> CfgBuilder<'a> {
         let summarised = ResolvedUpvarEffects {
             frame_barrier: upvar.frame_barrier,
             write_names: upvar.write_names,
+            callee_runs_computed_command: upvar.callee_runs_computed_command,
             ..ResolvedUpvarEffects::default()
         };
         self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &summarised, false);
@@ -4084,7 +4092,7 @@ fn compose_procedure_upvars(
     }
     let has_deep_effects = own
         .iter()
-        .any(|(_, _, info)| !info.beyond_caller.is_empty());
+        .any(|(_, _, info)| !info.beyond_caller.is_empty() || info.runs_computed_command);
     let mut calls = HashMap::new();
     let mut composed = HashMap::new();
     for (qname, _, own_info) in own {
@@ -4166,7 +4174,11 @@ fn compose_plain_frame_calls(
                 .filter(|callee| !recursive || component.binary_search(&callee.as_str()).is_err())
                 .flat_map(|callee| summaries[callee.as_str()].beyond_caller.iter().copied())
                 .collect();
+            let computed = calls[caller]
+                .iter()
+                .any(|callee| summaries[callee.as_str()].runs_computed_command);
             let info = summaries.get_mut(*caller).expect("caller summary");
+            info.runs_computed_command |= computed;
             for level in carried {
                 let remaining = match level {
                     FrameLevel::Relative(distance) => FrameLevel::Relative(distance - 1),
@@ -4178,6 +4190,18 @@ fn compose_plain_frame_calls(
                     upvar_info::widen_beyond_caller(info, remaining);
                 }
                 info.caller_frame_opaque_reads = true;
+            }
+        }
+        if recursive
+            && component
+                .iter()
+                .any(|name| summaries[name].runs_computed_command)
+        {
+            for name in &component {
+                let info = summaries
+                    .get_mut(*name)
+                    .expect("recursive procedure summary");
+                info.runs_computed_command = true;
             }
         }
         if recursive
