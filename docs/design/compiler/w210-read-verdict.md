@@ -61,11 +61,33 @@ Eager reads use the caller state before synthetic effects that may change
 the place. A may-bound fact alone does not report when the reaching binding
 has no undefined origin and no intervening clobber. A direct, trusted
 condition can also use the registry's guarantee about outputs written on
-a truthy result. Only the selected branch uses that guarantee.
+a truthy result. Only the selected branch uses that guarantee. Where a
+variable trace, or a change to commands it cannot name, keeps the walk from
+proving that the builtin ran untraced, the outputs are unproven rather than
+missing; a command the module rebinds by name gives no such guarantee.
+A place bound before an earlier selected call in the block stays bound for
+the later one's words unless that call's replay unbinds it. Where a call or
+barrier between them has no replay to consult, the place is unproven. A
+place never bound stays missing past calls whose replay leaves it alone.
 The host can skip a test, so its writes are possible bindings for a later
 selected call in the same block. An intervening write or clobber can
 invalidate that evidence. An explicitly constrained test supplies no
-bindings to later calls. The walk uses the registry's ordered output stores
+bindings to later calls. Its own scripts run only where the constraint
+holds, so a read there of a variable the constraint may rest on is unproven
+(`ordered_guards`): the registration's value, or a variable or procedure
+that value uses, uses the variable. Code behind a condition constant in
+itself gives no such evidence; code behind an existence test does, since
+that is what is in question. The walk is a dependency search, not an
+evaluation. Where it cannot tell which value is in force it stays silent: a
+value only one branch replaces, a write an earlier command in the same `catch`
+or template may prevent, one element of a list or dictionary, or a
+negation other than `![info exists x]`. A registration replaces no earlier
+one if a procedure makes it when called, or if its name is computed other
+than from a variable that holds that one name. The walk does not look through
+command aliases, renames, traces or sourced files. A constraint that holds only where the
+variable is unset, or that says nothing of it, leaves the read alone, as does
+an `||` with such a side or an `unset` of the variable after the
+registration. The walk uses the registry's ordered output stores
 for literal invocations and its clause grammar for local bindings. Dynamic
 script text widens the script's existence state.
 Conditional bindings and unresolved aliases widen the affected place.
@@ -77,6 +99,9 @@ existence query about one local. A command that may change dispatch ends that
 proof. A literal list-loop body runs only when a list is nonempty. The walk
 applies a conditional loop's true edge at body entry and its false edge to
 the skipped-entry route. Reachable breaks carry their own existence facts.
+A loop that is not proven to run is taken to, as rule 5 takes a CFG loop: a
+place every pass binds is unproven, not missing, on the route that skips it.
+A condition the literals set before it make false gets no such reading.
 An isolated top-level script can omit the normal successor of a direct
 continuation loop when the lexical termination check proves repetition.
 This proof also requires trace absence from the module and the selected
