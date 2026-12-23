@@ -164,19 +164,18 @@ impl SegmentedCommand {
         let (Some(first), Some(last)) = (fragments.first(), fragments.last()) else {
             return self.span;
         };
-        // A `${name}` ending a longer word has a closer of its own.
-        let last_end = if last.token.kind == TokenType::Var {
+        // A `${name}` has a closer of its own wherever it stands in the word.
+        let own_end = if fragments.len() == 1 || last.token.kind == TokenType::Var {
             tcl_lexer::word_span_at(source, last.token.span).end()
         } else {
             last.token.span.end()
         };
-        let last_word = Span::new(first.token.span.start(), last_end);
-        // Of a word of several fragments only a quote closes the whole.
-        let quoted = source.as_bytes().get(first.token.span.start() as usize) == Some(&b'"');
-        let end = if fragments.len() == 1 || quoted {
-            tcl_lexer::word_span_at(source, last_word).end()
+        let start = first.token.span.start();
+        let quoted = source.as_bytes().get(start as usize) == Some(&b'"');
+        let end = if quoted && fragments.len() > 1 {
+            tcl_lexer::word_span_at(source, Span::new(start, own_end)).end()
         } else {
-            last_end
+            own_end
         };
         Span::new(self.span.start(), self.span.end().max(end))
     }
