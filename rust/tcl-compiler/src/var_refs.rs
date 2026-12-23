@@ -1183,7 +1183,7 @@ pub fn command_subst_texts_with_config(text: &str, config: LexerConfig) -> Vec<S
         if tok.kind == TokenType::Var
             && let Some(index) = crate::word_subst::var_index(text, *tok, config)
         {
-            out.extend(command_subst_texts_with_config(index, config));
+            out.extend(command_subst_texts_with_config(&text[index], config));
         }
         if tok.kind == TokenType::Cmd {
             let inner = source_map.token_text(*tok);

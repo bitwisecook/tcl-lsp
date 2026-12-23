@@ -142,7 +142,7 @@ fn word_has_observable_side_effect(text: &str, effect: EffectCtx<'_>, depth: u32
     for tok in &tokens {
         if tok.kind == tcl_lexer::TokenType::Var
             && let Some(index) = crate::word_subst::var_index(text, *tok, purity.config)
-            && word_has_observable_side_effect(index, effect, depth + 1)
+            && word_has_observable_side_effect(&text[index], effect, depth + 1)
         {
             return true;
         }

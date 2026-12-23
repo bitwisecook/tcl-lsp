@@ -400,14 +400,14 @@ pub(crate) fn quoted_operand_body(text: &str) -> Option<&str> {
     tcl_syntax::expr::quoted_string_body(text).filter(|inner| inner.contains('['))
 }
 
-/// The index of the `$name(index)` that the variable token `token` of `text`
-/// reads. Tcl substitutes it as it does a word.
+/// Where `text` holds the index of the `$name(index)` that its variable token
+/// `token` reads. Tcl substitutes it as it does a word.
 pub(crate) fn var_index(
     text: &str,
     token: tcl_lexer::Token,
     config: tcl_lexer::LexerConfig,
-) -> Option<&str> {
-    tcl_lexer::var_ref_extent(text.as_bytes(), token.span.start() as usize, config)?.index_in(text)
+) -> Option<std::ops::Range<usize>> {
+    tcl_lexer::var_ref_extent(text.as_bytes(), token.span.start() as usize, config)?.index
 }
 
 /// The text of a `$name(index)` operand that may run a command in its index, or
