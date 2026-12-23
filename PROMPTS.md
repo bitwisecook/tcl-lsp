@@ -201,6 +201,8 @@ Rules
 
 This is a restart. The chunk's original release issues, #2065, #973, #1956, #1655, #2914 and #2143, and the later ones in section 01, are finished or handed on: do not redo them, but keep their regressions passing. Read section 01's handoff on the board first. You take over the section from a paused Codex Cloud session.
 
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** After the four below: #3271, #3272, #3282, #3283, #3262.
+
 Scope. All four are (2.2.8), moved from chunk 03 by the maintainer on 23 December. They are optimiser miscompiles in which a renamed or aliased builtin's variable reads and writes are missed. v2.2.7 has them too. Each issue has a repro and the results on the pinned Tcl releases.
 - #3237: O109 deletes the store before a direct call that reaches `incr` through two renames, or through an alias declared later.
 - #3239: `rename incr` onto another builtin's name keeps that builtin's variable roles.
@@ -260,6 +262,8 @@ Rules
 
 This is a restart. The chunk's original release issues (#2117, #2912, #2913, #2915, #2954, #2959, #2960, #2658, #3098, #3102-#3105, #3121-#3123) are merged and closed: do not redo them, but keep their regressions passing. Read section 02's handoff on the board for the owners and pushed branches.
 
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** After #3249, which is also (2.2.8): #3166 and #3167. The items below that are closed need nothing more.
+
 Scope (in order). Items 1-3 are (2.2.8): the maintainer marked them on 22 December because shipped v2.2.7 is silent on all five repros. Repros and both builds' results: `notes/release-2.2.8/v227-comparison/README.md`.
 1. (2.2.8) False W210 in ordinary procs, both exposed by #3092/#3130:
    - #3154 (C317): `foreach {a b} $list break` in the body after `regexp -indices` in a `while` condition. Also clear tcllib `textutil/split.tcl:76:13` and `77:55`.
@@ -315,6 +319,8 @@ Rules
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 This is a restart. The chunk's original release issues are merged and closed: do not redo them, but keep their regressions passing. Read section 03's handoff on the board first.
+
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** #3244 and #3087 merged in #3277. Next, in order: #3281, #3240, #3273, #3089, #3256.
 
 Scope (in order). All are (2.2.8), marked by the maintainer on 23 December. Section 03 lists any branch already started: continue it and never rewrite it. Compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl.
 1. (2.2.8) #3244: O109 deletes a store that a `switch` arm reads by name, and the rest of #3087 (O125 past a write in a nested decision header).
@@ -562,6 +568,8 @@ Rules
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** Do these before the scope below: #3085 and #3169.
+
 Scope (in order)
 1. #3019 (C93, C99): preserve subcommand completion in nested executable positions and array-index substitutions. Keep all four #2733 contexts and both screenshot positions passing. See `notes/release-2.2.8/2733/README.md`.
 2. #3006 (C73, C100):
@@ -721,6 +729,8 @@ Rules
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`). Compare against all pinned C Tcl releases, and keep `cargo xtask command-backing --check` honest.
+
+**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** Do these before the scope below: #3162, #3132, #3159, #3131, #3161, #3163, then recheck #3160.
 
 Scope (in order)
 1. (2.2.8) #3026 (C233, C236): implement `array startsearch` and its relatives, and `array statistics`, in both runtimes. All eight references finish the search, reject the retired handle and report 2 entries in 4 buckets. Controls: `notes/2936/controls/array-search-members.tcl` and `array-statistics.tcl`.
