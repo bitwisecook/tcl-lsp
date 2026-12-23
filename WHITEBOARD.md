@@ -2382,7 +2382,7 @@ Checked 2026-12-23T16:40Z on `rust` `569b1f540`, board `ef3ffc8d3` and audit `bc
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-23T16:34Z
+- Last check-in: 2026-12-23T17:00Z
 - Synced to rust at: `bbccd78c6` (#3085 branch)
 - Claimed, in order: #3085 (C273, C274), #3169 (C332) and #3287, one PR, all (2.2.8); #3293 and #3294, next PR, (2.2.8); #3019 (C93, C99); #3017 (C193, C194) with #3248; then #3264, #3263, #3278. #3006 is done.
 - Branches & PRs:
