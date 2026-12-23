@@ -89,6 +89,16 @@ impl Facts {
         self.unbound.insert(globalless(name).to_owned());
     }
 
+    /// Whether some path unset `name`, or the array it is an element of, and
+    /// has not written that name since.
+    fn unset_on_some_path(&self, name: &str) -> bool {
+        let array = crate::naming::split_element_ref(name).map(|(array, _)| array);
+        [Some(name), array]
+            .into_iter()
+            .flatten()
+            .any(|name| self.unbound.contains(globalless(name)))
+    }
+
     /// What these facts, once their script has completed, leave of `name` as
     /// it was before. A `guarded` script may not have run.
     fn leave(&self, name: &str, guarded: bool) -> EarlierScript {
@@ -377,8 +387,8 @@ impl Reads<'_> {
         let fact = self.at(facts, name);
         // Code the module cannot see is taken to set a global by its full name,
         // unless the script itself unset it on some path.
-        let shared = tcl_syntax::naming::is_qualified(name.as_bytes())
-            && !facts.unbound.contains(globalless(name));
+        let shared =
+            tcl_syntax::naming::is_qualified(name.as_bytes()) && !facts.unset_on_some_path(name);
         if fact == Existence::Unbound || (fact == Existence::MayBound && !shared) {
             self.first
                 .entry(name.to_owned())
