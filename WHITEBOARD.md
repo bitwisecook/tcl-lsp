@@ -42,7 +42,7 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 | A | Optimiser miscompiles, O1xx | | | | open |
 | B | W2xx reads and unused values, tcltest scripts | | | | open |
 | C | `diag --format sarif`, regex checks W316 to W320, iRules checks (IRULE2102, 2201, 4006), URI and hostname advice, taint | | | | open |
-| D | TclVM and the standalone runtime | G for the 9.0.5 pin | | | open |
+| D | TclVM and the standalone runtime | G for the 9.0.5 pin | [Fix TclVM and runtime issues](https://claude.ai/code/session_017u5g3LncXK9StmM9ox7V1P), claimed 2026-12-23 22:27 | `claude/project-thread-azlo84` | active |
 | E | Editor: navigation, rename, completion, settling | | | | open |
 | F | Minifier, reports, other CLI, registry, the rest | | | | open |
 | G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | active |
