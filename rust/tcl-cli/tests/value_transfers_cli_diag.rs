@@ -2400,6 +2400,24 @@ fn w210_a_bracketed_script_runs_with_its_command_3144() {
     check_w210(&cases.map(|(setup, warns)| guarded_after(setup, warns)));
 }
 
+/// Unbraced words run first, and constant quoted ones are read as braced ones.
+#[test]
+fn w210_guards_follow_the_order_words_run_in_3144() {
+    let cases = [
+        ("if {[TC c 1]} {} elseif [TC c [info exists ::x]] {}", true),
+        ("if {[TC c [info exists ::x]]} {} elseif [TC c 1] {}", false),
+        (
+            "if {[set y 1]} {} elseif [set y [info exists ::x]] {}; TC c $y",
+            true,
+        ),
+        (r#"TC c [info exists ::x]; expr "\[TC c 1\]""#, true),
+        (r#"TC c [info exists ::x]; subst "\[TC c 1\]""#, true),
+        (r#"TC c [info exists ::x]; catch "TC c 1""#, true),
+        (r#"TC c 0; if 1 "TC c [info exists ::x]""#, false),
+    ];
+    check_w210(&cases.map(|(setup, warns)| guarded_after(setup, warns)));
+}
+
 /// Nothing after a command that never completes normally runs.
 #[test]
 fn w210_guards_stop_where_their_script_does_3144() {

@@ -85,6 +85,9 @@ struct Definer {
     loops: bool,
     /// The command of the document's own that may write what it is given.
     caller: Option<Call>,
+    /// Its place among the definers in the order they run: after those in its
+    /// unbraced words, before those in its braced ones.
+    order: usize,
 }
 
 /// A command word and the namespace it is resolved in.
@@ -134,6 +137,8 @@ struct Scope {
 
 #[derive(Default)]
 struct Index {
+    /// How many commands have been given their order.
+    ran: usize,
     scopes: Vec<Scope>,
     definers: Vec<Definer>,
     constraints: FxHashMap<String, Vec<usize>>,
@@ -437,6 +442,12 @@ impl<'a> Guards<'a> {
         }
         self.constant(text)
             .map_or((Cow::Borrowed(text), false), |name| (name, true))
+    }
+
+    /// Whether word `index` of `command` is what is written, in braces or not.
+    fn is_verbatim(&self, command: &SegmentedCommand, index: usize) -> bool {
+        is_braced(command, index)
+            || (self.name_word(command, index).1 && !command.texts[index].contains('\\'))
     }
 
     /// The variables `text` refers to, each with whether its name is literal.
@@ -818,8 +829,7 @@ impl<'a> Guards<'a> {
                 deferred || ran
             })
             .collect();
-        // A command runs after those in its words.
-        found.sort_unstable_by_key(|&(id, _)| index.definers[id].command.end());
+        found.sort_unstable_by_key(|&(id, _)| index.definers[id].order);
         if !deferred
             && let Some(last) = found.iter().rposition(|&(id, value)| {
                 index.definers[id].certain && value.is_some() && !unsure.contains(&id)
@@ -1098,6 +1108,7 @@ impl<'a> Guards<'a> {
         let around = std::iter::successors(definer.scope, |&scope| index.scopes[scope].parent)
             .map(|scope| &index.scopes[scope])
             .take_while(|scope| index.is_local(scope.parent))
+            .filter(|scope| !scope.always_runs())
             .map(|around| {
                 let skip = Skip::Body(around.word);
                 self.span_uses(around.command, skip, false, &around.namespace)
@@ -1194,17 +1205,16 @@ impl<'a> Guards<'a> {
                     && ((definer.replaces && definer.outer < at)
                         || (definer.loops && definer.start() == at))
             })
-            .map(Definer::start)
-            .max();
+            .max_by_key(|definer| definer.order);
         index
             .writers(name)
             .filter(|&id| {
                 let definer = &index.definers[id];
-                let since = replaced.unwrap_or(0);
+                let since = replaced.map_or(0, Definer::start);
                 let holds = if index.is_local(definer.scope) {
                     self.is_shared(id, name) && self.may_be_called(definer.scope, since, at)
                 } else {
-                    since <= definer.start()
+                    replaced.is_none_or(|replaced| replaced.order <= definer.order)
                 };
                 definer.outer <= at
                     && holds
@@ -1282,13 +1292,15 @@ impl<'a> Guards<'a> {
         let mut scope = definer.scope;
         while let Some(around) = scope.filter(|&around| scopes.insert(around)) {
             let around = &index.scopes[around];
-            let uses = self.span_uses(
-                around.command,
-                Skip::Body(around.word),
-                index.is_local(around.parent),
-                &around.namespace,
-            );
-            work.push((uses, at));
+            if !around.always_runs() {
+                let uses = self.span_uses(
+                    around.command,
+                    Skip::Body(around.word),
+                    index.is_local(around.parent),
+                    &around.namespace,
+                );
+                work.push((uses, at));
+            }
             scope = around.parent;
         }
     }
@@ -1414,7 +1426,7 @@ impl<'a> Guards<'a> {
                 self.named_by(text, namespace, uses);
             } else if takes_names {
                 let global = globals.contains(&(index - 1));
-                Self::link_uses((name, literal), namespace, global, own_only, uses);
+                Self::link_uses((name.clone(), literal), namespace, global, own_only, uses);
             }
             if spec.is_none() && braced {
                 self.script_uses(text, namespace, at, depth + 1, &mut passed);
@@ -1426,11 +1438,11 @@ impl<'a> Guards<'a> {
                 }
             } else if spec.is_some() && braced && lambdas.contains(&(index - 1)) {
                 self.lambda_uses(text, at, depth + 1, uses);
-            } else if let Some(kinds) = substituted.filter(|_| braced) {
-                self.template_uses(text, kinds, (namespace, at), depth, uses);
-            } else if braced && expressions.contains(&(index - 1)) {
+            } else if let Some(kinds) = substituted.filter(|_| literal) {
+                self.template_uses(&name, kinds, (namespace, at), depth, uses);
+            } else if literal && expressions.contains(&(index - 1)) {
                 if !never.contains(&(index - 1)) {
-                    self.expression_uses(text, namespace, at, depth, uses);
+                    self.expression_uses(&name, namespace, at, depth, uses);
                 }
             } else if !braced || evaluated.contains(&(index - 1)) {
                 self.text_uses(text, namespace, at, depth, uses);
@@ -1712,11 +1724,13 @@ impl<'a> Guards<'a> {
         let expressions = self
             .registry
             .arg_indices_for_role(head, &args, ArgRole::Expr);
-        let first = expressions.first().filter(|&&index| {
-            is_braced(command, index + 1) && args.get(index).is_some_and(|text| text.contains('['))
-        });
-        if let Some(&index) = first {
-            let expr = crate::parse_expr_for_profile(args[index], self.registry.profile());
+        let first = expressions
+            .first()
+            .filter(|&&index| index < args.len())
+            .map(|&index| self.name_word(command, index + 1))
+            .filter(|(text, literal)| *literal && text.contains('['));
+        if let Some((text, _)) = first {
+            let expr = crate::parse_expr_for_profile(&text, self.registry.profile());
             let operands = Operands::of(&expr, Reached::Always, self.registry);
             for (operand, reached) in operands.found {
                 let text = match operand {
@@ -1760,10 +1774,8 @@ impl<'a> Guards<'a> {
         if self.is_template(Some(spec), command)
             && (1..command.texts.len()).all(|index| self.name_word(command, index).1)
         {
-            let ended = command
-                .texts
-                .last()
-                .and_then(|text| self.template_end(text, at, depth));
+            let (text, _) = self.name_word(command, command.texts.len() - 1);
+            let ended = self.template_end(&text, at, depth);
             // One before it might `break`.
             return ended.filter(|end| end.0 == 0).and_then(|end| end.1);
         }
@@ -1790,7 +1802,7 @@ impl<'a> Guards<'a> {
         };
         bodies
             .iter()
-            .filter(|&index| runs.contains(index) && is_braced(command, index + 1))
+            .filter(|&index| runs.contains(index) && self.is_verbatim(command, index + 1))
             .find_map(|&index| self.script_leaves(args[index], at, depth + 1))
     }
 
@@ -1817,7 +1829,7 @@ impl<'a> Guards<'a> {
                 .texts
                 .len()
                 .checked_sub(1)
-                .is_some_and(|last| is_braced(command, last))
+                .is_some_and(|last| self.name_word(command, last).1)
     }
 
     /// The bracket that ends the template `text`, and how the command given it
@@ -1999,6 +2011,36 @@ impl<'a> Guards<'a> {
         }
     }
 
+    /// The definer `command` of `namespace` is, where its place is still to
+    /// be given.
+    fn definer(
+        &self,
+        spec: Option<&CommandSpec>,
+        command: &SegmentedCommand,
+        namespace: &Rc<str>,
+        certain: bool,
+    ) -> Definer {
+        let spelled = command.texts[0].as_str();
+        let texts: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        Definer {
+            command: command.span,
+            scope: None,
+            role: Role::Other,
+            namespace: Rc::clone(namespace),
+            outer: 0,
+            certain,
+            replaces: certain
+                && self.overwrites(spec, spelled, &texts)
+                && global_scope_alias_local_indices(self.registry, spelled, command.args())
+                    .is_empty(),
+            loops: spec.is_some() && self.loops(spelled, &texts),
+            caller: spec
+                .is_none()
+                .then(|| (Rc::clone(namespace), spelled.to_owned())),
+            order: 0,
+        }
+    }
+
     fn index_script(
         &self,
         script: Span,
@@ -2040,30 +2082,27 @@ impl<'a> Guards<'a> {
             } else {
                 namespace
             };
-            let definer = Definer {
-                command: command_span,
-                scope,
-                role,
-                namespace: Rc::clone(runs_in),
-                outer,
-                certain,
-                replaces: certain
-                    && self.overwrites(spec, spelled, &texts)
-                    && global_scope_alias_local_indices(self.registry, spelled, command.args())
-                        .is_empty(),
-                loops: spec.is_some() && self.loops(spelled, &texts),
-                caller: spec
-                    .is_none()
-                    .then(|| (Rc::clone(namespace), spelled.to_owned())),
-            };
+            let mut definer = self.definer(spec, &command, namespace, certain);
+            (definer.command, definer.scope, definer.role) = (command_span, scope, role);
+            (definer.namespace, definer.outer) = (Rc::clone(runs_in), outer);
             let id = out.definers.len();
             let (scripts, stopped) = self.parts(spec, &command, &words, depth);
             if !stopped {
                 self.define(spec, &command, definer, out);
             }
+            let own = id..out.definers.len();
+            let count = scripts.len();
+            // How many of the scripts run before the command itself.
+            let before = scripts
+                .iter()
+                .take_while(|&&(word, _, runs)| runs.is_some() && !self.name_word(&command, word).1)
+                .count();
             let shifts_frame =
                 spec.is_some_and(|spec| spec.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME));
-            for (word, script, substituted) in scripts {
+            for (nth, (word, script, substituted)) in scripts.into_iter().enumerate() {
+                if nth == before {
+                    out.order(own.clone());
+                }
                 let evaluated = substituted.is_none();
                 let inner = out.scopes.len();
                 let procedure = evaluated && role == Role::Procedure;
@@ -2095,6 +2134,9 @@ impl<'a> Guards<'a> {
                     namespace
                 };
                 self.index_script(script, Some(inner), within, depth + 1, out);
+            }
+            if before == count {
+                out.order(own);
             }
             if stopped || self.leaves(&command, head.start(), depth).is_some() {
                 break;
@@ -2164,10 +2206,13 @@ impl<'a> Guards<'a> {
     ) -> (Vec<(usize, Span, Option<Certain>)>, bool) {
         let at = words[0].start();
         let mut substituted = self.substitutions(spec, command, words);
+        // A command substitutes its unbraced words before it does anything.
+        let literal = |word: usize| self.name_word(command, word).1;
+        substituted.sort_by_key(|part| literal(part.0));
         let template = self.is_template(spec, command);
         if template {
             let last = words.len() - 1;
-            let end = self.template_end(&command.texts[last], at, depth);
+            let end = self.template_end(&self.name_word(command, last).0, at, depth);
             let before = substituted.iter().filter(|part| part.0 < last).count();
             if let Some((end, _)) = end {
                 substituted.truncate(before + end + 1);
@@ -2175,7 +2220,7 @@ impl<'a> Guards<'a> {
         }
         let stop = substituted.iter().position(|&(word, script, runs)| {
             runs == Certain::Eager
-                && !(template && is_braced(command, word))
+                && !(template && literal(word))
                 && self.script_leaves(self.slice(script), at, depth).is_some()
         });
         let mut parts = Vec::new();
@@ -2187,6 +2232,10 @@ impl<'a> Guards<'a> {
         }
         let substituted = substituted.into_iter();
         parts.extend(substituted.map(|(word, script, runs)| (word, script, Some(runs))));
+        parts.sort_by_key(|part| {
+            let own = part.2.is_none() || literal(part.0);
+            (own, if own { part.0 } else { 0 })
+        });
         (parts, stop.is_some())
     }
 
@@ -2212,15 +2261,21 @@ impl<'a> Guards<'a> {
         let mut scripts = Vec::new();
         for (index, &word) in words.iter().enumerate().skip(1) {
             let spelled = self.slice(word);
-            let braced = spelled.starts_with('{');
             let expression = expressions.contains(&(index - 1));
+            let (constant, literal) = self.name_word(command, index);
+            // One in quotes is read as in braces if it substitutes nothing.
+            let braced = spelled.starts_with('{') || (literal && (expression || template));
             if !spelled.contains('[')
                 || (braced && !expression && !template)
                 || (braced && never.contains(&(index - 1)))
             {
                 continue;
             }
-            let text = unbraced(spelled);
+            let text = if spelled.starts_with('{') || !braced {
+                unbraced(spelled)
+            } else {
+                &constant
+            };
             let texts = command_subst_texts_with_config(text, config);
             let mut reached = Vec::new();
             // One may end a template early, and a computed option may keep it
@@ -2259,7 +2314,11 @@ impl<'a> Guards<'a> {
                     _ if braced && expression => Some(Certain::Chosen),
                     _ => Some(Certain::Nothing),
                 };
-                let Some(at) = spelled[from..].find(&format!("[{script}]")) else {
+                let rest = &spelled[from..];
+                let Some(at) = rest
+                    .find(&format!("[{script}]"))
+                    .or_else(|| rest.find(&format!("[{script}\\]")))
+                else {
                     continue;
                 };
                 let start = from + at + 1;
@@ -2299,9 +2358,8 @@ impl<'a> Guards<'a> {
             let spelled = self.slice(word);
             if never.contains(&(index - 1))
                 || (spec.is_some() && !bodies.contains(&(index - 1)))
-                || !spelled.starts_with('{')
-                || !spelled.ends_with('}')
-                || spelled.len() < 2
+                || !(is_braced(command, index)
+                    || spec.is_some() && self.is_verbatim(command, index))
             {
                 continue;
             }
@@ -2321,9 +2379,12 @@ impl<'a> Guards<'a> {
                 }));
                 continue;
             }
-            let start = word.start() + 1;
-            let length = u32::try_from(spelled.len() - 2).unwrap_or(0);
-            scripts.push((index, Span::new(start, start + length)));
+            let text = command.texts[index].as_str();
+            let at = spelled.find(text).map(u32::try_from);
+            if let (Some(Ok(at)), Ok(length)) = (at, u32::try_from(text.len())) {
+                let start = word.start() + at;
+                scripts.push((index, Span::new(start, start + length)));
+            }
         }
         scripts
     }
@@ -2358,6 +2419,14 @@ impl<'a> Guards<'a> {
 }
 
 impl Index {
+    /// Record that the definers `ids` run now.
+    fn order(&mut self, ids: std::ops::Range<usize>) {
+        self.ran += 1;
+        for id in ids {
+            self.definers[id].order = self.ran;
+        }
+    }
+
     /// Index `definer` under the name `word`, which may be `literal`.
     fn define(&mut self, (word, literal): (&str, bool), definer: Definer) {
         let id = self.definers.len();
@@ -2517,6 +2586,13 @@ impl Index {
             .flatten()
             .copied()
             .filter(|&id| self.definers[id].role == Role::Other)
+    }
+}
+
+impl Scope {
+    /// Whether nothing its command uses decides if all of it runs.
+    fn always_runs(&self) -> bool {
+        matches!(self.certain, Certain::All | Certain::Eager)
     }
 }
 
