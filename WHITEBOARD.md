@@ -1095,7 +1095,7 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-23T11:04Z on `rust` `5cba5d168`, board `b22bff1e3` and audit `5ecd63d2a`. CI on the `rust` head is still running, with no failure so far. 01, 02, 03, 08 and 11 are active. Q00.42 and Q00.43 are with the maintainer.
+Checked 2026-12-23T11:25Z on `rust` `5cba5d168`, board `fd296577e` and audit `7ce401fe5`. CI on the `rust` head is still running (23 green, 4 to go), with no failure. 01, 02, 03, 08 and 11 are active. Q00.42 and Q00.43 are with the maintainer.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1107,7 +1107,7 @@ Checked 2026-12-23T11:04Z on `rust` `5cba5d168`, board `b22bff1e3` and audit `5e
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | Review fixes for #3017 with #3248, and for #3019 | #3245 `a5df62fc4`: withdrawn from READY. #3234 `80d045740`: 19 green, 10 to go, review findings to fix. #3243 `b07313368`: ready | 2026-12-23T11:01Z | 2026-12-23T10:46Z `80d045740` | Merges held until after 2.2.8. |
+| 08 | active | Review fixes for #3017 with #3248 | #3245 `37b1b1693`: 7 green, 14 to go. #3234 `80d045740`: all 32 green, review findings to fix. #3243 `b07313368`: ready | 2026-12-23T11:01Z | 2026-12-23T11:13Z `37b1b1693` | Merges held until after 2.2.8. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
 | 11 | active | #2545 `array` messages in gates; then #3258. Unmarked | none open | 2026-12-23T10:54Z | `4bba7cdc3`, `a322fd65a` (#3258) | Merges held until after 2.2.8. |
@@ -1124,8 +1124,8 @@ Checked 2026-12-23T11:04Z on `rust` `5cba5d168`, board `b22bff1e3` and audit `5e
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-23T11:04Z
-- Synced to rust at: `5cba5d168` (cycle board `b22bff1e3`, audit `5ecd63d2a`; RC `033572f50`).
+- Last check-in: 2026-12-23T11:25Z
+- Synced to rust at: `5cba5d168` (cycle board `fd296577e`, audit `7ce401fe5`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
