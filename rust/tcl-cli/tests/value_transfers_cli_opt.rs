@@ -3685,6 +3685,45 @@ fn no_rewrite_trusts_a_set_that_is_another_command() {
     }
 }
 
+/// #3338: Tcl evaluates what `$c` holds, which may read the store.
+#[test]
+fn no_store_sinks_past_an_expression_built_at_run_time() {
+    for body in [
+        "if $c {puts $n}",
+        "if \"$c && 1\" {puts $n}",
+        "if {$x == 0} {puts x} elseif $c {puts $n}",
+        "if {$x} {if $c {puts a}; puts $n}",
+        "if {$x} {puts $n}; if $c {puts b}",
+        "if {$x} {puts $n}; return [expr $c]",
+        "if {$x} {puts $n}; expr $c",
+        "if {$x} {set y [expr $c]; puts $n$y}",
+        "if {[expr $c]} {puts $n}",
+        "switch [expr $c] {1 {puts $n} default {puts no}}",
+        "if {$x} {puts $n}; while $c {puts w; break}",
+        "if {$x} {puts $n}; for {set i 0} $c {incr i} {puts w; break}",
+    ] {
+        let program = format!(
+            "proc p {{c x}} {{set n 1; {body}}}\nputs [p {{$n==1}} 0]\nputs [p {{$n==1}} 1]"
+        );
+        rewrites_that_behave_alike(&program, &["--profile", "full"]);
+    }
+    let braced = "proc p {c x} {set n 1; if {$c} {puts $n$n}; expr {$x + 1}}\np 1 1";
+    let options = [
+        "--profile",
+        "full",
+        "--disable",
+        "O100",
+        "--disable",
+        "O102",
+    ];
+    for (series, optimised) in rewrites_that_behave_alike(braced, &options) {
+        assert!(
+            optimised.contains("{set n 1; puts"),
+            "tclsh{series}:\n{optimised}"
+        );
+    }
+}
+
 #[test]
 fn dead_store_elimination_keeps_procedure_and_body_identities_distinct() {
     let source = r"proc ::apply#0 {x} {

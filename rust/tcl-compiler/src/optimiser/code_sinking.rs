@@ -101,7 +101,8 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 /// Sink the stores of one function body, unless a substitution in it runs a
 /// renamed or aliased command. The scans below ask the registry about the
 /// written spelling, so they cannot see that `[plus n]` updates `n` after
-/// `rename incr plus` (#3230).
+/// `rename incr plus` (#3230). Nor can they see what an expression built at
+/// run time reads: `if $c` where `c` holds `$n == 1` (#3338).
 fn sink_in_function(
     ctx: &mut PassContext<'_>,
     fu: &FunctionUnit,
@@ -112,7 +113,8 @@ fn sink_in_function(
     let before = ctx.optimisations.len();
     walk_script(ctx, fu, body, observers, 0);
     if ctx.optimisations.len() > before
-        && substitutes_a_rebound_command(body, &ctx.command_mutations, registry, 0)
+        && (substitutes_a_rebound_command(body, &ctx.command_mutations, registry, 0)
+            || evaluates_a_built_expression(body, ctx.source, registry, 0))
     {
         ctx.optimisations.truncate(before);
     }
@@ -145,6 +147,92 @@ fn substitutes_a_rebound_command(
             || crate::ir_helpers::nested_bodies(stmt)
                 .into_iter()
                 .any(|body| substitutes_a_rebound_command(body, mutations, registry, depth + 1))
+    })
+}
+
+/// Whether a command in `script` takes an expression that is not one braced
+/// word and has a substitution in it. Tcl evaluates what the substitutions
+/// leave, which may read or write any variable of the frame.
+fn evaluates_a_built_expression(
+    script: &Script,
+    source: &str,
+    registry: &tcl_registry::CommandRegistry,
+    depth: u32,
+) -> bool {
+    use tcl_registry::ArgRole;
+
+    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return true;
+    }
+    let built = |expr: &ExprNode, base: Option<u32>| {
+        let braced = base
+            .and_then(|start| (start as usize).checked_sub(1))
+            .is_some_and(|before| source.as_bytes().get(before) == Some(&b'{'));
+        !braced && tcl_syntax::expr::ast::render_expr(expr).contains(['$', '['])
+    };
+    script.statements.iter().any(|stmt| {
+        let own = match stmt {
+            Statement::If { clauses, .. } => clauses
+                .iter()
+                .any(|c| built(&c.condition, c.condition_base)),
+            Statement::While {
+                condition,
+                condition_base,
+                ..
+            }
+            | Statement::For {
+                condition,
+                condition_base,
+                ..
+            } => built(condition, *condition_base),
+            Statement::AssignExpr {
+                expr, expr_base, ..
+            }
+            | Statement::ExprEval {
+                expr, expr_base, ..
+            } => built(expr, *expr_base),
+            Statement::Call {
+                command,
+                args,
+                tokens,
+                ..
+            }
+            | Statement::Barrier {
+                command,
+                args,
+                tokens,
+                ..
+            } => {
+                let spellings: Vec<&str> = args.iter().map(String::as_str).collect();
+                registry
+                    .arg_indices_for_role(command, &spellings, ArgRole::Expr)
+                    .into_iter()
+                    .any(|index| {
+                        args.get(index)
+                            .is_some_and(|word| word.contains(['$', '[']))
+                            && !tokens
+                                .as_ref()
+                                .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+                    })
+            }
+            _ => false,
+        };
+        own || crate::ir_helpers::evaluated_command_substitutions(stmt, registry)
+            .all_commands()
+            .any(|words| {
+                let Some(head) = words.first().and_then(|word| word.literal()) else {
+                    return false;
+                };
+                let spellings: Vec<&str> =
+                    words[1..].iter().map(|word| word.text.as_str()).collect();
+                registry
+                    .arg_indices_for_role(head, &spellings, ArgRole::Expr)
+                    .into_iter()
+                    .any(|index| words.get(index + 1).is_some_and(|word| word.substituted))
+            })
+            || crate::ir_helpers::nested_bodies(stmt)
+                .into_iter()
+                .any(|body| evaluates_a_built_expression(body, source, registry, depth + 1))
     })
 }
 
