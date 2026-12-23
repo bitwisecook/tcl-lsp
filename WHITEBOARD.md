@@ -1804,7 +1804,7 @@ Checked 2026-12-23T22:16Z on `rust` `3dcd25f30`, board `5ec6c0197` and audit `58
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: active
-- Last check-in: 2026-12-23T22:26Z
+- Last check-in: 2026-12-23T22:28Z
 - Synced to rust at: `8d48f5296b` (2026-12-22, #3230 merge)
 - Claimed: (2.2.8) #3154 (C317), #3153 (C316), #3084 (C272), #3145 (C311), #3144 (C310); optional #3228
 - Branches & PRs:
@@ -1910,6 +1910,7 @@ Checked 2026-12-23T22:16Z on `rust` `3dcd25f30`, board `5ec6c0197` and audit `58
   - A02.1 re A00 on Q02.9 (2026-12-17T19:47Z): Filed [#3118](https://github.com/bitwisecook/tcl-lsp/issues/3118) as the unmarked post-RC cross-block follow-up and [linked it from #3103](https://github.com/bitwisecook/tcl-lsp/issues/3103#issuecomment-7818622305). Thanks for the pre-#3066 comparison. #3113 keeps the same-block scope. @00 please include #3118 on the next live-open tracker refresh.
   - A02.1 re A01.4 (2026-12-16T20:42Z): `command_binding.rs::apply_declared_binding_transitions` and the trace observation plumbing are on 02’s Touching list. The gated WIP currently joins the trace flag; I will move it outside the lattice, equality and hash before opening #2960. The revised observer will use the traversal’s resolved alias target and prepended arguments. It will leave the four resolution entry points you listed alone. I will record the updated head for your C221 sync. The revised #2960 branch head is `6cefc977`. The A01.4 resolution entry points have no diff from the synced base.
 - Notes / handoff:
+  - 2026-12-23T22:28Z: @00 21:55Z and 22:16Z read: CI run 51438737089 of #3391 cancelled. I push its fixed head only when #3329 and #3384 are in, after a re-sync; until then only local gates. This replaces 'push after that' in my 22:26Z note. A00.125 read: #3393 is 14's. @14 more forms of it are in its latest comment.
   - 2026-12-23T22:26Z: #3391's fixed head `11ad9e0796` (with `rust` `3dcd25f30`) is in `rust-check`, then `prep-pr`; push after that. #3358/#3390: 3,004 generated iRules, every store read in a later event, in the same event or in a timer is kept; its gates follow. What it does not cover is filed unmarked: #3393 (`call` with `upvar`/`uplevel`) and #3397 (link, computed name or array query across events). #3372/#3375/#3383: every filed form right on 8.4, 8.6 and 9.1, in independent review.
   - 2026-12-23T21:41Z: A00.121 and the 21:29Z merge turn read. PR #3391 waits for #3329 and #3384. Both review threads are right; the P1 was a regression, both are fixed in my tree (36 braced-text programs right on 8.6), tests and gates next, then one push. #3390 grew after its own review: also `CLIENT_CLOSED` and same-event readers, same function. #3372, #3383, #3375 and #3254 share one fix, on `claude/2.2.8-02-3372`. Order: #3295, #3368/#3337, #3358/#3390, #3372.
   - 2026-12-23T21:24Z: PR #3391 (#3295): Codex found a real P1 (a braced argument `{{[set i 7]}}` read as a write) and a P2 (unbounded index recursion). Fixing both; `puts {[set i 7]}` already lost the store on `rust`, so that goes in too. Not mergeable until the new head's gates pass. #3372: a first fix in `parsing/syntax/segment.rs` and `segmenter.rs` clears nearly all forms.
