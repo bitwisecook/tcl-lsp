@@ -135,8 +135,9 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             _ => err("wrong # args: should be \"info exists varName\""),
         },
         "complete" => match rest {
-            [script] => ok(Value::bool(tcl_cmd_core::info::complete(
+            [script] => ok(Value::bool(tcl_lexer::script_is_complete_in(
                 script.to_str().as_bytes(),
+                &vm.lexer_config(),
             ))),
             _ => err("wrong # args: should be \"info complete command\""),
         },

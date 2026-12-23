@@ -1,0 +1,1090 @@
+==== 8.4 file ====
+1 puts a{
+1 puts a{b
+1 puts [list {*}{a<nl>
+1 puts {*}{a<nl>
+1 {*}
+1 puts {*}{a}b
+1 puts {expand}{a
+1 puts {a}b{
+1 puts {a}b<nl>{
+1 "a"b {
+1 a \
+0 a \<nl>
+1 a \\<nl>
+0 # c\<nl>
+1 # c {
+1 #c\<nl>d
+1 a; # {<nl>b
+0 puts [a # {]
+0 puts ${a
+0 puts $a([b
+0 puts $a(b
+0 puts $a({
+1 puts a({
+0 puts "$a(
+1 a ]
+1 a [b]]
+0 [a "b]"
+0 [a "b]
+1 "[a "b"]"
+0 ae9 {
+1 a<cr><nl>
+1 a \<cr><nl>
+1 
+1 <nl>
+0 puts [[
+1 [a {b}c {
+1 puts {*}{*}{a
+1 puts {*}"a
+1 puts {*}[a
+0 x<nl>{
+0 a {\}
+1 a b\
+0 {a\
+1 a<nul>{
+0 puts $::({ x
+0 a "${
+1 a {<nl>}<nl>
+0 puts $a("
+0 puts $a(b<nl>c
+0 puts $a(\)
+0 puts $a(b) {
+1 # c\<nl><nl>
+1 # c\<nl><nl>set a 1
+1 # c\<nl><nl>set a 1<nl>set b 2
+1 [# c\<nl><nl>set a 1]
+1 [# c\<nl><nl>set a 1] b
+0 [# c
+0 [# ]
+0 [# ]<nl>
+0 [<nl>
+1 [a;b]
+0 [a;
+0 "a\<nl>
+1 "a\<nl>"
+0 {a\<nl>
+0 $a(b\<nl>
+0 $a($b(c)
+1 $a($b(c))
+0 $a([b)
+1 $a(})
+1 $a(()
+1 {*}[
+1 {*}
+1 {*};
+0 {*}\<nl>
+1 {*}\<nl>a
+1 [{*}]
+1 {* }{
+1 {*}a{
+1 a{*}{
+1 "{*}"{
+1 ${a{b}
+1 ${a\}
+1 ${a\}}
+1 $
+0 $ {
+0 $${
+0 $[
+0 a \<nl> {
+0 {a}\<nl>
+1 {a}\<nl>b
+1 "a"[
+1 {a}${
+1 [{a}b] {
+1 ["a"b] {
+0 <vt>{
+0 <ff>{
+0 <cr>{
+1 \{
+1 \\{
+1 # c\<nl>\
+1 # c\
+0 a;{
+1 a;#{
+0 a ;; {
+0 $::a([
+1 $a:({
+0 $a::([
+==== 8.4 stdin ====
+1 puts a{
+1 puts a{b
+1 puts [list {*}{a<nl>
+1 puts {*}{a<nl>
+1 {*}
+1 puts {*}{a}b
+1 puts {expand}{a
+1 puts {a}b{
+1 puts {a}b<nl>{
+1 "a"b {
+1 a \
+0 a \<nl>
+1 a \\<nl>
+0 # c\<nl>
+1 # c {
+1 #c\<nl>d
+1 a; # {<nl>b
+0 puts [a # {]
+0 puts ${a
+0 puts $a([b
+0 puts $a(b
+0 puts $a({
+1 puts a({
+0 puts "$a(
+1 a ]
+1 a [b]]
+0 [a "b]"
+0 [a "b]
+1 "[a "b"]"
+0 ae9 {
+1 a<cr><nl>
+1 a \<cr><nl>
+1 
+1 <nl>
+0 puts [[
+1 [a {b}c {
+1 puts {*}{*}{a
+1 puts {*}"a
+1 puts {*}[a
+0 x<nl>{
+0 a {\}
+1 a b\
+0 {a\
+1 a<nul>{
+0 puts $::({ x
+0 a "${
+1 a {<nl>}<nl>
+0 puts $a("
+0 puts $a(b<nl>c
+0 puts $a(\)
+0 puts $a(b) {
+1 # c\<nl><nl>
+1 # c\<nl><nl>set a 1
+1 # c\<nl><nl>set a 1<nl>set b 2
+1 [# c\<nl><nl>set a 1]
+1 [# c\<nl><nl>set a 1] b
+0 [# c
+0 [# ]
+0 [# ]<nl>
+0 [<nl>
+1 [a;b]
+0 [a;
+0 "a\<nl>
+1 "a\<nl>"
+0 {a\<nl>
+0 $a(b\<nl>
+0 $a($b(c)
+1 $a($b(c))
+0 $a([b)
+1 $a(})
+1 $a(()
+1 {*}[
+1 {*}
+1 {*};
+0 {*}\<nl>
+1 {*}\<nl>a
+1 [{*}]
+1 {* }{
+1 {*}a{
+1 a{*}{
+1 "{*}"{
+1 ${a{b}
+1 ${a\}
+1 ${a\}}
+1 $
+0 $ {
+0 $${
+0 $[
+0 a \<nl> {
+0 {a}\<nl>
+1 {a}\<nl>b
+1 "a"[
+1 {a}${
+1 [{a}b] {
+1 ["a"b] {
+0 <vt>{
+0 <ff>{
+0 <cr>{
+1 \{
+1 \\{
+1 # c\<nl>\
+1 # c\
+0 a;{
+1 a;#{
+0 a ;; {
+0 $::a([
+1 $a:({
+0 $a::([
+==== 8.5 file ====
+1 puts a{
+1 puts a{b
+0 puts [list {*}{a<nl>
+0 puts {*}{a<nl>
+1 {*}
+1 puts {*}{a}b
+1 puts {expand}{a
+1 puts {a}b{
+1 puts {a}b<nl>{
+1 "a"b {
+1 a \
+0 a \<nl>
+1 a \\<nl>
+0 # c\<nl>
+1 # c {
+1 #c\<nl>d
+1 a; # {<nl>b
+0 puts [a # {]
+0 puts ${a
+0 puts $a([b
+0 puts $a(b
+0 puts $a({
+1 puts a({
+0 puts "$a(
+1 a ]
+1 a [b]]
+0 [a "b]"
+0 [a "b]
+1 "[a "b"]"
+0 ae9 {
+1 a<cr><nl>
+1 a \<cr><nl>
+1 
+1 <nl>
+0 puts [[
+1 [a {b}c {
+1 puts {*}{*}{a
+0 puts {*}"a
+0 puts {*}[a
+0 x<nl>{
+0 a {\}
+1 a b\
+0 {a\
+1 a<nul>{
+0 puts $::({ x
+0 a "${
+1 a {<nl>}<nl>
+0 puts $a("
+0 puts $a(b<nl>c
+0 puts $a(\)
+0 puts $a(b) {
+1 # c\<nl><nl>
+1 # c\<nl><nl>set a 1
+1 # c\<nl><nl>set a 1<nl>set b 2
+1 [# c\<nl><nl>set a 1]
+1 [# c\<nl><nl>set a 1] b
+0 [# c
+0 [# ]
+0 [# ]<nl>
+0 [<nl>
+1 [a;b]
+0 [a;
+0 "a\<nl>
+1 "a\<nl>"
+0 {a\<nl>
+0 $a(b\<nl>
+0 $a($b(c)
+1 $a($b(c))
+0 $a([b)
+1 $a(})
+1 $a(()
+0 {*}[
+1 {*}
+1 {*};
+0 {*}\<nl>
+1 {*}\<nl>a
+1 [{*}]
+1 {* }{
+1 {*}a{
+1 a{*}{
+1 "{*}"{
+1 ${a{b}
+1 ${a\}
+1 ${a\}}
+1 $
+0 $ {
+0 $${
+0 $[
+0 a \<nl> {
+0 {a}\<nl>
+1 {a}\<nl>b
+1 "a"[
+1 {a}${
+1 [{a}b] {
+1 ["a"b] {
+0 <vt>{
+0 <ff>{
+0 <cr>{
+1 \{
+1 \\{
+1 # c\<nl>\
+1 # c\
+0 a;{
+1 a;#{
+0 a ;; {
+0 $::a([
+1 $a:({
+0 $a::([
+==== 8.5 stdin ====
+1 puts a{
+1 puts a{b
+0 puts [list {*}{a<nl>
+0 puts {*}{a<nl>
+1 {*}
+1 puts {*}{a}b
+1 puts {expand}{a
+1 puts {a}b{
+1 puts {a}b<nl>{
+1 "a"b {
+1 a \
+0 a \<nl>
+1 a \\<nl>
+0 # c\<nl>
+1 # c {
+1 #c\<nl>d
+1 a; # {<nl>b
+0 puts [a # {]
+0 puts ${a
+0 puts $a([b
+0 puts $a(b
+0 puts $a({
+1 puts a({
+0 puts "$a(
+1 a ]
+1 a [b]]
+0 [a "b]"
+0 [a "b]
+1 "[a "b"]"
+0 ae9 {
+1 a<cr><nl>
+1 a \<cr><nl>
+1 
+1 <nl>
+0 puts [[
+1 [a {b}c {
+1 puts {*}{*}{a
+0 puts {*}"a
+0 puts {*}[a
+0 x<nl>{
+0 a {\}
+1 a b\
+0 {a\
+1 a<nul>{
+0 puts $::({ x
+0 a "${
+1 a {<nl>}<nl>
+0 puts $a("
+0 puts $a(b<nl>c
+0 puts $a(\)
+0 puts $a(b) {
+1 # c\<nl><nl>
+1 # c\<nl><nl>set a 1
+1 # c\<nl><nl>set a 1<nl>set b 2
+1 [# c\<nl><nl>set a 1]
+1 [# c\<nl><nl>set a 1] b
+0 [# c
+0 [# ]
+0 [# ]<nl>
+0 [<nl>
+1 [a;b]
+0 [a;
+0 "a\<nl>
+1 "a\<nl>"
+0 {a\<nl>
+0 $a(b\<nl>
+0 $a($b(c)
+1 $a($b(c))
+0 $a([b)
+1 $a(})
+1 $a(()
+0 {*}[
+1 {*}
+1 {*};
+0 {*}\<nl>
+1 {*}\<nl>a
+1 [{*}]
+1 {* }{
+1 {*}a{
+1 a{*}{
+1 "{*}"{
+1 ${a{b}
+1 ${a\}
+1 ${a\}}
+1 $
+0 $ {
+0 $${
+0 $[
+0 a \<nl> {
+0 {a}\<nl>
+1 {a}\<nl>b
+1 "a"[
+1 {a}${
+1 [{a}b] {
+1 ["a"b] {
+0 <vt>{
+0 <ff>{
+0 <cr>{
+1 \{
+1 \\{
+1 # c\<nl>\
+1 # c\
+0 a;{
+1 a;#{
+0 a ;; {
+0 $::a([
+1 $a:({
+0 $a::([
+==== 8.6 file ====
+1 puts a{
+1 puts a{b
+0 puts [list {*}{a<nl>
+0 puts {*}{a<nl>
+1 {*}
+1 puts {*}{a}b
+1 puts {expand}{a
+1 puts {a}b{
+1 puts {a}b<nl>{
+1 "a"b {
+1 a \
+0 a \<nl>
+1 a \\<nl>
+0 # c\<nl>
+1 # c {
+1 #c\<nl>d
+1 a; # {<nl>b
+0 puts [a # {]
+0 puts ${a
+0 puts $a([b
+0 puts $a(b
+0 puts $a({
+1 puts a({
+0 puts "$a(
+1 a ]
+1 a [b]]
+0 [a "b]"
+0 [a "b]
+1 "[a "b"]"
+0 ae9 {
+1 a<cr><nl>
+1 a \<cr><nl>
+1 
+1 <nl>
+0 puts [[
+1 [a {b}c {
+1 puts {*}{*}{a
+0 puts {*}"a
+0 puts {*}[a
+0 x<nl>{
+0 a {\}
+1 a b\
+0 {a\
+1 a<nul>{
+0 puts $::({ x
+0 a "${
+1 a {<nl>}<nl>
+0 puts $a("
+0 puts $a(b<nl>c
+0 puts $a(\)
+0 puts $a(b) {
+1 # c\<nl><nl>
+1 # c\<nl><nl>set a 1
+1 # c\<nl><nl>set a 1<nl>set b 2
+1 [# c\<nl><nl>set a 1]
+1 [# c\<nl><nl>set a 1] b
+0 [# c
+0 [# ]
+0 [# ]<nl>
+0 [<nl>
+1 [a;b]
+0 [a;
+0 "a\<nl>
+1 "a\<nl>"
+0 {a\<nl>
+0 $a(b\<nl>
+0 $a($b(c)
+1 $a($b(c))
+0 $a([b)
+1 $a(})
+1 $a(()
+0 {*}[
+1 {*}
+1 {*};
+0 {*}\<nl>
+1 {*}\<nl>a
+1 [{*}]
+1 {* }{
+1 {*}a{
+1 a{*}{
+1 "{*}"{
+1 ${a{b}
+1 ${a\}
+1 ${a\}}
+1 $
+0 $ {
+0 $${
+0 $[
+0 a \<nl> {
+0 {a}\<nl>
+1 {a}\<nl>b
+1 "a"[
+1 {a}${
+1 [{a}b] {
+1 ["a"b] {
+0 <vt>{
+0 <ff>{
+0 <cr>{
+1 \{
+1 \\{
+1 # c\<nl>\
+1 # c\
+0 a;{
+1 a;#{
+0 a ;; {
+0 $::a([
+1 $a:({
+0 $a::([
+==== 8.6 stdin ====
+1 puts a{
+1 puts a{b
+0 puts [list {*}{a<nl>
+0 puts {*}{a<nl>
+1 {*}
+1 puts {*}{a}b
+1 puts {expand}{a
+1 puts {a}b{
+1 puts {a}b<nl>{
+1 "a"b {
+1 a \
+0 a \<nl>
+1 a \\<nl>
+0 # c\<nl>
+1 # c {
+1 #c\<nl>d
+1 a; # {<nl>b
+0 puts [a # {]
+0 puts ${a
+0 puts $a([b
+0 puts $a(b
+0 puts $a({
+1 puts a({
+0 puts "$a(
+1 a ]
+1 a [b]]
+0 [a "b]"
+0 [a "b]
+1 "[a "b"]"
+0 ae9 {
+1 a<cr><nl>
+1 a \<cr><nl>
+1 
+1 <nl>
+0 puts [[
+1 [a {b}c {
+1 puts {*}{*}{a
+0 puts {*}"a
+0 puts {*}[a
+0 x<nl>{
+0 a {\}
+1 a b\
+0 {a\
+1 a<nul>{
+0 puts $::({ x
+0 a "${
+1 a {<nl>}<nl>
+0 puts $a("
+0 puts $a(b<nl>c
+0 puts $a(\)
+0 puts $a(b) {
+1 # c\<nl><nl>
+1 # c\<nl><nl>set a 1
+1 # c\<nl><nl>set a 1<nl>set b 2
+1 [# c\<nl><nl>set a 1]
+1 [# c\<nl><nl>set a 1] b
+0 [# c
+0 [# ]
+0 [# ]<nl>
+0 [<nl>
+1 [a;b]
+0 [a;
+0 "a\<nl>
+1 "a\<nl>"
+0 {a\<nl>
+0 $a(b\<nl>
+0 $a($b(c)
+1 $a($b(c))
+0 $a([b)
+1 $a(})
+1 $a(()
+0 {*}[
+1 {*}
+1 {*};
+0 {*}\<nl>
+1 {*}\<nl>a
+1 [{*}]
+1 {* }{
+1 {*}a{
+1 a{*}{
+1 "{*}"{
+1 ${a{b}
+1 ${a\}
+1 ${a\}}
+1 $
+0 $ {
+0 $${
+0 $[
+0 a \<nl> {
+0 {a}\<nl>
+1 {a}\<nl>b
+1 "a"[
+1 {a}${
+1 [{a}b] {
+1 ["a"b] {
+0 <vt>{
+0 <ff>{
+0 <cr>{
+1 \{
+1 \\{
+1 # c\<nl>\
+1 # c\
+0 a;{
+1 a;#{
+0 a ;; {
+0 $::a([
+1 $a:({
+0 $a::([
+==== 9.0 file ====
+1 puts a{
+1 puts a{b
+0 puts [list {*}{a<nl>
+0 puts {*}{a<nl>
+1 {*}
+1 puts {*}{a}b
+1 puts {expand}{a
+1 puts {a}b{
+1 puts {a}b<nl>{
+1 "a"b {
+1 a \
+0 a \<nl>
+1 a \\<nl>
+0 # c\<nl>
+1 # c {
+1 #c\<nl>d
+1 a; # {<nl>b
+0 puts [a # {]
+0 puts ${a
+0 puts $a([b
+0 puts $a(b
+1 puts $a({
+1 puts a({
+0 puts "$a(
+1 a ]
+1 a [b]]
+0 [a "b]"
+0 [a "b]
+1 "[a "b"]"
+0 ae9 {
+1 a<cr><nl>
+1 a \<cr><nl>
+1 
+1 <nl>
+0 puts [[
+1 [a {b}c {
+1 puts {*}{*}{a
+0 puts {*}"a
+0 puts {*}[a
+0 x<nl>{
+0 a {\}
+1 a b\
+0 {a\
+1 a<nul>{
+1 puts $::({ x
+0 a "${
+1 a {<nl>}<nl>
+1 puts $a("
+0 puts $a(b<nl>c
+0 puts $a(\)
+0 puts $a(b) {
+0 # c\<nl><nl>
+0 # c\<nl><nl>set a 1
+1 # c\<nl><nl>set a 1<nl>set b 2
+0 [# c\<nl><nl>set a 1]
+0 [# c\<nl><nl>set a 1] b
+0 [# c
+0 [# ]
+0 [# ]<nl>
+0 [<nl>
+1 [a;b]
+0 [a;
+0 "a\<nl>
+1 "a\<nl>"
+0 {a\<nl>
+0 $a(b\<nl>
+0 $a($b(c)
+1 $a($b(c))
+0 $a([b)
+1 $a(})
+1 $a(()
+0 {*}[
+1 {*}
+1 {*};
+0 {*}\<nl>
+1 {*}\<nl>a
+1 [{*}]
+1 {* }{
+1 {*}a{
+1 a{*}{
+1 "{*}"{
+0 ${a{b}
+0 ${a\}
+1 ${a\}}
+1 $
+0 $ {
+0 $${
+0 $[
+0 a \<nl> {
+0 {a}\<nl>
+1 {a}\<nl>b
+1 "a"[
+1 {a}${
+1 [{a}b] {
+1 ["a"b] {
+0 <vt>{
+0 <ff>{
+0 <cr>{
+1 \{
+1 \\{
+0 # c\<nl>\
+1 # c\
+0 a;{
+1 a;#{
+0 a ;; {
+0 $::a([
+1 $a:({
+0 $a::([
+==== 9.0 stdin ====
+1 puts a{
+1 puts a{b
+0 puts [list {*}{a<nl>
+0 puts {*}{a<nl>
+1 {*}
+1 puts {*}{a}b
+1 puts {expand}{a
+1 puts {a}b{
+1 puts {a}b<nl>{
+1 "a"b {
+1 a \
+0 a \<nl>
+1 a \\<nl>
+0 # c\<nl>
+1 # c {
+1 #c\<nl>d
+1 a; # {<nl>b
+0 puts [a # {]
+0 puts ${a
+0 puts $a([b
+0 puts $a(b
+1 puts $a({
+1 puts a({
+0 puts "$a(
+1 a ]
+1 a [b]]
+0 [a "b]"
+0 [a "b]
+1 "[a "b"]"
+0 ae9 {
+1 a<cr><nl>
+1 a \<cr><nl>
+1 
+1 <nl>
+0 puts [[
+1 [a {b}c {
+1 puts {*}{*}{a
+0 puts {*}"a
+0 puts {*}[a
+0 x<nl>{
+0 a {\}
+1 a b\
+0 {a\
+1 a<nul>{
+1 puts $::({ x
+0 a "${
+1 a {<nl>}<nl>
+1 puts $a("
+0 puts $a(b<nl>c
+0 puts $a(\)
+0 puts $a(b) {
+0 # c\<nl><nl>
+0 # c\<nl><nl>set a 1
+1 # c\<nl><nl>set a 1<nl>set b 2
+0 [# c\<nl><nl>set a 1]
+0 [# c\<nl><nl>set a 1] b
+0 [# c
+0 [# ]
+0 [# ]<nl>
+0 [<nl>
+1 [a;b]
+0 [a;
+0 "a\<nl>
+1 "a\<nl>"
+0 {a\<nl>
+0 $a(b\<nl>
+0 $a($b(c)
+1 $a($b(c))
+0 $a([b)
+1 $a(})
+1 $a(()
+0 {*}[
+1 {*}
+1 {*};
+0 {*}\<nl>
+1 {*}\<nl>a
+1 [{*}]
+1 {* }{
+1 {*}a{
+1 a{*}{
+1 "{*}"{
+0 ${a{b}
+0 ${a\}
+1 ${a\}}
+1 $
+0 $ {
+0 $${
+0 $[
+0 a \<nl> {
+0 {a}\<nl>
+1 {a}\<nl>b
+1 "a"[
+1 {a}${
+1 [{a}b] {
+1 ["a"b] {
+0 <vt>{
+0 <ff>{
+0 <cr>{
+1 \{
+1 \\{
+0 # c\<nl>\
+1 # c\
+0 a;{
+1 a;#{
+0 a ;; {
+0 $::a([
+1 $a:({
+0 $a::([
+==== 9.1 file ====
+1 puts a{
+1 puts a{b
+0 puts [list {*}{a<nl>
+0 puts {*}{a<nl>
+1 {*}
+1 puts {*}{a}b
+1 puts {expand}{a
+1 puts {a}b{
+1 puts {a}b<nl>{
+1 "a"b {
+1 a \
+0 a \<nl>
+1 a \\<nl>
+0 # c\<nl>
+1 # c {
+1 #c\<nl>d
+1 a; # {<nl>b
+0 puts [a # {]
+0 puts ${a
+0 puts $a([b
+0 puts $a(b
+1 puts $a({
+1 puts a({
+0 puts "$a(
+1 a ]
+1 a [b]]
+0 [a "b]"
+0 [a "b]
+1 "[a "b"]"
+0 ae9 {
+1 a<cr><nl>
+1 a \<cr><nl>
+1 
+1 <nl>
+0 puts [[
+1 [a {b}c {
+1 puts {*}{*}{a
+0 puts {*}"a
+0 puts {*}[a
+0 x<nl>{
+0 a {\}
+1 a b\
+0 {a\
+1 a<nul>{
+1 puts $::({ x
+0 a "${
+1 a {<nl>}<nl>
+1 puts $a("
+0 puts $a(b<nl>c
+0 puts $a(\)
+0 puts $a(b) {
+0 # c\<nl><nl>
+0 # c\<nl><nl>set a 1
+1 # c\<nl><nl>set a 1<nl>set b 2
+0 [# c\<nl><nl>set a 1]
+0 [# c\<nl><nl>set a 1] b
+0 [# c
+0 [# ]
+0 [# ]<nl>
+0 [<nl>
+1 [a;b]
+0 [a;
+0 "a\<nl>
+1 "a\<nl>"
+0 {a\<nl>
+0 $a(b\<nl>
+0 $a($b(c)
+1 $a($b(c))
+0 $a([b)
+1 $a(})
+1 $a(()
+0 {*}[
+1 {*}
+1 {*};
+0 {*}\<nl>
+1 {*}\<nl>a
+1 [{*}]
+1 {* }{
+1 {*}a{
+1 a{*}{
+1 "{*}"{
+0 ${a{b}
+0 ${a\}
+1 ${a\}}
+1 $
+0 $ {
+0 $${
+0 $[
+0 a \<nl> {
+0 {a}\<nl>
+1 {a}\<nl>b
+1 "a"[
+1 {a}${
+1 [{a}b] {
+1 ["a"b] {
+0 <vt>{
+0 <ff>{
+0 <cr>{
+1 \{
+1 \\{
+0 # c\<nl>\
+1 # c\
+0 a;{
+1 a;#{
+0 a ;; {
+0 $::a([
+1 $a:({
+0 $a::([
+==== 9.1 stdin ====
+1 puts a{
+1 puts a{b
+0 puts [list {*}{a<nl>
+0 puts {*}{a<nl>
+1 {*}
+1 puts {*}{a}b
+1 puts {expand}{a
+1 puts {a}b{
+1 puts {a}b<nl>{
+1 "a"b {
+1 a \
+0 a \<nl>
+1 a \\<nl>
+0 # c\<nl>
+1 # c {
+1 #c\<nl>d
+1 a; # {<nl>b
+0 puts [a # {]
+0 puts ${a
+0 puts $a([b
+0 puts $a(b
+1 puts $a({
+1 puts a({
+0 puts "$a(
+1 a ]
+1 a [b]]
+0 [a "b]"
+0 [a "b]
+1 "[a "b"]"
+0 ae9 {
+1 a<cr><nl>
+1 a \<cr><nl>
+1 
+1 <nl>
+0 puts [[
+1 [a {b}c {
+1 puts {*}{*}{a
+0 puts {*}"a
+0 puts {*}[a
+0 x<nl>{
+0 a {\}
+1 a b\
+0 {a\
+1 a<nul>{
+1 puts $::({ x
+0 a "${
+1 a {<nl>}<nl>
+1 puts $a("
+0 puts $a(b<nl>c
+0 puts $a(\)
+0 puts $a(b) {
+0 # c\<nl><nl>
+0 # c\<nl><nl>set a 1
+1 # c\<nl><nl>set a 1<nl>set b 2
+0 [# c\<nl><nl>set a 1]
+0 [# c\<nl><nl>set a 1] b
+0 [# c
+0 [# ]
+0 [# ]<nl>
+0 [<nl>
+1 [a;b]
+0 [a;
+0 "a\<nl>
+1 "a\<nl>"
+0 {a\<nl>
+0 $a(b\<nl>
+0 $a($b(c)
+1 $a($b(c))
+0 $a([b)
+1 $a(})
+1 $a(()
+0 {*}[
+1 {*}
+1 {*};
+0 {*}\<nl>
+1 {*}\<nl>a
+1 [{*}]
+1 {* }{
+1 {*}a{
+1 a{*}{
+1 "{*}"{
+0 ${a{b}
+0 ${a\}
+1 ${a\}}
+1 $
+0 $ {
+0 $${
+0 $[
+0 a \<nl> {
+0 {a}\<nl>
+1 {a}\<nl>b
+1 "a"[
+1 {a}${
+1 [{a}b] {
+1 ["a"b] {
+0 <vt>{
+0 <ff>{
+0 <cr>{
+1 \{
+1 \\{
+0 # c\<nl>\
+1 # c\
+0 a;{
+1 a;#{
+0 a ;; {
+0 $::a([
+1 $a:({
+0 $a::([

@@ -1,0 +1,120 @@
+==== 8.4 file ====
+{{{a
+b}} after}
+{v {x
+y}}
+{a\{ b}
+{{a
+{b} c}}
+{{{b
+c}}}
+{{a b} continued}
+done
+==== 8.4 stdin ====
+{{{a
+b}} after}
+{v {x
+y}}
+{a\{ b}
+{{a
+{b} c}}
+{{{b
+c}}}
+{{a b} continued}
+done
+==== 8.5 file ====
+{{{a
+b}} after}
+{v {x
+y}}
+{a\{ b}
+{{a
+{b} c}}
+{{{b
+c}}}
+{{a b} continued}
+done
+==== 8.5 stdin ====
+{{{a
+b}} after}
+{v {x
+y}}
+{a\{ b}
+{{a
+{b} c}}
+{{{b
+c}}}
+{{a b} continued}
+done
+==== 8.6 file ====
+{{{a
+b}} after}
+{v {x
+y}}
+{a\{ b}
+{{a
+{b} c}}
+{{{b
+c}}}
+{{a b} continued}
+done
+==== 8.6 stdin ====
+{{{a
+b}} after}
+{v {x
+y}}
+{a\{ b}
+{{a
+{b} c}}
+{{{b
+c}}}
+{{a b} continued}
+done
+==== 9.0 file ====
+{{{a
+b}} after}
+{v {x
+y}}
+{a\{ b}
+{{a
+{b} c}}
+{{{b
+c}}}
+{{a b} continued}
+done
+==== 9.0 stdin ====
+{{{a
+b}} after}
+{v {x
+y}}
+{a\{ b}
+{{a
+{b} c}}
+{{{b
+c}}}
+{{a b} continued}
+done
+==== 9.1 file ====
+{{{a
+b}} after}
+{v {x
+y}}
+{a\{ b}
+{{a
+{b} c}}
+{{{b
+c}}}
+{{a b} continued}
+done
+==== 9.1 stdin ====
+{{{a
+b}} after}
+{v {x
+y}}
+{a\{ b}
+{{a
+{b} c}}
+{{{b
+c}}}
+{{a b} continued}
+done
