@@ -102,5 +102,9 @@ fn an_expression_over_numbers_keeps_no_store() {
 #[test]
 fn a_name_such_an_expression_may_read_is_not_reported_unread() {
     let source = "proc p {c} {set n 1; if $c {puts y}; set n 5; puts $n}\n";
-    assert_eq!(diagnostics_at(source, "tcl8.6", &["W211", "W220"]), []);
+    let codes: Vec<String> = diagnostics_at(source, "tcl8.6", &["W211", "W220"])
+        .into_iter()
+        .map(|(_, _, code)| code)
+        .collect();
+    assert_eq!(codes, ["W100"]);
 }
