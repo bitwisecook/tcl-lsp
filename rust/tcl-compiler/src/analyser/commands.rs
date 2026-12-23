@@ -3553,17 +3553,10 @@ impl Analyser {
                 if control_flow {
                     self.control_flow_body_depth += 1;
                 }
-                let is_single_token = arg_single.get(idx).copied().unwrap_or(false);
-                let capture_body = control_flow && is_single_token && body_scope.is_none();
-                let owner = control_owner.filter(|_| capture_body).or_else(|| {
-                    self.written_completion_head(cmd_tok, body_cmd)
-                        .filter(|_| is_single_token && args.len() == 1)
-                        .filter(|_| {
-                            registry.get(body_cmd).is_some_and(
-                                tcl_registry::CommandSpec::runs_script_in_calling_frame,
-                            )
-                        })
-                });
+                let captures = control_flow && body_scope.is_none();
+                let owner =
+                    control_owner.filter(|_| captures && arg_single.get(idx) == Some(&true));
+                let owner = self.or_eval_owner(owner, cmd_tok, body_cmd, arg_single);
                 let previous_control_body = self.set_event_control_body(owner, body_tok);
                 let enclosing = self.interpreter_execution;
                 let entry = execution.get(&idx).copied().unwrap_or({
@@ -3636,6 +3629,21 @@ impl Analyser {
     ) -> Option<tcl_lexer::Span> {
         self.written_completion_head(cmd_tok, body_cmd)
             .filter(|_| traits.contains(tcl_registry::Traits::CONTROL_FLOW))
+    }
+
+    /// `owner`, or the head of an `eval` whose script is one whole word.
+    fn or_eval_owner(
+        &self,
+        owner: Option<Span>,
+        cmd_tok: Token,
+        name: &str,
+        arg_single: &[bool],
+    ) -> Option<Span> {
+        owner.or_else(|| {
+            let spec = self.registry.as_deref()?.get(name)?;
+            self.written_completion_head(cmd_tok, name)
+                .filter(|_| arg_single == [true] && spec.runs_script_in_calling_frame())
+        })
     }
 
     pub(super) fn written_completion_head(&self, tok: Token, name: &str) -> Option<Span> {
