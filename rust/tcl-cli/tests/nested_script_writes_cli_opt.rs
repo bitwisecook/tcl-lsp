@@ -140,6 +140,50 @@ fn a_caught_write_in_a_condition_may_not_happen() {
     assert_rewrites_keep("8.4", &programs);
 }
 
+/// `array set` fails on a scalar, so the store that makes it one stays.
+#[test]
+fn a_nested_array_set_reads_the_scalar_it_fails_on() {
+    let body = "catch {puts [eval {array set n {a 1}}]}";
+    assert_rewrites_keep("8.4", &[(procedure(body), "41\n".to_owned())]);
+    for (series, tclsh) in tclshs_from("8.4") {
+        for script in ["eval", "uplevel 0"] {
+            let source = format!(
+                "proc p {{}} {{set n 41\nputs [{script} {{array set n {{a 1}}}}]\n\
+                 puts [array get n]}}\nputs [catch p]\n"
+            );
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
+/// A tainted name stays so past a body that may not overwrite it, and what a
+/// body stores is judged by that body's own words.
+#[test]
+fn a_nested_script_keeps_the_taint_a_name_had() {
+    let cases = [
+        ("puts [if {$c} {set l 4}]; eval $l", vec!["T100"]),
+        ("set r [if {$c} {set l 4}]; eval $l", vec!["T100"]),
+        (
+            "if {[string length [if {$c} {set l 4}]]} {puts x}; eval $l",
+            vec!["T100"],
+        ),
+        ("puts [foreach i $c {set l 4}]; eval $l", vec!["T100"]),
+        ("puts [if 1 {set q $l; set b $q}]; eval $b", vec!["T100"]),
+        ("puts \"$l [if 1 {set b 2}]\"; eval $b", vec!["T101"]),
+        ("puts [if 1 {set b 2}]; eval $b", vec![]),
+    ];
+    for (body, expected) in cases {
+        let source = format!("proc p {{c}} {{gets stdin l; {body}}}\n");
+        let mut found: Vec<_> = diagnostics_at(&source, "tcl8.6", &[])
+            .into_iter()
+            .map(|(_, _, code)| code)
+            .filter(|code| code.starts_with("T10"))
+            .collect();
+        found.sort_unstable();
+        assert_eq!(found, expected, "{source}");
+    }
+}
+
 /// A procedure or alias with the builtin's name takes the script as data, and
 /// a script that runs in another frame does not write this one.
 #[test]
@@ -181,6 +225,11 @@ fn a_nested_script_adds_no_read_before_set() {
         "set n 0\nset r [catch {incr n}]\nputs [if {$n} {incr n}]",
         "set n 0\nset r [if 1 {incr n}]\nputs \"$n[if 1 {append n 3}]\"",
         "puts [if 1 {scan $l %s m; set m}]",
+        "puts [if 1 {scan $l %s m; set z $m}]",
+        "puts [switch -regexp -matchvar m -- $l {k {set z $m} default {}}]",
+        "set b 1\nfoo\nputs \"$b [if 1 {set b 2}]\"",
+        "set b 1\ncatch $l\nputs \"$b [if 1 {set q 2}]\"",
+        "puts [if 1 {array set a {k 1}}]$a(k)",
         "puts [switch -regexp -matchvar m -- $l {k {set m} default {}}]",
     ];
     for series in RELEASES {

@@ -533,6 +533,8 @@ pub(crate) struct CfgBuilder<'a> {
     caught_steps: FxHashMap<Span, Vec<crate::cfg::CaughtStep>>,
     /// [`crate::cfg::Function::arm_unbinds`].
     arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
+    /// [`crate::cfg::Function::condition_body_writes`].
+    condition_body_writes: FxHashMap<Span, BTreeSet<String>>,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -700,6 +702,7 @@ impl<'a> CfgBuilder<'a> {
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
+            condition_body_writes: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
@@ -2430,6 +2433,24 @@ impl<'a> CfgBuilder<'a> {
         effects
     }
 
+    /// Fill [`crate::cfg::Function::condition_body_writes`] for the words
+    /// `embedded` was recovered from.
+    fn record_condition_body_writes(
+        &mut self,
+        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+        span: Span,
+    ) {
+        let commands = embedded.all_commands().enumerate();
+        let written = crate::ir_helpers::variable_write_effects_from_commands(
+            commands.filter_map(|(at, words)| embedded.is_in_body(at).then_some(words)),
+            self.registry,
+        );
+        if !written.names.is_empty() {
+            self.condition_body_writes
+                .insert(span, written.names.into_iter().collect());
+        }
+    }
+
     /// Condition-position effects combine registry variable roles, resolved
     /// procedure summaries, and whether a command the condition's
     /// substitutions run, in source order, is one the module cannot see.
@@ -2443,6 +2464,7 @@ impl<'a> CfgBuilder<'a> {
                 Some(observe),
             )
         });
+        self.record_condition_body_writes(&embedded, span);
         let unseen = replay.unseen.get();
         let (written, rebound) = replay.into_effects(&embedded);
         let rebound = rebound.map_or_else(ReboundEffects::default, |mut effects| {
@@ -2965,6 +2987,7 @@ impl<'a> CfgBuilder<'a> {
         func.callee_writes = std::mem::take(&mut self.callee_writes);
         func.caught_steps = std::mem::take(&mut self.caught_steps);
         func.arm_unbinds = std::mem::take(&mut self.arm_unbinds);
+        func.condition_body_writes = std::mem::take(&mut self.condition_body_writes);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
@@ -3370,6 +3393,7 @@ impl<'a> CfgBuilder<'a> {
             });
         }
         extra_reads.extend(liveness_reads);
+        self.record_condition_body_writes(&embedded, stmt.span());
         if !extras.is_empty() || !extra_reads.is_empty() {
             self.block_mut(current)
                 .statements

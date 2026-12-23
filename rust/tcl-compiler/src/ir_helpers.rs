@@ -1300,7 +1300,12 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
         // the same commands as statements. `set v d; if {[regexp {(x)} $s
         // -> v]} {…}; puts $v` prints `d` when nothing matches, and without
         // the read `set v d` was deleted as a dead store (#2051).
-        if conditionally_writes(words, registry) {
+        // `array set` fails on a scalar, so it observes that store too.
+        if carries(
+            words,
+            Traits::CONDITIONAL_VARIABLE_WRITE | Traits::WHOLE_ARRAY_ARG,
+            registry,
+        ) {
             for name in &projection.literal_names {
                 if !out.read_names.contains(name) {
                     out.read_names.push(name.clone());
@@ -1332,6 +1337,11 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
 /// registry's `CONDITIONAL_VARIABLE_WRITE` trait on the invocation (a
 /// subcommand's included, `binary scan`'s), resolved over its literal words.
 pub(crate) fn conditionally_writes(words: &[CommandWord], registry: &CommandRegistry) -> bool {
+    carries(words, Traits::CONDITIONAL_VARIABLE_WRITE, registry)
+}
+
+/// Whether the invocation `words` name carries any of `traits`.
+fn carries(words: &[CommandWord], traits: Traits, registry: &CommandRegistry) -> bool {
     let Some(head) = words.first().and_then(CommandWord::literal) else {
         return false;
     };
@@ -1341,7 +1351,7 @@ pub(crate) fn conditionally_writes(words: &[CommandWord], registry: &CommandRegi
         .collect();
     registry
         .invocation_traits(head, &args, registry.own_surface_query())
-        .contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE)
+        .intersects(traits)
 }
 
 /// Tokenise source text into a list of commands, each a list of words.
