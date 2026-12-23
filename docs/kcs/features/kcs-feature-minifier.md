@@ -52,6 +52,8 @@ In addition to basic minification:
 - **Procedure names are public command identities.**  `info procs`/`info commands`, `rename`, `namespace export`, `interp alias`, `unknown`, execution traces, and callers outside the file can all observe or invoke them, so procs are renamed only under `--isolated` (you assert the script is self-contained), and even then not when any command-name-reflecting command or a computed command name (`$cmd args`) appears anywhere in the script.
 - **Array member names are data, never symbols.**  `arr(member)` keys are observable through `array get`/`array names`, traces, and serialisation, so no tier ever renames them.
 - **Scopes containing a dynamic-barrier command** (`global`, `upvar`, `uplevel`, `eval`, `variable`, `trace`, `vwait`, `tkwait`, …) or a variable-name introspection (`info locals`, `info vars`, `info exists`, …) are never renamed.
+- **Code or a name that is not written in place blocks its scope.**  `if 1 $body`, `if 1 "puts \$x"`, `expr $a+$b`, `subst`, `set $name 1` and `foreach {*}$words` can use any local by its old name, so nothing in that scope is renamed. With `--isolated` they also keep global and procedure names. Brace expressions and bodies to let their scope compact.
+- **A variable is renamed only when every word that spells it changes.**  A new name is never one the scope already reads, defined or not.
 - **`upvar` / `uplevel` block every scope**: they reach a caller frame chosen at runtime, so any proc's locals may be observed by name while one exists.
 - **Code the analyser cannot see blocks every scope too**: a command defined in another file, a computed `$cmd`, a sourced file, or a stubbed command that does not state `-frame own` or `-frame none` ([stubs](../kcs-howto-annotate-commands-with-stubs.md)) may run `uplevel 1 {set v …}` itself, or add an execution trace that does. With `foo` defined elsewhere as `uplevel 1 {set longname 2}`, `proc p {} {set longname 1; foo; return $longname}` returns 2 on Tcl 8.4 to 9.1, and returned 1 once `longname` was renamed, so no variable is renamed while such a command appears anywhere in the script.
 - A variable whose name is the bare target of a read-modify-write (`incr`/`append`/`lappend`/`lset`) or destroy (`unset`) command keeps its name everywhere.
@@ -72,7 +74,7 @@ In addition to compact mode:
     `--no-abbreviations` is given.
 
 Abbreviation is registry-driven — the minifier never pattern-matches a
-command name — and obeys two safety rules:
+command name — and obeys these safety rules:
 
 - **Version-range safety.** A prefix that is unique today can become
   ambiguous when a later release adds a keyword (`string cat`, added in
@@ -89,6 +91,12 @@ command name — and obeys two safety rules:
 Strict tables, dynamic words, `{*}`-expanded words, and command names (Tcl
 never prefix-matches those) are left alone. Pass `--no-abbreviations` when
 the output has to be eyeball-diffable.
+
+Words Tcl compares in full (`return -code`, `puts -nonewline`,
+`unset -nocomplain`, TclOO methods) are never shortened, though `return -code
+error` becomes `return -code 1`. Neither are values, words in braced data, the
+options of library packages, or the words of a command whose name the script
+passes to another command, as `proc`, `rename` and `interp alias` do.
 
 **Aggressive mode is not frame-transparent.**  The aliasing passes inject `set alias value` preambles: these create real Tcl variables that are visible to `info vars`, fire variable traces, and would collide with a same-named variable that exists only in the hosting interpreter (one set before the minified script is sourced).  The alias generators avoid every name visible in the script itself — compacted shorts, every analysed or SSA-known variable name, and every `$name` reference — so a collision with a name that appears anywhere in the script cannot happen.  Use basic or compact mode when the script must not add variables.
 
