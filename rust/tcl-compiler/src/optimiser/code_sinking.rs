@@ -54,7 +54,7 @@
 //! and [`Statement::AssignExpr`] whose expression has no
 //! command substitution.
 
-use crate::compilation_unit::{CompilationUnit, FunctionUnit};
+use crate::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentity};
 use crate::def_use::{UseKind, UseSite};
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
@@ -80,6 +80,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         sink_in_function(
             ctx,
             &cu.top_level,
+            FunctionUnitIdentity::TopLevel,
             &cu.ir_module.top_level,
             &observers,
             registry,
@@ -94,7 +95,8 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             continue;
         };
         let observers = StoreObservers::of(fu, registry, Some(&ctx.interproc));
-        sink_in_function(ctx, fu, &proc.body, &observers, registry);
+        let identity = FunctionUnitIdentity::Procedure(qname);
+        sink_in_function(ctx, fu, identity, &proc.body, &observers, registry);
     }
 }
 
@@ -105,12 +107,17 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 fn sink_in_function(
     ctx: &mut PassContext<'_>,
     fu: &FunctionUnit,
+    identity: FunctionUnitIdentity<'_>,
     body: &Script,
     observers: &StoreObservers<'_>,
     registry: &tcl_registry::CommandRegistry,
 ) {
     let before = ctx.optimisations.len();
-    walk_script(ctx, fu, body, observers, 0);
+    let stores = MovableStores {
+        observers,
+        cannot_raise: super::elimination::stores_that_cannot_raise(ctx, fu, identity),
+    };
+    walk_script(ctx, fu, body, &stores, 0);
     if ctx.optimisations.len() > before
         && substitutes_a_rebound_command(body, &ctx.command_mutations, registry, 0)
     {
@@ -148,13 +155,20 @@ fn substitutes_a_rebound_command(
     })
 }
 
+/// What a function's stores must satisfy to move.
+struct MovableStores<'a> {
+    observers: &'a StoreObservers<'a>,
+    /// The spans of the stores that raise nothing.
+    cannot_raise: std::collections::HashSet<tcl_lexer::Span>,
+}
+
 /// `depth` is the nesting level of `script` — see
 /// [`super::MAX_OPTIMISER_WALK_DEPTH`].
 fn walk_script(
     ctx: &mut PassContext<'_>,
     fu: &FunctionUnit,
     script: &Script,
-    observers: &StoreObservers<'_>,
+    stores: &MovableStores<'_>,
     depth: u32,
 ) {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
@@ -162,7 +176,7 @@ fn walk_script(
     }
     let stmts = &script.statements;
     for i in 0..stmts.len().saturating_sub(1) {
-        consider_sink_at(ctx, fu, stmts, i, observers, depth);
+        consider_sink_at(ctx, fu, stmts, i, stores, depth);
     }
 
     // Recurse into nested compound statements.
@@ -172,34 +186,34 @@ fn walk_script(
                 clauses, else_body, ..
             } => {
                 for c in clauses {
-                    walk_script(ctx, fu, &c.body, observers, depth + 1);
+                    walk_script(ctx, fu, &c.body, stores, depth + 1);
                 }
                 if let Some(b) = else_body {
-                    walk_script(ctx, fu, b, observers, depth + 1);
+                    walk_script(ctx, fu, b, stores, depth + 1);
                 }
             }
             Statement::For {
                 init, next, body, ..
             } => {
-                walk_script(ctx, fu, init, observers, depth + 1);
-                walk_script(ctx, fu, next, observers, depth + 1);
-                walk_script(ctx, fu, body, observers, depth + 1);
+                walk_script(ctx, fu, init, stores, depth + 1);
+                walk_script(ctx, fu, next, stores, depth + 1);
+                walk_script(ctx, fu, body, stores, depth + 1);
             }
             Statement::While { body, .. }
             | Statement::Catch { body, .. }
-            | Statement::Foreach { body, .. } => walk_script(ctx, fu, body, observers, depth + 1),
+            | Statement::Foreach { body, .. } => walk_script(ctx, fu, body, stores, depth + 1),
             Statement::Try {
                 body,
                 handlers,
                 finally_body,
                 ..
             } => {
-                walk_script(ctx, fu, body, observers, depth + 1);
+                walk_script(ctx, fu, body, stores, depth + 1);
                 for h in handlers {
-                    walk_script(ctx, fu, &h.body, observers, depth + 1);
+                    walk_script(ctx, fu, &h.body, stores, depth + 1);
                 }
                 if let Some(fb) = finally_body {
-                    walk_script(ctx, fu, fb, observers, depth + 1);
+                    walk_script(ctx, fu, fb, stores, depth + 1);
                 }
             }
             Statement::Switch {
@@ -207,11 +221,11 @@ fn walk_script(
             } => {
                 for a in arms {
                     if let Some(b) = &a.body {
-                        walk_script(ctx, fu, b, observers, depth + 1);
+                        walk_script(ctx, fu, b, stores, depth + 1);
                     }
                 }
                 if let Some(b) = default_body {
-                    walk_script(ctx, fu, b, observers, depth + 1);
+                    walk_script(ctx, fu, b, stores, depth + 1);
                 }
             }
             _ => {}
@@ -226,7 +240,7 @@ fn consider_sink_at(
     fu: &FunctionUnit,
     stmts: &[Statement],
     i: usize,
-    observers: &StoreObservers<'_>,
+    stores: &MovableStores<'_>,
     depth: u32,
 ) {
     let stmt = &stmts[i];
@@ -235,9 +249,12 @@ fn consider_sink_at(
     else {
         return;
     };
+    if !stores.cannot_raise.contains(&stmt.span()) {
+        return;
+    }
     // A store another frame, another name of the cell or a callee observes is
     // not moved: on the path that skips the branch it would never happen.
-    if observers.names().observes(&var) {
+    if stores.observers.names().observes(&var) {
         return;
     }
     // The document's `${…}` close rule and bare-name rule, threaded into every
@@ -328,7 +345,10 @@ fn consider_sink_at(
     // Nor one code the module cannot see may read before the moved store
     // runs, or whose stores a trace such code added prints.
     let target_spans: Vec<_> = targets.iter().map(|t| t.anchor.span()).collect();
-    if observers.unseen_observes_move(stmt.span(), &target_spans) {
+    if stores
+        .observers
+        .unseen_observes_move(stmt.span(), &target_spans)
+    {
         return;
     }
     emit_sink(ctx, span, decision.span().start(), &targets, &var);

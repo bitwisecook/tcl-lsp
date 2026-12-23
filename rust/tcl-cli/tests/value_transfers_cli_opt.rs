@@ -3626,6 +3626,27 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
 
 /// #3240: packing `set`s keeps the value the script returns and, on Tcl 8.4,
 /// the kind of number an `incr` reached at run time sees.
+/// O125 keeps a store whose value may raise where it is (#3386).
+#[test]
+fn a_store_that_may_raise_does_not_sink() {
+    for program in [
+        "proc f {a c} {set b [expr {1/$a}]; if {$c} {puts $b}; return ok}\nputs [catch {f 0 0} m]$m",
+        "proc f {a c} {set b $nope; if {$c} {puts $b}; return ok}\nputs [catch {f 0 0} m]$m",
+        "proc f {a c} {set b [expr {$a+1}]; if {$c} {puts $b}; return ok}\nputs [catch {f x 0} m]$m",
+        "proc f {a c} {set b [expr {$a+1}]; switch $c {1 {puts $b} default {}}; return ok}\n\
+         puts [catch {f x 0} m]$m",
+    ] {
+        rewrites_that_behave_alike(program, &["--profile", "full"]);
+    }
+    let source = "proc f {a c} {set b $a; if {$c} {puts $b}; return ok}\nputs [f 2 1][f 2 0]";
+    for (series, optimised) in rewrites_that_behave_alike(source, &["--profile", "full"]) {
+        assert!(
+            optimised.contains("{if {$c} {set b $a; puts $b}"),
+            "tclsh{series}:\n{optimised}"
+        );
+    }
+}
+
 /// A pack whose last `set` O109 removes goes as a whole (#3370).
 #[test]
 fn a_pack_is_applied_whole_or_not_at_all() {
