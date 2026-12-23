@@ -82,6 +82,10 @@ fn a_local_a_called_script_reads_is_kept_3293() {
     assert_rewrites_behave_alike(&[
         (
             "8.4",
+            "proc rd {a b} {upvar 1 loc v; return [string compare $a $b$v]}\nproc c {k} {set loc 4; return [lsort -command $k {b a}]}\nputs [c rd]\n",
+        ),
+        (
+            "8.4",
             "proc cmp {a b} {upvar 1 dir d; if {$d} {return [string compare $a $b]}; string compare $b $a}\nproc c {} {set dir 0; lsort -command cmp {a b c}}\nputs [c]\n",
         ),
         (
@@ -205,4 +209,16 @@ fn an_unset_local_is_still_reported_beside_a_computed_name() {
     let found = diagnostics_at(source, "tcl8.6", &["W210"]);
     let count = found.iter().filter(|(_, _, code)| code == "W210").count();
     assert_eq!(count, 1, "{found:?}");
+}
+
+/// A computed command keeps the store, not silence about it.
+#[test]
+fn a_dead_store_is_still_reported_beside_a_computed_command() {
+    let source = "proc f {o} {\n\tset dead 0\n\tset dead 1\n\tputs [$o m]\n\treturn 1\n}\n";
+    let found = diagnostics_at(source, "tcl8.6", &["W220"]);
+    assert_eq!(
+        found.iter().filter(|(_, _, code)| code == "W220").count(),
+        1,
+        "{found:?}"
+    );
 }

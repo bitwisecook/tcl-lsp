@@ -1022,6 +1022,10 @@ impl<'a> CfgBuilder<'a> {
                 || transitions.widens(tcl_registry::StateTransitionDomain::VariableCells);
     }
 
+    /// Record what `effects` may read of this function's locals. A computed
+    /// head in a statement is left to the unseen-code rule, which the
+    /// optimiser applies per site
+    /// ([`crate::optimiser::store_observers::StoreObservers`]).
     fn record_local_alias_observers(&mut self, effects: &ResolvedUpvarEffects) {
         self.alias_observations
             .names
@@ -1031,7 +1035,7 @@ impl<'a> CfgBuilder<'a> {
             .extend(effects.defs.iter().cloned());
         self.alias_observations.has_opaque_scope_alias |=
             effects.alias_observations.has_opaque_scope_alias
-                || effects.opaque_arguments
+                || effects.opaque_except_computed_heads
                 || effects.has_unresolvable_target;
     }
 
@@ -1052,6 +1056,7 @@ impl<'a> CfgBuilder<'a> {
             let embedded = self.substitutions_of(stmt);
             let embedded = self.upvar_effects_from_commands(embedded.all_commands());
             self.record_local_alias_observers(&embedded);
+            self.alias_observations.has_opaque_scope_alias |= embedded.opaque_arguments;
             for body in crate::ir_helpers::nested_bodies(stmt) {
                 self.observe_called_scripts(&body.statements);
             }
@@ -2868,8 +2873,9 @@ impl<'a> CfgBuilder<'a> {
             .collect();
     }
 
-    fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
-        self.is_proc_body = !top_level || self.top_level_is_proc_body;
+    /// `script` followed by the scripts its commands run in its frame, whose
+    /// callees and lambdas are recorded as observers of its locals.
+    fn with_observed_scripts<'s>(&mut self, script: &'s Script) -> std::borrow::Cow<'s, Script> {
         let namespace = self.invocation_namespace.clone();
         let with_called = match &namespace {
             crate::ir::ExecutionNamespace::Exact(namespace) => called_bodies::with_called_bodies(
@@ -2888,6 +2894,12 @@ impl<'a> CfgBuilder<'a> {
                 &self.command_bindings,
                 &namespace,
             );
+        with_called
+    }
+
+    fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
+        self.is_proc_body = !top_level || self.top_level_is_proc_body;
+        let with_called = self.with_observed_scripts(script);
         self.linked_locals = (self.is_proc_body && self.global_observers)
             .then(|| {
                 global_write_info::linked_locals(

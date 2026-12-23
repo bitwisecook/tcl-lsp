@@ -55,8 +55,10 @@ The CFG builder reads the same scripts for the caller's side: a local that a
 callee they run may read is recorded in `alias_observations`, so its store is
 never dead. A callee given a computed name for its `upvar`, a computed command
 in such a script, or a lambda that reaches this frame may read any local
-(`has_opaque_scope_alias`, #3293). None of these is a read in the CFG, so no
-diagnostic sees one.
+(`has_opaque_scope_alias`, #3293). None of these is a read in the CFG, so W210
+does not see one; W211 and W220 stay silent about a store it keeps. A computed
+command in a statement (`puts [$o m]`) is not one of them: the optimiser's
+unseen-code rule keeps the stores before it, and the hints still report them.
 
 The frame table (pinned on tclsh 9.0.4 / 8.6.14, see `upvar_info.rs`'s module
 doc for transcripts):
