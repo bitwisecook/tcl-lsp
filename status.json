@@ -2761,23 +2761,23 @@
   },
   "3236": {
     "status": "reproduced",
-    "owner": "2.2.8 chunk 03",
-    "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3236)"
+    "owner": "2.2.8 chunk 01",
+    "note": "(2.2.8), chunk 01. Reproduced again on a fresh build of `rust` `ccf302b48` with pinned Tcl 8.4 to 9.1. One cause with the other three of #3236 to #3239: the CFG asks the registry about the written command, not the builtin it reaches. [Programs and baseline](notes/3237/chunk01/README.md)"
   },
   "3237": {
     "status": "reproduced",
-    "owner": "2.2.8 chunk 03",
-    "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3237)"
+    "owner": "2.2.8 chunk 01",
+    "note": "(2.2.8), chunk 01. Reproduced again on a fresh build of `rust` `ccf302b48` with pinned Tcl 8.4 to 9.1. One cause with the other three of #3236 to #3239: the CFG asks the registry about the written command, not the builtin it reaches. [Programs and baseline](notes/3237/chunk01/README.md)"
   },
   "3238": {
     "status": "reproduced",
-    "owner": "2.2.8 chunk 03",
-    "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3238)"
+    "owner": "2.2.8 chunk 01",
+    "note": "(2.2.8), chunk 01. Reproduced again on a fresh build of `rust` `ccf302b48` with pinned Tcl 8.4 to 9.1. One cause with the other three of #3236 to #3239: the CFG asks the registry about the written command, not the builtin it reaches. [Programs and baseline](notes/3237/chunk01/README.md)"
   },
   "3239": {
     "status": "reproduced",
-    "owner": "2.2.8 chunk 03",
-    "note": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3239)"
+    "owner": "2.2.8 chunk 01",
+    "note": "(2.2.8), chunk 01. Reproduced again on a fresh build of `rust` `ccf302b48` with pinned Tcl 8.4 to 9.1. One cause with the other three of #3236 to #3239: the CFG asks the registry about the written command, not the builtin it reaches. [Programs and baseline](notes/3237/chunk01/README.md)"
   },
   "3240": {
     "status": "reproduced",
