@@ -45,7 +45,7 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 | D | TclVM and the standalone runtime | G for the 9.0.5 pin | [Fix TclVM and runtime issues](https://claude.ai/code/session_017u5g3LncXK9StmM9ox7V1P), claimed 2026-12-23 22:27 | `claude/project-thread-azlo84` | active |
 | E | Editor: navigation, rename, completion, settling | | [Fix editor navigation, rename and completion](https://claude.ai/code/session_017u5g3LUJCSHz3vn951kfEG), claimed 2026-12-23 22:31 | `claude/project-thread-v5wx4v` | active |
 | F | Minifier, reports, other CLI, registry, the rest | | lane F thread, since 2026-12-23 22:35 UTC | `claude/project-thread-6qfoof` | active |
-| G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | active |
+| G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | 9.0.5 pushed at `f1cae64ea9`; PR to come |
 | H | F5 code out to the external repositories | four iRules analyses, below | catch-up thread | `claude/project-thread-v02vn0` | active |
 | I | Final merge of `rust` into `work`, gates | all | | | waiting |
 
@@ -72,6 +72,12 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 
 A missing rewrite is lost optimisation, not a wrong program. Fix wrong output first.
 
+The suite and its fixtures are in `rust_carry/` on this branch. Copy the modules your lane owns into `rust/tcl-cli/tests/` when they pass.
+
+## tclsh parity vectors
+
+Of 66 vectors on 8.6 and 9.0, 40 differ on the VM and 38 on the standalone runtime. See `PARITY.md` (lane D).
+
 ## Lane E measurements
 
 Unmodified `work` at `e9dc18bc9f`, over the LSP.
@@ -92,7 +98,7 @@ Unmodified `work` at `e9dc18bc9f`, over the LSP.
 - `bigip-conf-tree` builds against `work` with small changes.
 - `bigip-conf` does not yet. It needs `pool_reselection`, `response_commitment`, `retry_reentry` and `timer_context` in `tcl-irules`, diagnostics BIGIP6040 to BIGIP6047, `f5::IruleModule` and `provisioning_enabled`, all of which exist only on `rust`.
 - `hud_chain` (used by an MCP tool) and BIGIP6015 exist only on `work`. They must move to `bigip-conf-rs` before the old crate goes.
-- The companion repositories build against `rust`'s crate layout, so each needs a branch or tag for `work`'s layout. The maintainer has not yet approved pushing to them.
+- The companion repositories build against `rust`'s crate layout, so each needs a branch or tag for `work`'s layout. The maintainer approved pushing a `tcl-lsp-work` branch to each and opening draft PRs (2026-12-23).
 
 ## Coverage of `coord/whiteboard`
 
