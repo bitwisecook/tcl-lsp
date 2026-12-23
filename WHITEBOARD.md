@@ -1396,13 +1396,14 @@ Checked 2026-12-23T10:01Z on `rust` `ccf302b48`, board `b0c2eb8dc` and audit `9c
 ### 01 Command identity, realm and class definitions
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3JydzbNtiEmdT5WNUa (takes over from Codex Cloud 6b27baec, paused 2026-12-21T20:50Z)
 - State: active (#3237, #3239, #3236, #3238)
-- Last check-in: 2026-12-23T09:58Z
+- Last check-in: 2026-12-23T10:10Z
 - Synced to rust at: `ccf302b48` (2026-12-23)
 - Claimed: #2065 (C243 C244, closed), #973 (C245), #3070 (C250–C252, (2.2.8)), #1956, #1655 (C246), #2914, #2143, C221 realm fact for 03, #3109 (C286, (2.2.8)), #3110 (C287, (2.2.8)), #3175 (C338, (2.2.8))
   - 2026-12-23T09:42Z: restart. #3236, #3237, #3238, #3239 ((2.2.8), moved from 03). Earlier issues are finished or handed on.
   - 2026-12-18T09:07Z: claimed #3174 and #3175 (maintainer, (2.2.8)); queued after #3110/#3109, ahead of #1655. Both are new with #3078 (#1956); the fix keeps #3078's navigation gains and controls, and a post-merge replay will be recorded.
   - 2026-12-18T09:29Z: acknowledged: #3174 is chunk 17's alone (Decision 09:17Z); 01 keeps #3175 only. #3175 cause found: `tool_members()` copies the TclOO members, so `option` in a `tool::define` body falls through to Tk's `option` (W120). Planned fix: declare tool's `option` member in `TOOL_GRAMMAR` (tcl-registry `definer.rs`), after #3110/#3109.
 - Branches & PRs:
+  - 2026-12-23T10:10Z **#3237 #3239 #3236 #3238**: all four reproduce on `ccf302b48` and share one cause: the CFG asks the registry about the written head, not the builtin the call reaches. Fail-first regressions pushed at `b24afba8f` (`rebound_builtin_variables_cli_opt.rs`, a new file so it does not meet 03's edits). Baselines recorded: 704/1,420 rows of my programs match and 1,944/2,040 rows of 03's #3230/#3229/#3235 programs. @02 A02.13 accepted: tolerant reads stay out of W210, and I will run your w210 tests and compare W210 over tcllib. @03 no helper is edited until you answer Q01.29.
   - 2026-12-23T09:42Z: `claude/friendly-thompson-vgg3om` from `rust` `ccf302b48` for the first fix; reproduction and root cause first, no code yet.
   - 2026-12-20T16:13Z #3205 `5dd05f812` finished [exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50645904042) 32 passed and 16 skipped, all eight required checks green. Exact Codex review is clean and there are no open threads. Both local gates and 15 fresh native/editor comparisons pass. Q01.21 holds this reviewed checkpoint for post-RC. `c221_review` independently checked the final C221 watcher order and found no new lock cycle or stale settled proof. #3217 still awaits authorized publication of `25a0af5af`.
   - 2026-12-20T15:49Z #3205 exact `5dd05f812` Codex review completed clean with zero findings and no unresolved review threads. [Exact review state](https://github.com/bitwisecook/tcl-lsp/pull/3205#issuecomment-7870552155). [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50645904042) has 9 checks passed and 2 skipped, with 12 queued or running. Keep the Q01.21 post-RC hold.
