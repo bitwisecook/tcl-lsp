@@ -47,6 +47,20 @@ use crate::error::{CmdError, VarLookup, VarMiss, VarOp};
 
 pub mod search;
 
+/// Resolve TIP 508's inner option, whose order in diagnostics is set by
+/// `ArrayDefaultCmd` in Tcl's variable implementation.
+///
+/// # Errors
+///
+/// A bad or ambiguous option uses Tcl's option lookup diagnostic.
+pub fn default_option(word: &[u8]) -> Result<&'static str, CmdError> {
+    const OPTIONS: crate::prefix::OptionTable<'static> =
+        crate::prefix::OptionTable::abbreviating("option", &["get", "set", "exists", "unset"]);
+    OPTIONS
+        .index_of_cmd(word)
+        .map(|index| OPTIONS.names()[index])
+}
+
 /// Dispatch an `array` subcommand handled by the shared core. `rest` is the
 /// arguments after the subcommand (`rest[0]` is the array name). Returns `None`
 /// for `set`/`default`/`for` and any unknown subcommand, letting the adapter

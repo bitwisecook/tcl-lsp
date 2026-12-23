@@ -289,7 +289,14 @@ where
     O: ValueOps<Value = V> + Frames,
 {
     let pat: Option<String> = pattern.map(|p| ops.as_str(p).to_string());
-    let names = finish_unqualified(ops.var_names(false), pat.as_deref());
+    let mut names = if Frames::in_proc(ops) {
+        ops.var_names(false)
+    } else {
+        Vec::new()
+    };
+    if let Some(pattern) = pat.as_deref() {
+        names.retain(|name| string_match(pattern, name));
+    }
     build_name_list(ops, names)
 }
 

@@ -50,6 +50,7 @@ mod ordered_scripts;
 mod read_verdict;
 mod same_frame_links;
 
+pub(super) use ordered_guards::GuardCache;
 use read_verdict::{Read, Verdict};
 pub(super) use read_verdict::{ReadFrame, TraceEvidence};
 

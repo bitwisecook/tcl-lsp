@@ -2261,7 +2261,7 @@ pub(super) fn collect(
         || frame.trace_evidence != TraceEvidence::TopLevelTraceFree
         || host_count != 1;
     let map = analyser.cached_source_map();
-    let guards = Guards::new(analyser, registry);
+    let guards = Guards::new(analyser, registry, frame);
     let mut previous = None;
     let mut replayed = FxHashMap::default();
     for call in calls {

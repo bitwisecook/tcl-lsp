@@ -595,11 +595,13 @@ impl Analyser {
         // Iterate top-level explicitly so we can pass the IR
         // module through.
         let module = crate::interprocedural::ModuleProcedures::of_unit(cu, registry);
+        let guards = dataflow::GuardCache::default();
         self.emit_cfg_ssa_diagnostics_for_function_full(
             &cu.top_level,
             BodyFrame::TopLevel,
             (&top_level_known_defined, &top_level_cross_event_vars),
             Some(&module),
+            &guards,
         );
         self.emit_channel_diagnostics(&cu.top_level, registry);
         for (qname, fu) in &cu.procedures {
@@ -626,6 +628,7 @@ impl Analyser {
                     .map_or(BodyFrame::TopLevel, BodyFrame::Procedure),
                 (&extra_known_defined, &cross_event_vars),
                 Some(&module),
+                &guards,
             );
             self.emit_channel_diagnostics(fu, registry);
             // IRULE4005 — racy ``static::``
@@ -723,6 +726,7 @@ impl Analyser {
                 .is_some_and(|methods| !methods.is_empty());
         let unwritten =
             crate::unwritten_instance_vars::unwritten_instance_vars(cu, registry, foreign_classes);
+        let guards = dataflow::GuardCache::default();
         for (qname, fu) in &cu.methods {
             let method_ir = cu.ir_module.methods.get(qname);
             // Known-bound-at-entry names for this method: its own params
@@ -782,6 +786,7 @@ impl Analyser {
                 method_ir.map_or(BodyFrame::TopLevel, BodyFrame::Method),
                 (&known_bound, &cross_event_vars),
                 Some(module),
+                &guards,
             );
             self.emit_channel_diagnostics(fu, registry);
         }
@@ -846,6 +851,7 @@ impl Analyser {
             &crate::interprocedural::ModuleProcedures<'_>,
         ),
     ) {
+        let guards = dataflow::GuardCache::default();
         for qname in &cu.ir_module.lambda_body_units {
             let (Some(fu), Some(ir_proc)) =
                 (cu.body_units.get(qname), cu.ir_module.body_units.get(qname))
@@ -868,6 +874,7 @@ impl Analyser {
                 BodyFrame::Procedure(ir_proc),
                 (&known_bound, &cross_event_vars),
                 Some(module),
+                &guards,
             );
             self.emit_channel_diagnostics(fu, registry);
         }
@@ -888,6 +895,7 @@ impl Analyser {
             frame,
             (&HashSet::new(), &HashSet::new()),
             None,
+            &dataflow::GuardCache::default(),
         );
     }
 
@@ -911,6 +919,7 @@ impl Analyser {
             frame,
             (extra_known_defined, &HashSet::new()),
             None,
+            &dataflow::GuardCache::default(),
         );
     }
 
@@ -929,12 +938,13 @@ impl Analyser {
     /// `module` holds the module's procedures where the caller has them, so
     /// the read-before-set check reads what a call to one does to the places
     /// it names from its transfer summary.
-    pub(crate) fn emit_cfg_ssa_diagnostics_for_function_full(
+    fn emit_cfg_ssa_diagnostics_for_function_full(
         &mut self,
         function_unit: &crate::compilation_unit::FunctionUnit,
         frame: BodyFrame<'_>,
         (extra_known_defined, cross_event_vars): (&HashSet<String>, &HashSet<String>),
         module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
+        guards: &dataflow::GuardCache,
     ) {
         let defined = collect_defined_vars(&function_unit.cfg);
         // Alias recognition is registry-driven; fall back to the cached
@@ -1031,6 +1041,7 @@ impl Analyser {
             defined_vars: &defined,
             scope_aliases: observed.scope_aliases(),
             extra_known_defined,
+            guards,
             params: ir_proc.map_or_default(|p| p.params.iter().map(String::as_str).collect()),
             considered: &considered,
             supp: &supp,

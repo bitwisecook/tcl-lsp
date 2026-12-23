@@ -75,7 +75,16 @@ invalidate that evidence. An explicitly constrained test supplies no
 bindings to later calls. Its own scripts run only where the constraint
 holds, so a read there of a variable the constraint may rest on is unproven
 (`ordered_guards`): the registration's value, or a variable or procedure
-that value uses, uses the variable. A constraint that holds only where the
+that value uses, uses the variable. Code behind a condition constant in
+itself gives no such evidence; code behind an existence test does, since
+that is what is in question. The walk is a dependency search, not an
+evaluation. Where it cannot tell which value is in force it stays silent: a
+value only one branch replaces, a write an earlier command in the same `catch`
+or template may prevent, one element of a list or dictionary, or a
+negation other than `![info exists x]`. A registration replaces no earlier
+one if a procedure makes it when called, or if its name is computed other
+than from a variable that holds that one name. The walk does not look through
+command aliases, renames, traces or sourced files. A constraint that holds only where the
 variable is unset, or that says nothing of it, leaves the read alone, as does
 an `||` with such a side or an `unset` of the variable after the
 registration. The walk uses the registry's ordered output stores
