@@ -492,6 +492,38 @@ fn read_in_a_carried_script(
     })
 }
 
+/// The text propagation writes for `chain`'s constant, when its definition is
+/// one of the two shapes that qualify:
+///
+///   * `set x <literal>` (`AssignConst`) inlines its literal verbatim.
+///   * `set x [expr {1+1}]` (`AssignExpr` / `AssignValue`) was proven `Const`
+///     by SCCP, so O100 substituted the *rendered constant* (`2`), not the
+///     original expression text.
+///
+/// The caller rejects a value bearing `$ [ ] \`: it could re-substitute
+/// differently once inlined, so those are left to the conservative path.
+fn inlined_constant(
+    fu: &crate::compilation_unit::FunctionUnit,
+    chain: &crate::def_use::DefUseChain,
+    definition: &crate::ir::Statement,
+) -> Option<String> {
+    use crate::analyses::LatticeValue;
+    use crate::ir::Statement;
+
+    match definition {
+        Statement::AssignConst { value, .. } => Some(value.clone()),
+        Statement::AssignExpr { .. } | Statement::AssignValue { .. } => {
+            let symbol = fu.ssa.var_symbol(&chain.key.0)?;
+            let Some(LatticeValue::Const(value)) = fu.sccp.values.get(&(symbol, chain.key.1))
+            else {
+                return None;
+            };
+            super::helpers::literals::format_constant(value)
+        }
+        _ => None,
+    }
+}
+
 /// Decide whether one def-use `chain` is a const dead store fully consumed by
 /// propagation, returning the O109 removal to emit when so. Extracted from
 /// [`couple_const_dead_stores_in_function`].
@@ -580,32 +612,7 @@ fn couple_const_dead_store_chain(
     if preserved || fu.sccp.raised.contains(&(def_block_id, def_idx)) {
         return None;
     }
-    // The def must be a const-foldable scalar assignment whose inlined
-    // value carries no substitution metacharacters. Two shapes qualify:
-    //
-    //   * `set x <literal>` (`AssignConst`) inlines its literal verbatim.
-    //   * `set x [expr {1+1}]` (`AssignExpr` / `AssignValue`) was proven
-    //     `Const` by SCCP above, so O100 substituted the *rendered
-    //     constant* (`2`), not the original expression text. These are
-    //     removed too once the fold and propagation are applied.
-    //
-    // Either way reject a value bearing `$ [ ] \`: it could re-substitute
-    // differently once inlined, so those are left to the conservative path.
-    let inlined_value = match def_stmt {
-        crate::ir::Statement::AssignConst { value, .. } => value.clone(),
-        crate::ir::Statement::AssignExpr { .. } | crate::ir::Statement::AssignValue { .. } => {
-            let Some(LatticeValue::Const(c)) = fu
-                .ssa
-                .var_symbol(&chain.key.0)
-                .and_then(|s| fu.sccp.values.get(&(s, chain.key.1)))
-            else {
-                return None;
-            };
-            super::helpers::literals::format_constant(c)?
-        }
-        _ => return None,
-    };
-    if inlined_value.contains(['$', '[', ']', '\\']) {
+    if inlined_constant(fu, chain, def_stmt)?.contains(['$', '[', ']', '\\']) {
         return None;
     }
     // Pure constant assignment — removing it loses no observable effect.
