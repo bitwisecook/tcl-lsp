@@ -510,13 +510,16 @@ impl CfgBuilder<'_> {
                     span: None,
                     condition_base: None,
                 });
-                self.block_mut(&step_tail).terminator = Some(Terminator::Branch {
-                    condition: condition.clone(),
-                    true_target: body_id,
-                    false_target: end_id,
-                    span: Some(*condition_span),
-                    condition_base: *condition_base,
-                });
+                // A step that always jumps never tests the condition again.
+                self.block_mut(&step_tail)
+                    .terminator
+                    .get_or_insert_with(|| Terminator::Branch {
+                        condition: condition.clone(),
+                        true_target: body_id,
+                        false_target: end_id,
+                        span: Some(*condition_span),
+                        condition_base: *condition_base,
+                    });
             } else {
                 self.ensure_goto(&step_tail, &header, Some(*next_span));
             }
