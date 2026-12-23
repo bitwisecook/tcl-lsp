@@ -418,7 +418,7 @@ fn try_rewrite_expr(
     // the trailing `}` of a braced body — see
     // `lowering::structured` for the token-span limitation).
     if let ExprNode::Command { text, .. } = expr
-        && let Some(unwrapped) = try_unwrap_expr_in_expr(text)
+        && let Some(unwrapped) = try_unwrap_expr_in_expr(text, ctx.dialect)
     {
         ctx.report(Optimisation::new(
             DiagCode::O115,
