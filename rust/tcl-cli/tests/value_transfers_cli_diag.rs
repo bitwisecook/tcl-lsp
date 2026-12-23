@@ -2116,6 +2116,28 @@ fn guarded_after(setup: &str, warns: bool) -> (String, Vec<(u64, u64)>) {
     (source, if warns { vec![(4, 6)] } else { vec![] })
 }
 
+/// A guard is about a procedure's own variable only if made in its frame.
+#[test]
+fn w210_guards_keep_procedure_frames_apart_3144() {
+    let within = |setup: &str, constraints: &str, warns: bool| {
+        let setup = setup.replace("TC ", "::tcltest::testConstraint ");
+        let source = format!(
+            "package require tcltest\n{setup}\n\
+             ::tcltest::test t d -constraints {constraints} -body {{\nputs $x}}\n}}\np\n"
+        );
+        (source, if warns { vec![(4, 6)] } else { vec![] })
+    };
+    check_w210(&[
+        within("set x 1; proc p {} {", "{[info exists x]}", true),
+        within("proc p {} {", "{[info exists x]}", false),
+        within("set x 1; TC c [info exists x]; proc p {} {", "c", true),
+        within("proc p {} {TC c [info exists x]", "c", false),
+        within("proc p {} {set y [info exists x]; TC c $y", "c", false),
+        within("proc p {} {set y 1; TC c $y", "c", true),
+        within("proc p {} {TC c [info exists ::x]", "c", true),
+    ]);
+}
+
 /// A procedure may give a constraint's variable its value.
 #[test]
 fn w210_guards_follow_globals_set_by_procedures_3144() {
@@ -2331,6 +2353,8 @@ fn w210_a_bracketed_script_runs_with_its_command_3144() {
             true,
         ),
         ("TC c 1; expr {1 ? 5 : [TC c [info exists ::x]]}", true),
+        ("TC c 1; foreach i {} {TC c [info exists x]}", true),
+        ("TC c 1; foreach i {} j 1 {TC c [info exists x]}", false),
         // Whether the bracket runs rests on the rest of the expression.
         ("TC c 1; expr {[info exists ::x] || [TC c 0]}", false),
         // Braces and quotes around a command's name are not part of it.

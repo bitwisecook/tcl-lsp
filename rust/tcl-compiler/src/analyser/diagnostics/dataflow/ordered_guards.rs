@@ -247,6 +247,9 @@ struct Read {
     names: Vec<String>,
     /// Whether it reads a procedure's own variable.
     local: bool,
+    /// Whether the guard is substituted in the frame of the read: tcltest
+    /// evaluates one in braces globally.
+    substituted: bool,
 }
 
 /// What a satisfied constraint says of a variable.
@@ -281,8 +284,9 @@ pub(in crate::analyser::diagnostics) struct GuardCache {
     index: OnceCell<Index>,
     /// The variables each definer rests on, by its place in the index.
     rests_on: RefCell<FxHashMap<usize, Rc<Names>>>,
-    /// What each command uses, by its start and the word left out.
-    uses: RefCell<FxHashMap<(u32, Skip), Rc<Uses>>>,
+    /// What each command uses, by its start, the word left out and whether
+    /// that is less a procedure's own variables.
+    uses: RefCell<FxHashMap<(u32, Skip, bool), Rc<Uses>>>,
     /// Whether each command reaches its caller's frame.
     reaching: RefCell<FxHashMap<Call, bool>>,
     /// The namespace at each offset asked about.
@@ -330,6 +334,7 @@ impl<'a> Guards<'a> {
         let read = Read {
             names: self.read_at(name, guard.start()),
             local: self.is_own_local(name),
+            substituted: !spelled.starts_with('{'),
         };
         self.admits(&text, true, &read, guard.start(), 0) == Says::MayBeSet
     }
@@ -586,22 +591,42 @@ impl<'a> Guards<'a> {
     /// What the expression `text`, over anything, being `holds` says of `read`.
     fn evaluates(&self, text: &str, holds: bool, read: &Read, at: u32, depth: u32) -> Says {
         let namespace = self.namespace_at(at);
-        if self.proves_unset(text, holds, &read.names, at, &namespace) == Some(true) {
+        let about = !read.local || read.substituted;
+        if about && self.proves_unset(text, holds, &read.names, at, &namespace) == Some(true) {
             return Says::Unset;
         }
         let mut uses = Uses::default();
         self.expression_uses(text, &namespace, at, 0, &mut uses);
         let at_use = if self.is_deferred(at) { u32::MAX } else { at };
+        let held = Read {
+            names: read.names.clone(),
+            local: read.local,
+            substituted: false,
+        };
         // `-constraints $c` is guarded by whatever constraints `c` may name.
         for variable in &uses.names.clone() {
             for value in self.constraints_in(variable, at_use) {
-                if self.admits(&value, holds, read, at, depth + 1) == Says::MayBeSet {
+                if self.admits(&value, holds, &held, at, depth + 1) == Says::MayBeSet {
                     return Says::MayBeSet;
                 }
             }
         }
-        let rests_on = self.closure(vec![(Rc::new(uses), at_use)], None);
-        if rests_on.concern(&read.names) {
+        let uses = Rc::new(uses);
+        let concerned = if read.local && !about {
+            // It is about the global of that name. If nothing sets that, the
+            // test does not run.
+            let unset = |name: &String| self.writers_before(name, u32::MAX).is_empty();
+            read.names.iter().all(unset)
+                && self
+                    .closure(vec![(uses, at_use)], None)
+                    .concern(&read.names)
+        } else if read.local {
+            self.frame_rests_on(vec![uses], self.procedure_at(at), read)
+        } else {
+            self.closure(vec![(uses, at_use)], None)
+                .concern(&read.names)
+        };
+        if concerned {
             Says::MayBeSet
         } else {
             Says::Nothing
@@ -629,10 +654,14 @@ impl<'a> Guards<'a> {
                     })
         };
         let policy = FoldPolicy::from_registry(self.registry);
+        let procedure = read.local.then(|| self.procedure_at(at)).flatten();
         let says: Vec<_> = registrations
             .iter()
             .map(|&(id, value)| {
                 let definer = &index.definers[id];
+                // One made elsewhere is not about a procedure's own variable.
+                let about = !read.local
+                    || (procedure.is_some() && index.procedure_of(definer.scope) == procedure);
                 if destroyed(definer.start()) {
                     return Says::Nothing;
                 }
@@ -650,14 +679,19 @@ impl<'a> Guards<'a> {
                         }
                         _ => {}
                     }
-                    if !read.local
+                    if about
                         && self.proves_unset(value, holds, &read.names, at, &definer.namespace)
                             == Some(true)
                     {
                         return Says::Unset;
                     }
                 }
-                if !read.local && self.definer_rests_on(id).concern(&read.names) {
+                let concerned = if read.local {
+                    about && self.frame_rests_on(self.frame_uses(id), procedure, read)
+                } else {
+                    self.definer_rests_on(id).concern(&read.names)
+                };
+                if concerned {
                     Says::MayBeSet
                 } else {
                     Says::Nothing
@@ -1006,6 +1040,68 @@ impl<'a> Guards<'a> {
         names
     }
 
+    /// Whether what `procedure` runs, given what some of it `uses`, rests on the
+    /// variable of its own that `read` is of.
+    fn frame_rests_on(
+        &self,
+        mut uses: Vec<Rc<Uses>>,
+        procedure: Option<usize>,
+        read: &Read,
+    ) -> bool {
+        let index = self.index();
+        let mut seen = FxHashSet::default();
+        while let Some(used) = uses.pop() {
+            let mut names = Names::default();
+            for name in used.names.difference(&used.global) {
+                if base(name) != name {
+                    names.arrays.insert(base(name).to_owned());
+                }
+                names.exact.insert(name.clone());
+                for id in index.writers(name) {
+                    let scope = index.definers[id].scope;
+                    if index.is_local(scope)
+                        && index.procedure_of(scope) == procedure
+                        && seen.insert(id)
+                    {
+                        uses.extend(self.frame_uses(id));
+                    }
+                }
+            }
+            if names.concern(&read.names) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// What definer `id` of a procedure's body uses in the procedure's frame,
+    /// and what decides there whether it runs.
+    fn frame_uses(&self, id: usize) -> Vec<Rc<Uses>> {
+        let index = self.index();
+        let definer = &index.definers[id];
+        let around = std::iter::successors(definer.scope, |&scope| index.scopes[scope].parent)
+            .map(|scope| &index.scopes[scope])
+            .take_while(|scope| index.is_local(scope.parent))
+            .map(|around| {
+                let skip = Skip::Body(around.word);
+                self.span_uses(around.command, skip, false, &around.namespace)
+            });
+        let own = self.span_uses(definer.command, Skip::Defined, false, &definer.namespace);
+        std::iter::once(own).chain(around).collect()
+    }
+
+    /// The definer of the innermost procedure `at` is in.
+    fn procedure_at(&self, at: u32) -> Option<usize> {
+        let definers = self.index().definers.iter().enumerate();
+        definers
+            .filter(|(_, definer)| {
+                definer.role == Role::Procedure
+                    && definer.command.as_range().contains(&(at as usize))
+            })
+            .max_by_key(|(_, definer)| definer.start())
+            .map(|(id, _)| id)
+    }
+
     /// The names of `work`, uses each made by a command of the document that
     /// starts by its offset, and of the definers they lead to.
     fn closure(&self, mut work: Vec<(Rc<Uses>, u32)>, from: Option<usize>) -> Names {
@@ -1109,9 +1205,7 @@ impl<'a> Guards<'a> {
     fn is_shared(&self, id: usize, name: &str) -> bool {
         let index = self.index();
         let definer = &index.definers[id];
-        let around = definer
-            .scope
-            .and_then(|scope| index.scopes[scope].procedure);
+        let around = index.procedure_of(definer.scope);
         index.qualified.contains(&id)
             || around.is_some_and(|around| {
                 let around = &index.definers[around];
@@ -1185,7 +1279,12 @@ impl<'a> Guards<'a> {
 
     /// What the command at `command`, less its word `skip`, uses.
     fn span_uses(&self, command: Span, skip: Skip, local: bool, namespace: &Rc<str>) -> Rc<Uses> {
-        if let Some(uses) = self.cache.uses.borrow().get(&(command.start(), skip)) {
+        if let Some(uses) = self
+            .cache
+            .uses
+            .borrow()
+            .get(&(command.start(), skip, local))
+        {
             return Rc::clone(uses);
         }
         let mut found = Uses::default();
@@ -1206,7 +1305,7 @@ impl<'a> Guards<'a> {
         self.cache
             .uses
             .borrow_mut()
-            .insert((command.start(), skip), Rc::clone(&found));
+            .insert((command.start(), skip, local), Rc::clone(&found));
         found
     }
 
@@ -1429,6 +1528,13 @@ impl<'a> Guards<'a> {
         // Whether every condition so far is false, once there is one.
         let mut refused = None;
         let (mut selected, mut looping) = (false, None);
+        let mut lists = plan
+            .clauses
+            .iter()
+            .filter(|clause| clause.operand(ArgRole::LoopVarList).is_some())
+            .filter_map(|clause| args.get(clause.operand(ArgRole::Value)?))
+            .peekable();
+        let empty = lists.peek().is_some() && lists.all(|list| list.trim().is_empty());
         for clause in &plan.clauses {
             let condition = clause
                 .operand(ArgRole::Expr)
@@ -1440,7 +1546,7 @@ impl<'a> Guards<'a> {
             let runs = match clause.timing {
                 ClauseTiming::Selected => !selected && condition != Some(false),
                 ClauseTiming::PerIteration | ClauseTiming::LoopFixture(LoopPhase::Next) => {
-                    condition.or(looping) != Some(false)
+                    !empty && condition.or(looping) != Some(false)
                 }
                 _ => true,
             };
@@ -2073,6 +2179,11 @@ impl Index {
                     definer.role == Role::Destroyer && (declared..at).contains(&definer.start())
                 })
         })
+    }
+
+    /// The definer of the procedure `scope` is in.
+    fn procedure_of(&self, scope: Option<usize>) -> Option<usize> {
+        scope.and_then(|scope| self.scopes[scope].procedure)
     }
 
     /// Whether `scope` is in the frame of a procedure's body.
