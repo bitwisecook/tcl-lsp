@@ -5337,7 +5337,7 @@ fn with_whole_variable_operands(
 }
 
 /// Extract iteration-variable elements from a foreach list arg
-/// that is a literal (no `$` / `[` substitution).
+/// that is a literal: a braced word, or one that substitutes nothing.
 ///
 /// `list_text` must already be delimiter-stripped by the segmenter (the shape
 /// `Statement::Foreach`'s `list_arg` is built in, and the shape every caller
@@ -5349,20 +5349,21 @@ fn with_whole_variable_operands(
 /// Behaviour:
 /// - Strip whitespace.
 /// - Split on Tcl list semantics (`Tcl_SplitList`), not ASCII whitespace.
-/// - Returns `None` for anything that starts with `$` or `[` so
+/// - Returns `None` for an unbraced word with a `$`, `[` or `\\` anywhere, so
 ///   callers fall through to
 ///   [`resolve_foreach_list_via_lattice`].
 #[must_use]
 pub fn extract_foreach_elements(
     list_text: &str,
+    braced: bool,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> Option<Vec<String>> {
+    if !braced && list_text.contains(['$', '[', '\\']) {
+        return None;
+    }
     let stripped = list_text.trim();
     if stripped.is_empty() {
         return Some(Vec::new());
-    }
-    if stripped.starts_with('[') || stripped.starts_with('$') {
-        return None;
     }
     // List-aware split (Tcl_SplitList semantics): a nested-brace list like
     // `a {b c} d` yields the three elements `a`, `b c`, `d` — not the four
@@ -7756,7 +7757,7 @@ mod tests {
         // the shape `foreach v {a b c}`'s `list_arg` is built in: the word's
         // own `{…}` is gone, leaving plain whitespace-separated text.
         assert_eq!(
-            extract_foreach_elements("a b c", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements("a b c", true, tcl_syntax::word_rules::WordValueRules::TCL),
             Some(vec!["a".into(), "b".into(), "c".into()])
         );
     }
@@ -7764,13 +7765,24 @@ mod tests {
     #[test]
     fn extract_foreach_elements_rejects_substitutions() {
         assert_eq!(
-            extract_foreach_elements("$lst", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements("$lst", false, tcl_syntax::word_rules::WordValueRules::TCL),
             None
         );
         assert_eq!(
-            extract_foreach_elements("[list a b c]", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements(
+                "[list a b c]",
+                false,
+                tcl_syntax::word_rules::WordValueRules::TCL
+            ),
             None
         );
+        for text in ["{$q}", "a $q", "{[x]}", "a\\x20b"] {
+            let elements = |braced| {
+                extract_foreach_elements(text, braced, tcl_syntax::word_rules::WordValueRules::TCL)
+            };
+            assert_eq!(elements(false), None, "{text}");
+            assert!(elements(true).is_some(), "{text}");
+        }
     }
 
     #[test]
@@ -7779,13 +7791,17 @@ mod tests {
         // four whitespace runs `a`, `{b`, `c}`, `d`. A naive `split_ascii_whitespace`
         // corrupted the CONSTSET; the list-aware split fixes it.
         assert_eq!(
-            extract_foreach_elements("a {b c} d", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements(
+                "a {b c} d",
+                true,
+                tcl_syntax::word_rules::WordValueRules::TCL
+            ),
             Some(vec!["a".into(), "b c".into(), "d".into()])
         );
         // Backslash-escaped whitespace groups an element too: `a\ b c` is two
         // elements `a b` and `c`.
         assert_eq!(
-            extract_foreach_elements("a\\ b c", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements("a\\ b c", true, tcl_syntax::word_rules::WordValueRules::TCL),
             Some(vec!["a b".into(), "c".into()])
         );
     }
@@ -7793,7 +7809,7 @@ mod tests {
     #[test]
     fn extract_foreach_elements_empty_list_returns_empty() {
         assert_eq!(
-            extract_foreach_elements("", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements("", true, tcl_syntax::word_rules::WordValueRules::TCL),
             Some(Vec::new())
         );
     }
@@ -7811,7 +7827,7 @@ mod tests {
         // `a b c`, not the three whitespace-separated words `a`, `b`, `c`
         // a second brace-strip-then-split would wrongly produce.
         assert_eq!(
-            extract_foreach_elements("{a b c}", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements("{a b c}", true, tcl_syntax::word_rules::WordValueRules::TCL),
             Some(vec!["a b c".into()])
         );
     }
@@ -7823,7 +7839,11 @@ mod tests {
         // yielding the corrupted split `a`, `b}`, `{c`, `d` (lenient split of
         // `a b} {c d`). The correct split is the two nested-list elements.
         assert_eq!(
-            extract_foreach_elements("{a b} {c d}", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements(
+                "{a b} {c d}",
+                true,
+                tcl_syntax::word_rules::WordValueRules::TCL
+            ),
             Some(vec!["a b".into(), "c d".into()])
         );
     }
@@ -7834,7 +7854,7 @@ mod tests {
         // `"…"` delimiters the same way it strips `{…}`, so `list_text` is
         // plain `a b c` — no quote handling is needed (or wanted) here.
         assert_eq!(
-            extract_foreach_elements("a b c", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements("a b c", true, tcl_syntax::word_rules::WordValueRules::TCL),
             Some(vec!["a".into(), "b".into(), "c".into()])
         );
     }

@@ -168,6 +168,46 @@ fn a_constant_foreach_list_is_one_literal_word() {
     );
 }
 
+/// #3336: a `foreach` list that is not braced is substituted first.
+#[test]
+fn an_unbraced_foreach_list_is_not_a_literal() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc p {} {foreach e \"{[string length abc]}\" {return $e}}\nputs [p]\n",
+                "3\n",
+                "",
+            ),
+            (
+                "proc p {} {set q 7; foreach e \"{$q}\" {return $e}}\nputs [p]\n",
+                "7\n",
+                "",
+            ),
+            (
+                "proc p {} {set q 7; foreach e \"a$q\" {return $e}}\nputs [p]\n",
+                "a7\n",
+                "",
+            ),
+            (
+                "proc p {} {foreach e a\\ b {return $e}}\nputs [p]\n",
+                "a\n",
+                "",
+            ),
+            (
+                "proc p {} {set r 5; foreach e \"\\x20\" {set r 6}; return $r}\nputs [p]\n",
+                "5\n",
+                "",
+            ),
+            (
+                "proc p {} {set q 7; foreach e {{$q}} {return $e}}\nputs [p]\n",
+                "$q\n",
+                "return {$q}",
+            ),
+        ],
+    );
+}
+
 /// #3307: a brace put in a quoted word is counted by the braced body around
 /// it.
 #[test]

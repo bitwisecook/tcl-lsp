@@ -3610,7 +3610,8 @@ impl<'a> LatticeDriver<'a> {
         let (binders, aliases) = binders
             .split_at_checked(binder_count)
             .unwrap_or((binders, &[]));
-        let (bound, existence) = self.evaluate_loop_header(head, args, binders, uses, values, ssa);
+        let (bound, existence) =
+            self.evaluate_loop_header(head, (args, tokens.as_ref()), binders, uses, values, ssa);
         DefValues::PerDef(
             defs.iter()
                 .map(|(name, key)| {
@@ -3909,7 +3910,7 @@ impl<'a> LatticeDriver<'a> {
     fn evaluate_loop_header<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
         &self,
         head: &str,
-        args: &[String],
+        (args, tokens): (&[String], Option<&crate::ir::CommandTokens>),
         defs: &[String],
         uses: &HashMap<Symbol, Version, S1>,
         values: &HashMap<ValueKey, LatticeValue, S2>,
@@ -3969,7 +3970,8 @@ impl<'a> LatticeDriver<'a> {
             return (Vec::new(), MAY_BIND);
         }
         let (rules, config) = (self.policy.word_rules, self.lexer_config);
-        let elements = extract_foreach_elements(list, rules)
+        let braced = tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(iterable.0));
+        let elements = extract_foreach_elements(list, braced, rules)
             .or_else(|| resolve_foreach_list_via_lattice(list, uses, values, ssa, rules, config))
             .or_else(|| self.substituted_list(list, (uses, values, ssa)));
         let existence = match &elements {
