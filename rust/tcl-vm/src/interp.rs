@@ -3250,7 +3250,7 @@ impl Vm {
                     .builtin_identity_for_key(key)
                     .is_some_and(|identity| identity.trim_start_matches("::") == key),
                 Some(Command::Ensemble(token)) => {
-                    self.shipped_ensemble_identity(token) == Some(key)
+                    self.shipped_ensemble_identity(token, None) == Some(key)
                 }
                 _ => false,
             };
@@ -3304,7 +3304,7 @@ impl Vm {
     fn attested_identities(&self, name: &str) -> Option<BTreeSet<GuardIdentity>> {
         let key = self.resolve_command_fqn(self.current_ns(), name)?;
         if let Some(Command::Ensemble(token)) = self.commands.get(&key) {
-            self.shipped_ensemble_identity(token)?;
+            self.shipped_ensemble_identity(token, None)?;
         }
         let generation = *self.visible_command_generation(&key)?;
         self.guarded_commands
@@ -5371,32 +5371,37 @@ impl Vm {
     }
 
     /// An ensemble can stand in for its registry command while the live map
-    /// and each target still use their shipped implementations.
+    /// and each target still use their shipped implementations. An operation
+    /// compiled for one literal `member` word relies on that member alone.
     fn shipped_ensemble_identity(
         &self,
         token: &tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>,
+        member: Option<&str>,
     ) -> Option<&'static str> {
         let identity = token.shipped_name()?;
         let release = self.runtime_version();
         if token.is_deleted()
             || !token.has_shipped_config(release, |config, default| {
                 config.namespace == default.namespace
-                    && config.subcommands == default.subcommands
-                    && config.prefixes == default.prefixes
                     && config.parameters == default.parameters
                     && config.unknown.is_none()
                     && default.unknown.is_none()
-                    && config.map.len() == default.map.len()
-                    && config.map.iter().zip(&default.map).all(
-                        |((member, prefix), (default_member, default_prefix))| {
-                            let ([target], [default_target]) =
-                                (prefix.as_slice(), default_prefix.as_slice())
-                            else {
-                                return false;
-                            };
-                            member == default_member
-                                && target.to_str().trim_start_matches("::")
-                                    == default_target.to_str().trim_start_matches("::")
+                    && member.map_or_else(
+                        || {
+                            config.subcommands == default.subcommands
+                                && config.prefixes == default.prefixes
+                                && config.map.len() == default.map.len()
+                                && config.map.iter().zip(&default.map).all(|(live, shipped)| {
+                                    crate::command::ensemble_entries_agree(live, shipped)
+                                })
+                        },
+                        |word| {
+                            config
+                                .member_entry(word)
+                                .zip(default.member_entry(word))
+                                .is_some_and(|(live, shipped)| {
+                                    crate::command::ensemble_entries_agree(live, shipped)
+                                })
                         },
                     )
             })
@@ -5404,23 +5409,24 @@ impl Vm {
             return None;
         }
         let config = token.config_for(release);
-        config
-            .map
-            .iter()
-            .all(|(_, prefix)| {
-                let [target] = prefix.as_slice() else {
-                    return false;
-                };
-                let name = target.to_str();
-                let key = name.trim_start_matches("::");
-                matches!(self.commands.get(key), Some(Command::Builtin(_)))
-                    && !self.is_host_builtin(key)
-                    && self
-                        .builtin_identity_for_key(key)
-                        .is_some_and(|name| name.trim_start_matches("::") == key)
-                    && !self.command_has_execution_trace(&CommandSidecarKey::visible(key))
-            })
-            .then_some(identity)
+        let intact = |(_, prefix): &(String, Vec<Value>)| {
+            let [target] = prefix.as_slice() else {
+                return false;
+            };
+            let name = target.to_str();
+            let key = name.trim_start_matches("::");
+            matches!(self.commands.get(key), Some(Command::Builtin(_)))
+                && !self.is_host_builtin(key)
+                && self
+                    .builtin_identity_for_key(key)
+                    .is_some_and(|name| name.trim_start_matches("::") == key)
+                && !self.command_has_execution_trace(&CommandSidecarKey::visible(key))
+        };
+        match member {
+            Some(word) => config.member_entry(word).is_some_and(intact),
+            None => config.map.iter().all(intact),
+        }
+        .then_some(identity)
     }
 
     /// Whether every executable namespace recorded by a bare function agrees
@@ -5476,7 +5482,7 @@ impl Vm {
                             .is_some_and(|found| found == binding.identity);
                 }
                 Some(Command::Ensemble(token)) => {
-                    return self.shipped_ensemble_identity(token)
+                    return self.shipped_ensemble_identity(token, binding.member.as_deref())
                         == Some(binding.identity.as_str());
                 }
                 Some(Command::Object(_)) => {

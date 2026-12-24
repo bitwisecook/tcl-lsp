@@ -364,7 +364,8 @@ pub struct CompileWord<'w> {
 ///
 /// Modelled from each release's `TclCompileIfCmd`, `TclCompileWhileCmd`,
 /// `TclCompileForCmd`, `TclCompileForeachCmd` (and 8.6's `lmap`),
-/// `TclCompileDictForCmd` (and 8.6's `dict map`) and
+/// `TclCompileDictForCmd` (and 8.6's `dict map` and `dict with`),
+/// `TclCompileDictUpdateCmd` and
 /// `TclCompileSwitchCmd`; 8.4 has no compile procedure for `switch` or
 /// `dict`.
 #[must_use]
@@ -385,26 +386,74 @@ pub fn compiles_control(
         "lfilter" => version >= TclVersion::V9_1 && in_procedure && compiles_each_loop(words),
         "dict" => {
             let sub = words.first().filter(|word| word.literal)?;
-            compiles_dict_each(version, sub.text, &words[1..], in_procedure)?
+            compiles_dict_script(
+                version,
+                dict_member(version, sub.text),
+                &words[1..],
+                in_procedure,
+            )?
         }
         // The ensemble's implementation commands share its compile procedures.
-        "tcl::dict::for" => compiles_dict_each(version, "for", words, in_procedure)?,
-        "tcl::dict::map" => compiles_dict_each(version, "map", words, in_procedure)?,
+        "tcl::dict::for" => compiles_dict_script(version, "for", words, in_procedure)?,
+        "tcl::dict::map" => compiles_dict_script(version, "map", words, in_procedure)?,
+        "tcl::dict::update" => compiles_dict_script(version, "update", words, in_procedure)?,
+        "tcl::dict::with" => compiles_dict_script(version, "with", words, in_procedure)?,
         "switch" => compiled_switch_arms(version, words).is_some(),
         _ => return None,
     })
 }
 
-/// `dict for` and `dict map` (`TclCompileDictForCmd`, 8.6's
-/// `CompileDictEachCmd`) in a procedure body: a literal pair of local scalar
-/// names and a literal body. `None` for another subcommand.
-fn compiles_dict_each(
+/// The `dict` member `word` names or abbreviates; `word` where it does neither.
+fn dict_member(version: TclVersion, word: &str) -> &str {
+    let members = crate::commands::tcl::dict_ensemble_map(version);
+    let mut named = members.iter().map(|&(name, _)| name);
+    if named.any(|name| name == word) {
+        return word;
+    }
+    let mut abbreviated = members
+        .iter()
+        .map(|&(name, _)| name)
+        .filter(|name| name.starts_with(word));
+    match (abbreviated.next(), abbreviated.next()) {
+        (Some(name), None) => name,
+        _ => word,
+    }
+}
+
+/// A `dict` subcommand that runs a script, compiled in a procedure body with a
+/// literal script: `for` and `map` (`TclCompileDictForCmd`, 8.6's
+/// `CompileDictEachCmd`) with a literal pair of local scalar names, `update`
+/// (`TclCompileDictUpdateCmd`) with literal local scalars throughout, and 8.6's
+/// `with` (`TclCompileDictWithCmd`). `None` for another subcommand.
+fn compiles_dict_script(
     version: TclVersion,
     sub: &str,
     words: &[CompileWord<'_>],
     in_procedure: bool,
 ) -> Option<bool> {
+    let local = |word: &CompileWord<'_>| word.literal && is_local_scalar(word.text);
     let since = match sub {
+        "update" => {
+            return Some(match words {
+                [dict, pairs @ .., body] => {
+                    in_procedure
+                        && body.literal
+                        && local(dict)
+                        && !pairs.is_empty()
+                        && pairs.len().is_multiple_of(2)
+                        && pairs.iter().skip(1).step_by(2).all(local)
+                }
+                _ => false,
+            });
+        }
+        "with" => {
+            return Some(
+                version >= TclVersion::V8_6
+                    && in_procedure
+                    && words.len() >= 2
+                    && words.last().is_some_and(|body| body.literal),
+            );
+        }
         "for" => TclVersion::V8_5,
         "map" => TclVersion::V8_6,
         _ => return None,
@@ -442,9 +491,26 @@ pub fn compiles_array_set(
             && tcl_syntax::list::split_list(list.text).is_ok_and(|items| items.len() % 2 == 1))
 }
 
+/// The words that name the variables of the `dict` script subcommand `sub`.
+fn dict_script_variables<'a>(sub: &str, words: &[CompileWord<'a>]) -> Vec<&'a str> {
+    let dictionary = words.first().map(|word| word.text);
+    let bound = words
+        .iter()
+        .skip(2)
+        .step_by(2)
+        .map(|word| word.text)
+        .take(if sub == "update" {
+            words.len().saturating_sub(2) / 2
+        } else {
+            0
+        });
+    dictionary.into_iter().chain(bound).collect()
+}
+
 /// The loop variables of an each-loop `version` compiles in a procedure body
 /// (see [`compiles_control`]): each variable list's names for `foreach` and
-/// `lmap`, the key and value names for `dict for` and `dict map`.
+/// `lmap`, the key and value names for `dict for` and `dict map`, and the
+/// variables `dict update` and `dict with` name.
 #[must_use]
 pub fn compiled_loop_variables(command: &str, words: &[CompileWord<'_>]) -> Vec<String> {
     let command = command.strip_prefix("::").unwrap_or(command);
@@ -452,8 +518,12 @@ pub fn compiled_loop_variables(command: &str, words: &[CompileWord<'_>]) -> Vec<
         "foreach" | "lmap" | "lfilter" => words
             .split_last()
             .map_or_default(|(_, pairs)| pairs.iter().step_by(2).map(|word| word.text).collect()),
-        "dict" => words.get(1).map_or_default(|word| vec![word.text]),
-        "tcl::dict::for" | "tcl::dict::map" => words.first().map_or_default(|word| vec![word.text]),
+        "dict" => words
+            .split_first()
+            .map_or_default(|(sub, words)| dict_script_variables(sub.text, words)),
+        "tcl::dict::for" | "tcl::dict::map" | "tcl::dict::update" | "tcl::dict::with" => {
+            dict_script_variables(&command["tcl::dict::".len()..], words)
+        }
         _ => Vec::new(),
     };
     lists
@@ -774,6 +844,51 @@ mod tests {
     const COMPILED: Option<ReleaseBinding> = Some(ReleaseBinding::Compiled);
     const IN_PROCEDURE: Option<ReleaseBinding> = Some(ReleaseBinding::CompiledInProcedure);
     const INVOKED: Option<ReleaseBinding> = Some(ReleaseBinding::Invoked);
+
+    /// Measured on tclsh 8.5.19, 8.6.18 and 9.0.5: an error in the body leaves
+    /// no frame of the command where a release compiles it.
+    #[test]
+    fn dict_update_and_with_compile_by_release() {
+        let compiles = |version, words: &[(&str, bool)], in_procedure| {
+            let words: Vec<CompileWord<'_>> = words
+                .iter()
+                .map(|&(text, literal)| CompileWord { text, literal })
+                .collect();
+            compiles_control(version, "dict", &words, in_procedure)
+        };
+        let with = [("with", true), ("$name", false), ("k", true), ("cmd", true)];
+        assert_eq!(compiles(TclVersion::V8_5, &with, true), Some(false));
+        assert_eq!(compiles(TclVersion::V8_6, &with, true), Some(true));
+        assert_eq!(compiles(TclVersion::V8_6, &with, false), Some(false));
+        let update = [
+            ("up", true),
+            ("d", true),
+            ("$k", false),
+            ("v", true),
+            ("cmd", true),
+        ];
+        assert_eq!(compiles(TclVersion::V8_5, &update, true), Some(true));
+        let element = [
+            ("update", true),
+            ("d(x)", true),
+            ("k", true),
+            ("v", true),
+            ("cmd", true),
+        ];
+        assert_eq!(compiles(TclVersion::V9_0, &element, true), Some(false));
+        let dynamic = [
+            ("update", true),
+            ("d", true),
+            ("k", true),
+            ("v", true),
+            ("$s", false),
+        ];
+        assert_eq!(compiles(TclVersion::V9_0, &dynamic, true), Some(false));
+        assert_eq!(
+            compiles(TclVersion::V9_0, &[("get", true), ("d", true)], true),
+            None
+        );
+    }
 
     #[test]
     fn array_set_compiles_in_a_procedure_from_8_6() {

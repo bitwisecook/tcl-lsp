@@ -378,8 +378,10 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
         None if !load => {
             let mut message = b"package ".to_vec();
             message.extend_from_slice(&name);
-            if one_version {
-                append_requirements(&mut message, exact, &requirements, release);
+            // C names a first requirement that is one version, not a range.
+            if let Some(version) = requirements.first().filter(|r| valid_version(r, release)) {
+                message.push(b' ');
+                message.extend_from_slice(version);
             }
             message.extend_from_slice(b" is not present");
             return match release.package_error_code(PackageDiagnostic::NotPresent) {

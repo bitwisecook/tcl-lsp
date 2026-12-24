@@ -28,6 +28,7 @@ use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::{CodegenHookId, InlineCodegenHookId, LoweringHookId};
 use tcl_registry::private_tcl_namespaces::classify_private_tcl_namespace_call;
 use tcl_registry::release_compilation::CompileWord;
+use tcl_registry::shipped_ensembles::literal_member_word;
 use tcl_registry::value_transfer::completion::{
     ReturnCompletion, ReturnDecoding, ReturnWord, decode_return,
 };
@@ -225,7 +226,9 @@ impl CodegenCtx<'_> {
             .collect();
         let arg_refs: Vec<&str> = args.iter().map(|&(text, _)| text).collect();
         if let Some(identity) = self.release_compiles_array_set(command, &words) {
-            let binding = self.command_binding_identity(command, identity);
+            let binding = self
+                .command_binding_identity(command, identity)
+                .with_member(literal_member_word(identity, &arg_refs));
             let shape = self.invocation_shape(&arg_refs, |index| args[index].1);
             self.require_invocation_binding(&binding, &shape);
             return Some(tcl_bytecode::ReleaseCompiled {
@@ -245,7 +248,9 @@ impl CodegenCtx<'_> {
         {
             return None;
         }
-        let binding = self.command_binding_identity(command, resolved.spec.name);
+        let binding = self
+            .command_binding_identity(command, resolved.spec.name)
+            .with_member(literal_member_word(resolved.spec.name, &arg_refs));
         let mut in_procedure_only = false;
         let frame_local_words = match resolved.lowering_hook {
             Some(LoweringHookId::Catch) => {

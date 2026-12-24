@@ -185,6 +185,33 @@ pub struct EnsembleDef {
     pub unknown: Option<Vec<Value>>,
 }
 
+impl EnsembleDef {
+    /// The `-map` entry the subcommand `word` selects. `None` where nothing
+    /// maps it.
+    pub(crate) fn member_entry(&self, word: &str) -> Option<&(String, Vec<Value>)> {
+        let names: Vec<&str> = match &self.subcommands {
+            Some(list) => list.iter().map(String::as_str).collect(),
+            None => self.map.iter().map(|(name, _)| name.as_str()).collect(),
+        };
+        let index =
+            tcl_cmd_core::ensemble::resolve_subcommand(&names, word.as_bytes(), self.prefixes)?;
+        self.map.iter().find(|(name, _)| name == names[index])
+    }
+}
+
+/// Whether two `-map` entries give one subcommand the same command.
+pub(crate) fn ensemble_entries_agree(
+    (name, prefix): &(String, Vec<Value>),
+    (other_name, other_prefix): &(String, Vec<Value>),
+) -> bool {
+    let ([target], [other_target]) = (prefix.as_slice(), other_prefix.as_slice()) else {
+        return false;
+    };
+    name == other_name
+        && target.to_str().trim_start_matches("::")
+            == other_target.to_str().trim_start_matches("::")
+}
+
 /// Register the builtin set on `vm`.
 pub(crate) fn register_builtins(vm: &mut Vm) {
     vm.register("set", cmd_set);

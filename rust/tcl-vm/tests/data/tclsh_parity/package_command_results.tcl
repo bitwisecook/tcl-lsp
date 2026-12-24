@@ -44,6 +44,12 @@ t {package present -exact c 1.2a1}
 t {package present nosuchq}
 t {package present nosuchq 1.2}
 t {package present -exact nosuchq 1.2}
+t {package present nosuchq 1.2 3-4}
+# Tcl 8.5 leaves the rejected version's message in front of this one.
+if {[info tclversion] ne "8.5"} {
+    t {package present nosuchq 1.2- 3}
+    t {package present nosuchq 1-2}
+}
 t {package unknown a b}
 t {package bogus}
 t {package}

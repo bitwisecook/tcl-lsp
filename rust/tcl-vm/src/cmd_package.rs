@@ -348,11 +348,11 @@ fn pkg_require(vm: &mut Vm, rest: &[Value], discover: bool) -> Completion<Value>
         return circular_dependency(vm, &name, version, &requested, exact);
     }
     if !discover {
-        let version = if release.has_package_requirement_ranges() {
-            String::new()
-        } else {
-            requirements_suffix(&requested, exact, release)
-        };
+        // C names a first requirement that is one version, not a range.
+        let version = requested
+            .first()
+            .filter(|requirement| validate_version_for(requirement, release))
+            .map_or_else(String::new, |version| format!(" {version}"));
         let message = format!("package {name}{version} is not present");
         return match release.package_error_code(PackageDiagnostic::NotPresent) {
             Some(words) => err_with_code(

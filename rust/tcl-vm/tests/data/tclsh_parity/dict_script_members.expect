@@ -1,0 +1,5928 @@
+==== 8.4 file ====
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- set
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- for
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- with
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- fob
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- exact
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- subcommands
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d {break}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d {break}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d {continue}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d {return z}"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d a {error q}"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+i 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict update d a z {
+  nosuch}"
+    (procedure "i" line 1)
+    invoked from within
+"i"
+j 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict update d a z {error q}"
+    (procedure "j" line 1)
+    invoked from within
+"j"
+{k z} 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict update d a $n {
+  nosuch}"
+    (procedure "k" line 1)
+    invoked from within
+"k z"
+l 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d $s"
+    (procedure "l" line 1)
+    invoked from within
+"l"
+l2 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict update d a z $s"
+    (procedure "l2" line 1)
+    invoked from within
+"l2"
+m 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with ::d {
+
+  nosuch}"
+    (procedure "m" line 1)
+    invoked from within
+"m"
+o 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict update ::d a z {
+
+  nosuch}"
+    (procedure "o" line 1)
+    invoked from within
+"o"
+invalid command name "dict"
+    while executing
+"dict with d {
+  nosuch}"
+invalid command name "dict"
+    while executing
+"dict update d a z {
+  nosuch}"
+invalid command name "dict"
+    while executing
+"dict with d {error q}"
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+    while executing
+"namespace ensemble create -map {mapped {::shared value} plain ::e::value}"
+    (in namespace eval "::e" script line 1)
+    invoked from within
+"namespace eval e {proc value x {}; namespace export *; namespace ensemble create -map {mapped {::shared value} plain ::e::value}}"
+    (file "parity.tcl" line 59)
+==== 8.4 stdin ====
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- set
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- for
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- with
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- fob
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- exact
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- subcommands
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+a 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+b 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d {break}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+c 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d {break}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+e 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d {continue}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+f 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d {return z}"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+g 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d a {error q}"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+i 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict update d a z {
+  nosuch}"
+    (procedure "i" line 1)
+    invoked from within
+"i"
+j 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict update d a z {error q}"
+    (procedure "j" line 1)
+    invoked from within
+"j"
+{k z} 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict update d a $n {
+  nosuch}"
+    (procedure "k" line 1)
+    invoked from within
+"k z"
+l 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with d $s"
+    (procedure "l" line 1)
+    invoked from within
+"l"
+l2 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict update d a z $s"
+    (procedure "l2" line 1)
+    invoked from within
+"l2"
+m 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict with ::d {
+
+  nosuch}"
+    (procedure "m" line 1)
+    invoked from within
+"m"
+o 1 {invalid command name "dict"}
+invalid command name "dict"
+    while executing
+"dict update ::d a z {
+
+  nosuch}"
+    (procedure "o" line 1)
+    invoked from within
+"o"
+invalid command name "dict"
+    while executing
+"dict with d {
+  nosuch}"
+invalid command name "dict"
+    while executing
+"dict update d a z {
+  nosuch}"
+invalid command name "dict"
+    while executing
+"dict with d {error q}"
+--- stderr
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+invalid command name "t"
+invalid command name "t"
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+invalid command name "t"
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+invalid command name "dict"
+invalid command name "t"
+==== 8.5 file ====
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- set
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- for
+a 0 {{k v} {a 1} {
+  nosuch}}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- with
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 0 {d a {
+  nosuch}}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- fob
+a 1 {unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "ma": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- exact
+a 1 {unknown subcommand "fo": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "fo": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown subcommand "up": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "up": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {unknown subcommand "wi": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "wi": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown subcommand "se": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "se": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- subcommands
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown or ambiguous subcommand "up": must be for, or with}
+unknown or ambiguous subcommand "up": must be for, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown or ambiguous subcommand "se": must be for, or with}
+unknown or ambiguous subcommand "se": must be for, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be for, or with}
+unknown or ambiguous subcommand "ma": must be for, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be for, or with}
+unknown or ambiguous subcommand "u": must be for, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be for, or with}
+unknown or ambiguous subcommand "s": must be for, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+b 1 {invoked "break" outside of a loop}
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+c 0 1
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+e 0 2
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+f 0 z
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+g 1 q
+q
+    while executing
+"error q"
+    (body of "dict with")
+    invoked from within
+"dict with d a {error q}"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+i 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "i" line 2)
+    invoked from within
+"i"
+j 1 q
+q
+    while executing
+"error q"
+    (procedure "j" line 1)
+    invoked from within
+"j"
+{k z} 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a $n {
+  nosuch}"
+    (procedure "k" line 1)
+    invoked from within
+"k z"
+l 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d $s"
+    (procedure "l" line 1)
+    invoked from within
+"l"
+l2 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z $s"
+    (procedure "l2" line 1)
+    invoked from within
+"l2"
+m 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with ::d {
+
+  nosuch}"
+    (procedure "m" line 1)
+    invoked from within
+"m"
+o 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update ::d a z {
+
+  nosuch}"
+    (procedure "o" line 1)
+    invoked from within
+"o"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+  nosuch}"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z {
+  nosuch}"
+q
+    while executing
+"error q"
+    (body of "dict with")
+    invoked from within
+"dict with d {error q}"
+invalid command name "t"
+    while executing
+"t {e mapped}"
+    (file "parity.tcl" line 60)
+==== 8.5 stdin ====
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- set
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- for
+a 0 {{k v} {a 1} {
+  nosuch}}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- with
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 0 {d a {
+  nosuch}}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- fob
+a 1 {unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "ma": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- exact
+a 1 {unknown subcommand "fo": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "fo": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown subcommand "up": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "up": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {unknown subcommand "wi": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "wi": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown subcommand "se": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "se": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- subcommands
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown or ambiguous subcommand "up": must be for, or with}
+unknown or ambiguous subcommand "up": must be for, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown or ambiguous subcommand "se": must be for, or with}
+unknown or ambiguous subcommand "se": must be for, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be for, or with}
+unknown or ambiguous subcommand "ma": must be for, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be for, or with}
+unknown or ambiguous subcommand "u": must be for, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be for, or with}
+unknown or ambiguous subcommand "s": must be for, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+b 1 {invoked "break" outside of a loop}
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+c 0 1
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+e 0 2
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+f 0 z
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+g 1 q
+q
+    while executing
+"error q"
+    (body of "dict with")
+    invoked from within
+"dict with d a {error q}"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+i 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "i" line 2)
+    invoked from within
+"i"
+j 1 q
+q
+    while executing
+"error q"
+    (procedure "j" line 1)
+    invoked from within
+"j"
+{k z} 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a $n {
+  nosuch}"
+    (procedure "k" line 1)
+    invoked from within
+"k z"
+l 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d $s"
+    (procedure "l" line 1)
+    invoked from within
+"l"
+l2 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z $s"
+    (procedure "l2" line 1)
+    invoked from within
+"l2"
+m 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with ::d {
+
+  nosuch}"
+    (procedure "m" line 1)
+    invoked from within
+"m"
+o 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update ::d a z {
+
+  nosuch}"
+    (procedure "o" line 1)
+    invoked from within
+"o"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+  nosuch}"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z {
+  nosuch}"
+q
+    while executing
+"error q"
+    (body of "dict with")
+    invoked from within
+"dict with d {error q}"
+--- stderr
+invalid command name "t"
+invalid command name "t"
+invalid command name "t"
+invalid command name "t"
+==== 8.6 file ====
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- set
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- for
+a 0 {{k v} {a 1} {
+  nosuch}}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- with
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 0 {d a {
+  nosuch}}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- fob
+a 1 {unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- exact
+a 1 {unknown subcommand "fo": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "fo": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown subcommand "up": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "up": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {unknown subcommand "wi": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "wi": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown subcommand "se": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "se": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- subcommands
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown or ambiguous subcommand "up": must be for, or with}
+unknown or ambiguous subcommand "up": must be for, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown or ambiguous subcommand "se": must be for, or with}
+unknown or ambiguous subcommand "se": must be for, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be for, or with}
+unknown or ambiguous subcommand "ma": must be for, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be for, or with}
+unknown or ambiguous subcommand "u": must be for, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be for, or with}
+unknown or ambiguous subcommand "s": must be for, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+b 1 {invoked "break" outside of a loop}
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+c 0 1
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+e 0 2
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+f 0 z
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+g 1 q
+q
+    while executing
+"error q"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+i 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "i" line 2)
+    invoked from within
+"i"
+j 1 q
+q
+    while executing
+"error q"
+    (procedure "j" line 1)
+    invoked from within
+"j"
+{k z} 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a $n {
+  nosuch}"
+    (procedure "k" line 1)
+    invoked from within
+"k z"
+l 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d $s"
+    (procedure "l" line 1)
+    invoked from within
+"l"
+l2 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z $s"
+    (procedure "l2" line 1)
+    invoked from within
+"l2"
+m 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "m" line 3)
+    invoked from within
+"m"
+o 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update ::d a z {
+
+  nosuch}"
+    (procedure "o" line 1)
+    invoked from within
+"o"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+  nosuch}"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z {
+  nosuch}"
+q
+    while executing
+"error q"
+    (body of "dict with")
+    invoked from within
+"dict with d {error q}"
+invalid command name "t"
+    while executing
+"t {e mapped}"
+    (file "parity.tcl" line 60)
+==== 8.6 stdin ====
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- set
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- for
+a 0 {{k v} {a 1} {
+  nosuch}}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- with
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 0 {d a {
+  nosuch}}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- fob
+a 1 {unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- exact
+a 1 {unknown subcommand "fo": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "fo": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown subcommand "up": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "up": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {unknown subcommand "wi": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "wi": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown subcommand "se": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "se": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "ma": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "u": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "s": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- subcommands
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown or ambiguous subcommand "up": must be for, or with}
+unknown or ambiguous subcommand "up": must be for, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown or ambiguous subcommand "se": must be for, or with}
+unknown or ambiguous subcommand "se": must be for, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be for, or with}
+unknown or ambiguous subcommand "ma": must be for, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be for, or with}
+unknown or ambiguous subcommand "u": must be for, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be for, or with}
+unknown or ambiguous subcommand "s": must be for, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+b 1 {invoked "break" outside of a loop}
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+c 0 1
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+e 0 2
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+f 0 z
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+g 1 q
+q
+    while executing
+"error q"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+i 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "i" line 2)
+    invoked from within
+"i"
+j 1 q
+q
+    while executing
+"error q"
+    (procedure "j" line 1)
+    invoked from within
+"j"
+{k z} 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a $n {
+  nosuch}"
+    (procedure "k" line 1)
+    invoked from within
+"k z"
+l 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d $s"
+    (procedure "l" line 1)
+    invoked from within
+"l"
+l2 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z $s"
+    (procedure "l2" line 1)
+    invoked from within
+"l2"
+m 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "m" line 3)
+    invoked from within
+"m"
+o 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update ::d a z {
+
+  nosuch}"
+    (procedure "o" line 1)
+    invoked from within
+"o"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+  nosuch}"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z {
+  nosuch}"
+q
+    while executing
+"error q"
+    (body of "dict with")
+    invoked from within
+"dict with d {error q}"
+--- stderr
+invalid command name "t"
+invalid command name "t"
+invalid command name "t"
+invalid command name "t"
+==== 9.0 file ====
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- set
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- for
+a 0 {{k v} {a 1} {
+  nosuch}}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- with
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 0 {d a {
+  nosuch}}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- fob
+a 1 {unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- exact
+a 1 {unknown subcommand "fo": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "fo": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown subcommand "up": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "up": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {unknown subcommand "wi": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "wi": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown subcommand "se": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "se": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown subcommand "ma": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "ma": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- subcommands
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown or ambiguous subcommand "up": must be for, or with}
+unknown or ambiguous subcommand "up": must be for, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown or ambiguous subcommand "se": must be for, or with}
+unknown or ambiguous subcommand "se": must be for, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be for, or with}
+unknown or ambiguous subcommand "ma": must be for, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be for, or with}
+unknown or ambiguous subcommand "u": must be for, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be for, or with}
+unknown or ambiguous subcommand "s": must be for, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+b 1 {invoked "break" outside of a loop}
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+c 0 1
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+e 0 2
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+f 0 z
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+g 1 q
+q
+    while executing
+"error q"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+i 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "i" line 2)
+    invoked from within
+"i"
+j 1 q
+q
+    while executing
+"error q"
+    (procedure "j" line 1)
+    invoked from within
+"j"
+{k z} 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a $n {
+  nosuch}"
+    (procedure "k" line 1)
+    invoked from within
+"k z"
+l 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d $s"
+    (procedure "l" line 1)
+    invoked from within
+"l"
+l2 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z $s"
+    (procedure "l2" line 1)
+    invoked from within
+"l2"
+m 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "m" line 3)
+    invoked from within
+"m"
+o 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update ::d a z {
+
+  nosuch}"
+    (procedure "o" line 1)
+    invoked from within
+"o"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+  nosuch}"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z {
+  nosuch}"
+q
+    while executing
+"error q"
+    (body of "dict with")
+    invoked from within
+"dict with d {error q}"
+invalid command name "t"
+    while executing
+"t {e mapped}"
+    (file "parity.tcl" line 60)
+==== 9.0 stdin ====
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- set
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- for
+a 0 {{k v} {a 1} {
+  nosuch}}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- with
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 0 {d a {
+  nosuch}}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- fob
+a 1 {unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- exact
+a 1 {unknown subcommand "fo": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "fo": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown subcommand "up": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "up": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {unknown subcommand "wi": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "wi": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown subcommand "se": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "se": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown subcommand "ma": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "ma": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- subcommands
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown or ambiguous subcommand "up": must be for, or with}
+unknown or ambiguous subcommand "up": must be for, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown or ambiguous subcommand "se": must be for, or with}
+unknown or ambiguous subcommand "se": must be for, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be for, or with}
+unknown or ambiguous subcommand "ma": must be for, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be for, or with}
+unknown or ambiguous subcommand "u": must be for, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be for, or with}
+unknown or ambiguous subcommand "s": must be for, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+b 1 {invoked "break" outside of a loop}
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+c 0 1
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+e 0 2
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+f 0 z
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+g 1 q
+q
+    while executing
+"error q"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+i 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "i" line 2)
+    invoked from within
+"i"
+j 1 q
+q
+    while executing
+"error q"
+    (procedure "j" line 1)
+    invoked from within
+"j"
+{k z} 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a $n {
+  nosuch}"
+    (procedure "k" line 1)
+    invoked from within
+"k z"
+l 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d $s"
+    (procedure "l" line 1)
+    invoked from within
+"l"
+l2 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z $s"
+    (procedure "l2" line 1)
+    invoked from within
+"l2"
+m 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "m" line 3)
+    invoked from within
+"m"
+o 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update ::d a z {
+
+  nosuch}"
+    (procedure "o" line 1)
+    invoked from within
+"o"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+  nosuch}"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z {
+  nosuch}"
+q
+    while executing
+"error q"
+    (body of "dict with")
+    invoked from within
+"dict with d {error q}"
+--- stderr
+invalid command name "t"
+invalid command name "t"
+invalid command name "t"
+invalid command name "t"
+==== 9.1 file ====
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- set
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- for
+a 0 {{k v} {a 1} {
+  nosuch}}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- with
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 0 {d a {
+  nosuch}}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- fob
+a 1 {unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- exact
+a 1 {unknown subcommand "fo": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "fo": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown subcommand "up": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "up": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {unknown subcommand "wi": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "wi": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown subcommand "se": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "se": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown subcommand "ma": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "ma": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- subcommands
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown or ambiguous subcommand "up": must be for, or with}
+unknown or ambiguous subcommand "up": must be for, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown or ambiguous subcommand "se": must be for, or with}
+unknown or ambiguous subcommand "se": must be for, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be for, or with}
+unknown or ambiguous subcommand "ma": must be for, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be for, or with}
+unknown or ambiguous subcommand "u": must be for, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be for, or with}
+unknown or ambiguous subcommand "s": must be for, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+b 1 {invoked "break" outside of a loop}
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+c 0 1
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+e 0 2
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+f 0 z
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+g 1 q
+q
+    while executing
+"error q"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+i 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "i" line 2)
+    invoked from within
+"i"
+j 1 q
+q
+    while executing
+"error q"
+    (procedure "j" line 1)
+    invoked from within
+"j"
+{k z} 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a $n {
+  nosuch}"
+    (procedure "k" line 1)
+    invoked from within
+"k z"
+l 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d $s"
+    (procedure "l" line 1)
+    invoked from within
+"l"
+l2 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z $s"
+    (procedure "l2" line 1)
+    invoked from within
+"l2"
+m 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "m" line 3)
+    invoked from within
+"m"
+o 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update ::d a z {
+
+  nosuch}"
+    (procedure "o" line 1)
+    invoked from within
+"o"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+  nosuch}"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z {
+  nosuch}"
+q
+    while executing
+"error q"
+    (body of "dict with")
+    invoked from within
+"dict with d {error q}"
+invalid command name "t"
+    while executing
+"t {e mapped}"
+    (file "parity.tcl" line 60)
+==== 9.1 stdin ====
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- set
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- for
+a 0 {{k v} {a 1} {
+  nosuch}}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- with
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 0 {d a {
+  nosuch}}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- fob
+a 1 {unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "fo": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "b" line 2)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 0 {b 1}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+e 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "e" line 2)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "u": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown or ambiguous subcommand "s": must be append, create, exists, filter, fob, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- exact
+a 1 {unknown subcommand "fo": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "fo": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict fo {k v} {a 1} {
+  nosuch}"
+    (procedure "a" line 1)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown subcommand "up": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "up": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {unknown subcommand "wi": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "wi": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown subcommand "se": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "se": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown subcommand "ma": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "ma": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "u": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with}
+unknown subcommand "s": must be append, create, exists, filter, for, get, getdef, getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+--- subcommands
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+    invoked from within
+"catch $p r"
+b 1 {unknown or ambiguous subcommand "up": must be for, or with}
+unknown or ambiguous subcommand "up": must be for, or with
+    while executing
+"dict up d a z {
+  nosuch}"
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"catch $p r"
+c 1 {missing value to go with key}
+missing value to go with key
+    while executing
+"dict wi d a {
+  nosuch}"
+    (procedure "c" line 1)
+    invoked from within
+"c"
+    invoked from within
+"catch $p r"
+d 1 {unknown or ambiguous subcommand "se": must be for, or with}
+unknown or ambiguous subcommand "se": must be for, or with
+    while executing
+"dict se d a 1"
+    (procedure "d" line 1)
+    invoked from within
+"d"
+    invoked from within
+"catch $p r"
+e 1 {unknown or ambiguous subcommand "ma": must be for, or with}
+unknown or ambiguous subcommand "ma": must be for, or with
+    while executing
+"dict ma {k v} {a 1} {
+  nosuch}"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $p r"
+f 1 {unknown or ambiguous subcommand "u": must be for, or with}
+unknown or ambiguous subcommand "u": must be for, or with
+    while executing
+"dict u d a"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"catch $p r"
+g 1 {unknown or ambiguous subcommand "s": must be for, or with}
+unknown or ambiguous subcommand "s": must be for, or with
+    while executing
+"dict s d a"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+    invoked from within
+"catch $p r"
+a 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "a" line 2)
+    invoked from within
+"a"
+b 1 {invoked "break" outside of a loop}
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+c 0 1
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+e 0 2
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+f 0 z
+invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+g 1 q
+q
+    while executing
+"error q"
+    (procedure "g" line 1)
+    invoked from within
+"g"
+i 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "i" line 2)
+    invoked from within
+"i"
+j 1 q
+q
+    while executing
+"error q"
+    (procedure "j" line 1)
+    invoked from within
+"j"
+{k z} 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a $n {
+  nosuch}"
+    (procedure "k" line 1)
+    invoked from within
+"k z"
+l 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d $s"
+    (procedure "l" line 1)
+    invoked from within
+"l"
+l2 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z $s"
+    (procedure "l2" line 1)
+    invoked from within
+"l2"
+m 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "m" line 3)
+    invoked from within
+"m"
+o 1 {invalid command name "nosuch"}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update ::d a z {
+
+  nosuch}"
+    (procedure "o" line 1)
+    invoked from within
+"o"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+  nosuch}"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict update")
+    invoked from within
+"dict update d a z {
+  nosuch}"
+q
+    while executing
+"error q"
+    (body of "dict with")
+    invoked from within
+"dict with d {error q}"
+--- stderr
+invalid command name "t"
+invalid command name "t"
+invalid command name "t"
+invalid command name "t"

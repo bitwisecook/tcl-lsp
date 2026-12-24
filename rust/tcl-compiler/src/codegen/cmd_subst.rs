@@ -1484,6 +1484,7 @@ impl CodegenCtx<'_> {
         // command's own name otherwise.
         let site = self.stamped_binding(
             cmd,
+            args,
             &resolved,
             tcl_registry::codegen_stamp::CodegenStamp::InlineCodegen(hook),
         );

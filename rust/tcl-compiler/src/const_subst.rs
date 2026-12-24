@@ -56,6 +56,7 @@
 //! the selected profile rather than reimplemented here.
 
 use tcl_dialect::TclVersion;
+use tcl_registry::shipped_ensembles::literal_member_word;
 use tcl_registry::value_transfer::{
     Budget, EvalAnswer, EvalRoute, EvaluatorOwner, ExactValueOrUnavailable, LiteralInputs,
     RepresentationEvidence, ResolvedSemantics, resolve_semantics,
@@ -250,7 +251,8 @@ impl ConstSubstCtx<'_> {
                     self.resolution_namespace,
                     head,
                     spec.name,
-                ),
+                )
+                .with_member(literal_member_word(spec.name, &arg_refs)),
                 shape: tcl_registry::release_compilation::InvocationShape::of(
                     self.version.unwrap_or(TclVersion::V9_0),
                     rest,
@@ -290,7 +292,8 @@ impl ConstSubstCtx<'_> {
                 self.resolution_namespace,
                 head,
                 spec.name,
-            ),
+            )
+            .with_member(literal_member_word(spec.name, &arg_refs)),
             shape: tcl_registry::release_compilation::InvocationShape::of(
                 self.version.unwrap_or(TclVersion::V9_0),
                 rest,

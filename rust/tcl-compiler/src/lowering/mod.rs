@@ -417,6 +417,15 @@ fn seg_word_is_static_braced(seg: &SegmentedCommand, idx: usize) -> bool {
         && seg.argv.get(idx).is_some_and(|t| t.kind == TokenType::Str)
 }
 
+/// The literal subcommand word of `seg`, a call of the ensemble `command`.
+fn literal_member<'a>(seg: &'a SegmentedCommand, command: &str) -> Option<&'a str> {
+    let word = seg
+        .texts
+        .get(1)
+        .filter(|_| seg_word_is_static_literal(seg, 1))?;
+    tcl_registry::shipped_ensembles::literal_member_word(command, &[word.as_str()])
+}
+
 /// Word `idx` is a single substitution-free literal: a `{braced}` (`Str`) word
 /// or a plain bareword (`Esc`) — exactly the body words C's `TclCompileIfCmd`
 /// inlines. A word carrying `$var` / `[cmd]` substitution, or a multi-token
@@ -2105,7 +2114,8 @@ impl<'r> Lowerer<'r> {
                 resolution_namespace,
                 seg.name(),
                 canonical_command,
-            ),
+            )
+            .with_member(literal_member(seg, canonical_command)),
             shape,
         });
     }
@@ -2297,10 +2307,11 @@ impl<'r> Lowerer<'r> {
     ) -> Statement {
         if let Some(binding) = lowered.binding {
             let shape = self.invocation_shape(seg);
+            let member = literal_member(seg, &binding.identity).map(Into::into);
             if let Some(sites) = self.command_binding_site_stack.last_mut() {
                 sites.push(CommandBindingSite {
                     span: seg.span,
-                    binding,
+                    binding: tcl_runtime_api::CommandBindingIdentity { member, ..binding },
                     shape,
                 });
             }

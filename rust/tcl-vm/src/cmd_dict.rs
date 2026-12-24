@@ -467,6 +467,7 @@ pub(crate) fn write_back(
 /// completion (its result on success, else the error/break/continue/return) is
 /// returned.
 fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
+    let compiled = vm.pending.release_compiled.take().is_some();
     let Some((dictvar, tail)) = rest.split_first() else {
         return dict_wrong_args(invoked, "dictVarName ?key ...? script");
     };
@@ -498,6 +499,7 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value
     drop(root_dict);
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
     let outcome = vm.eval_source_as(&body.to_str(), evaluation);
+    note_body_error(vm, compiled, "body of \"dict with\"", &outcome);
 
     let bindings: Vec<_> = leaf_pairs
         .into_iter()
@@ -511,6 +513,24 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value
         Ok(c) if c.code == Code::Ok => ok(c.result),
         Ok(c) => c,
         Err(e) => err(e.message),
+    }
+}
+
+/// An error in the body of a `dict update` or `dict with`: one the release ran
+/// as a command names the body, and one it compiled logs nothing.
+fn note_body_error(
+    vm: &mut Vm,
+    compiled: bool,
+    frame: &str,
+    outcome: &Result<Completion<Value>, crate::TclError>,
+) {
+    if !outcome.as_ref().is_ok_and(|c| c.code == Code::Error) {
+        return;
+    }
+    if compiled {
+        vm.mark_error_logged();
+    } else {
+        vm.append_frame_text(frame);
     }
 }
 
@@ -635,6 +655,7 @@ fn cmd_dict_map(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value>
 /// dict variable (the body may have changed it) and runs even when the body
 /// raises, after which the body's completion is returned.
 fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
+    let compiled = vm.pending.release_compiled.take().is_some();
     const ARGUMENTS: &str = "dictVarName key varName ?key varName ...? script";
     let [dictvar, pairs_and_body @ ..] = rest else {
         return dict_wrong_args(invoked, ARGUMENTS);
@@ -678,7 +699,9 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
     drop(ps);
     drop(cur);
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
-    let comp = match vm.eval_source_as(&body.to_str(), evaluation) {
+    let outcome = vm.eval_source_as(&body.to_str(), evaluation);
+    note_body_error(vm, compiled, "body of \"dict update\"", &outcome);
+    let comp = match outcome {
         Ok(c) => c,
         Err(e) => return err(e.message),
     };

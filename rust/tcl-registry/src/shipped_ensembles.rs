@@ -221,6 +221,15 @@ pub fn shipped_ensemble_name(name: &str) -> Option<&'static str> {
         .map(|shipped| shipped.name)
 }
 
+/// The subcommand word a call of `command` picks its member by, where
+/// `command` is a shipped ensemble and the first of `args` is literal.
+#[must_use]
+pub fn literal_member_word<'a>(command: &str, args: &[&'a str]) -> Option<&'a str> {
+    let word = *args.first()?;
+    let ensemble = command == "dict" || shipped_ensemble_name(command).is_some();
+    (ensemble && !tcl_syntax::naming::word_is_dynamic(word, false)).then_some(word)
+}
+
 /// Every member any release's ensemble `name` maps to a command of its own.
 pub fn shipped_ensemble_members(name: &str) -> impl Iterator<Item = Member> {
     SHIPPED

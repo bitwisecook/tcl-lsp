@@ -43,6 +43,9 @@
 {package present nosuchq} 1 {package nosuchq is not present} NONE
 {package present nosuchq 1.2} 1 {package nosuchq 1.2 is not present} NONE
 {package present -exact nosuchq 1.2} 1 {package nosuchq 1.2 is not present} NONE
+{package present nosuchq 1.2 3-4} 1 {wrong # args: should be "package present ?-exact? package ?version?"} NONE
+{package present nosuchq 1.2- 3} 1 {wrong # args: should be "package present ?-exact? package ?version?"} NONE
+{package present nosuchq 1-2} 1 {expected version number but got "1-2"} NONE
 {package unknown a b} 1 {wrong # args: should be "package unknown ?command?"} NONE
 {package bogus} 1 {bad option "bogus": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE
 package 1 {wrong # args: should be "package option ?arg arg ...?"} NONE
@@ -176,6 +179,9 @@ invalid command name "foo"
 {package present nosuchq} 1 {package nosuchq is not present} NONE
 {package present nosuchq 1.2} 1 {package nosuchq 1.2 is not present} NONE
 {package present -exact nosuchq 1.2} 1 {package nosuchq 1.2 is not present} NONE
+{package present nosuchq 1.2 3-4} 1 {wrong # args: should be "package present ?-exact? package ?version?"} NONE
+{package present nosuchq 1.2- 3} 1 {wrong # args: should be "package present ?-exact? package ?version?"} NONE
+{package present nosuchq 1-2} 1 {expected version number but got "1-2"} NONE
 {package unknown a b} 1 {wrong # args: should be "package unknown ?command?"} NONE
 {package bogus} 1 {bad option "bogus": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE
 package 1 {wrong # args: should be "package option ?arg arg ...?"} NONE
@@ -309,6 +315,7 @@ invalid command name "foo"
 {package present nosuchq} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present -exact nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2 3-4} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package unknown a b} 1 {wrong # args: should be "package unknown ?command?"} NONE
 {package bogus} 1 {bad option "bogus": must be forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option bogus}
 package 1 {wrong # args: should be "package option ?arg arg ...?"} NONE
@@ -442,6 +449,7 @@ invalid command name "foo"
 {package present nosuchq} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present -exact nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2 3-4} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package unknown a b} 1 {wrong # args: should be "package unknown ?command?"} NONE
 {package bogus} 1 {bad option "bogus": must be forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option bogus}
 package 1 {wrong # args: should be "package option ?arg arg ...?"} NONE
@@ -575,6 +583,9 @@ invalid command name "foo"
 {package present nosuchq} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present -exact nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2 3-4} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2- 3} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1-2} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package unknown a b} 1 {wrong # args: should be "package unknown ?command?"} {TCL WRONGARGS}
 {package bogus} 1 {bad option "bogus": must be forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option bogus}
 package 1 {wrong # args: should be "package option ?arg ...?"} {TCL WRONGARGS}
@@ -708,6 +719,9 @@ invalid command name "foo"
 {package present nosuchq} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present -exact nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2 3-4} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2- 3} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1-2} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package unknown a b} 1 {wrong # args: should be "package unknown ?command?"} {TCL WRONGARGS}
 {package bogus} 1 {bad option "bogus": must be forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option bogus}
 package 1 {wrong # args: should be "package option ?arg ...?"} {TCL WRONGARGS}
@@ -841,6 +855,9 @@ invalid command name "foo"
 {package present nosuchq} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present -exact nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2 3-4} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2- 3} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1-2} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package unknown a b} 1 {wrong # args: should be "package unknown ?command?"} {TCL WRONGARGS}
 {package bogus} 1 {bad option "bogus": must be files, forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option bogus}
 package 1 {wrong # args: should be "package option ?arg ...?"} {TCL WRONGARGS}
@@ -974,6 +991,9 @@ invalid command name "foo"
 {package present nosuchq} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present -exact nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2 3-4} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2- 3} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1-2} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package unknown a b} 1 {wrong # args: should be "package unknown ?command?"} {TCL WRONGARGS}
 {package bogus} 1 {bad option "bogus": must be files, forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option bogus}
 package 1 {wrong # args: should be "package option ?arg ...?"} {TCL WRONGARGS}
@@ -1107,6 +1127,9 @@ invalid command name "foo"
 {package present nosuchq} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present -exact nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2 3-4} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2- 3} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1-2} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package unknown a b} 1 {wrong # args: should be "package unknown ?command?"} {TCL WRONGARGS}
 {package bogus} 1 {bad option "bogus": must be files, forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option bogus}
 package 1 {wrong # args: should be "package option ?arg ...?"} {TCL WRONGARGS}
@@ -1240,6 +1263,9 @@ invalid command name "foo"
 {package present nosuchq} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package present -exact nosuchq 1.2} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2 3-4} 1 {package nosuchq 1.2 is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1.2- 3} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
+{package present nosuchq 1-2} 1 {package nosuchq is not present} {TCL LOOKUP PACKAGE nosuchq}
 {package unknown a b} 1 {wrong # args: should be "package unknown ?command?"} {TCL WRONGARGS}
 {package bogus} 1 {bad option "bogus": must be files, forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option bogus}
 package 1 {wrong # args: should be "package option ?arg ...?"} {TCL WRONGARGS}
