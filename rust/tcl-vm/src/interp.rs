@@ -3549,7 +3549,7 @@ impl Vm {
             ) && !path.is_empty()
                 && !self.namespaces.contains(&path)
             {
-                self.declare_namespace_path_with_origin(path.clone(), absolute);
+                self.declare_namespace_path_with_origin(&path, absolute);
             }
             self.definition_namespace_token_at_path(&path, absolute)
         } else if matches!(binding, WrittenCommandBinding::Alias) {
@@ -6746,7 +6746,7 @@ impl Vm {
 
     pub(crate) fn activate_namespace_written(&mut self, written: &str) -> NsId {
         let path = self.namespace_path_from_written(self.current_ns_id(), written);
-        self.declare_namespace_path_with_origin(path.clone(), written.starts_with("::"));
+        self.declare_namespace_path_with_origin(&path, written.starts_with("::"));
         self.ns_intern
             .get(&path)
             .copied()
@@ -7452,12 +7452,12 @@ impl Vm {
     /// the construction-inverse split for the same reason.
     pub(crate) fn declare_namespace_key(&mut self, ns_key: &str) {
         let path = tcl_syntax::naming::key_segments(ns_key);
-        self.declare_namespace_path_with_origin(path, false);
+        self.declare_namespace_path_with_origin(&path, false);
     }
 
-    fn declare_namespace_path_with_origin(&mut self, path: NamespacePath, from_root: bool) {
+    fn declare_namespace_path_with_origin(&mut self, path: &[String], from_root: bool) {
         // No prefix of a path outside every dying subtree is in one either.
-        if path.is_empty() || self.namespace_in_dying_subtree_path(&path) {
+        if path.is_empty() || self.namespace_in_dying_subtree_path(path) {
             return;
         }
         // A name the current frame reaches only through its retained token is
@@ -7497,7 +7497,7 @@ impl Vm {
 
     pub(crate) fn declare_namespace(&mut self, ns: &str) {
         let path = tcl_syntax::naming::qualifier_segments_owned(ns);
-        self.declare_namespace_path_with_origin(path, ns.starts_with("::"));
+        self.declare_namespace_path_with_origin(&path, ns.starts_with("::"));
     }
 
     /// Insert a newly-created namespace's tail into its parent's retained Tcl

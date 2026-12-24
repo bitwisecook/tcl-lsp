@@ -266,10 +266,7 @@ impl TclText {
 /// Whether each character of `text` is one of `model`'s units: all but the
 /// supplementary ones are, whose UTF-8 starts with a byte from `0xf0`.
 fn chars_are_units(text: &str, model: StringCharacterModel) -> bool {
-    model == StringCharacterModel::UnicodeScalars
-        || !text
-            .bytes()
-            .fold(false, |found, byte| found | (byte >= 0xf0))
+    model == StringCharacterModel::UnicodeScalars || text.bytes().fold(0, u8::max) < 0xf0
 }
 
 /// `text` after its first `count` characters.
