@@ -81,12 +81,8 @@ fn w210_reads_after_a_write_through_a_link_3124() {
         ("puts \"", "\""),
         ("set n 0; puts [list ", "]"),
     ];
-    let writers = [
-        "set alias 7",
-        "incr alias",
-        "append alias 7",
-        "lappend alias 7",
-    ];
+    // Tcl 8.4 has no `incr` of an unset variable.
+    let writers = ["set alias 7", "append alias 7", "lappend alias 7"];
     let links = [
         ("upvar 0 target alias", "target"),
         ("upvar 0 target a1; upvar 0 a1 alias", "target"),
