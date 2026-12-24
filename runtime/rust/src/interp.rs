@@ -8123,7 +8123,7 @@ impl Interp {
             b"-code 0 -level 0".to_vec(),
         );
         let mut start = 0;
-        for end in tcl_lexer::stdin_chunk_ends(script) {
+        for end in tcl_lexer::stdin_chunk_ends(script, &self.lexer_config()) {
             completion = self.eval_top_level_chunk(&script[start..end]);
             start = end;
             if self.exit_pending() {

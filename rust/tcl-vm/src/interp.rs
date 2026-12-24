@@ -2200,7 +2200,7 @@ impl Vm {
     /// one at a time is how a Jim VM kept C's `$(…)` reading and an iRules
     /// VM kept C's `}{`.
     #[must_use]
-    pub(crate) fn lexer_config(&self) -> tcl_lexer::LexerConfig {
+    pub fn lexer_config(&self) -> tcl_lexer::LexerConfig {
         tcl_lexer::LexerConfig::from_grammar(self.pin.profile.grammar)
     }
 
@@ -14544,7 +14544,7 @@ impl Vm {
     /// next runs, as `tclsh` prints the error and reads on; an `exit` ends the
     /// run, and an incomplete last chunk never runs.
     pub fn eval_source_commands(&mut self, src: &str, mut report: impl FnMut(&mut Self, &str)) {
-        for chunk in stdin_chunks(src) {
+        for chunk in stdin_chunks(src, &self.lexer_config()) {
             let completion = self.eval_interactive(chunk);
             if self.exit_pending() {
                 return;
@@ -15104,9 +15104,12 @@ impl Vm {
 
 /// The chunks `tclsh` evaluates from its stdin
 /// ([`tcl_lexer::stdin_chunk_ends`]).
-fn stdin_chunks(src: &str) -> impl Iterator<Item = &str> {
+fn stdin_chunks<'a>(
+    src: &'a str,
+    config: &tcl_lexer::LexerConfig,
+) -> impl Iterator<Item = &'a str> + use<'a> {
     let mut start = 0;
-    tcl_lexer::stdin_chunk_ends(src.as_bytes())
+    tcl_lexer::stdin_chunk_ends(src.as_bytes(), config)
         .into_iter()
         .map(move |end| {
             let chunk = &src[start..end];

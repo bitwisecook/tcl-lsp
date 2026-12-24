@@ -101,7 +101,9 @@ const SANCTIONED_FILES: &[&str] = &[
     // The parse-error cut owner, which classifies the failures rule 4
     // bans a private list of.
     "rust/tcl-lexer/src/parse_cut.rs",
-    // The registered `Tcl_CommandComplete` port + reparse split points.
+    // The registered `Tcl_CommandComplete` port.
+    "rust/tcl-lexer/src/completeness.rs",
+    // The registered reparse split points.
     "rust/tcl-lexer/src/structural_index.rs",
     // The registered word-span / delimiter-close scanners the two above
     // and the segmenter all call.
@@ -700,6 +702,7 @@ mod tests {
     fn owner_and_test_paths_are_exempt() {
         assert!(is_exempt_path("rust/tcl-lexer/src/script.rs"));
         assert!(is_exempt_path("rust/tcl-lexer/src/parse_cut.rs"));
+        assert!(is_exempt_path("rust/tcl-lexer/src/completeness.rs"));
         assert!(is_exempt_path("rust/tcl-lexer/src/structural_index.rs"));
         assert!(is_exempt_path("rust/tcl-compiler/src/segmenter.rs"));
         assert!(is_exempt_path("rust/tcl-lexer/tests/lexer_depth.rs"));
