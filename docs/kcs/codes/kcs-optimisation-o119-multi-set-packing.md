@@ -45,7 +45,8 @@ puts $c
   version understands.
 - Skipped for an integer value on Tcl 8.4, or when no release is selected. Tcl
   8.4 makes a different kind of number from a list element, and a later `incr`
-  reached at run time (`$cmd n`) can overflow at a different size.
+  reached at run time (`$cmd n`) can overflow at a different size. BIG-IP adds
+  both in 64 bits, so an iRule still packs integers.
 - The last `set` of a script is left alone when the script returns its value,
   as a procedure or a `catch` body does.
 - Skipped when `set` may be another command, for example after `rename`.
