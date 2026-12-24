@@ -31,6 +31,13 @@ after the post-order reversal, the then-body sits immediately after the
 condition block — which is why the emitter can use a single `jumpFalse`
 and fall through into the then-body.
 
+`if` substitutes its words before it tests any condition, so an unbraced
+`elseif` condition runs its `[…]` and reads its `$x` even when it is never
+reached. `lower_if` keeps the clauses only where testing it late gives the
+same values (`conditions_run_when_reached`): it only reads, and no earlier
+condition can write or is always true. Otherwise the command is left to the
+runtime `if`.
+
 Tcl `if` returns the empty string if no branch is taken — codegen emits
 `push ""` before `done` for the false path.
 

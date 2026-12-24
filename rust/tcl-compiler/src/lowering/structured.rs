@@ -37,10 +37,14 @@ use crate::expr_parser::parse_expr_for_profile;
 use crate::ir::{
     ForeachIterator, HandlerMatch, IfClause, Script, Statement, SwitchArm, SwitchMode, TryHandler,
 };
+use crate::ir_helpers::{
+    EvaluatedCommandSubstitutions, expression_command_substitutions, text_command_substitutions,
+};
 use crate::lowering_hooks::word_content_base;
 use crate::naming::normalise_var_name;
 use crate::registry_invocation::{EffectiveInvocationWord, effective_command_arguments};
 use crate::segmenter::SegmentedCommand;
+use crate::side_effects::classify_side_effects;
 use tcl_syntax::expr::ExprNode;
 
 use super::{Lowerer, parse_var_list_names};
@@ -440,6 +444,10 @@ impl Lowerer<'_> {
         let arg_tokens = seg.arg_tokens();
         let arg_single = seg.arg_single_token();
 
+        if !self.conditions_run_when_reached(seg, &plan) {
+            return self.barrier(seg, "if with a substituted later condition");
+        }
+
         let mut clauses = Vec::new();
         let mut else_body = None;
         let mut else_span = None;
@@ -490,12 +498,6 @@ impl Lowerer<'_> {
                 else_span = body_tok.map(|t| t.span);
                 continue;
             };
-            // The words of the command are substituted before it tests any
-            // condition, so a later clause's `[f]` or `$x` belongs ahead of
-            // the first test, not on the path that reaches the clause.
-            if index > 0 && !super::seg_word_is_simple(seg, cond_idx + 1) {
-                return self.barrier(seg, "if with a substituted later condition");
-            }
             let cond_tok = arg_tokens.get(cond_idx);
             let static_cond = super::static_bool(&args[cond_idx]);
             let clause_dead = later_clauses_dead || matches!(static_cond, Some(false));
@@ -539,6 +541,52 @@ impl Lowerer<'_> {
             else_body,
             else_span,
         }
+    }
+
+    /// Whether testing each condition of `plan` only when the ones before it
+    /// are false is what the `if` does.
+    ///
+    /// It substitutes its words before it tests any condition, so the `[f]` of
+    /// an unbraced later condition always runs, and its `$x` is read before an
+    /// earlier braced condition can set `x` (#3340). Where neither changes
+    /// anything, reading them late gives the same values.
+    fn conditions_run_when_reached(&self, seg: &SegmentedCommand, plan: &ClausePlan) -> bool {
+        let mut a_test_may_write = false;
+        let mut rest_is_dead = false;
+        for (index, clause) in plan.clauses.iter().enumerate() {
+            let Some(condition) = clause.operand(ArgRole::Expr) else {
+                continue;
+            };
+            let Some(text) = seg.args().get(condition) else {
+                continue;
+            };
+            if super::seg_word_is_simple(seg, condition + 1) {
+                let expr = self.condition_expr(seg, condition + 1, text);
+                a_test_may_write |= !self.only_reads(&expression_command_substitutions(
+                    &expr,
+                    self.registry,
+                    None,
+                ));
+            } else if index > 0
+                && (rest_is_dead
+                    || a_test_may_write
+                    || !self.only_reads(&text_command_substitutions(text, self.registry)))
+            {
+                return false;
+            }
+            rest_is_dead |= super::static_bool(text) == Some(true);
+        }
+        true
+    }
+
+    fn only_reads(&self, commands: &EvaluatedCommandSubstitutions) -> bool {
+        !commands.opaque
+            && commands.all_commands().all(|words| {
+                let words: Vec<String> = words.iter().map(|word| word.text.clone()).collect();
+                words.split_first().is_some_and(|(command, args)| {
+                    classify_side_effects(self.registry, command, args, self.dialect, None).pure
+                })
+            })
     }
 
     // for
