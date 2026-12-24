@@ -230,6 +230,7 @@ pub(crate) fn release_compiles_switch(
     tcl_registry::release_compilation::compiles_control(release, command, &words, true)
 }
 
+pub(crate) mod called_bodies;
 mod cfg_lower;
 pub mod global_write_info;
 mod rebound;
@@ -435,10 +436,10 @@ pub(crate) struct CfgBuilder<'a> {
     /// owns this decision; user-procedure summaries stay identity-pure.
     widen_oo_dispatch: bool,
     /// Stack of `(break_target, continue_target)` block names for the
-    /// enclosing loops, so `break` / `continue` in a body lower to a CFG
+    /// enclosing loops (no continue target in the step of a `for` outside every loop), so `break` / `continue` in a body lower to a CFG
     /// edge.  Without this a `while 1 { … break }` exit block is
     /// unreachable and O107 false-fires on the code after the loop.
-    loop_stack: Vec<(String, String)>,
+    loop_stack: Vec<(String, Option<String>)>,
     /// `try` body→handler exception edges (analysis builds only).
     exception_edges: Vec<(String, String)>,
     /// The exception edges that run from the block before a flattened body,
@@ -2605,10 +2606,9 @@ impl<'a> CfgBuilder<'a> {
         {
             return false;
         }
-        let Some((brk, cont)) = self.loop_stack.last().cloned() else {
+        let Some(target_name) = self.loop_target(is_break).cloned() else {
             return false;
         };
-        let target_name = if is_break { brk } else { cont };
         let target = self.bid(&target_name);
         self.block_mut(current).statements.push(stmt.clone());
         self.block_mut(current).terminator = Some(Terminator::Goto {
@@ -2616,6 +2616,17 @@ impl<'a> CfgBuilder<'a> {
             span: Some(*span),
         });
         true
+    }
+
+    /// The block a `break` (or else a `continue`) goes to in the innermost
+    /// enclosing loop.
+    fn loop_target(&self, is_break: bool) -> Option<&String> {
+        let (break_target, continue_target) = self.loop_stack.last()?;
+        if is_break {
+            Some(break_target)
+        } else {
+            continue_target.as_ref()
+        }
     }
 
     /// Whether `stmt` ends the block it is lowered into and leaves from the
@@ -2660,13 +2671,11 @@ impl<'a> CfgBuilder<'a> {
                     canonical_command.as_deref(),
                     tokens.as_ref(),
                 );
-                let jumps = !self.loop_stack.is_empty()
-                    && (self.command_classes.is_loop_break_command(command)
-                        || self.command_classes.is_loop_continue_command(command)
-                        || matches!(
-                            own_level,
-                            Some(OwnLevelReturn::Breaks | OwnLevelReturn::Continues)
-                        ));
+                let breaks = self.command_classes.is_loop_break_command(command)
+                    || own_level == Some(OwnLevelReturn::Breaks);
+                let continues = self.command_classes.is_loop_continue_command(command)
+                    || own_level == Some(OwnLevelReturn::Continues);
+                let jumps = (breaks || continues) && self.loop_target(breaks).is_some();
                 jumps
                     || own_level == Some(OwnLevelReturn::Raises)
                     || self.command_classes.is_block_terminating_command(canon)
@@ -4014,42 +4023,36 @@ fn detect_upvar_procs_with_bindings(
     command_bindings: &ModuleCommandBindings,
     alias_trace: bool,
 ) -> HashMap<String, UpvarInfo> {
-    // Deterministic (qualified-name) iteration order, for the same reason
-    // [`prepare_cfg_context`] does it for `proc_params`: the *short* key below is
-    // written by every procedure sharing that short name, so last-write-wins must
-    // not be decided by the `HashMap`'s random per-process seed — this map is part
-    // of the `CfgContext` folded into every procedure's `function_lattice` memo
-    // key, and a nondeterministic winner makes the per-procedure cache hit or miss
-    // by luck of the process start.
-    let mut entries: Vec<(&String, &crate::ir::Procedure)> = module.procedures.iter().collect();
-    entries.sort_by(|a, b| a.0.cmp(b.0));
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
-    let mut own: Vec<(&String, &crate::ir::Procedure, UpvarInfo)> = Vec::new();
-    for (qname, proc) in entries {
-        let substitutions = &mut global_write_info::BodySubstitutions::new(registry);
-        let info = collect_procedure_upvars(
-            proc,
-            registry,
-            command_bindings,
-            rules,
-            substitutions,
-            alias_trace,
-        );
-        own.push((qname, proc, info));
-    }
+    let bodies = called_bodies::procedure_bodies(module, registry, command_bindings);
+    let own: Vec<_> = bodies
+        .iter()
+        .map(|body| {
+            let info = collect_procedure_upvars(
+                body,
+                registry,
+                command_bindings,
+                rules,
+                &mut global_write_info::BodySubstitutions::new(registry),
+                alias_trace,
+            );
+            (body.name, body.procedure, info)
+        })
+        .collect();
     compose_procedure_upvars(module, &own)
 }
 
 fn collect_procedure_upvars(
-    procedure: &crate::ir::Procedure,
+    body: &called_bodies::ProcedureBody<'_>,
     registry: &CommandRegistry,
     bindings: &ModuleCommandBindings,
     rules: tcl_syntax::word_rules::WordValueRules,
     substitutions: &mut global_write_info::BodySubstitutions<'_>,
     alias_trace: bool,
 ) -> UpvarInfo {
+    let procedure = body.procedure;
     let mut info = upvar_info::collect_upvar_targets_with_bindings(
-        &procedure.body,
+        &body.body,
         &procedure.params,
         registry,
         bindings,
@@ -4059,7 +4062,9 @@ fn collect_procedure_upvars(
     );
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
     let classes = CfgCommandClasses::from_registry(registry);
+    // The appended scripts run before the exit, not after the body.
     if !info.is_empty()
+        && matches!(body.body, std::borrow::Cow::Borrowed(_))
         && upvar_info::leaves_before_writing(procedure, registry, |statement| {
             flow_facts_stmt_with_classes(statement, &classes).1 != Completion::Normal
         })
@@ -4253,22 +4258,24 @@ pub(crate) fn prepare_cfg_context_bundle(
     let (command_bindings, alias_trace) =
         ModuleCommandBindings::analyse_with_alias_trace(module, registry);
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
+    let bodies = called_bodies::procedure_bodies(module, registry, &command_bindings);
     let mut own_upvars = Vec::new();
     let global_write_procs = global_write_info::detect_global_write_procs_observing_bodies(
         module,
+        &bodies,
         registry,
         &command_bindings,
         None,
-        |name, procedure, substitutions| {
+        |body, substitutions| {
             let info = collect_procedure_upvars(
-                procedure,
+                body,
                 registry,
                 &command_bindings,
                 rules,
                 substitutions,
                 alias_trace,
             );
-            own_upvars.push((name, procedure, info));
+            own_upvars.push((body.name, body.procedure, info));
         },
     );
     let upvar_procs = compose_procedure_upvars(module, &own_upvars);
@@ -4296,13 +4303,14 @@ pub(crate) fn prepare_cfg_context_bundle(
     } else {
         global_write_info::detect_global_write_procs_observing_bodies(
             module,
+            &bodies,
             registry,
             &command_bindings,
             Some(global_write_info::CallerLinks {
                 upvar_procs: &upvar_procs,
                 proc_params: &proc_params,
             }),
-            |_, _, _| {},
+            |_, _| {},
         )
     };
     PreparedCfgContext {
@@ -5564,17 +5572,17 @@ fn switch_escaping_jumps_with_classes(
 
 /// True when `text` is a static, non-empty Tcl list literal.
 ///
-/// Conservative: any `$` / `[` (a possible substitution) disqualifies it, and
-/// so does an escape in a word that is not braced (`"\x20"` is an empty
-/// list), so a runtime-computed list is never claimed non-empty.  `foreach` stores a braced
-/// list with its outer braces stripped (`{1 2 3}` → `1 2 3`), so a literal
-/// splits directly.
+/// Conservative: any `$`, `[` or `\` in a word that is not braced disqualifies
+/// it, so a list computed at run time, or an escape that spells nothing
+/// (`"\x20"` is an empty list), is never claimed non-empty. `foreach` stores a
+/// braced list with its outer braces stripped (`{1 2 3}` → `1 2 3`), so a
+/// literal splits directly.
 fn list_literal_nonempty(
     text: &str,
     braced: bool,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> bool {
-    if text.is_empty() || text.contains(['$', '[']) || (!braced && text.contains('\\')) {
+    if text.is_empty() || (!braced && text.contains(['$', '[', '\\'])) {
         return false;
     }
     !crate::tcl_expr_eval::split_tcl_list(text, rules).is_empty()
