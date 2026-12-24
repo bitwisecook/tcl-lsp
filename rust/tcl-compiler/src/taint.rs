@@ -1441,15 +1441,18 @@ fn expr_yields_boolean(expr: &ExprNode) -> bool {
 }
 
 /// Whether the call keeps what the variable `name` held in the value it
-/// stores there (`append`, `lappend`, `dict set`).
-fn adds_to(registry: &CommandRegistry, command: &str, args: &[&str], name: &str) -> bool {
+/// stores there (`append`, `lappend`). A subcommand (`dict set`) changes one
+/// part of a value read by its parts, so outside a nested script it counts as
+/// a new value: one tainted key does not taint the others.
+fn adds_to(ctx: TaintCtx<'_>, command: &str, args: &[&str], name: &str) -> bool {
+    let registry = ctx.registry;
     registry
         .call_traits(command, args)
         .contains(Traits::READS_BEFORE_WRITE)
         && registry
             .arg_indices_for_role(command, args, ArgRole::VarWrite)
             .iter()
-            .any(|&index| args.get(index) == Some(&name))
+            .any(|&index| args.get(index) == Some(&name) && (index == 0 || ctx.depth > 0))
 }
 
 /// Determine the taint produced by a statement's definition(s).
@@ -1512,7 +1515,7 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
             let stored = *shared.get_or_insert_with(|| {
                 call_result_taint((command, args, &arg_refs), uses, taints, ctx)
             });
-            if adds_to(ctx.registry, command, &arg_refs, defined_name) {
+            if adds_to(ctx, command, &arg_refs, defined_name) {
                 stored.join(var_taint(defined_name, uses, taints, ssa))
             } else {
                 stored
