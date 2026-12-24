@@ -204,6 +204,26 @@ pub fn invocation_word(word: &WordExpr) -> InvocationWord<'_> {
     }
 }
 
+/// The name `word` spells as a command head, quoted or not. A template with
+/// escapes in it stays computed.
+#[must_use]
+pub(crate) fn literal_head(word: &WordExpr) -> Option<&str> {
+    match word {
+        WordExpr::Template {
+            parts,
+            rejected: None,
+            ..
+        } => match parts.as_slice() {
+            [WordPart::Text { text, .. }] if !text.contains('\\') => Some(text),
+            _ => None,
+        },
+        _ => match invocation_word(word) {
+            InvocationWord::Literal(text) => Some(text),
+            _ => None,
+        },
+    }
+}
+
 /// Evaluate the statically-known portion of a source word as the target reads
 /// it ([`tcl_lexer::LexerConfig::read_escapes`]). Braced words keep their
 /// backslashes except for the dialect-defined line-continuation collapse.

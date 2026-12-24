@@ -784,7 +784,7 @@ impl<'a> HeadSpelling<'a> {
         let Some(head) = tokens.words().first() else {
             return Self::Literal(command);
         };
-        if let Some(literal) = crate::registry_invocation::invocation_word(head).literal() {
+        if let Some(literal) = crate::registry_invocation::literal_head(head) {
             return Self::Literal(literal);
         }
         match literal_command_tail(head) {

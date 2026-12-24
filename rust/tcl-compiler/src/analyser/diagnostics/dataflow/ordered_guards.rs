@@ -48,8 +48,11 @@ use tcl_syntax::word_rules::WordValueRules;
 
 use super::read_verdict::ReadFrame;
 use crate::analyser::Analyser;
+use crate::cfg::BlockId;
+use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
 use crate::expr_ast::{BinOp, ExprNode, UnaryOp, expr_text, quoted_string_body};
+use crate::ir::Statement;
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::segmented_command_arguments;
 use crate::segmenter::{
@@ -58,6 +61,7 @@ use crate::segmenter::{
 use crate::tcl_expr_eval::{
     ConditionReading, FoldPolicy, PlaceFact, condition_edge_facts, constant_condition,
 };
+use crate::unseen_effects::site_precedes;
 use crate::var_refs::{command_subst_texts_with_config, scan_var_ref_forms_braced_with_config};
 use crate::var_scoping::{
     global_scope_alias_local_indices, is_scope_alias_call, scope_alias_local_indices,
@@ -356,6 +360,63 @@ impl<'a> Guards<'a> {
             substituted: !spelled.starts_with('{'),
         };
         self.admits(&text, true, &read, guard.start(), 0) == Says::MayBeSet
+    }
+
+    /// Whether a script that runs before statement `index` of `block` in a
+    /// frame other than the global one it stands in, such as a namespace's,
+    /// may set the global `name`.
+    pub(super) fn script_elsewhere_may_set(
+        &self,
+        fu: &FunctionUnit,
+        (block, index): (BlockId, i32),
+        name: &str,
+    ) -> bool {
+        self.frame.initial_global
+            && fu.ssa.blocks.iter().any(|(&from, body)| {
+                body.statements.iter().enumerate().any(|(at, entry)| {
+                    matches!(
+                        entry.statement,
+                        Statement::Barrier { .. } | Statement::UpFrame { .. }
+                    ) && site_precedes(&fu.ssa, (from, at), (block, index))
+                        && self.sets_from_elsewhere(entry.statement.span(), name)
+                })
+            })
+    }
+
+    fn sets_from_elsewhere(&self, command: Span, name: &str) -> bool {
+        let words = self.commands(self.slice(command), 0);
+        let elsewhere = words.first().is_some_and(|words| {
+            let args: Vec<&str> = words.args().iter().map(String::as_str).collect();
+            words.texts.first().is_some_and(|head| {
+                let has = |role| {
+                    !self
+                        .registry
+                        .arg_indices_for_role(head, &args, role)
+                        .is_empty()
+                };
+                (has(ArgRole::NamespaceName) && has(ArgRole::Body))
+                    || self
+                        .registry
+                        .call_traits(head, &args)
+                        .contains(Traits::EVALUATES_IN_SHIFTED_FRAME)
+            })
+        });
+        if !elsewhere {
+            return false;
+        }
+        let namespace = self.namespace_at(command.start());
+        let uses = self.span_uses(command, Skip::Defined, false, &namespace);
+        let (global, _) = identities(name, true, "::");
+        let index = self.index();
+        index.writers(&global).any(|id| {
+            let writer = &index.definers[id];
+            command.as_range().contains(&(writer.start() as usize))
+                && !index.is_deferred(writer.scope)
+        }) || uses.reaches_frame
+            || uses.commands.iter().any(|call| self.reaches_caller(call))
+            || self
+                .closure(vec![(uses, command.start())], None)
+                .concern(&[global])
     }
 
     /// Whether `name` is the procedure's own, which no guard registered
@@ -1399,7 +1460,7 @@ impl<'a> Guards<'a> {
             uses.constraints.insert(constraint.to_owned());
         }
         uses.shifts_frame |= has(Traits::EVALUATES_IN_SHIFTED_FRAME);
-        uses.reaches_frame |= has(Traits::EVALUATES_IN_SHIFTED_FRAME);
+        uses.reaches_frame |= has(Traits::EVALUATES_IN_SHIFTED_FRAME) || has(Traits::SOURCES_FILE);
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
         let bodies = self
             .registry

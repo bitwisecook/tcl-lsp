@@ -36,6 +36,7 @@ use rustc_hash::FxHashMap;
 use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView};
 
 use super::super::helpers::{PhiUndefCtx, PhiUndefMemo, UndefSuppression, phi_can_undef};
+use super::ordered_guards::Guards;
 use super::same_frame_links;
 use super::{
     ArrayDefaults, array_base_may_be_defined, barrier_body_locally_sets,
@@ -97,7 +98,7 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     /// Which arguments of a call `head` makes with that many words the
     /// procedure of the module it names never looks at; the flag says a `proc`
     /// is known to have taken the name over there.
-    pub unread_arguments: &'a dyn Fn(&str, usize, bool) -> Option<Vec<bool>>,
+    pub unread_arguments: UnreadArguments<'a>,
     /// Whole-module mutations that can invalidate a result-dependent write.
     pub command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
     /// Whole-module dispatch and trace facts for the exact alias replay.
@@ -200,9 +201,14 @@ pub(super) enum EarlierScript {
     Binds,
     /// The script may have unbound it.
     Unbinds,
+    /// The statement runs no script a replay covers.
+    NoScript,
     /// No replay of the statement says.
     Unknown,
 }
+
+/// Which arguments of a call the callee never looks at.
+pub(crate) type UnreadArguments<'a> = &'a dyn Fn(&str, usize, bool) -> Option<Vec<bool>>;
 
 /// The [`EarlierScript`] a statement of the block, by its index, leaves of a
 /// place.
@@ -339,9 +345,11 @@ impl Analyser {
             let mut entered = projected;
             for at in clobbers {
                 match (earlier(at, name), fact) {
-                    (EarlierScript::Keeps, _) => {}
+                    (EarlierScript::Keeps, _) | (EarlierScript::NoScript, Existence::Pending) => {}
                     (EarlierScript::Binds, Existence::MayBound) => break,
-                    (EarlierScript::Unknown, Existence::MayBound) => entered = Existence::Pending,
+                    (EarlierScript::Unknown | EarlierScript::NoScript, Existence::MayBound) => {
+                        entered = Existence::Pending;
+                    }
                     _ => return fact,
                 }
             }
@@ -385,7 +393,7 @@ impl Analyser {
                 EarlierScript::Unbinds => return fu.cfg.root_frame,
                 EarlierScript::Binds => return false,
                 EarlierScript::Keeps => continue,
-                EarlierScript::Unknown => {}
+                EarlierScript::NoScript | EarlierScript::Unknown => {}
             }
             let statement = &body.statements[at];
             let written = statement.defs.keys().any(|&symbol| {
@@ -459,7 +467,7 @@ impl Analyser {
         let Some(facts) = self.read_name_facts(fu, frame, state, read) else {
             return Verdict::Silent;
         };
-        if read_path_writes(fu, frame, facts, read) {
+        if self.read_path_writes(fu, frame, facts, read) {
             return Verdict::Silent;
         }
         let linked = state.links.at(read.block_name, read.index, read.name);
@@ -800,32 +808,42 @@ impl Analyser {
     }
 }
 
-/// Whether the path to the read writes the name where SSA does not see
-/// it: a route the solver proved never runs past a preserved
-/// definition, a loop that may run and assigns it on every pass, an
-/// `expr` substitution or a `dict with` key ahead of the read, or, for
-/// the entry version, code the module cannot see that runs first on
-/// every path.
-fn read_path_writes(
-    fu: &FunctionUnit,
-    frame: &ReadFrame<'_>,
-    facts: NameFacts,
-    read: &Read<'_>,
-) -> bool {
-    let supp = frame.supp;
-    let key = (read.name.to_owned(), read.version);
-    (supp.preserved_undef.contains(&key) && !fu.sccp.executable_blocks.contains(&read.block))
-        || supp.after_loop_defined(&key, read.block_name)
-        || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
-        || (facts.kill.is_none()
-            && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
-        || (unseen_may_supply_entry(fu, frame, facts, read)
-            && (frame
-                .unseen
-                .ran_before_must(&fu.ssa, read.block, read.index)
-                || frame
+impl Analyser {
+    /// Whether the path to the read writes the name where SSA does not see
+    /// it: a route the solver proved never runs past a preserved
+    /// definition, a loop that may run and assigns it on every pass, an
+    /// `expr` substitution or a `dict with` key ahead of the read, or, for
+    /// the entry version, code the module cannot see that runs first on
+    /// every path.
+    fn read_path_writes(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        facts: NameFacts,
+        read: &Read<'_>,
+    ) -> bool {
+        let supp = frame.supp;
+        let key = (read.name.to_owned(), read.version);
+        (supp.preserved_undef.contains(&key) && !fu.sccp.executable_blocks.contains(&read.block))
+            || supp.after_loop_defined(&key, read.block_name)
+            || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
+            || (facts.kill.is_none()
+                && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
+            || (unseen_may_supply_entry(fu, frame, facts, read)
+                && (frame
                     .unseen
-                    .callee_may_write_before(&fu.ssa, read.block, read.index)))
+                    .ran_before_must(&fu.ssa, read.block, read.index)
+                    || frame
+                        .unseen
+                        .callee_may_write_before(&fu.ssa, read.block, read.index)
+                    || self.registry.as_deref().is_some_and(|registry| {
+                        Guards::new(self, registry, frame).script_elsewhere_may_set(
+                            fu,
+                            (read.block, read.index),
+                            read.name,
+                        )
+                    })))
+    }
 }
 
 /// Code that runs after a merge can supply its missing entry binding. A

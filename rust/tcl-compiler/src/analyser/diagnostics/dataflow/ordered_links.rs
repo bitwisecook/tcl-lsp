@@ -39,20 +39,40 @@ pub(super) enum Link {
 
 /// The links of one frame, by local name.
 #[derive(Clone, Default)]
-pub(super) struct Links(FxHashMap<String, Link>);
+pub(super) struct Links {
+    /// The frame is the root one, where `x` and `::x` are one place.
+    root: bool,
+    links: FxHashMap<String, Link>,
+}
 
 impl Links {
+    pub fn new(root: bool) -> Self {
+        Self {
+            root,
+            ..Self::default()
+        }
+    }
+
+    /// The spelling `name` is kept under.
+    pub fn spelling<'n>(&self, name: &'n str) -> &'n str {
+        if self.root {
+            root_variable_spelling(name)
+        } else {
+            name
+        }
+    }
+
     pub fn contains(&self, local: &str) -> bool {
-        self.0.contains_key(local)
+        self.links.contains_key(local)
     }
 
     /// `name` as the place its link reaches, elements included.
     pub fn place(&self, name: &str) -> Option<String> {
-        if let Some(Link::Place(place)) = self.0.get(name) {
+        if let Some(Link::Place(place)) = self.links.get(name) {
             return Some(place.clone());
         }
         let (array, key) = split_element_ref(name)?;
-        match self.0.get(array)? {
+        match self.links.get(array)? {
             Link::Place(place) if split_element_ref(place).is_none() => {
                 Some(format!("{place}({key})"))
             }
@@ -63,17 +83,17 @@ impl Links {
     /// Whether a write to `name` may reach a place no fact names.
     pub fn reaches_unknown(&self, name: &str) -> bool {
         let base = split_element_ref(name).map_or(name, |(array, _)| array);
-        self.0.get(base) == Some(&Link::Unknown)
+        self.links.get(base) == Some(&Link::Unknown)
     }
 
     fn insert(&mut self, local: &str, link: Link) {
         // A link to `local` follows it to its new place.
-        for held in self.0.values_mut() {
+        for held in self.links.values_mut() {
             if matches!(held, Link::Place(place) if place == local) {
                 *held = link.clone();
             }
         }
-        self.0.insert(local.to_owned(), link);
+        self.links.insert(local.to_owned(), link);
     }
 
     /// Records what `alias` links, and says whether the link is one to a
@@ -81,18 +101,13 @@ impl Links {
     pub fn establish(
         &mut self,
         alias: &VariableCellAliasTransition,
-        root: bool,
         registry: &CommandRegistry,
     ) -> bool {
         let Some(local) = alias.local.literal() else {
             return false;
         };
-        let local = if root {
-            root_variable_spelling(local)
-        } else {
-            local
-        };
-        match link_of(alias, root, registry) {
+        let local = self.spelling(local);
+        match link_of(alias, self.root, registry) {
             Some(Link::Place(place)) => {
                 let place = self.place(&place).unwrap_or(place);
                 if place == local || self.reaches_unknown(&place) {
@@ -106,7 +121,7 @@ impl Links {
                 false
             }
             None => {
-                self.0.remove(local);
+                self.links.remove(local);
                 false
             }
         }
@@ -114,13 +129,13 @@ impl Links {
 
     /// Joins the links of another path, or of a script that may not have run.
     pub fn join(&mut self, other: &Self) {
-        for (local, link) in &other.0 {
-            if self.0.get(local) != Some(link) {
-                self.0.insert(local.clone(), Link::Unknown);
+        for (local, link) in &other.links {
+            if self.links.get(local) != Some(link) {
+                self.links.insert(local.clone(), Link::Unknown);
             }
         }
-        for (local, link) in &mut self.0 {
-            if other.0.get(local) != Some(link) {
+        for (local, link) in &mut self.links {
+            if other.links.get(local) != Some(link) {
                 *link = Link::Unknown;
             }
         }
@@ -128,8 +143,8 @@ impl Links {
 
     /// Adds the links `other` makes after these.
     pub fn follow(&mut self, other: &Self) {
-        for (local, link) in &other.0 {
-            let link = match self.0.get(local) {
+        for (local, link) in &other.links {
+            let link = match self.links.get(local) {
                 Some(held) if held != link => Link::Unknown,
                 _ => link.clone(),
             };
@@ -156,7 +171,7 @@ impl Links {
             }
             Link::Unknown => true,
         };
-        self.0
+        self.links
             .iter()
             .filter(|(_, link)| reaches(link))
             .any(|(local, _)| written_before(fu, registry, at, local))
@@ -214,16 +229,16 @@ pub(super) fn statement_links(
             if !facts.traits.contains(Traits::CREATES_SCOPE_ALIAS) {
                 continue;
             }
-            let mut links = Links::default();
+            let mut links = Links::new(fu.cfg.root_frame);
             for alias in facts
                 .state_transitions
                 .declared()
                 .into_iter()
                 .flat_map(StateTransitions::variable_aliases)
             {
-                links.establish(alias, fu.cfg.root_frame, registry);
+                links.establish(alias, registry);
             }
-            if !links.0.is_empty() {
+            if !links.links.is_empty() {
                 found.push(((block, index), links));
             }
         }

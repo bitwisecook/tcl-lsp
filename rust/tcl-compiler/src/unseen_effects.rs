@@ -411,7 +411,9 @@ impl<'a> UnseenView<'a> {
     }
 }
 
-fn site_precedes(
+/// Whether the statement at `site` runs before `index` of `block` on every
+/// path.
+pub(crate) fn site_precedes(
     ssa: &crate::ssa::SsaFunction,
     (site, at): (BlockId, usize),
     (block, index): (BlockId, i32),

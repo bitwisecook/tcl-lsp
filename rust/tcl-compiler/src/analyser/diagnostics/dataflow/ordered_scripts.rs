@@ -71,18 +71,12 @@ struct Facts {
     conditional: bool,
     /// The variable links made so far.
     links: Links,
-    /// The scripts run in the root frame, where `x` and `::x` are one place.
-    root: bool,
 }
 
 impl Facts {
     /// The spelling `name` is kept under.
     fn place<'n>(&self, name: &'n str) -> Cow<'n, str> {
-        let own = if self.root {
-            crate::naming::root_variable_spelling(name)
-        } else {
-            name
-        };
+        let own = self.links.spelling(name);
         self.links.place(own).map_or(Cow::Borrowed(own), Cow::Owned)
     }
 
@@ -96,13 +90,9 @@ impl Facts {
             self.widen_places();
             return;
         };
-        if !self.links.establish(alias, self.root, registry) {
-            let local = if self.root {
-                crate::naming::root_variable_spelling(local)
-            } else {
-                local
-            };
-            self.write_place(local.to_owned(), Existence::Pending);
+        if !self.links.establish(alias, registry) {
+            let local = self.links.spelling(local).to_owned();
+            self.write_place(local, Existence::Pending);
         }
     }
 
@@ -115,7 +105,7 @@ impl Facts {
     }
 
     fn unbind(&mut self, name: &str, fact: Existence) {
-        self.write(name.to_owned(), fact);
+        self.write(name, fact);
         self.unbound
             .insert(globalless(&self.place(name)).to_owned());
     }
@@ -157,11 +147,11 @@ impl Facts {
         }
     }
 
-    fn write(&mut self, name: String, fact: Existence) {
-        if self.links.reaches_unknown(&name) {
+    fn write(&mut self, name: &str, fact: Existence) {
+        if self.links.reaches_unknown(name) {
             self.widen_places();
         }
-        let place = self.place(&name).into_owned();
+        let place = self.place(name).into_owned();
         self.write_place(place, fact);
     }
 
@@ -264,8 +254,6 @@ struct Reads<'a> {
     rebinds: &'a dyn Fn(&str) -> bool,
     /// The guard of the scripts being replayed.
     guard: Option<Span>,
-    /// [`Facts::root`].
-    root: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -384,7 +372,6 @@ impl Reads<'_> {
             opaque: current.opaque || incoming.opaque,
             dispatch_uncertain: current.dispatch_uncertain || incoming.dispatch_uncertain,
             conditional: current.conditional || incoming.conditional,
-            root: current.root,
         };
     }
 
@@ -595,7 +582,6 @@ impl Reads<'_> {
                 conditional: facts.conditional,
                 opaque: true,
                 dispatch_uncertain: true,
-                root: self.root,
                 ..Facts::default()
             });
             self.join_completion(flow, None, unknown.clone());
@@ -743,23 +729,27 @@ impl Reads<'_> {
         if self.unbind_evidence == UnbindEvidence::TracePossible || facts.values.is_empty() {
             return None;
         }
-        // The expression may name a root variable either way.
-        let twin = |name: &str| {
-            facts
-                .root
-                .then(|| crate::cell_reads::root_twin(name))
-                .flatten()
-        };
-        let env = facts
-            .values
-            .iter()
-            .flat_map(|(name, value)| {
-                std::iter::once(name.clone())
-                    .chain(twin(name))
-                    .map(|name| (name, EnvValue::Str(value.clone())))
+        let env = self
+            .variables(expr)
+            .into_iter()
+            .filter_map(|name| {
+                let value = facts.values.get(&*facts.place(name))?;
+                Some((name.to_owned(), EnvValue::Str(value.clone())))
             })
             .collect();
         eval_tcl_expr_with_policy(expr, &env, policy).map(|value| value.is_truthy())
+    }
+
+    /// The variables `expr` reads directly, as it spells them.
+    fn variables<'e>(&self, expr: &'e ExprNode) -> Vec<&'e str> {
+        let braced = self.analyser.lexer_config().braced_var;
+        let mut found = Vec::new();
+        visit_operands(expr, &mut |node| {
+            if let ExprNode::Var { text, .. } = node {
+                found.push(tcl_syntax::naming::element_var_name_for_style(text, braced));
+            }
+        });
+        found
     }
 
     fn truthy_outputs(&self, expr: &ExprNode, base: u32, flow: &Flow) -> Option<TruthyOutputs> {
@@ -841,7 +831,7 @@ impl Reads<'_> {
                         Existence::Unbound | Existence::MayBound
                     )
                 {
-                    facts.write(name.clone(), outputs.fact);
+                    facts.write(name, outputs.fact);
                 }
             }
         }
@@ -1248,23 +1238,8 @@ impl Reads<'_> {
             }
             self.script_word(word, base, &mut body, depth);
             if clause.timing == ClauseTiming::PerIteration {
-                let continuing = Self::take_completion(&mut body, Code::Continue);
-                let only_continues =
-                    continuing.is_some() && body.normal.is_none() && body.stopped.is_empty();
-                self.join(&mut body.normal, continuing);
-                if let Some(next) = loop_next {
-                    self.script_word(next, base, &mut body, depth);
-                }
-                let breaking = Self::take_completion(&mut body, Code::Break);
-                // A repeating-loop proof needs the same continuation on every iteration.
-                if only_continues
-                    && loop_next.is_none()
-                    && condition.truth.or(loop_condition.truth) == Some(true)
-                    && self.proves_repetition(call, tokens, word, &body)
-                {
-                    body.normal = None;
-                }
-                self.join(&mut body.normal, breaking);
+                let endless = condition.truth.or(loop_condition.truth) == Some(true);
+                self.finish_pass((call, tokens), (word, loop_next), endless, &mut body, depth);
             }
             leaves |= clause.timing != ClauseTiming::Protected && body.leaves();
             match clause.timing {
@@ -1306,6 +1281,35 @@ impl Reads<'_> {
         flow.set_conditional(entered || leaves);
     }
 
+    /// Runs what follows one pass over a loop's `body`: its `next` script,
+    /// and the paths its `continue` and `break` take.
+    fn finish_pass(
+        &mut self,
+        (call, tokens): (&ResolvedInvocation<'_, '_>, InvocationTokens<'_>),
+        (word, next): (&WordExpr, Option<&WordExpr>),
+        endless: bool,
+        body: &mut Flow,
+        depth: u32,
+    ) {
+        let continuing = Self::take_completion(body, Code::Continue);
+        let only_continues =
+            continuing.is_some() && body.normal.is_none() && body.stopped.is_empty();
+        self.join(&mut body.normal, continuing);
+        if let Some(next) = next {
+            self.script_word(next, tokens.base(), body, depth);
+        }
+        let breaking = Self::take_completion(body, Code::Break);
+        // A repeating-loop proof needs the same continuation on every iteration.
+        if only_continues
+            && next.is_none()
+            && endless
+            && self.proves_repetition(call, tokens, word, body)
+        {
+            body.normal = None;
+        }
+        self.join(&mut body.normal, breaking);
+    }
+
     /// A loop that may run is taken to run, as for a loop in the CFG
     /// ([`super::super::helpers::UndefSuppression::after_loop_defined`]): a
     /// place each pass binds leaves no warning on the route that skips it.
@@ -1340,7 +1344,7 @@ impl Reads<'_> {
             if let Some(name) = call.words.arguments().literal_at(*index)
                 && tcl_syntax::naming::is_bare_var_name(name)
             {
-                facts.write(name.to_owned(), Existence::Pending);
+                facts.write(name, Existence::Pending);
             } else {
                 facts.widen_places();
             }
@@ -1585,7 +1589,7 @@ impl Reads<'_> {
                 .into_iter()
                 .filter(|name| !skip_empty || !name.is_empty())
             {
-                facts.write(name.into_owned(), Existence::Bound(BindingKind::Either));
+                facts.write(&name, Existence::Bound(BindingKind::Either));
             }
         }
     }
@@ -1801,7 +1805,7 @@ impl Reads<'_> {
             };
             for name in exact {
                 if !self.scalar_output_conflicts(facts, &name) {
-                    facts.write(name, Existence::Bound(kind));
+                    facts.write(&name, Existence::Bound(kind));
                 }
             }
             return;
@@ -1818,7 +1822,7 @@ impl Reads<'_> {
                     prior.join(bound)
                 }
             };
-            facts.write(name, fact);
+            facts.write(&name, fact);
         }
     }
 
@@ -2031,10 +2035,19 @@ fn local_predicate_edges(
 /// Where each command substitution of `expr` starts.
 fn bracket_offsets(expr: &ExprNode) -> Vec<u32> {
     let mut offsets = Vec::new();
+    visit_operands(expr, &mut |node| {
+        if let ExprNode::Command { start, .. } = node {
+            offsets.push(*start);
+        }
+    });
+    offsets
+}
+
+/// Calls `visit` on each operand of `expr` that is not an operation.
+fn visit_operands<'e>(expr: &'e ExprNode, visit: &mut impl FnMut(&'e ExprNode)) {
     let mut pending = vec![expr];
     while let Some(node) = pending.pop() {
         match node {
-            ExprNode::Command { start, .. } => offsets.push(*start),
             ExprNode::Unary { operand, .. } => pending.push(operand),
             ExprNode::Binary { left, right, .. } => pending.extend([&**left, &**right]),
             ExprNode::Ternary {
@@ -2043,10 +2056,9 @@ fn bracket_offsets(expr: &ExprNode) -> Vec<u32> {
                 false_branch,
             } => pending.extend([&**condition, &**true_branch, &**false_branch]),
             ExprNode::Call { args, .. } => pending.extend(args),
-            _ => {}
+            _ => visit(node),
         }
     }
-    offsets
 }
 
 fn absolute_span(span: Span, base: u32) -> Span {
@@ -2192,6 +2204,27 @@ fn projection(
     needs_ordered_reads.then_some(Projection::Invocation)
 }
 
+/// Whether statement `at` of `block` may run scripts a replay would cover.
+fn hosts_scripts(
+    analyser: &Analyser,
+    registry: &CommandRegistry,
+    fu: &FunctionUnit,
+    block: BlockId,
+    at: usize,
+) -> bool {
+    let statement = &fu.ssa.blocks[&block].statements[at].statement;
+    let (Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. }) = statement else {
+        return false;
+    };
+    let head = tokens.as_ref().and_then(|tokens| tokens.words().first());
+    let Ok(base) = u32::try_from(fu.base_offset) else {
+        return true;
+    };
+    head.and_then(|head| resolved_head(analyser, head, base))
+        .and_then(|name| registry.get(&name))
+        .is_none_or(|spec| spec.ordered_caller_scripts.is_some())
+}
+
 fn eager_entry_index(
     fu: &FunctionUnit,
     registry: &CommandRegistry,
@@ -2261,11 +2294,16 @@ impl ProjectionCall<'_> {
             OrderedEntry::Invocation
         };
         let earlier = |at: usize, name: &str| {
-            replayed
-                .get(&(self.block, at))
-                .map_or(EarlierScript::Unknown, |(facts, guarded)| {
-                    facts.leave(name, *guarded)
-                })
+            replayed.get(&(self.block, at)).map_or_else(
+                || {
+                    if hosts_scripts(analyser, registry, fu, self.block, at) {
+                        EarlierScript::Unknown
+                    } else {
+                        EarlierScript::NoScript
+                    }
+                },
+                |(facts, guarded)| facts.leave(name, *guarded),
+            )
         };
         analyser.ordered_entry_existence(fu, frame, self.block, point, name, (entry, &earlier))
     }
@@ -2301,7 +2339,6 @@ impl ProjectionCall<'_> {
         let mut flow = Flow::continuing(Facts {
             values,
             links,
-            root: reads.root,
             ..Facts::default()
         });
         match self.projection {
@@ -2406,6 +2443,17 @@ pub(super) struct Replays {
 }
 
 impl Replays {
+    /// Records what the scripts of the call at `at` leave.
+    fn complete(&mut self, at: (BlockId, i32), facts: &Facts, guarded: bool) {
+        let mut left = facts.links.clone();
+        if guarded {
+            left.join(&self.links);
+        } else {
+            self.completed.push((at, facts.clone()));
+        }
+        self.links = left;
+    }
+
     /// Whether a script on every path to `at` of the root frame bound `name`,
     /// which no statement there binds or unsets and no other script may unset.
     /// The host may skip a script, so this is a possible binding, not a proof.
@@ -2706,12 +2754,35 @@ struct Hosts<'a> {
     loops: FxHashMap<BlockId, HostLoop>,
 }
 
+/// The names the loops around each block bind; `None` for any name.
+type Rebound = FxHashMap<BlockId, Option<FxHashSet<String>>>;
+
+fn rebinds_in(bound: &Rebound, block: BlockId, name: &str) -> bool {
+    bound
+        .get(&block)
+        .is_some_and(|names| names.as_ref().is_none_or(|names| names.contains(name)))
+}
+
 impl Hosts<'_> {
+    /// The links in force at a host: those the scripts before it `left`, and
+    /// for a `selected` script those the function's own statements made.
+    fn links_at(&self, left: &Links, at: (BlockId, i32), selected: bool) -> Links {
+        let mut links = left.clone();
+        for (_, link) in self
+            .made
+            .iter()
+            .filter(|(made, _)| selected && may_follow(*made, at))
+        {
+            links.follow(link);
+        }
+        links
+    }
+
     /// Replays every host. `rebound` holds the names the loops around each
     /// block bind; without it, every name counts as one.
     fn replay(
         &self,
-        rebound: Option<&FxHashMap<BlockId, Option<FxHashSet<String>>>>,
+        rebound: Option<&Rebound>,
         first: &mut std::collections::HashMap<String, Span>,
     ) -> (Replays, Replayed) {
         let Self {
@@ -2727,7 +2798,10 @@ impl Hosts<'_> {
         } = *self;
         let map = analyser.cached_source_map();
         let guards = Guards::new(analyser, registry, frame);
-        let mut projected = Replays::default();
+        let mut projected = Replays {
+            links: Links::new(fu.cfg.root_frame),
+            ..Replays::default()
+        };
         let mut previous = None;
         let mut replayed = Replayed::default();
         for call in self.calls {
@@ -2745,18 +2819,14 @@ impl Hosts<'_> {
                 .map_or_else(FxHashSet::default, |prior| {
                     prior_script_writes(analyser, fu, registry, (block, index), prior)
                 });
-            let mut links = projected.links.clone();
-            for (_, link) in self
-                .made
-                .iter()
-                .filter(|(at, _)| selected_script && may_follow(*at, (block, index)))
-            {
-                links.follow(link);
-            }
+            let links = self.links_at(&projected.links, (block, index), selected_script);
             let entry = |name: &str| {
                 let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
                 if fact == Existence::Unbound
                     && (inherited.contains(name)
+                        || (selected_script
+                            && version_before(fu, (block, index), name) == 0
+                            && guards.script_elsewhere_may_set(fu, (block, index), name))
                         || links.may_have_written(fu, registry, (block, index), name)
                         || (selected_script
                             && projected.may_have_bound(
@@ -2774,11 +2844,7 @@ impl Hosts<'_> {
             let around = self.loops.get(&block).filter(|_| selected_script);
             let rebinds = |name: &str| {
                 around.is_some_and(HostLoop::repeats)
-                    && rebound.is_none_or(|bound| {
-                        bound.get(&block).is_some_and(|names| {
-                            names.as_ref().is_none_or(|names| names.contains(name))
-                        })
-                    })
+                    && rebound.is_none_or(|bound| rebinds_in(bound, block, name))
             };
             let values =
                 around.map_or_else(FxHashMap::default, |around| around.first_values.clone());
@@ -2808,24 +2874,17 @@ impl Hosts<'_> {
                 guards: &guards,
                 rebinds: &rebinds,
                 guard: None,
-                root: fu.cfg.root_frame,
             };
             if let Some(flow) = call.replay(&mut reads, (links.clone(), values), base) {
                 keep_first(first, ordered);
                 projected.projected.insert((block, index));
                 if let Projection::Phases(phases) = projection {
-                    if let (Some(facts), None) = (&flow.normal, phases.guard) {
-                        projected.completed.push(((block, index), facts.clone()));
-                    }
-                    if let (Some(facts), Ok(at)) = (&flow.normal, usize::try_from(index)) {
-                        replayed.insert((block, at), (facts.clone(), phases.guard.is_some()));
-                    }
                     if let Some(facts) = &flow.normal {
-                        let mut left = facts.links.clone();
-                        if phases.guard.is_some() {
-                            left.join(&projected.links);
+                        let guarded = phases.guard.is_some();
+                        projected.complete((block, index), facts, guarded);
+                        if let Ok(at) = usize::try_from(index) {
+                            replayed.insert((block, at), (facts.clone(), guarded));
                         }
-                        projected.links = left;
                     }
                     previous = flow
                         .normal
