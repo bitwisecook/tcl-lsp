@@ -32,6 +32,7 @@ use crate::frame::{split_array_ref, VarError};
 use crate::interp::drop_fresh;
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::{self, TclObj};
+use tcl_cmd_core::{error::VarLookup, VarMiss, VarOp};
 use tcl_runtime_api::error_stack::{validate_error_stack, ErrorStackValueError};
 
 /// Register the starter builtins on a fresh interp.
@@ -185,12 +186,7 @@ pub(crate) fn var_error(interp: &mut Interp, name: &[u8], e: VarError) -> Code {
         return interp.confined_store_error(name);
     }
     if e == VarError::DetachedElement {
-        return interp.report_variable_miss(
-            tcl_cmd_core::VarOp::Set,
-            name,
-            None,
-            tcl_cmd_core::VarMiss::DetachedElement,
-        );
+        return interp.report_variable_miss(VarOp::Set, name, None, VarMiss::DetachedElement);
     }
     let verb = match e {
         VarError::IsArray => &b"\": variable is array"[..],
@@ -216,8 +212,6 @@ pub(crate) fn split_store_error(
     index: Option<&[u8]>,
     error: VarError,
 ) -> Code {
-    use tcl_cmd_core::{VarMiss, VarOp};
-
     let miss = match error {
         VarError::IsArray => VarMiss::IsArray,
         VarError::IsScalar => VarMiss::NotArray,
@@ -685,40 +679,47 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             _ => break,
         }
     }
-    for &a in &argv[i..] {
+    // The release's bytecode names an element's array and key apart, and a
+    // procedure's compiled local by its slot (`TclCompileUnsetCmd`, which
+    // before 9.0 compiles none outside a procedure body).
+    let named = interp.compiled_variable_words(argv).filter(|_| {
+        let release = interp.runtime_version();
+        release >= tcl_dialect::TclVersion::V9_0
+            || (release == tcl_dialect::TclVersion::V8_6 && interp.compiles_locals())
+    });
+    for (index, &a) in argv.iter().enumerate().skip(i) {
         let name = obj_bytes(a);
         let (base, elem) = split_array_ref(&name);
+        let compiled = named.as_ref().is_some_and(|named| named[index]);
+        let lookup =
+            if compiled && interp.compiles_locals() && !crate::compiled_locals::is_qualified(&base)
+            {
+                VarLookup::Slot
+            } else {
+                VarLookup::Name
+            };
         // Confined stores refuse the removal of a variable outside the
         // activation; `-nocomplain` quiets only a missing one.
         if interp.store_escapes(&base) {
             return interp.confined_unset_error(&name);
         }
-        // A constant cannot be unset; `-nocomplain` leaves it in place silently
-        // (var-26.11/26.12), otherwise it is an error.
-        if elem.is_none() && interp.is_constant(&base) {
-            if nocomplain {
-                continue;
-            }
-            let mut msg = b"can't unset \"".to_vec();
-            msg.extend_from_slice(&name);
-            msg.extend_from_slice(b"\": variable is a constant");
-            return interp.set_error(&msg);
-        }
-        if let Some(key) = elem.as_deref() {
-            let result = interp.var_unset_elem_result(&base, None, key);
-            if let (Err(miss), false) = (result, nocomplain) {
-                return interp.report_variable_miss(
-                    tcl_cmd_core::VarOp::Unset,
-                    &base,
-                    Some(key),
-                    miss,
-                );
-            }
-        } else if !interp.var_unset(&base) && !nocomplain {
-            let mut msg = b"can't unset \"".to_vec();
-            msg.extend_from_slice(&name);
-            msg.extend_from_slice(b"\": no such variable");
-            return interp.set_error(&msg);
+        // A constant cannot be unset (var-26.11/26.12).
+        let missing = if elem.is_none() && interp.is_constant(&base) {
+            Some(VarMiss::Constant)
+        } else if let Some(key) = elem.as_deref() {
+            let reported = compiled.then_some(base.as_slice());
+            interp.var_unset_elem_result(&base, reported, key).err()
+        } else {
+            (!interp.var_unset(&base)).then_some(VarMiss::NoSuchVariable)
+        };
+        if let Some(miss) = missing.filter(|_| !nocomplain) {
+            return interp.report_variable_miss_as(
+                VarOp::Unset,
+                &base,
+                elem.as_deref(),
+                miss,
+                lookup,
+            );
         }
     }
     interp.set_result_bytes(b"");

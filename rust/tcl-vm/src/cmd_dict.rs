@@ -370,7 +370,18 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
             // overflow error).
             let one = Value::int(1);
             let inc = amt.first().unwrap_or(&one);
-            dict_update(vm, varname, key, |old| dict_incr(old, inc))
+            let mut refused_increment = false;
+            let updated = dict_update(vm, varname, key, |old| {
+                refused_increment = old.is_some()
+                    && crate::value_ops::incr_refused_operand(old, inc)
+                        .is_some_and(|(_, increment)| increment);
+                dict_incr(old, inc)
+            });
+            if refused_increment {
+                vm.with_error_info_frame(updated, "\n    (reading increment)")
+            } else {
+                updated
+            }
         }
         "append" => {
             let [varname, key, strs @ ..] = rest else {
