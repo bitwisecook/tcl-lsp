@@ -31,9 +31,7 @@ use tcl_registry::definer::{
 };
 use tcl_registry::events::{IrulesCommandPlacement, IrulesExecutionContext};
 use tcl_registry::hooks::LoweringHookId;
-use tcl_registry::{
-    ArgRole, CommandRegistry, CommandSpec, InvocationArguments, InvocationWord, Traits,
-};
+use tcl_registry::{ArgRole, CommandRegistry, InvocationArguments, InvocationWord};
 
 use crate::alias::{
     CommandAliasMap, command_table_transitions, is_current_interpreter, resolve_alias,
@@ -57,6 +55,7 @@ pub(crate) mod hooks;
 // dispatch chain's lowering asks where a `switch`'s options end, and whether
 // `--` closed them, rather than carrying a second copy of that rule.
 pub(crate) mod structured;
+mod written_traces;
 
 /// Stand-in `Script` for a body past [`MAX_LOWER_NEST_DEPTH`]: a single
 /// [`Statement::Barrier`] spanning `[base_offset, base_offset + len)`, so
@@ -5317,7 +5316,7 @@ impl Lowerer<'_> {
 /// covering both the modern and deprecated legacy spellings — land in
 /// `traced_variables`; non-literal targets flip
 /// `has_dynamic_variable_trace`. A variable trace written anywhere but as a
-/// command of one of those bodies is found by [`scan_written_traces`].
+/// command of one of those bodies is found by [`written_traces`].
 fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
     let top_level = module.top_level.clone();
     walk_for_trace(&top_level, module, registry, 0);
@@ -5337,63 +5336,7 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
     for body in &bodies {
         walk_for_trace(body, module, registry, 0);
     }
-    scan_written_traces(module, registry);
-}
-
-/// Record every variable trace the source spells, whatever runs it: `uplevel
-/// #0 [list trace add variable $n write cb]`, a script kept in a variable, a
-/// lambda, or `$k add variable $n write cb` under a computed head (#3294).
-///
-/// A trace outlives the call that installs it, so no call site can account
-/// for it. Reading a spelling that never runs only costs a rewrite.
-fn scan_written_traces(module: &mut Module, registry: &CommandRegistry) {
-    const LONGEST_INSTALLATION: usize = 5;
-    let tracers = registry.commands_with_subcommand_trait(Traits::ESTABLISHES_VARIABLE_TRACE);
-    let source = std::mem::take(&mut module.source);
-    let words: Vec<&str> = source
-        .lines()
-        .filter(|line| !line.trim_start().starts_with('#'))
-        .flat_map(|line| line.split(|c: char| c.is_whitespace() || c == ';'))
-        .filter(|word| !word.is_empty() && *word != "\\")
-        .collect();
-    for (index, word) in words.iter().enumerate() {
-        let following = &words[index + 1..];
-        let head = word
-            .trim_start_matches(['[', '{', '"', '('])
-            .trim_start_matches("::");
-        for tracer in &tracers {
-            let args = if head == tracer.name {
-                following
-            } else if following
-                .first()
-                .is_some_and(|kind| selects_a_trace_kind(tracer, word, kind))
-            {
-                &words[index..]
-            } else {
-                continue;
-            };
-            let args: Vec<String> = args
-                .iter()
-                .take(LONGEST_INSTALLATION)
-                .map(|word| word.trim_matches(['{', '}', '"']).to_owned())
-                .collect();
-            populate_variable_trace_facts(tracer.name, &args, module, registry);
-        }
-    }
-    module.source = source;
-}
-
-/// Whether `word kind` is a subcommand of `tracer` and one of the few words it
-/// takes first (`add variable`), which no other command is likely to spell.
-fn selects_a_trace_kind(tracer: &CommandSpec, word: &str, kind: &str) -> bool {
-    tracer.subcommands.iter().any(|sub| {
-        sub.name == word
-            && sub.closed_value_args.contains(&0)
-            && sub
-                .arg_values
-                .iter()
-                .any(|(index, values)| *index == 0 && values.iter().any(|v| v.value == kind))
-    })
+    written_traces::scan(module, registry);
 }
 
 /// Resolve a `trace add|remove` type word (`variable`/`command`/
