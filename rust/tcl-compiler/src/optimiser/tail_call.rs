@@ -2100,7 +2100,11 @@ mod tests {
 
     #[test]
     fn run_passes_dispatches_tail_call() {
-        let cu = CompilationUnit::build_for("proc ::f {} { f }", &registry(), false);
+        let cu = CompilationUnit::build_for(
+            "proc ::f {n} { if {$n} { return 1 }; f 1 }",
+            &registry(),
+            false,
+        );
         let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
         super::super::run_passes(&mut ctx, &cu, &[super::super::PassId::TailCall]);
         assert!(
