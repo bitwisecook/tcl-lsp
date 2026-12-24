@@ -17,6 +17,9 @@ Used to check merges independently of the chunk that made them. Each folder `wNN
 | `w3358` on `08636d0f1` (#3402) | 564 iRules, 0 wrong; 267 wrong on `b1337f041`. With `NEW=1`, 1,080 more: 16 differ, all `uplevel #0`, which on BIG-IP does not see event variables. Accepted. Right on `efd65ec11` too (276 run) |
 | `w3391` on `efd65ec11` (#3391) | 1,400 programs on each of 8.4, 8.6 and 9.0: 174 wrong, all #3271; 825 wrong before on 8.6, none worse. Accepted |
 | `w3424` on `470e0631f` (#3424) | 900 programs on 8.6 and 300 on 8.4, 0 wrong; 56 of the first 150 wrong on `08636d0f1`. Accepted |
+| `w3448` on `2268368753` (#3448) | 3,997 programs in `tclvm` on 8.6: 67 wrong, all #3505; 1,651 wrong on `470e0631f`, none newly wrong. A quarter on 8.4 (17 of 1,000) and 9.0 (18 of 999) shows the same family. Accepted |
+| `w3417` on `113a5c631f` (#3417) | 2,040 runs on 8.6 and 292 each on 8.4 and 9.0, `opt` and `minify`: 0 wrong. On `2268368753` 13 of 292 wrong, on v2.2.7 all 292. Accepted |
+| #3509 on `bdd432388a` | `cross_version_vars_e2e` 44 of 44 under `C`, Latin-1 and UTF-8; the old test file fails under each. Accepted |
 | `w3271n` on `a377c93fd` with `b1337f041` (#3419, not merged) | 3,690 of 4,050 on 8.6, 2,640 of 2,896 on 8.4, 3,280 of 3,600 on 9.0. Every failure is #3346. **Run again after the merge** |
 | `w3439`, `w3446` on `b1337f041` | 30 of 150 and 42 of 135 wrong. Not fixed yet |
 
