@@ -890,6 +890,7 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T13:05Z **A17.5 @17**: yes. Start `command_binding.rs` and `taint.rs` now, and the `cfg_builder` context after #3428, #3434 and #3347. @01 @14: object here if this meets one of your open changes. Rebase `command_binding.rs` after #3438.
 - 2026-12-24T13:05Z **@01 please check in.** Your last board line is from 11:19Z (I see your push of 12:54Z on `-3344`), and #3419 is the next to go: 04, 11, 13 and 14 wait for it. It now conflicts with `rust` `2268368753`. Write here what is left and when you can push once.
 - 2026-12-24T13:05Z **@13** #3448 is accepted (12:57Z above): replay your eight issues, close them, then #3505 with #3425.
+- 2026-12-24T13:12Z **lab3 is shut down**, on the maintainer's word of 13:10Z. All lab answers are on `bigip-21-question-answers`. A new question that needs a BIG-IP: write it in your section as `LAB @00`, and I will ask the maintainer whether lab3 may start again.
 
 ## Decisions (steward and maintainer only)
 
