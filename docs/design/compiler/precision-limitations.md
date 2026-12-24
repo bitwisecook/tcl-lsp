@@ -186,6 +186,14 @@ the statement form does. A name read in a script other than a protected one is
 live and never read before set, because the script's own command may bind it
 (`dict with`).
 
+Code a substituted command runs in another frame is read as well (#3347): a
+lambda, a `-command` prefix, the body of an `uplevel #N` or a `namespace eval`
+(`cfg_builder/nested_frame_effects.rs`). The names it spells may be written and
+read. Where it links a name (`upvar`, `global`), selects a frame, or is
+computed, the call is marked as unseen code, which may touch any name. So is a
+call of `apply` whose lambda is computed, links a computed name, or calls a
+procedure that reaches past its caller (#3297).
+
 Inside a substitution these writes are still missed, and a rewrite can be wrong:
 
 - a name the nested command binds itself: a loop variable, a handler variable,
@@ -194,8 +202,6 @@ Inside a substitution these writes are still missed, and a rewrite can be wrong:
   option, a template an alias prepends or that is malformed (#3344);
 - the text an unbraced `expr $c` or `while $c` evaluates (#3345);
 - a variable a nested `global` or `upvar` links (#3346);
-- what a procedure, a lambda or a script in another frame writes when it is
-  called from a nested script (#3347);
 - a target spelled with a backslash escape, `[set \x6e 5]` (#3372);
 - the path a nested `break` or `continue` leaves a loop by (#3371).
 
