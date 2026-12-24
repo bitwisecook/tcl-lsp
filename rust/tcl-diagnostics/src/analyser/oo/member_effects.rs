@@ -34,8 +34,6 @@ use tcl_registry::arg_role::ArgRole;
 use tcl_registry::definer::{
     DefinitionBodyGrammar, MemberEffect, MemberSpec, MemberVisibility, RelationSlot,
 };
-#[cfg(test)]
-use tcl_syntax::word_rules::WordValueRules;
 
 /// Apply a *retracting* member word (`deletemethod m`, `self renamemethod old
 /// new`, `private deletemethod m`) to `side`'s method table: remove every name
@@ -408,25 +406,6 @@ fn apply_oo_forward(
     }
 }
 
-#[cfg(test)]
-pub(in super::super) fn apply_oo_subcommand(
-    grammar: &DefinitionBodyGrammar,
-    texts: &[String],
-    argv: &[Token],
-    class_def: &mut ClassDef,
-) {
-    apply_oo_subcommand_in(
-        grammar,
-        texts,
-        argv,
-        class_def,
-        MemberDialect {
-            surface: None,
-            rules: WordValueRules::TCL,
-        },
-    );
-}
-
 /// Apply one registry member using the selected dialect's concrete layout.
 ///
 /// The statement's [`MemberRow`] decides everything: its effect says what the
@@ -669,29 +648,6 @@ pub(super) fn collect_property_accessor_bodies(
 ///
 /// Returns `None` when the argument count is too short (no body word) to match
 /// the member's shape.
-#[cfg(test)]
-pub(super) fn extract_method_def(
-    member: &MemberSpec,
-    args: &[String],
-    arg_tokens: &[Token],
-    kind: &str,
-    visibility: &str,
-    synthetic_name: &str,
-) -> Option<MethodDef> {
-    extract_method_def_in(
-        member,
-        args,
-        arg_tokens,
-        kind,
-        visibility,
-        synthetic_name,
-        MemberDialect {
-            surface: None,
-            rules: WordValueRules::TCL,
-        },
-    )
-}
-
 pub(in super::super) fn extract_method_def_in(
     member: &MemberSpec,
     args: &[String],
