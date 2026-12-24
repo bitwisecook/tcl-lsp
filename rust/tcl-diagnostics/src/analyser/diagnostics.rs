@@ -318,7 +318,11 @@ impl Analyser {
             realm: (!self.result.allows_retained_logical_declaration_advice())
                 .then(|| self.result.retained_command_realm_arc().cloned())
                 .flatten(),
-            shipped: helpers::ShippedCommands::of(registry, module.command_mutations()),
+            shipped: helpers::ShippedCommands::of(
+                registry,
+                module.command_mutations(),
+                &self.result,
+            ),
         }
     }
 }
@@ -958,7 +962,15 @@ impl Analyser {
             &global_aliases,
             self.undef_suppression_semantics(&context, Some(module)),
         );
-        let constrained = dataflow::ConstrainedScripts::of(function);
+        let constrained = dataflow::ConstrainedScripts::of(
+            function,
+            self,
+            helpers::ShippedCommands::of(
+                context.commands().facts(),
+                module.command_mutations(),
+                &self.result,
+            ),
+        );
         self.emit_read_before_set_diagnostics(
             function,
             Some(procedure),
@@ -1166,7 +1178,17 @@ impl Analyser {
         );
         let rbs_params: HashSet<&str> =
             ir_proc.map_or_default(|p| p.params.iter().map(String::as_str).collect());
-        let constrained = dataflow::ConstrainedScripts::of(function_unit);
+        let constrained = dataflow::ConstrainedScripts::of(
+            function_unit,
+            self,
+            module.and_then(|module| {
+                helpers::ShippedCommands::of(
+                    suppression_context.commands().facts(),
+                    module.command_mutations(),
+                    &self.result,
+                )
+            }),
+        );
         let read_before_set_ctx = dataflow::ReadBeforeSetCtx {
             initial_global,
             original_unit: None,

@@ -27,7 +27,9 @@
 use tcl_binding::existence_query::QueryReading;
 use tcl_lexer::{LexerConfig, Span, TokenType};
 use tcl_registry::clause_grammar::{ClauseTiming, LoopPhase};
+use tcl_registry::evaluation_context::ScriptFrame;
 use tcl_registry::facts::FactView as Registry;
+use tcl_registry::hover::ScriptTiming;
 use tcl_registry::{ArgRole, Traits};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
@@ -101,6 +103,19 @@ fn collect_unset_names(
     }
 }
 
+/// The variables and elements `text` substitutes, as it spells them.
+pub(super) fn spelled_names(text: &str, config: LexerConfig) -> Vec<String> {
+    text.match_indices('$')
+        .filter_map(|(at, _)| {
+            let reference = tcl_lexer::scan_var_ref(text.as_bytes(), at, config)
+                .ok()
+                .flatten()?;
+            let name = std::str::from_utf8(reference.name).ok()?;
+            Some(name.to_owned())
+        })
+        .collect()
+}
+
 /// What one variable's text says of it so far.
 pub(super) struct SpelledReads<'a> {
     base: &'a str,
@@ -128,8 +143,13 @@ impl<'a> SpelledReads<'a> {
     }
 
     /// The first read of the value in `script`, at `at`, while it is not set.
-    pub(super) fn first_unset(mut self, script: &str, at: u32) -> Option<Span> {
+    pub(super) fn first_unset(&mut self, script: &str, at: u32) -> Option<Span> {
         self.in_script(script, at, 0)
+    }
+
+    /// Runs what `word` substitutes, for what it leaves set.
+    pub(super) fn follow(&mut self, word: &str, at: u32) {
+        self.in_word(word, at, 0);
     }
 
     fn in_script(&mut self, script: &str, at: u32, depth: u32) -> Option<Span> {
@@ -177,9 +197,7 @@ impl<'a> SpelledReads<'a> {
             .into_iter()
             .filter_map(|index| words.get(index))
             .any(|names| names.split_whitespace().any(|name| name == self.base));
-        let scripts = self
-            .registry
-            .arg_indices_for_role(head, &words, ArgRole::Body);
+        let scripts = self.scripts_in_frame(head, &words);
         let expressions = self
             .registry
             .arg_indices_for_role(head, &words, ArgRole::Expr);
@@ -266,6 +284,28 @@ impl<'a> SpelledReads<'a> {
         }
         self.bound |= loops_over && passes;
         self.names(command, &words, script, at)
+    }
+
+    /// The script words the call runs where it is, before it returns.
+    fn scripts_in_frame(&self, head: &str, words: &[&str]) -> Vec<usize> {
+        let mut scripts = self
+            .registry
+            .arg_indices_for_role(head, words, ArgRole::Body);
+        if !scripts.is_empty()
+            && let Some(invocation) =
+                self.registry
+                    .resolve_invocation(head, words, self.registry.own_surface_query())
+        {
+            scripts.retain(|&index| {
+                invocation
+                    .script_argument_context(index)
+                    .is_none_or(|context| {
+                        context.frame == ScriptFrame::Relative(0)
+                            && context.timing == ScriptTiming::SameInvocation
+                    })
+            });
+        }
+        scripts
     }
 
     /// What the call does with the words that name the variable.

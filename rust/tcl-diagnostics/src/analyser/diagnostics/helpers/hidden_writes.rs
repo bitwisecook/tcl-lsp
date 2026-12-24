@@ -100,7 +100,7 @@ fn spells_only_known_commands(
     };
     let registry = semantics.context.commands().facts();
     let mutations = module.command_mutations();
-    let Some(shipped) = ShippedCommands::of(registry, mutations) else {
+    let Some(shipped) = ShippedCommands::of(registry, mutations, semantics.analysis) else {
         return false;
     };
     let known = |head: &str| {
@@ -117,9 +117,15 @@ fn spells_only_known_commands(
 /// The commands the registry ships that nothing in the module moves, by the
 /// name a call spells. For advice only, where the source walk lost what a
 /// call resolves to.
+#[derive(Clone)]
 pub(in super::super) struct ShippedCommands<'a> {
     registry: tcl_registry::facts::FactView<'a>,
+    mutations: &'a tcl_binding::command_binding::ModuleCommandMutations,
     moved: &'a HashSet<String>,
+    /// The package commands the module declares a procedure over.
+    replaced: HashSet<String>,
+    /// Each namespace the module imports from, with the pattern.
+    imports: Vec<(String, String)>,
 }
 
 impl<'a> ShippedCommands<'a> {
@@ -127,17 +133,58 @@ impl<'a> ShippedCommands<'a> {
     pub(in super::super) fn of(
         registry: tcl_registry::facts::FactView<'a>,
         mutations: &'a tcl_binding::command_binding::ModuleCommandMutations,
+        analysis: &crate::analyser::AnalysisResult,
     ) -> Option<Self> {
         let moved = mutations.nameable_rebound_builtins()?;
-        Some(Self { registry, moved })
+        let replaced = moved
+            .iter()
+            .filter(|name| analysis.all_procs.contains_key(name.as_str()))
+            .cloned()
+            .collect();
+        let imports = analysis
+            .namespace_imports
+            .iter()
+            .filter_map(|import| import.source.as_ref())
+            .map(|source| (source.namespace.clone(), source.tail_pattern.clone()))
+            .collect();
+        Some(Self {
+            registry,
+            mutations,
+            moved,
+            replaced,
+            imports,
+        })
     }
 
     pub(in super::super) fn contains(&self, head: &str) -> bool {
+        self.spec(head).is_some()
+    }
+
+    pub(in super::super) fn spec(
+        &self,
+        head: &str,
+    ) -> Option<&'static tcl_registry::spec::CommandSpec> {
+        self.unmoved(head).or_else(|| {
+            self.imports.iter().find_map(|(namespace, pattern)| {
+                (!head.contains("::") && (pattern == "*" || pattern == head))
+                    .then(|| self.unmoved(&tcl_syntax::naming::qualify(namespace, head)))
+                    .flatten()
+            })
+        })
+    }
+
+    fn unmoved(&self, head: &str) -> Option<&'static tcl_registry::spec::CommandSpec> {
         let written = head.trim_start_matches("::");
-        self.registry.get(written).is_some()
-            && !self
-                .moved
-                .contains(&tcl_syntax::naming::normalise_qualified_name(written))
+        let name = tcl_syntax::naming::normalise_qualified_name(written);
+        self.registry.get(written).filter(|spec| {
+            // Loading a package binds its commands, which moves none of them.
+            let loaded = || {
+                spec.required_package.is_some()
+                    && self.mutations.observed_proc_binding(&name)
+                    && !self.replaced.contains(&name)
+            };
+            !self.moved.contains(&name) || loaded()
+        })
     }
 }
 

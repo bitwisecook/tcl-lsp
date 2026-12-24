@@ -34,6 +34,7 @@ mod constraint_guards;
 mod dead_stores;
 mod declared_reads;
 mod no_match_outputs;
+mod opaque_lifecycles;
 mod read_before_set;
 mod return_reads;
 mod signed_scans;
@@ -98,7 +99,7 @@ pub(super) struct ReadBeforeSetCtx<'a> {
     pub extra_known_defined: &'a HashSet<String>,
     pub cell_facts: &'a super::helpers::DiagnosticCellFacts,
     pub supp: &'a UndefSuppression,
-    pub constrained: &'a ConstrainedScripts,
+    pub constrained: &'a ConstrainedScripts<'a>,
 }
 
 impl ReadBeforeSetCtx<'_> {
@@ -133,7 +134,7 @@ pub(super) struct ReturnUndefCtx<'a> {
     pub defined_vars: &'a HashSet<String>,
     pub considered: &'a HashSet<tcl_binding::command_binding::cfg::BlockId>,
     pub supp: &'a UndefSuppression,
-    pub constrained: &'a ConstrainedScripts,
+    pub constrained: &'a ConstrainedScripts<'a>,
 }
 
 impl ReturnUndefCtx<'_> {

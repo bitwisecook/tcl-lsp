@@ -48,7 +48,7 @@ use tcl_syntax::naming::{
 };
 use tcl_syntax::word_rules::WordValueRules;
 
-use super::super::helpers::bound_atoms;
+use super::super::helpers::{ShippedCommands, bound_atoms};
 use crate::analyser::Analyser;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -332,16 +332,31 @@ pub(super) struct ReadFrame<'a> {
 }
 
 /// The scripts of one function that run only where a constraint is met.
-#[derive(Default)]
-pub(in crate::analyser::diagnostics) struct ConstrainedScripts {
+pub(in crate::analyser::diagnostics) struct ConstrainedScripts<'a> {
     /// Each script's extent with the constraint's word.
     scripts: Vec<(Span, Span)>,
     cache: GuardCache,
+    pub(super) shipped: Option<ShippedCommands<'a>>,
 }
 
-impl ConstrainedScripts {
-    pub(in crate::analyser::diagnostics) fn of(fu: &tcl_unit::api::FunctionUnit) -> Self {
+impl<'a> ConstrainedScripts<'a> {
+    pub(in crate::analyser::diagnostics) fn of(
+        fu: &tcl_unit::api::FunctionUnit,
+        analyser: &Analyser,
+        shipped: Option<ShippedCommands<'a>>,
+    ) -> Self {
         let mut scripts = Vec::new();
+        let registry = analyser.profile_registry();
+        for call in super::opaque_lifecycles::OpaqueLifecycle::all(
+            fu,
+            analyser,
+            registry.facts(),
+            shipped.as_ref(),
+        ) {
+            if let Some(guard) = call.constraint {
+                scripts.extend(call.scripts.into_iter().map(|script| (script, guard)));
+            }
+        }
         for statement in fu.cfg.blocks.values().flat_map(|block| &block.statements) {
             let Some(region) = statement.tokens().and_then(CommandTokens::evaluated_body) else {
                 continue;
@@ -363,6 +378,7 @@ impl ConstrainedScripts {
         Self {
             scripts,
             cache: GuardCache::default(),
+            shipped,
         }
     }
 
@@ -386,7 +402,7 @@ impl ConstrainedScripts {
             return false;
         }
         let registry = analyser.profile_registry();
-        let guards = Guards::new(analyser, registry.facts(), &self.cache, frame);
+        let guards = Guards::new(analyser, registry.facts(), self, frame);
         constraints.any(|guard| guards.may_rest_on(guard, name))
     }
 }
@@ -396,6 +412,7 @@ pub(super) struct Guards<'a> {
     analyser: &'a Analyser,
     registry: Registry<'a>,
     cache: &'a GuardCache,
+    shipped: Option<&'a ShippedCommands<'a>>,
     /// The function whose reads are asked about.
     frame: ReadFrame<'a>,
 }
@@ -408,13 +425,14 @@ impl<'a> Guards<'a> {
     pub(super) fn new(
         analyser: &'a Analyser,
         registry: Registry<'a>,
-        cache: &'a GuardCache,
+        scripts: &'a ConstrainedScripts<'a>,
         frame: ReadFrame<'a>,
     ) -> Self {
         Self {
             analyser,
             registry,
-            cache,
+            cache: &scripts.cache,
+            shipped: scripts.shipped.as_ref(),
             frame,
         }
     }
@@ -2051,7 +2069,7 @@ impl<'a> Guards<'a> {
         match self.analyser.head_identities.binding_at(head, at) {
             RealmBindingFact::Unchanged => self.registry.get(head),
             RealmBindingFact::Command(target) => self.registry.get(target),
-            RealmBindingFact::Rebound => None,
+            RealmBindingFact::Rebound => self.shipped?.spec(head),
         }
     }
 
@@ -2936,7 +2954,7 @@ fn unbraced(text: &str) -> &str {
 }
 
 /// `name` without its element index.
-fn base(name: &str) -> &str {
+pub(super) fn base(name: &str) -> &str {
     tcl_lexer::variable_names::split_element_ref(name).map_or(name, |(array, _)| array)
 }
 

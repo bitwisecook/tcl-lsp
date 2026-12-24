@@ -847,6 +847,49 @@ pub fn authored_name_writes_in(
     }
 }
 
+/// Whether every command `stmt` runs by substituting, as its words spell
+/// them, is one the registry ships. [`authored_name_writes_in`] then reads
+/// what they compute, where no retained lookup covers them.
+#[must_use]
+pub fn substitutes_only_shipped_commands(
+    stmt: &Statement,
+    registry: FactView<'_>,
+    config: LexerConfig,
+) -> bool {
+    stmt.tokens().is_some_and(|tokens| {
+        tokens
+            .argv_texts
+            .iter()
+            .all(|word| spells_only_shipped_commands(word, registry, config, 0))
+    })
+}
+
+fn spells_only_shipped_commands(
+    word: &str,
+    registry: FactView<'_>,
+    config: LexerConfig,
+    depth: u32,
+) -> bool {
+    if tcl_source::limits::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        return false;
+    }
+    crate::var_refs::command_subst_texts_with_config(word, config)
+        .iter()
+        .flat_map(|script| {
+            tcl_source::segment::segment_commands_with_offset_and_config(script, 0, config)
+        })
+        .all(|command| {
+            command
+                .texts
+                .first()
+                .is_none_or(|head| registry.get(head.trim_start_matches("::")).is_some())
+                && command
+                    .texts
+                    .iter()
+                    .all(|word| spells_only_shipped_commands(word, registry, config, depth + 1))
+        })
+}
+
 /// Computed-name facts for an explicitly standalone statement scan.
 /// Source-producing consumers use [`statement_barrier_for_cfg`].
 #[must_use]

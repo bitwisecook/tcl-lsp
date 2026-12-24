@@ -180,7 +180,12 @@ impl CfgBuilder<'_> {
         if embedded.opaque {
             raised = raised.union(tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
         }
-        let mut authored_writes = embedded.opaque;
+        let mut authored_writes = embedded.opaque
+            && !tcl_binding::dynamic_names::substitutes_only_shipped_commands(
+                stmt,
+                self.registry,
+                self.config,
+            );
         let direct = self.direct_upvar_effects(stmt);
         let embedded = self.upvar_effects_from_commands(
             &embedded.commands,

@@ -85,7 +85,7 @@ struct W210DeclarationReads<'a> {
     advice: Option<&'a tcl_binding::script_binds::AuthoredProcedureReadAdvice>,
     statics: Option<&'a StaticReadUseScope<'a>>,
     pub(super) scope_aliases: &'a HashSet<String>,
-    constrained: &'a super::ConstrainedScripts,
+    constrained: &'a super::ConstrainedScripts<'a>,
     frame: super::constraint_guards::ReadFrame<'a>,
 }
 
@@ -209,6 +209,13 @@ impl Analyser {
         );
 
         self.collect_opaque_loop_unset_reads(fu, &mut w210_min);
+        self.collect_opaque_lifecycle_reads(
+            fu,
+            ir_proc.map_or(&[], |procedure| &procedure.params),
+            ctx,
+            &exists_guards,
+            &mut w210_min,
+        );
 
         let potential = declaration_advice.as_ref().and_then(|declaration| {
             rbs_read_option(
