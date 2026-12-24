@@ -37,7 +37,7 @@ use crate::analyser::state::Analyser;
 use crate::cfg::BlockId;
 use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
-use crate::expr_ast::ExprNode;
+use crate::expr_ast::{ExprNode, UnaryOp};
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
 use crate::naming::{bareword_resolution_candidates, qualify};
 use crate::realm::HeadVerdict;
@@ -192,10 +192,23 @@ struct Condition {
     /// Its value where it is first read, under the literals known there.
     first: Option<bool>,
     edges: EdgeFacts,
-    truthy_outputs: Option<TruthyOutputs>,
+    /// The facts where it holds, and where it does not.
+    split: Option<[Option<Facts>; 2]>,
 }
 
-/// The names a condition's command binds when its result is truthy.
+/// Where the paths through an expression meet.
+#[derive(Default)]
+struct ExpressionPaths<'e> {
+    ternaries: Vec<(Option<Facts>, Option<Facts>)>,
+    /// The facts where each open `&&` or `||` skips its right side.
+    skipped: Vec<Option<Facts>>,
+    /// The last `&&` or `||` read, with the facts where it holds and where not.
+    split: Option<(&'e ExprNode, [Option<Facts>; 2])>,
+    /// The end of the script of the last operand, where that is a `catch`.
+    caught: Option<Facts>,
+}
+
+/// The names a command of a condition binds when the condition holds.
 struct TruthyOutputs {
     names: Vec<String>,
     /// `Bound` where the builtin is proven to run untraced, `Pending` where
@@ -228,6 +241,9 @@ struct Reads<'a> {
     guard: Option<Span>,
     /// [`Facts::root`].
     root: bool,
+    /// The facts at the end of the last `catch` script, where it completed, and
+    /// the depth of that `catch`.
+    caught: Option<(u32, Facts)>,
 }
 
 #[derive(Clone, Copy)]
@@ -640,13 +656,10 @@ impl Reads<'_> {
             },
             config,
         );
-        let mut branches = Vec::new();
+        let mut paths = ExpressionPaths::default();
         crate::var_refs::visit_expression_paths_before_error(expr, policy, &mut |step| {
             match step {
-                ExpressionStep::Operand {
-                    node, conditional, ..
-                } => {
-                    let bypass = conditional.then(|| flow.normal.clone()).flatten();
+                ExpressionStep::Operand { node, .. } => {
                     match node {
                         ExprNode::Var { text, start, .. } => {
                             let name = tcl_syntax::naming::element_var_name_for_style(
@@ -658,7 +671,12 @@ impl Reads<'_> {
                             }
                         }
                         ExprNode::Command { text, start, .. } => {
+                            self.caught = None;
                             self.substitution(text, base + start, flow, depth);
+                            let caught = self.caught.take();
+                            paths.caught = caught
+                                .filter(|&(at, _)| at == depth + 1)
+                                .map(|(_, facts)| facts);
                         }
                         ExprNode::String { text, start, .. } => {
                             if let Some(text) = tcl_syntax::expr::ast::quoted_string_body(text) {
@@ -667,34 +685,114 @@ impl Reads<'_> {
                         }
                         _ => {}
                     }
-                    self.join(&mut flow.normal, bypass);
                     return flow.normal.is_none();
                 }
-                ExpressionStep::Fork => branches.push((flow.normal.clone(), None)),
-                ExpressionStep::Alternate { completes } => {
-                    if let Some((incoming, on_true)) = branches.last_mut() {
-                        let outgoing = std::mem::replace(&mut flow.normal, incoming.clone());
-                        *on_true = completes.then_some(outgoing).flatten();
-                    }
-                }
-                ExpressionStep::Merge { completes } => {
-                    if let Some((_, on_true)) = branches.pop() {
-                        if !completes {
-                            flow.normal = None;
-                        }
-                        self.join(&mut flow.normal, on_true);
-                    }
-                }
-                ExpressionStep::MathCall { .. } => {}
+                step => self.meet(step, &mut paths, (base, reading), flow),
             }
             false
         });
+        let split = self.split(expr, &mut paths, (base, reading), flow);
         Condition {
             truth: constant_condition(expr, policy),
             first: self.first_truth(expr, policy, flow.normal.as_ref()),
             edges: local_predicate_edges(expr, reading, flow.normal.as_ref()),
-            truthy_outputs: self.truthy_outputs(expr, base, flow),
+            split: Some(split),
         }
+    }
+
+    /// Follow one step at which the paths through an expression part or meet.
+    fn meet<'e>(
+        &self,
+        step: crate::var_refs::ExpressionStep<'e>,
+        paths: &mut ExpressionPaths<'e>,
+        reading: (u32, ConditionReading<'_>),
+        flow: &mut Flow,
+    ) {
+        use crate::var_refs::ExpressionStep;
+        match step {
+            ExpressionStep::Fork { condition } => {
+                let [holds, fails] = self.split(condition, paths, reading, flow);
+                paths.ternaries.push((fails, None));
+                flow.normal = holds;
+            }
+            ExpressionStep::Alternate { completes } => {
+                if let Some((incoming, on_true)) = paths.ternaries.last_mut() {
+                    let outgoing = std::mem::replace(&mut flow.normal, incoming.clone());
+                    *on_true = completes.then_some(outgoing).flatten();
+                }
+            }
+            ExpressionStep::Merge { completes } => {
+                if let Some((_, on_true)) = paths.ternaries.pop() {
+                    if !completes {
+                        flow.normal = None;
+                    }
+                    self.join(&mut flow.normal, on_true);
+                }
+            }
+            ExpressionStep::Rhs { left, required } => {
+                let [holds, fails] = self.split(left, paths, reading, flow);
+                let (runs, skips) = if required {
+                    (holds, fails)
+                } else {
+                    (fails, holds)
+                };
+                paths.skipped.push(skips);
+                flow.normal = runs;
+            }
+            ExpressionStep::ShortCircuit {
+                node,
+                right,
+                required,
+            } => {
+                let [mut holds, mut fails] = self.split(right, paths, reading, flow);
+                let skips = paths.skipped.pop().flatten();
+                self.join(&mut flow.normal, skips.clone());
+                self.join(if required { &mut fails } else { &mut holds }, skips);
+                paths.split = Some((node, [holds, fails]));
+            }
+            ExpressionStep::Operand { .. } | ExpressionStep::MathCall { .. } => {}
+        }
+    }
+
+    /// The facts where `node`, which has just been read, holds and where not.
+    fn split(
+        &self,
+        node: &ExprNode,
+        paths: &mut ExpressionPaths<'_>,
+        (base, reading): (u32, ConditionReading<'_>),
+        flow: &Flow,
+    ) -> [Option<Facts>; 2] {
+        let (mut inner, mut negated) = (node, false);
+        while let ExprNode::Unary {
+            op: UnaryOp::Not | UnaryOp::WordNot,
+            operand,
+        } = inner
+        {
+            (inner, negated) = (operand, !negated);
+        }
+        let mut halves = match paths.split.take() {
+            Some((split, halves)) if std::ptr::eq(split, inner) => halves,
+            _ => {
+                let mut halves = [flow.normal.clone(), flow.normal.clone()];
+                let edges = local_predicate_edges(inner, reading, flow.normal.as_ref());
+                self.refine_existence(&mut halves[0], &edges.on_true);
+                self.refine_existence(&mut halves[1], &edges.on_false);
+                for (half, truth) in halves.iter_mut().zip([true, false]) {
+                    if let Some((command, count)) = truthy_command(inner, truth) {
+                        let outputs = self.truthy_outputs(command, count, base, half.as_ref());
+                        self.refine_outputs(half, outputs.as_ref());
+                    }
+                }
+                if let (Some(caught), Some(half)) = (&paths.caught, zero_half(inner)) {
+                    self.refine_caught(&mut halves[half], caught);
+                }
+                halves
+            }
+        };
+        if negated {
+            halves.reverse();
+        }
+        halves
     }
 
     fn first_truth(
@@ -726,11 +824,19 @@ impl Reads<'_> {
         eval_tcl_expr_with_policy(expr, &env, policy).map(|value| value.is_truthy())
     }
 
-    fn truthy_outputs(&self, expr: &ExprNode, base: u32, flow: &Flow) -> Option<TruthyOutputs> {
+    /// What `expr`, a command whose result is true, or a count of at least
+    /// `count`, has written.
+    fn truthy_outputs(
+        &self,
+        expr: &ExprNode,
+        count: Option<usize>,
+        base: u32,
+        facts: Option<&Facts>,
+    ) -> Option<TruthyOutputs> {
         let ExprNode::Command { text, start, .. } = expr else {
             return None;
         };
-        let facts = flow.normal.as_ref()?;
+        let facts = facts?;
         if facts.opaque {
             return None;
         }
@@ -769,18 +875,22 @@ impl Reads<'_> {
             .registry
             .resolve_structured_invocation(words, self.registry.own_surface_query());
         let call = resolution.resolved()?;
-        if !call
+        let written = if call
             .semantics
             .value
-            .semantics()?
-            .truthy_result_writes_outputs()
+            .semantics()
+            .is_some_and(|semantics| semantics.truthy_result_writes_outputs())
         {
-            return None;
-        }
+            usize::MAX
+        } else {
+            let traits = call.semantics.traits;
+            count.filter(|_| traits.contains(Traits::CONDITIONAL_VARIABLE_WRITE))?
+        };
         let names = call
             .arg_roles()?
             .into_iter()
             .filter(|&(_, role)| role == ArgRole::VarWrite)
+            .take(written)
             .filter_map(|(index, _)| words.arguments().literal_at(index))
             .filter(|name| {
                 tcl_syntax::naming::is_bare_var_name(name)
@@ -796,9 +906,26 @@ impl Reads<'_> {
         Some(TruthyOutputs { names, fact })
     }
 
-    fn refine_true(&self, path: &mut Option<Facts>, condition: &Condition) {
-        self.refine_existence(path, &condition.edges.on_true);
-        if let (Some(facts), Some(outputs)) = (path, &condition.truthy_outputs) {
+    /// Take what the end of a `catch` script binds, for the path on which the
+    /// script completed.
+    fn refine_caught(&self, path: &mut Option<Facts>, caught: &Facts) {
+        let Some(facts) = path else { return };
+        for (name, &fact) in &caught.places {
+            if matches!(fact, Existence::Bound(_)) && self.at(facts, name) == Existence::MayBound {
+                facts.write(name.clone(), fact);
+            }
+        }
+    }
+
+    /// Narrow `path` to where `condition`, just read there, is `truth`.
+    fn assume(path: &mut Option<Facts>, condition: &Condition, truth: bool) {
+        if let (Some(_), Some(split)) = (&path, &condition.split) {
+            path.clone_from(&split[usize::from(!truth)]);
+        }
+    }
+
+    fn refine_outputs(&self, path: &mut Option<Facts>, outputs: Option<&TruthyOutputs>) {
+        if let (Some(facts), Some(outputs)) = (path, outputs) {
             for name in &outputs.names {
                 if outputs.fact != Existence::Pending
                     || matches!(
@@ -1185,11 +1312,11 @@ impl Reads<'_> {
                 break;
             };
             if clause.timing == ClauseTiming::PerIteration {
-                self.refine_true(&mut body.normal, &loop_condition);
+                Self::assume(&mut body.normal, &loop_condition, true);
                 self.bind_loop_names(call, &mut body);
             } else if clause.timing == ClauseTiming::Selected {
-                self.refine_true(&mut body.normal, &condition);
-                self.refine_existence(&mut flow.normal, &condition.edges.on_false);
+                Self::assume(&mut body.normal, &condition, true);
+                Self::assume(&mut flow.normal, &condition, false);
                 self.bind_name_lists(call, clause.operands(ArgRole::LoopVarList), &mut body, true);
             }
             self.script_word(word, base, &mut body, depth);
@@ -1214,6 +1341,11 @@ impl Reads<'_> {
             }
             match clause.timing {
                 ClauseTiming::Protected => {
+                    if call.semantics.lowering_hook
+                        == Some(tcl_registry::hooks::LoweringHookId::Catch)
+                    {
+                        self.caught = body.normal.clone().map(|facts| (depth, facts));
+                    }
                     self.observe_completion(&mut body);
                     flow.normal = body.normal;
                 }
@@ -1995,6 +2127,50 @@ fn local_predicate_edges(
     edges
 }
 
+/// The command whose result is true wherever `expr` is `truth`, with the count
+/// it is at least where `expr` compares it with one.
+fn truthy_command(expr: &ExprNode, truth: bool) -> Option<(&ExprNode, Option<usize>)> {
+    use crate::expr_ast::BinOp;
+    let (op, left, right) = match expr {
+        ExprNode::Command { .. } => return truth.then_some((expr, None)),
+        ExprNode::Binary { op, left, right } => (op, left, right),
+        _ => return None,
+    };
+    let (ExprNode::Command { .. }, ExprNode::Literal { text, .. }) = (&**left, &**right) else {
+        return None;
+    };
+    let value: i64 = text.trim().parse().ok()?;
+    let least = match (op, truth) {
+        (BinOp::Eq | BinOp::Ge, true) | (BinOp::Ne | BinOp::Lt, false) => value,
+        (BinOp::Gt, true) | (BinOp::Le, false) => value.checked_add(1)?,
+        (BinOp::Ne, true) | (BinOp::Eq, false) if value == 0 => return Some((left, None)),
+        _ => return None,
+    };
+    let count = usize::try_from(least).ok().filter(|&count| count > 0)?;
+    Some((left, Some(count)))
+}
+
+/// Which half of `expr` ([`Condition::split`]) a command it tests returns 0 in.
+fn zero_half(expr: &ExprNode) -> Option<usize> {
+    use crate::expr_ast::BinOp;
+    match expr {
+        ExprNode::Command { .. } => Some(1),
+        ExprNode::Binary { op, left, right } => match (op, &**left, &**right) {
+            (op, ExprNode::Command { .. }, ExprNode::Literal { text, .. })
+                if text.trim() == "0" =>
+            {
+                match op {
+                    BinOp::Eq => Some(0),
+                    BinOp::Ne => Some(1),
+                    _ => None,
+                }
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// Where each command substitution of `expr` starts.
 fn bracket_offsets(expr: &ExprNode) -> Vec<u32> {
     let brackets = brackets(expr).into_iter();
@@ -2009,11 +2185,22 @@ fn bracket_lengths(expr: &ExprNode) -> usize {
 
 /// The command substitutions of `expr`, each with where it starts.
 fn brackets(expr: &ExprNode) -> Vec<(u32, &str)> {
-    let mut offsets = Vec::new();
+    subexpressions(expr)
+        .into_iter()
+        .filter_map(|node| match node {
+            ExprNode::Command { start, text, .. } => Some((*start, text.as_str())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `expr` and every expression in it.
+fn subexpressions(expr: &ExprNode) -> Vec<&ExprNode> {
+    let mut found = Vec::new();
     let mut pending = vec![expr];
     while let Some(node) = pending.pop() {
+        found.push(node);
         match node {
-            ExprNode::Command { start, text, .. } => offsets.push((*start, text.as_str())),
             ExprNode::Unary { operand, .. } => pending.push(operand),
             ExprNode::Binary { left, right, .. } => pending.extend([&**left, &**right]),
             ExprNode::Ternary {
@@ -2025,7 +2212,7 @@ fn brackets(expr: &ExprNode) -> Vec<(u32, &str)> {
             _ => {}
         }
     }
-    offsets
+    found
 }
 
 /// The arrays whose elements `call` writes, where every name it writes and
@@ -2704,6 +2891,7 @@ pub(super) fn collect(
             guards: &guards,
             guard: None,
             root: fu.cfg.root_frame,
+            caught: None,
         };
         if let Some(flow) = call.replay(&mut reads, base) {
             keep_first(first, ordered);

@@ -594,12 +594,25 @@ pub(crate) enum ExpressionStep<'a> {
         arity: usize,
         conditional: bool,
     },
-    Fork,
+    Fork {
+        condition: &'a ExprNode,
+    },
     Alternate {
         completes: bool,
     },
     Merge {
         completes: bool,
+    },
+    /// The right side of `&&` or `||`, which runs where `left` is `required`.
+    Rhs {
+        left: &'a ExprNode,
+        required: bool,
+    },
+    /// `node`, whose right side has run on some path.
+    ShortCircuit {
+        node: &'a ExprNode,
+        right: &'a ExprNode,
+        required: bool,
     },
 }
 
@@ -678,12 +691,24 @@ impl ExpressionWalk<'_> {
                 {
                     return Truth(decision);
                 }
+                let skipped = required
+                    .filter(|_| self.stop_at_error && decision.is_none())
+                    .inspect(|&required| {
+                        visit(ExpressionStep::Rhs { left, required });
+                    });
                 let right_outcome = descend(
                     right,
                     self.bound_after(left, bound, required),
                     conditional || (required.is_some() && decision.is_none()),
                     visit,
                 );
+                if let Some(required) = skipped {
+                    visit(ExpressionStep::ShortCircuit {
+                        node,
+                        right,
+                        required,
+                    });
+                }
                 if !self.stop_at_error {
                     return Unknown;
                 }
@@ -770,7 +795,7 @@ impl ExpressionWalk<'_> {
         let decision = self.condition_truth(condition_outcome, condition);
         let branches = self.stop_at_error && decision.is_none();
         if branches {
-            visit(ExpressionStep::Fork);
+            visit(ExpressionStep::Fork { condition });
         }
         let mut result = NoValue;
         for (outcome, arm) in [(true, true_branch), (false, false_branch)] {

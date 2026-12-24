@@ -3650,3 +3650,155 @@ fn w210_only_a_completed_try_reaches_the_code_after_finally_3535() {
         }
     }
 }
+
+/// #3126, #3152: words run left to right, so a read ahead of the write beside
+/// it is of an unset variable.
+#[test]
+fn w210_a_read_ahead_of_the_write_beside_it_is_reported_3126() {
+    for (body, reported) in [
+        ("expr {$x + [set x 1]}", true),
+        ("expr {[set x 1] + $x}", false),
+        ("set y [expr {$x + [set x 1]}]", true),
+        ("set y [set x 1]$x", false),
+        ("set y $x[set x 1]", true),
+        ("while {$x && [set x 1]} {}", true),
+        ("while {[set x 0] || $x} {}", false),
+        ("if {$x && [set x 1]} {}", true),
+        ("if {[set x 1] && $x} {}", false),
+        (
+            "if {[clock seconds]} {} elseif {$x ? [set x 1] : 2} {}",
+            true,
+        ),
+        ("foreach v [list $x [set x 1]] {}", true),
+        ("foreach v [list [set x 1] $x] {}", false),
+        ("switch $x[set x 1] {a {}}", true),
+        ("puts [list $x [gets stdin x]]", true),
+        ("puts [list [gets stdin x] $x]", false),
+        ("puts [list $x [regexp a a x]]", true),
+        ("puts [list $x [lassign 1 x]]", true),
+        ("puts [list $x [catch {} x]]", true),
+        ("puts [list [catch {} x] $x]", false),
+        ("foreach i {1 2} {puts [incr a($x)]; set x 1}", true),
+        ("foreach i {1 2} {puts [append a($x) 1]; set x 1}", true),
+        ("set k a; puts [list [incr c($k)] $x]", true),
+        ("set k a; puts [list [incr c($k)] $k $c(a)]", false),
+    ] {
+        let source = format!("proc p {{}} {{{body}}}\np\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
+    }
+}
+
+/// #3143: an array a script starts holds only the elements it gave it.
+#[test]
+fn w210_an_array_a_test_body_starts_has_no_other_element_3143() {
+    for (body, reported) in [
+        ("regexp {a} a m(1); puts $m(2)", true),
+        ("regexp {a} a m(1); puts $m(1)", false),
+        ("regexp {a} a m(1); set k 2; set m($k) 1; puts $m(2)", false),
+        ("array set m {2 b}; regexp {a} a m(1); puts $m(2)", false),
+    ] {
+        let source = format!(
+            "package require tcltest\nnamespace import ::tcltest::*\ntest t1 {{d}} -body {{{body}}}\n"
+        );
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
+    }
+}
+
+/// #3270: a helper that takes a list of names sets those and no other.
+#[test]
+fn w210_a_helper_given_a_list_of_names_sets_those_3270() {
+    let helper = "proc h {l} {foreach n $l {upvar 1 $n v; set v 1}}\n";
+    for (body, reported) in [
+        ("h {a b}; puts $a$b", false),
+        ("h {a b}; puts $c", true),
+        ("h $l; puts $c", false),
+    ] {
+        let source = format!("{helper}proc q {{l}} {{{body}}}\nq {{a b}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
+    }
+}
+
+/// #3279, #3280, #3470: a caught script sets nothing past where it certainly
+/// leaves.
+#[test]
+fn w210_a_caught_script_that_leaves_first_sets_nothing_3279() {
+    let helpers = "proc bad {} {error no}\n\
+                   proc h n {upvar 1 $n v; set v 1}\n\
+                   proc late n {bad; upvar 1 $n v; set v 1}\n\
+                   proc early n {upvar 1 $n v; set v 1; bad}\n";
+    for (script, reported) in [
+        ("while {1} {foreach i {1} {return}}; h a", true),
+        ("while {1} {foreach i {1} {break}; break}; h a", false),
+        ("try {while {1} {return}} on error {} {}; h a", true),
+        ("for {return} {1} {} {h a; break}", true),
+        (
+            "try {h a; error x} on error {} {return} finally {unset a}",
+            true,
+        ),
+        ("try {error x} on error {} {return} finally {h a}", false),
+        ("late a", true),
+        ("early a", false),
+        ("h a [error x]", true),
+        ("h a", false),
+    ] {
+        for run in [
+            format!("catch {{{script}}}\nputs $a\n"),
+            format!("proc p {{}} {{\ncatch {{{script}}}\nputs $a\n}}\np\n"),
+        ] {
+            let source = format!("{helpers}{run}");
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
+        }
+    }
+}
+
+/// #3541: a script a computed command is given may set the name in a `switch`
+/// arm.
+#[test]
+fn w210_a_switch_arm_of_a_given_script_binds_3541() {
+    for (script, reported) in [
+        (
+            "switch -- $n {a {set v 1} default {set v 2}}; puts $v",
+            false,
+        ),
+        ("switch -- $n {a {puts 1} default {puts 2}}; puts $v", true),
+    ] {
+        let source = format!("proc p {{t}} {{\n    $t walk root n {{{script}}}\n}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
+    }
+}
+
+/// The right side of `&&`, `||` and `?:` sees what the left side did on the
+/// way to it, in a procedure and in a test body alike.
+#[test]
+fn w210_a_condition_passes_on_what_its_left_side_wrote_3126() {
+    for (body, reported) in [
+        ("if {[scan $c %d x] == 1 && $x} {puts $x}", false),
+        ("if {[scan $c %d%d x y] == 1 && $y} {}", true),
+        ("if {[scan $c %d x] != 1 || $x} {puts 1}", false),
+        ("if {[regexp a $c x] && $c && $x} {puts $x}", false),
+        ("puts [expr {[regexp a $c x] || $x eq {a}}]", true),
+        ("puts [expr {[regexp a $c x] ? $x : {}}]", false),
+        ("puts [expr {![regexp a $c x] ? $x : {}}]", true),
+        ("if {$c && [set x 1] && $x} {puts 1}", false),
+        ("if {$c && [set x 1] || $x} {puts 1}", true),
+        ("if {$c && ([set x 1] || $c) && $x} {puts 1}", false),
+        ("if {$c && ($c || [set x 1]) && $x} {puts 1}", true),
+        ("if {!($c && [set x 1])} {} elseif {$x} {}", false),
+        ("if {![catch {set x [foo]}] && $x} {puts 1}", false),
+        ("if {[catch {set x [foo]}] == 0 && $x} {puts 1}", false),
+        ("if {[catch {if {$c} {set x 1}}] == 0 && $x} {}", true),
+    ] {
+        for source in [
+            format!("proc p {{c}} {{{body}}}\n"),
+            format!("package require tcltest\nset c 1\n::tcltest::test t d -body {{{body}}}\n"),
+        ] {
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
+        }
+    }
+}

@@ -282,13 +282,14 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return fact;
         };
+        let can_undef = frame
+            .supp
+            .can_undef
+            .contains(&(name.to_owned(), version_read_in(fu, name, binding, block)));
         let projected = match fact {
             Existence::MayBound
                 if binding != 0
-                    && !frame.supp.can_undef.contains(&(
-                        name.to_owned(),
-                        version_read_in(fu, name, binding, block),
-                    ))
+                    && !can_undef
                     && !frame.supp.killed.contains(&key)
                     && !frame.supp.may_defs.contains_key(&key)
                     && (entry == OrderedEntry::SelectedScript
@@ -300,7 +301,7 @@ impl Analyser {
             }
             Existence::Pending if frame.supp.killed.contains(&key) => Existence::Unbound,
             Existence::Pending
-                if version == 0
+                if (version == 0 || (entry == OrderedEntry::BeforePrelude && can_undef))
                     && !name.contains("::")
                     && !frame.scope_aliases.contains(name)
                     && !frame.supp.suppresses(name)
