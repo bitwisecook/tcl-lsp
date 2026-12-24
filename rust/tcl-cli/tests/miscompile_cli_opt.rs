@@ -527,3 +527,53 @@ fn an_operand_that_is_nan_keeps_its_error() {
         ],
     );
 }
+
+/// `** 1` returns its base as it is spelled; every other identity computes.
+#[test]
+fn a_power_of_one_keeps_the_spelling_of_its_base() {
+    assert_rewrites(
+        "8.5",
+        &[
+            ("puts [expr {0x10 ** 1}]", "0x10\n", "** 1"),
+            (
+                "proc p {} {set x 0x10; set y [expr {$x ** 1}]; return $y}; puts [p]",
+                "0x10\n",
+                "",
+            ),
+            (
+                "proc p {c} {if {$c} {set x 0x10} else {set x 0x20}; set y [expr {$x ** 1}]; puts $y}; p 1; p 0",
+                "0x10\n0x20\n",
+                "",
+            ),
+            ("puts [expr {0x10 ** 2}]", "256\n", "puts 256"),
+        ],
+    );
+}
+
+/// The permissive dialect names no octal rule, so `010` is no value to it.
+#[test]
+fn an_identity_keeps_expr_around_a_literal_it_respells() {
+    for source in [
+        "set v [expr {0 + 010}]; puts $v",
+        "set v [expr {1 * 010}]; puts $v",
+        "proc p {} {return [expr {010 + 0}]}; puts [p]",
+    ] {
+        let optimised = run_tcl(&[
+            "opt",
+            "--source",
+            source,
+            "--profile",
+            "full",
+            "--dialect",
+            "tcl",
+        ]);
+        for (series, tclsh) in tclshs_from("8.5") {
+            let tclsh = Path::new(&tclsh);
+            assert_eq!(
+                run_tclsh_file(tclsh, &optimised).expect("run rewrite"),
+                run_tclsh_file(tclsh, source).expect("run original"),
+                "tclsh{series}:\n{source}\n=>\n{optimised}"
+            );
+        }
+    }
+}

@@ -948,6 +948,9 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
         }
         let a = strict_number_for_dialect(&left, self.octal, self.numbers).ok_or(())?;
         let b = strict_number_for_dialect(&right, self.octal, self.numbers).ok_or(())?;
+        if op == BinOp::Pow && b == TclValue::Int(1) && respells_an_integer(&left, &a) {
+            return Err(());
+        }
         let value = apply_binary(op, a, b).map(FoldValue::from_tcl).ok_or(())?;
         self.within_tower(&[&value])?;
         Ok(value)
@@ -1570,6 +1573,17 @@ fn tcl_mod(a: &TclValue, b: &TclValue) -> Option<TclValue> {
             tcl_syntax::number_tower::int_mod(&x, &y).map(TclValue::from_big)
         }
         _ => None, // Tcl 9.0 rejects floats for `%`.
+    }
+}
+
+/// Whether `value`, read from `operand`, would print another spelling. C Tcl
+/// returns the base of `** 1` itself (`expr {0x10 ** 1}` is `0x10` under
+/// tclsh 8.5 to 9.1) where Jim computes `16`.
+fn respells_an_integer(operand: &FoldValue, value: &TclValue) -> bool {
+    match (operand, value) {
+        (FoldValue::Str(text), TclValue::Int(value)) => value.to_string() != *text,
+        (FoldValue::Str(text), TclValue::Big(value)) => value.to_string() != *text,
+        _ => false,
     }
 }
 
@@ -3609,6 +3623,17 @@ mod tests {
             eval_str("1.0 / -0.0"),
             Some(TclValue::Float(f64::NEG_INFINITY))
         );
+    }
+
+    #[test]
+    fn pow_one_keeps_the_spelling_of_its_base() {
+        for source in ["0x10 ** 1", "0b11 ** 0x1", "0xffffffffffffffffff ** 1"] {
+            assert_eq!(eval_str(source), None, "{source}");
+        }
+        assert_eq!(eval_str("16 ** 1"), Some(TclValue::Int(16)));
+        assert_eq!(eval_str("(0x10 + 0) ** 1"), Some(TclValue::Int(16)));
+        assert_eq!(eval_str("0x10 ** 2"), Some(TclValue::Int(256)));
+        assert_eq!(eval_str("1.50 ** 1"), Some(TclValue::Float(1.5)));
     }
 
     #[test]
