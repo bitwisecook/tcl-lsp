@@ -2134,6 +2134,41 @@ fn scan_script(script: &crate::ir::Script, ctx: ScanCtx<'_>, facts: &mut LocalFa
     }
 }
 
+/// The internal procedure a call runs, and whether its first argument names it.
+///
+/// A command the registry marks `INVOKES_USER_PROC` (the iRules
+/// `call PROC ?args?` form) invokes the procedure its *first argument* names,
+/// so the edge goes there, not to the invoker.  Registry-driven rather than a
+/// `command == "call"` name match, which would misfire on a user proc of that
+/// name under a dialect where `call` is not the invoker.
+fn called_procedure(
+    command: &str,
+    args: &[String],
+    resolved: &str,
+    ctx: ScanCtx<'_>,
+    facts: &mut LocalFacts,
+) -> (bool, Option<String>) {
+    let invokes_named_proc = ctx
+        .registry
+        .get(resolved.strip_prefix("::").unwrap_or(resolved))
+        .is_some_and(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::INVOKES_USER_PROC)
+        });
+    let procedure = if invokes_named_proc {
+        args.first().map_or(command, String::as_str)
+    } else {
+        command
+    };
+    let target = if is_computed_word(procedure) {
+        facts.calls_computed_name = true;
+        None
+    } else {
+        resolve_internal_call(procedure, ctx.caller, ctx.known)
+    };
+    (invokes_named_proc, target)
+}
+
 /// Process a `Statement::Call` for interprocedural facts: side-
 /// effects classification, internal-call resolution, and param
 /// trait inference.  Extracted from [`scan_statement`].
@@ -2154,30 +2189,8 @@ fn scan_call_facts(command: &str, args: &[String], ctx: ScanCtx<'_>, facts: &mut
     // all: `resolve_internal_call` matches a procedure qname, and the
     // instance-dispatch arm reads a `$receiver` variable out of it.
     let resolved: &str = identities.resolve_unpositioned(command).spec_name();
-    // Resolve internal-proc call targets first.  A command the registry marks
-    // `INVOKES_USER_PROC` (the iRules `call PROC ?args?` form) invokes the
-    // procedure its *first argument* names, so the edge goes there, not to the
-    // invoker.  Registry-driven rather than a `command == "call"` name match:
-    // the old spelling both misfired on a user proc of that name under a
-    // dialect where `call` is not the invoker, and would have missed any other
-    // dialect's equivalent.
-    let invokes_named_proc = registry
-        .get(resolved.strip_prefix("::").unwrap_or(resolved))
-        .is_some_and(|spec| {
-            spec.traits
-                .contains(tcl_registry::Traits::INVOKES_USER_PROC)
-        });
-    let procedure = if invokes_named_proc {
-        args.first().map_or(command, String::as_str)
-    } else {
-        command
-    };
-    let internal_target = if is_computed_word(procedure) {
-        facts.calls_computed_name = true;
-        None
-    } else {
-        resolve_internal_call(procedure, caller, known)
-    };
+    let (invokes_named_proc, internal_target) =
+        called_procedure(command, args, resolved, ctx, facts);
 
     // Command-prefix callbacks (`lsort -command myCompare`, `trace add … cb`,
     // `interp alias {} a {} target`) are call edges too: the referenced proc is
