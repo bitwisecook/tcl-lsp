@@ -503,16 +503,41 @@ impl Analyser {
             None => return true,
         };
         let registry = self.profile_registry();
-        let mut spelled = SpelledReads::new(name, registry.facts(), self.lexer_config(), false);
+        let sets_by_name = |head: &str| self.may_set_by_name(head);
+        let mut spelled = SpelledReads::new(name, registry.facts(), self.lexer_config(), false)
+            .with_procedures(&sets_by_name);
         spelled
             .first_unset(text, fu.abs_span(tcl_lexer::Span::new(at, at)).start())
             .is_some()
             // Or it is in a script the walk does not follow, and nothing the
             // walk followed sets the name or ends the function ahead of it.
-            || spelled.knows_nothing()
+            || spelled.knows_nothing_before(read)
                 && super::super::helpers::source_slice(&self.source, read)
                     .is_some_and(|text| !is_unclosed_reference(&text, self.lexer_config()))
                 && spelled.left_after().is_none_or(|end| read.start() < end)
+    }
+
+    /// Whether a call spelled `head` may set a variable of its caller's: no
+    /// procedure here answers to it, or one that does spells a command that
+    /// reaches another frame.
+    fn may_set_by_name(&self, head: &str) -> bool {
+        let tail = |name: &str| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned();
+        let registry = self.profile_registry();
+        let head = tail(head);
+        let mut bodies = self
+            .result
+            .all_procs
+            .iter()
+            .filter(|(name, _)| tail(name) == head)
+            .map(|(_, procedure)| procedure.body_span)
+            .peekable();
+        bodies.peek().is_none()
+            || bodies.any(|body| {
+                super::super::helpers::source_slice(&self.source, body).is_none_or(|text| {
+                    text.split(|c: char| !c.is_alphanumeric() && c != '_')
+                        .any(|word| registry.facts().frame_effect(word).is_some())
+                })
+            })
     }
 
     /// Whether the procedure declared at `span` lists `name` among its static

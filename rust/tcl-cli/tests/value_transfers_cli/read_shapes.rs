@@ -184,3 +184,15 @@ fn w210_follows_the_phases_and_constraints_of_a_test() {
         .collect();
     check_against_tclsh("8.4", &cases);
 }
+
+#[test]
+fn w210_counts_a_helper_called_on_every_path_of_a_caught_script() {
+    let helper = "proc h {n} {upvar 1 $n v; set v 1}\nproc same {n} {string length $n}\n";
+    let caught = |call: &str| {
+        format!("{helper}catch {{if {{[clock seconds]}} {{{call}}} else {{{call}}}}}\nputs $a\n")
+    };
+    check_against_tclsh(
+        "8.4",
+        &[(caught("h a"), vec![]), (caught("same a"), vec![(4, 6)])],
+    );
+}

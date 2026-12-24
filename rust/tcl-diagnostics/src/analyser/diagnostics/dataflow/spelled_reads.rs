@@ -160,8 +160,13 @@ pub(super) struct SpelledReads<'a> {
     config: LexerConfig,
     bound: bool,
     exit: Exit,
-    /// Whether the walk came to a read of the variable, set or not.
-    seen: bool,
+    /// Whether the procedure a call spells may set a variable it is given the
+    /// name of.
+    sets_by_name: Option<&'a dyn Fn(&str) -> bool>,
+    /// Where the walk first came to a read of the variable.
+    seen_at: Option<u32>,
+    /// Where it was first set, while it stays set.
+    bound_at: Option<u32>,
 }
 
 impl<'a> SpelledReads<'a> {
@@ -177,8 +182,15 @@ impl<'a> SpelledReads<'a> {
             config,
             bound,
             exit: Exit::default(),
-            seen: false,
+            sets_by_name: None,
+            seen_at: None,
+            bound_at: None,
         }
+    }
+
+    pub(super) const fn with_procedures(mut self, sets: &'a dyn Fn(&str) -> bool) -> Self {
+        self.sets_by_name = Some(sets);
+        self
     }
 
     /// The first read of the value in `script`, at `at`, while it is not set.
@@ -197,9 +209,10 @@ impl<'a> SpelledReads<'a> {
         self.bound
     }
 
-    /// Whether the walk neither came to a read of the variable nor set it.
-    pub(super) const fn knows_nothing(&self) -> bool {
-        !self.seen && !self.bound
+    /// Whether the walk came to nothing about the variable ahead of `read`.
+    pub(super) fn knows_nothing_before(&self, read: Span) -> bool {
+        let known = [self.seen_at, self.bound_at].into_iter().flatten().min();
+        known.is_none_or(|at| read.end() <= at)
     }
 
     /// Where the command that leaves the outermost script ends.
@@ -220,6 +233,11 @@ impl<'a> SpelledReads<'a> {
         for command in segment_commands_with_offset_and_config(script, 0, self.config) {
             self.exit.command = false;
             let read = self.in_command(&command, script, at, depth);
+            if self.bound {
+                self.bound_at.get_or_insert(at + command.span.start());
+            } else if depth == 0 {
+                self.bound_at = None;
+            }
             self.exit.script = std::mem::take(&mut self.exit.command)
                 || command.texts.split_first().is_some_and(|(head, args)| {
                     let words: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -457,11 +475,11 @@ impl<'a> SpelledReads<'a> {
             .into_iter()
             .any(|index| named.contains(&index));
         let bound = self.bound;
-        self.bound |= writes || traits.contains(Traits::CREATES_SCOPE_ALIAS);
-        let index = read.or_else(|| {
-            let shipped = self.registry.get(head.trim_start_matches("::")).is_some();
-            (shipped && !self.bound).then_some(first)
-        })?;
+        let shipped = self.registry.get(head.trim_start_matches("::")).is_some();
+        self.bound |= writes
+            || traits.contains(Traits::CREATES_SCOPE_ALIAS)
+            || !shipped && self.sets_by_name.is_some_and(|sets| sets(head));
+        let index = read.or_else(|| (shipped && !self.bound).then_some(first))?;
         (!bound && (!writes || read.is_some())).then(|| {
             let token = command.argv[index + 1];
             authored_span(at, token.span.start() as usize, words[index].len())
@@ -515,7 +533,9 @@ impl<'a> SpelledReads<'a> {
                         .flatten()?;
                     let reads =
                         variable_base(std::str::from_utf8(reference.name).ok()?) == self.base;
-                    self.seen |= reads;
+                    if reads {
+                        self.seen_at.get_or_insert(at + token.span.start());
+                    }
                     (reads && !self.bound).then(|| authored_span(at, start, reference.next - start))
                 }
                 TokenType::Cmd => {

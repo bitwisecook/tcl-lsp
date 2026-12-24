@@ -20,6 +20,34 @@
 
 use super::*;
 
+fn check_tcltest_reads(body: &str, expected: &[(u64, u64)]) {
+    let source = format!("package require tcltest\nnamespace import ::tcltest::*\n{body}\n");
+    let qualified = source.replace("test t", "::tcltest::test t");
+    let qualified_expected: Vec<_> = expected
+        .iter()
+        .map(|&(line, column)| (line, column + 11))
+        .collect();
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        assert_eq!(
+            w210_positions(&source, &dialect),
+            expected,
+            "{dialect}: {source}"
+        );
+        assert_eq!(
+            w210_positions(&qualified, &dialect),
+            qualified_expected,
+            "{dialect}: {qualified}"
+        );
+    }
+}
+
+#[test]
+fn w210_tcltest_does_not_read_future_bindings_3105() {
+    check_tcltest_reads("test t1 {d} -body {puts $x}\nset x 1", &[(3, 25)]);
+    check_tcltest_reads("set x 1\ntest t1 {d} -body {puts $x}", &[]);
+}
+
 #[test]
 fn w210_later_tests_follow_every_unset_between_3145() {
     // Before 8.5, `incr` reads its variable.
