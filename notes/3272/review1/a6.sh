@@ -1,0 +1,15 @@
+. /tmp/claude-0/s/686306925273/scratchpad/rev72/t.sh
+export BB="j1 k6"
+t 'proc p v {\nset n 41\nset i 1\nincr i [unset $v]1\nputs $i\n}\np n\n'
+t 'proc p v {\nset n 41\nset i 1\nincr i 1[foreach $v 77 {}]\nputs $n\n}\np n\n'
+t 'proc p v {\nset n 41\nset i 1\nincr i 1[set $v 77]\nputs $n\n}\np n\n'
+t 'proc p v {\nset n 41\nset i 1\nincr i [catch {foreach $v 77 {}}]\nputs $n\n}\np n\n'
+t 'proc p v {\nincr i 1[foreach $v 77 {}]\nputs $n\n}\np n\n'
+t 'proc p v {\nset n 41\nset r [expr {1 + [set $v]}]\nputs $r\n}\np n\n'
+t 'proc p v {\nset n 41\nset i 1\nputs [incr i [set $v]]\n}\np n\n'
+t 'proc sum {names} {\nset a 1\nset b 2\nset t 0\nforeach x $names {incr t [set $x]}\nreturn $t\n}\nputs [sum {a b}]\n'
+t 'proc p v {\nset red 1\nset blue 2\nswitch [set $v] {1 {return one} 2 {return two}}\n}\nputs [p blue]\n'
+t 'proc p v {\nset n 41\nset n 42\nset x "a[set $v]b"\nputs $x\n}\np n\n'
+t 'proc p v {\nset n 41\nset {x y} [set $v]\nputs ${x y}\n}\np n\n'
+t 'proc p {v args} {\nset n 41\nreturn -code ok [set $v]\n}\nputs [p n]\n'
+t 'proc p {v args} {\nset n 41\nreturn "[set $v]"\n}\nputs [p n]\n'

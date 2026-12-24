@@ -1,0 +1,45 @@
+from h import *
+P=[
+"proc p {} {set a(x) 41; set i x; upvar 0 a($i) m; set m 5; puts $a(x)}\np\n",
+"proc p {i} {set a(x) 41; upvar 0 a($i) m; set m 5; puts $a(x)}\np x\n",
+"proc p {i} {set a(x) 41; upvar 0 a($i) m; puts $m; set a(x) 5; puts $a(x)}\np x\n",
+"proc p {i} {set a(x) 41; upvar 0 a($i) m; puts $m; set m 6; puts $m; unset a}\np x\n",
+"proc p {i} {set a(x) 41; upvar 0 a($i) m; puts $m}\np x\n",
+"proc p {i} {set m 1; set a(x) 41; upvar 0 a($i) mm; incr mm; puts $a(x)}\np x\n",
+"set a(x) 41; set i x; upvar 0 a($i) m; set m 5; puts $a(x)\n",
+"set a(x) 41\nset i x\nupvar 0 a($i) m\nputs $m\n",
+"set i x\nset a(x) 41\nputs $a(x)\nupvar 0 a($i) m\nunset m\nputs [info exists a(x)]\n",
+"proc p {i} {set a(x) 41; upvar 0 a($i) m; unset m; puts [info exists a(x)]}\np x\n",
+"proc p {i} {upvar 0 a($i) m; set m 41; puts $a(x)}\np x\n",
+"proc p {i} {upvar 0 a($i) m; set a(x) 41; puts $m}\np x\n",
+"proc p {i} {upvar 0 a($i) m; set a(x) 41; set a(x) 42; puts $m}\np x\n",
+"namespace eval ns {variable x 1}\nproc ns::p {v} {variable x; set x 41; upvar 0 ::ns::$v m; set m 5; puts $x}\nns::p x\n",
+"namespace eval ns {variable x 1}\nproc ns::p {v} {variable x; upvar 0 ::ns::$v m; set x 41; puts $m; set x 42}\nns::p x\nputs $ns::x\n",
+"namespace eval ns {variable x 1}\nproc ns::p {v} {variable x; upvar 0 ::ns::$v m; set x 41; puts $m; unset x; puts [info exists m]}\nns::p x\n",
+"namespace eval ns {variable x 1}\nproc p {v} {set ::ns::x 41; upvar 0 ::ns::$v m; set m 5; puts $::ns::x}\np x\n",
+"proc p {v} {global g; set g 41; upvar 0 ::$v m; set m 5; puts $g}\np g\n",
+"proc p {v} {global g; set g 41; upvar 0 ::$v m; puts $m; set g 6; puts $m}\np g\n",
+"proc p {v} {global g; set g 41; upvar 0 ::$v m; unset m; puts [info exists g]}\np g\n",
+"proc p {v} {upvar #0 g q; set q 41; upvar 0 ::$v m; set m 5; puts $q}\np g\n",
+"proc p {v} {set ::g 41; upvar 0 ::$v m; set m 5; puts $::g}\np g\n",
+"proc p {v} {set ::g 41; upvar 0 ::$v m; puts $m; set ::g 7}\np g\nputs $g\n",
+"proc p {} {global g; set g 41; set v g; upvar 0 ::$v m; set m 5; puts $g}\np\n",
+"set g 41\nproc p {v} {upvar 0 ::$v m; set m 5}\np g\nputs $g\n",
+"namespace eval ns {variable x 41; set v x; upvar 0 ::ns::$v m; set m 5; puts $x}\n",
+"namespace eval ns {set v x; variable a; set a(x) 41; upvar 0 a($v) m; set m 5; puts $a(x)}\n",
+"proc p {v} {set n 41; upvar 0 ${v}(x) m; catch {set m 5}; puts $n}\np n\n",
+"proc p {v} {set n(x) 41; upvar 0 ${v}(x) m; catch {set m 5}; puts $n(x)}\np n\n",
+"proc p {v} {array set n {x 41}; upvar 0 n($v) m; set m 5; puts [array get n]}\np x\n",
+"proc p {v} {set n(x) 41; if {$v eq {x}} {upvar 0 n($v) m; incr m}; puts $n(x)}\np x\n",
+"proc p {v} {set n(x) 41; puts [upvar 0 n($v) m]; incr m; puts $n(x)}\np x\n",
+"proc p {v} {set n(x) 41; catch {upvar 0 n($v) m; incr m}; puts $n(x)}\np x\n",
+"proc p {v} {set n(x) 41; foreach i {x} {upvar 0 n($i) m; incr m}; puts $n(x)}\np x\n",
+"proc p {v} {set n(x) 41; upvar 0 n($v) m; foreach m {1 2} {}; puts $n(x)}\np x\n",
+"proc p {v} {set n(x) 41; upvar 0 n($v) m; lappend m 2; puts $n(x)}\np x\n",
+"proc q {r} {upvar 1 $r z; incr z}\nproc p {v} {set n(x) 41; upvar 0 n($v) m; q m; puts $n(x)}\np x\n",
+]
+R=run([(s,v) for s in P for v in('8.6',)],d=True)
+n=0
+for r in R:
+    if not all(x[0] is True for x in r[3].values()) or r[4]['k9']!=r[4]['k7']: show(r)
+print(len(R))

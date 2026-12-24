@@ -1,0 +1,2 @@
+cd /tmp/claude-0/s/686306925273/scratchpad/rev72
+t(){ printf '%b' "$1" > t.tcl; echo "=== $1 => $(tclsh8.6 t.tcl 2>&1 | head -3|tr '\n' '|')"; for b in ${BB:-j1 k6}; do echo "-- $b: $(../bin/$b diag --json --dialect tcl8.6 t.tcl 2>/dev/null| grep -o '"W2[12]0"\|"W211"' | tr '\n' ' ')"; ../bin/$b opt --profile full --dialect tcl8.6 t.tcl | grep -v '^#' >t2.tcl; cat t2.tcl;echo ">> $(tclsh8.6 t2.tcl 2>&1 | head -3|tr '\n' '|')"; done; }

@@ -1,0 +1,86 @@
+from b import *
+import sys
+P=[]
+def a(s,*v):
+    for x in v or('8.6',): P.append((s,x))
+# literal array for
+a("proc p {} {set a2(x) 50; array for {k q} a2 {error E}}\np\n",'9.0')
+a("proc p {} {set a2(x) 50; array for {k q} a2 {puts $k$q}}\np\n",'9.0')
+a("proc p {} {set v k; set a2(x) 50; array for [list $v q] a2 {puts $k$q}}\np\n",'9.0')
+a("proc p {} {set v k; set a2(x) 50; array for \"$v q\" a2 {puts $k$q}}\np\n",'9.0')
+a("proc p {} {set v k; array set a2 {x 50}; array for \"$v q\" a2 {puts $k$q}}\np\n",'9.0')
+a("proc p {} {set v k; set a2(x) 50; array for \"$v q\" a2 {error E}}\np\n",'9.0')
+# splitting oddities
+for w in ['"$a(n n n) q"','"$a(n n n)"','$a(n n n)','"${n n n} q"','${n n n}','"${n n n}"']:
+    for f in ['foreach %s {1 2} {}','foreach %s {} {}','try {error E} on error %s {}','lmap %s {1 2} {}','dict for %s {k z} {}']:
+        a('proc p {} {set {a(n n n)} "z y"; set {n n n} "z y"; set n 41; '+f%w+'; puts $n}\nputs [catch p r]$r\n')
+        a('proc p {} {set {a(n n n)} "z y"; set {n n n} "z y"; '+f%w+'; puts [info exists n]; puts $n}\nputs [catch p r]$r\n')
+# separators
+for w in ['$v$u','$v;n','$v\\tn','$v\\nn','"$v\\nn"','"$v\tn"','"$v {n}"','"$v {n q}"','"{$v} n"','"\\$v n"','"x\\ny $v"','"$v \\x6e"','$v\\x20n','"$v\\u0020n"','"n\\ $v"','"{n $v}"','"$v (n)"','"$v a(n)"','"$v a($u)"','"a($u) $v"','{n}','$v[]','$v[set e]n','"[set e]n"','"[set e]n $v"','"n[set e] $v"']:
+    for f in ['foreach %s {1 2} {}','try {error E} on error %s {puts H}']:
+        a('proc p {} {set e {}; set u x; set v m; set m 3; set a(x) 1; set n 41; '+f%w+'; puts $n$m; puts $a(x); puts [lsort [info locals]]}\nputs [catch p r]$r\n')
+        a('proc p {} {set e {}; set u n; set v m; '+f%w+'; puts $n; puts $m}\nputs [catch p r]$r\n')
+# dead store before handler binder
+a("proc p {} {set o 5; set v e; try {error x} on error \"$v o\" {puts [dict get $o -code]}}\np\n")
+a("proc p {} {set o 5; set v e; try {set z 1} on error \"$v o\" {}; puts $o}\np\n")
+a("proc p {} {set o 5; set v {e z}; try {error x} on error \"$v o\" {}; puts $o}\np\n")
+a("proc p {} {set o 5; set v {}; try {error x} on error \"$v o\" {}; puts $o}\nputs [catch p r]\n")
+a("proc p {} {set o 5; set v {}; try {error x} on error \"$v o\" {puts $o}}\nputs [catch p r]\n")
+a("proc p {} {set o 5; set v {}; try {error x} on error \"$v o\" {}; puts $o}\np\n")
+a("proc p {} {set e 5; set o 7; set v {k j}; try {error x} on error \"$v e o\" {puts $e$o}}\nputs [catch p r]$r\n")
+a("proc p {} {set o 5; set v {e z}; try {error x} on error \"$v o\" {puts $o}}\np\n")
+a("proc p {} {set o 5; set v {e z}; try {error x} on error \"$v o\" {puts $o; set o 6}; puts $o}\np\n")
+a("proc p {v} {set o 5; try {error x} on error \"$v o\" {puts $o; set o 6}; puts $o}\np {e z}\np e\n")
+a("proc p {v} {try {error x} on error \"$v o\" {puts $o}}\ncatch {p {e z}} r; puts $r\np {}\n")
+a("proc p {v} {set o 5; foreach \"$v o\" {1 2 3 4} {puts $o; break}; puts $o}\np {e z}\np e\np {}\n")
+a("proc p {v} {set o 5; foreach \"$v o\" {} {puts $o; break}; puts $o}\np {e z}\np e\n")
+for l in ['','n','q r','::n']:
+  a("set n 1\nproc h {v} {foreach $v {1 2} {}; return $v}\nproc p {} {set n 41; h {%s}; puts $n}\nputs [catch p]\nputs $n\n"%l)
+  a("set n 1\nproc h {v} {try {error a} on error $v {}; return $v}\nproc p {} {set n 41; puts [h {%s}]; puts $n}\nputs [catch p]\nputs $n\n"%l)
+  a("proc h {} {set n 1; set v n; foreach $v {1 2} {}; return $n}\nproc p {} {set n 41; puts [h]; puts $n}\np\n")
+  a("proc h {} {set n 1; set v n; try {error a} on error $v {}; return $n}\nproc p {} {set n 41; puts [h]; puts $n}\np\n")
+  a("proc h {} {set n 1; set v n; try {error a} on error \"$v o\" {}; return $n}\nproc p {} {set n 41;set v 3; h; puts $n$v}\np\n")
+  a("proc h {} {set n 1; set v n; incr n [set $v]}\nproc p {} {set n 41;set v 3; puts [h]; puts $n$v}\np\n")
+  a("proc h {c} {try {error a b X} trap $c {} {puts hit}}\nproc p {} {set c X;set v 3; h $c; h Y; puts $v}\ncatch p r; puts $r\n")
+# spans / nested loops
+a("proc p {} {set v n; set n 0; while {$n<3} {foreach $v {7} {}; puts $n}; puts $v}\np\n")
+a("proc p {} {set v n; foreach v {a b} {foreach $v {7} {}}; puts $a$b$v}\np\n")
+a("proc p {} {foreach v {a b n} {foreach $v {7} {}}; puts $a$b$v; set n 3; foreach v {n m} {try {error q} on error $v {}}; puts $n$m}\np\n")
+a("proc p {} {foreach c {X Y} {try {error a b Y} trap $c {} {puts h$c} on error {} {puts n$c}}}\np\n")
+a("proc p {} {set c X; try {set c Y; error a b X} trap $c {} {puts h$c} on error {} {puts n$c}}\np\n")
+a("proc p {} {set c X; try {set c Y; error a b Y} trap $c {} {puts h$c} on error {} {puts n$c}}\np\n")
+a("proc p {} {set v n; try {set v m; error a} on error $v {puts $n}; puts [info exists m]}\np\n")
+a("proc p {} {set n 5;set v n; try {set v m; error a} on error $v {}; puts $n; puts $v}\np\n")
+a("proc p {} {set v {n m}; set n 1; foreach $v {1 2 3 4} {set v q}; puts $n$m$v}\np\n")
+a("proc p {} {set c 0; foreach [incr c; list a b] {1 2 3 4} {}; puts $c}\np\n")
+a("proc p {} {set c 0; try {} on error [incr c; list a b] {}; puts $c}\np\n")
+a("proc p {} {set c 0; try {puts $c} on error [incr c; list a b] {}; puts $c}\np\n")
+a("proc p {} {set c 0; try {puts $c} trap [incr c] {} {}; puts $c}\np\n")
+a("proc p {} {set c 0; foreach [incr c; list a b] [list $c 9] {puts $a}; puts $c}\np\n")
+a("proc p {} {set c 0; foreach a [incr c] [incr c; list b] [incr c] {puts $a$b}; puts $c}\np\n")
+a("proc p {} {set c 0; foreach a [list $c] [incr c; list b] [list $c] {puts $a$b}; puts $c}\np\n")
+a("proc p {} {set c 0; lmap [incr c; list b] [list $c] {puts $b}; puts $c}\np\n")
+a("proc p {} {set c 0; dict for [incr c; list a b] [list $c 9] {puts $a}; puts $c}\np\n")
+a("proc p {} {set c 0; dict map [incr c; list a b] [list $c 9] {puts $a}; puts $c}\np\n")
+a("proc p {} {set c 0; try {error x y $c} trap [incr c] {} {puts one} on error [incr c; set c] {}; puts $c}\nputs [catch p r]$r\n")
+for ctx in ['%s','if 1 {%s}','catch {%s}','foreach g {1 2} {%s}']:
+  a("set c 0; "+ctx%"foreach [incr c; list a b] [list $c 9] {puts $a}"+"; puts $c\n")
+  a("set c 0; "+ctx%"try {puts $c; error a} on error [incr c; list a b] {puts $a}"+"; puts $c\n")
+a("proc p {} {set n 1; set v n; foreach q [unset $v] {}; puts [info exists n]}\np\n")
+a("proc p {} {set n 1; set v n; foreach [unset $v; list q] {1} {}; puts [info exists n]}\np\n")
+a("proc p {} {set n 1; set v n; foreach [set $v 8; list q] {1} {}; puts $n}\np\n")
+a("proc p {} {set n 1; set v n; try {} on error [set $v 8; list q] {}; puts $n}\np\n")
+a("proc p {} {set n 1; set v n; try {} trap [set $v 8] {} {}; puts $n}\np\n")
+a("proc p {} {set n 1; set v n; try {} trap [unset $v] {} {}; puts [info exists n]}\np\n")
+a("proc p {} {set n 1; set v n; dict for \"[unset $v] q\" {} {}; puts [info exists n]}\nputs [catch p r]$r\n")
+a("proc p {} {set n 1; upvar 0 n m; foreach [incr m; list a] 1 {}; puts $n}\np\n")
+a("proc h {} {upvar 1 n x; incr x; return a}\nproc p {} {set n 1; foreach [h] 1 {}; puts $n}\np\n")
+a("proc h {} {upvar 1 n x; incr x; return a}\nproc p {} {set n 1; try {} on error [h] {}; puts $n}\np\n")
+a("proc h {} {upvar 1 n x; incr x; return a}\nproc p {} {set n 1; try {error a b a} trap [h] {} {puts $n}}\np\n")
+a("proc h {} {upvar 1 n x; incr x; return a}\nproc p {} {set n 1; lmap [h] 1 {}; puts $n}\np\n")
+a("proc h {} {upvar 1 n x; incr x; return {a b}}\nproc p {} {set n 1; dict for [h] {a 1} {}; puts $n}\np\n")
+a("proc h {} {incr ::n; return a}\nset n 1\nforeach [h] 1 {}\nputs $n\n")
+a("proc h {} {incr ::n; return a}\nset n 1\ntry {} on error [h] {}\nputs $n\n")
+a("proc h {} {incr ::n; return a}\nset n 1\ntry {puts $n} trap [h] {} {}\nputs $n\n")
+if __name__=='__main__':
+    r=campaign(P); print(summary(r)); pickle.dump(r,open('m.pk','wb'))

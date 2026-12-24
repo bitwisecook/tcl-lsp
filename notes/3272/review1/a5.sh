@@ -1,0 +1,20 @@
+. /tmp/claude-0/s/686306925273/scratchpad/rev72/t.sh
+export BB="j1 k6"
+# structured statements inside opaque/nested contexts; proc-level reads
+t 'set n 41\nset v n\nswitch [set $v] {41 {puts yes}}\nset n 2\nputs $n\n'
+t 'proc p v {\nset n 41\nforeach x [list [set $v]] {puts $x}\n}\np n\n'
+t 'proc p v {\nset n 41\nforeach x "[set $v]" {puts $x}\n}\np n\n'
+t 'proc p v {\nset n 41\nforeach $v {1 2} {set k $n}\nputs $k\n}\np n\n'
+t 'proc p v {\nset n 41\nfor {set i 0} {$i < [set $v]} {incr i 50} {puts $i}\n}\np n\n'
+t 'proc p v {\nset n 41\nif {$v eq "n" && "[set $v]" eq "41"} {puts y}\n}\np n\n'
+t 'proc p v {\nset n 41\nset r [expr {"[set $v]"}]\nputs $r\n}\np n\n'
+t 'proc p v {\nset n 41\nset r [expr {"[set $v]" + 1}]\nputs $r\n}\np n\n'
+t 'proc p v {\nset n 41\nreturn [expr {"[set $v]" + 1}]\n}\nputs [p n]\n'
+t 'proc p v {\nset n 41\nexpr {"[set $v]" + 1}\n}\nputs [p n]\n'
+t 'proc p v {\nset n 41\nputs [expr {"[set $v]" + 1}]\n}\np n\n'
+t 'proc p v {\nset n 41\nset i 1\nincr i "[set $v]"\nputs $i\n}\np n\n'
+t 'proc p v {\nset n 41\nset i 1\nincr i [set $v]\nputs $i\n}\np n\n'
+t 'proc p v {\nset n 41\nwhile {"[set $v]" < 43} {incr n; puts x}\n}\np n\n'
+t 'proc p v {\nset n 41\nif {[subst {[set $v]}] == 41} {puts y}\n}\np n\n'
+t 'proc p v {\nset n 41\nif 0 {} elseif {"[set $v]" == 41} {puts y}\n}\np n\n'
+t 'proc p v {\nset n 41\nset a(1) 1\nif {$a([expr {[set $v]-40}]) == 1} {puts y}\n}\np n\n'
