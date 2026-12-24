@@ -33,7 +33,9 @@ use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
 use tcl_syntax::formal_params::{has_trailing_args, parse_formal_parameters};
 
 use crate::error::TclError;
-use crate::interp::{Vm, canonical_ns_name, err, err_wrong_args, key_holder_and_tail_unrooted, ok};
+use crate::interp::{
+    IncrDispatch, Vm, canonical_ns_name, err, err_wrong_args, key_holder_and_tail_unrooted, ok,
+};
 use crate::value::Value;
 
 /// A native builtin: receives argv *without* the command name (Tcl's `objv[1..]`).
@@ -1375,19 +1377,15 @@ fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 /// `incr varName ?increment?` — add to an integer variable (default 1; missing
-/// variable starts at 0). The numeric-tower addition goes through the shared
-/// [`ValueOps::int_add`](tcl_syntax::value::ValueOps::int_add) seam (the same one
-/// the bytecode `incr` opcodes and the WASM runtime use), so the number-model
-/// behaviour is identical everywhere: an overflowing `incr` promotes through
-/// the integer tower (`i128`, then an arbitrary-precision bignum), matching
-/// tclsh, instead of wrapping or erroring.
+/// variable starts at 0 where allowed). The dispatch identifies Tcl's command path even
+/// when the caller reaches this handler from compiled code.
 fn cmd_incr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let (name, amount) = match args {
         [name] => (name.to_str(), Value::int(1)),
         [name, inc] => (name.to_str(), inc.clone()),
         _ => return err("wrong # args: should be \"incr varName ?increment?\""),
     };
-    match vm.incr_by(&name, &amount) {
+    match vm.incr_by(&name, &amount, IncrDispatch::Command) {
         Ok(stored) => ok(stored),
         Err(e) => e,
     }

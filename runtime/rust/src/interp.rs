@@ -3499,6 +3499,26 @@ impl Interp {
                 .any(|t| crate::cmd_trace::same_variable(t, &home.base, home.ns, home.level))
     }
 
+    /// Traces that keep C Tcl from incrementing this cell inline: all traces
+    /// in 8.4, and read and write traces in the Tcl 9 local immediate opcode.
+    pub(crate) fn incr_has_traces(&self, base: &[u8], elem: Option<&[u8]>, classic: bool) -> bool {
+        if !self.traces_may_observe(base) {
+            return false;
+        }
+        let home = self.trace_identity(base);
+        let elem = elem.or(home.link_elem.as_deref());
+        self.env_trace_reaches(&home)
+            || self.traces.borrow().traces.iter().any(|trace| {
+                crate::cmd_trace::same_variable(trace, &home.base, home.ns, home.level)
+                    && (trace.elem.is_none() || trace.elem.as_deref() == elem)
+                    && (classic
+                        || trace
+                            .ops
+                            .iter()
+                            .any(|op| matches!(op.as_slice(), b"read" | b"write")))
+            })
+    }
+
     /// [`var_is_traced`](Self::var_is_traced) for a compiled slot, answered from
     /// the cell's own cached bit when it is current for this interpreter's
     /// variable-trace epoch.

@@ -40,7 +40,9 @@ use tcl_syntax::expr::{BinOp, UnaryOp};
 use crate::cmd_frames::{CommandFrame, FrameOwner, ScriptFrame};
 use crate::command::{Command, ProcDef, command_lookup_error};
 use crate::expr;
-use crate::interp::{CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, Vm, err, ok};
+use crate::interp::{
+    CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, IncrDispatch, Vm, err, ok,
+};
 use crate::value::Value;
 
 /// Active `foreach` iteration state (C Tcl `ForeachInfo` + the loop counters).
@@ -3861,12 +3863,12 @@ impl Vm {
             }
             Op::INCR_STK_IMM | Op::INCR_SCALAR_STK_IMM => {
                 let name = pop(f).to_str();
-                try_op!(self.incr_var(f, &name, &Value::int(i64::from(imm0(instr)))));
+                try_op!(self.incr_var(f, &name, &Value::int(i64::from(imm0(instr))), instr.op));
             }
             Op::INCR_STK | Op::INCR_SCALAR_STK => {
                 let amount = pop(f);
                 let name = pop(f).to_str();
-                try_op!(self.incr_var(f, &name, &amount));
+                try_op!(self.incr_var(f, &name, &amount, instr.op));
             }
 
             // Variables (LVT form, proc bodies)
@@ -3893,25 +3895,30 @@ impl Vm {
             Op::INCR_SCALAR1 => {
                 let name = lvt_name(imm0(instr));
                 let amount = pop(f);
-                try_op!(self.incr_var(f, &name, &amount));
+                try_op!(self.incr_var(f, &name, &amount, instr.op));
             }
             Op::INCR_SCALAR1_IMM => {
                 let name = lvt_name(imm0(instr));
-                try_op!(self.incr_var(f, &name, &Value::int(i64::from(imm_at(instr, 1)))));
+                try_op!(self.incr_var(
+                    f,
+                    &name,
+                    &Value::int(i64::from(imm_at(instr, 1))),
+                    instr.op
+                ));
             }
             Op::INCR_ARRAY_STK_IMM => {
                 // Stack: [name, key]; operand is the immediate increment.
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
                 let amount = Value::int(i64::from(imm0(instr)));
-                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr.op));
             }
             Op::INCR_ARRAY_STK => {
                 // Stack: [name, key, amount].
                 let amount = pop(f);
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr.op));
             }
             Op::INCR_ARRAY1 => {
                 // Operand is the array's slot; stack: [key, amount].
@@ -3919,7 +3926,7 @@ impl Vm {
                 let amount = pop(f);
                 let key = pop(f).to_str();
                 try_op!(self.slot_element_lookup(&name, &key, VarOp::Read));
-                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr.op));
             }
             Op::INCR_ARRAY1_IMM => {
                 // Operands [slot, increment]; the element key is on the stack.
@@ -3927,7 +3934,7 @@ impl Vm {
                 let key = pop(f).to_str();
                 try_op!(self.slot_element_lookup(&name, &key, VarOp::Read));
                 let amount = Value::int(i64::from(imm_at(instr, 1)));
-                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr.op));
             }
             Op::EXIST_SCALAR => {
                 // The slot name may be an `arr(key)` element reference baked
@@ -7389,22 +7396,26 @@ impl Vm {
         })
     }
 
-    /// `incr` helper shared by the scalar/stk increment opcodes: the
-    /// command's [`incr_by`](Self::incr_by), so every path reads the
-    /// increment and the variable in the release's order and promotes a sum
-    /// past `i64` through the integer tower.
+    /// Increment opcodes share [`incr_by`](Self::incr_by) with the command,
+    /// preserving the local scalar immediate instruction's arithmetic path.
     fn incr_var(
         &mut self,
         f: &mut Frame,
         name: &str,
         amount: &Value,
+        op: Op,
     ) -> Result<(), Completion<Value>> {
         if self.is_constant(name) {
             return Err(crate::command::completion_from_cmd_error(
                 CmdError::variable(VarOp::Incr, name, None, VarMiss::Constant, VarLookup::Name),
             ));
         }
-        let stored = self.incr_by(name, amount)?;
+        let dispatch = if op == Op::INCR_SCALAR1_IMM {
+            IncrDispatch::LocalImmediate
+        } else {
+            IncrDispatch::Bytecode
+        };
+        let stored = self.incr_by(name, amount, dispatch)?;
         f.stack.push(stored);
         Ok(())
     }
