@@ -208,7 +208,7 @@ pub fn run_opt(
             document.label.clone(),
             out.applied
                 .iter()
-                .map(|o| format!("# {}  {}", o.code, o.message))
+                .map(|o| comment_line(&format!("{}  {}", o.code, o.message)))
                 .collect(),
         ));
         sections.push(out.text);
@@ -234,7 +234,7 @@ pub fn run_opt(
                 continue;
             }
             if multi_file {
-                lines.push(format!("# file: {label}"));
+                lines.push(comment_line(&format!("file: {label}")));
             }
             lines.extend(entries.iter().cloned());
         }
@@ -405,9 +405,36 @@ pub fn run_unminify_error(
     Ok(0)
 }
 
+/// `text` as one Tcl comment line. A line break would end the comment, and a
+/// lone `\` at the end would continue it (#3531).
+fn comment_line(text: &str) -> String {
+    let mut line = String::from("# ");
+    for c in text.chars() {
+        if c.is_control() {
+            line.extend(c.escape_default());
+        } else {
+            line.push(c);
+        }
+    }
+    let backslashes = line.len() - line.trim_end_matches('\\').len();
+    if backslashes % 2 == 1 {
+        line.push(' ');
+    }
+    line
+}
+
 #[cfg(test)]
 mod tests {
-    use super::format_config;
+    use super::{comment_line, format_config};
+
+    #[test]
+    fn a_comment_line_stays_one_line() {
+        assert_eq!(comment_line("O112  a\nputs b"), r"# O112  a\nputs b");
+        assert_eq!(comment_line("a\r\tb"), r"# a\r\tb");
+        assert_eq!(comment_line(r"ends in \"), "# ends in \\ ");
+        assert_eq!(comment_line(r"ends in \\"), r"# ends in \\");
+        assert_eq!(comment_line("naïve"), "# naïve");
+    }
 
     /// `tcl format` must resolve the document's dialect onto the formatter,
     /// not format everything as modern Tcl. `}{` is the discriminator: TMM

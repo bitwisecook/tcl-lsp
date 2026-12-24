@@ -613,3 +613,16 @@ fn a_return_that_climbs_frames_stays_a_call() {
         ],
     );
 }
+
+/// #3531: the summary after the program stays a comment.
+#[test]
+fn a_line_break_in_a_message_does_not_end_the_comment() {
+    assert_rewrites(
+        "8.4",
+        &[(
+            "switch \"a\\nputs INJ\" {\"a\\nputs INJ\" {puts same}}\n",
+            "same\n",
+            "O112  Eliminate switch",
+        )],
+    );
+}
