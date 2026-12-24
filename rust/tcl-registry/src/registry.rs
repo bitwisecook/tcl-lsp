@@ -2736,6 +2736,17 @@ impl CommandRegistry {
         matches.next().is_none().then_some(method)
     }
 
+    /// The methods of the universal object-command surface that delete their
+    /// receiver.
+    pub fn object_command_destructors(&self) -> impl Iterator<Item = &SubCommand> {
+        self.by_name
+            .values()
+            .filter_map(|specs| specs.last())
+            .filter(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
+            .flat_map(|spec| spec.subcommands.iter())
+            .filter(|method| method.destructive)
+    }
+
     /// Whether `word` is a destructive operation on the universal object
     /// command surface.
     #[must_use]
@@ -4783,17 +4794,17 @@ impl CommandRegistry {
         // cannot select a value-dependent subcommand, but a flat command such
         // as `error $message` retains its registry-owned exact completion.
         let resolved = self.resolve_call(name, literal_args.as_deref().unwrap_or(&[]), dialect)?;
-        let positional_len = argument_len.saturating_sub(usize::from(resolved.sub.is_some()));
-        if !resolved
-            .arity()
-            .accepts(u16::try_from(positional_len).unwrap_or(u16::MAX))
-        {
+        match resolved.admits_argument_count(args, argument_len, dialect) {
+            Some(true) => {}
             // Tcl validates command arity before executing its declared
             // effect.  A known call with an exact invalid shape is therefore
             // an exact, catchable TCL_ERROR, not an unknown normal path.
-            return Some(ExactInvocationCompletion::Tcl(
-                crate::completion::CompletionCode::Error,
-            ));
+            Some(false) => {
+                return Some(ExactInvocationCompletion::Tcl(
+                    crate::completion::CompletionCode::Error,
+                ));
+            }
+            None => return None,
         }
         if resolved.lowering_hook == Some(LoweringHookId::Return) {
             return match self.return_completion(args) {
@@ -6929,6 +6940,99 @@ impl ResolvedCall<'_> {
             return s.arity;
         }
         self.spec.arity
+    }
+
+    /// Whether this call's word count is one the command takes. The arity
+    /// describes the words after the leading options, so those and their
+    /// values are not counted (`switch -- a a {…} default {…}`).
+    ///
+    /// `None` when the count is wrong as written but a word whose value is
+    /// not known may itself be an option, which would make it right.
+    fn admits_argument_count(
+        &self,
+        args: crate::invocation_words::InvocationArguments<'_>,
+        argument_len: usize,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<bool> {
+        let accepts =
+            |arity: Arity, count: usize| arity.accepts(u16::try_from(count).unwrap_or(u16::MAX));
+        if self.sub.is_none()
+            && let Some(resolve_arity) = self.spec.raw_arity_resolver()
+        {
+            let Some(point) = dialect else {
+                return accepts(self.arity(), argument_len).then_some(true);
+            };
+            return Some(accepts(resolve_arity(args, point), argument_len));
+        }
+        let args = args.slice_from(usize::from(self.sub.is_some()));
+        let (surface, prefix_matching, placement, option_word_cap) = self.sub.map_or(
+            (
+                self.spec.surface,
+                self.spec.prefix_matching,
+                self.spec.option_placement,
+                None,
+            ),
+            |sub| {
+                (
+                    sub.surface.or(self.spec.surface),
+                    sub.prefix_matching,
+                    sub.option_placement,
+                    sub.max_leading_option_words,
+                )
+            },
+        );
+        let options: Vec<&crate::hover::OptionSpec> = self
+            .sub
+            .map_or(self.spec.options, |sub| sub.options)
+            .iter()
+            .chain(self.form.map_or(&[][..], |form| form.options))
+            .filter(|option| option.supports_dialect(dialect, surface))
+            .collect();
+        let words: Vec<&str> = (0..args.len())
+            .map(|index| args.literal_at(index).unwrap_or_default())
+            .collect();
+        let reserved = match (self.sub, self.spec.case_list) {
+            (None, Some(case)) => case.option_scan_reserved_trailing_words(
+                &words,
+                dialect,
+                self.spec.reserved_trailing_words,
+            ),
+            (None, None) => self.spec.reserved_trailing_words,
+            (Some(_), _) => 0,
+        };
+        let scanned = &words[..words.len().saturating_sub(reserved)];
+        let mut start = 0;
+        let mut unread = false;
+        while !options.is_empty() && start < scanned.len() {
+            if args.literal_at(start).is_none() {
+                unread = args.get(start)
+                    != Some(crate::invocation_words::InvocationWord::DynamicNonOption);
+                break;
+            }
+            let Some(option) = crate::patterns::resolve_available_option_prefix_with(
+                &options,
+                scanned[start],
+                prefix_matching,
+            ) else {
+                break;
+            };
+            start += 1 + option.value_word_count(scanned, start);
+            if option.name == "--" {
+                break;
+            }
+        }
+        let start = option_word_cap.map_or(start, |cap| start.min(usize::from(cap)));
+        // A form is chosen by the words as written.
+        if accepts(self.arity(), args.len().saturating_sub(start))
+            || self
+                .form
+                .is_some_and(|form| accepts(form.arity, args.len()))
+        {
+            return Some(true);
+        }
+        let later_options =
+            placement == crate::spec::OptionPlacement::Anywhere && !options.is_empty();
+        (!unread && !later_options).then_some(false)
     }
 
     /// Effective [`VarWriteTyping`] for this resolved call: the matched
@@ -14362,6 +14466,64 @@ mod tests {
             !off.variables && off.commands,
             "only the named kind is disabled"
         );
+    }
+
+    /// The arity describes the words after the options (#3255).
+    #[test]
+    fn exact_completion_counts_the_words_after_the_options() {
+        use crate::completion::CompletionCode;
+        use crate::invocation_words::{InvocationArguments, InvocationWord};
+
+        let error = Some(ExactInvocationCompletion::Tcl(CompletionCode::Error));
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+            let reg = crate::model::ingress::static_context_for(dialect).commands();
+            let of = |head: &str, args: &[&str]| {
+                reg.exact_invocation_completion(head, args, reg.own_surface_query())
+            };
+            for valid in [
+                &["--", "a", "a", "x", "default", "y"][..],
+                &["-exact", "--", "a", "a", "x"],
+                &["-glob", "a", "a x"],
+                &["a", "a", "x", "default", "y"],
+            ] {
+                assert_ne!(of("switch", valid), error, "{dialect}: switch {valid:?}");
+            }
+            for wrong in [
+                &["--", "a", "a", "x", "default"][..],
+                &["-exact", "a", "a", "x", "b"],
+                &["a", "a", "x", "b"],
+            ] {
+                assert_eq!(of("switch", wrong), error, "{dialect}: switch {wrong:?}");
+            }
+            assert_eq!(of("regsub", &["-all", "a", "b"]), error, "{dialect}");
+            assert_ne!(of("regsub", &["-all", "a", "b", "c"]), error, "{dialect}");
+            // The last word is the list, whatever it looks like.
+            assert_ne!(of("lsort", &["-integer"]), error, "{dialect}");
+            assert_ne!(
+                of("puts", &["-nonewline", "stdout", "x"]),
+                error,
+                "{dialect}"
+            );
+
+            // `$mode a x b` is wrong as written and right when `$mode` is an
+            // option; a word that cannot start with `-` leaves no doubt.
+            let rest = ["a", "x", "b"].map(InvocationWord::Literal);
+            for (first, expected) in [
+                (InvocationWord::Dynamic, None),
+                (InvocationWord::DynamicNonOption, error),
+            ] {
+                let words: Vec<_> = std::iter::once(first).chain(rest).collect();
+                assert_eq!(
+                    reg.exact_invocation_completion_words(
+                        "switch",
+                        InvocationArguments::structured(&words),
+                        reg.own_surface_query(),
+                    ),
+                    expected,
+                    "{dialect}: {first:?}"
+                );
+            }
+        }
     }
 
     #[test]
