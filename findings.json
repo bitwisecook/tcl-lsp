@@ -95,9 +95,9 @@
   {
     "key": "C7",
     "github_issue": 2993,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Configurable property checking treats every same-name method as a configure override",
-    "evidence": "Tcl 9.0 info object call places the generated ::oo::configuresupport::configurable method first when the configurable class declares configure itself. The repro still errors on -zz even though the checker abstains. A configure method supplied by a mixin does win and is a necessary negative control."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. This one already passed on `efd65ec117`, before the change. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2993#issuecomment-8047244001). Confirmed by the steward. Issue closed."
   },
   {
     "key": "P9",
@@ -143,9 +143,9 @@
   {
     "key": "C11",
     "github_issue": 2994,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Method rename misses the call on a newly constructed object",
-    "evidence": "For #2596 both rename entry points edit the override family and leave [Kid new] greet in place. Tcl 8.6 and 9.0 both change from printing b to raising unknown method. Review the shared receiver resolver so reference, lens, definition and rename can reuse the same result. 2026-12-09 group 14: fixed locally over #2797 (shared receiver resolver plus the call-site scan; analyser manufacturer lookup lifted onto AnalysisResult), including a pure-consumer file. See notes/2596/group14/README.md."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. This one already passed on `efd65ec117`, before the change. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2994#issuecomment-8047242772). Confirmed by the steward. Issue closed."
   },
   {
     "key": "P12",
@@ -422,9 +422,9 @@
   {
     "key": "C32",
     "github_issue": 2994,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Grouped TclOO and proc reference lenses show a different count from navigation",
-    "evidence": "The #2573 fix correctly coalesces multiple instances into one source lens. A separate three-instance control shows 3 references on the lens but Find References returns one representative location. Determine whether to offer navigation for the grouped source anchor in the shared reference resolver. Applying the actual method rename updates only one call of three and breaks dispatch on both Tcl 8.6 and 9.0. Literal-method control navigates both references normally."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2994#issuecomment-8047242772). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C33",
@@ -485,9 +485,9 @@
   {
     "key": "C40",
     "github_issue": 2994,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Class rename misses a resolved name from a literal foreach list",
-    "evidence": "The #2573 reporter’s actual dynamic class-definer shape returns a rename editing only the class declaration. Applying that edit leaves class1 in the foreach list and errors on Tcl 8.6 and 9.0. Literal definer command roles work under #2594. Track shared compiler command-name provenance for the literal source word."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2994#issuecomment-8047242772). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C41",
@@ -817,9 +817,9 @@
   {
     "key": "C77",
     "github_issue": 3007,
-    "status": "investigating",
+    "status": "verified complete",
     "title": "Nested command rebinding is missing from editor dispatch discovery",
-    "evidence": "The document binding realm intentionally skips rebinding within proc bodies. Pinned Tcl 8.6 and 9.0 confirm that a locally rebound `if` can leave a bracketed condition inert. Establish the exact shared editor output for this case and ordinary script-body controls before revising contextual binding. Found while reviewing #2728."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3007#issuecomment-8047244553). Confirmed by the steward. Issue closed."
   },
   {
     "key": "P47",
@@ -1279,9 +1279,9 @@
   {
     "key": "C137",
     "github_issue": 2994,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Renaming a class-object method ignores the class's own self methods",
-    "evidence": "Found by the group 4 #2599 review, source inspection only. The object-method rename collision check (rust/tcl-lsp-core/src/rename.rs near the object_methods lookup) reads only `object_methods[key]`, not the same object's `ClassDef::class_methods` (`self method`). Renaming an objdefine method on class C to the name of a `self method` on C could silently replace a method. Needs a product witness. Renumbered from a concurrent key collision with group 2. Reproduced 2026-12-08 on rust d7c1f7b7 and the #2599 build: renaming objdefine `build` to `make` beside `self method make` returns two edits and changes 8.6/9.0/9.1 output from self/obj to obj/obj. Pre-existing, separate from #2599. notes/2599/group4/c137."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2994#issuecomment-8047242772). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C126",
@@ -1799,9 +1799,9 @@
   {
     "key": "C197",
     "github_issue": 2994,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "prepareRename refuses an inherited or pure-consumer method call site that rename itself handles",
-    "evidence": "2026-12-09 group 14 (found while fixing #2596): fresh LSP, `oo::class create Base { method greet {} {} }; oo::class create Kid { superclass Base }; set v [Kid new]; puts [$v greet]` answers prepareRename null at the `greet` call (line0 7, col0 10), and so does `puts [$k greet]` in a document that only uses classes declared in another file; textDocument/rename at the same positions returns the correct edits. rename.rs prepare_rename looks the method up only on the receiver class's own table, not its dispatch chain, and has no workspace tier. Editors that honour prepareRename refuse the rename there. Not fixed in the #2596 change (receiver shape unrelated). See notes/2596/group14/README.md."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. This one already passed on `efd65ec117`, before the change. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2994#issuecomment-8047242772). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C198",
@@ -1820,16 +1820,16 @@
   {
     "key": "C200",
     "github_issue": 2994,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "A document that declares a class resolves class-object and classmethod receivers against its own classes only, so a cross-file shadowing class inside `namespace eval` is missed",
-    "evidence": "2026-12-09 group 14 (found while fixing the Codex P1 on PR #2890 / #2596; fresh debug server from claude/group14-2596 131f0df5). notes/2596/group14/codex/selfm: a.tcl declares `::Kid` with `self method make` and calls `Kid make` at the top level and inside `namespace eval other`; c.tcl declares `::other::Kid` with its own `self method make`. tclsh 8.6.18/9.0.5/9.1.0 print `k o`. References at a.tcl 1:16 list 3:10 and 5:14, and rename make->build edits both, so the `other` call (really ::other::Kid's) is renamed and the program fails (selfm-probe.txt). The #2596 constructor receiver behaves the same in a declaring document (definer/a.tcl: `[Kid new] greet` inside `namespace eval other` counted for ::Kid::greet, definer-probe.txt), and definition at `$o greet` there also lands on ::Kid (pre-existing). Root cause: single-document scans (references, rename, lens, call hierarchy, family-definer documents) resolve a written class head against `analysis.all_classes` only; only the pure-consumer scan now has the workspace class predicate (#2890 4022de73). Fix belongs in the shared scan owner: pass the workspace class predicate to every single-document receiver resolution. Separate, also reproduced on the same binary with the pre-existing `$k` receiver (notes/2596/group14/codex/xfk, ao): with two extra documents opened via --also-open immediately before the request, references at the declaration omit the consumer site that a disk-scanned workspace finds; and references requested at a consumer call site omit the cross-file declaration. 2026-12-09 11:14Z update (PR #2890 d8e22731): constructor-substitution receivers no longer have this gap. A declaring document settles only the first resolution candidate and leaves out a head that would fall back to the global class; with workspace knowledge the first candidate defined anywhere wins (notes/2596/group14/README.md, codex/round2/mixed). Still open for the class-object receiver (codex/selfm) and classmethod receivers."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2994#issuecomment-8047242772). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C201",
     "github_issue": 2993,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "`mixin -append` in an oo::configurable class body marks the mixin slot written, so W127 abstains although the support mixin still answers configure",
-    "evidence": "2026-12-09 group 14, from the merge-train review of PR #2838 (#2608): oo.rs apply_relation_member sets MixinSlot::Written for every instance-side mixin write, including `-append`. Oracle (notes/2608/group14/train/oracle.txt, tclsh 9.0.5/9.1.0): `oo::configurable create C { property p; mixin -append M; method configure args {...} }` keeps ::oo::configuresupport::configurable first in `info class mixins C` and `$o configure -nope 1` raises `bad property \"-nope\": must be -p`; plain `mixin M` replaces it and returns `custom`. Conservative false negative (W127 missing), not a false positive. Also observed: `oo::define C mixin ...` after creation errors `invalid command name \"mixin\"` for a configurable class on 9.0.5/9.1.0, so only the create-body form matters. Not yet probed on the #2838 binary."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2993#issuecomment-8047244001). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C202",
@@ -1848,9 +1848,9 @@
   {
     "key": "C204",
     "github_issue": 3007,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "`set k [Kid new]` types `$k` as `Kid` even when Kid's class object answers `new` itself",
-    "evidence": "2026-12-09 group 14 (found fixing the Codex P2 on PR #2890 1dca886a): notes/2596/group14/codex/r3 selfnew/objdefnew/metanew/mixnew/filternew: tclsh 8.6.18/9.0.5/9.1.0 print `a a` (both `[Kid new] greet` and `set k [Kid new]; $k greet` run Actual::greet). PR #2890 makes AnalysisResult::class_manufacturer_method abstain (class_object_may_answer), which fixes the constructor-substitution receiver, but references at Kid::greet still list `$k greet` (a draft of the e2e that also asserted the `$k` site failed after the fix with left {(7,9)}; the final test asserts only the constructor-substitution call, and before-probe.txt shows both sites before the fix): the object-type lattice (class_lattice.rs ~598 and commands.rs ~5317) checks registry.is_manufacturer_method directly. Fix: route the lattice binding through class_manufacturer_method. The workspace index also records no class-side mixins or filters, so a consumer of a class whose `new` comes from a self mixin or filter in another file is still credited."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3007#issuecomment-8047244553). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C205",
@@ -1959,9 +1959,9 @@
   {
     "key": "C219",
     "github_issue": 2956,
-    "status": "deferred",
+    "status": "verified complete",
     "title": "An unreachable TclOO shim suppresses W123 on a global call under Tcl 9.0",
-    "evidence": "The #2574 shape loses W123 when ::oo::Helpers::callback is declared but unreachable at a global call. Tcl 9.0.5 rejects the call with or without the shim. The method control succeeds. Deferred to the command-existence oracle and its qualified-candidate lookup. See notes/release-2.2.8/recheck-observations/README.md."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2956#issuecomment-8047243379). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C220",
@@ -2567,9 +2567,9 @@
   {
     "key": "C305",
     "github_issue": 3139,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Instance methods of registry-modelled TclOO classes are not checked (unknown method, arity) (older)",
-    "evidence": "Found by the independent validation of #3127 (notes/release-2.2.8/validation/chunk-14-3060/). `$e nosuch` on a ::tcl::chan::events instance: clean on base and fixed; tclsh unknown method."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3139#issuecomment-8047245114). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C306",

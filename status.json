@@ -1954,8 +1954,9 @@
     "note": "Tracks C218. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2956": {
-    "status": "reproduced",
-    "note": "Tracks C219. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "note": "Tracks C219. PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2956#issuecomment-8047243379). Confirmed by the steward. Issue closed.",
+    "owner": "2.2.8 chunk 06"
   },
   "2957": {
     "status": "open",
@@ -2108,12 +2109,14 @@
     "note": "Tracks C6, C202, C203, C209, C210 and C242. Fresh f95c03d89 reports W001 on the valid dict subcommand between its map update and restoration, at CLI 11:24 and settled LSP 10:23 on Tcl 8.5–9.1. All seven native pins call the added subcommand. [Repro and controls](notes/3040/README.md). Fresh df34b7b46 CLI and settled LSP reproduce C242 on Tcl 8.5–9.1. Seven native successes and the 8.4 refusal are recorded. [Chunk 07 baseline](notes/2992/chunk-07/README.md) Candidate 4b891f7ad passes all four fresh C242 product pairs and verifies the existing C6 rename refusal and two accepted rewrites on all seven pins. [Chunk 07 candidate](notes/2992/chunk-07/README.md#c242-candidate) [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061) is open for C242. Both local gates and all eight fresh exact and control product pairs passed on 3d454d801. C202, C203, C209 and C210 have [repro receipts](notes/2992/chunk-07/residuals/README.md). The explicit subcommand restriction review is addressed on d5f131090, which passes both gates and all nine [fresh product pairs](notes/2992/chunk-07/review/updated-pr/). The consolidated candidate f559526d8 passes both local gates and all 12 [fresh CLI/LSP pairs](notes/2992/chunk-07/review/consolidated-pr/). PR #3061 at 7e136e07a includes the disjoint #3063 sync. Operator handoff with PR #3061 open on ad7f5eee6214d8ae1a970a5958de839d6930f569. Both local gates passed at a096e6d20, all 17 fresh CLI/settled LSP pairs passed on the synced head, and the completed review has zero unresolved findings. Please finish exact-head CI, merge and replay from the clean merge. C6 was rechecked, and C202, C203, C209 and C210 still reproduce. [Chunk 07 handoff and portable replay](notes/2992/chunk-07/handoff/README.md) [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49900402283) 2026-12-18T09:3xZ: the maintainer confirmed every (2.2.8) item in PROMPTS.md stays a release item; the RC waits for this one. Standalone runtime parity prerequisite #3182 merged at de0b719b4 and passed clean replay with and without libtommath. C242 PR #3061 syncs it at 1583be928 and has clean exact-head review. A Wasmtime advisory failure on that head was resolved by PR #3187, merged at 821877b79 and replayed clean. C242 resynced at e467b3e19, where both prerequisite checks and exact-head review are green. [Wasmtime clean replay](notes/2992/chunk-07/wasmtime-prerequisite/README.md) [Prerequisite clean replay](notes/2992/chunk-07/merged-runtime/README.md) PR #3061 merged at e77f5a89bcf1e911582c102d67c0fa2f3518fbc6. C242 and C6 are verified complete after a clean merge replay. C202, C203, C209 and C210 stay open for handoff. [Clean merge receipt](notes/2992/chunk-07/merged-c242/README.md) [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/2992#issuecomment-7842063838)"
   },
   "2993": {
-    "status": "investigating",
-    "note": "Tracks C7, C201. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "note": "Tracks C7, C201. PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2993#issuecomment-8047244001). Confirmed by the steward. Issue closed.",
+    "owner": "2.2.8 chunk 06"
   },
   "2994": {
-    "status": "investigating",
-    "note": "Tracks C11, C32, C40, C137, C197, C200 and C240. C240 reproduces W123 for a TclOO instance reached only through namespace path, while hover and completion resolve the method. Fresh `5a484aeb8` confirms the same diagnostics and editor controls on all three profiles. The staged receiver matrix passed 80 pinned Tcl reference comparisons. [New repro](notes/2994/README.md) [Residual issue index](notes/residual-issues.md). 2026-12-18T09:3xZ: the maintainer confirmed every (2.2.8) item in PROMPTS.md stays a release item; the RC waits for this one. C240 is verified complete on merged rust `8b5d92673c073bad4fc6ead95230e2b6c70befc9`. C11, C32, C40, C137, C197 and C200 stay open. [Clean merged replay](notes/2994/chunk06/README.md#clean-merged-verification) [GitHub evidence](https://github.com/bitwisecook/tcl-lsp/issues/2994#issuecomment-7896324185) [Successor handoff](notes/2994/chunk06/HANDOFF.md)."
+    "status": "verified complete",
+    "note": "Tracks C11, C32, C40, C137, C197, C200 and C240. PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2994#issuecomment-8047242772). Confirmed by the steward. Issue closed.",
+    "owner": "2.2.8 chunk 06"
   },
   "2995": {
     "status": "verified complete",
@@ -2167,8 +2170,9 @@
     "note": "Tracks C73, C100. [PR 3243](https://github.com/bitwisecook/tcl-lsp/pull/3243) is open and passes its local gates and replay. Merge is held until after 2.2.8. See [receipt](notes/3006/README.md)."
   },
   "3007": {
-    "status": "investigating",
-    "note": "Tracks C77, C204. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "note": "Tracks C77, C204. PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3007#issuecomment-8047244553). Confirmed by the steward. Issue closed.",
+    "owner": "2.2.8 chunk 06"
   },
   "3008": {
     "status": "partly fixed",
@@ -2500,9 +2504,9 @@
     "note": "Filed or triaged by the steward. C304. New with #3127 (false negatives); maintainer asked."
   },
   "3139": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed or triaged by the steward. C305. Predates #3127."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 06",
+    "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3139#issuecomment-8047245114). Confirmed by the steward. Issue closed."
   },
   "3140": {
     "status": "reproduced",
@@ -3188,5 +3192,10 @@
     "status": "verified complete",
     "owner": "2.2.8 chunk 04",
     "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: every program is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3497#issuecomment-8044337517). Issue closed."
+  },
+  "3224": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 06",
+    "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3224#issuecomment-8047245697). Confirmed by the steward. Issue closed."
   }
 }
