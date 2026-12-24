@@ -46,6 +46,7 @@ use crate::expr_ast::ExprNode;
 use crate::unseen_effects::Policy;
 
 mod ordered_guards;
+mod ordered_links;
 mod ordered_scripts;
 mod read_verdict;
 mod same_frame_links;
@@ -1327,7 +1328,14 @@ file; this call falls through to the 'unknown' handler."
                     Verdict::ReadBeforeSet(_) => {
                         let at = (read.block, read.index);
                         if replays.projected.contains(&at)
-                            || replays.may_have_bound(fu, at, (read.name, read.version))
+                            || self.registry.as_deref().is_some_and(|registry| {
+                                replays.may_have_bound(
+                                    fu,
+                                    registry,
+                                    at,
+                                    (read.name, read.version),
+                                )
+                            })
                         {
                             continue;
                         }

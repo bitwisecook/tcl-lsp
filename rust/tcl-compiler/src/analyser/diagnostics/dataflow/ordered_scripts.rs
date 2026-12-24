@@ -18,6 +18,8 @@
 
 //! Source-mapped W210 reads in ordered words and registry-selected scripts.
 
+use std::borrow::Cow;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_core_types::Code;
 use tcl_lexer::{SourceMap, Span, Token, TokenType, word_parts};
@@ -30,6 +32,7 @@ use tcl_registry::{
 };
 
 use super::ordered_guards::Guards;
+use super::ordered_links::{Links, may_follow, statement_links};
 use super::read_verdict::{EarlierScript, OrderedEntry, ReadFrame, TraceEvidence};
 use crate::analyser::bounds_checks::loop_termination_candidate;
 use crate::analyser::state::Analyser;
@@ -63,17 +66,40 @@ struct Facts {
     values: FxHashMap<String, String>,
     opaque: bool,
     dispatch_uncertain: bool,
+    /// The variable links made so far.
+    links: Links,
     /// The scripts run in the root frame, where `x` and `::x` are one place.
     root: bool,
 }
 
 impl Facts {
     /// The spelling `name` is kept under.
-    fn place<'n>(&self, name: &'n str) -> &'n str {
-        if self.root {
+    fn place<'n>(&self, name: &'n str) -> Cow<'n, str> {
+        let own = if self.root {
             crate::naming::root_variable_spelling(name)
         } else {
             name
+        };
+        self.links.place(own).map_or(Cow::Borrowed(own), Cow::Owned)
+    }
+
+    /// Records a link, or that its local may now hold anything.
+    fn link(
+        &mut self,
+        alias: &tcl_registry::VariableCellAliasTransition,
+        registry: &CommandRegistry,
+    ) {
+        let Some(local) = alias.local.literal() else {
+            self.widen_places();
+            return;
+        };
+        if !self.links.establish(alias, self.root, registry) {
+            let local = if self.root {
+                crate::naming::root_variable_spelling(local)
+            } else {
+                local
+            };
+            self.write_place(local.to_owned(), Existence::Pending);
         }
     }
 
@@ -87,14 +113,16 @@ impl Facts {
 
     fn unbind(&mut self, name: &str, fact: Existence) {
         self.write(name.to_owned(), fact);
-        self.unbound.insert(globalless(name).to_owned());
+        self.unbound
+            .insert(globalless(&self.place(name)).to_owned());
     }
 
     /// Whether some path unset `name`, or the array it is an element of, and
     /// has not written that name since.
     fn unset_on_some_path(&self, name: &str) -> bool {
-        let array = crate::naming::split_element_ref(name).map(|(array, _)| array);
-        [Some(name), array]
+        let name = self.place(name);
+        let array = crate::naming::split_element_ref(&name).map(|(array, _)| array);
+        [Some(&*name), array]
             .into_iter()
             .flatten()
             .any(|name| self.unbound.contains(globalless(name)))
@@ -103,6 +131,7 @@ impl Facts {
     /// What these facts, once their script has completed, leave of `name` as
     /// it was before. A `guarded` script may not have run.
     fn leave(&self, name: &str, guarded: bool) -> EarlierScript {
+        let name = &*self.place(name);
         let base = crate::naming::split_element_ref(name).map(|(base, _)| base);
         let place = |name: &str| {
             let mut places = self.places.iter();
@@ -126,11 +155,15 @@ impl Facts {
     }
 
     fn write(&mut self, name: String, fact: Existence) {
+        if self.links.reaches_unknown(&name) {
+            self.widen_places();
+        }
+        let place = self.place(&name).into_owned();
+        self.write_place(place, fact);
+    }
+
+    fn write_place(&mut self, name: String, fact: Existence) {
         use crate::naming::split_element_ref;
-        let name = match self.place(&name) {
-            place if place.len() < name.len() => place.to_owned(),
-            _ => name,
-        };
         if let Some((array, _)) = split_element_ref(&name) {
             if matches!(fact, Existence::Bound(_)) {
                 self.places
@@ -258,10 +291,18 @@ enum CaseSelection {
 
 impl Reads<'_> {
     fn at(&self, facts: &Facts, name: &str) -> Existence {
-        let place = facts.place(name);
+        let place = &*facts.place(name);
         if let Some(&fact) = facts.places.get(place) {
             return fact;
         }
+        if facts.links.reaches_unknown(place) {
+            return Existence::Pending;
+        }
+        let name = if facts.links.place(name).is_some() {
+            place
+        } else {
+            name
+        };
         if let Some((array, _)) = crate::naming::split_element_ref(place)
             && let Some(base) = facts.places.get(array)
         {
@@ -312,8 +353,10 @@ impl Reads<'_> {
         current
             .values
             .retain(|name, value| incoming.values.get(name) == Some(value));
+        current.links.join(&incoming.links);
         *current = Facts {
             places,
+            links: std::mem::take(&mut current.links),
             written: std::mem::take(&mut current.written),
             unbound: std::mem::take(&mut current.unbound),
             values: std::mem::take(&mut current.values),
@@ -369,7 +412,7 @@ impl Reads<'_> {
                     *flow = None;
                 }
                 (Existence::Pending | Existence::MayBound, _) => {
-                    let place = facts.place(place).to_owned();
+                    let place = facts.place(place).into_owned();
                     facts.places.insert(place, *expected);
                 }
                 _ => {}
@@ -384,8 +427,8 @@ impl Reads<'_> {
         let fact = self.at(facts, name);
         // Code the module cannot see is taken to set a global by its full name,
         // unless the script itself unset it on some path.
-        let shared =
-            tcl_syntax::naming::is_qualified(name.as_bytes()) && !facts.unset_on_some_path(name);
+        let shared = tcl_syntax::naming::is_qualified(facts.place(name).as_bytes())
+            && !facts.unset_on_some_path(name);
         if fact == Existence::Unbound || (fact == Existence::MayBound && !shared) {
             self.first
                 .entry(name.to_owned())
@@ -514,8 +557,9 @@ impl Reads<'_> {
     }
 
     fn unknown_script(&self, flow: &mut Flow) {
-        if flow.normal.is_some() {
+        if let Some(facts) = &flow.normal {
             let unknown = Some(Facts {
+                links: facts.links.clone(),
                 opaque: true,
                 dispatch_uncertain: true,
                 root: self.root,
@@ -1395,7 +1439,7 @@ impl Reads<'_> {
                         return None;
                     };
                     let name = crate::naming::normalise_var_name(spelling);
-                    facts.values.get(facts.place(name)).map(String::as_str)
+                    facts.values.get(&*facts.place(name)).map(String::as_str)
                 });
                 text.is_some_and(|text| text.trim().is_empty())
             })
@@ -1760,11 +1804,7 @@ impl Reads<'_> {
             .variable_aliases()
             .filter(|alias| !alias.writes_value)
         {
-            if let Some(local) = alias.local.literal() {
-                facts.write(local.to_owned(), Existence::Pending);
-            } else {
-                facts.widen_places();
-            }
+            facts.link(alias, self.registry);
         }
         let assigned = (call.semantics.value.writes_value_word() && args.len() == 2)
             .then(|| call.words.arguments().literal_at(1))
@@ -1773,7 +1813,7 @@ impl Reads<'_> {
             let [name] = writes.literal_names.as_slice() else {
                 return None;
             };
-            Some((facts.place(name).to_owned(), value.to_owned()))
+            Some((facts.place(name).into_owned(), value.to_owned()))
         });
         let must_write = call.semantics.value.writes_value_word()
             || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
@@ -1785,7 +1825,8 @@ impl Reads<'_> {
         self.write_outputs(call, args, writes.literal_names, must_write, facts);
         facts.values.extend(assigned);
         for name in reduced.into_iter().flatten() {
-            facts.unbound.insert(globalless(&name).to_owned());
+            let place = facts.place(&name);
+            facts.unbound.insert(globalless(&place).to_owned());
         }
         if traits.contains(Traits::DESTROYS_VARIABLE) {
             let removed = if self.unbind_evidence == UnbindEvidence::TracePossible {
@@ -1914,7 +1955,7 @@ fn local_predicate_edges(
         return EdgeFacts::default();
     };
     let own = |fact: &PlaceFact| {
-        let place = facts.place(&fact.place);
+        let place = &*facts.place(&fact.place);
         let base = crate::naming::split_element_ref(place).map_or(place, |(array, _)| array);
         matches!(fact.fact, FactView::Domain(DomainFact::Existence(_)))
             && tcl_syntax::naming::is_bare_var_name(base)
@@ -2190,8 +2231,9 @@ impl ProjectionCall<'_> {
         (may_have_trace, unbind)
     }
 
-    fn replay(&self, reads: &mut Reads<'_>, base: u32) -> Option<Flow> {
+    fn replay(&self, reads: &mut Reads<'_>, links: Links, base: u32) -> Option<Flow> {
         let mut flow = Flow::continuing(Facts {
+            links,
             root: reads.root,
             ..Facts::default()
         });
@@ -2292,6 +2334,8 @@ pub(super) struct Replays {
     pub projected: FxHashSet<(BlockId, i32)>,
     /// The places each script that a constraint cannot skip leaves.
     completed: Vec<((BlockId, i32), Facts)>,
+    /// The links the scripts left in the frame.
+    links: Links,
 }
 
 impl Replays {
@@ -2301,9 +2345,17 @@ impl Replays {
     pub fn may_have_bound(
         &self,
         fu: &FunctionUnit,
+        registry: &CommandRegistry,
         (block, index): (BlockId, i32),
         (name, version): (&str, Version),
     ) -> bool {
+        if self.links.contains(name)
+            || self
+                .links
+                .may_have_written(fu, registry, (block, index), name)
+        {
+            return true;
+        }
         if !fu.cfg.root_frame
             || self.completed.is_empty()
             || fu
@@ -2402,6 +2454,7 @@ pub(super) fn collect(
     let guards = Guards::new(analyser, registry, frame);
     let mut previous = None;
     let mut replayed = FxHashMap::default();
+    let made = statement_links(fu, registry);
     for call in calls {
         let ProjectionCall {
             block,
@@ -2417,13 +2470,22 @@ pub(super) fn collect(
             .map_or_else(FxHashSet::default, |prior| {
                 prior_script_writes(analyser, fu, registry, (block, index), prior)
             });
+        let mut links = projected.links.clone();
+        for (_, link) in made
+            .iter()
+            .filter(|(at, _)| selected_script && may_follow(*at, (block, index)))
+        {
+            links.follow(link);
+        }
         let entry = |name: &str| {
             let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
             if fact == Existence::Unbound
                 && (inherited.contains(name)
+                    || links.may_have_written(fu, registry, (block, index), name)
                     || (selected_script
                         && projected.may_have_bound(
                             fu,
+                            registry,
                             (block, index),
                             (name, version_before(fu, (block, index), name)),
                         )))
@@ -2460,7 +2522,7 @@ pub(super) fn collect(
             guard: None,
             root: fu.cfg.root_frame,
         };
-        if let Some(flow) = call.replay(&mut reads, base) {
+        if let Some(flow) = call.replay(&mut reads, links.clone(), base) {
             keep_first(first, ordered);
             projected.projected.insert((block, index));
             if let Projection::Phases(phases) = projection {
@@ -2469,6 +2531,13 @@ pub(super) fn collect(
                 }
                 if let (Some(facts), Ok(at)) = (&flow.normal, usize::try_from(index)) {
                     replayed.insert((block, at), (facts.clone(), phases.guard.is_some()));
+                }
+                if let Some(facts) = &flow.normal {
+                    let mut left = facts.links.clone();
+                    if phases.guard.is_some() {
+                        left.join(&projected.links);
+                    }
+                    projected.links = left;
                 }
                 previous = flow
                     .normal
