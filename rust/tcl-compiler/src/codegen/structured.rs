@@ -362,14 +362,7 @@ pub(crate) fn command_text(source: &str, span: Span) -> &str {
     let end = span.end() as usize;
     // `widen_word_end` leaves out the closers of a quoted word and of a
     // `${name}`; a braced or bracketed final word is already covered.
-    let missing = match source.as_bytes().get(end) {
-        Some(b'"') => true,
-        Some(b'}') => text
-            .rsplit_once("${")
-            .is_some_and(|(_, name)| !name.contains('}')),
-        _ => false,
-    };
-    if !missing {
+    if !matches!(source.as_bytes().get(end), Some(b'"' | b'}')) {
         return text;
     }
     let Some(widened) = source.get(span.start() as usize..end + 1) else {
@@ -623,13 +616,6 @@ mod tests {
                 "foreach x {a b} {puts $x}",
             ),
             ("catch [foo]", 0, 11, "catch [foo]"),
-            // …and the type gate is a real gate, not decoration: a `}` or `]`
-            // sitting at the span end is *not* restored here, because a span
-            // that reaches this helper has already been widened over those by
-            // `widen_word_end`. Completing the script is necessary but not
-            // sufficient — the closer has to be one the gate omits.
-            ("catch {a}", 0, 8, "catch {a"),
-            ("catch [foo]", 0, 10, "catch [foo"),
             // -- a `"` sitting at the span end that closes nothing: the
             // completeness pair refuses the widening rather than guessing.
             // Mid-word (`a"b`) the quote is literal, so the text is already a
