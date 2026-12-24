@@ -613,3 +613,81 @@ fn a_return_that_climbs_frames_stays_a_call() {
         ],
     );
 }
+
+/// #3444: a quoted clause list is the word's value, not its source text.
+#[test]
+fn a_quoted_clause_list_runs_what_it_escapes() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc p {} {set v 1; switch a \"a {puts \\[set v\\]}\"}\np\n",
+                "1\n",
+                "set v 1;",
+            ),
+            (
+                "proc p {} {set v 1; switch -exact -- a \"b {} default {puts \\[set v\\]}\"}\np\n",
+                "1\n",
+                "set v 1;",
+            ),
+            (
+                "proc p {} {set v 1; switch a \"a - b {puts \\[info exists v\\]}\"}\np\n",
+                "1\n",
+                "set v 1;",
+            ),
+            (
+                "proc p {} {switch {a b} \"a\\\\ b {return yes} default {return no}\"}\nputs [p]\n",
+                "yes\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3479: an object, or the member command of `info`, looks at the frame.
+#[test]
+fn a_command_the_module_does_not_describe_keeps_the_recursion() {
+    assert_rewrites(
+        "8.6",
+        &[
+            (
+                "oo::class create C {method lv {v} {upvar 1 $v k; puts [info exists k]}}\nC create c\n\
+                 proc f {n} {c lv k; if {$n == 0} {return done}; set k 1; return [f [expr {$n-1}]]}\n\
+                 puts [f 2]\n",
+                "0\n0\n0\ndone\n",
+                "",
+            ),
+            (
+                "oo::class create C {method lv {} {return [info level]}}\nC create c\n\
+                 proc f {n} {if {$n == 0} {return [c lv]}; return [f [expr {$n-1}]]}\nputs [f 3]\n",
+                "5\n",
+                "",
+            ),
+            (
+                "proc f {n} {if {$n == 0} {return [::tcl::info::level]}; return [f [expr {$n-1}]]}\n\
+                 puts [f 3]\n",
+                "4\n",
+                "",
+            ),
+            (
+                "proc log {m} {puts $m}\n\
+                 proc f {n} {log {hello world}; if {$n == 0} {return done}; f [expr {$n-1}]}\nputs [f 1]\n",
+                "hello world\nhello world\ndone\n",
+                "while {1}",
+            ),
+        ],
+    );
+}
+
+/// #3488: recursion that nothing ends stays an error.
+#[test]
+fn a_recursion_without_an_end_is_no_loop() {
+    assert_rewrites(
+        "8.4",
+        &[(
+            "proc f {n} {return [f [expr {$n+1}]]}\nputs [catch {f 1}]\n",
+            "1\n",
+            "",
+        )],
+    );
+}

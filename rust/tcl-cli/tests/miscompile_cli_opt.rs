@@ -821,3 +821,167 @@ fn a_line_loop_binds_one_name() {
         ],
     );
 }
+
+/// #3405: a command in the index of an array element that an expression reads.
+#[test]
+fn an_element_index_command_in_an_expression_runs() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 0; if {$d([incr k]) eq \"a\"} {puts yes} \
+                 else {puts no}}\nf\n",
+                "yes\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 1; if {$d([incr k]) eq \"b\"} {puts yes} \
+                 else {puts no}}\nf\n",
+                "yes\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b 3 stop}; set k 0\n\
+                 while {$d([incr k]) ne \"stop\"} {puts $k}; puts end$k}\nf\n",
+                "1\n2\nend3\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set x 0; set y [expr {$d([incr x])}]; puts $x}\nf\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 5; if {$d([set k 2]) eq \"b\"} {puts $k}}\nf\n",
+                "2\n",
+                "",
+            ),
+            (
+                "proc f {p} {array set d {1 a 2 b}; set k 5; if {$d([set $p 2]) eq \"b\"} {puts $k}; \
+                 puts $k}\nf k\n",
+                "2\n2\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1,2 a}; set i 0; set j 1\n\
+                 if {$d([incr i],[incr j]) eq \"a\"} {puts $i$j}; puts $i$j}\nf\n",
+                "12\n12\n",
+                "",
+            ),
+            (
+                "proc bump {n} {upvar 1 $n v; incr v}\n\
+                 proc f {} {array set d {1 a 2 b}; set k 1; if {$d([bump k]) eq \"b\"} {puts yes$k}}\nf\n",
+                "yes2\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 1; puts $d([incr k]); puts $k}\nf\n",
+                "b\n2\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 1; set y \"<$d([incr k])>\"; puts $k}\nf\n",
+                "2\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 0; \
+                 puts [expr {\"$d([incr k])$d([incr k])\" eq \"ab\"}]}\nf\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 2 2 z}; set k 0\n\
+                 if {\"$d($d([incr k]))\" eq \"z\"} {puts $k}}\nf\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 1\n\
+                 switch $d([incr k]) {a {puts a$k} b {puts b$k}}}\nf\n",
+                "b2\n",
+                "",
+            ),
+            (
+                "proc f {} {set {d([incr k])} 4; set k 3; puts [expr {${d([incr k])} + 1}],$k}\nf\n",
+                "5,3\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3480: before 8.6 a `\x` takes every hex digit, in a list element and in a
+/// regular expression.
+#[test]
+fn a_fold_reads_hex_escapes_by_release() {
+    let cases = [
+        (
+            "proc p {} {foreach e {a\\x20b} {puts [string length $e]}}\np\n",
+            "2\n",
+            "3\n",
+        ),
+        ("proc p {} {puts [regexp {^\\x61b$} ab]}\np\n", "0\n", "1\n"),
+        (
+            "proc p {} {switch -regexp ab {{^\\x61b$} {puts y} default {puts n}}}\np\n",
+            "n\n",
+            "y\n",
+        ),
+        (
+            "proc p {} {regsub {\\x61b} ab z r; puts $r}\np\n",
+            "ab\n",
+            "z\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, before, since) in cases {
+            let expected = if series < "8.6" { before } else { since };
+            let optimised = run_tcl(&[
+                "opt",
+                "--source",
+                source,
+                "--profile",
+                "full",
+                "--dialect",
+                &format!("tcl{series}"),
+            ]);
+            for program in [source, &optimised] {
+                let run = run_tclsh_file(Path::new(&tclsh), program).expect("run program");
+                assert_eq!(
+                    String::from_utf8_lossy(&run.stdout),
+                    expected,
+                    "tclsh{series}:\n{program}"
+                );
+            }
+        }
+    }
+}
+
+/// #3497: BIG-IP takes two hex digits after `\x`, but all of them in a
+/// regular expression.
+#[test]
+fn an_irule_reads_two_hex_digits() {
+    let rule = |body: &str| format!("when HTTP_REQUEST {{\n    {body}\n}}\n");
+    let opt = |body: &str| {
+        run_tcl(&[
+            "opt",
+            "--source",
+            &rule(body),
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+        ])
+    };
+    let folded = opt(r#"if {"\x61b" eq "ab"} { log local0. same } else { log local0. differ }"#);
+    assert!(
+        folded.contains("same") && !folded.contains("differ"),
+        "{folded}"
+    );
+    let folded = opt(r#"set b "\x41B"; log local0. "x$b""#);
+    assert!(folded.contains("xAB"), "{folded}");
+    let folded = opt(r#"set n [string length "a\x20b"]; log local0. "n=$n""#);
+    assert!(folded.contains("n=3"), "{folded}");
+    let kept = opt(r#"set n [regexp {^\x61b$} ab]; log local0. "n=$n""#);
+    assert!(kept.contains("regexp"), "{kept}");
+}
